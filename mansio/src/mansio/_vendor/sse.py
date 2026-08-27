@@ -52,8 +52,8 @@ import dataclasses
 import os
 import sys
 import time
-from collections.abc import AsyncIterable, AsyncIterator, Iterable, Iterator
-from typing import Any, Callable
+from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable, Iterator
+from typing import Any
 
 __all__ = [
     # Constants
@@ -298,9 +298,7 @@ class SSEError(Exception):
 class SSEConnectionError(SSEError):
     """Raised when max retries exhausted."""
 
-    def __init__(
-        self, url: str, retries: int, last_error: Exception | None = None
-    ) -> None:
+    def __init__(self, url: str, retries: int, last_error: Exception | None = None) -> None:
         self.url = url
         self.retries = retries
         self.last_error = last_error
@@ -343,9 +341,7 @@ class _SSEClientMixin:
         return _SSEParser(
             last_id=self._last_event_id,
             retry=(
-                self._retry_interval
-                if self._retry_interval != DEFAULT_RETRY_INTERVAL
-                else None
+                self._retry_interval if self._retry_interval != DEFAULT_RETRY_INTERVAL else None
             ),
         )
 
@@ -413,8 +409,7 @@ class SSEClient(_SSEClientMixin):
             )
         elif transport is None:
             raise ValueError(
-                "SSEClient requires a transport; pass a callable "
-                "or omit to use sibling httpclient"
+                "SSEClient requires a transport; pass a callable or omit to use sibling httpclient"
             )
         else:
             self._transport = transport

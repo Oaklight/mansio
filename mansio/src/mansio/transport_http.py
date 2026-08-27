@@ -152,6 +152,20 @@ class HttpTransport:
             claimed_at=r["claimed_at"],
         )
 
+    def queue_status(self, message_id: str) -> dict | None:
+        """Return the queue status dict for a single message.
+
+        Returns:
+            Dict with 'status', 'claimed_by', 'claimed_at', etc.,
+            or None if the message has no queue status.
+        """
+        params = urllib.parse.urlencode({"message_id": message_id})
+        resp = self._http.get(f"{self._base_url}/v1/queue/status?{params}")
+        if resp.status_code == 404:
+            return None
+        self._check_response(resp)
+        return resp.json().get("status")
+
     def query(
         self,
         channel: str,
@@ -216,20 +230,6 @@ class HttpTransport:
             self._check_response(resp)
             self._require_auth = resp.json().get("require_auth", False)
         return self._require_auth
-
-    def queue_status(self, message_id: str) -> dict | None:
-        """Return the queue status dict for a single message.
-
-        Returns:
-            Dict with 'status', 'claimed_by', 'claimed_at', etc.,
-            or None if the message has no queue status.
-        """
-        params = urllib.parse.urlencode({"message_id": message_id})
-        resp = self._http.get(f"{self._base_url}/v1/queue/status?{params}")
-        if resp.status_code == 404:
-            return None
-        self._check_response(resp)
-        return resp.json().get("status")
 
     # ── Presence ──────────────────────────────────────────────────
 
