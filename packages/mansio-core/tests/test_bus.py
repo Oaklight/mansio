@@ -8,7 +8,8 @@ import time
 
 import pytest
 from mansio_core import Bus, MemoryBackend, Message, SQLiteBackend, SQLiteBus
-from mansio_core.contracts.sse import message_from_dict, message_to_dict
+from mansio_core.contracts.base import message_to_dict
+from mansio_core.contracts.sse import message_from_dict
 
 
 def _concurrent_open_worker(

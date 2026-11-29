@@ -1,4 +1,4 @@
-"""Serializer base shared by every wire result."""
+"""The wire-result base and the message object serializer."""
 
 from __future__ import annotations
 
@@ -7,13 +7,33 @@ from typing import Any, ClassVar
 
 from mansio_core.types import ACLEntry, ChannelMeta, ClaimResult, Message, UserPresence
 
+_OPTIONAL_MESSAGE_FIELDS = ("parent_id", "thread_id", "intent")
+
+
+def message_to_dict(message: Message) -> dict[str, Any]:
+    """Serialize a message to its wire object.
+
+    ``metadata`` is always present (``null`` when unset); optional string
+    fields are omitted when unset, matching the pre-existing wire bodies.
+    """
+    data: dict[str, Any] = {
+        "id": message.id,
+        "channel": message.channel,
+        "sender": message.sender,
+        "msg_type": message.msg_type,
+        "payload": message.payload,
+        "timestamp": message.timestamp,
+        "metadata": message.metadata,
+    }
+    for field in _OPTIONAL_MESSAGE_FIELDS:
+        value = getattr(message, field)
+        if value is not None:
+            data[field] = value
+    return data
+
 
 def _wire_value(value: Any) -> Any:
     """Convert a nested value to its JSON form."""
-    # Imported here: `sse` imports `ContractError` from `errors`, which imports
-    # this module, so a module-level import would close the cycle.
-    from mansio_core.contracts.sse import message_to_dict
-
     if isinstance(value, WireResult):
         return value.to_dict()
     if isinstance(value, Message):
