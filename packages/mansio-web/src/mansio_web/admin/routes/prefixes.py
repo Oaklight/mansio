@@ -9,7 +9,7 @@ from mansio_core.contracts.admin import parse_prefix_create
 
 from mansio_web._vendor.httpserver import App
 
-from . import RouteContext, json_body
+from ._shared import RouteContext, json_body
 
 
 def register(app: App, ctx: RouteContext) -> None:
