@@ -11,24 +11,25 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, cast
 
-from mansio_core.contracts.bus import (
-    ACLAddRequest,
-    ACLEntrySpec,
-    ACLSetRequest,
-    AdminCleanupRequest,
-    AdminCompactRequest,
+from mansio_core.contracts.acl import ACLAddRequest, ACLEntrySpec, ACLSetRequest
+from mansio_core.contracts.channels import (
     ChannelCreateRequest,
     ChannelsRequest,
-    PresenceHeartbeatRequest,
-    PresenceListRequest,
-    PublishRequest,
-    QueryRequest,
-    QueueAckRequest,
-    QueueClaimRequest,
-    QueueStatusRequest,
     RegistryLookupRequest,
 )
 from mansio_core.contracts.errors import ContractError
+from mansio_core.contracts.messages import (
+    AdminCleanupRequest,
+    AdminCompactRequest,
+    PublishRequest,
+    QueryRequest,
+)
+from mansio_core.contracts.presence import PresenceHeartbeatRequest, PresenceListRequest
+from mansio_core.contracts.queue import (
+    QueueAckRequest,
+    QueueClaimRequest,
+    QueueStatusRequest,
+)
 from mansio_core.types import ALLOWED_PERMISSIONS
 
 PUBLISH_REQUIRED = ("channel", "sender", "msg_type", "payload")

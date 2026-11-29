@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 from mansio_core.contracts import ACLAddRequest, ACLSetRequest
-from mansio_core.contracts.bus import ACLEntrySpec
+from mansio_core.contracts.acl import ACLEntrySpec
 from mansio_core.operations import OperationContext, OperationError
 from mansio_core.operations.acl import (
     add_acl_entry,

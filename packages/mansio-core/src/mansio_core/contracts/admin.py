@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
-from mansio_core.contracts.bus import WireResult
+from mansio_core.contracts.base import WireResult
 from mansio_core.contracts.errors import ContractError
 from mansio_core.types import is_valid_user_id
 
