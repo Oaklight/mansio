@@ -1,6 +1,10 @@
-"""Errors raised while parsing a wire contract."""
+"""Errors raised while parsing a wire contract, and the error document."""
 
 from __future__ import annotations
+
+from dataclasses import dataclass
+
+from mansio_core.contracts.base import WireResult
 
 
 class ContractError(ValueError):
@@ -22,3 +26,11 @@ class ContractError(ValueError):
     def as_error(self) -> dict[str, str]:
         """Return the shared error envelope for this failure."""
         return {"error": "Bad Request", "message": self.message}
+
+
+@dataclass(frozen=True, slots=True)
+class ErrorResult(WireResult):
+    """Error body shared by every bus route."""
+
+    error: str
+    message: str

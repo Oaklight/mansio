@@ -1,0 +1,61 @@
+"""Work-queue claim, ack, and status contracts."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, ClassVar
+
+from mansio_core.contracts.base import WireResult
+from mansio_core.types import ClaimResult
+
+
+@dataclass(frozen=True, slots=True)
+class QueueClaimRequest:
+    """Body of ``POST /v1/queue/claim``."""
+
+    channel: str
+    claimed_by: str | None = None
+    lease_seconds: int = 300
+
+
+@dataclass(frozen=True, slots=True)
+class QueueClaimResult(WireResult):
+    """Response of ``POST /v1/queue/claim``."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"result"})
+
+    claimed: bool
+    result: ClaimResult | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QueueAckRequest:
+    """Body of ``POST /v1/queue/ack``."""
+
+    message_id: str
+    claimed_by: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QueueAckResult(WireResult):
+    """Response of ``POST /v1/queue/ack``."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"result"})
+
+    acked: bool
+    result: ClaimResult | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class QueueStatusRequest:
+    """Query parameters of ``GET /v1/queue/status``."""
+
+    message_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class QueueStatusResult(WireResult):
+    """Response of ``GET /v1/queue/status``."""
+
+    found: bool
+    status: dict[str, Any] | None = None
