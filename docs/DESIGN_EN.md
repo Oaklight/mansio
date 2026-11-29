@@ -118,7 +118,7 @@ The Backend is the storage and delivery engine for messages. All Backends derive
 
 #### Backend ABC
 
-`Backend` (in `protocols.py`) splits its surface into abstract methods every
+`Backend` (in `backend_ports.py`) splits its surface into abstract methods every
 backend must implement and template methods with working default
 implementations that a backend may override for efficiency:
 
@@ -186,7 +186,7 @@ inheritance is required (the shipped backends list them as bases anyway, for
 documentation):
 
 ```python
-from mansio_core.protocols import Backend, Deletable
+from mansio_core.backend_ports import Backend, Deletable
 
 class MyBackend(Backend, Deletable):
     def __init__(self, connection_url: str): ...

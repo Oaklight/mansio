@@ -6,7 +6,7 @@ import math
 
 import pytest
 from mansio_core import Bus, MemoryBackend, SQLiteBackend
-from mansio_core.protocols import Backend, ChannelStore
+from mansio_core.backend_ports import Backend, ChannelStore
 from mansio_core.types import ACLEntry
 
 VERBS = ["read", "publish", "delete", "manage", "write", "admin"]

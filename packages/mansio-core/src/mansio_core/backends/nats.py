@@ -35,7 +35,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
-from mansio_core.protocols import Backend, Compactable, Presenceable, Watchable
+from mansio_core.backend_ports import Backend, Compactable, Presenceable, Watchable
 from mansio_core.types import ClaimResult, Message, UserPresence
 
 try:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 
 import pytest
-from mansio_core.server import ServerAdapter
+from mansio_core.server_adapter import ServerAdapter
 
 
 def test_web_exports_the_core_protocol() -> None:

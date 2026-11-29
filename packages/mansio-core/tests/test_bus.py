@@ -533,6 +533,6 @@ class TestBackwardCompatAliases:
 
     def test_storage_backend_alias(self):
         from mansio_core import StorageBackend
-        from mansio_core.protocols import Backend
+        from mansio_core.backend_ports import Backend
 
         assert StorageBackend is Backend

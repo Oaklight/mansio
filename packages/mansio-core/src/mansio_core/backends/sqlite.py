@@ -16,7 +16,7 @@ from typing import Literal
 from mansio_core._vendor.retry import retry
 from mansio_core._vendor.structlog import get_logger
 from mansio_core.authz import access_allowed
-from mansio_core.protocols import Backend, ChannelStore, Compactable, Deletable, Presenceable
+from mansio_core.backend_ports import Backend, ChannelStore, Compactable, Deletable, Presenceable
 from mansio_core.types import (
     ACLEntry,
     ChannelMeta,
