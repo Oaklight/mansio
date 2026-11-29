@@ -153,6 +153,8 @@ mansio serve --db mansio.db --http 8742 --admin-port 8741
 
 Without `--no-auth`, the HTTP API requires a bearer token and rejects unauthenticated requests with `401`.
 
+**Deployment and TLS.** The server speaks plain HTTP and has no in-process TLS option. A deployment reached from other machines should keep the default loopback bind and put a TLS-terminating reverse proxy in front of the API and admin panel; do not expose the plain-HTTP ports directly. The admin session cookie has no `Secure` flag because TLS ends at the proxy, so the proxy must be the only way in.
+
 ## Authentication
 
 Agents authenticate with a bearer token (`mst-...`) issued by the server. Tokens are managed from the admin panel UI, or over its REST API:

@@ -20,6 +20,19 @@ jobs:
       - name: Check package import boundaries
         run: python scripts/check_import_boundaries.py
 
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run admin UI JavaScript tests
+        run: node --test packages/mansio-web/tests/js/*.test.js
+
   lint:
     runs-on: ubuntu-latest
     steps:

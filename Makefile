@@ -54,6 +54,10 @@ test:
 	pytest $(CLIENT_DIR)/tests/ -v --tb=short
 	@echo "Tests completed."
 
+test-js:
+	@echo "Running admin UI JavaScript tests..."
+	node --test $(PACKAGE_DIR)/tests/js/*.test.js
+
 # ──────────────────────────────────────────────
 # Core package targets
 # ──────────────────────────────────────────────
@@ -176,6 +180,7 @@ help:
 	@echo "  format         - Run ruff check --fix and ruff format"
 	@echo "  lint           - Run ruff check and ty type checker"
 	@echo "  test           - Run core, web and client tests with pytest"
+	@echo "  test-js        - Run the admin UI JavaScript tests with node --test"
 	@echo ""
 	@echo "Core (mansio-core):"
 	@echo "  build-core     - Build the core package"
