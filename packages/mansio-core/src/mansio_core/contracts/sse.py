@@ -16,9 +16,9 @@ warning is per-channel and names that channel. Warnings are best-effort:
 if the stream closes before the next flush or keepalive tick, a pending
 drop warning may never be sent.
 
-:class:`StreamEvent` is the message document.  ``message_to_dict`` is also
-the REST message serializer (the web adapter delegates to it), and the
-parse functions are what both HTTP transports use, so the wire definitions
+:class:`StreamEvent` is the message document; ``message_to_dict`` (the REST
+message serializer) lives in :mod:`mansio_core.contracts.base`, and the parse
+functions here are what both HTTP transports use, so the wire definitions
 cannot drift.  No backend-internal type appears here.
 """
 
@@ -29,11 +29,11 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, cast
 
+from mansio_core.contracts.base import _OPTIONAL_MESSAGE_FIELDS, message_to_dict
 from mansio_core.contracts.errors import ContractError
 from mansio_core.types import Message
 
 _REQUIRED_MESSAGE_FIELDS = ("id", "channel", "sender", "msg_type", "payload", "timestamp")
-_OPTIONAL_MESSAGE_FIELDS = ("parent_id", "thread_id", "intent")
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,28 +64,6 @@ class WarningEvent:
     kind: Literal["dropped", "truncated"]
     count: int
     channel: str | None = None
-
-
-def message_to_dict(message: Message) -> dict[str, Any]:
-    """Serialize a message to its wire object.
-
-    ``metadata`` is always present (``null`` when unset); optional string
-    fields are omitted when unset, matching the pre-existing wire bodies.
-    """
-    data: dict[str, Any] = {
-        "id": message.id,
-        "channel": message.channel,
-        "sender": message.sender,
-        "msg_type": message.msg_type,
-        "payload": message.payload,
-        "timestamp": message.timestamp,
-        "metadata": message.metadata,
-    }
-    for field in _OPTIONAL_MESSAGE_FIELDS:
-        value = getattr(message, field)
-        if value is not None:
-            data[field] = value
-    return data
 
 
 def message_from_dict(data: Any) -> Message:

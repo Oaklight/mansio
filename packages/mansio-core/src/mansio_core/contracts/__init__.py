@@ -12,6 +12,7 @@ from mansio_core.contracts.acl import (
     ACLSetRequest,
     ACLSetResult,
 )
+from mansio_core.contracts.base import message_to_dict
 from mansio_core.contracts.channels import (
     ChannelCreateRequest,
     ChannelResult,
@@ -74,7 +75,6 @@ from mansio_core.contracts.sse import (
     StreamEvent,
     WarningEvent,
     message_from_dict,
-    message_to_dict,
     parse_stream_event,
     parse_warning_event,
     stream_event_to_json,
