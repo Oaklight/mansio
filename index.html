@@ -491,53 +491,69 @@ flowchart LR
     <div class="panel">
       <span class="tag now">现状</span>
       <div class="scroll">
-<pre class="mermaid">
-flowchart TB
+<pre class="mermaid">flowchart TB
   H["admin.html 55 行骨架"]
-  AS["assets/ 4151 行 · 19 文件&lt;br/&gt;router · ui · models · contracts（生成）&lt;br/&gt;api/format/auth/state · views/*.js"]
+  AS["assets/ 扁平 19 文件 · 4151 行&lt;br/&gt;router · ui · models · contracts（生成）&lt;br/&gt;api/format/auth/state · views/*.js"]
   S["admin/server.py 345 行&lt;br/&gt;组装根：按固定顺序注册"]
-  R["admin/routes/ 10 模块 · 546 行&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
+  R["admin/routes/ 10 模块 + _shared · 546 行&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
   VW["admin/view.py 215&lt;br/&gt;AdminView：唯一视图组装点（M3b）"]
   C["mansio_core/contracts/admin.py 335&lt;br/&gt;请求解析 + 响应 DTO"]
+  OPS["mansio_core/operations/admin.py 150&lt;br/&gt;管理用例 + 会话门（M6c-admin）"]
+  T["mansio_core/token_store.py 415"]
   A["admin/auth.py 303"]
-  M["mansio_core/metrics.py 122&lt;br/&gt;M1 移出 admin"]
   ST["admin/static.py 74"]
   B["Bus 813"]
+  M["mansio_core/metrics.py 122&lt;br/&gt;M1 移出 admin"]
   H --> AS
+  AS -->|"fetch typed JSON"| R
   H --> S
   S --> R
   S --> A
   S --> VW
   VW --> C
-  VW --> B
+  VW --> OPS
+  VW --> T
+  OPS --> B
   B --> M
   ST --> H
+  ST --> AS
   class H hot
   class VW,C,R good
   classDef hot fill:#fff4e5,stroke:#b45309,color:#7c2d12
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
-</pre>
+  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d</pre>
       </div>
     </div>
     <div class="panel">
       <span class="tag target">目标</span>
       <div class="scroll">
-<pre class="mermaid">
-flowchart TB
+<pre class="mermaid">flowchart TB
   H["admin.html&lt;br/&gt;55 行页面骨架"]
-  CSS["assets/admin.css&lt;br/&gt;单一样式表（705 行）"]
-  JS["assets/*.js&lt;br/&gt;api · state · ui · views&lt;br/&gt;contracts（生成）"]
-  R["routes/*.py（10 模块）&lt;br/&gt;auth · stats · channels · messages · users&lt;br/&gt;tokens · prefixes · subscriptions · system · ui"]
-  V["AdminView 契约&lt;br/&gt;类型化 JSON"]
-  C["mansio-core&lt;br/&gt;Bus · authz · token store"]
-  H --> CSS
-  H --> JS
-  JS -->|"fetch typed JSON"| R
-  R --> V
-  V --> C
-  class V,C good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
-</pre>
+  AS["assets/ 扁平 19 文件&lt;br/&gt;router · ui · models · contracts（生成）&lt;br/&gt;不设 css/ js/ 子目录"]
+  S["admin/server.py&lt;br/&gt;组装根：按固定顺序注册"]
+  R["routes/*.py（10 模块 + _shared）&lt;br/&gt;auth · stats · channels · messages · users&lt;br/&gt;tokens · prefixes · subscriptions · system · ui"]
+  VW["AdminView&lt;br/&gt;类型化 JSON（契约文档）"]
+  C["contracts/admin.py&lt;br/&gt;请求解析 + 响应 DTO"]
+  OPS["operations.admin&lt;br/&gt;stats · channels · messages · users · presence"]
+  T["TokenStore&lt;br/&gt;token / prefix 管理"]
+  A["admin/auth.py&lt;br/&gt;会话 cookie"]
+  ST["admin/static.py&lt;br/&gt;白名单 + 首用缓存"]
+  B["Bus"]
+  M["metrics"]
+  H --> AS
+  AS -->|"fetch typed JSON"| R
+  H --> S
+  S --> R
+  S --> A
+  S --> VW
+  VW --> C
+  VW --> OPS
+  VW --> T
+  OPS --> B
+  B --> M
+  ST --> H
+  ST --> AS
+  class VW,C,R good
+  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d</pre>
       </div>
     </div>
   </div>
