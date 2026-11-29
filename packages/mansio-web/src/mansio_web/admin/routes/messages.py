@@ -11,7 +11,7 @@ from mansio_core.operations import messages as message_operations
 
 from mansio_web._vendor.httpserver import App
 
-from . import RouteContext, json_body, operation_error
+from ._shared import RouteContext, json_body, operation_error
 
 
 def register(app: App, ctx: RouteContext) -> None:

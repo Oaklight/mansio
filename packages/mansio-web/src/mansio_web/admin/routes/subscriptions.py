@@ -8,7 +8,7 @@ from mansio_core.operations import OperationError
 
 from mansio_web._vendor.httpserver import App
 
-from . import RouteContext, operation_error
+from ._shared import RouteContext, operation_error
 
 
 def register(app: App, ctx: RouteContext) -> None:

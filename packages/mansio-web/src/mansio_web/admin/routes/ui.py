@@ -6,7 +6,7 @@ from typing import Any
 
 from mansio_web._vendor.httpserver import App, Response
 
-from . import RouteContext
+from ._shared import RouteContext
 
 
 def register(app: App, ctx: RouteContext) -> None:
