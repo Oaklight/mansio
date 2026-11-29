@@ -8,17 +8,17 @@ from __future__ import annotations
 
 __version__ = "0.3.0.dev1"
 
-from mansio_core.backends import MemoryBackend, SQLiteBackend
-from mansio_core.backends.sqlite import SCHEMA_VERSION, SchemaVersionError, backup_database
-from mansio_core.bus import Bus, SQLiteBus
-from mansio_core.metrics import MetricsCollector
-from mansio_core.protocols import (
+from mansio_core.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
     Deletable,
     Presenceable,
 )
+from mansio_core.backends import MemoryBackend, SQLiteBackend
+from mansio_core.backends.sqlite import SCHEMA_VERSION, SchemaVersionError, backup_database
+from mansio_core.bus import Bus, SQLiteBus
+from mansio_core.metrics import MetricsCollector
 from mansio_core.system_policy import CompactionPolicy, system_channel_policy
 from mansio_core.types import (
     ALLOWED_PERMISSIONS,

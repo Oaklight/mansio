@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from mansio_core.bus import Bus
-    from mansio_core.server import ServerAdapter
+    from mansio_core.server_adapter import ServerAdapter
 
 
 class MansioServer:
