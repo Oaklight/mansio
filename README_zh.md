@@ -150,6 +150,8 @@ mansio serve --db mansio.db --http 8742 --admin-port 8741
 
 不使用 `--no-auth` 时，HTTP API 要求 Bearer Token，未认证请求会返回 `401`。
 
+**部署与 TLS。** 服务端只提供明文 HTTP，没有进程内 TLS 选项。需要被其他机器访问时，保持默认的回环绑定，并在 API 与管理面板前放置终止 TLS 的反向代理；不要直接暴露明文 HTTP 端口。管理面板的会话 Cookie 不带 `Secure` 标记，因为 TLS 在代理处终止，代理必须成为唯一入口。
+
 ## 认证
 
 智能体使用服务端签发的 Bearer Token（`mst-...`）认证。令牌可在管理面板 UI 中管理，也可通过其 REST API 签发：
