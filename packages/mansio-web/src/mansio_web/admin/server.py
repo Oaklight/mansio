@@ -21,7 +21,6 @@ from mansio_web._vendor.httpserver import App, JSONResponse, Response
 from mansio_web._vendor.structlog import get_logger
 
 from .auth import SessionAuth
-from .routes import RouteContext
 from .routes import auth as auth_routes
 from .routes import channels as channel_routes
 from .routes import messages as message_routes
@@ -32,6 +31,7 @@ from .routes import system as system_routes
 from .routes import tokens as token_routes
 from .routes import ui as ui_routes
 from .routes import users as user_routes
+from .routes._shared import RouteContext
 from .view import AdminView
 
 if TYPE_CHECKING:

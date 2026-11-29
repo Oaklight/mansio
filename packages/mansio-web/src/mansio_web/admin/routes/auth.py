@@ -7,7 +7,7 @@ from typing import Any
 from mansio_web._vendor.httpserver import App, JSONResponse, Response
 
 from ..auth import SessionAuth
-from . import RouteContext
+from ._shared import RouteContext
 
 
 def register(app: App, ctx: RouteContext) -> None:
