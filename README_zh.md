@@ -109,7 +109,7 @@ Mansio 采用分层架构，灵感来自消息中间件，针对 AI 智能体工
 | **管理层** | `AdminServer` | HTTP 仪表板 + REST API，用于监控与令牌管理 |
 | **智能体 API** | `mansio_client.MansioClient` | 身份、游标、认证、基于 HTTP 的语义化消息 API |
 
-详细设计理念请参阅 [DESIGN.md](docs/DESIGN.md)。
+详细设计理念请参阅 [DESIGN.md](design/DESIGN.md)。
 
 ## 安装
 
@@ -233,7 +233,7 @@ print(TokenStore("mansio.db").create_token(user_id=None, label="admin")["token"]
 |------|------|
 | `subscribe(channel, callback)` | 通过 SSE 订阅实时消息 |
 | `unsubscribe(subscription_id)` | 取消订阅 |
-| `listen(channels, injector)` | 订阅多个通道，并将消息交给[注入器](docs/injectors.md)处理 |
+| `listen(channels, injector)` | 订阅多个通道，并将消息交给[注入器](design/injectors.md)处理 |
 
 ### 工作队列
 
@@ -259,7 +259,7 @@ print(TokenStore("mansio.db").create_token(user_id=None, label="admin")["token"]
 | `channel_create(name, visibility=)` | 创建带元数据的通道 |
 | `channel_delete(name)` | 删除通道及其消息 |
 | `message_delete(message_id)` | 删除单条消息 |
-| `acl_get` / `acl_set` / `acl_add` / `acl_remove` | 管理通道的访问控制条目（角色预设 `viewer`/`member`/`owner`，或单个动词；`broadcast:*` 写入也会检查 `publish` —— 详见 [DESIGN.md](docs/DESIGN.md) §3.5.3） |
+| `acl_get` / `acl_set` / `acl_add` / `acl_remove` | 管理通道的访问控制条目（角色预设 `viewer`/`member`/`owner`，或单个动词；`broadcast:*` 写入也会检查 `publish` —— 详见 [DESIGN.md](design/DESIGN.md) §3.5.3） |
 | `registry_lookup(user_id)` | 检查某个智能体是否已注册 |
 
 ## MCP 服务器
