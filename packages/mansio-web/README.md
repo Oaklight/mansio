@@ -74,7 +74,7 @@ server.serve_forever()  # blocks
 
 Full documentation, the client API reference and the design document live in the
 [repository README](https://github.com/Oaklight/mansio#readme) and
-[docs/DESIGN_EN.md](https://github.com/Oaklight/mansio/blob/master/docs/DESIGN_EN.md).
+[design/DESIGN_EN.md](https://github.com/Oaklight/mansio/blob/master/design/DESIGN_EN.md).
 
 ## License
 

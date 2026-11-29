@@ -110,7 +110,7 @@ Mansio follows a layered architecture inspired by messaging middleware, adapted 
 | **Admin** | `AdminServer` | HTTP dashboard + REST API for monitoring and token management |
 | **Agent API** | `mansio_client.MansioClient` | Identity, cursors, auth, semantic messaging APIs over HTTP |
 
-For detailed design rationale, see [DESIGN_EN.md](docs/DESIGN_EN.md).
+For detailed design rationale, see [DESIGN_EN.md](design/DESIGN_EN.md).
 
 ## Installation
 
@@ -236,7 +236,7 @@ All methods below are on `mansio_client.MansioClient(url, user_id, *, token=None
 |--------|-------------|
 | `subscribe(channel, callback)` | Subscribe to real-time messages via SSE |
 | `unsubscribe(subscription_id)` | Cancel a subscription |
-| `listen(channels, injector)` | Subscribe to several channels, routing messages through an [injector](docs/injectors.md) |
+| `listen(channels, injector)` | Subscribe to several channels, routing messages through an [injector](design/injectors.md) |
 
 ### Work Queue
 
@@ -262,7 +262,7 @@ All methods below are on `mansio_client.MansioClient(url, user_id, *, token=None
 | `channel_create(name, visibility=)` | Create a channel with metadata |
 | `channel_delete(name)` | Delete a channel and its messages |
 | `message_delete(message_id)` | Delete a single message |
-| `acl_get` / `acl_set` / `acl_add` / `acl_remove` | Manage per-channel access control entries (role presets `viewer`/`member`/`owner`, or individual verbs; `broadcast:*` write also honors `publish` — see [DESIGN_EN.md](docs/DESIGN_EN.md) §3.5.3) |
+| `acl_get` / `acl_set` / `acl_add` / `acl_remove` | Manage per-channel access control entries (role presets `viewer`/`member`/`owner`, or individual verbs; `broadcast:*` write also honors `publish` — see [DESIGN_EN.md](design/DESIGN_EN.md) §3.5.3) |
 | `registry_lookup(user_id)` | Check whether an agent is registered |
 
 ## MCP Server
