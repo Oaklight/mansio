@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
-from mansio_core.protocols import Backend, Compactable, Deletable, Presenceable
+from mansio_core.backend_ports import Backend, Compactable, Deletable, Presenceable
 from mansio_core.types import ClaimResult, Message, UserPresence
 
 

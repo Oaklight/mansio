@@ -109,7 +109,7 @@ Backend 是消息的存储与投递引擎。所有 Backend 都继承同一个抽
 
 #### Backend 抽象基类
 
-`Backend`（位于 `protocols.py`）把接口分为两部分：每个 backend 必须实现的抽象方法，以及已有默认实现、backend 可按需覆写以提升效率的模板方法：
+`Backend`（位于 `backend_ports.py`）把接口分为两部分：每个 backend 必须实现的抽象方法，以及已有默认实现、backend 可按需覆写以提升效率的模板方法：
 
 ```python
 class Backend(ABC):
@@ -169,7 +169,7 @@ Redis Streams 与 AMQP backend 仍在路线图上（§9），目前没有任何�
 继承 `Backend`，实现其抽象方法，再按存储自身能力加上相应的可选协议 —— 这些协议是结构化的，不要求显式继承（已有的 backend 仍把它们写在基类列表里，作为文档）：
 
 ```python
-from mansio_core.protocols import Backend, Deletable
+from mansio_core.backend_ports import Backend, Deletable
 
 class MyBackend(Backend, Deletable):
     def __init__(self, connection_url: str): ...

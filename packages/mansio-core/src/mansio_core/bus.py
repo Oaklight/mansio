@@ -12,9 +12,7 @@ from pathlib import Path
 from typing import Literal, overload
 
 from mansio_core._vendor.structlog import get_logger
-from mansio_core.backends import SQLiteBackend
-from mansio_core.metrics import MetricsCollector
-from mansio_core.protocols import (
+from mansio_core.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
@@ -22,6 +20,8 @@ from mansio_core.protocols import (
     Presenceable,
     Watchable,
 )
+from mansio_core.backends import SQLiteBackend
+from mansio_core.metrics import MetricsCollector
 from mansio_core.system_policy import CompactionPolicy, system_channel_policy
 from mansio_core.types import ACLEntry, ChannelMeta, ClaimResult, Message, UserPresence
 
@@ -286,7 +286,7 @@ class Bus:
 
         For messages published through this process the callback runs
         synchronously inside publish(), on the publishing thread.  If the
-        backend implements :class:`~mansio_core.protocols.Watchable` — as the
+        backend implements :class:`~mansio_core.backend_ports.Watchable` — as the
         NATS backend does — the callback also receives messages published
         through other processes sharing the same broker, delivered on a
         backend thread.  Callbacks must therefore be thread-safe.

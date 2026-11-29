@@ -342,7 +342,7 @@ class TestBusChannelManagement:
     def test_check_access_no_channel_store(self):
         """Bus.check_access returns True for non-ChannelStore backends."""
         # Create a minimal backend that is NOT ChannelStore
-        from mansio_core.protocols import Backend
+        from mansio_core.backend_ports import Backend
 
         class MinimalBackend(Backend):
             def store(self, message: Message) -> None:

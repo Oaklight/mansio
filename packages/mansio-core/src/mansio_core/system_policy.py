@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from mansio_core.protocols import Backend
+    from mansio_core.backend_ports import Backend
 
 CompactionPolicy = Callable[["Backend", str], None]
 
@@ -23,7 +23,7 @@ def system_channel_policy(backend: Backend, channel: str) -> None:
         backend: The message backend (checked for Compactable support).
         channel: The channel that was just written to.
     """
-    from mansio_core.protocols import Compactable
+    from mansio_core.backend_ports import Compactable
 
     if not isinstance(backend, Compactable):
         return
