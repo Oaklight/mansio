@@ -506,8 +506,8 @@ flowchart LR
   M["mansio_core/metrics.py 122&lt;br/&gt;M1 移出 admin"]
   H --> AS
   AS -->|"fetch typed JSON"| R
-  H --> S
   S --> R
+  R --> ST
   S --> A
   S --> VW
   VW --> C
@@ -541,8 +541,8 @@ flowchart LR
   M["metrics"]
   H --> AS
   AS -->|"fetch typed JSON"| R
-  H --> S
   S --> R
+  R --> ST
   S --> A
   S --> VW
   VW --> C
