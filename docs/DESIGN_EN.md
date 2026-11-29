@@ -1050,6 +1050,15 @@ For several server instances sharing one message store, run each with
 writers on one machine, but a single server process per database file is the
 supported configuration.
 
+### 6.5 TLS and the Reverse Proxy
+
+The server speaks plain HTTP and has no in-process TLS option. Any deployment
+reached from other machines should keep the default loopback bind and put a
+TLS-terminating reverse proxy in front of the API and admin panel; do not
+expose the plain-HTTP ports directly. The admin session cookie has no `Secure`
+attribute because TLS ends upstream, so HTTPS and keeping the cookie off plain
+channels are the proxy's responsibility.
+
 ---
 
 ## 7. Configuration
