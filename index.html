@@ -94,12 +94,12 @@
   <div class="eyebrow">MANSIO · Architecture</div>
   <h1>现状与目标并列：问题在哪里</h1>
   <p class="lede">
-    左列是 <code>master @ 117233f</code> 的实际结构（M1–M4g 与 Agent 入口 v1 已合并）；右列是已落地的决策结构；09 节是据此重新划定的目标架构 v2（入口 / 中间件 / 出口；M6a / M6e 在 <code>0cd878f</code>，M6b 在 <code>ffe46db</code>，M6c 在 <code>6e7f518</code> + <code>66d687d</code>，M6d-1 在 <code>3b079bc</code> + <code>a3e6348</code>，admin 在 <code>f5a8168</code>，M6d-2 在 <code>bf93305</code>…<code>117233f</code>，M6f 在 <code>a57cf00</code>；M6g 暂缓）。
+    左列是 <code>master @ c3a0c51</code> 的实际结构（M1–M4g 与 Agent 入口 v1 已合并）；右列是已落地的决策结构；09 节是据此重新划定的目标架构 v2（入口 / 中间件 / 出口；M6a / M6e 在 <code>0cd878f</code>，M6b 在 <code>ffe46db</code>，M6c 在 <code>6e7f518</code> + <code>66d687d</code>，M6d-1 在 <code>3b079bc</code> + <code>a3e6348</code>，admin 在 <code>f5a8168</code>，M6d-2 在 <code>bf93305</code>…<code>117233f</code>，M6f 在 <code>a57cf00</code>；M6g 暂缓；模块布局重构在 <code>c3a0c51</code>（<code>server_adapter</code> · <code>backend_ports</code> · contracts 按域拆分 · admin <code>_shared</code>））。
     每个节点标出文件规模与职责，红色表示层次倒置或重复，橙色表示 god module，绿色表示目标态新增的接口与包。
     合并任一重构 PR 后，本页按迁移阶段更新“现状”一列。
   </p>
   <div class="meta">
-    <span>现状快照：<code>master @ 117233f</code>（M1–M4g 与 Agent 入口 v1 已合并）</span>
+    <span>现状快照：<code>master @ c3a0c51</code>（M1–M4g 与 Agent 入口 v1 已合并）</span>
     <span>目标：<code>core / web / client</code> 三包 + 契约层</span>
     <span>分支：<code>docs_arch</code></span>
     <button id="themeBtn" type="button">深色主题</button>
@@ -135,9 +135,9 @@
     <table>
       <thead><tr><th>位置</th><th>规模</th><th>症状</th><th>目标阶段</th></tr></thead>
       <tbody>
-        <tr><td><code>mansio_web/adapters/http.py</code></td><td>360 行组装根 + <code>routes/</code> 1489 行（24 条路由）</td><td><span class="pill good">已拆分</span> M4e：10 个 <code>register(app, ctx)</code> 模块 + <code>_common</code>；<code>http.py</code> 只剩生命周期、中间件与按序注册，冻结 <code>RouteContext</code></td><td>M4e 已完成</td></tr>
+        <tr><td><code>mansio_web/adapters/http.py</code></td><td>389 行组装根 + <code>routes/</code> 1188 行（24 条路由）</td><td><span class="pill good">已拆分</span> M4e：10 个 <code>register(app, ctx)</code> 模块 + <code>_common</code>；<code>http.py</code> 只剩生命周期、中间件与按序注册，冻结 <code>RouteContext</code></td><td>M4e 已完成</td></tr>
         <tr><td>admin UI</td><td>55 行骨架 + 4151 行资产（19 文件）</td><td><span class="pill good">已重构</span> M4b：Slack 式侧栏 + 内容 + 详情、组件词汇、契约生成视图；M4c 把 26 条后端路由移入 10 个 <code>routes/*.py</code> 模块</td><td>M4b / M4c 已完成</td></tr>
-        <tr><td><code>mansio_web/admin/server.py</code></td><td>332 行 · 组装根</td><td><span class="pill good">已拆分</span> M4c：路由移入 <code>admin/routes/</code> 的 10 个模块（<code>routes/</code> 共 482 行，含 <code>RouteContext</code>），各暴露 <code>register(app, ctx)</code>；<code>server.py</code> 只作组装根（冻结 <code>RouteContext</code>）</td><td>M4c 已完成</td></tr>
+        <tr><td><code>mansio_web/admin/server.py</code></td><td>345 行 · 组装根</td><td><span class="pill good">已拆分</span> M4c：路由移入 <code>admin/routes/</code> 的 10 个模块（<code>routes/</code> 共 546 行；共享依赖与错误映射在 <code>_shared.py</code>），各暴露 <code>register(app, ctx)</code>；<code>server.py</code> 只作组装根（冻结 <code>RouteContext</code>）</td><td>M4c 已完成</td></tr>
         <tr><td>transport</td><td>协议 190 · 实现 806 · 工厂 101</td><td><span class="pill good">已修复</span> M2c 收拢协议与唯一实现；#403 起构造走 <code>create_transport(url)</code>，按 URL scheme 注册实现，<code>MansioClient</code> 不再 import <code>HttpTransport</code>；<code>mansio client</code> 已随 M4d 删除</td><td>M2c 已完成</td></tr>
         <tr><td><code>shared/</code></td><td>949 行（已删除）</td><td><span class="pill good">已消除</span> M1 把类型与传输协议并入 <code>mansio-core</code>；复制与 <code>sync-check</code> 一并删除</td><td>M1 已完成</td></tr>
         <tr><td><code>bus.py</code></td><td>Bus 813 行</td><td><span class="pill good">已修复</span> M1 把 <code>metrics</code> 移入 core 中性模块，Bus 不再导入 admin</td><td>M1 已完成</td></tr>
@@ -162,7 +162,7 @@
 <pre class="mermaid">
 flowchart TB
   subgraph PKG["当前：3 个发布包（M1–M4e 已合并）"]
-    CORE["mansio-core · 自研 9.3k 行 · 运行时依赖 0&lt;br/&gt;contracts 1535（bus + admin DTO · parse_* · SSE）&lt;br/&gt;types 193 · transport 190 · principal 96 · server 72&lt;br/&gt;operations 986（messages 217 · validation 85 · channels 97 · acl 92 · queue 66 · presence 40 · streams 174 · admin 150 · 契约 65）&lt;br/&gt;bus 813 · authz 386 · protocols 533&lt;br/&gt;backends 4.2k · token_store 415 · metrics 122"]
+    CORE["mansio-core · 自研 9.3k 行 · 运行时依赖 0&lt;br/&gt;contracts 1589（base · messages · channels · acl · queue · presence · system · admin · parse_* · SSE）&lt;br/&gt;types 193 · transport 190 · principal 96 · server_adapter 72&lt;br/&gt;operations 986（messages 217 · validation 85 · channels 97 · acl 92 · queue 66 · presence 40 · streams 174 · admin 150 · 契约 65）&lt;br/&gt;bus 813 · authz 386 · backend_ports 533&lt;br/&gt;backends 4.2k · token_store 415 · metrics 122"]
     WEB["mansio 包 = 仅 mansio_web（M4d 删除别名）&lt;br/&gt;自研 4.2k 行 + admin UI 4.2k&lt;br/&gt;adapters 1943（http 389 + routes 1195）&lt;br/&gt;admin 1.4k · cli 677"]
     CLI["mansio-client · 自研 6.2k 行&lt;br/&gt;client 501 + mixins 688 · mcp 1171&lt;br/&gt;agent 1403 · delivery 199 · transport 907&lt;br/&gt;cli 392 · federation 529 · injectors 327"]
   end
@@ -181,7 +181,7 @@ flowchart TB
 flowchart TB
   subgraph PKG["目标：3 个发布包，shared 被吸收"]
     WEB["mansio-web&lt;br/&gt;HTTP REST + SSE · Admin API/UI · serve CLI&lt;br/&gt;ServerAdapter 协议 + Http/IrcAdapter&lt;br/&gt;依赖 core，不依赖 client"]
-    CORE["mansio-core&lt;br/&gt;contracts · types · protocols&lt;br/&gt;bus · authz · token_store · backends&lt;br/&gt;Transport 接口（ServerAdapter 属 web）"]
+    CORE["mansio-core&lt;br/&gt;contracts · types · backend_ports&lt;br/&gt;bus · authz · token_store · backends&lt;br/&gt;Transport 接口 · ServerAdapter 端口在 core"]
     CLIPKG["mansio-client&lt;br/&gt;MansioClient · CLI · MCP&lt;br/&gt;transport/http 实现 · federation · injectors"]
   end
   WEB -->|"import"| CORE
@@ -215,8 +215,8 @@ flowchart TB
 flowchart TB
   subgraph CORE["mansio-core · 运行时依赖 0"]
     T["types 193"]
-    K["contracts 1535&lt;br/&gt;parse_* · *Result · StreamEvent"]
-    P["protocols 533&lt;br/&gt;Backend + 5 能力 Protocol"]
+    K["contracts 1589&lt;br/&gt;parse_* · *Result · StreamEvent"]
+    P["backend_ports 533&lt;br/&gt;Backend + 5 能力 Protocol"]
     A["authz 386"]
     SP["system_policy 31"]
     M["metrics 122"]
@@ -224,7 +224,7 @@ flowchart TB
     B["Bus 813"]
     TR["transport.py 190&lt;br/&gt;Transport + WarningSource"]
     PR["principal 96"]
-    SRV["server.py 72&lt;br/&gt;ServerAdapter 端口"]
+    SRV["server_adapter.py 72&lt;br/&gt;ServerAdapter 端口"]
     OP["operations 662&lt;br/&gt;messages 217 · channels 97 · acl 92&lt;br/&gt;queue 66 · presence 40 · validation 85&lt;br/&gt;契约 65"]
     K --> T
     P --> T
@@ -285,8 +285,8 @@ flowchart TB
 <pre class="mermaid">
 flowchart TB
   subgraph COREPKG["mansio-core"]
-    LEAF["types · contracts · protocols · authz&lt;br/&gt;叶子层：互不导入彼此；只依赖 types&lt;br/&gt;（protocols 另用内置 _vendor 日志）"]
-    BE["backends&lt;br/&gt;依赖 protocols / authz"]
+    LEAF["types · contracts · backend_ports · authz&lt;br/&gt;叶子层：互不导入彼此；只依赖 types&lt;br/&gt;（backend_ports 另用内置 _vendor 日志）"]
+    BE["backends&lt;br/&gt;依赖 backend_ports / authz"]
     BUS["Bus&lt;br/&gt;编排；不承担鉴权"]
     TR["Transport 协议"]
     LEAF --> BE
@@ -320,7 +320,7 @@ flowchart TB
         <tr><td>R3</td><td><code>mansio-client</code> 不导入 web；只通过 HTTP 与契约交互</td><td>同上</td></tr>
         <tr><td>R4</td><td>运行时依赖为空；<code>_vendor</code> 每包独立 lock</td><td>zerodep 守卫 + 每包 <code>zerodep.lock.json</code></td></tr>
         <tr><td>R5</td><td>契约层不出现后端内部类型（SQLite row、NATS 消息）</td><td>只靠 review，无检查</td></tr>
-        <tr><td>R6</td><td>core 内部无环：types ← contracts/protocols/authz ← backends ← bus</td><td>模块级 import 图，0 个环（已验证）</td></tr>
+        <tr><td>R6</td><td>core 内部无环：types ← contracts/backend_ports/authz ← backends ← bus</td><td>模块级 import 图，0 个环（已验证）</td></tr>
       </tbody>
     </table>
   </div>
@@ -495,8 +495,8 @@ flowchart LR
 flowchart TB
   H["admin.html 55 行骨架"]
   AS["assets/ 4151 行 · 19 文件&lt;br/&gt;router · ui · models · contracts（生成）&lt;br/&gt;api/format/auth/state · views/*.js"]
-  S["admin/server.py 332 行&lt;br/&gt;组装根：按固定顺序注册"]
-  R["admin/routes/ 10 模块 · 493 行&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
+  S["admin/server.py 345 行&lt;br/&gt;组装根：按固定顺序注册"]
+  R["admin/routes/ 10 模块 · 546 行&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
   VW["admin/view.py 232&lt;br/&gt;AdminView：唯一视图组装点（M3b）"]
   C["mansio_core/contracts/admin.py 335&lt;br/&gt;请求解析 + 响应 DTO"]
   A["admin/auth.py 303"]
@@ -599,17 +599,17 @@ flowchart LR
     <table>
       <thead><tr><th>路径</th><th>职责</th><th>关键符号</th></tr></thead>
       <tbody>
-        <tr><td><code>.../mansio_core/contracts/</code> 1535</td><td>bus + admin 请求/响应 DTO · <code>parse_*</code> · <code>StreamEvent</code> · <code>WarningEvent</code></td><td><code>PublishRequest</code>, <code>AdminUsersResult</code>, <code>WarningEvent</code></td></tr>
+        <tr><td><code>.../mansio_core/contracts/</code> 1589</td><td>按域拆分的请求/响应 DTO（base · messages · channels · acl · queue · presence · system）+ admin · <code>parse_*</code> · <code>StreamEvent</code> · <code>WarningEvent</code></td><td><code>PublishRequest</code>, <code>AdminUsersResult</code>, <code>WarningEvent</code></td></tr>
         <tr><td><code>packages/mansio-core/src/mansio_core/bus.py</code> 813</td><td>路由与编排；不承担授权</td><td><code>Bus</code>, <code>SQLiteBus</code></td></tr>
-        <tr><td><code>.../mansio_core/protocols.py</code> 533</td><td>后端接口契约</td><td><code>Backend</code> + 5 能力 Protocol（<code>Transport</code> 在 transport.py）</td></tr>
+        <tr><td><code>.../mansio_core/backend_ports.py</code> 533</td><td>后端接口契约</td><td><code>Backend</code> + 5 能力 Protocol（<code>Transport</code> 在 transport.py）</td></tr>
         <tr><td><code>.../mansio_core/principal.py</code> 96</td><td>身份封闭枚举 + 不变量（M6a）</td><td><code>Principal</code>, <code>PrincipalKind</code></td></tr>
-        <tr><td><code>.../mansio_core/operations/</code> 662</td><td>用例层：<code>messages</code> · <code>channels</code> · <code>acl</code> · <code>queue</code> · <code>presence</code> + <code>validation</code> + 契约</td><td><code>OperationContext</code>, <code>require_manage</code>, <code>PublishOutcome</code></td></tr>
-        <tr><td><code>.../mansio_core/server.py</code> 72</td><td>服务端适配器端口（M6e 从 web 迁入）</td><td><code>ServerAdapter</code></td></tr>
+        <tr><td><code>.../mansio_core/operations/</code> 986</td><td>用例层：<code>messages</code> · <code>channels</code> · <code>acl</code> · <code>queue</code> · <code>presence</code> · <code>streams</code> · <code>admin</code> + <code>validation</code> + 契约</td><td><code>OperationContext</code>, <code>require_manage</code>, <code>PublishOutcome</code></td></tr>
+        <tr><td><code>.../mansio_core/server_adapter.py</code> 72</td><td>服务端适配器端口（M6e 从 web 迁入）</td><td><code>ServerAdapter</code></td></tr>
         <tr><td><code>.../mansio_core/transport.py</code> 190</td><td>客户端 Transport 协议（M2c 完成）+ <code>WarningSource</code></td><td><code>Transport</code>, <code>WarningSource</code></td></tr>
         <tr><td><code>.../mansio_core/authz.py</code> 386</td><td>结构规则 + 频道存储 + ACL + 批量列表判定</td><td><code>ChannelAuthorizer</code>, <code>dm_participants</code></td></tr>
         <tr><td><code>.../mansio_core/types.py</code> 193 · <code>metrics.py</code> 122</td><td>领域类型与指标（单一源）</td><td><code>Message</code>, <code>MetricsCollector</code></td></tr>
         <tr><td><code>.../mansio_core/backends/</code> 4.2k</td><td>四种存储</td><td><code>SQLiteBackend</code> 等</td></tr>
-        <tr><td><code>.../mansio_web/adapters/</code> 1943</td><td><code>http.py</code> 389（生命周期 + 中间件 + 按序注册）+ <code>routes/</code> 1195（10 个 register 模块）</td><td><code>HttpAdapter</code>, <code>RouteContext</code></td></tr>
+        <tr><td><code>.../mansio_web/adapters/</code> 2217</td><td><code>http.py</code> 389（生命周期 + 中间件 + 按序注册）+ <code>routes/</code> 1188（10 个 register 模块）</td><td><code>HttpAdapter</code>, <code>RouteContext</code></td></tr>
         <tr><td><code>.../mansio_web/admin/</code> 1.4k + UI 4.2k</td><td>控制台（骨架 + assets）+ <code>routes/</code> + auth + AdminView</td><td><code>AdminServer</code>, <code>AdminView</code></td></tr>
         <tr><td><code>.../mansio_client/transport/</code> 907</td><td>HTTP+SSE 实现（806）+ 按 scheme 选择的工厂（101）</td><td><code>HttpTransport</code>, <code>create_transport</code></td></tr>
         <tr><td><code>packages/mansio-client/src/mansio_client/client.py</code> 501 + mixins 688</td><td>SDK 门面 + 5 个 mixin：游标、语义 API、合批、循环检测</td><td><code>MansioClient</code></td></tr>
@@ -784,7 +784,7 @@ flowchart LR
         <tr><td>Dispatch</td><td><code>Bus</code>：路由、队列租约、通知、压缩</td><td>已收拢；鉴权由 <code>ChannelAuthorizer</code> 承担，Bus 不实现策略</td><td>保持；Operations 是唯一调用方</td></tr>
         <tr><td>Storage</td><td><code>Backend</code> + 能力 Protocol</td><td>已收拢；NATS/Maildir 缺频道元数据/删除</td><td>保持，能力差异在文档标注</td></tr>
         <tr><td>Transport（客户端）</td><td><code>mansio_core.transport.Transport</code></td><td>已收拢；HTTP+SSE 唯一实现</td><td>保持；新传输按工厂注册</td></tr>
-        <tr><td>ServerAdapter（服务端）</td><td>生命周期：attach · serve_forever · shutdown</td><td>✅ M6e：协议在 <code>mansio_core/server.py</code>；<code>mansio_web.adapters.base</code> 已删除</td><td>实现仍在 web：<code>HttpAdapter</code> / <code>IrcAdapter</code> / <code>AdminServer</code></td></tr>
+        <tr><td>ServerAdapter（服务端）</td><td>生命周期：attach · serve_forever · shutdown</td><td>✅ M6e：协议在 <code>mansio_core/server_adapter.py</code>；<code>mansio_web.adapters.base</code> 已删除</td><td>实现仍在 web：<code>HttpAdapter</code> / <code>IrcAdapter</code> / <code>AdminServer</code></td></tr>
         <tr><td>Delivery</td><td>Pull（游标，至多一次）· Queue（租约，至少一次）· Stream（推送，建议性）</td><td>语义散落在 client mixins、SSE 处理和 MCP 工具里，靠文档约定</td><td>client 的 <code>AgentDelivery</code>：pull / queue / stream 三组方法；格式留给调用方；MCP 与 hook 只调用它</td></tr>
         <tr><td>Format</td><td>MCP tool result · hook text · SSE frame · IRC PRIVMSG</td><td>每种出口各自拼装</td><td>只做呈现，不改变投递语义</td></tr>
       </tbody>
@@ -859,7 +859,7 @@ flowchart LR
 
 <footer>
   <span>MANSIO · 现状与目标并列（docs_arch）</span>
-  <span>数据来源：master 117233f 源码、README、docs/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
+  <span>数据来源：master c3a0c51 源码、README、docs/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
 </footer>
 
 </div>
