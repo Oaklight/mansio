@@ -94,12 +94,12 @@
   <div class="eyebrow">MANSIO · Architecture</div>
   <h1>现状与目标并列：问题在哪里</h1>
   <p class="lede">
-    左列是 <code>master @ c3a0c51</code> 的实际结构（M1–M4g 与 Agent 入口 v1 已合并）；右列是已落地的决策结构；09 节是据此重新划定的目标架构 v2（入口 / 中间件 / 出口；M6a / M6e 在 <code>0cd878f</code>，M6b 在 <code>ffe46db</code>，M6c 在 <code>6e7f518</code> + <code>66d687d</code>，M6d-1 在 <code>3b079bc</code> + <code>a3e6348</code>，admin 在 <code>f5a8168</code>，M6d-2 在 <code>bf93305</code>…<code>117233f</code>，M6f 在 <code>a57cf00</code>；M6g 暂缓；模块布局重构在 <code>c3a0c51</code>（<code>server_adapter</code> · <code>backend_ports</code> · contracts 按域拆分 · admin <code>_shared</code>））。
+    左列是 <code>master @ f53ac83</code> 的实际结构（M1–M4g 与 Agent 入口 v1 已合并）；右列是已落地的决策结构；09 节是据此重新划定的目标架构 v2（入口 / 中间件 / 出口；M6a / M6e 在 <code>0cd878f</code>，M6b 在 <code>ffe46db</code>，M6c 在 <code>6e7f518</code> + <code>66d687d</code>，M6d-1 在 <code>3b079bc</code> + <code>a3e6348</code>，admin 在 <code>f5a8168</code>，M6d-2 在 <code>bf93305</code>…<code>117233f</code>，M6f 在 <code>a57cf00</code>；M6g 暂缓；模块布局重构在 <code>c3a0c51</code>（<code>server_adapter</code> · <code>backend_ports</code> · contracts 按域拆分 · admin <code>_shared</code>）；文档重组与 UI JS 测试入 CI 在 <code>f53ac83</code>（<code>design/</code> 与 <code>docs/</code> 分离））。
     每个节点标出文件规模与职责，红色表示层次倒置或重复，橙色表示 god module，绿色表示目标态新增的接口与包。
     合并任一重构 PR 后，本页按迁移阶段更新“现状”一列。
   </p>
   <div class="meta">
-    <span>现状快照：<code>master @ c3a0c51</code>（M1–M4g 与 Agent 入口 v1 已合并）</span>
+    <span>现状快照：<code>master @ f53ac83</code>（M1–M4g 与 Agent 入口 v1 已合并）</span>
     <span>目标：<code>core / web / client</code> 三包 + 契约层</span>
     <span>分支：<code>docs_arch</code></span>
     <button id="themeBtn" type="button">深色主题</button>
@@ -875,7 +875,7 @@ flowchart LR
 
 <footer>
   <span>MANSIO · 现状与目标并列（docs_arch）</span>
-  <span>数据来源：master c3a0c51 源码、README、docs/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
+  <span>数据来源：master f53ac83 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
 </footer>
 
 </div>
