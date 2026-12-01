@@ -2,9 +2,9 @@
 """Check the package dependency rules of the core/web split.
 
 Rules:
-  R1  mansio_core imports neither mansio_web nor mansio_client.
-  R2  mansio_web imports mansio_core, never mansio_client.
-  R3  mansio_client imports mansio_core, never mansio_web.
+  R1  mansio_core imports neither mansio nor mansio_client.
+  R2  mansio imports mansio_core, never mansio_client.
+  R3  mansio_client imports mansio_core, never mansio.
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGES = ROOT / "packages"
 
 RULES = {
-    "mansio-core": {"mansio_web", "mansio_client"},
-    "mansio-web": {"mansio_client"},
-    "mansio-client": {"mansio_web"},
+    "mansio-core": {"mansio", "mansio_client"},
+    "mansio": {"mansio_client"},
+    "mansio-client": {"mansio"},
 }
 
 

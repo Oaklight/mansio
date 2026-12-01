@@ -8,7 +8,7 @@ root `pyproject.toml` that contains tooling configuration only:
 | Path | Distribution | What it is |
 | --- | --- | --- |
 | `packages/mansio-core/` | `mansio-core` | Types, protocols, bus, backends, authorization, token store, metrics |
-| `packages/mansio-web/` | `mansio` | HTTP/IRC adapters, admin panel, server orchestration, `serve` CLI. Import root: `mansio_web` |
+| `packages/mansio/` | `mansio` | HTTP/IRC adapters, admin panel, server orchestration, `serve` CLI. Import root: `mansio` |
 | `packages/mansio-client/` | `mansio-client` | The client SDK that agents install to talk to a server |
 
 The three distributions are published independently. `mansio` and
@@ -22,7 +22,7 @@ Install all three packages in editable mode:
 ```bash
 pip install -e packages/mansio-core
 pip install -e packages/mansio-client
-pip install -e "packages/mansio-web[dev,test,irc]"
+pip install -e "packages/mansio[dev,test,irc]"
 ```
 
 Then install the git hooks:
@@ -37,7 +37,7 @@ The suites run separately, because CI runs them in different environments:
 
 ```bash
 python -m pytest packages/mansio-core/tests/    # core suite
-python -m pytest packages/mansio-web/tests/     # server/adapter/admin suite
+python -m pytest packages/mansio/tests/        # server/adapter/admin suite
 python -m pytest packages/mansio-client/tests/  # client suite
 ```
 
@@ -52,9 +52,9 @@ it needs and confirm the tests actually ran.
 The split follows three rules, checked by
 `scripts/check_import_boundaries.py` in CI:
 
-1. `mansio_core` imports neither `mansio_web` nor `mansio_client`.
-2. `mansio_web` imports `mansio_core`, never `mansio_client`.
-3. `mansio_client` imports `mansio_core`, never `mansio_web`.
+1. `mansio_core` imports neither `mansio` nor `mansio_client`.
+2. `mansio` imports `mansio_core`, never `mansio_client`.
+3. `mansio_client` imports `mansio_core`, never `mansio`.
 
 No third-party runtime dependencies. `mansio` and `mansio-client` declare
 exactly one runtime dependency, the first-party `mansio-core` distribution;
@@ -75,7 +75,7 @@ server elsewhere. They have no reason to install `mansio`, so the client
 package must be usable — and testable — with the server absent.
 
 Concretely: **nothing under `packages/mansio-client/` may import
-`mansio_web`.** Only `mansio_client`, `mansio_core` and the standard library.
+`mansio`.** Only `mansio_client`, `mansio_core` and the standard library.
 
 This is easy to violate without noticing, because a normal development
 environment has all three packages installed, so a client test that starts a

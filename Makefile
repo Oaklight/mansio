@@ -3,13 +3,13 @@
 # Variables
 PACKAGE_NAME := mansio
 CORE_DIR := packages/mansio-core
-PACKAGE_DIR := packages/mansio-web
+PACKAGE_DIR := packages/mansio
 CLIENT_DIR := packages/mansio-client
 DOCKER_IMAGE := oaklight/mansio
 CORE_DIST_DIR := $(CORE_DIR)/dist
 DIST_DIR := $(PACKAGE_DIR)/dist
 CLIENT_DIST_DIR := $(CLIENT_DIR)/dist
-VERSION := $(shell grep -oE '__version__[[:space:]]*=[[:space:]]*"[^"]+"' $(PACKAGE_DIR)/src/mansio_web/__init__.py | grep -oE '"[^"]+"' | tr -d '"' || echo "0.0.1")
+VERSION := $(shell grep -oE '__version__[[:space:]]*=[[:space:]]*"[^"]+"' $(PACKAGE_DIR)/src/mansio/__init__.py | grep -oE '"[^"]+"' | tr -d '"' || echo "0.0.1")
 
 # Optional variables
 V ?= $(VERSION)
