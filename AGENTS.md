@@ -1,0 +1,394 @@
+# AGENTS.md — Mansio
+
+> Context file for AI coding assistants. Symlinked as `CLAUDE.md`.
+
+## What this project is
+
+Mansio is a **lightweight message bus for multi-agent AI collaboration** —
+named channels with pub/sub semantics, cursor-based polling, and built-in
+identity management, instead of point-to-point RPC or shared memory between
+agents.
+
+No third-party runtime dependencies: the server and client each depend on
+exactly one first-party package (`mansio-core`); everything else is stdlib
+or vendored (`zerodep`).
+
+## Architecture
+
+### Request flow
+
+```
+Backend (storage)  →  Bus (routing)  →  Operations (use cases)  →  Adapter (wire)
+ SQLite / Memory /       pub/sub,         auth + validation,        HTTP (REST+SSE),
+ NATS / Maildir          channels         *.to_dict() responses     IRC, admin UI
+```
+
+A wire adapter never calls the `Bus` directly. It maps wire input into a
+DTO, passes a `Principal` and the DTO to an **Operations** use-case function
+in `mansio_core.operations`, and maps the result (or an `OperationError`)
+back onto its own wire format. This is enforced, not just documented:
+`packages/mansio/tests/test_boundary_bus_access.py` AST-scans `adapters/`
+and `admin/` for any `bus.<attr>` / `self._bus.<attr>` load and fails on
+anything beyond the lifecycle `close()` call.
+
+### Principal
+
+`mansio_core.principal.Principal` is a closed identity enum —
+`USER · SUPERTOKEN · ADMIN · SERVICE · NO_AUTH` — constructed once per
+request by the wire adapter's auth middleware, never by Operations or the
+Bus. `USER` carries a `user_id` if and only if it is that kind; every other
+kind carries none. An unexpected token-validation result raises instead of
+falling back to a privileged principal — there is no silent escalation path.
+
+### Operations
+
+`mansio_core.operations.*` (`messages`, `channels`, `acl`, `queue`,
+`presence`, `streams`, `admin`) is the use-case layer: every function takes
+an `OperationContext` (`bus`, `authz`, `token_store`,
+`allow_unauthenticated`), a `Principal`, and a request DTO, and returns a
+result DTO or raises `OperationError(kind, message)`. Adapters own the
+mapping from `OperationError.kind` to a wire status (HTTP code, IRC NOTICE);
+Operations never imports an adapter's types.
+
+### ServerAdapter
+
+`mansio_core.server_adapter.ServerAdapter` is the server-side port
+(`attach(bus)` → `serve_forever()` → `shutdown()`); `HttpAdapter` and
+`IrcAdapter` (`packages/mansio/src/mansio/adapters/`) implement it.
+`MansioServer` (`packages/mansio/src/mansio/server.py`) is the orchestrator
+that binds one `Bus` to one or more adapters — `add_adapter()` is the only
+way a new wire protocol joins a running server.
+
+### Contracts
+
+`mansio_core.contracts` holds the wire DTOs, split by domain (`messages`,
+`channels`, `acl`, `queue`, `presence`, `system`, `admin`) plus `base.py`
+(`WireResult`, `message_to_dict`), `errors.py` (`ContractError` →
+`ErrorResult`), and `sse.py` (`StreamEvent`, `WarningEvent`). A route parses
+its request with one `parse_*` function per request shape and builds its
+response with the DTO's own `to_dict()` — there is no separate serializer
+module. The admin UI's `contracts.js` is **generated** from
+`mansio_core.contracts.admin` by `scripts/gen_admin_contracts.py`; never
+hand-edit it (see *Files to never edit*).
+
+### Backends
+
+`mansio_core.backend_ports.Backend` (ABC) is the storage contract; a backend
+additionally implements whichever capability `Protocol`s it supports —
+`ChannelStore`, `Watchable`, `Deletable`, `Presenceable`, `Compactable` — so
+the Bus can check `isinstance(backend, Watchable)` instead of a feature
+flag. `SQLiteBackend` (WAL, persistent), `MemoryBackend` (ephemeral,
+testing), `NATSBackend` (JetStream, cross-process watch, no channel
+metadata), `MaildirBackend` (filesystem, no channel metadata) live in
+`mansio_core/backends/`.
+
+### Boundary rules (checked, not just documented)
+
+| Rule | Content | Check |
+| --- | --- | --- |
+| R1–R3 | `mansio_core` imports neither `mansio` nor `mansio_client`; `mansio` imports `mansio_core`, never `mansio_client`; `mansio_client` imports `mansio_core`, never `mansio` | `scripts/check_import_boundaries.py` (CI `boundaries` job) |
+| R7 | A wire adapter (`adapters/`, `admin/`) reaches messages, channels, ACL, queue, and presence only through Operations; the allowed-violations list is empty | `packages/mansio/tests/test_boundary_bus_access.py` |
+| R9 | Every wire adapter produces a `Principal` explicitly; no bare string or sentinel stands in for identity | Adapter auth-middleware tests (`test_http_auth_matrix.py`, `test_auth_backend_independence.py`) |
+
+## Repository layout
+
+Three distributions live under `packages/`, plus a root `pyproject.toml`
+that holds tooling configuration only (ruff, ty, complexipy — no runtime
+code):
+
+| Path | Distribution | Import root | Owns |
+| --- | --- | --- | --- |
+| `packages/mansio-core/` | `mansio-core` | `mansio_core` | Types, contracts, Bus, backends, authorization, token store, metrics, Operations, Principal, ServerAdapter port |
+| `packages/mansio/` | `mansio` | `mansio` | The server: HTTP/IRC adapters, admin panel, the `mansio serve` CLI |
+| `packages/mansio-client/` | `mansio-client` | `mansio_client` | The agent SDK (`MansioClient`), `mansio-client` CLI, `mansio-mcp` MCP server, `mansio-agent` installer |
+
+`mansio` and `mansio-client` both depend on `mansio-core` with a same-minor
+window, so a core patch release never forces a server or client release.
+Read the tree with `ls`/`find` when a path is needed — this section records
+ownership and conventions the filesystem can't show; it does not record
+file sizes or line counts, which go stale as soon as a file changes.
+
+### `packages/mansio-core/src/mansio_core/`
+
+| Module | Holds |
+| --- | --- |
+| `types.py` | Domain types: `Message`, channel/ACL value objects — the single source; `contracts` never redefines them |
+| `contracts/` | Wire DTOs by domain, `parse_*`, `*Result.to_dict()`, `StreamEvent`/`WarningEvent`, `ErrorResult` |
+| `principal.py` | `Principal`, `PrincipalKind` — see *Architecture* |
+| `operations/` | Use-case functions by domain, `OperationContext`, `OperationError` — see *Architecture* |
+| `server_adapter.py` | `ServerAdapter` protocol (the port; implementations live in `mansio`) |
+| `transport.py` | `Transport` protocol (the client-side port; implementation lives in `mansio_client`) + `WarningSource` |
+| `backend_ports.py` | `Backend` ABC + the capability `Protocol`s |
+| `backends/` | `SQLiteBackend`, `MemoryBackend`, `NATSBackend`, `MaildirBackend` |
+| `bus.py` | `Bus` — routing/orchestration; never does its own authorization |
+| `authz.py` | `ChannelAuthorizer` — structural channel rules, ACL, batched list-access checks |
+| `token_store.py` | API token issuance/validation (`mst-` prefix; `pzt-` accepted as a deprecated alias) |
+| `system_policy.py`, `metrics.py` | Cross-cutting policy and metrics, kept dependency-free so `Bus` can import them without creating a cycle |
+
+### `packages/mansio/src/mansio/`
+
+| Module | Holds |
+| --- | --- |
+| `server.py` | `MansioServer` — binds one `Bus` to one or more `ServerAdapter`s |
+| `cli.py` | `mansio serve` — the composition root: builds the `Bus`, backend, `TokenStore`, adapters, admin server from CLI args |
+| `adapters/http.py` | `HttpAdapter` — lifecycle + middleware + fixed-order route registration (see its own docstring for the "editing a route means editing the module" rule) |
+| `adapters/routes/` | One `register(app, ctx)` module per route group, sharing one frozen `RouteContext`; `_common.py` holds cross-route helpers |
+| `adapters/irc.py` | `IrcAdapter` — nick→user authorization mapping (not authentication), bridges only unregistered/public channels, never `dm:`/`notebook:`/`memory:`/`_system:` |
+| `admin/server.py` | `AdminServer` — same composition-root shape as `adapters/http.py`, for the admin panel's own port |
+| `admin/routes/` | One module per admin route group + `_shared.py` (`RouteContext`, error mapping) |
+| `admin/view.py` | `AdminView` — the one place that assembles admin JSON from `operations.admin` results into `contracts/admin.py` DTOs |
+| `admin/auth.py` | `SessionAuth` (admin panel session cookie; `TokenAuth` is a deprecated alias) |
+| `admin/static.py` | Serves `admin.html` and `admin/assets/` — allowlisted paths only |
+| `admin/assets/` | The admin UI: flat JS/CSS files (no `css/`/`js/` subdirectories — a deliberate deviation, see `design/DESIGN.md`), `contracts.js` is generated (never hand-edit) |
+
+### `packages/mansio-client/src/mansio_client/`
+
+| Module | Holds |
+| --- | --- |
+| `client.py` | `MansioClient` — the SDK facade, composed from mixins (cursors, semantic API, batching, loop detection) |
+| `cli.py` | `mansio-client` — the full SDK-over-CLI |
+| `mcp.py` | `mansio-mcp` — MCP stdio server; exposes client operations as tools. 14 tools are the **stable contract** (A2 in `docs/AGENT_ENTRY.md`): their names and required parameters must not change; everything else may |
+| `transport/http.py` | The sole `Transport` implementation (HTTP + SSE); `create_transport(url)` selects by scheme |
+| `delivery/agent.py` | `AgentDelivery` — Pull (cursor, at-most-once) / Queue (lease, at-least-once) / Stream (SSE, best-effort) as one surface; MCP tools and `mansio-agent poll` call this, never the wire directly |
+| `agent/` | `mansio-agent` installer: `install`/`poll`/`doctor`/`uninstall` for Claude Code and Codex, including surgical TOML editing (`toml_edit.py`) |
+| `cursors.py`, `coalesce.py`, `semantic.py` | Cursor persistence, message batching, the semantic API (DM/notebook/memory/broadcast) mixins `client.py` composes |
+| `federation.py` | Two-instance bridging between separate Mansio servers — **experimental**, API may change without notice |
+| `injectors.py` | Framework push-integration helpers (see `examples/instructions/`) |
+
+### Other top-level paths
+
+| Path | Holds |
+| --- | --- |
+| `docs/` | `AGENT_ENTRY.md` (the A1–A7 agent contract), `AGENT_CLI.md` |
+| `design/` | `DESIGN.md` / `DESIGN_EN.md` — the full design rationale; `ui-screens/` |
+| `docs_en/`, `docs_zh/` | User-facing documentation, each an **orphan branch** mounted as a git worktree. Edit inside the worktree only |
+| `docs_arch` | A third orphan branch (not mounted by default): the living architecture page (`index.html`), mermaid + ELK, current-vs-target diagrams kept structurally parallel in pairs. See its own `README.md`/`check.py` once checked out |
+| `examples/adapters/` | `poll-mansio.sh` — the SessionStart-hook poll script wired into the push-integration story |
+| `examples/instructions/` | Per-framework prompt-instruction snippets (Claude Code, Codex, opencode, generic) |
+| `scripts/` | `check_import_boundaries.py` (R1–R3), `gen_admin_contracts.py` (admin `contracts.js` generator/checker) |
+
+### Conventions the filesystem does not show
+
+- A retired internal module name (e.g. the pre-rename `mansio_web`) has **no
+  alias**: importing it raises `ModuleNotFoundError` like any other removed
+  module. This is a deliberate no-parity-gate stance for internal
+  boundaries — do not add a compat shim for one.
+- A **public API** rename that predates this stance keeps a
+  `DeprecationWarning`-emitting alias until `mansio` 1.0 (`MemoryStorage` →
+  `MemoryBackend`, `StorageBackend` → `Backend`, the `pzt-` token prefix,
+  `TokenAuth` → `SessionAuth`). Do not add a new one of these either —
+  the bar for a new public rename needing a compat window is a decision,
+  not a default.
+- `packages/*/src/*/_vendor/**` is vendored through `zerodep`; each package
+  has its own `_vendor/` and `zerodep.lock.json`. Never edit it in place —
+  update upstream, re-vendor.
+- `admin/assets/contracts.js` is generated from
+  `mansio_core.contracts.admin`; `packages/mansio/tests/test_admin_contracts_generated.py`
+  runs the generator with `--check` and fails if the committed file is
+  stale. Regenerate with `python scripts/gen_admin_contracts.py`, never hand-edit.
+- Some tests skip themselves when a dependency is missing: the NATS backend
+  tests need a `nats-server` binary on `PATH`; the IRC adapter tests need
+  the `irc` extra. A skip is not a pass — if you're changing that area,
+  install what it needs and confirm the tests actually ran.
+
+## Setup and commands
+
+```bash
+conda activate mansio
+pip install -e packages/mansio-core
+pip install -e packages/mansio-client
+pip install -e "packages/mansio[dev,test,irc]"
+pre-commit install
+```
+
+```bash
+make format    # ruff check --fix + ruff format
+make lint      # ruff check + ty check
+make test      # core, then web, then client suites (pytest -v --tb=short)
+make test-js   # admin UI JS tests via node --test
+make build     # build packages/mansio (alias: build-package)
+make help      # full target list, including per-package build/push/clean
+```
+
+Running the suites separately matters: CI runs them in different
+environments (`test-core` installs only core; `client-check` installs only
+core + client, to prove the client never imports the server — see
+*Workflow*).
+
+```bash
+python -m pytest packages/mansio-core/tests/
+python -m pytest packages/mansio/tests/
+python -m pytest packages/mansio-client/tests/
+```
+
+Tooling config (ruff, ty, complexipy) lives in the root `pyproject.toml`;
+`.pre-commit-config.yaml` wires ruff + ty + complexipy as git hooks.
+`pre-commit run --all-files` covers everything CI's `lint` job does.
+
+## Contributing guidelines
+
+Read `CONTRIBUTING.md` before making changes — dependency rules, the
+client-must-work-without-the-server rule and how to verify it locally, and
+the full table of PR checks.
+
+## Definition of done
+
+1. `make lint` and `make test` exit 0; a skipped NATS/IRC test is not a pass
+   for changes in that area (install what it needs and confirm it ran)
+2. `scripts/check_import_boundaries.py` passes (CI's `boundaries` job)
+3. `ruff check --fix && ruff format` applied to changed files; `pre-commit
+   run --all-files` is clean
+4. New code has tests alongside the existing suite for that package
+5. Google-style docstrings on public APIs; comments in English
+6. No manual edits to `_vendor/` or `admin/assets/contracts.js`
+7. Python ≥ 3.10 compatibility
+8. A behavior change that touches a boundary (R1–R3, R7, R9) keeps its
+   test green — these are ratchets, not guidelines
+
+## Workflow
+
+- **Branch from `master`**, open a PR, require CI green before merge.
+- **Merge strategy: merge commit** (`gh pr merge --merge`). This repo has
+  no required status checks and no branch protection auto-merge — watch CI
+  yourself, then merge manually; do not use `gh pr merge --auto`.
+- Branch naming: `feat/...`, `fix/...`, `refactor/...`, `test/...`,
+  `docs/...`, `ci/...`, `rename/...` (or, for an agent's own lane,
+  `agent/<name>/<topic>`).
+- Commit subjects follow Conventional Commits with the package as scope
+  where it applies: `fix(core): ...`, `refactor(web): ...`,
+  `test(web): ...`, or no scope for a repo-wide change (`docs: ...`,
+  `ci: ...`).
+- Never force-push to `master`.
+- **No AI co-author tags in commits.** `.github/workflows/strip-ai-coauthor.yml`
+  rewrites a same-repo PR's commits to remove them whenever the PR is opened
+  or updated; a fork PR instead gets a failing check naming the offending commit,
+  because the bot cannot push to a fork. Don't rely on the bot — don't add
+  the trailer in the first place.
+- Reviewer gates are tiered by change risk: a routine PR needs CI green
+  plus one architecture check; a structural change (a boundary rule, a
+  public contract, a migration phase) gets a full reviewer round.
+
+## Release process
+
+Core+server and the client release on **separate** manual workflows, each
+triggered by `workflow_dispatch`, never by tag push. `mansio-core` is a
+first-party dependency of both others, so **publish it first**: a
+server-only or client-only release is only valid when the matching
+`mansio-core` version is already live on the target index.
+
+### Core + server (`Release` workflow)
+
+1. Bump `__version__` in `packages/mansio-core/src/mansio_core/__init__.py`
+   **and** `packages/mansio/src/mansio/__init__.py` — the workflow verifies
+   both match the requested version before tagging.
+2. ```bash
+   gh workflow run "Release" --repo Oaklight/mansio -f version=X.Y.Z
+   ```
+   This tags `vX.Y.Z`, builds both wheels, publishes `mansio-core` then
+   `mansio` to PyPI, triggers the Docker build, and creates the GitHub
+   Release.
+
+### Client (`Release mansio-client` workflow)
+
+1. Bump `__version__` in
+   `packages/mansio-client/src/mansio_client/__init__.py`.
+2. ```bash
+   gh workflow run "Release mansio-client" --repo Oaklight/mansio -f version=X.Y.Z
+   ```
+
+### Docker
+
+`docker/Dockerfile` installs `mansio==$PACKAGE_VERSION` from PyPI (or a
+local wheel under `packages/mansio/dist/` when one is present) — the image
+is never built from source. `DOCKER_IMAGE := oaklight/mansio`.
+`.github/workflows/docker-safety.yml` runs on any Dockerfile/`.dockerignore`
+change, independent of a release.
+
+## Documentation
+
+- `docs_en/` and `docs_zh/` are user-facing docs on separate orphan
+  branches, mounted as worktrees. Update both in the same task when you
+  change documented behavior — splitting the two languages across separate
+  sessions leads to drift.
+- `design/DESIGN.md` / `DESIGN_EN.md` is the internal design rationale
+  (bilingual, same-repo, not an orphan branch). Update it when an
+  architectural decision changes, not for every PR.
+- `docs_arch` (orphan branch, check out with `git worktree add`) is the
+  living current-vs-target architecture page. A current/target pair shares
+  one node-and-edge skeleton; progress is a CSS class (`landed`/`todo`), not
+  a different diagram shape. No handwritten line counts or file sizes in a
+  diagram label — they go stale immediately. Run `python3 check.py .`
+  inside that worktree before pushing (it needs a local Chromium).
+- `docs/AGENT_ENTRY.md` is the agent contract (A1–A7) and the 14-tool stable
+  MCP surface — update it whenever a stable tool's name or required
+  parameters would change, and treat that as a breaking change requiring
+  discussion, not a routine edit.
+
+## Adding an Operation (checklist)
+
+Adding a use case (a new way an adapter reaches the Bus) means adding to
+`mansio_core.operations`, never widening the R7 allowlist.
+
+1. **Function** in the matching `operations/<domain>.py` (or a new domain
+   module): signature `op(ctx: OperationContext, principal: Principal, dto)
+   -> ResultDTO`, raising `OperationError(kind, message)` on failure. No
+   HTTP/IRC/MCP types inside.
+2. **DTOs** in `mansio_core.contracts.<domain>` — a request `parse_*` and a
+   result dataclass with `.to_dict()`, if the use case is wire-facing.
+3. **Principal gate** — state explicitly which `PrincipalKind`s are allowed
+   and what each one additionally restricts (e.g. `USER` may only touch its
+   own `user_id`); this belongs in the docstring and in a test, not left
+   implicit.
+4. **Adapter wiring** — the HTTP route or admin route calls the use case and
+   maps its DTO/`OperationError` onto the wire; it must not call the Bus
+   itself (R7 will fail if it does).
+5. **Unit tests** beside the existing operation tests for that domain, plus
+   an adapter-level test if a route changed.
+6. **MCP/client surface** — if this use case should be reachable from an
+   agent, add or extend a `mansio_client` method and, only if it belongs in
+   the stable contract, an MCP tool (update `docs/AGENT_ENTRY.md`'s A2 table
+   — see note there about the 14-tool contract).
+7. **AGENTS.md** — add the operation to this file's Operations table if it
+   is a new domain module.
+
+## Adding a new backend (checklist)
+
+1. **Implement `Backend`** (the ABC in `backend_ports.py`) plus whichever
+   capability `Protocol`s it genuinely supports — `ChannelStore`,
+   `Watchable`, `Deletable`, `Presenceable`, `Compactable`. Do not
+   implement a capability by raising `NotImplementedError`; omit it so
+   `isinstance()` checks answer correctly.
+2. **Module** in `mansio_core/backends/<name>.py`.
+3. **Unit tests** mirroring an existing backend's test module — at minimum
+   the shared backend contract tests plus any capability-specific ones.
+4. **Capability matrix** — update the backend capability table in
+   `design/DESIGN.md` (persistence, channel metadata/ACL, delete,
+   cross-process watch, presence, compaction).
+5. **`mansio serve` wiring** — add a mutually-exclusive CLI flag in
+   `mansio/cli.py` (alongside `--db`/`--maildir`/`--nats`) and its branch
+   that constructs the backend and the `Bus`.
+
+## Escalation
+
+- Wire response mismatch → check the DTO in `contracts/<domain>.py`, then
+  the Operation in `operations/<domain>.py`, then the adapter route
+- Boundary test failure (R1–R3, R7, R9) → do not widen an allowlist to make
+  it pass; move the offending call into Operations instead
+- Admin UI contract mismatch → regenerate with
+  `python scripts/gen_admin_contracts.py`, don't hand-edit `contracts.js`
+- `_vendor/` issue → never fix in place; update upstream, re-vendor
+  (`zerodep`)
+- NATS/IRC test failures → likely a missing `nats-server` binary or the
+  `irc` extra, not a real regression; confirm before investigating further
+- Test failure after 3 attempts → stop, report full output
+- Never: delete files to fix errors, skip tests, modify `_vendor/` or
+  `contracts.js` directly, widen an R7/R9 allowlist
+
+## Files to never edit
+
+- `packages/*/src/*/_vendor/**` — vendored dependencies, managed externally
+  (`zerodep`; each package has its own `[tool.zerodep]` section)
+- `packages/mansio/src/mansio/admin/assets/contracts.js` — generated from
+  `mansio_core.contracts.admin` by `scripts/gen_admin_contracts.py`
+- `docs_en/`, `docs_zh/`, `docs_arch` — separate git branches; edit inside
+  the worktree only
