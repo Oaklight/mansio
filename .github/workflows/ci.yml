@@ -31,7 +31,7 @@ jobs:
           node-version: 22
 
       - name: Run admin UI JavaScript tests
-        run: node --test packages/mansio-web/tests/js/*.test.js
+        run: node --test packages/mansio/tests/js/*.test.js
 
   lint:
     runs-on: ubuntu-latest
@@ -48,7 +48,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e packages/mansio-core
           pip install -e "packages/mansio-client[test]"
-          pip install -e "packages/mansio-web[dev,test,irc]"
+          pip install -e "packages/mansio[dev,test,irc]"
 
       - name: Run pre-commit checks
         uses: pre-commit/action@v3.0.1
@@ -86,10 +86,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e packages/mansio-core
           pip install -e packages/mansio-client
-          pip install -e "packages/mansio-web[test,irc]"
+          pip install -e "packages/mansio[test,irc]"
 
       - name: Run web tests
-        run: python -m pytest packages/mansio-web/tests/ -v
+        run: python -m pytest packages/mansio/tests/ -v
 
   client-check:
     runs-on: ubuntu-latest
@@ -110,7 +110,7 @@ jobs:
       - name: Verify package imports without the server
         run: |
           python -c "from mansio_client import MansioClient, HttpTransport, MansioAPIError, Message, UserPresence, ClaimResult, __version__; print(f'mansio-client {__version__} OK')"
-          python -c "import sys; import mansio_client; assert 'mansio_web' not in sys.modules, 'client imported mansio_web'"
+          python -c "import sys; import mansio_client; assert 'mansio' not in sys.modules, 'client imported mansio'"
 
       - name: Verify CLI entry points
         run: |
@@ -125,4 +125,4 @@ jobs:
           pip install build
           python -m build packages/mansio-core/
           python -m build packages/mansio-client/
-          python -m build packages/mansio-web/
+          python -m build packages/mansio/
