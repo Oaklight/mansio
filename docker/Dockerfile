@@ -25,7 +25,7 @@ RUN apk add --no-cache su-exec
 
 # Copy only the dist/ directory for local wheels (never copy the full tree —
 # even with .dockerignore, a broad COPY risks leaking secrets into layers).
-COPY packages/mansio-web/dist/ /tmp/dist/
+COPY packages/mansio/dist/ /tmp/dist/
 COPY packages/mansio-core/dist/ /tmp/core-dist/
 
 # Install mansio: local wheel > specific version > latest from PyPI

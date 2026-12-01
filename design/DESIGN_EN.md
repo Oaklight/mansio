@@ -64,10 +64,10 @@ Each layer depends only on the interface of the layer below, never on concrete i
 
 The three packages are separated along the network boundary and the dependency
 direction. `mansio-core` holds the types, protocols, Backend, Bus, authorization
-and token store; `mansio-web` (distribution name `mansio`) holds the Adapters,
+and token store; `mansio` (distribution name `mansio`) holds the Adapters,
 the admin panel and the server; `mansio-client` (agent SDK) holds `MansioClient`
-and its HTTP transport. `mansio-web` and `mansio-client` import `mansio-core`;
-`mansio-core` imports neither. `mansio-web` never imports `mansio-client`.
+and its HTTP transport. `mansio` and `mansio-client` import `mansio-core`;
+`mansio-core` imports neither. `mansio` never imports `mansio-client`.
 
 ```
 mansio_client.MansioClient("http://host:8742", user_id, token=…)
@@ -766,7 +766,7 @@ client = MansioClient("http://mansio:8742", "agent-1", token="mst-xxx")
 # → MansioClient holds a Transport; the implementation is HttpTransport
 ```
 
-It is not part of the server distribution: `mansio_web` does not export it, and
+It is not part of the server distribution: `mansio` does not export it, and
 importing either name there raises an `ImportError` that points at
 `mansio_client.transport`.
 

@@ -1,10 +1,9 @@
 # Repository tooling.  The distributions live in `packages/`:
 #   packages/mansio-core/     core (import root `mansio_core`)
-#   packages/mansio-web/      server + admin, distribution name `mansio`
-#                             (import root `mansio_web`)
+#   packages/mansio/          server + admin (distribution and import root `mansio`)
 #   packages/mansio-client/   client SDK (import root `mansio_client`)
 # Install for development:
-#   pip install -e packages/mansio-core -e packages/mansio-web -e packages/mansio-client
+#   pip install -e packages/mansio-core -e packages/mansio -e packages/mansio-client
 
 [tool.ruff]
 line-length = 100
@@ -25,8 +24,8 @@ python-version = "3.10"
 include = [
     "packages/mansio-core/src",
     "packages/mansio-core/tests",
-    "packages/mansio-web/src",
-    "packages/mansio-web/tests",
+    "packages/mansio/src",
+    "packages/mansio/tests",
     "packages/mansio-client/src",
     "packages/mansio-client/tests",
 ]

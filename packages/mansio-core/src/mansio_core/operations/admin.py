@@ -7,7 +7,7 @@ when the composition root allows unauthenticated access.
 
 The functions return store values or small frozen rows.  Response document
 assembly stays in the web admin view; this module does not import
-``mansio_web``.
+``mansio``.
 """
 
 from __future__ import annotations

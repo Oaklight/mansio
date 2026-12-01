@@ -1,7 +1,7 @@
 """Typed contracts for the admin HTTP API.
 
 Request parsers turn admin mutation bodies into dataclasses.  Response
-documents are assembled by ``mansio_web.admin.view.AdminView`` and serialize
+documents are assembled by ``mansio.admin.view.AdminView`` and serialize
 through the same ``WireResult`` base as the bus API.  Every field here is a
 primitive (``str``, ``int``, ``bool``, ``dict``, ``list``) or a document made
 of primitives; no store or web type crosses into core.

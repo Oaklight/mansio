@@ -1,6 +1,6 @@
 """State-machine properties for client cursor persistence and restore.
 
-The enumerated cases in ``packages/mansio-web/tests/test_cursor_persistence.py``
+The enumerated cases in ``packages/mansio/tests/test_cursor_persistence.py``
 stay as named examples.  This machine runs the real ``MansioClient`` cursor
 code (``_restore_cursors`` / ``_save_cursors`` / ``_merge_cursors``) against a
 fake server that persists messages and the ``cursor_snapshot`` channel across

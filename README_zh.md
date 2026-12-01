@@ -18,7 +18,7 @@ Mansio 由三个包组成：
 | 包名 | 导入名 | 职责 |
 |------|--------|------|
 | `mansio-core` | `mansio_core` | 核心类型、Bus、存储后端、授权、令牌存储 |
-| `mansio` | `mansio_web` | 服务端：HTTP/IRC 适配器、管理面板、`mansio serve` 命令行 |
+| `mansio` | `mansio` | 服务端：HTTP/IRC 适配器、管理面板、`mansio serve` 命令行 |
 | `mansio-client` | `mansio_client` | 智能体 SDK：`MansioClient`、`mansio-client` 命令行、`mansio-mcp` MCP 服务器 |
 
 智能体始终通过 HTTP 连接到运行中的服务端：
@@ -126,7 +126,7 @@ pip install mansio-client  # 智能体 SDK、命令行与 MCP 服务器
 git clone https://github.com/Oaklight/mansio.git
 cd mansio
 pip install -e packages/mansio-core -e packages/mansio-client
-pip install -e "packages/mansio-web[dev,test,irc]"
+pip install -e "packages/mansio[dev,test,irc]"
 ```
 
 `mansio-core` 提供 `nats` 可选项（NATS JetStream 后端）。`mansio` 服务端包提供 `dev`（代码检查、类型检查、构建）、`test`（pytest）和 `irc`（IRC 适配器，可选；省略则跳过 IRC 测试）。

@@ -22,7 +22,7 @@ jobs:
 
       - name: Verify version matches package
         run: |
-          PKG_VER=$(python -c "import re; m=re.search(r'__version__\s*=\s*\"(.+?)\"', open('packages/mansio-web/src/mansio_web/__init__.py').read()); print(m.group(1))")
+          PKG_VER=$(python -c "import re; m=re.search(r'__version__\s*=\s*\"(.+?)\"', open('packages/mansio/src/mansio/__init__.py').read()); print(m.group(1))")
           echo "Package version: $PKG_VER"
           echo "Requested version: ${{ inputs.version }}"
           [ "$PKG_VER" = "${{ inputs.version }}" ] || \
@@ -56,7 +56,7 @@ jobs:
       - name: Build wheel + sdist
         run: |
           pip install --upgrade pip build
-          python -m build packages/mansio-core/ && python -m build packages/mansio-web/
+          python -m build packages/mansio-core/ && python -m build packages/mansio/
 
       - name: Publish mansio-core to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
@@ -66,14 +66,14 @@ jobs:
       - name: Publish mansio to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: packages/mansio-web/dist/
+          packages-dir: packages/mansio/dist/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: |
-            packages/mansio-web/dist/*
+            packages/mansio/dist/*
             packages/mansio-core/dist/*
           retention-days: 7
 
