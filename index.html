@@ -80,6 +80,10 @@
   .legend .dash { border-top-style: dashed; }
   .legend .red { border-color: var(--bad); }
   .legend .green { border-color: var(--good); }
+  .legend .todo { border-color: var(--muted); border-top-style: dashed; }
+  .legend-note { font-style: italic; }
+  .mermaid-error { display: block; white-space: pre-wrap; color: var(--bad); text-align: left;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 8px; }
   .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; }
   .pill.bad { background: var(--bad-bg); color: var(--bad); }
   .pill.hot { background: var(--hot-bg); color: var(--hot); }
@@ -95,8 +99,8 @@
   <h1>现状与目标并列：问题在哪里</h1>
   <p class="lede">
     左列是 <code>master @ f53ac83</code> 的实际结构（M1–M4g 与 Agent 入口 v1 已合并）；右列是已落地的决策结构；09 节是据此重新划定的目标架构 v2（入口 / 中间件 / 出口；M6a / M6e 在 <code>0cd878f</code>，M6b 在 <code>ffe46db</code>，M6c 在 <code>6e7f518</code> + <code>66d687d</code>，M6d-1 在 <code>3b079bc</code> + <code>a3e6348</code>，admin 在 <code>f5a8168</code>，M6d-2 在 <code>bf93305</code>…<code>117233f</code>，M6f 在 <code>a57cf00</code>；M6g 暂缓；模块布局重构在 <code>c3a0c51</code>（<code>server_adapter</code> · <code>backend_ports</code> · contracts 按域拆分 · admin <code>_shared</code>）；文档重组与 UI JS 测试入 CI 在 <code>f53ac83</code>（<code>design/</code> 与 <code>docs/</code> 分离））。
-    每个节点标出文件规模与职责，红色表示层次倒置或重复，橙色表示 god module，绿色表示目标态新增的接口与包。
-    合并任一重构 PR 后，本页按迁移阶段更新“现状”一列。
+    每个节点只标职责与边界，不写行数；行数会漂，结构不会。左右两列共用同一套节点与边，可直接对照。
+    现状列用状态色标出已落地与未实现，红色表示层次倒置或重复；合并任一重构 PR 后只更新“现状”一列。
   </p>
   <div class="meta">
     <span>现状快照：<code>master @ f53ac83</code>（M1–M4g 与 Agent 入口 v1 已合并）</span>
@@ -105,10 +109,12 @@
     <button id="themeBtn" type="button">深色主题</button>
   </div>
   <div class="legend">
-    <span><i></i>模块导入 / 运行期调用</span>
-    <span><i class="dash"></i>懒加载 / 复制生成 / 目标新增</span>
+    <span><i></i>导入 / 运行期调用</span>
+    <span><i class="dash"></i>懒加载 / 生成 / 未来</span>
+    <span><i class="green"></i>已落地</span>
+    <span><i class="todo"></i>未实现</span>
     <span><i class="red"></i>问题边</span>
-    <span><i class="green"></i>目标修复</span>
+    <span class="legend-note">状态色只用于现状列</span>
   </div>
 </header>
 
@@ -160,17 +166,18 @@
       <span class="tag now">现状</span>
       <div class="scroll">
 <pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
 flowchart TB
-  subgraph PKG["当前：3 个发布包（M1–M4e 已合并）"]
-    CORE["mansio-core · 自研 9.3k 行 · 运行时依赖 0&lt;br/&gt;contracts 1589（base · messages · channels · acl · queue · presence · system · admin · parse_* · SSE）&lt;br/&gt;types 193 · transport 190 · principal 96 · server_adapter 72&lt;br/&gt;operations 986（messages 217 · validation 85 · channels 97 · acl 92 · queue 66 · presence 40 · streams 174 · admin 150 · 契约 65）&lt;br/&gt;bus 813 · authz 386 · backend_ports 533&lt;br/&gt;backends 4.2k · token_store 415 · metrics 122"]
-    WEB["mansio 包 = 仅 mansio_web（M4d 删除别名）&lt;br/&gt;自研 4.2k 行 + admin UI 4.2k&lt;br/&gt;adapters 1943（http 389 + routes 1195）&lt;br/&gt;admin 1.4k · cli 677"]
-    CLI["mansio-client · 自研 6.2k 行&lt;br/&gt;client 501 + mixins 688 · mcp 1171&lt;br/&gt;agent 1403 · delivery 199 · transport 907&lt;br/&gt;cli 392 · federation 529 · injectors 327"]
+  subgraph PKG["当前：3 个发布包"]
+    CORE["mansio-core&lt;br/&gt;contracts · types · transport · principal · server_adapter&lt;br/&gt;operations · bus · authz · backend_ports · backends&lt;br/&gt;token_store · metrics"]
+    WEB["mansio 包 = mansio_web&lt;br/&gt;adapters（http 组装根 + routes）&lt;br/&gt;admin（服务端 + 静态资产）· cli"]
+    CLIENT["mansio-client&lt;br/&gt;client + mixins · mcp · agent · delivery&lt;br/&gt;transport · cli · federation · injectors"]
   end
-  WEB -->|"一个运行时依赖"| CORE
-  CLI -->|"一个运行时依赖"| CORE
-  CLI -->|"运行期 HTTP REST + SSE"| WEB
-  class CORE good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  WEB -->|"import core"| CORE
+  CLIENT -->|"import contracts / types"| CORE
+  CLIENT -->|"运行期 HTTP REST + SSE"| WEB
+  class CORE landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
       </div>
     </div>
@@ -178,17 +185,18 @@ flowchart TB
       <span class="tag target">目标</span>
       <div class="scroll">
 <pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
 flowchart TB
-  subgraph PKG["目标：3 个发布包，shared 被吸收"]
-    WEB["mansio-web&lt;br/&gt;HTTP REST + SSE · Admin API/UI · serve CLI&lt;br/&gt;ServerAdapter 协议 + Http/IrcAdapter&lt;br/&gt;依赖 core，不依赖 client"]
-    CORE["mansio-core&lt;br/&gt;contracts · types · backend_ports&lt;br/&gt;bus · authz · token_store · backends&lt;br/&gt;Transport 接口 · ServerAdapter 端口在 core"]
-    CLIPKG["mansio-client&lt;br/&gt;MansioClient · CLI · MCP&lt;br/&gt;transport/http 实现 · federation · injectors"]
+  subgraph PKG["目标：3 个发布包"]
+    CORE["mansio-core&lt;br/&gt;contracts · types · backend_ports&lt;br/&gt;bus · authz · token_store · backends&lt;br/&gt;Transport 接口 · ServerAdapter 端口"]
+    WEB["mansio-web&lt;br/&gt;HTTP REST + SSE · Admin API/UI · serve CLI&lt;br/&gt;ServerAdapter 实现：Http / IRC"]
+    CLIENT["mansio-client&lt;br/&gt;MansioClient · CLI · MCP · agent&lt;br/&gt;transport/http 实现 · federation · injectors"]
   end
   WEB -->|"import"| CORE
-  CLIPKG -->|"import contracts/types"| CORE
-  CLIPKG -->|"运行期 HTTP + SSE"| WEB
-  class CORE good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  CLIENT -->|"import contracts/types"| CORE
+  CLIENT -->|"运行期 HTTP + SSE"| WEB
+  class CORE landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
       </div>
     </div>
@@ -212,20 +220,21 @@ flowchart TB
       <span class="tag now">现状</span>
       <div class="scroll">
 <pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
 flowchart TB
   subgraph CORE["mansio-core · 运行时依赖 0"]
-    T["types 193"]
-    K["contracts 1589&lt;br/&gt;parse_* · *Result · StreamEvent"]
-    P["backend_ports 533&lt;br/&gt;Backend + 5 能力 Protocol"]
-    A["authz 386"]
-    SP["system_policy 31"]
-    M["metrics 122"]
-    BE["backends 4192"]
-    B["Bus 813"]
-    TR["transport.py 190&lt;br/&gt;Transport + WarningSource"]
-    PR["principal 96"]
-    SRV["server_adapter.py 72&lt;br/&gt;ServerAdapter 端口"]
-    OP["operations 662&lt;br/&gt;messages 217 · channels 97 · acl 92&lt;br/&gt;queue 66 · presence 40 · validation 85&lt;br/&gt;契约 65"]
+    T["types"]
+    K["contracts&lt;br/&gt;按域拆分 · parse_* · *Result · StreamEvent"]
+    P["backend_ports&lt;br/&gt;Backend + 能力 Protocol"]
+    A["authz"]
+    SP["system_policy"]
+    M["metrics"]
+    BE["backends"]
+    B["Bus"]
+    TR["transport&lt;br/&gt;Transport + WarningSource"]
+    PR["principal"]
+    SRV["server_adapter&lt;br/&gt;ServerAdapter 端口"]
+    OP["operations&lt;br/&gt;messages · channels · acl · queue&lt;br/&gt;presence · streams · admin · validation"]
     K --> T
     P --> T
     PR --> T
@@ -234,7 +243,7 @@ flowchart TB
     OP --> B
     OP --> PR
     A --> T
-    SP -.->|函数内延迟导入| P
+    SP -.->|"函数内延迟导入"| P
     BE --> P
     BE --> A
     BE --> T
@@ -245,21 +254,21 @@ flowchart TB
     B --> T
   end
   subgraph WEB["mansio-web（发布名 mansio）"]
-    WH["adapters 1943&lt;br/&gt;http 组装根 389 + routes 1195&lt;br/&gt;24 条路由"]
-    WA["admin 1449 + 资产 4151（19 文件）"]
-    WC["cli 677"]
-    WB["adapters/base 71&lt;br/&gt;ServerAdapter 协议（仅 web 使用）"]
+    WH["adapters&lt;br/&gt;http 组装根 + routes"]
+    WA["admin 服务端 + 静态资产"]
+    WC["cli"]
   end
   subgraph CLIENT["mansio-client"]
-    CC["client 501 + mixins 688"]
-    CT["transport/http 806 + 工厂 101"]
-    CM["mcp 1171"]
-    CCLI["cli 392"]
-    CA["agent 1403&lt;br/&gt;install · poll · doctor"]
-    CD["delivery 199&lt;br/&gt;pull · queue · stream"]
+    CC["client + mixins"]
+    CT["transport/http + 工厂"]
+    CM["mcp"]
+    CCLI["cli"]
+    CA["agent&lt;br/&gt;install · poll · doctor"]
+    CD["delivery&lt;br/&gt;pull · queue · stream"]
   end
   WH --> K
   WH --> A
+  WH -.->|"实现"| SRV
   WA --> K
   WA --> M
   WC --> B
@@ -274,8 +283,8 @@ flowchart TB
   CT --> K
   CT --> T
   CT -->|"HTTP + SSE（运行期）"| WH
-  class T,K,P,A,TR good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  class T,K,P,A,TR landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
       </div>
     </div>
@@ -283,6 +292,7 @@ flowchart TB
       <span class="tag target">目标（规则，不画未实现的层）</span>
       <div class="scroll">
 <pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
 flowchart TB
   subgraph COREPKG["mansio-core"]
     LEAF["types · contracts · backend_ports · authz&lt;br/&gt;叶子层：互不导入彼此；只依赖 types&lt;br/&gt;（backend_ports 另用内置 _vendor 日志）"]
@@ -305,8 +315,8 @@ flowchart TB
   SDK --> TR
   IMPL -.->|"实现"| TR
   IMPL -->|"HTTP + SSE"| DELIV
-  class TR,LEAF good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  class TR,LEAF landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
       </div>
     </div>
@@ -325,8 +335,8 @@ flowchart TB
     </table>
   </div>
   <div class="callout">
-    <code>ports</code> 层目前<strong>不存在</strong>，不再画成已定结构：只有 <code>Transport</code> 在 core；
-    <code>ServerAdapter</code> 协议在 <code>mansio_web/adapters/base.py</code>，只有 web 自己用（是否迁 core 待定）。
+    <code>ports</code> 层目前<strong>不存在</strong>，不再画成已定结构：只有 <code>Transport</code> 与 <code>ServerAdapter</code> 两个端口，
+    都在 <code>mansio-core</code>；实现分别在 client 与 web，不新增第三层。
     <strong>JSON Schema 已决定不手写</strong>：契约以 DTO 为源，需要机器可读 schema 时由 DTO 自动生成——
     当前唯一的生成物是 admin 的 <code>contracts.js</code>（<code>gen_admin_contracts.py --check</code>）。
   </div>
@@ -344,9 +354,8 @@ flowchart TB
     </table>
   </div>
   <div class="callout">
-    本页此前用 <code>frontend</code> 泛指“入站 wire 适配器”（HTTP/SSE、IRC）；M4f 已统一改名为 <code>adapter</code>（协议 <code>ServerAdapter</code>），由 <code>MansioServer</code> 组装。
-    CLI、SDK、MCP 是客户端；Admin UI 是控制面的浏览器客户端。若继续混淆，可把目录改名为
-    <code>adapters/</code>、协议改名为 <code>ServerAdapter</code>；那只是一次改名，不改变依赖方向。
+    术语已经固定：<code>adapters/</code> 是入站 wire 适配器（HTTP/SSE、IRC），协议名 <code>ServerAdapter</code>，由 <code>MansioServer</code> 组装。
+    CLI、SDK、MCP 是客户端；Admin UI 是控制面的浏览器客户端，不是 <code>ServerAdapter</code> 的 wire 入口。
   </div>
 </section>
 
@@ -360,17 +369,39 @@ flowchart TB
       <span class="tag now">现状</span>
       <div class="scroll">
 <pre class="mermaid">
-flowchart LR
-  SDK["mansio-client&lt;br/&gt;MansioClient / CLI / MCP"]
-  TR["mansio_client/transport/http.py 806&lt;br/&gt;HTTP + SSE 实现"]
-  TP["mansio_core/transport.py 190&lt;br/&gt;Transport + WarningSource"]
-  HTTPF["HttpAdapter 360 + routes 1489"]
-  SDK -->|"使用协议"| TP
-  SDK -->|"create_transport(url)"| TR
-  TR -.->|"实现"| TP
-  TR -->|"HTTP + SSE"| HTTPF
-  class TR,TP good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  subgraph CORE["mansio-core"]
+    TI["transport.py&lt;br/&gt;Transport + WarningSource"]
+    CON["contracts&lt;br/&gt;请求/响应 DTO · StreamEvent · WarningEvent"]
+  end
+  subgraph CLIENT["mansio-client"]
+    SDK["MansioClient / CLI / MCP"]
+    HTTPI["transport/http&lt;br/&gt;HTTP + SSE 实现"]
+    WSI["transport/ws&lt;br/&gt;未实现"]
+    IPI["transport/inprocess&lt;br/&gt;未实现"]
+  end
+  subgraph WEB["mansio-web"]
+    FI["server_adapter.py&lt;br/&gt;ServerAdapter 端口"]
+    HTTPF["HttpAdapter"]
+    IRCF["IrcAdapter"]
+    ADM["AdminServer"]
+  end
+  SDK -->|"使用协议"| TI
+  SDK -->|"create_transport(url)"| HTTPI
+  HTTPI -.->|"实现"| TI
+  WSI -.-> TI
+  IPI -.-> TI
+  HTTPI -->|"HTTP + SSE"| HTTPF
+  HTTPF -.->|"实现"| FI
+  IRCF -.-> FI
+  ADM -.-> FI
+  TI --- CON
+  FI --- CON
+  class TI,FI,CON,HTTPI,HTTPF,IRCF,ADM landed
+  class WSI,IPI todo
+  classDef landed fill:#15803d22,stroke:#15803d
+  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
 </pre>
       </div>
     </div>
@@ -378,7 +409,8 @@ flowchart LR
       <span class="tag target">目标</span>
       <div class="scroll">
 <pre class="mermaid">
-flowchart LR
+%%{init: {"layout": "elk"}}%%
+flowchart TB
   subgraph CORE["mansio-core"]
     TI["Transport 协议&lt;br/&gt;request · stream"]
     CON["PublishRequest 等 DTO&lt;br/&gt;StreamEvent · WarningEvent&lt;br/&gt;ContractError"]
@@ -396,16 +428,20 @@ flowchart LR
     ADM["AdminServer"]
   end
   SDK -->|"只依赖接口"| TI
+  SDK -->|"create_transport(url)"| HTTPI
   HTTPI -.->|"实现"| TI
   WSI -.-> TI
   IPI -.-> TI
   HTTPI -->|"HTTP + SSE"| HTTPF
   HTTPF -.->|"实现"| FI
   IRCF -.-> FI
+  ADM -.-> FI
   TI --- CON
   FI --- CON
-  class TI,FI,CON good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  class TI,FI,CON,HTTPI,HTTPF,IRCF,ADM landed
+  class WSI,IPI todo
+  classDef landed fill:#15803d22,stroke:#15803d
+  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
 </pre>
       </div>
     </div>
@@ -427,19 +463,19 @@ flowchart LR
       <span class="tag now">现状</span>
       <div class="scroll">
 <pre class="mermaid">
-flowchart LR
-  R["HTTP JSON / SSE"] --> K["mansio_core.contracts.parse&lt;br/&gt;PublishRequest · QueryRequest&lt;br/&gt;ChannelCreateRequest · ACLRequest"]
-  K -->|"非法输入 400"| E["统一错误体&lt;br/&gt;Bad Request + message"]
-  K --> A["ChannelAuthorizer"]
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  R["HTTP JSON / SSE"] --> K["contracts.parse_*&lt;br/&gt;PublishRequest · QueryRequest …&lt;br/&gt;ChannelCreateRequest · ACLRequest"]
+  K -->|"非法输入 400"| E["统一错误体&lt;br/&gt;ContractError → ErrorResult"]
+  K --> A["ChannelAuthorizer&lt;br/&gt;token scope + 频道规则"]
   A --> B["Bus"]
-  B --> S["*Result.to_dict 构建响应（M3a）&lt;br/&gt;错误体 ErrorResult（M3b）"]
+  B --> D["types.py&lt;br/&gt;Message · ChannelMeta · ACLEntry"]
+  D --> Z["*Result.to_dict()&lt;br/&gt;SSE：StreamEvent · WarningEvent"]
+  Z --> R
   B -.->|"SSE：message + warning 事件&lt;br/&gt;connected/keepalive 为注释"| R
-  S --> R
-  ADM["admin /api/messages · IRC 转发&lt;br/&gt;已走 parse_publish（#385）"] -->|"校验后发布"| B
-  class K,E,ADM good
-  class S hot
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
-  classDef hot fill:#fff4e5,stroke:#b45309,color:#7c2d12
+  K -.->|"生成"| S["生成物：admin contracts.js&lt;br/&gt;schema 按需由 DTO 生成"]
+  class K,E,D,Z landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
       </div>
     </div>
@@ -447,17 +483,19 @@ flowchart LR
       <span class="tag target">目标</span>
       <div class="scroll">
 <pre class="mermaid">
-flowchart LR
-  R["HTTP JSON / SSE"] --> K["contracts.parse_*（15 个）&lt;br/&gt;PublishRequest · QueryRequest …&lt;br/&gt;admin DTO 解析"]
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  R["HTTP JSON / SSE"] --> K["contracts.parse_*&lt;br/&gt;每类请求一个解析器&lt;br/&gt;admin DTO 同源"]
   K -->|"非法输入 400"| E["统一错误体&lt;br/&gt;ContractError → ErrorResult"]
   K --> A["鉴权&lt;br/&gt;token scope + ChannelAuthorizer"]
   A --> B["Bus"]
-  B --> D["领域对象 types.py&lt;br/&gt;Message · ChannelMeta · ACLEntry"]
-  D --> Z["各 Result.to_dict() 构建响应&lt;br/&gt;SSE：StreamEvent · WarningEvent"]
+  B --> D["领域对象 types.py&lt;br/&gt;唯一领域源"]
+  D --> Z["各 *Result.to_dict()&lt;br/&gt;SSE：StreamEvent · WarningEvent"]
   Z --> R
-  K -.->|"生成"| S["生成物：admin contracts.js&lt;br/&gt;schema 仅在需要时由 DTO 生成"]
-  class K,Z,D good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  B -.->|"SSE：message + warning 事件&lt;br/&gt;connected/keepalive 为注释"| R
+  K -.->|"生成"| S["生成物：admin contracts.js&lt;br/&gt;不手写 JSON Schema"]
+  class K,E,D,Z landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
       </div>
     </div>
@@ -491,19 +529,21 @@ flowchart LR
     <div class="panel">
       <span class="tag now">现状</span>
       <div class="scroll">
-<pre class="mermaid">flowchart TB
-  H["admin.html 55 行骨架"]
-  AS["assets/ 扁平 19 文件 · 4151 行&lt;br/&gt;router · ui · models · contracts（生成）&lt;br/&gt;api/format/auth/state · views/*.js"]
-  S["admin/server.py 345 行&lt;br/&gt;组装根：按固定顺序注册"]
-  R["admin/routes/ 10 模块 + _shared · 546 行&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
-  VW["admin/view.py 215&lt;br/&gt;AdminView：唯一视图组装点（M3b）"]
-  C["mansio_core/contracts/admin.py 335&lt;br/&gt;请求解析 + 响应 DTO"]
-  OPS["mansio_core/operations/admin.py 150&lt;br/&gt;管理用例 + 会话门（M6c-admin）"]
-  T["mansio_core/token_store.py 415"]
-  A["admin/auth.py 303"]
-  ST["admin/static.py 74"]
-  B["Bus 813"]
-  M["mansio_core/metrics.py 122&lt;br/&gt;M1 移出 admin"]
+<pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  H["admin.html&lt;br/&gt;静态页面骨架"]
+  AS["assets/&lt;br/&gt;扁平文件 · router · ui · models · contracts（生成）&lt;br/&gt;api / format / auth / state · views/*.js"]
+  S["admin/server.py&lt;br/&gt;组装根：按固定顺序注册"]
+  R["admin/routes/&lt;br/&gt;10 模块 + _shared&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
+  VW["admin/view.py&lt;br/&gt;AdminView：唯一视图组装点"]
+  C["contracts/admin.py&lt;br/&gt;请求解析 + 响应 DTO"]
+  OPS["operations/admin.py&lt;br/&gt;管理用例 + 会话门"]
+  T["token_store.py"]
+  A["admin/auth.py"]
+  ST["admin/static.py"]
+  B["Bus"]
+  M["metrics.py"]
   H --> AS
   AS -->|"fetch typed JSON"| R
   S --> R
@@ -517,20 +557,21 @@ flowchart LR
   B --> M
   ST --> H
   ST --> AS
-  class H hot
-  class VW,C,R good
-  classDef hot fill:#fff4e5,stroke:#b45309,color:#7c2d12
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d</pre>
+  class H,AS,S,R,VW,C,OPS,ST landed
+  classDef landed fill:#15803d22,stroke:#15803d
+</pre>
       </div>
     </div>
     <div class="panel">
       <span class="tag target">目标</span>
       <div class="scroll">
-<pre class="mermaid">flowchart TB
-  H["admin.html&lt;br/&gt;55 行页面骨架"]
-  AS["assets/ 扁平 19 文件&lt;br/&gt;router · ui · models · contracts（生成）&lt;br/&gt;不设 css/ js/ 子目录"]
+<pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  H["admin.html&lt;br/&gt;静态页面骨架"]
+  AS["assets/&lt;br/&gt;扁平文件 · router · ui · models · contracts（生成）&lt;br/&gt;不设 css/ js/ 子目录"]
   S["admin/server.py&lt;br/&gt;组装根：按固定顺序注册"]
-  R["routes/*.py（10 模块 + _shared）&lt;br/&gt;auth · stats · channels · messages · users&lt;br/&gt;tokens · prefixes · subscriptions · system · ui"]
+  R["admin/routes/&lt;br/&gt;10 模块 + _shared&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
   VW["AdminView&lt;br/&gt;类型化 JSON（契约文档）"]
   C["contracts/admin.py&lt;br/&gt;请求解析 + 响应 DTO"]
   OPS["operations.admin&lt;br/&gt;stats · channels · messages · users · presence"]
@@ -552,8 +593,9 @@ flowchart LR
   B --> M
   ST --> H
   ST --> AS
-  class VW,C,R good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d</pre>
+  class VW,C,R,OPS landed
+  classDef landed fill:#15803d22,stroke:#15803d
+</pre>
       </div>
     </div>
   </div>
@@ -583,6 +625,7 @@ flowchart LR
   <h3>语义 API 与频道命名</h3>
   <div class="panel scroll">
 <pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
 flowchart LR
   MC["MansioClient"]
   MC -->|"channel_send / read / poll"| CH["任意频道"]
@@ -679,6 +722,7 @@ flowchart LR
   <div class="panel">
     <div class="scroll">
 <pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
 flowchart LR
   subgraph CC["Claude Code"]
     CCH["SessionStart hook&lt;br/&gt;mansio-agent poll --format claude"]
@@ -698,8 +742,8 @@ flowchart LR
   API --> BUS
   BUS --> CH
   CCM -.->|"cross-talk：经中继，不直连"| CXM
-  class API,BUS,CH good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  class API,BUS,CH landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
     </div>
   </div>
@@ -758,7 +802,8 @@ flowchart LR
   <div class="panel">
     <div class="scroll">
 <pre class="mermaid">
-flowchart LR
+%%{init: {"layout": "elk"}}%%
+flowchart TB
   subgraph AGENT["Agent 运行时"]
     R["Claude Code · Codex&lt;br/&gt;其他 MCP 运行时"]
   end
@@ -784,8 +829,8 @@ flowchart LR
   OPS --> BUS --> BE
   OPS --> CT
   OPS -.->|"Feed / Result DTO"| IN
-  class OPS,PRIN,DEL good
-  classDef good fill:#e8f5e9,stroke:#1a8f3c,color:#14532d
+  class OPS,PRIN,DEL landed
+  classDef landed fill:#15803d22,stroke:#15803d
 </pre>
     </div>
   </div>
@@ -880,121 +925,198 @@ flowchart LR
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
-<script>
-  (function () {
-    var STORAGE_KEY = "mansio-arch-theme";
-    var sources = [];
-    var btn = document.getElementById("themeBtn");
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.6.0/dist/mermaid.esm.min.mjs";
 
-    function preferredTheme() {
-      var saved = null;
-      try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
-      if (saved === "light" || saved === "dark") return saved;
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    }
+const ELK_URL = "https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.1.9/dist/mermaid-layout-elk.esm.min.mjs";
+const ELK_DIRECTIVE = /^%%\{\s*init:\s*\{\s*"layout"\s*:\s*"elk"\s*\}\s*\}%%\s*/;
+const STORAGE_KEY = "mansio-arch-theme";
+const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif';
+const blocks = Array.prototype.slice.call(document.querySelectorAll("pre.mermaid"));
+const sources = blocks.map(function (el) { return el.textContent.trim(); });
+const btn = document.getElementById("themeBtn");
 
-    function applyTheme(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-      btn.textContent = theme === "dark" ? "浅色主题" : "深色主题";
-    }
+let elkReady = false;
+try {
+  const elk = (await import(ELK_URL)).default;
+  if (typeof mermaid.registerLayoutLoaders === "function") {
+    mermaid.registerLayoutLoaders(elk);
+    elkReady = true;
+  }
+} catch (err) {
+  console.warn("ELK layout unavailable; falling back to dagre: " + err);
+}
+if (!elkReady) {
+  sources.forEach(function (src, i) { sources[i] = src.replace(ELK_DIRECTIVE, ""); });
+}
+window.mermaid = mermaid;
 
-    function collectSources() {
-      sources = [];
-      document.querySelectorAll(".mermaid").forEach(function (el) {
-        sources.push(el.textContent.trim());
-      });
-    }
+function preferredTheme() {
+  var saved = null;
+  try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+  if (saved === "light" || saved === "dark") return saved;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
 
-    var zoomItems = [];
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  btn.textContent = theme === "dark" ? "浅色主题" : "深色主题";
+}
 
-    function setupZoom() {
-      document.querySelectorAll(".mermaid").forEach(function (el) {
-        if (el.dataset.zoomReady) return;
-        el.dataset.zoomReady = "1";
-        var stage = document.createElement("div");
-        stage.className = "stage";
-        el.parentNode.insertBefore(stage, el);
-        stage.appendChild(el);
-        var bar = document.createElement("div");
-        bar.className = "zoom";
-        bar.innerHTML = '<label>缩放 <input type="range" min="40" max="200" value="100" step="5"> <span>100%</span></label>';
-        stage.parentNode.insertBefore(bar, stage);
-        var input = bar.querySelector("input");
-        var out = bar.querySelector("span");
-        var item = {
-          el: el,
-          input: input,
-          manual: false,
-          apply: function () {
-            var v = Number(input.value);
-            el.style.zoom = v / 100;
-            out.textContent = v + "%";
-          }
-        };
-        input.addEventListener("input", function () {
-          item.manual = true;
-          item.apply();
-        });
-        zoomItems.push(item);
-      });
-    }
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
-    function fitAll() {
-      zoomItems.forEach(function (item) {
-        if (item.manual) return;
-        var svg = item.el.querySelector("svg");
-        if (!svg) return;
-        var box = item.el.closest(".scroll") || item.el.parentElement;
-        var zoom = Number(item.el.style.zoom) || 1;
-        var natural = svg.getBoundingClientRect().width / zoom;
-        if (!natural) return;
-        var avail = box.clientWidth - 28;
-        var fit = Math.max(40, Math.min(100, Math.floor((avail / natural) * 20) * 5));
-        item.input.value = fit;
-        item.apply();
-      });
-    }
+function themeVariables() {
+  return {
+    darkMode: document.documentElement.getAttribute("data-theme") === "dark",
+    background: cssVar("--panel"),
+    primaryColor: cssVar("--panel"),
+    primaryTextColor: cssVar("--ink"),
+    primaryBorderColor: cssVar("--line"),
+    secondaryColor: cssVar("--accent-soft"),
+    secondaryTextColor: cssVar("--ink"),
+    secondaryBorderColor: cssVar("--accent"),
+    tertiaryColor: cssVar("--code-bg"),
+    tertiaryTextColor: cssVar("--ink"),
+    tertiaryBorderColor: cssVar("--line"),
+    lineColor: cssVar("--muted"),
+    textColor: cssVar("--ink"),
+    mainBkg: cssVar("--panel"),
+    nodeBorder: cssVar("--line"),
+    clusterBkg: cssVar("--panel"),
+    clusterBorder: cssVar("--line"),
+    edgeLabelBackground: cssVar("--panel"),
+    titleColor: cssVar("--ink"),
+    nodeTextColor: cssVar("--ink"),
+    fontFamily: FONT
+  };
+}
 
-    function render(theme) {
-      if (!window.mermaid) return;
-      window.mermaid.initialize({
-        startOnLoad: false,
-        theme: theme === "dark" ? "dark" : "default",
-        securityLevel: "loose",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif',
-        flowchart: { useMaxWidth: false, htmlLabels: true, curve: "basis", nodeSpacing: 40, rankSpacing: 55 },
-        sequence: { useMaxWidth: false }
-      });
-      document.querySelectorAll(".mermaid").forEach(function (el, i) {
-        el.removeAttribute("data-processed");
-        el.innerHTML = sources[i];
-      });
-      window.mermaid
-        .run({ nodes: Array.prototype.slice.call(document.querySelectorAll(".mermaid")) })
-        .then(fitAll)
-        .then(function () { setTimeout(fitAll, 300); })
-        .catch(function () {});
-    }
+function escapeHtml(text) {
+  return text.replace(/[&<>]/g, function (c) {
+    return c === "&" ? "&amp;" : c === "<" ? "&lt;" : "&gt;";
+  });
+}
 
-    window.addEventListener("resize", function () {
-      clearTimeout(window.__fitTimer);
-      window.__fitTimer = setTimeout(fitAll, 150);
+var zoomItems = [];
+
+function setupZoom() {
+  blocks.forEach(function (el) {
+    if (el.dataset.zoomReady) return;
+    el.dataset.zoomReady = "1";
+    var stage = document.createElement("div");
+    stage.className = "stage";
+    el.parentNode.insertBefore(stage, el);
+    stage.appendChild(el);
+    var bar = document.createElement("div");
+    bar.className = "zoom";
+    bar.innerHTML = '<label>缩放 <input type="range" min="40" max="200" value="100" step="5"> <span>100%</span></label>';
+    stage.parentNode.insertBefore(bar, stage);
+    var input = bar.querySelector("input");
+    var out = bar.querySelector("span");
+    var item = {
+      el: el,
+      input: input,
+      manual: false,
+      apply: function () {
+        var v = Number(input.value);
+        el.style.zoom = v / 100;
+        out.textContent = v + "%";
+      }
+    };
+    input.addEventListener("input", function () {
+      item.manual = true;
+      item.apply();
     });
+    zoomItems.push(item);
+  });
+}
 
-    collectSources();
-    setupZoom();
-    var theme = preferredTheme();
-    applyTheme(theme);
-    render(theme);
+function fitAll() {
+  zoomItems.forEach(function (item) {
+    if (item.manual) return;
+    var svg = item.el.querySelector("svg");
+    if (!svg) return;
+    var box = item.el.closest(".scroll") || item.el.parentElement;
+    var zoom = Number(item.el.style.zoom) || 1;
+    var natural = svg.getBoundingClientRect().width / zoom;
+    if (!natural) return;
+    var avail = box.clientWidth - 28;
+    var fit = Math.max(40, Math.min(100, Math.floor((avail / natural) * 20) * 5));
+    item.input.value = fit;
+    item.apply();
+  });
+}
 
-    btn.addEventListener("click", function () {
-      var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      applyTheme(next);
-      try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
-      render(next);
-    });
-  })();
+function measure() {
+  var root = document.documentElement;
+  root.dataset.overflow = root.scrollWidth - root.clientWidth > 1 ? "1" : "0";
+  root.dataset.blockCount = String(blocks.length);
+  root.dataset.elk = elkReady ? "1" : "0";
+}
+
+var renderToken = 0;
+
+async function render(theme) {
+  var token = ++renderToken;
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "loose",
+    theme: "base",
+    themeVariables: themeVariables(),
+    layout: elkReady ? "elk" : "dagre",
+    fontFamily: FONT,
+    flowchart: { useMaxWidth: false, htmlLabels: true, curve: "basis", nodeSpacing: 24, rankSpacing: 40, padding: 6 },
+    sequence: { useMaxWidth: false }
+  });
+  var errors = 0;
+  for (var i = 0; i < blocks.length; i++) {
+    var el = blocks[i];
+    var id = "arch-" + i + "-" + Date.now();
+    el.removeAttribute("data-ok");
+    try {
+      var result = await mermaid.render(id, sources[i]);
+      if (token !== renderToken) return;
+      el.innerHTML = result.svg;
+      el.dataset.ok = "1";
+    } catch (err) {
+      if (token !== renderToken) return;
+      errors += 1;
+      el.dataset.ok = "0";
+      el.innerHTML = '<span class="mermaid-error">' + escapeHtml(String(err && err.message ? err.message : err)) + "</span>";
+      var tmp = document.getElementById("d" + id);
+      if (tmp && !el.contains(tmp)) tmp.remove();
+      console.error("mermaid render failed for diagram " + i, err);
+    }
+  }
+  if (token !== renderToken) return;
+  document.documentElement.dataset.mermaidErrors = String(errors);
+  fitAll();
+  setTimeout(function () {
+    if (token !== renderToken) return;
+    fitAll();
+    measure();
+  }, 350);
+}
+
+window.addEventListener("resize", function () {
+  clearTimeout(window.__fitTimer);
+  window.__fitTimer = setTimeout(function () { fitAll(); measure(); }, 150);
+});
+
+setupZoom();
+var theme = preferredTheme();
+applyTheme(theme);
+await render(theme);
+measure();
+
+btn.addEventListener("click", async function () {
+  var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
+  await render(next);
+});
 </script>
 </body>
 </html>
