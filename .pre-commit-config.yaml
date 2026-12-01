@@ -21,6 +21,6 @@ repos:
     rev: v5.1.0
     hooks:
       - id: complexipy
-        files: ^packages/mansio-(core|web)/src/
+        files: ^packages/mansio(-core)?/src/
         exclude: ^packages/.*/src/.*/_vendor/
         args: [-mx, "25"]
