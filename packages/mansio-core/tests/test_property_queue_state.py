@@ -1,6 +1,6 @@
 """State-machine properties for queue claim/ack/lease semantics.
 
-The enumerated cases in ``packages/mansio-web/tests/test_queue.py`` and the
+The enumerated cases in ``packages/mansio/tests/test_queue.py`` and the
 backend suites stay as named examples.  This machine drives the real
 ``Bus(MemoryBackend())`` queue through arbitrary publish/claim/ack/advance
 sequences and compares every observable state to a small reference model.

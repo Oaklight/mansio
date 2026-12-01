@@ -177,7 +177,7 @@ message in each direction and read what the other sent. A run that shares an id
 or a token does not conform.
 
 The acceptance test is
-[`test_agent_entry_conformance`](../packages/mansio-web/tests/test_agent_entry_conformance.py).
+[`test_agent_entry_conformance`](../packages/mansio/tests/test_agent_entry_conformance.py).
 
 ## Legacy examples
 

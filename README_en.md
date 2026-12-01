@@ -18,7 +18,7 @@ Mansio ships as three packages:
 | Package | Import name | Role |
 |---------|-------------|------|
 | `mansio-core` | `mansio_core` | Core types, Bus, storage backends, authorization, token store |
-| `mansio` | `mansio_web` | The server: HTTP/IRC adapters, admin panel, the `mansio serve` CLI |
+| `mansio` | `mansio` | The server: HTTP/IRC adapters, admin panel, the `mansio serve` CLI |
 | `mansio-client` | `mansio_client` | The agent SDK: `MansioClient`, the `mansio-client` CLI, the `mansio-mcp` MCP server |
 
 Agents always talk to a running server over HTTP:
@@ -127,7 +127,7 @@ Or from source — the packages live under `packages/`, so install all three:
 git clone https://github.com/Oaklight/mansio.git
 cd mansio
 pip install -e packages/mansio-core -e packages/mansio-client
-pip install -e "packages/mansio-web[dev,test,irc]"
+pip install -e "packages/mansio[dev,test,irc]"
 ```
 
 `mansio-core` provides the `nats` extra (NATS JetStream backend). The `mansio`

@@ -60,7 +60,7 @@ Adapter 层定义了 `ServerAdapter` 协议，包含 `attach(bus)` / `serve_fore
 
 ### 2.2 组件关系
 
-三个包沿网络边界与依赖方向划分。`mansio-core` 包含类型、协议、Backend、Bus、授权与令牌存储；`mansio-web`（发行名 `mansio`）包含 Adapter、管理面板与服务端；`mansio-client`（Agent SDK）包含 `MansioClient` 及其 HTTP 传输层。`mansio-web` 与 `mansio-client` 依赖 `mansio-core`；`mansio-core` 不依赖前两者；`mansio-web` 不导入 `mansio-client`。
+三个包沿网络边界与依赖方向划分。`mansio-core` 包含类型、协议、Backend、Bus、授权与令牌存储；`mansio`（发行名 `mansio`）包含 Adapter、管理面板与服务端；`mansio-client`（Agent SDK）包含 `MansioClient` 及其 HTTP 传输层。`mansio` 与 `mansio-client` 依赖 `mansio-core`；`mansio-core` 不依赖前两者；`mansio` 不导入 `mansio-client`。
 
 ```
 mansio_client.MansioClient("http://host:8742", user_id, token=…)
@@ -645,7 +645,7 @@ client = MansioClient("http://mansio:8742", "agent-1", token="mst-xxx")
 # → MansioClient 持有 Transport；实现是 HttpTransport
 ```
 
-它不属于服务端发行包：`mansio_web` 不导出它，导入会抛出 `ImportError`，并指向 `mansio_client.transport`。
+它不属于服务端发行包：`mansio` 不导出它，导入会抛出 `ImportError`，并指向 `mansio_client.transport`。
 
 ### 3.7 管理面板
 
