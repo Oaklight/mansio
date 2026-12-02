@@ -50,6 +50,7 @@
   h3 { font-size: 16px; margin: 20px 0 6px; }
   .sub { color: var(--muted); margin: 0 0 14px; max-width: 1080px; }
   .compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .compare.single { grid-template-columns: minmax(0, 1fr); }
   @media (max-width: 980px) { .compare { grid-template-columns: minmax(0, 1fr); } }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
     padding: 14px; box-shadow: var(--shadow); min-width: 0; overflow-x: auto; }
@@ -96,11 +97,11 @@
 
 <header>
   <div class="eyebrow">MANSIO · Architecture</div>
-  <h1>现状与目标并列：问题在哪里</h1>
+  <h1>现状与目标：已统一的结构与未落地部分</h1>
   <p class="lede">
-    左列是 <code>master @ f53ac83</code> 的实际结构（M1–M4g 与 Agent 入口 v1 已合并）；右列是已落地的决策结构；09 节是据此重新划定的目标架构 v2（入口 / 中间件 / 出口；M6a / M6e 在 <code>0cd878f</code>，M6b 在 <code>ffe46db</code>，M6c 在 <code>6e7f518</code> + <code>66d687d</code>，M6d-1 在 <code>3b079bc</code> + <code>a3e6348</code>，admin 在 <code>f5a8168</code>，M6d-2 在 <code>bf93305</code>…<code>117233f</code>，M6f 在 <code>a57cf00</code>；M6g 暂缓；模块布局重构在 <code>c3a0c51</code>（<code>server_adapter</code> · <code>backend_ports</code> · contracts 按域拆分 · admin <code>_shared</code>）；文档重组与 UI JS 测试入 CI 在 <code>f53ac83</code>（<code>design/</code> 与 <code>docs/</code> 分离））。
-    每个节点只标职责与边界，不写行数；行数会漂，结构不会。左右两列共用同一套节点与边，可直接对照。
-    现状列用状态色标出已落地与未实现，红色表示层次倒置或重复；合并任一重构 PR 后只更新“现状”一列。
+    现状快照是 <code>master @ f53ac83</code>（M1–M4g 与 Agent 入口 v1 已合并）；已统一的部分只画一张图；仍分现状/目标的部分并列，两侧共用同一套节点与边。08 节是据此重新划定的目标架构 v2（入口 / 中间件 / 出口；M6a / M6e 在 <code>0cd878f</code>，M6b 在 <code>ffe46db</code>，M6c 在 <code>6e7f518</code> + <code>66d687d</code>，M6d-1 在 <code>3b079bc</code> + <code>a3e6348</code>，admin 在 <code>f5a8168</code>，M6d-2 在 <code>bf93305</code>…<code>117233f</code>，M6f 在 <code>a57cf00</code>；M6g 暂缓；模块布局重构在 <code>c3a0c51</code>（<code>server_adapter</code> · <code>backend_ports</code> · contracts 按域拆分 · admin <code>_shared</code>）；文档重组与 UI JS 测试入 CI 在 <code>f53ac83</code>（<code>design/</code> 与 <code>docs/</code> 分离））。
+    每个节点只标职责与边界，不写行数；行数会漂，结构不会。
+    图内状态色标出已落地与未实现，红色表示层次倒置或重复；已统一的结构只维护一张图。
   </p>
   <div class="meta">
     <span>现状快照：<code>master @ f53ac83</code>（M1–M4g 与 Agent 入口 v1 已合并）</span>
@@ -114,80 +115,36 @@
     <span><i class="green"></i>已落地</span>
     <span><i class="todo"></i>未实现</span>
     <span><i class="red"></i>问题边</span>
-    <span class="legend-note">状态色只用于现状列</span>
+    <span class="legend-note">状态色标出落地状态</span>
   </div>
 </header>
 
 <nav class="toc">
-  <a href="#problems">00 问题总览</a>
-  <a href="#packages">01 包结构</a>
-  <a href="#deps">02 依赖与分层</a>
-  <a href="#transport">03 Transport</a>
-  <a href="#contracts">04 契约与调用</a>
-  <a href="#admin">05 Admin 前端</a>
-  <a href="#details">06 现状细节</a>
-  <a href="#migration">07 迁移阶段</a>
-  <a href="#agents">08 Agent 入口</a>
-  <a href="#target-v2">09 目标架构 v2</a>
+  <a href="#packages">00 包结构</a>
+  <a href="#deps">01 依赖与分层</a>
+  <a href="#transport">02 Transport</a>
+  <a href="#contracts">03 契约与调用</a>
+  <a href="#admin">04 Admin 前端</a>
+  <a href="#details">05 现状细节</a>
+  <a href="#migration">06 迁移阶段</a>
+  <a href="#agents">07 Agent 入口</a>
+  <a href="#target-v2">08 目标架构 v2</a>
+  <a href="#identity">09 身份与会话</a>
 </nav>
 
-<section id="problems">
-  <h2><span class="num">00</span>问题总览</h2>
-  <p class="sub">
-    自研 Python 19.8k 行（core 9.3k + web 4.2k + client 6.2k，含 agent 入口 1403 与 delivery 199 行）、admin UI 4.2k 行、测试 28.3k 行、1745 个测试函数；模块级 import 环为 0（已验证）。
-    复杂度不在“层数”，而在下列具体位置。
-  </p>
-  <div class="panel">
-    <table>
-      <thead><tr><th>位置</th><th>规模</th><th>症状</th><th>目标阶段</th></tr></thead>
-      <tbody>
-        <tr><td><code>mansio_web/adapters/http.py</code></td><td>389 行组装根 + <code>routes/</code> 1188 行（24 条路由）</td><td><span class="pill good">已拆分</span> M4e：10 个 <code>register(app, ctx)</code> 模块 + <code>_common</code>；<code>http.py</code> 只剩生命周期、中间件与按序注册，冻结 <code>RouteContext</code></td><td>M4e 已完成</td></tr>
-        <tr><td>admin UI</td><td>55 行骨架 + 4151 行资产（19 文件）</td><td><span class="pill good">已重构</span> M4b：Slack 式侧栏 + 内容 + 详情、组件词汇、契约生成视图；M4c 把 26 条后端路由移入 10 个 <code>routes/*.py</code> 模块</td><td>M4b / M4c 已完成</td></tr>
-        <tr><td><code>mansio_web/admin/server.py</code></td><td>345 行 · 组装根</td><td><span class="pill good">已拆分</span> M4c：路由移入 <code>admin/routes/</code> 的 10 个模块（<code>routes/</code> 共 546 行；共享依赖与错误映射在 <code>_shared.py</code>），各暴露 <code>register(app, ctx)</code>；<code>server.py</code> 只作组装根（冻结 <code>RouteContext</code>）</td><td>M4c 已完成</td></tr>
-        <tr><td>transport</td><td>协议 190 · 实现 806 · 工厂 101</td><td><span class="pill good">已修复</span> M2c 收拢协议与唯一实现；#403 起构造走 <code>create_transport(url)</code>，按 URL scheme 注册实现，<code>MansioClient</code> 不再 import <code>HttpTransport</code>；<code>mansio client</code> 已随 M4d 删除</td><td>M2c 已完成</td></tr>
-        <tr><td><code>shared/</code></td><td>949 行（已删除）</td><td><span class="pill good">已消除</span> M1 把类型与传输协议并入 <code>mansio-core</code>；复制与 <code>sync-check</code> 一并删除</td><td>M1 已完成</td></tr>
-        <tr><td><code>bus.py</code></td><td>Bus 813 行</td><td><span class="pill good">已修复</span> M1 把 <code>metrics</code> 移入 core 中性模块，Bus 不再导入 admin</td><td>M1 已完成</td></tr>
-        <tr><td><code>admin/ POST /api/messages</code></td><td>1 条写路径</td><td><span class="pill good">已修复</span> #385 起 admin 发布走 <code>parse_publish</code>，IRC 丢弃空 PRIVMSG</td><td>已完成</td></tr>
-        <tr><td><code>client.py</code></td><td>501 行 + 5 个 mixin（共 688 行）· 39 个公开成员</td><td><span class="pill good">已拆分</span> <code>MansioClient</code> 由 5 个 mixin 组合；公开成员的名称、参数与默认值逐一比对未变</td><td>已完成</td></tr>
-        <tr><td><code>authz → Bus.check_access</code></td><td>一次批量调用</td><td><span class="pill good">已修复</span> #393a/#393b：<code>check_access_many</code> 进入 <code>ChannelStore</code>，SQLite 每 500 个名称两条语句；列表查询与过滤在同一工作线程内完成；<code>dm:</code>/<code>notebook:</code>/<code>memory:</code> 仍按名称判定</td><td>已完成</td></tr>
-        <tr><td><code>mcp.py</code> + <code>agent/</code> + <code>delivery/</code></td><td>1171 + 1403 + 199 行 · 33 个工具（14 个稳定）</td><td><span class="pill good">不拆分</span> 工具注册计划由 toolregistry 项目承接；本仓库不为此拆文件</td><td>不拆（外部化）</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
 <section id="packages">
-  <h2><span class="num">01</span>包结构：现状 vs 目标</h2>
+  <h2><span class="num">00</span>包结构</h2>
   <p class="sub">
     M1 之后现状 3 个发布包，<code>shared/</code> 并入 core；M2a 契约、M2b SSE、M2c transport 均已收拢；剩余问题是 <code>cli.py</code>（677 行）的单文件，以及 admin 资产缺少构建期类型检查；<code>mcp.py</code> 不拆，工具注册由 toolregistry 项目承接。
   </p>
-  <div class="compare">
+  <div class="compare single">
     <div class="panel">
-      <span class="tag now">现状</span>
+      <span class="tag">现状 = 目标</span>
       <div class="scroll">
 <pre class="mermaid">
 %%{init: {"layout": "elk"}}%%
 flowchart TB
-  subgraph PKG["当前：3 个发布包"]
-    CORE["mansio-core&lt;br/&gt;contracts · types · transport · principal · server_adapter&lt;br/&gt;operations · bus · authz · backend_ports · backends&lt;br/&gt;token_store · metrics"]
-    WEB["mansio 包 = mansio_web&lt;br/&gt;adapters（http 组装根 + routes）&lt;br/&gt;admin（服务端 + 静态资产）· cli"]
-    CLIENT["mansio-client&lt;br/&gt;client + mixins · mcp · agent · delivery&lt;br/&gt;transport · cli · federation · injectors"]
-  end
-  WEB -->|"import core"| CORE
-  CLIENT -->|"import contracts / types"| CORE
-  CLIENT -->|"运行期 HTTP REST + SSE"| WEB
-  class CORE landed
-  classDef landed fill:#15803d22,stroke:#15803d
-</pre>
-      </div>
-    </div>
-    <div class="panel">
-      <span class="tag target">目标</span>
-      <div class="scroll">
-<pre class="mermaid">
-%%{init: {"layout": "elk"}}%%
-flowchart TB
-  subgraph PKG["目标：3 个发布包"]
+  subgraph PKG["3 个发布包"]
     CORE["mansio-core&lt;br/&gt;contracts · types · backend_ports&lt;br/&gt;bus · authz · token_store · backends&lt;br/&gt;Transport 接口 · ServerAdapter 端口"]
     WEB["mansio-web&lt;br/&gt;HTTP REST + SSE · Admin API/UI · serve CLI&lt;br/&gt;ServerAdapter 实现：Http / IRC"]
     CLIENT["mansio-client&lt;br/&gt;MansioClient · CLI · MCP · agent&lt;br/&gt;transport/http 实现 · federation · injectors"]
@@ -210,7 +167,7 @@ flowchart TB
 </section>
 
 <section id="deps">
-  <h2><span class="num">02</span>依赖与分层</h2>
+  <h2><span class="num">01</span>依赖与分层</h2>
   <p class="sub">
     左列是按源码 import 实测的运行时依赖（TYPE_CHECKING 与注入不计边）；右列是可检查的分层规则。
     两个端口都在 core：<code>Transport</code> 与 <code>ServerAdapter</code>（M6e 迁入）；实现分别在 client 与 web，没有额外的 ports 层。
@@ -360,53 +317,13 @@ flowchart TB
 </section>
 
 <section id="transport">
-  <h2><span class="num">03</span>Transport：接口与实现</h2>
+  <h2><span class="num">02</span>Transport：接口与实现</h2>
   <p class="sub">
     M2c 已完成：协议在 core，唯一 HTTP+SSE 实现在 client，服务端副本删除；未来新增传输只需增加一个实现模块。
   </p>
-  <div class="compare">
+  <div class="compare single">
     <div class="panel">
-      <span class="tag now">现状</span>
-      <div class="scroll">
-<pre class="mermaid">
-%%{init: {"layout": "elk"}}%%
-flowchart TB
-  subgraph CORE["mansio-core"]
-    TI["transport.py&lt;br/&gt;Transport + WarningSource"]
-    CON["contracts&lt;br/&gt;请求/响应 DTO · StreamEvent · WarningEvent"]
-  end
-  subgraph CLIENT["mansio-client"]
-    SDK["MansioClient / CLI / MCP"]
-    HTTPI["transport/http&lt;br/&gt;HTTP + SSE 实现"]
-    WSI["transport/ws&lt;br/&gt;未实现"]
-    IPI["transport/inprocess&lt;br/&gt;未实现"]
-  end
-  subgraph WEB["mansio-web"]
-    FI["server_adapter.py&lt;br/&gt;ServerAdapter 端口"]
-    HTTPF["HttpAdapter"]
-    IRCF["IrcAdapter"]
-    ADM["AdminServer"]
-  end
-  SDK -->|"使用协议"| TI
-  SDK -->|"create_transport(url)"| HTTPI
-  HTTPI -.->|"实现"| TI
-  WSI -.-> TI
-  IPI -.-> TI
-  HTTPI -->|"HTTP + SSE"| HTTPF
-  HTTPF -.->|"实现"| FI
-  IRCF -.-> FI
-  ADM -.-> FI
-  TI --- CON
-  FI --- CON
-  class TI,FI,CON,HTTPI,HTTPF,IRCF,ADM landed
-  class WSI,IPI todo
-  classDef landed fill:#15803d22,stroke:#15803d
-  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
-</pre>
-      </div>
-    </div>
-    <div class="panel">
-      <span class="tag target">目标</span>
+      <span class="tag">现状 = 目标</span>
       <div class="scroll">
 <pre class="mermaid">
 %%{init: {"layout": "elk"}}%%
@@ -454,33 +371,13 @@ flowchart TB
 </section>
 
 <section id="contracts">
-  <h2><span class="num">04</span>契约与调用流</h2>
+  <h2><span class="num">03</span>契约与调用流</h2>
   <p class="sub">
     M1–M3b、M4c 已合并：请求统一解析，SSE <code>data:</code> 行走 <code>StreamEvent</code>，成功响应用 <code>*Result.to_dict()</code>，错误体统一走 <code>ErrorResult</code>，admin 走 <code>AdminView</code>；warning 事件走 <code>WarningEvent</code>，<code>: connected</code>/<code>: keepalive</code> 仍是注释。
   </p>
-  <div class="compare">
+  <div class="compare single">
     <div class="panel">
-      <span class="tag now">现状</span>
-      <div class="scroll">
-<pre class="mermaid">
-%%{init: {"layout": "elk"}}%%
-flowchart TB
-  R["HTTP JSON / SSE"] --> K["contracts.parse_*&lt;br/&gt;PublishRequest · QueryRequest …&lt;br/&gt;ChannelCreateRequest · ACLRequest"]
-  K -->|"非法输入 400"| E["统一错误体&lt;br/&gt;ContractError → ErrorResult"]
-  K --> A["ChannelAuthorizer&lt;br/&gt;token scope + 频道规则"]
-  A --> B["Bus"]
-  B --> D["types.py&lt;br/&gt;Message · ChannelMeta · ACLEntry"]
-  D --> Z["*Result.to_dict()&lt;br/&gt;SSE：StreamEvent · WarningEvent"]
-  Z --> R
-  B -.->|"SSE：message + warning 事件&lt;br/&gt;connected/keepalive 为注释"| R
-  K -.->|"生成"| S["生成物：admin contracts.js&lt;br/&gt;schema 按需由 DTO 生成"]
-  class K,E,D,Z landed
-  classDef landed fill:#15803d22,stroke:#15803d
-</pre>
-      </div>
-    </div>
-    <div class="panel">
-      <span class="tag target">目标</span>
+      <span class="tag">现状 = 目标</span>
       <div class="scroll">
 <pre class="mermaid">
 %%{init: {"layout": "elk"}}%%
@@ -521,49 +418,13 @@ flowchart TB
 </section>
 
 <section id="admin">
-  <h2><span class="num">05</span>Admin 前端</h2>
+  <h2><span class="num">04</span>Admin 前端</h2>
   <p class="sub">
     M3b 抽出 <code>AdminView</code> 与 admin 契约，M4a 拆文件，M4b 完成 Slack 式重设计（侧栏 + 内容 + 详情、组件词汇、契约生成视图）；M4c 把 26 条后端路由拆入 <code>routes/</code>，<code>server.py</code> 只作组装根。
   </p>
-  <div class="compare">
+  <div class="compare single">
     <div class="panel">
-      <span class="tag now">现状</span>
-      <div class="scroll">
-<pre class="mermaid">
-%%{init: {"layout": "elk"}}%%
-flowchart TB
-  H["admin.html&lt;br/&gt;静态页面骨架"]
-  AS["assets/&lt;br/&gt;扁平文件 · router · ui · models · contracts（生成）&lt;br/&gt;api / format / auth / state · views/*.js"]
-  S["admin/server.py&lt;br/&gt;组装根：按固定顺序注册"]
-  R["admin/routes/&lt;br/&gt;10 模块 + _shared&lt;br/&gt;auth · stats · channels · messages&lt;br/&gt;prefixes · subscriptions · system&lt;br/&gt;tokens · ui · users"]
-  VW["admin/view.py&lt;br/&gt;AdminView：唯一视图组装点"]
-  C["contracts/admin.py&lt;br/&gt;请求解析 + 响应 DTO"]
-  OPS["operations/admin.py&lt;br/&gt;管理用例 + 会话门"]
-  T["token_store.py"]
-  A["admin/auth.py"]
-  ST["admin/static.py"]
-  B["Bus"]
-  M["metrics.py"]
-  H --> AS
-  AS -->|"fetch typed JSON"| R
-  S --> R
-  R --> ST
-  S --> A
-  S --> VW
-  VW --> C
-  VW --> OPS
-  VW --> T
-  OPS --> B
-  B --> M
-  ST --> H
-  ST --> AS
-  class H,AS,S,R,VW,C,OPS,ST landed
-  classDef landed fill:#15803d22,stroke:#15803d
-</pre>
-      </div>
-    </div>
-    <div class="panel">
-      <span class="tag target">目标</span>
+      <span class="tag">现状 = 目标</span>
       <div class="scroll">
 <pre class="mermaid">
 %%{init: {"layout": "elk"}}%%
@@ -606,8 +467,8 @@ flowchart TB
 </section>
 
 <section id="details">
-  <h2><span class="num">06</span>现状细节</h2>
-  <p class="sub">以下描述的是当前实现，作为重构回归基线；目标结构见右列与 01–05 节。</p>
+  <h2><span class="num">05</span>现状细节</h2>
+  <p class="sub">以下描述的是当前实现，作为重构回归基线；目标结构见 00–04 节。</p>
 
   <h3>存储后端能力矩阵</h3>
   <div class="panel">
@@ -681,37 +542,37 @@ flowchart LR
 </section>
 
 <section id="migration">
-  <h2><span class="num">07</span>迁移阶段</h2>
+  <h2><span class="num">06</span>迁移阶段</h2>
   <div class="panel">
     <table>
       <thead><tr><th>阶段</th><th>内容</th><th>ARCH</th><th>合并后本页改动</th></tr></thead>
       <tbody>
         <tr><td>M0</td><td>契约清单与目标包图（无代码）</td><td>—</td><td>右列确认</td></tr>
-        <tr><td>M1 ✅</td><td>拆分为 <code>mansio-core</code> / <code>mansio</code>（<code>mansio_web</code> + 别名）/ <code>mansio-client</code>；吸收 <code>shared/</code>；<code>metrics</code> 移入 core。合并于 <code>209ab10</code></td><td>yes</td><td>01/02/06 的现状列（已更新）</td></tr>
-        <tr><td>M2a ✅</td><td><code>mansio_core.contracts</code>：请求 DTO + <code>parse_*</code>；15 条路由改走解析；统一 400 信封并写入 docs。合并于 <code>34e4cc7</code></td><td>yes</td><td>01/02/04/06 的现状列（已更新）</td></tr>
+        <tr><td>M1 ✅</td><td>拆分为 <code>mansio-core</code> / <code>mansio</code>（<code>mansio_web</code> + 别名）/ <code>mansio-client</code>；吸收 <code>shared/</code>；<code>metrics</code> 移入 core。合并于 <code>209ab10</code></td><td>yes</td><td>00/01/05 的现状列（已更新）</td></tr>
+        <tr><td>M2a ✅</td><td><code>mansio_core.contracts</code>：请求 DTO + <code>parse_*</code>；15 条路由改走解析；统一 400 信封并写入 docs。合并于 <code>34e4cc7</code></td><td>yes</td><td>00/01/03/05 的现状列（已更新）</td></tr>
         <tr><td>M2b ✅</td><td><code>contracts/sse.py</code>：<code>StreamEvent</code> + message 往返 + parse/serialize；服务端与两个 HTTP transport 共用。警告注释仍待类型化。合并于 <code>e2a9425</code></td><td>yes</td><td>04 的 SSE 行（已更新）</td></tr>
-        <tr><td>M2c ✅</td><td>Transport 协议在 core（178 行），实现移入 <code>mansio_client/transport/</code>，删除服务端副本；<code>mansio client</code> 弃用桩。合并于 <code>0eb3baf</code></td><td>yes</td><td>00/02/03/06 的现状列（已更新）</td></tr>
-        <tr><td>M3a ✅</td><td>19 个 <code>/v1</code> 成功响应改由 <code>*Result.to_dict()</code> 构建；27 个 golden 测试锁字节与键序。合并于 <code>3582fb7</code></td><td>yes</td><td>04/06 的现状列（已更新）</td></tr>
-        <tr><td>M3b ✅</td><td>错误体统一 <code>ErrorResult</code>；<code>contracts/admin.py</code> 解析器与响应 DTO；<code>AdminView</code> 唯一组装点；presence 404 加 <code>message</code>。合并于 <code>dba40c2</code></td><td>yes</td><td>04/05/06 的现状列（已更新）</td></tr>
-        <tr><td>M4a ✅</td><td>admin.html 拆为 286 行骨架 + 14 个资产文件；白名单资产服务；行为与字节不变。合并于 <code>da1aa35</code></td><td>yes</td><td>05/06 的现状列（已更新）</td></tr>
-        <tr><td>M4b ✅</td><td>Slack 式控制台重设计：侧栏 + 内容 + 详情、组件词汇、contracts 生成的类型化视图、hash 路由、移除 inline handler、a11y。合并于 <code>fe1eb48</code></td><td>yes</td><td>05/06 的现状列（已更新）</td></tr>
-        <tr><td>M4c ✅</td><td>admin 路由拆分：26 条路由移入 <code>admin/routes/</code> 的 10 个模块（<code>routes/</code> 共 482 行），<code>server.py</code> 332 行只作组装根，冻结 <code>RouteContext</code>；URL 与响应不变。合并于 <code>ae09caf</code></td><td>yes</td><td>00/02/05/06 的现状列（已更新）</td></tr>
-        <tr><td>M4g ✅</td><td>SSE 警告类型化：dropped/truncated 由注释改为命名事件 <code>event: warning</code> + <code>WarningEvent</code>（无 <code>id:</code>）；客户端经 <code>WarningSource</code> 回调记录有界历史；<code>connected</code>/<code>keepalive</code> 保持注释。合并于 <code>fa29218</code></td><td>yes</td><td>04/06/07 的现状列（已更新）</td></tr>
-        <tr><td>M4f ✅</td><td>术语改名：<code>mansio_web/frontends/</code> → <code>adapters/</code>，<code>Frontend</code> → <code>ServerAdapter</code>，<code>HttpFrontend</code>/<code>IrcFrontend</code> → <code>HttpAdapter</code>/<code>IrcAdapter</code>，<code>add_frontend</code> → <code>add_adapter</code>；无别名，旧路径 <code>ModuleNotFoundError</code>。合并于 <code>c555a87</code></td><td>yes</td><td>00/01/02/03/06 的现状列（已更新）</td></tr>
-        <tr><td>M4e ✅</td><td>HTTP 前端路由拆分：24 条路由移入 <code>adapters/routes/</code> 的 10 个 <code>register(app, ctx)</code> 模块（+ <code>_common</code>，共 1476 行），<code>http.py</code> 360 行只作组装根；冻结 <code>RouteContext</code>，路由表 24 条顺序不变。合并于 <code>b5fe4df</code></td><td>yes</td><td>00/01/02/03/06 的现状列（已更新）</td></tr>
-        <tr><td>M4d ✅</td><td>删除兼容层：<code>mansio</code> 别名包（260 行）、<code>mansio client</code> 子命令与桩、<code>mansio_client/types.py</code> 再导出；打包限定 <code>include = ["mansio_web*"]</code>，边界脚本去掉豁免；文档与 README 同步。合并于 <code>5cf1ed7</code></td><td>yes</td><td>00/01/02/03/04/07 的现状列（已更新）</td></tr>
-        <tr><td>M5 ✅</td><td>Agent 入口 v1：契约 A1–A7（<code>docs/AGENT_ENTRY.md</code>，14 个稳定 MCP 工具）、两身份验收测试、<code>mansio-agent</code> 安装器（1403 行）与 <code>mansio_wait</code>；<code>python -m mansio_client.mcp</code> 可运行；doctor / poll 复用已装配置并解析 token，<code>.bak</code> 只保留首次备份。合并于 <code>0345f02</code>、<code>3fce6b7</code>、<code>49ae56b</code>、<code>ffb45b8</code>、<code>af8e52a</code>、<code>e811763</code>、<code>9bc618e</code></td><td>yes</td><td>00/01/02/06/08 的现状列（已更新）</td></tr>
+        <tr><td>M2c ✅</td><td>Transport 协议在 core（178 行），实现移入 <code>mansio_client/transport/</code>，删除服务端副本；<code>mansio client</code> 弃用桩。合并于 <code>0eb3baf</code></td><td>yes</td><td>01/02/05 的现状列（已更新）</td></tr>
+        <tr><td>M3a ✅</td><td>19 个 <code>/v1</code> 成功响应改由 <code>*Result.to_dict()</code> 构建；27 个 golden 测试锁字节与键序。合并于 <code>3582fb7</code></td><td>yes</td><td>03/05 的现状列（已更新）</td></tr>
+        <tr><td>M3b ✅</td><td>错误体统一 <code>ErrorResult</code>；<code>contracts/admin.py</code> 解析器与响应 DTO；<code>AdminView</code> 唯一组装点；presence 404 加 <code>message</code>。合并于 <code>dba40c2</code></td><td>yes</td><td>03/04/05 的现状列（已更新）</td></tr>
+        <tr><td>M4a ✅</td><td>admin.html 拆为 286 行骨架 + 14 个资产文件；白名单资产服务；行为与字节不变。合并于 <code>da1aa35</code></td><td>yes</td><td>04/05 的现状列（已更新）</td></tr>
+        <tr><td>M4b ✅</td><td>Slack 式控制台重设计：侧栏 + 内容 + 详情、组件词汇、contracts 生成的类型化视图、hash 路由、移除 inline handler、a11y。合并于 <code>fe1eb48</code></td><td>yes</td><td>04/05 的现状列（已更新）</td></tr>
+        <tr><td>M4c ✅</td><td>admin 路由拆分：26 条路由移入 <code>admin/routes/</code> 的 10 个模块（<code>routes/</code> 共 482 行），<code>server.py</code> 332 行只作组装根，冻结 <code>RouteContext</code>；URL 与响应不变。合并于 <code>ae09caf</code></td><td>yes</td><td>01/04/05 的现状列（已更新）</td></tr>
+        <tr><td>M4g ✅</td><td>SSE 警告类型化：dropped/truncated 由注释改为命名事件 <code>event: warning</code> + <code>WarningEvent</code>（无 <code>id:</code>）；客户端经 <code>WarningSource</code> 回调记录有界历史；<code>connected</code>/<code>keepalive</code> 保持注释。合并于 <code>fa29218</code></td><td>yes</td><td>03/05/06 的现状列（已更新）</td></tr>
+        <tr><td>M4f ✅</td><td>术语改名：<code>mansio_web/frontends/</code> → <code>adapters/</code>，<code>Frontend</code> → <code>ServerAdapter</code>，<code>HttpFrontend</code>/<code>IrcFrontend</code> → <code>HttpAdapter</code>/<code>IrcAdapter</code>，<code>add_frontend</code> → <code>add_adapter</code>；无别名，旧路径 <code>ModuleNotFoundError</code>。合并于 <code>c555a87</code></td><td>yes</td><td>00/01/02/05 的现状列（已更新）</td></tr>
+        <tr><td>M4e ✅</td><td>HTTP 前端路由拆分：24 条路由移入 <code>adapters/routes/</code> 的 10 个 <code>register(app, ctx)</code> 模块（+ <code>_common</code>，共 1476 行），<code>http.py</code> 360 行只作组装根；冻结 <code>RouteContext</code>，路由表 24 条顺序不变。合并于 <code>b5fe4df</code></td><td>yes</td><td>00/01/02/05 的现状列（已更新）</td></tr>
+        <tr><td>M4d ✅</td><td>删除兼容层：<code>mansio</code> 别名包（260 行）、<code>mansio client</code> 子命令与桩、<code>mansio_client/types.py</code> 再导出；打包限定 <code>include = ["mansio_web*"]</code>，边界脚本去掉豁免；文档与 README 同步。合并于 <code>5cf1ed7</code></td><td>yes</td><td>00/01/02/03/06 的现状列（已更新）</td></tr>
+        <tr><td>M5 ✅</td><td>Agent 入口 v1：契约 A1–A7（<code>docs/AGENT_ENTRY.md</code>，14 个稳定 MCP 工具）、两身份验收测试、<code>mansio-agent</code> 安装器（1403 行）与 <code>mansio_wait</code>；<code>python -m mansio_client.mcp</code> 可运行；doctor / poll 复用已装配置并解析 token，<code>.bak</code> 只保留首次备份。合并于 <code>0345f02</code>、<code>3fce6b7</code>、<code>49ae56b</code>、<code>ffb45b8</code>、<code>af8e52a</code>、<code>e811763</code>、<code>9bc618e</code></td><td>yes</td><td>00/01/05/07 的现状列（已更新）</td></tr>
       </tbody>
     </table>
   </div>
   <div class="callout">
-    每个重构 PR 合并后只更新“现状”一列；右列（目标）仅在目标本身变化时修改。
+    已统一的结构只维护一张图；仍分现状/目标的部分，合并后只更新“现状”一列，目标仅在目标本身变化时修改。
     这样页面始终回答两个问题：现在长什么样，问题在哪；要去哪里。
   </div>
 </section>
 
 <section id="agents">
-  <h2><span class="num">08</span>Agent 入口：跨运行时互通</h2>
+  <h2><span class="num">07</span>Agent 入口：跨运行时互通</h2>
   <p class="sub">
     不同 agentic CLI 的原生通信各自封闭，不能互相看见。MANSIO 的共同入口是 MCP stdio 子进程 <code>mansio-mcp</code>：
     每个 agent 实例用唯一身份接入中继，跨运行时只经服务器交换消息。
@@ -788,14 +649,14 @@ flowchart LR
   <div class="callout">
     <strong>方向</strong>：先把入口固定，再把各运行时的原生通信逐步替换为中继通信。判断标准是 A7 的两身份测试，
     而不是“有没有 MCP”。现状：契约、安装器、<code>mansio_wait</code> 与验收测试都在 <code>master</code>，CI 每次运行验收测试。
-    未覆盖：WS / in-process 传输仍是 03 节的未来项；旧 <code>examples/adapters/{hermes,openclaw,opencode,pi}</code> 不属契约。
+    未覆盖：WS / in-process 传输仍是 02 节的未来项；旧 <code>examples/adapters/{hermes,openclaw,opencode,pi}</code> 不属契约。
   </div>
 </section>
 
 <section id="target-v2">
-  <h2><span class="num">09</span>目标架构 v2：入口 / 中间件 / 出口</h2>
+  <h2><span class="num">08</span>目标架构 v2：入口 / 中间件 / 出口</h2>
   <p class="sub">
-    v1 的目标列（02/04/05）已按实际实现收敛；本节是下一阶段的目标，不改既有行为（唯一例外是 IRC 的 ACL 缺口，见 M6d）。
+    v1 的图（01/03/04）已按实际实现收敛；本节是下一阶段的目标，不改既有行为（唯一例外是 IRC 的 ACL 缺口，见 M6d）。
     三条横带：入口适配器只做 wire 映射；中间件承载身份、策略、调度与存储；出口按投递语义划分，格式只是最后一层。
     目标是让每条入口走同一条鉴权路径、每种出口声明同一种投递保证。
   </p>
@@ -915,6 +776,90 @@ flowchart TB
     <strong>不做</strong>：不新增 ports 层（Transport 与 ServerAdapter 两个端口已足够）；不手写 JSON Schema；不拆 <code>mcp.py</code>；不把 admin 的扁平 <code>assets/</code> 改成 css/js 子目录；WS / in-process 传输按需再做。
     <br>
     <strong>不变</strong>：wire 字节、游标语义、队列租约、14 个稳定 MCP 工具、Admin 视图；M6a–M6f 只搬移边界与调用点。
+  </div>
+</section>
+
+<section id="identity">
+  <h2><span class="num">09</span>身份与会话：user_id / session_id（目标）</h2>
+  <p class="sub">
+    当前所有投递状态都以 user_id 为键：一个 user 就是一个读者。同一身份并发多个 Claude / Codex 会话时，游标、presence 与 DM 会互相覆盖。
+    目标是把授权身份（user_id）与投递端点（session_id）拆开：ACL 仍按 user，游标、presence、队列归属按 (user, session)。
+  </p>
+  <div class="compare">
+    <div class="panel">
+      <span class="tag now">现状</span>
+      <div class="scroll">
+<pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  CL["MansioClient / MCP / hook"]
+  PR["Principal&lt;br/&gt;kind · user_id"]
+  OP["Operations&lt;br/&gt;OperationContext"]
+  CUR["游标快照&lt;br/&gt;_system:cursors:[user_id]&lt;br/&gt;一个 user = 一个读者"]
+  PRES["presence&lt;br/&gt;按 user_id 一行"]
+  Q["queue 归属&lt;br/&gt;user_id"]
+  DMU["DM 用户级&lt;br/&gt;dm:a:b"]
+  DMS["定向投递&lt;br/&gt;session 级"]
+  CL --> PR
+  PR --> OP
+  OP --> CUR
+  OP --> PRES
+  OP --> Q
+  OP --> DMU
+  OP -.-> DMS
+  class CL,PR,OP,CUR,PRES,Q,DMU landed
+  class DMS todo
+  classDef landed fill:#15803d22,stroke:#15803d
+  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
+</pre>
+      </div>
+    </div>
+    <div class="panel">
+      <span class="tag target">目标</span>
+      <div class="scroll">
+<pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  CL["MansioClient / MCP / hook"]
+  PR["Principal&lt;br/&gt;kind · user_id"]
+  OP["Operations&lt;br/&gt;OperationContext"]
+  CUR["游标快照&lt;br/&gt;_system:cursors:[user_id]:[session_id]"]
+  PRES["presence&lt;br/&gt;按 (user_id, session_id) 一行"]
+  Q["queue 归属&lt;br/&gt;(user_id, session_id)"]
+  DMU["DM 用户级&lt;br/&gt;dm:a:b · fan-out"]
+  DMS["定向投递&lt;br/&gt;dm:a:b:session"]
+  CL --> PR
+  PR --> OP
+  OP --> CUR
+  OP --> PRES
+  OP --> Q
+  OP --> DMU
+  OP -.-> DMS
+  class CL,PR,OP,DMU landed
+  class CUR,PRES,Q,DMS todo
+  classDef landed fill:#15803d22,stroke:#15803d
+  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
+</pre>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr><th>维度</th><th>现状</th><th>目标</th><th>改动点</th></tr></thead>
+      <tbody>
+        <tr><td>身份</td><td><code>Principal = (kind, user_id)</code>，没有会话维度</td><td><code>Principal</code> 不变；<code>session_id</code> 进入 <code>OperationContext</code>，不参与 ACL</td><td>contracts + client + 适配器 header</td></tr>
+        <tr><td>游标</td><td><code>_system:cursors:&lt;user&gt;</code>；一个 user 一个读者</td><td><code>_system:cursors:&lt;user&gt;:&lt;session&gt;</code>；每个会话独立推进</td><td><code>cursors</code> mixin + 后端存储</td></tr>
+        <tr><td>presence</td><td>每个 user_id 一行</td><td>每个 (user_id, session_id) 一行；metadata 带 runtime · name · cwd · pid · tmux</td><td><code>operations.presence</code> + 后端</td></tr>
+        <tr><td>DM</td><td><code>dm:a:b</code> 只按 user 路由</td><td><code>dm:a:b</code> 用户级 fan-out（各会话独立游标）；<code>dm:a:b:session</code> 定向到单个会话</td><td>authz 的 <code>dm:</code> 解析 + contracts</td></tr>
+        <tr><td>queue</td><td>claim 归属 user_id</td><td>claim 归属 (user_id, session_id)；lease 语义不变</td><td><code>operations.queue</code> + 后端</td></tr>
+        <tr><td>会话 id 来源</td><td>无</td><td>Claude：<code>CLAUDE_CODE_SESSION_ID</code>；Codex：app-server 的 thread UUID</td><td><code>mcp.py</code> · <code>agent/poll.py</code> · installer</td></tr>
+        <tr><td>token</td><td>每个身份一个</td><td>不变：token 只授权 user；session_id 是投递范围，不是权限</td><td>无</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    未提供 session_id 时按常量 <code>default</code> 处理，即今天的单读者语义；旧的 <code>_system:cursors:&lt;user&gt;</code> 快照在首次迁移时灌入新键。
+    Claude 的会话 id 来自环境变量，<code>--resume</code> 保持不变；Codex 的 thread UUID 由 app-server 给出，如何在 MCP / hook 子进程中取得仍待补。
   </div>
 </section>
 
