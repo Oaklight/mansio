@@ -2,7 +2,7 @@
 """Check the MANSIO architecture page.
 
 Static checks (no browser):
-  * 13 mermaid blocks, each selecting the ELK layout;
+  * 11 mermaid blocks, each selecting the ELK layout;
   * every 现状/目标 pair has the same node set and edge set;
   * no handwritten line counts in diagram labels.
 
@@ -25,8 +25,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-PAIRS = [(0, 1), (4, 5), (6, 7), (8, 9)]
-BLOCK_COUNT = 13
+PAIRS = [(9, 10)]
+BLOCK_COUNT = 11
 ELK_PREFIX = '%%{init: {"layout": "elk"}}%%'
 LINE_COUNT = re.compile(r"\d[\d,.]*\s*k?\s*行")
 ARROW = re.compile(r"-\.->|-->|---")
