@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-_SESSION_ENV = ("MANSIO_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")
+_SESSION_ENV = (
+    "MANSIO_SESSION_ID",
+    "CLAUDE_CODE_SESSION_ID",
+    "CODEX_SESSION_ID",
+    "CODEX_THREAD_ID",
+)
 
 
 @pytest.fixture(autouse=True)
