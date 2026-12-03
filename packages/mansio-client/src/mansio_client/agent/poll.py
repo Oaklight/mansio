@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 from mansio_client.client import MansioClient
 from mansio_client.delivery import AgentDelivery
-from mansio_client.env import env_or, resolve_session_id
+from mansio_client.env import env_or, resolve_session_id, validate_session_id
 
 from . import runtimes
 
@@ -21,6 +22,54 @@ def parse_channels(value: str | None) -> list[str] | None:
         return None
     channels = [part.strip() for part in raw.split(",") if part.strip()]
     return channels or None
+
+
+def read_hook_session_id(stream: Any | None = None) -> str | None:
+    """Return ``session_id`` from the SessionStart payload on stdin.
+
+    Claude Code and Codex write one JSON object to the hook's stdin.  A
+    terminal is never read, so a manual ``mansio-agent poll`` does not wait
+    for input; an empty, non-JSON, or session-less payload returns ``None``
+    and lets the caller fall back to the environment.
+    """
+    source = sys.stdin if stream is None else stream
+    try:
+        if source.isatty():
+            return None
+    except (AttributeError, OSError, ValueError):
+        return None
+    try:
+        raw = source.read()
+    except (OSError, ValueError):
+        return None
+    if not raw or not raw.strip():
+        return None
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        return None
+    return session_id
+
+
+def resolve_poll_session(runtime: str | None, stream: Any | None = None) -> str | None:
+    """Resolve the session for one poll.
+
+    ``MANSIO_SESSION_ID`` wins when set, then the hook payload's
+    ``session_id``, then the runtime's environment variable.  An invalid
+    hook value raises instead of silently falling back, matching the
+    fail-loud rule for ``MANSIO_SESSION_ID``.
+    """
+    if os.environ.get("MANSIO_SESSION_ID"):
+        return resolve_session_id(runtime)
+    hook_session = read_hook_session_id(stream)
+    if hook_session is not None:
+        return validate_session_id(hook_session)
+    return resolve_session_id(runtime)
 
 
 def collect(client: Any, channels: list[str] | None) -> tuple[list[str], list[tuple[str, Any]]]:
@@ -71,8 +120,13 @@ def run(
     channels: list[str] | None,
     token: str | None,
     cwd: Path | None = None,
+    stdin: Any | None = None,
 ) -> int:
-    """Run one poll. Returns a process exit code."""
+    """Run one poll. Returns a process exit code.
+
+    When *stdin* (default ``sys.stdin``) is not a terminal, the SessionStart
+    hook payload is read from it for the runtime session id.
+    """
     url, user_id = runtimes.resolve_connection(poll_format, cwd=cwd)
     token = runtimes.resolve_token(poll_format, cwd=cwd, token=token)
     if not url or not user_id:
@@ -84,7 +138,7 @@ def run(
         return 1
     try:
         runtime = poll_format if poll_format in ("claude", "codex") else None
-        session_id = resolve_session_id(runtime)
+        session_id = resolve_poll_session(runtime, stdin)
         with MansioClient(url, user_id, token=token, session_id=session_id) as client:
             resolved, messages = collect(client, channels)
     except Exception as exc:

@@ -12,7 +12,12 @@ from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio.token_store import TokenStore
 
-_SESSION_ENV = ("MANSIO_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")
+_SESSION_ENV = (
+    "MANSIO_SESSION_ID",
+    "CLAUDE_CODE_SESSION_ID",
+    "CODEX_SESSION_ID",
+    "CODEX_THREAD_ID",
+)
 
 
 @pytest.fixture(autouse=True)
