@@ -6,9 +6,9 @@ from typing import Any
 
 from mansio_core.contracts import ContractError
 from mansio_core.contracts.admin import parse_user_create, parse_user_token_create
-from mansio_core.operations import OperationError
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationError
 
 from ._shared import RouteContext, json_body, operation_error
 

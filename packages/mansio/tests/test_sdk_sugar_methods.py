@@ -15,13 +15,14 @@ import time
 
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 from mansio_client import MansioClient
-from mansio_core import Bus, MemoryBackend
 
 
 def _make_server(tmp_path):
     """Start a MansioServer with token auth, return (url, token_store, server)."""
-    from mansio_core.token_store import TokenStore
+    from mansio.token_store import TokenStore
 
     db_path = str(tmp_path / "sdk_sugar_test.db")
     token_store = TokenStore(db_path)

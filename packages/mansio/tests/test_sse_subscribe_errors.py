@@ -15,9 +15,10 @@ import time
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import DM_NAME_EXPECTED
-from mansio_core.token_store import TokenStore
+from mansio.authz import DM_NAME_EXPECTED
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio.token_store import TokenStore
 
 
 def _get(url: str, path: str, token: str | None = None) -> tuple[int, dict]:

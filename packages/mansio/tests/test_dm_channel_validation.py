@@ -7,7 +7,7 @@ publish time but no user could ever be a member of it; before #352, the same
 held for three-segment names whose slots were not valid agent ids
 (``dm:a:b``, ``dm:Alice:bob``, ``dm:alice.bob:carol``).
 
-The canonical parser in ``mansio_core.authz`` now gates the publish, channel
+The canonical parser in ``mansio.authz`` now gates the publish, channel
 create, query, and subscribe paths, and uses the shared user-id rule from
 ``mansio_core/types.py`` for both participant slots.
 """
@@ -23,15 +23,16 @@ import urllib.parse
 import pytest
 from conftest import make_client
 from mansio.adapters.http import HttpAdapter
-from mansio_client.transport import MansioAPIError
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import (
+from mansio.authz import (
     ChannelAuthorizer,
     dm_channel_error,
     dm_participants,
     is_channel_member,
     is_private_channel,
 )
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio_client.transport import MansioAPIError
 from mansio_core.types import is_valid_user_id
 
 MALFORMED_DM_NAMES = [

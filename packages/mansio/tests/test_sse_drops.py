@@ -27,10 +27,11 @@ from mansio.adapters.routes.sse import (
     _sse_event_generator,
     _SSESession,
 )
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import ChannelAuthorizer
-from mansio_core.operations import OperationContext
-from mansio_core.principal import Principal
+from mansio.authz import ChannelAuthorizer
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio.operations import OperationContext
+from mansio.principal import Principal
 
 
 def _operations(bus: Bus) -> OperationContext:

@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from mansio_core.operations import OperationError
-
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationError
 
 from ._shared import RouteContext, operation_error
 

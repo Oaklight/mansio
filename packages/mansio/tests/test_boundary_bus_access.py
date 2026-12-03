@@ -2,7 +2,7 @@
 
 The rule (docs_arch section 09, R7) is that a wire adapter reaches the Bus
 only through Operations. Channels, ACL, messages, queue, presence, streams
-and the admin use cases all live in ``mansio_core.operations``, so neither
+and the admin use cases all live in ``mansio.operations``, so neither
 ``adapters/`` nor ``admin/`` has a direct Bus access left. The frozen set
 below stays empty: any new direct access fails this test.
 

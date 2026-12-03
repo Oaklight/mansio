@@ -14,12 +14,12 @@ from mansio_core.contracts import (
     parse_queue_claim,
     parse_queue_status,
 )
-from mansio_core.operations import OperationContext, OperationError
-from mansio_core.operations.queue import ack as ack_message
-from mansio_core.operations.queue import claim as claim_message
-from mansio_core.operations.queue import status as queue_status_operation
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationContext, OperationError
+from mansio.operations.queue import ack as ack_message
+from mansio.operations.queue import claim as claim_message
+from mansio.operations.queue import status as queue_status_operation
 
 from ._common import _bad_request, _error, _json_body, _operation_error
 

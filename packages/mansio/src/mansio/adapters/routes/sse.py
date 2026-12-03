@@ -17,11 +17,11 @@ from mansio_core.contracts import (
     stream_event_to_json,
     warning_event_to_json,
 )
-from mansio_core.operations import OperationContext, OperationError, streams
-from mansio_core.operations.streams import StreamRequest
-from mansio_core.principal import Principal
 
 from mansio._vendor.httpserver import App, StreamingResponse
+from mansio.operations import OperationContext, OperationError, streams
+from mansio.operations.streams import StreamRequest
+from mansio.principal import Principal
 
 from ._common import _error, _operation_error
 

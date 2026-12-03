@@ -15,11 +15,12 @@ import threading
 from unittest.mock import MagicMock
 
 import pytest
-from mansio_core import Bus, MemoryBackend
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio.operations import OperationError
+from mansio.principal import PrincipalKind
+from mansio.token_store import TokenStore
 from mansio_core.contracts import PublishRequest
-from mansio_core.operations import OperationError
-from mansio_core.principal import PrincipalKind
-from mansio_core.token_store import TokenStore
 
 # Guard: skip all tests if irc package is not installed
 irc_bot = pytest.importorskip("irc.bot", reason="irc package not installed")

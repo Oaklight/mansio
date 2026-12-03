@@ -21,9 +21,10 @@ from mansio.adapters import HttpAdapter
 from mansio.adapters.http import _principal_from_validation
 from mansio.admin import AdminServer
 from mansio.admin.auth import SessionAuth
-from mansio_core import Bus, MemoryBackend
-from mansio_core.principal import PrincipalKind
-from mansio_core.token_store import TokenStore
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio.principal import PrincipalKind
+from mansio.token_store import TokenStore
 
 
 def _request(

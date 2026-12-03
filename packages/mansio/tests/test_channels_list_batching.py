@@ -14,8 +14,9 @@ import urllib.request
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus, SQLiteBackend
-from mansio_core.token_store import TokenStore
+from mansio.backends import SQLiteBackend
+from mansio.bus import Bus
+from mansio.token_store import TokenStore
 from mansio_core.types import ACLEntry
 
 READER = "reader-agent"

@@ -46,7 +46,7 @@ Identity:
 
 Message flow:
     IRC → mansio: PRIVMSG in a bridged channel calls
-    :func:`mansio_core.operations.messages.publish`.
+    :func:`mansio.operations.messages.publish`.
     mansio → IRC: a raw subscription forwards new messages as IRC PRIVMSGs.
 
 ACL changes have no effect on the bridge: only public channels are bridged.
@@ -68,17 +68,18 @@ except ImportError as exc:
         "IrcAdapter requires the 'irc' package. Install it with: pip install mansio[irc]"
     ) from exc
 
-from mansio_core.authz import ChannelAuthorizer, is_private_channel
 from mansio_core.contracts import PublishRequest
-from mansio_core.operations import OperationContext, OperationError, streams
-from mansio_core.operations import messages as message_operations
-from mansio_core.operations.validation import validate_channel_name
-from mansio_core.principal import Principal
 from mansio_core.types import is_valid_user_id
 
+from mansio.authz import ChannelAuthorizer, is_private_channel
+from mansio.operations import OperationContext, OperationError, streams
+from mansio.operations import messages as message_operations
+from mansio.operations.validation import validate_channel_name
+from mansio.principal import Principal
+
 if TYPE_CHECKING:
-    from mansio_core.bus import Bus
-    from mansio_core.token_store import TokenStore
+    from mansio.bus import Bus
+    from mansio.token_store import TokenStore
 
 logger = logging.getLogger(__name__)
 

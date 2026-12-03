@@ -17,16 +17,16 @@ from mansio_core.contracts import (
     parse_acl_set,
     parse_channel_create,
 )
-from mansio_core.operations import OperationContext, OperationError
-from mansio_core.operations.acl import add_acl_entry as add_acl_entry_operation
-from mansio_core.operations.acl import get_acl as get_acl_operation
-from mansio_core.operations.acl import remove_acl_entry as remove_acl_entry_operation
-from mansio_core.operations.acl import require_manage
-from mansio_core.operations.acl import set_acl as set_acl_operation
-from mansio_core.operations.channels import channel_meta as channel_meta_operation
-from mansio_core.operations.channels import create_channel as create_channel_operation
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationContext, OperationError
+from mansio.operations.acl import add_acl_entry as add_acl_entry_operation
+from mansio.operations.acl import get_acl as get_acl_operation
+from mansio.operations.acl import remove_acl_entry as remove_acl_entry_operation
+from mansio.operations.acl import require_manage
+from mansio.operations.acl import set_acl as set_acl_operation
+from mansio.operations.channels import channel_meta as channel_meta_operation
+from mansio.operations.channels import create_channel as create_channel_operation
 
 from ._common import _bad_request, _error, _json_body, _operation_error
 

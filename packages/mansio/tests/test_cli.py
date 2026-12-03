@@ -19,6 +19,8 @@ import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.adapters.http import _NO_TOKENS_MESSAGE
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 from mansio.cli import (
     _MAILDIR_TOKEN_DB_NAME,
     _check_network_exposure,
@@ -30,9 +32,8 @@ from mansio.cli import (
     _resolve_token_db_path,
     parse_args,
 )
+from mansio.token_store import TokenStore
 from mansio_client import MansioClient
-from mansio_core import Bus, MemoryBackend
-from mansio_core.token_store import TokenStore
 
 # ── Parse Args ────────────────────────────────────────────────────
 

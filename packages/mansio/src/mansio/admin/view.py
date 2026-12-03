@@ -2,7 +2,7 @@
 
 Routes call one method and serialize the returned document; this module is
 the only place admin response bodies are built.  Bus reads and the admin
-session gate live in :mod:`mansio_core.operations.admin`; this module maps
+session gate live in :mod:`mansio.operations.admin`; this module maps
 their values onto the admin contracts.
 """
 
@@ -34,12 +34,13 @@ from mansio_core.contracts.admin import (
     AdminUsersResult,
     AdminUserTokensResult,
 )
-from mansio_core.operations import OperationContext
-from mansio_core.operations import admin as admin_operations
+
+from mansio.operations import OperationContext
+from mansio.operations import admin as admin_operations
 
 if TYPE_CHECKING:
-    from mansio_core.principal import Principal
-    from mansio_core.token_store import TokenStore
+    from mansio.principal import Principal
+    from mansio.token_store import TokenStore
 
 
 class AdminView:

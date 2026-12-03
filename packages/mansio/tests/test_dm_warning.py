@@ -10,7 +10,8 @@ Closes #53.
 from __future__ import annotations
 
 import pytest
-from mansio_core import Bus, MemoryBackend
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 
 class TestDMWarningHTTP:

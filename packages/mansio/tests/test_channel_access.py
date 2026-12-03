@@ -12,8 +12,9 @@ import time
 
 from mansio import MansioServer
 from mansio.adapters.http import HttpAdapter
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import is_channel_member
+from mansio.authz import is_channel_member
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 # ──────────────────────────────────────────────
 # Unit tests for is_channel_member (#249)
@@ -71,7 +72,7 @@ class TestIsChannelMember:
 
 def _make_auth_server(tmp_path):
     """Start a MansioServer with token auth, return (url, token_store, server, bus)."""
-    from mansio_core.token_store import TokenStore
+    from mansio.token_store import TokenStore
 
     db_path = str(tmp_path / "channel_access_test.db")
     token_store = TokenStore(db_path)

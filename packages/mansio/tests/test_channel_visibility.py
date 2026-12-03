@@ -14,8 +14,9 @@ import json
 import urllib.parse
 
 import pytest
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import ChannelAuthorizer
+from mansio.authz import ChannelAuthorizer
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 
 def _req(url: str, method: str, token: str | None = None, body: dict | None = None):
@@ -238,7 +239,7 @@ class TestAuthorizerStoreDelegation:
             bus.close()
 
     def test_backend_without_channel_store_stays_open(self, tmp_path) -> None:
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         bus = Bus(MaildirBackend(tmp_path / "mail"))
         try:
