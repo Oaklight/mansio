@@ -63,11 +63,13 @@ them for conformance.
 
 - One-to-one messages use `dm:<a>:<b>` through `mansio_dm_send` and
   `mansio_dm_read`.
-- A directed DM is `dm:<sender>:<recipient>:<session>`. It is delivered to the
-  recipient's other sessions only through the matching session; the sender side
-  reads it from any of its sessions. `mansio_dm_send`'s optional `session_id`
-  argument requests it, and `mansio_dm_read(directed=true)` reads one addressed
-  to the caller's own session.
+- A directed DM is `dm:<sender>:<recipient>:<session>`. The recipient reads
+  it only from the matching session; the recipient's other sessions do not
+  see it. The first participant (the sender) reads it from any of its own
+  sessions, including a user-level client that has no session.
+  `mansio_dm_send`'s optional `session_id` argument requests it, and
+  `mansio_dm_read(directed=true)` reads one addressed to the caller's own
+  session.
 - `mansio_agents` returns one entry per user. A user with session rows also
   carries an optional `sessions` list (`session_id`, `status`, `last_seen`),
   so a caller can choose the target session for a directed DM.
