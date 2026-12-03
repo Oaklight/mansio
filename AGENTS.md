@@ -54,8 +54,10 @@ and ACLs stay keyed by `user_id`. The session scopes three things:
 - the presence row: presence is stored per `(user_id, session_id)`, with
   `session_id=""` as the user-level row;
 - a directed DM: `dm:<sender>:<recipient>:<session>` is readable and
-  writable by the recipient only from the matching session, while the
-  sender side reads it from any of its sessions.
+  writable by the recipient only from the matching session; the recipient's
+  other sessions do not see it. The first participant (the sender) reads it
+  from any of its own sessions, including a user-level client with no
+  session.
 
 `MansioClient` derives the session from `MANSIO_SESSION_ID`, then the
 runtime variable — `CLAUDE_CODE_SESSION_ID` (Claude Code),
