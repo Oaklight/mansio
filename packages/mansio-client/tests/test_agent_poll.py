@@ -87,6 +87,7 @@ def test_render_shapes() -> None:
     context = "[mansio] No new messages."
     for fmt in ("claude", "codex"):
         payload = json.loads(poll.render(fmt, context))
+        assert payload["hookSpecificOutput"]["hookEventName"] == "SessionStart"
         assert payload["hookSpecificOutput"]["additionalContext"] == context
     assert poll.render("plain", context) == context
 
