@@ -37,7 +37,7 @@ class _FakeAuthz:
         self.unreadable: set[str] = set()
         self.calls: list[tuple] = []
 
-    def can_read(self, user_id: str, channel: str) -> bool:
+    def can_read(self, user_id: str, channel: str, *, session_id: str | None = None) -> bool:
         self.calls.append(("can_read", user_id, channel))
         return channel not in self.unreadable
 
@@ -348,3 +348,22 @@ class TestReplay:
             500,
         )[0]
         assert messages == []
+
+
+class TestDirectedDMVisibility:
+    def test_target_session_sees_the_message(self) -> None:
+        from mansio.operations.streams import allows
+
+        assert allows(Principal.user("bob"), "dm:alice:bob:b1", "alice", False, session_id="b1")
+
+    def test_other_sessions_of_the_target_do_not(self) -> None:
+        from mansio.operations.streams import allows
+
+        assert not allows(Principal.user("bob"), "dm:alice:bob:b1", "alice", False, session_id="b2")
+        assert not allows(Principal.user("bob"), "dm:alice:bob:b1", "alice", False)
+
+    def test_sender_side_still_sees_its_own_message(self) -> None:
+        from mansio.operations.streams import allows
+
+        assert allows(Principal.user("alice"), "dm:alice:bob:b1", "alice", False)
+        assert allows(Principal.user("alice"), "dm:alice:bob:b1", "bob", False)

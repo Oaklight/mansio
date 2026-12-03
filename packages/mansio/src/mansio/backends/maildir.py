@@ -928,8 +928,20 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
         """Persist presence data to sidecar JSON."""
         self._presence_path().write_text(json.dumps(data, ensure_ascii=False, indent=2))
 
-    def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
-        """Record a heartbeat for *user_id*.
+    @staticmethod
+    def _presence_key(user_id: str, session_id: str) -> str:
+        """Return the sidecar JSON key for one presence row.
+
+        The user-level row keeps the bare user id, so an existing
+        ``_presence.json`` keeps working unchanged.  A session row appends
+        ``:<session>``; session ids cannot contain ``:``.
+        """
+        return f"{user_id}:{session_id}" if session_id else user_id
+
+    def heartbeat(
+        self, user_id: str, metadata: dict | None = None, *, session_id: str = ""
+    ) -> None:
+        """Record a heartbeat for *user_id* (one row per session).
 
         Upserts ``last_seen`` to now and stores optional *metadata*.
         Presence is persisted to ``_presence.json`` under the root
@@ -937,11 +949,13 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
         """
         with self._lock:
             data = self._load_presence()
-            entry = data.get(user_id, {})
+            key = self._presence_key(user_id, session_id)
+            entry = data.get(key, {})
+            entry["session_id"] = session_id
             entry["last_seen"] = datetime.now(timezone.utc).isoformat()
             if metadata is not None:
                 entry["metadata"] = metadata
-            data[user_id] = entry
+            data[key] = entry
             self._save_presence(data)
 
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
@@ -952,8 +966,10 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
         now = datetime.now(timezone.utc)
         cutoff = now - timedelta(seconds=timeout_seconds)
         result: list[UserPresence] = []
-        for user_id in sorted(data):  # sorted by user_id
-            entry = data[user_id]
+        for key in sorted(data):
+            entry = data[key]
+            user_id = key.split(":", 1)[0]
+            session_id = entry.get("session_id", "")
             last_seen = entry.get("last_seen", "")
             try:
                 ls_dt = datetime.fromisoformat(last_seen)
@@ -967,18 +983,39 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
                     status=status,
                     last_seen=last_seen,
                     metadata=meta,
+                    session_id=session_id,
                 )
             )
         return result
 
-    def user_status(self, user_id: str, timeout_seconds: int = 120) -> UserPresence | None:
-        """Return presence for a single agent, or ``None`` if unknown."""
+    def user_status(
+        self, user_id: str, timeout_seconds: int = 120, *, session_id: str | None = None
+    ) -> UserPresence | None:
+        """Return presence for a single agent, or ``None`` if unknown.
+
+        With no *session_id*, a user-level row wins and the newest session
+        row is the fallback.
+        """
         with self._lock:
             data = self._load_presence()
 
-        entry = data.get(user_id)
-        if entry is None:
+        if session_id is not None:
+            candidate = self._presence_key(user_id, session_id)
+            key: str | None = candidate if candidate in data else None
+        else:
+            key = user_id if user_id in data else None
+            if key is None:
+                candidates = [
+                    (entry.get("last_seen", ""), candidate)
+                    for candidate, entry in data.items()
+                    if candidate.startswith(f"{user_id}:")
+                ]
+                if candidates:
+                    key = max(candidates)[1]
+        if key is None:
             return None
+        entry = data[key]
+        row_session = entry.get("session_id", "")
 
         now = datetime.now(timezone.utc)
         cutoff = now - timedelta(seconds=timeout_seconds)
@@ -993,6 +1030,7 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             status=status,
             last_seen=last_seen,
             metadata=entry.get("metadata"),
+            session_id=row_session,
         )
 
     # ── Compaction ────────────────────────────────────────────────

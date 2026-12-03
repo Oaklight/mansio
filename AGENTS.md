@@ -40,15 +40,39 @@ Bus. `USER` carries a `user_id` if and only if it is that kind; every other
 kind carries none. An unexpected token-validation result raises instead of
 falling back to a privileged principal — there is no silent escalation path.
 
+### Sessions
+
+A runtime session is not an identity. An optional `X-Mansio-Session`
+header (1–64 characters of letters, digits, `.`, `_`, `-`; malformed is a
+400) is parsed by `HttpAdapter` into request state and copied into
+`OperationContext.session_id` (default `None`) by the route's
+`session_context()` helper. It never enters `Principal`, and authorization
+and ACLs stay keyed by `user_id`. The session scopes three things:
+
+- the cursor channel: `_system:cursors:<user>:<session>` instead of the
+  user-level `_system:cursors:<user>`;
+- the presence row: presence is stored per `(user_id, session_id)`, with
+  `session_id=""` as the user-level row;
+- a directed DM: `dm:<sender>:<recipient>:<session>` is readable and
+  writable by the recipient only from the matching session, while the
+  sender side reads it from any of its sessions.
+
+`MansioClient` derives the session from `MANSIO_SESSION_ID`, then
+`CLAUDE_CODE_SESSION_ID` (Claude Code) or `CODEX_THREAD_ID` (Codex), when
+the caller does not pass one.
+
 ### Operations
 
 `mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
 `presence`, `streams`, `admin`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
-`allow_unauthenticated`), a `Principal`, and a request DTO, and returns a
-result DTO or raises `OperationError(kind, message)`. Adapters own the
-mapping from `OperationError.kind` to a wire status (HTTP code, IRC NOTICE);
-Operations never imports an adapter's types.
+`allow_unauthenticated`, `session_id`), a `Principal`, and a request DTO,
+and returns a result DTO or raises `OperationError(kind, message)`. A route
+registers one context and copies it per request when the header carries a
+session, so `ctx.session_id` narrows reads, cursors, presence, and directed
+DMs without changing the `Principal`. Adapters own the mapping from
+`OperationError.kind` to a wire status (HTTP code, IRC NOTICE); Operations
+never imports an adapter's types.
 
 ### ServerAdapter
 
@@ -81,6 +105,13 @@ flag. `SQLiteBackend` (WAL, persistent), `MemoryBackend` (ephemeral,
 testing), `NATSBackend` (JetStream, cross-process watch, no channel
 metadata), `MaildirBackend` (filesystem, no channel metadata) live in
 `mansio/backends/`.
+
+`Presenceable` stores one row per `(user_id, session_id)`; the empty
+session id is the user-level row used by clients that send no session.
+`SQLiteBackend` schema v4 keys `user_presence` on that pair and migrates
+existing rows to `session_id=''`; the other backends implement the same
+contract with their own storage. A lookup without a session prefers the
+user-level row and falls back to that user's newest session row.
 
 ### Boundary rules (checked, not just documented)
 
@@ -147,7 +178,7 @@ file sizes or line counts, which go stale as soon as a file changes.
 | --- | --- |
 | `client.py` | `MansioClient` — the SDK facade, composed from mixins (cursors, semantic API, batching, loop detection) |
 | `cli.py` | `mansio-client` — the full SDK-over-CLI |
-| `mcp.py` | `mansio-mcp` — MCP stdio server; exposes client operations as tools. 14 tools are the **stable contract** (A2 in `docs/AGENT_ENTRY.md`): their names and required parameters must not change; everything else may |
+| `mcp.py` | `mansio-mcp` — MCP stdio server; exposes client operations as tools. 14 tools are the **stable contract** (A2 in `docs/AGENT_ENTRY.md`): their names and required parameters must not change; everything else may. The optional `session_id` argument on `mansio_dm_send` and `directed` on `mansio_dm_read` do not change the A2 contract |
 | `transport/http.py` | The sole `Transport` implementation (HTTP + SSE); `create_transport(url)` selects by scheme |
 | `delivery/agent.py` | `AgentDelivery` — Pull (cursor, at-most-once) / Queue (lease, at-least-once) / Stream (SSE, best-effort) as one surface; MCP tools and `mansio-agent poll` call this, never the wire directly |
 | `agent/` | `mansio-agent` installer: `install`/`poll`/`doctor`/`uninstall` for Claude Code and Codex, including surgical TOML editing (`toml_edit.py`) |

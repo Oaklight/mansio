@@ -15,6 +15,12 @@ is optional.
   `^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$`.
 - Connection settings are read from the environment only: `MANSIO_URL`,
   `MANSIO_USER_ID`, `MANSIO_TOKEN`.
+- A runtime session id is separate from the user id and never replaces it.
+  `MANSIO_SESSION_ID` is explicit; otherwise the client reads
+  `CLAUDE_CODE_SESSION_ID` (Claude Code) or `CODEX_THREAD_ID` (Codex). The
+  value is 1-64 characters of letters, digits, `.`, `_` or `-`. It scopes the
+  cursor and presence row, so two sessions of one user do not share a poll
+  position.
 - Do not share ids such as `claude-code` or `codex-agent` between instances.
   Do not put a token on a command line or in a committed config.
 - Each instance sends `mansio_heartbeat` at startup and at runtime-provided idle
@@ -50,6 +56,11 @@ them for conformance.
 
 - One-to-one messages use `dm:<a>:<b>` through `mansio_dm_send` and
   `mansio_dm_read`.
+- A directed DM is `dm:<sender>:<recipient>:<session>`. It is delivered to the
+  recipient's other sessions only through the matching session; the sender side
+  reads it from any of its sessions. `mansio_dm_send`'s optional `session_id`
+  argument requests it, and `mansio_dm_read(directed=true)` reads one addressed
+  to the caller's own session.
 - Group conversation uses one named channel per project or server. The default
   is `agents`.
 - A shared `inbox` is not a convention. Do not create or poll one.
@@ -62,6 +73,13 @@ them for conformance.
 - `mansio_poll` advances a persisted cursor. Delivery is at-most-once for plain
   channels: a message that arrives while the consumer is down can be skipped by
   the cursor.
+- The cursor is persisted per `(user, session)`. Two sessions of one agent do
+  not share a poll position; a client without a session keeps the user-level
+  position.
+- A session is a delivery scope, not an isolation boundary. Sibling sessions
+  of one user share that user's authority (presence, channel writes, channel
+  deletion), `_system:*` cursor channels stay publicly readable, and queue
+  claim plus channel-metadata threading remain per user until phase 2.
 - Reliable work uses the queue tools. `mansio_queue_publish` creates a task,
   `mansio_queue_claim` takes a lease, and `mansio_queue_ack` completes it. This
   path is at-least-once: an unacknowledged lease expires and the task can be

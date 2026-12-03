@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         """The attributes and methods the mixins rely on."""
 
         _user_id: str
+        _session_id: str | None
         _display_name: str
         _transport: Transport
         _cursors: dict[str, str]
@@ -42,6 +43,11 @@ if TYPE_CHECKING:
 
         @staticmethod
         def _dm_channel(user_a: str, user_b: str) -> str: ...
+
+        @staticmethod
+        def _directed_dm_channel(sender: str, recipient: str, session_id: str) -> str: ...
+
+        def _read_cursor_snapshot(self, channel: str) -> dict[str, str]: ...
 
         def _fetch_cursors(self) -> dict[str, str]: ...
 

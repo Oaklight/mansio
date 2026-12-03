@@ -8,11 +8,12 @@ document.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from mansio_core.contracts import ContractError, ErrorResult
 
-from mansio.operations import OperationError
+from mansio.operations import OperationContext, OperationError
 
 _OPERATION_STATUS = {
     "bad_request": 400,
@@ -29,6 +30,20 @@ _OPERATION_LABEL = {
     "not_found": "Not Found",
     "conflict": "Conflict",
 }
+
+
+def session_context(operations: OperationContext, request: Any) -> OperationContext:
+    """Return *operations* scoped to the request's ``X-Mansio-Session``.
+
+    Each route registers one context at startup; a session is per request.
+    The copy is cheap because the context is a frozen dataclass, and the
+    original instance stays the no-session value for routes that do not
+    read request state.
+    """
+    session_id = getattr(request.state, "session_id", None)
+    if session_id is None:
+        return operations
+    return replace(operations, session_id=session_id)
 
 
 def _operation_error(err: OperationError) -> tuple[dict, int]:

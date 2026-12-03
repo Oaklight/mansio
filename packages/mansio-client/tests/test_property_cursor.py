@@ -109,6 +109,7 @@ def new_client(server: FakeServer) -> MansioClient:
     """Build a client that runs the real cursor code without HTTP."""
     client = MansioClient.__new__(MansioClient)
     client._user_id = USER_ID
+    client._session_id = None
     client._display_name = USER_ID
     client._transport = server
     client._cursors = {}

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from mansio_core.types import Message
+from mansio_core.types import Message, is_valid_session_id
 
 if TYPE_CHECKING:
     from mansio_client._state import ClientState
@@ -28,12 +28,51 @@ class SemanticMixin:
         pair = sorted([user_a, user_b])
         return f"dm:{pair[0]}:{pair[1]}"
 
-    def dm_send(self: ClientState, to_user: str, content: str) -> str:
-        channel = self._dm_channel(self._user_id, to_user)
+    @staticmethod
+    def _directed_dm_channel(sender: str, recipient: str, session_id: str) -> str:
+        """Build ``dm:<sender>:<recipient>:<session>`` without sorting.
+
+        The server reads the fourth segment as a session of the **second**
+        participant, so the recipient must stay second.
+        """
+        if not is_valid_session_id(session_id):
+            raise ValueError(
+                f"Invalid session_id {session_id!r}: must be 1-64 chars, "
+                "letters, digits, '.', '_' or '-'."
+            )
+        return f"dm:{sender}:{recipient}:{session_id}"
+
+    def dm_send(
+        self: ClientState, to_user: str, content: str, *, session_id: str | None = None
+    ) -> str:
+        """Send a DM.
+
+        Without *session_id* this is the usual user-level DM, readable by
+        every session of both users.  With it, the message is directed at
+        that session of *to_user*: other sessions of the recipient do not
+        receive it.
+        """
+        if session_id is None:
+            channel = self._dm_channel(self._user_id, to_user)
+        else:
+            channel = self._directed_dm_channel(self._user_id, to_user, session_id)
         return self.channel_send(channel, content, msg_type="chat")
 
-    def dm_read(self: ClientState, with_user: str, limit: int = 10) -> list[Message]:
-        channel = self._dm_channel(self._user_id, with_user)
+    def dm_read(
+        self: ClientState, with_user: str, limit: int = 10, *, directed: bool = False
+    ) -> list[Message]:
+        """Read DMs.
+
+        With ``directed=True``, read the channel addressed to this client's
+        own session (``dm:<peer>:<self>:<own session>``), which requires a
+        configured session.  Without it, read the user-level DM channel.
+        """
+        if directed:
+            if not self._session_id:
+                raise ValueError("directed DM read requires a session_id")
+            channel = self._directed_dm_channel(with_user, self._user_id, self._session_id)
+        else:
+            channel = self._dm_channel(self._user_id, with_user)
         return self.channel_read(channel, limit=limit)
 
     def note_write(self: ClientState, content: str, tags: list[str] | None = None) -> str:
