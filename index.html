@@ -82,6 +82,11 @@
   .legend .red { border-color: var(--bad); }
   .legend .green { border-color: var(--good); }
   .legend .todo { border-color: var(--muted); border-top-style: dashed; }
+  .legend i.chip { width: 12px; height: 12px; border-radius: 3px; border-top: 0; margin-right: 6px; }
+  .legend i.done { background: #d5f0dc; border: 1px solid #2e8b57; }
+  .legend i.doing { background: #fde8c8; border: 1px solid #e08a00; }
+  .legend i.todo.chip { background: #eeeeee; border: 1px solid #888888; }
+  .legend i.gap { background: #f8d7da; border: 1px solid #c0392b; }
   .legend-note { font-style: italic; }
   .mermaid-error { display: block; white-space: pre-wrap; color: var(--bad); text-align: left;
     font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 8px; }
@@ -112,12 +117,22 @@
   <div class="legend">
     <span><i></i>导入 / 运行期调用</span>
     <span><i class="dash"></i>懒加载 / 生成 / 未来</span>
-    <span><i class="green"></i>已落地</span>
-    <span><i class="todo"></i>未实现</span>
+    <span><i class="chip done"></i>已实现</span>
+    <span><i class="chip doing"></i>部分 / 单向</span>
+    <span><i class="chip todo"></i>未开始</span>
+    <span><i class="chip gap"></i>缺口 / 未决</span>
     <span><i class="red"></i>问题边</span>
-    <span class="legend-note">状态色标出落地状态</span>
+    <span class="legend-note">绿色 = 已实现；橙色 = 部分或单向；灰色 = 未开始；红色 = 缺口或未决</span>
   </div>
 </header>
+
+<div class="callout">
+  <strong>实现状态（2026-12-02）</strong>：
+  绿色已实现——三包与依赖边界、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal / Operations、Delivery、Admin 拆分；
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental；
+  灰色未开始——user_id / session_id 分离（09 节），游标、presence、queue 归属仍按 user；
+  红色缺口/未决——Codex 的 thread UUID 如何传给 MCP / hook 子进程，M6g Forwarder 暂缓。
+</div>
 
 <nav class="toc">
   <a href="#packages">00 包结构</a>
@@ -152,8 +167,11 @@ flowchart TB
   WEB -->|"import"| CORE
   CLIENT -->|"import contracts/types"| CORE
   CLIENT -->|"运行期 HTTP + SSE"| WEB
-  class CORE landed
-  classDef landed fill:#15803d22,stroke:#15803d
+  class CORE,WEB,CLIENT done
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
@@ -240,8 +258,11 @@ flowchart TB
   CT --> K
   CT --> T
   CT -->|"HTTP + SSE（运行期）"| WH
-  class T,K,P,A,TR landed
-  classDef landed fill:#15803d22,stroke:#15803d
+  class T,K,P,A,SP,M,BE,B,TR,PR,SRV,OP,WH,WA,WC,CC,CT,CM,CCLI,CA,CD done
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
@@ -272,8 +293,11 @@ flowchart TB
   SDK --> TR
   IMPL -.->|"实现"| TR
   IMPL -->|"HTTP + SSE"| DELIV
-  class TR,LEAF landed
-  classDef landed fill:#15803d22,stroke:#15803d
+  class LEAF,BE,BUS,TR,DELIV,SDK,IMPL done
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
@@ -355,10 +379,12 @@ flowchart TB
   ADM -.-> FI
   TI --- CON
   FI --- CON
-  class TI,FI,CON,HTTPI,HTTPF,IRCF,ADM landed
+  class TI,CON,SDK,HTTPI,FI,HTTPF,IRCF,ADM done
   class WSI,IPI todo
-  classDef landed fill:#15803d22,stroke:#15803d
-  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
@@ -391,8 +417,11 @@ flowchart TB
   Z --> R
   B -.->|"SSE：message + warning 事件&lt;br/&gt;connected/keepalive 为注释"| R
   K -.->|"生成"| S["生成物：admin contracts.js&lt;br/&gt;不手写 JSON Schema"]
-  class K,E,D,Z landed
-  classDef landed fill:#15803d22,stroke:#15803d
+  class R,K,E,A,B,D,Z,S done
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
@@ -454,8 +483,11 @@ flowchart TB
   B --> M
   ST --> H
   ST --> AS
-  class VW,C,R,OPS landed
-  classDef landed fill:#15803d22,stroke:#15803d
+  class H,AS,S,R,VW,C,OPS,T,A,ST,B,M done
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
@@ -498,6 +530,11 @@ flowchart LR
   MC -->|"broadcast_read"| BC["broadcast:[topic]"]
   MC -->|"queue_publish / claim / ack"| QU["任意频道 + 认领状态（NATS 用 KV）"]
   MC -->|"游标快照"| CU["_system:cursors:[user_id]"]
+  class MC,CH,DM,NB,TH,MM,NT,BC,QU,CU done
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
   </div>
 
@@ -603,8 +640,11 @@ flowchart LR
   API --> BUS
   BUS --> CH
   CCM -.->|"cross-talk：经中继，不直连"| CXM
-  class API,BUS,CH landed
-  classDef landed fill:#15803d22,stroke:#15803d
+  class CCH,CCM,CXH,CXM,API,BUS,CH done
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
     </div>
   </div>
@@ -690,8 +730,12 @@ flowchart TB
   OPS --> BUS --> BE
   OPS --> CT
   OPS -.->|"Feed / Result DTO"| IN
-  class OPS,PRIN,DEL landed
-  classDef landed fill:#15803d22,stroke:#15803d
+  class R,MCP,DEL,IN,OPS,PRIN,AZ,BUS,BE,CT done
+  class TR doing
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
     </div>
   </div>
@@ -807,10 +851,12 @@ flowchart TB
   OP --> Q
   OP --> DMU
   OP -.-> DMS
-  class CL,PR,OP,CUR,PRES,Q,DMU landed
+  class CL,PR,OP,CUR,PRES,Q,DMU done
   class DMS todo
-  classDef landed fill:#15803d22,stroke:#15803d
-  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
@@ -835,10 +881,12 @@ flowchart TB
   OP --> Q
   OP --> DMU
   OP -.-> DMS
-  class CL,PR,OP,DMU landed
+  class CL,PR,OP,DMU done
   class CUR,PRES,Q,DMS todo
-  classDef landed fill:#15803d22,stroke:#15803d
-  classDef todo fill:transparent,stroke:#8a8a80,stroke-dasharray:4 3
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
 </pre>
       </div>
     </div>
