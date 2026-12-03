@@ -104,12 +104,12 @@
   <div class="eyebrow">MANSIO · Architecture</div>
   <h1>现状与目标：已统一的结构与未落地部分</h1>
   <p class="lede">
-    现状快照是 <code>master @ 6a4f406</code>；已统一的部分只画一张图；09 账户层只有目标图，不并列现状图。07 节是目标架构 v2（入口 / 中间件 / 出口）。
+    现状快照是 <code>master @ 1cb35c5</code>；已统一的部分只画一张图；09 账户层只有目标图，不并列现状图。07 节是目标架构 v2（入口 / 中间件 / 出口）。
     每个节点只标职责与边界，不写行数；行数会漂，结构不会。
     图内状态色标出已落地与未实现，红色表示层次倒置或重复；已统一的结构只维护一张图。
   </p>
   <div class="meta">
-    <span>现状快照：<code>master @ 6a4f406</code></span>
+    <span>现状快照：<code>master @ 1cb35c5</code></span>
     <span>目标：<code>mansio-core</code> 共享内核 + <code>mansio</code> 服务端 + <code>mansio-client</code></span>
     <span>分支：<code>docs_arch</code></span>
     <button id="themeBtn" type="button">深色主题</button>
@@ -129,7 +129,7 @@
 <div class="callout">
   <strong>实现状态（2026-12-03）</strong>：
   绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分；
-  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 仍仅 pull，Codex thread UUID 的实际注入路径未验证；
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 仍仅 pull，Codex MCP 无隐式会话、需显式 session_id；
   灰色未开始——account 层（AccountStore、TokenIssuer、AccountPolicy、ACLGroup、Discovery）与 queue 的会话归属（phase 2）；
   红色缺口/未决——queue claim 仍按 user；token 没有人类所有者（无 account_id），不能按 account 撤销 / 审计。
   注记：跨 account 当前隐式允许（同一 server 上的 user 可互相 DM），不是权限边界。
@@ -585,7 +585,7 @@ flowchart LR
     不同 agentic CLI 的原生通信各自封闭，不能互相看见。MANSIO 的共同入口是 MCP stdio 子进程 <code>mansio-mcp</code>：
     每个 agent 实例用唯一身份接入中继，跨运行时只经服务器交换消息。
     契约 A1–A7 v1 在 <code>docs/AGENT_ENTRY.md</code>；安装器 <code>mansio-agent</code>；
-    状态：Claude/Codex 的 session env 推导、MCP/CLI/poll 已通；MCP 投递仍只有 poll/wait（pull），Codex thread UUID 的实际注入路径未验证。
+    状态：Claude hook/MCP 与 Codex hook 已用真实账户 / 真实 Codex 端到端验证；MCP 投递仍只有 poll/wait（pull）；Codex MCP 无隐式会话，需显式 session_id，故 CXM 仍为 doing。
     验收是两身份互换测试 <code>test_agent_entry_conformance.py</code>与
     <code>mansio_wait</code> 行为测试 <code>test_agent_entry_wait.py</code>（覆盖阻塞、超时边界、错误码、游标共享、等待期间不响应其他请求）。
   </p>
@@ -600,7 +600,7 @@ flowchart LR
   end
   subgraph CX["Codex"]
     CXH["SessionStart hook&lt;br/&gt;mansio-agent poll --format codex"]
-    CXM["mansio-mcp 子进程&lt;br/&gt;codex-mansio-2&lt;br/&gt;独立 env"]
+    CXM["mansio-mcp 子进程&lt;br/&gt;codex-mansio-2&lt;br/&gt;独立 env&lt;br/&gt;无隐式会话 · 需显式 session_id"]
   end
   API["adapters/http&lt;br/&gt;HTTP REST + SSE"]
   BUS["Bus"]
@@ -612,8 +612,8 @@ flowchart LR
   API --> BUS
   BUS --> CH
   CCM -.->|"cross-talk：经中继，不直连"| CXM
-  class API,BUS,CH done
-  class CCH,CXH,CCM,CXM doing
+  class API,BUS,CH,CCH,CXH,CCM done
+  class CXM doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -815,7 +815,7 @@ flowchart TB
         <tr><td>presence</td><td>每个 (user_id, session_id) 一行</td><td>同上；metadata 仍由调用方提供，runtime/name/cwd/pid/tmux 的自动采集未实现</td><td><code>operations.presence</code> + 后端（session 行已落地；metadata 自动采集待补）</td></tr>
         <tr><td>DM</td><td><code>dm:a:b</code> 用户级；<code>dm:a:b:session</code> 已定向到单个会话</td><td>用户级 fan-out（各会话独立游标）；定向 DM 保持</td><td>authz 的 <code>dm:</code> 解析 + contracts（已落地）</td></tr>
         <tr><td>queue</td><td>claim 归属 user_id</td><td>claim 归属 (user_id, session_id)；lease 语义不变（phase 2）</td><td><code>operations.queue</code> + 后端</td></tr>
-        <tr><td>会话 id 来源</td><td>Claude：<code>CLAUDE_CODE_SESSION_ID</code>；Codex：<code>CODEX_THREAD_ID</code>（注入路径未验证）</td><td>Codex 由 app-server thread UUID 提供</td><td><code>mcp.py</code> · <code>agent/poll.py</code> · installer</td></tr>
+        <tr><td>会话 id 来源</td><td>Claude：<code>CLAUDE_CODE_SESSION_ID</code>；Codex：hook stdin 的 <code>session_id</code>（已端到端验证）；MCP 无隐式会话，工具需显式 <code>session_id</code></td><td>同一模型：Claude 环境变量；Codex hook stdin；MCP 显式传入</td><td><code>mcp.py</code> · <code>agent/poll.py</code> · installer</td></tr>
         <tr><td>token</td><td>每个身份一个</td><td>不变：token 只授权 user；session_id 是投递范围，不是权限</td><td>无</td></tr>
       </tbody>
     </table>
@@ -823,7 +823,7 @@ flowchart TB
   <div class="callout">
     缺口：queue claim 仍按 user（phase 2）；presence 的 metadata 自动采集（runtime/name/cwd/pid/tmux）未实现；游标、presence 行与定向 DM 的 session 维度已落地。
     未提供 session_id 时走用户级回退：presence 落在 <code>session_id=""</code> 的用户级行，游标在缺少会话快照时沿用旧的 <code>_system:cursors:&lt;user&gt;</code> 快照。
-    Claude 的会话 id 来自环境变量，<code>--resume</code> 保持不变；Codex 的 thread UUID 由 app-server 给出，如何在 MCP / hook 子进程中取得仍待补。
+    Claude 的会话 id 来自环境变量，<code>--resume</code> 保持不变；Codex 的会话 id 由 hook stdin 的 <code>session_id</code> 提供（已端到端验证）；MCP 子进程无隐式会话，工具需显式 <code>session_id</code>。
   </div>
 </section>
 
@@ -879,7 +879,7 @@ flowchart TB
 
 <footer>
   <span>MANSIO · 现状与目标（09 账户层为目标）</span>
-  <span>数据来源：master 6a4f406 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
+  <span>数据来源：master 1cb35c5 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
 </footer>
 
 </div>
