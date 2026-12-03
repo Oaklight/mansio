@@ -255,8 +255,8 @@ the full table of PR checks.
   `docs/...`, `ci/...`, `rename/...` (or, for an agent's own lane,
   `agent/<name>/<topic>`).
 - Commit subjects follow Conventional Commits with the package as scope
-  where it applies: `fix(core): ...`, `refactor(web): ...`,
-  `test(web): ...`, or no scope for a repo-wide change (`docs: ...`,
+  where it applies: `fix(core): ...`, `refactor(server): ...`,
+  `test(server): ...`, or no scope for a repo-wide change (`docs: ...`,
   `ci: ...`).
 - Never force-push to `master`.
 - **No AI co-author tags in commits.** `.github/workflows/strip-ai-coauthor.yml`
