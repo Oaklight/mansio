@@ -104,12 +104,12 @@
   <div class="eyebrow">MANSIO · Architecture</div>
   <h1>现状与目标：已统一的结构与未落地部分</h1>
   <p class="lede">
-    现状快照是 <code>master @ 6c98d1e</code>；已统一的部分只画一张图；仍分现状/目标的部分并列，两侧共用同一套节点与边。07 节是目标架构 v2（入口 / 中间件 / 出口）。
+    现状快照是 <code>master @ 6a4f406</code>；已统一的部分只画一张图；09 账户层只有目标图，不并列现状图。07 节是目标架构 v2（入口 / 中间件 / 出口）。
     每个节点只标职责与边界，不写行数；行数会漂，结构不会。
     图内状态色标出已落地与未实现，红色表示层次倒置或重复；已统一的结构只维护一张图。
   </p>
   <div class="meta">
-    <span>现状快照：<code>master @ 6c98d1e</code></span>
+    <span>现状快照：<code>master @ 6a4f406</code></span>
     <span>目标：<code>mansio-core</code> 共享内核 + <code>mansio</code> 服务端 + <code>mansio-client</code></span>
     <span>分支：<code>docs_arch</code></span>
     <button id="themeBtn" type="button">深色主题</button>
@@ -127,11 +127,12 @@
 </header>
 
 <div class="callout">
-  <strong>实现状态（2026-12-02）</strong>：
+  <strong>实现状态（2026-12-03）</strong>：
   绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分；
   橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 仍仅 pull，Codex thread UUID 的实际注入路径未验证；
-  灰色未开始——queue 的会话归属（phase 2）；
-  红色缺口/未决——queue claim 仍按 user。
+  灰色未开始——account 层（AccountStore、TokenIssuer、AccountPolicy、ACLGroup、Discovery）与 queue 的会话归属（phase 2）；
+  红色缺口/未决——queue claim 仍按 user；token 没有人类所有者（无 account_id），不能按 account 撤销 / 审计。
+  注记：跨 account 当前隐式允许（同一 server 上的 user 可互相 DM），不是权限边界。
 </div>
 
 <nav class="toc">
@@ -144,12 +145,13 @@
   <a href="#agents">06 Agent 入口</a>
   <a href="#target-v2">07 目标架构 v2</a>
   <a href="#identity">08 身份与会话</a>
+  <a href="#account">09 账户 / 人类层</a>
 </nav>
 
 <section id="packages">
   <h2><span class="num">00</span>包结构</h2>
   <p class="sub">
-    3 个发布包按职责分层：<code>mansio-core</code> 只保留共享内核（types、contracts、transport 与版本号），服务端引擎（principal、authz、token_store、bus、backends、operations、server_adapter）与入口（adapters、admin、CLI）都在 <code>mansio</code>；<code>mansio-client</code> 只依赖共享层。剩余问题是 <code>cli.py</code> 仍是单文件，以及 admin 资产缺少构建期类型检查；<code>mcp.py</code> 不拆，工具注册由 toolregistry 项目承接。
+    3 个发布包按职责分层：<code>mansio-core</code> 只保留共享内核（types、contracts、transport 与版本号），服务端引擎（principal、authz、token_store、bus、backends、operations、server_adapter）与入口（adapters、admin、CLI）都在 <code>mansio</code>；<code>mansio-client</code> 只依赖共享层。剩余问题是 <code>cli.py</code> 仍是单文件，以及 admin 资产缺少构建期类型检查；<code>mcp.py</code> 不拆，工具注册由 toolregistry 项目承接。account 目标：<code>mansio-core</code> 增 <code>contracts/account</code>、<code>mansio</code> 增 <code>accounts</code> 模块，均未开始（灰）；client 不变。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -160,13 +162,18 @@
 flowchart TB
   subgraph PKG["3 个发布包"]
     CORE["mansio-core&lt;br/&gt;共享内核：types · contracts&lt;br/&gt;transport（+ 版本号）"]
+    ACT["contracts/account&lt;br/&gt;account DTOs（目标）"]
     WEB["mansio&lt;br/&gt;服务端运行时：principal · authz · token_store&lt;br/&gt;bus · backends · operations · server_adapter&lt;br/&gt;入口：HTTP REST + SSE · IRC · Admin · serve CLI"]
+    ACC["accounts&lt;br/&gt;AccountStore · policy · audit（目标）"]
     CLIENT["mansio-client&lt;br/&gt;MansioClient · CLI · MCP · agent&lt;br/&gt;transport/http 实现 · federation · injectors"]
   end
   WEB -->|"import"| CORE
+  WEB -->|"import（目标）"| ACT
+  ACC -->|"依赖（目标）"| ACT
   CLIENT -->|"import contracts/types"| CORE
   CLIENT -->|"运行期 HTTP + SSE"| WEB
   class CORE,WEB,CLIENT done
+  class ACT,ACC todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -186,10 +193,11 @@ flowchart TB
 <section id="deps">
   <h2><span class="num">01</span>依赖与分层</h2>
   <p class="sub">
-    按源码 import 实测的运行时依赖（TYPE_CHECKING 与注入不计边）。R1–R6 已由脚本、测试与 review 固定，实际图即目标图；
-    唯一偏差是 <code>mansio-agent</code> 的 install / doctor 仍直接使用 <code>HttpTransport</code>（橙色）。
+    按源码 import 实测的运行时依赖（TYPE_CHECKING 与注入不计边）。R1–R6 已由脚本、测试与 review 固定；除 account 目标节点外，实际图即目标图；
+    现有实现的一个偏差是 <code>mansio-agent</code> 的 install / doctor 仍直接使用 <code>HttpTransport</code>（橙色）。
     <code>mansio-core</code> 只含共享内核；<code>Transport</code> 端口在 core（client 共享），<code>ServerAdapter</code> 端口与全部服务端引擎在 <code>mansio</code>；实现分别在 client 与 mansio，没有额外的 ports 层。
     OP/BE 保留 doing：queue 的 claim/归属仍按 user（phase 2），其余 session 维度已落地。
+    account 目标：AccountStore（ACS）未开始；token account_id、ACL 组授权与 human admin 为部分（橙）。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -215,6 +223,10 @@ flowchart TB
     PR["principal"]
     SRV["server_adapter&lt;br/&gt;ServerAdapter 端口"]
     OP["operations&lt;br/&gt;messages · channels · acl · queue&lt;br/&gt;presence · streams · admin · validation"]
+    TK["token_store&lt;br/&gt;token 记录 account_id（目标）"]
+    ACS["accounts&lt;br/&gt;AccountStore · 配额 · 审计（目标）"]
+    AG["authz 组授权&lt;br/&gt;account 组 · user 显式优先（目标）"]
+    HA["admin/auth&lt;br/&gt;HumanAuth · SessionAuth"]
     WH["adapters&lt;br/&gt;http 组装根 + routes"]
     WA["admin 服务端 + 静态资产"]
     WC["cli"]
@@ -234,6 +246,11 @@ flowchart TB
     B --> M
     B --> SP
     B --> T
+    ACS --> TK
+    ACS --> AG
+    HA --> TK
+    TK --> PR
+    A --> AG
   end
   subgraph CLIENT["mansio-client"]
     CC["client + mixins"]
@@ -245,9 +262,11 @@ flowchart TB
   end
   WH --> K
   WH --> A
+  WH --> TK
   WH -.->|"实现"| SRV
   WA --> K
   WA --> M
+  WA --> HA
   WC --> B
   CC --> T
   CC --> TR
@@ -261,7 +280,8 @@ flowchart TB
   CT --> T
   CT -->|"HTTP + SSE（运行期）"| WH
   class T,K,P,A,SP,M,B,TR,PR,SRV,WA,WC,CC,CD,CM,CT,WH,CCLI done
-  class OP,BE,CA doing
+  class OP,BE,CA,TK,AG,HA doing
+  class ACS todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -289,6 +309,7 @@ flowchart TB
     前者在 <code>mansio-core</code>（client 共享），后者在 <code>mansio</code> 服务端运行时；实现分别在 client 与 mansio，不新增第三层。
     <strong>JSON Schema 已决定不手写</strong>：契约以 DTO 为源，需要机器可读 schema 时由 DTO 自动生成——
     当前唯一的生成物是 admin 的 <code>contracts.js</code>（<code>gen_admin_contracts.py --check</code>）。
+    account 目标层：当前没有 <code>AccountStore</code>，token 未记录 <code>account_id</code>，ACL 组授权未实现；admin 只有现有 <code>SessionAuth</code>。
   </div>
   <div class="panel">
     <table>
@@ -368,7 +389,7 @@ flowchart TB
 <section id="contracts">
   <h2><span class="num">03</span>契约与调用流</h2>
   <p class="sub">
-    已完成：请求统一解析，SSE <code>data:</code> 行走 <code>StreamEvent</code>，成功响应用 <code>*Result.to_dict()</code>，错误体统一走 <code>ErrorResult</code>，admin 走 <code>AdminView</code>；warning 事件走 <code>WarningEvent</code>，<code>: connected</code>/<code>: keepalive</code> 仍是注释。会话维度：HTTP <code>X-Mansio-Session</code> 与 presence DTO 的 <code>session_id</code> 已落地。
+    已完成：请求统一解析，SSE <code>data:</code> 行走 <code>StreamEvent</code>，成功响应用 <code>*Result.to_dict()</code>，错误体统一走 <code>ErrorResult</code>，admin 走 <code>AdminView</code>；warning 事件走 <code>WarningEvent</code>，<code>: connected</code>/<code>: keepalive</code> 仍是注释。会话维度：HTTP <code>X-Mansio-Session</code> 与 presence DTO 的 <code>session_id</code> 已落地。account DTOs 尚未定义（灰）。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -379,6 +400,7 @@ flowchart TB
 flowchart TB
   R["HTTP JSON / SSE"] --> K["contracts.parse_*&lt;br/&gt;每类请求一个解析器&lt;br/&gt;admin DTO 同源"]
   K -->|"非法输入 400"| E["统一错误体&lt;br/&gt;ContractError → ErrorResult"]
+  AC["contracts/account&lt;br/&gt;Account / TokenIssuer DTOs（目标）"]
   K --> A["鉴权&lt;br/&gt;token scope + ChannelAuthorizer"]
   A --> B["Bus"]
   B --> D["领域对象 types.py&lt;br/&gt;唯一领域源"]
@@ -386,7 +408,9 @@ flowchart TB
   Z --> R
   B -.->|"SSE：message + warning 事件&lt;br/&gt;connected/keepalive 为注释"| R
   K -.->|"生成"| S["生成物：admin contracts.js&lt;br/&gt;不手写 JSON Schema"]
+  K -.->|"目标：account DTOs"| AC
   class R,K,E,A,B,D,Z,S done
+  class AC todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -405,6 +429,7 @@ flowchart TB
         <tr><td>SSE</td><td>message 事件走 <code>StreamEvent</code>；dropped/truncated 走命名事件 <code>event: warning</code> + <code>WarningEvent</code>；<code>connected</code>/<code>keepalive</code> 是注释</td><td>三类帧：message 事件 · warning 事件 · 注释</td></tr>
         <tr><td>管理端发布</td><td>admin <code>/api/messages</code> 已走 <code>parse_publish</code>；IRC 丢弃空 PRIVMSG</td><td>同一 <code>parse_publish</code> / 传输契约</td></tr>
         <tr><td>管理面板 JSON</td><td><code>AdminView</code> 组装 <code>contracts/admin.py</code> DTO</td><td><code>AdminView</code> 契约；JSON Schema 需要时由 DTO 生成，不手写</td></tr>
+        <tr><td>account 契约</td><td>无 account DTO；token 只绑定 user</td><td><code>contracts/account</code>：Account / TokenIssuer DTOs</td></tr>
       </tbody>
     </table>
   </div>
@@ -418,7 +443,7 @@ flowchart TB
 <section id="admin">
   <h2><span class="num">04</span>Admin 前端</h2>
   <p class="sub">
-    <code>AdminView</code> 与 admin 契约已抽出，资产已拆文件并完成 Slack 式重设计（侧栏 + 内容 + 详情、组件词汇、契约生成视图）；26 条后端路由已拆入 <code>routes/</code>，<code>server.py</code> 只作组装根。AS 标 doing：资产仍无构建期类型检查。
+    <code>AdminView</code> 与 admin 契约已抽出，资产已拆文件并完成 Slack 式重设计（侧栏 + 内容 + 详情、组件词汇、契约生成视图）；26 条后端路由已拆入 <code>routes/</code>，<code>server.py</code> 只作组装根。AS 标 doing：资产仍无构建期类型检查；account-scoped 视图未实现（灰）。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -437,10 +462,13 @@ flowchart TB
   T["TokenStore&lt;br/&gt;token / prefix 管理"]
   A["admin/auth.py&lt;br/&gt;会话 cookie"]
   ST["admin/static.py&lt;br/&gt;白名单 + 首用缓存"]
+  AV["account-scoped 视图&lt;br/&gt;按 account 过滤 / 配额 / 审计（目标）"]
   B["Bus"]
   M["metrics"]
   H --> AS
   AS -->|"fetch typed JSON"| R
+  AS --> AV
+  AV --> R
   S --> R
   R --> ST
   S --> A
@@ -454,6 +482,7 @@ flowchart TB
   ST --> AS
   class H,S,R,VW,C,OPS,T,A,ST,B,M done
   class AS doing
+  class AV todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -738,7 +767,7 @@ flowchart TB
 <section id="identity">
   <h2><span class="num">08</span>身份与会话：user_id / session_id</h2>
   <p class="sub">
-    游标、presence 的 session 行与定向 DM 已落地：ACL 仍按 user，游标、presence 与定向 DM 按 (user, session)；presence metadata 的自动采集未实现，queue claim 仍按 user，是 phase 2 的剩余项。
+    游标、presence 的 session 行与定向 DM 已落地：ACL 仍按 user，游标、presence 与定向 DM 按 (user, session)；account 层（human / team 所有权）尚未落地，见 09；presence metadata 的自动采集未实现，queue claim 仍按 user，是 phase 2 的剩余项。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -747,6 +776,7 @@ flowchart TB
 <pre class="mermaid">
 %%{init: {"layout": "elk"}}%%
 flowchart TB
+  ACC["Account&lt;br/&gt;account_id（当前缺失）"]
   CL["MansioClient / MCP / hook"]
   PR["Principal&lt;br/&gt;kind · user_id"]
   OP["Operations&lt;br/&gt;OperationContext"]
@@ -755,6 +785,7 @@ flowchart TB
   Q["queue 归属&lt;br/&gt;(user_id, session_id)&lt;br/&gt;claim 仍按 user（phase 2）"]
   DMU["DM 用户级&lt;br/&gt;dm:a:b · fan-out"]
   DMS["定向投递&lt;br/&gt;dm:a:b:session"]
+  ACC -.->|"归属 / 配额 / 审计（目标）"| PR
   CL --> PR
   PR --> OP
   OP --> CUR
@@ -764,6 +795,7 @@ flowchart TB
   OP --> DMS
   class CL,PR,OP,CUR,DMU,DMS done
   class PRES doing
+  class ACC todo
   class Q gap
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
@@ -777,6 +809,7 @@ flowchart TB
     <table>
       <thead><tr><th>维度</th><th>现状</th><th>目标</th><th>改动点</th></tr></thead>
       <tbody>
+        <tr><td>account</td><td>无 account 实体；token 只绑定 user</td><td>account_id 拥有 user_id；token 记录 account_id</td><td><code>AccountStore</code> + <code>TokenIssuer</code>（见 09）</td></tr>
         <tr><td>身份</td><td><code>Principal = (kind, user_id)</code>；<code>session_id</code> 在 <code>OperationContext</code>，来自 <code>X-Mansio-Session</code></td><td><code>Principal</code> 不变；<code>session_id</code> 不参与 ACL</td><td>contracts + client + 适配器 header（已落地）</td></tr>
         <tr><td>游标</td><td><code>_system:cursors:&lt;user&gt;:&lt;session&gt;</code>；无 session 时回到旧 <code>&lt;user&gt;</code> 快照</td><td>每个会话独立推进；旧快照只作首次迁移填充</td><td><code>cursors</code> mixin + 后端存储（已落地）</td></tr>
         <tr><td>presence</td><td>每个 (user_id, session_id) 一行</td><td>同上；metadata 仍由调用方提供，runtime/name/cwd/pid/tmux 的自动采集未实现</td><td><code>operations.presence</code> + 后端（session 行已落地；metadata 自动采集待补）</td></tr>
@@ -794,9 +827,59 @@ flowchart TB
   </div>
 </section>
 
+<section id="account">
+  <h2><span class="num">09</span>账户 / 人类层（目标）</h2>
+  <p class="sub">
+    account_id 是 human / team 的所有权边界：签发与撤销 token、配额、审计与发现范围在 account 层；user_id 仍是 agent 的 ACL / 频道 / DM 身份，session_id 仍是投递范围。
+  </p>
+  <div class="compare single">
+    <div class="panel">
+      <span class="tag">目标</span>
+      <div class="scroll">
+<pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
+flowchart TB
+  ACC["AccountStore&lt;br/&gt;账户表（human / team）"]
+  HA["HumanAuth&lt;br/&gt;管理员登录（已有 SessionAuth）"]
+  TI["TokenIssuer&lt;br/&gt;只有 human / admin 签发&lt;br/&gt;token 记录 account_id"]
+  AI["Agent identities&lt;br/&gt;user_id：ACL · 频道 · DM"]
+  SE["Sessions&lt;br/&gt;session_id：游标 · presence · 定向 DM"]
+  AP["AccountPolicy&lt;br/&gt;配额 · 撤销 · 审计 · 发现范围"]
+  AG["ACLGroup&lt;br/&gt;account 组授权&lt;br/&gt;user 显式优先"]
+  DI["Discovery&lt;br/&gt;roster 按 account 分组&lt;br/&gt;跨 account 默认允许"]
+  ACC --> HA
+  ACC --> TI
+  HA --> TI
+  ACC --> AI
+  TI --> AI
+  AI --> SE
+  ACC --> AP
+  AP --> AI
+  ACC --> AG
+  AG --> AI
+  ACC --> DI
+  DI --> AI
+  class AI,SE done
+  class HA doing
+  class ACC,TI,AP,AG,DI todo
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
+</pre>
+      </div>
+    </div>
+  </div>
+  <div class="callout">
+    当前没有 account 实体：token 只绑定 user，没有人类所有者，不能按 account 签发 / 撤销 / 审计；单操作者部署不阻塞，多人 / 多租户时必需。
+    迁移路径：先建 <code>AccountStore</code>，按 <code>account_id = user_id</code> 回填每个现有 user，再把 token 记录补上 <code>account_id</code>；ACL 组授权与 Discovery 在此之后。
+    跨 account 目前隐式允许；目标保持默认允许，但 roster 可按 account 分组，发现范围由 <code>AccountPolicy</code> 约束。
+  </div>
+</section>
+
 <footer>
-  <span>MANSIO · 现状 = 目标（已统一结构）</span>
-  <span>数据来源：master 6c98d1e 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
+  <span>MANSIO · 现状与目标（09 账户层为目标）</span>
+  <span>数据来源：master 6a4f406 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
 </footer>
 
 </div>
