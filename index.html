@@ -129,9 +129,9 @@
 <div class="callout">
   <strong>实现状态（2026-12-02）</strong>：
   绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分；
-  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental；
-  灰色未开始——user_id / session_id 分离（08 节），游标、presence、queue 归属仍按 user；
-  红色缺口/未决——Codex 的 thread UUID 如何传给 MCP / hook 子进程。
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental；session_id 尚未贯通 contracts / HTTP header / OperationContext，presence 仍按 user，MCP 投递仅 pull；
+  灰色未开始——session 级定向 DM（08 节）；
+  红色缺口/未决——游标与 queue claim 仍以 user_id 为键（同 user 多会话会互相覆盖），以及 Codex 的 thread UUID 如何传给 MCP / hook 子进程。
 </div>
 
 <nav class="toc">
