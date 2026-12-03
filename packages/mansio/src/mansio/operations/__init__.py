@@ -57,9 +57,14 @@ class OperationContext:
         allow_unauthenticated: Whether the composition root started this
             adapter with ``--no-auth``. Only then may a ``NO_AUTH``
             principal act without channel restrictions.
+        session_id: The caller's runtime session from ``X-Mansio-Session``,
+            or ``None`` when the request carries no session.  Routes rebuild
+            the context per request when a session is present; the default
+            keeps every existing composition root unchanged.
     """
 
     bus: Bus
     authz: ChannelAuthorizer
     token_store: TokenStore | None
     allow_unauthenticated: bool
+    session_id: str | None = None

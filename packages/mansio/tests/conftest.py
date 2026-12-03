@@ -12,6 +12,21 @@ from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio.token_store import TokenStore
 
+_SESSION_ENV = ("MANSIO_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")
+
+
+@pytest.fixture(autouse=True)
+def _no_ambient_session(monkeypatch):
+    """Keep the host agent's session out of the test suite.
+
+    ``MansioClient`` derives a session from these variables when none is
+    passed.  A developer running the suite inside Claude Code or Codex
+    would otherwise get different cursor and presence behavior than CI.
+    Tests that exercise resolution set the variables themselves.
+    """
+    for name in _SESSION_ENV:
+        monkeypatch.delenv(name, raising=False)
+
 
 @pytest.fixture()
 def mansio_server(tmp_path):

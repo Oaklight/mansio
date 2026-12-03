@@ -657,17 +657,24 @@ class Bus:
             )
         return self._backend
 
-    def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
+    def heartbeat(
+        self, user_id: str, metadata: dict | None = None, *, session_id: str = ""
+    ) -> None:
         """Record a heartbeat for *user_id*.
+
+        *session_id* selects a session row; the empty string is the
+        user-level row used by clients that send no session.
 
         Raises:
             NotImplementedError: If backend is not Presenceable.
         """
         pr = self._require_presence()
-        pr.heartbeat(user_id, metadata)
+        pr.heartbeat(user_id, metadata, session_id=session_id)
 
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status.
+
+        One entry per stored (user, session) row.
 
         Raises:
             NotImplementedError: If backend is not Presenceable.
@@ -675,14 +682,20 @@ class Bus:
         pr = self._require_presence()
         return pr.users(timeout_seconds)
 
-    def user_status(self, user_id: str, timeout_seconds: int = 120) -> UserPresence | None:
+    def user_status(
+        self, user_id: str, timeout_seconds: int = 120, *, session_id: str | None = None
+    ) -> UserPresence | None:
         """Return presence for a single agent, or ``None`` if unknown.
+
+        With *session_id*, only that session row matches.  Without it, the
+        user-level row is preferred and the newest session row is the
+        fallback.
 
         Raises:
             NotImplementedError: If backend is not Presenceable.
         """
         pr = self._require_presence()
-        return pr.user_status(user_id, timeout_seconds)
+        return pr.user_status(user_id, timeout_seconds, session_id=session_id)
 
     def stats(self) -> dict:
         """Return aggregate statistics for admin dashboard.

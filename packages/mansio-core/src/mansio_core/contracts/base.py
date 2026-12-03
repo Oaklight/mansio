@@ -56,12 +56,17 @@ def _wire_value(value: Any) -> Any:
             "created_at": value.created_at,
         }
     if isinstance(value, UserPresence):
-        return {
+        data = {
             "user_id": value.user_id,
             "status": value.status,
             "last_seen": value.last_seen,
             "metadata": value.metadata,
         }
+        # A user-level presence row has no session; omitting the key keeps
+        # the pre-session wire shape for every existing caller.
+        if value.session_id:
+            data["session_id"] = value.session_id
+        return data
     if isinstance(value, ACLEntry):
         return {
             "channel": value.channel,

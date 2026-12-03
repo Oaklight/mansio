@@ -205,6 +205,40 @@ class TestPresencePersistence:
         b2.close()
 
 
+class TestSessionRows:
+    def test_two_sessions_are_two_rows(self, backend):
+        backend.heartbeat("agent-a", session_id="s1")
+        backend.heartbeat("agent-a", session_id="s2")
+
+        rows = [row for row in backend.users() if row.user_id == "agent-a"]
+        assert sorted(row.session_id for row in rows) == ["s1", "s2"]
+
+    def test_session_lookup_is_exact(self, backend):
+        backend.heartbeat("agent-a", session_id="s1")
+        backend.heartbeat("agent-a", session_id="s2")
+
+        assert backend.user_status("agent-a", session_id="s1").session_id == "s1"
+        assert backend.user_status("agent-a", session_id="missing") is None
+
+    def test_no_session_prefers_the_user_level_row(self, backend):
+        backend.heartbeat("agent-a", metadata={"level": "user"})
+        backend.heartbeat("agent-a", metadata={"level": "session"}, session_id="s1")
+
+        row = backend.user_status("agent-a")
+        assert row is not None
+        assert row.session_id == ""
+        assert row.metadata == {"level": "user"}
+
+    def test_no_session_falls_back_to_the_newest_session(self, backend):
+        backend.heartbeat("agent-a", metadata={"level": "old"}, session_id="s1")
+        backend.heartbeat("agent-a", metadata={"level": "new"}, session_id="s2")
+
+        row = backend.user_status("agent-a")
+        assert row is not None
+        assert row.session_id == "s2"
+        assert row.metadata == {"level": "new"}
+
+
 # ── Bus layer tests ──────────────────────────────────────────────────────────
 
 

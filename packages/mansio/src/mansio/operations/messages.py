@@ -22,7 +22,7 @@ from mansio_core.contracts import (
 )
 from mansio_core.types import Message
 
-from mansio.authz import DM_NAME_EXPECTED, dm_participants
+from mansio.authz import DM_NAME_EXPECTED, dm_participants, dm_target_session
 from mansio.authz import user_involved as _user_involved
 from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
@@ -72,12 +72,21 @@ def _dm_unregistered_warning(bus: Bus, channel: str, sender: str) -> str | None:
     if participants is None:
         return None
     other = participants[0] if participants[1] == sender else participants[1]
+    target_session = dm_target_session(channel)
     try:
-        status = bus.user_status(other)
+        if target_session is None:
+            status = bus.user_status(other)
+        else:
+            status = bus.user_status(other, session_id=target_session)
     except NotImplementedError:
         return None
     if status is None:
-        return f"target agent '{other}' is not registered; message stored but may never be read"
+        if target_session is None:
+            return f"target agent '{other}' is not registered; message stored but may never be read"
+        return (
+            f"target session '{target_session}' of agent '{other}' is not registered; "
+            "message stored but may never be read"
+        )
     return None
 
 
@@ -96,7 +105,9 @@ def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) ->
             raise OperationError(
                 "forbidden", f"Token bound to '{user_id}', cannot publish as '{dto.sender}'"
             )
-        denial = ctx.authz.publish_denial(user_id, dto.channel, dto.msg_type)
+        denial = ctx.authz.publish_denial(
+            user_id, dto.channel, dto.msg_type, session_id=ctx.session_id
+        )
         if denial:
             raise OperationError("forbidden", denial)
 
@@ -128,7 +139,9 @@ def query(ctx: OperationContext, principal: Principal, dto: QueryRequest) -> Que
         raise OperationError("bad_request", DM_NAME_EXPECTED)
 
     user_id = principal.user_id
-    if user_id is not None and not ctx.authz.can_read(user_id, dto.channel):
+    if user_id is not None and not ctx.authz.can_read(
+        user_id, dto.channel, session_id=ctx.session_id
+    ):
         raise OperationError(
             "forbidden", f"Token for '{user_id}' cannot query channel '{dto.channel}'"
         )
@@ -144,7 +157,11 @@ def query(ctx: OperationContext, principal: Principal, dto: QueryRequest) -> Que
         offset=dto.offset,
     )
     if user_id is not None:
-        messages = [m for m in messages if _user_involved(user_id, m.channel, m.sender)]
+        messages = [
+            m
+            for m in messages
+            if _user_involved(user_id, m.channel, m.sender, session_id=ctx.session_id)
+        ]
 
     return QueryOutcome(messages=messages, total=ctx.bus.message_count(dto.channel))
 

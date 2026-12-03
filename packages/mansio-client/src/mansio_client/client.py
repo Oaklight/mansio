@@ -22,6 +22,7 @@ from mansio_core.types import (
     ClaimResult,
     Message,
     UserPresence,
+    is_valid_session_id,
     is_valid_user_id,
 )
 
@@ -81,6 +82,10 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
         user_id: Unique agent identifier (3-64 chars, lowercase).
         token: Bearer token for API authentication (``mst-...``).
         display_name: Human-readable name. Defaults to user_id.
+        session_id: Runtime session. When omitted, the value is read from
+            ``MANSIO_SESSION_ID`` or the host runtime's variable
+            (``CLAUDE_CODE_SESSION_ID``, ``CODEX_THREAD_ID``). The server
+            scopes cursors, presence and directed DMs to it.
         on_loop_suspected: Optional advisory callback. When set, the client
             watches its own sends and calls this function once per quiet
             window if it looks like it is exchanging replies with one peer
@@ -107,12 +112,16 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
         *,
         token: str | None = None,
         display_name: str | None = None,
+        session_id: str | None = None,
         on_loop_suspected: Callable[[LoopSuspected], None] | None = None,
     ) -> None:
         self._validate_user_id(user_id)
         self._user_id = user_id
         self._display_name = display_name or user_id
-        self._transport: Transport = create_transport(url, user_id=user_id, token=token)
+        self._session_id = self._resolve_session_id(session_id)
+        self._transport: Transport = create_transport(
+            url, user_id=user_id, token=token, session_id=self._session_id
+        )
         # The client owns its warning history; the transport only invokes
         # the callback. This keeps the client independent of whether a
         # transport keeps warnings of its own.
@@ -137,11 +146,35 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
                 f"lowercase alphanumeric + hyphens, start/end with alphanumeric."
             )
 
+    @staticmethod
+    def _resolve_session_id(session_id: str | None) -> str | None:
+        """Validate an explicit session, or read the runtime's environment.
+
+        An explicit argument wins over the environment. The environment
+        resolver raises on a malformed value, which is the intended
+        fail-loud behavior for a typo in ``MANSIO_SESSION_ID``.
+        """
+        if session_id is None:
+            from mansio_client.env import resolve_session_id
+
+            return resolve_session_id()
+        if not is_valid_session_id(session_id):
+            raise ValueError(
+                f"Invalid session_id {session_id!r}: must be 1-64 chars, "
+                "letters, digits, '.', '_' or '-'."
+            )
+        return session_id
+
     # ── Lifecycle ─────────────────────────────────────────────────
 
     @property
     def user_id(self) -> str:
         return self._user_id
+
+    @property
+    def session_id(self) -> str | None:
+        """The runtime session sent to the server, or ``None``."""
+        return self._session_id
 
     @property
     def display_name(self) -> str:

@@ -42,8 +42,15 @@ Presence:
     Any authenticated request, and any live SSE subscription, refreshes
     that user's ``last_seen``, so ``users()`` reflects who is actually
     active without the client having to remember to heartbeat. Writes are
-    throttled per user. ``POST /v1/presence/heartbeat`` remains for clients
-    that are alive but idle.
+    throttled per (user, session). ``POST /v1/presence/heartbeat`` remains
+    for clients that are alive but idle.
+
+Sessions:
+    An optional ``X-Mansio-Session`` header names the caller's runtime
+    session.  It is orthogonal to the token: it never changes the
+    ``Principal``.  A malformed value is a 400.  The session scopes the
+    caller's cursor channel, its presence row, and reads of a directed
+    ``dm:<sender>:<recipient>:<session>`` channel.
 """
 
 from __future__ import annotations
@@ -53,6 +60,7 @@ import time
 from typing import TYPE_CHECKING
 
 from mansio_core.contracts import PresenceHeartbeatRequest
+from mansio_core.types import is_valid_session_id
 
 from mansio._vendor.httpserver import App, JSONResponse, Response, StreamingResponse
 from mansio._vendor.structlog import get_logger
@@ -74,6 +82,8 @@ from mansio.operations.presence import touch
 from mansio.principal import Principal
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from mansio._vendor.httpserver import Request
     from mansio.bus import Bus
     from mansio.token_store import TokenStore
@@ -114,6 +124,81 @@ def _principal_from_validation(result: str | None) -> Principal:
 # so this sits well inside that presence timeout while holding even a busy
 # client to one write per interval.
 _PRESENCE_REFRESH_SECONDS = 30.0
+
+
+def _parse_session_state(request: Request) -> Response | None:
+    """Store the request's session on its state, or return a 400 response.
+
+    The header is not identity: it never reaches the ``Principal``.  The
+    value is validated before the token is checked, so every caller gets
+    the same answer for the same header.
+    """
+    raw_session = request.headers.get("x-mansio-session", "").strip()
+    if raw_session and not is_valid_session_id(raw_session):
+        return JSONResponse(
+            _error_body(
+                "Bad Request",
+                "Invalid X-Mansio-Session header; expected 1-64 characters "
+                "of letters, digits, '.', '_' or '-'",
+            ),
+            status_code=400,
+        )
+    request.state.session_id = raw_session or None
+    return None
+
+
+async def _authenticate_request(
+    request: Request,
+    *,
+    token_store: TokenStore | None,
+    allow_unauthenticated: bool,
+    note_activity: Callable[[str, str | None], None],
+) -> Response | None:
+    """Apply token auth, set the request's Principal, and note activity."""
+    if token_store is None:
+        if allow_unauthenticated:
+            request.state.principal = Principal.no_auth()
+            return None
+        return JSONResponse(
+            _error_body("Forbidden", _NO_TOKEN_STORE_MESSAGE),
+            status_code=403,
+        )
+
+    if not await asyncio.to_thread(token_store.has_tokens):
+        return JSONResponse(
+            _error_body("Forbidden", _NO_TOKENS_MESSAGE),
+            status_code=403,
+        )
+
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header:
+        return JSONResponse(
+            _error_body("Unauthorized", "Missing Authorization header"),
+            status_code=401,
+            headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
+        )
+
+    parts = auth_header.split(" ", 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return JSONResponse(
+            _error_body("Unauthorized", "Expected 'Bearer <token>'"),
+            status_code=401,
+            headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
+        )
+
+    result = await asyncio.to_thread(token_store.validate, parts[1])
+    if result is False:
+        return JSONResponse(
+            _error_body("Unauthorized", "Invalid or expired token"),
+            status_code=401,
+            headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
+        )
+
+    # validate() returns a scoped user id or None (supertoken).
+    request.state.principal = _principal_from_validation(result)
+    if isinstance(result, str):
+        note_activity(result, request.state.session_id)
+    return None
 
 
 class HttpAdapter:
@@ -163,15 +248,15 @@ class HttpAdapter:
         self._bus: Bus | None = None
         self._authz: ChannelAuthorizer | None = None
         self._app = App(max_body_size=max_body_bytes)
-        # user_id → monotonic timestamp of its last presence write. Only
-        # touched from the event loop, so it needs no lock.
-        self._presence_written: dict[str, float] = {}
+        # user_id → monotonic timestamp of its last presence write, per
+        # session. Only touched from the event loop, so it needs no lock.
+        self._presence_written: dict[tuple[str, str | None], float] = {}
         self._presence_tasks: set[asyncio.Task] = set()
         self._presence_supported = True
 
     # ── Presence ──────────────────────────────────────────────────
 
-    def _note_activity(self, user_id: str) -> None:
+    def _note_activity(self, user_id: str, session_id: str | None = None) -> None:
         """Record that *user_id* is active, at most once per refresh interval.
 
         Presence is derived from real API activity rather than from an
@@ -179,20 +264,24 @@ class HttpAdapter:
         request handlers, so the write is dispatched to a background task:
         a caller's publish must not wait on, or fail because of, a
         bookkeeping write.
+
+        *session_id* selects the presence row, so two sessions of one user
+        do not overwrite each other's timestamps.
         """
         if not self._presence_supported:
             return
         now = time.monotonic()
-        written = self._presence_written.get(user_id)
+        key = (user_id, session_id)
+        written = self._presence_written.get(key)
         if written is not None and now - written < _PRESENCE_REFRESH_SECONDS:
             return
-        self._presence_written[user_id] = now
-        task = asyncio.create_task(self._write_presence(user_id))
+        self._presence_written[key] = now
+        task = asyncio.create_task(self._write_presence(user_id, session_id))
         self._presence_tasks.add(task)
         task.add_done_callback(self._presence_tasks.discard)
 
-    async def _write_presence(self, user_id: str) -> None:
-        """Persist *user_id*'s activity as presence."""
+    async def _write_presence(self, user_id: str, session_id: str | None = None) -> None:
+        """Persist *user_id*'s activity as presence for *session_id*."""
         bus = self._bus
         authz = self._authz
         if bus is None or authz is None:
@@ -205,6 +294,7 @@ class HttpAdapter:
                     authz=authz,
                     token_store=self._token_store,
                     allow_unauthenticated=self._allow_unauthenticated,
+                    session_id=session_id,
                 ),
                 Principal.user(user_id),
                 PresenceHeartbeatRequest(user_id=user_id),
@@ -219,10 +309,11 @@ class HttpAdapter:
             # Recovery: drop the throttle entry so the next request retries.
             # The request that triggered this has already been answered and
             # must not be affected by a failed bookkeeping write.
-            self._presence_written.pop(user_id, None)
+            self._presence_written.pop((user_id, session_id), None)
             logger.warning(
                 "Presence update failed",
                 user_id=user_id,
+                session_id=session_id,
                 error=f"{type(exc).__name__}: {exc}",
             )
 
@@ -322,7 +413,9 @@ class HttpAdapter:
                     headers={
                         "Access-Control-Allow-Origin": cors,
                         "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-                        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+                        "Access-Control-Allow-Headers": (
+                            "Content-Type, Authorization, X-Mansio-Session"
+                        ),
                     },
                 )
 
@@ -334,50 +427,16 @@ class HttpAdapter:
             if path in _PUBLIC_PATHS:
                 return None
 
-            if token_store is None:
-                if allow_unauthenticated:
-                    request.state.principal = Principal.no_auth()
-                    return None
-                return JSONResponse(
-                    _error_body("Forbidden", _NO_TOKEN_STORE_MESSAGE),
-                    status_code=403,
-                )
+            session_error = _parse_session_state(request)
+            if session_error is not None:
+                return session_error
 
-            if not await asyncio.to_thread(token_store.has_tokens):
-                return JSONResponse(
-                    _error_body("Forbidden", _NO_TOKENS_MESSAGE),
-                    status_code=403,
-                )
-
-            auth_header = request.headers.get("authorization", "")
-            if not auth_header:
-                return JSONResponse(
-                    _error_body("Unauthorized", "Missing Authorization header"),
-                    status_code=401,
-                    headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
-                )
-
-            parts = auth_header.split(" ", 1)
-            if len(parts) != 2 or parts[0].lower() != "bearer":
-                return JSONResponse(
-                    _error_body("Unauthorized", "Expected 'Bearer <token>'"),
-                    status_code=401,
-                    headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
-                )
-
-            result = await asyncio.to_thread(token_store.validate, parts[1])
-            if result is False:
-                return JSONResponse(
-                    _error_body("Unauthorized", "Invalid or expired token"),
-                    status_code=401,
-                    headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
-                )
-
-            # validate() returns a scoped user id or None (supertoken).
-            request.state.principal = _principal_from_validation(result)
-            if isinstance(result, str):
-                self._note_activity(result)
-            return None
+            return await _authenticate_request(
+                request,
+                token_store=token_store,
+                allow_unauthenticated=allow_unauthenticated,
+                note_activity=self._note_activity,
+            )
 
         @self._app.after_request
         async def add_cors(

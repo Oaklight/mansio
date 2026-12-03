@@ -13,7 +13,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from mansio_core.types import is_valid_user_id, normalize_required, permission_allows
+from mansio_core.types import (
+    is_valid_session_id,
+    is_valid_user_id,
+    normalize_required,
+    permission_allows,
+)
 
 if TYPE_CHECKING:
     from mansio_core.types import Message
@@ -22,33 +27,61 @@ if TYPE_CHECKING:
 
 PRIVATE_CHANNEL_PREFIXES = ("notebook:", "memory:")
 DM_PREFIX = "dm:"
-DM_NAME_EXPECTED = "Invalid dm channel name; expected 'dm:<user_a>:<user_b>' with valid user ids"
+DM_NAME_EXPECTED = (
+    "Invalid dm channel name; expected 'dm:<user_a>:<user_b>' or "
+    "'dm:<user_a>:<user_b>:<session>' with valid user ids"
+)
+
+
+def _dm_parts(channel: str) -> tuple[str, str, str | None] | None:
+    """Split a DM name into its two participants and optional target session."""
+    if not channel.startswith(DM_PREFIX):
+        return None
+    parts = channel.split(":")
+    if len(parts) not in (3, 4):
+        return None
+    _, first, second = parts[:3]
+    if not is_valid_user_id(first) or not is_valid_user_id(second):
+        return None
+    target_session = parts[3] if len(parts) == 4 else None
+    if target_session is not None and not is_valid_session_id(target_session):
+        return None
+    return first, second, target_session
 
 
 def dm_participants(channel: str) -> tuple[str, str] | None:
     """Return the two participants of a well-formed DM channel.
 
-    A DM channel name is exactly ``dm:<a>:<b>``: three colon-separated
-    segments with a valid agent id in each participant slot.  Any other
-    name that starts with ``dm:`` is malformed and returns ``None``.
+    A DM channel name is ``dm:<a>:<b>`` (user-level, both participants may
+    read it) or ``dm:<a>:<b>:<session>`` (directed to session *session* of
+    user *b*).  Any other name that starts with ``dm:`` is malformed and
+    returns ``None``.
 
     The participant slots use the same rule as token creation
     (:func:`mansio_core.types.is_valid_user_id`): 3-64 characters, lowercase
     alphanumerics and hyphens, starting and ending with an alphanumeric.
+    The optional session slot uses
+    :func:`mansio_core.types.is_valid_session_id`.
 
     This is the single parser for DM names.  Callers that must reject a
     malformed name on input use :func:`dm_channel_error`; authorization
     predicates use this function and treat ``None`` as "no participants".
     """
-    if not channel.startswith(DM_PREFIX):
+    parsed = _dm_parts(channel)
+    if parsed is None:
         return None
-    parts = channel.split(":")
-    if len(parts) != 3:
-        return None
-    _, first, second = parts
-    if not is_valid_user_id(first) or not is_valid_user_id(second):
-        return None
-    return first, second
+    return parsed[0], parsed[1]
+
+
+def dm_target_session(channel: str) -> str | None:
+    """Return the session a DM is directed at, or ``None`` for a user-level DM.
+
+    The optional fourth segment belongs to the **second** participant; the
+    first participant is the sender side.  A malformed name also returns
+    ``None``; input paths reject those before publishing or reading.
+    """
+    parsed = _dm_parts(channel)
+    return None if parsed is None else parsed[2]
 
 
 def dm_channel_error(channel: str) -> str | None:
@@ -100,12 +133,41 @@ def is_channel_member(user_id: str, channel: str) -> bool:
     return False
 
 
-def user_involved(user_id: str, channel: str, sender: str) -> bool:
-    """Check if an agent may see a message (public channel, sender, member)."""
+def dm_reader_allowed(user_id: str, channel: str, session_id: str | None) -> bool:
+    """Check whether a reader may see a DM channel's messages.
+
+    A user-level DM (``dm:<a>:<b>``) is readable by either participant.
+    In a directed DM (``dm:<a>:<b>:<s>``) the first participant is the
+    sender side and may read with any session; the second participant is
+    the target and may read only when its request carries session *s*.
+    """
+    participants = dm_participants(channel)
+    if participants is None:
+        return False
+    first, second = participants
+    if user_id == first:
+        return True
+    if user_id != second:
+        return False
+    target = dm_target_session(channel)
+    return target is None or session_id == target
+
+
+def user_involved(
+    user_id: str, channel: str, sender: str, *, session_id: str | None = None
+) -> bool:
+    """Check if an agent may see a message (public channel, sender, member).
+
+    *session_id* narrows a directed DM: the target participant sees the
+    channel only from the session it is directed at.  Existing callers that
+    pass no session keep the user-level behavior.
+    """
     if not is_private_channel(channel):
         return True
     if sender == user_id:
         return True
+    if channel.startswith(DM_PREFIX):
+        return dm_reader_allowed(user_id, channel, session_id)
     return is_channel_member(user_id, channel)
 
 
@@ -168,6 +230,31 @@ def broadcast_write_allowed(bus: Bus | None, channel: str, user_id: str) -> bool
     )
 
 
+def _system_channel_denial(
+    user_id: str, channel: str, msg_type: str, session_id: str | None
+) -> str | None:
+    """Decide a scoped write to the ``_system:`` namespace."""
+    own_cursors = f"_system:cursors:{user_id}"
+    if channel == "_system:agents" and msg_type == "presence":
+        return None
+    if channel == own_cursors:
+        return None
+    if session_id is not None and channel == f"{own_cursors}:{session_id}":
+        return None
+    return f"Channel '{channel}' is reserved for system use"
+
+
+def _directed_dm_denial(user_id: str, channel: str, session_id: str | None) -> str | None:
+    """Deny a target-session participant writing outside its session."""
+    target = dm_target_session(channel) if channel.startswith(DM_PREFIX) else None
+    if target is None:
+        return None
+    participants = dm_participants(channel)
+    if participants is not None and user_id == participants[1] and session_id != target:
+        return f"Channel '{channel}' is directed to session '{target}'"
+    return None
+
+
 class ChannelAuthorizer:
     """Structural authorization policy for one Bus."""
 
@@ -189,15 +276,21 @@ class ChannelAuthorizer:
 
     # ── publish ──────────────────────────────────────────────
 
-    def publish_denial(self, user_id: str, channel: str, msg_type: str = "") -> str | None:
-        """Return a denial message if *user_id* may not publish, else None."""
+    def publish_denial(
+        self,
+        user_id: str,
+        channel: str,
+        msg_type: str = "",
+        *,
+        session_id: str | None = None,
+    ) -> str | None:
+        """Return a denial message if *user_id* may not publish, else None.
+
+        *session_id* lets a client write its own session-scoped cursor
+        channel and enforces the target-session rule of a directed DM.
+        """
         if channel.startswith("_system:"):
-            own_cursors = f"_system:cursors:{user_id}"
-            if channel == "_system:agents" and msg_type == "presence":
-                return None
-            if channel == own_cursors:
-                return None
-            return f"Channel '{channel}' is reserved for system use"
+            return _system_channel_denial(user_id, channel, msg_type, session_id)
 
         if channel.startswith("broadcast:"):
             if broadcast_write_allowed(self._bus, channel, user_id):
@@ -209,7 +302,7 @@ class ChannelAuthorizer:
 
         if is_private_channel(channel):
             if is_channel_member(user_id, channel):
-                return None
+                return _directed_dm_denial(user_id, channel, session_id)
             if channel.startswith(PRIVATE_CHANNEL_PREFIXES):
                 owner = channel.split(":", 1)[1]
                 return f"Channel '{channel}' belongs to agent '{owner}'"
@@ -223,9 +316,11 @@ class ChannelAuthorizer:
 
         return None
 
-    def can_publish(self, user_id: str, channel: str, msg_type: str = "") -> bool:
+    def can_publish(
+        self, user_id: str, channel: str, msg_type: str = "", *, session_id: str | None = None
+    ) -> bool:
         """True if *user_id* may publish *msg_type* to *channel*."""
-        return self.publish_denial(user_id, channel, msg_type) is None
+        return self.publish_denial(user_id, channel, msg_type, session_id=session_id) is None
 
     # ── create ───────────────────────────────────────────────
 
@@ -288,20 +383,26 @@ class ChannelAuthorizer:
 
     # ── read ─────────────────────────────────────────────────
 
-    def can_read(self, user_id: str, channel: str) -> bool:
+    def can_read(self, user_id: str, channel: str, *, session_id: str | None = None) -> bool:
         """True if *user_id* may read *channel* (public or a member).
 
-        Private-prefix and ``dm:`` channels are decided by name.  Plain and
+        Private-prefix and ``dm:`` channels are decided by name.  In a
+        directed DM the target participant needs the matching *session_id*;
+        every other reader is decided as before.  Plain and
         registered-prefix channels consult the channel store, which enforces
         ``visibility`` and ACL entries.
         """
         if is_private_channel(channel):
+            if channel.startswith(DM_PREFIX):
+                return dm_reader_allowed(user_id, channel, session_id)
             return is_channel_member(user_id, channel)
         return self._check_access(user_id, channel, "read")
 
-    def can_view_message(self, user_id: str, channel: str, sender: str) -> bool:
+    def can_view_message(
+        self, user_id: str, channel: str, sender: str, *, session_id: str | None = None
+    ) -> bool:
         """True if *user_id* may see a message in *channel* from *sender*."""
-        return user_involved(user_id, channel, sender)
+        return user_involved(user_id, channel, sender, session_id=session_id)
 
     def can_list_channel(self, user_id: str, channel: str) -> bool:
         """True if *channel* appears in *user_id*'s channel listing."""

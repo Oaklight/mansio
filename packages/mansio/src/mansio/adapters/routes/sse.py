@@ -23,7 +23,7 @@ from mansio.operations import OperationContext, OperationError, streams
 from mansio.operations.streams import StreamRequest
 from mansio.principal import Principal
 
-from ._common import _error, _operation_error
+from ._common import _error, _operation_error, session_context
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -269,21 +269,25 @@ def register(app: App, ctx: RouteContext) -> None:
 
         principal = request.state.principal
         user_id = principal.user_id
+        request_operations = session_context(operations, request)
         try:
             q, sub_ids, drop_lock, drop_counter = await _setup_sse_subscriptions(
-                operations, ch_list, principal, exclude_own
+                request_operations, ch_list, principal, exclude_own
             )
         except OperationError as err:
             return _operation_error(err)
 
-        on_activity = partial(ctx.note_activity, user_id) if user_id is not None else None
+        session_id = getattr(request.state, "session_id", None)
+        on_activity = (
+            partial(ctx.note_activity, user_id, session_id) if user_id is not None else None
+        )
 
         return StreamingResponse(
             _sse_event_generator(
                 _SSESession(
                     queue=q,
                     sub_ids=sub_ids,
-                    operations=operations,
+                    operations=request_operations,
                     channels=ch_list,
                     principal=principal,
                     last_event_id=last_event_id,

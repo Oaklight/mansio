@@ -1,7 +1,9 @@
 """Persisted poll cursors for :class:`MansioClient`.
 
 Cursors live on a per-user ``_system:cursors:<user>`` channel so a poll
-position survives a client restart.
+position survives a client restart.  A client with a runtime session
+writes ``_system:cursors:<user>:<session>`` instead, so two sessions of
+one user do not advance or roll back each other's position.
 """
 
 from __future__ import annotations
@@ -21,7 +23,10 @@ class CursorMixin:
 
     @property
     def _cursor_channel(self: ClientState) -> str:
-        return f"_system:cursors:{self._user_id}"
+        channel = f"_system:cursors:{self._user_id}"
+        if self._session_id:
+            channel = f"{channel}:{self._session_id}"
+        return channel
 
     @staticmethod
     def _parse_snapshot(payload: str) -> dict[str, str]:
@@ -31,13 +36,13 @@ class CursorMixin:
             raise TypeError(f"cursor snapshot is {type(data).__name__}, not a mapping")
         return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}
 
-    def _fetch_cursors(self: ClientState) -> dict[str, str]:
-        """Read the cursor snapshot currently stored on the server.
+    def _read_cursor_snapshot(self: ClientState, channel: str) -> dict[str, str]:
+        """Read the newest cursor snapshot stored on *channel*.
 
-        The server keeps only the newest snapshot for a user, so a
-        single newest-first message is all there is to read.
+        The server keeps only the newest snapshot per channel, so a single
+        newest-first message is all there is to read.
         """
-        msgs = self._transport.query(self._cursor_channel, limit=1, order="newest")
+        msgs = self._transport.query(channel, limit=1, order="newest")
         for msg in msgs:
             if msg.msg_type != "cursor_snapshot":
                 continue
@@ -53,6 +58,23 @@ class CursorMixin:
                     exc,
                 )
         return {}
+
+    def _fetch_cursors(self: ClientState) -> dict[str, str]:
+        """Read the cursor snapshot this client should start from.
+
+        A client with a session reads its session channel first, then the
+        user-level ``_system:cursors:<user>`` channel.  The user-level
+        snapshot only fills channels the session snapshot does not have, so
+        the first session after an upgrade resumes the old position instead
+        of replaying history; the user-level channel stays authoritative
+        for clients that never upgraded.
+        """
+        cursors = self._read_cursor_snapshot(self._cursor_channel)
+        if self._session_id:
+            legacy = self._read_cursor_snapshot(f"_system:cursors:{self._user_id}")
+            for channel, cursor in legacy.items():
+                cursors.setdefault(channel, cursor)
+        return cursors
 
     def _restore_cursors(self: ClientState) -> None:
         """Load stored cursors at startup.

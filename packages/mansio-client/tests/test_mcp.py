@@ -974,6 +974,7 @@ class TestMain(unittest.TestCase):
             "flag-agent",
             token="mst-flag",
             display_name=None,
+            session_id=None,
         )
 
     @patch("mansio_client.mcp.serve")
@@ -983,6 +984,7 @@ class TestMain(unittest.TestCase):
             "MANSIO_USER_ID": "env-agent",
             "MANSIO_TOKEN": "mst-env",
             "MANSIO_DISPLAY_NAME": "Env Agent",
+            "MANSIO_SESSION_ID": "env-session",
         }
         with patch("sys.argv", ["mansio-mcp"]), patch.dict(os.environ, env, clear=True):
             main()
@@ -992,6 +994,7 @@ class TestMain(unittest.TestCase):
             "env-agent",
             token="mst-env",
             display_name="Env Agent",
+            session_id="env-session",
         )
 
     @patch("mansio_client.mcp.serve")
@@ -1002,7 +1005,7 @@ class TestMain(unittest.TestCase):
             main()
 
         mock_serve.assert_called_once_with(
-            "http://env:8742", "flag-agent", token=None, display_name=None
+            "http://env:8742", "flag-agent", token=None, display_name=None, session_id=None
         )
 
     @patch("mansio_client.mcp.serve")
@@ -1019,7 +1022,7 @@ class TestMain(unittest.TestCase):
             main()
 
         mock_serve.assert_called_once_with(
-            "http://localhost:8742", "legacy-agent", token=None, display_name=None
+            "http://localhost:8742", "legacy-agent", token=None, display_name=None, session_id=None
         )
 
     @patch("mansio_client.mcp.serve")

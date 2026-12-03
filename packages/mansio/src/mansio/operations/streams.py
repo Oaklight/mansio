@@ -43,7 +43,9 @@ def validate(ctx: OperationContext, principal: Principal, dto: StreamRequest) ->
     user_id = principal.user_id
     if user_id is not None:
         forbidden = [
-            channel for channel in dto.channels if not ctx.authz.can_read(user_id, channel)
+            channel
+            for channel in dto.channels
+            if not ctx.authz.can_read(user_id, channel, session_id=ctx.session_id)
         ]
         if forbidden:
             raise OperationError(
@@ -52,10 +54,21 @@ def validate(ctx: OperationContext, principal: Principal, dto: StreamRequest) ->
             )
 
 
-def allows(principal: Principal, channel: str, sender: str, exclude_own: bool) -> bool:
-    """Whether one message belongs on the subscription."""
+def allows(
+    principal: Principal,
+    channel: str,
+    sender: str,
+    exclude_own: bool,
+    *,
+    session_id: str | None = None,
+) -> bool:
+    """Whether one message belongs on the subscription.
+
+    *session_id* narrows a directed DM to its target session; without it
+    the user-level rule applies.
+    """
     user_id = principal.user_id
-    if user_id is not None and not _user_involved(user_id, channel, sender):
+    if user_id is not None and not _user_involved(user_id, channel, sender, session_id=session_id):
         return False
     return not (exclude_own and sender == user_id)
 
@@ -77,7 +90,13 @@ def subscribe(
     for channel in dto.channels:
 
         def _callback(message: Message, target: str = channel) -> None:
-            if allows(principal, message.channel, message.sender, dto.exclude_own):
+            if allows(
+                principal,
+                message.channel,
+                message.sender,
+                dto.exclude_own,
+                session_id=ctx.session_id,
+            ):
                 on_message(target, message)
 
         sub_ids.append(ctx.bus.subscribe(channel, _callback))
@@ -169,6 +188,16 @@ def replay(
     for channel in dto.channels:
         missed = ctx.bus.query(channel, after=last_event_id, limit=limit)
         truncated = len(missed) >= limit
-        visible = [m for m in missed if allows(principal, m.channel, m.sender, dto.exclude_own)]
+        visible = [
+            m
+            for m in missed
+            if allows(
+                principal,
+                m.channel,
+                m.sender,
+                dto.exclude_own,
+                session_id=ctx.session_id,
+            )
+        ]
         result.append((channel, visible, truncated))
     return result
