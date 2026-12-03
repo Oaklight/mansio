@@ -32,7 +32,9 @@ class TransportFactory(Protocol):
     Implementations take the same arguments as :func:`create_transport`.
     """
 
-    def __call__(self, url: str, /, *, user_id: str, token: str | None) -> Transport: ...
+    def __call__(
+        self, url: str, /, *, user_id: str, token: str | None, session_id: str | None = None
+    ) -> Transport: ...
 
 
 _TRANSPORT_FACTORIES: dict[str, TransportFactory] = {}
@@ -59,13 +61,20 @@ def register_transport(scheme: str, factory: TransportFactory) -> None:
     _TRANSPORT_FACTORIES[key] = factory
 
 
-def create_transport(url: str, *, user_id: str, token: str | None = None) -> Transport:
+def create_transport(
+    url: str,
+    *,
+    user_id: str,
+    token: str | None = None,
+    session_id: str | None = None,
+) -> Transport:
     """Create a transport for *url* using its scheme.
 
     Args:
         url: Server URL, e.g. ``"https://mansio.example.com"``.
         user_id: User identifier passed to the transport.
         token: Optional Bearer token passed to the transport.
+        session_id: Optional runtime session passed to the transport.
 
     Returns:
         The transport registered for the URL's scheme.
@@ -85,7 +94,7 @@ def create_transport(url: str, *, user_id: str, token: str | None = None) -> Tra
         raise ValueError(
             f"unsupported transport scheme {scheme!r} in {url!r}; supported schemes: {supported}"
         ) from None
-    return factory(url, user_id=user_id, token=token)
+    return factory(url, user_id=user_id, token=token, session_id=session_id)
 
 
 register_transport("http", HttpTransport)

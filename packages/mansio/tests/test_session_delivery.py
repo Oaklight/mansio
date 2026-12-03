@@ -1,0 +1,236 @@
+"""Session-directed delivery: header, cursors, presence, directed DMs.
+
+The server reads an optional ``X-Mansio-Session`` header.  It is not
+identity: the token still decides *who* the caller is.  A session scopes
+the caller's cursor channel and presence row, and a directed DM
+(``dm:<sender>:<recipient>:<session>``) is readable by the recipient's
+other sessions only when they carry the same session.
+"""
+
+from __future__ import annotations
+
+import urllib.parse
+
+from mansio._vendor.httpclient import Client as HttpClient
+
+
+def _http(url: str, token: str, session: str | None = None) -> HttpClient:
+    headers = {"Authorization": f"Bearer {token}"}
+    if session is not None:
+        headers["X-Mansio-Session"] = session
+    return HttpClient(headers=headers)
+
+
+def _publish(http: HttpClient, url: str, channel: str, sender: str, payload: str = "x"):
+    return http.post(
+        f"{url}/v1/publish",
+        json={
+            "channel": channel,
+            "sender": sender,
+            "msg_type": "chat",
+            "payload": payload,
+        },
+    )
+
+
+def _query(http: HttpClient, url: str, channel: str):
+    quoted = urllib.parse.quote(channel, safe="")
+    return http.get(f"{url}/v1/query?channel={quoted}&order=oldest")
+
+
+def _token(store, user_id: str) -> str:
+    return store.create_token(user_id=user_id, label=f"{user_id} token")["token"]
+
+
+class TestSessionHeader:
+    def test_invalid_charset_is_rejected(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        http = _http(url, _token(store, "alice"), "bad session")
+        try:
+            resp = http.get(f"{url}/v1/channels")
+        finally:
+            http.close()
+        assert resp.status_code == 400
+        assert "X-Mansio-Session" in resp.json()["message"]
+
+    def test_too_long_is_rejected(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        http = _http(url, _token(store, "alice"), "a" * 65)
+        try:
+            resp = http.get(f"{url}/v1/channels")
+        finally:
+            http.close()
+        assert resp.status_code == 400
+
+    def test_valid_session_is_accepted(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        http = _http(url, _token(store, "alice"), "session_1.2-3")
+        try:
+            resp = http.get(f"{url}/v1/channels")
+        finally:
+            http.close()
+        assert resp.status_code == 200
+
+    def test_cors_preflight_advertises_the_header(self, mansio_server) -> None:
+        url, _store, _bus, _server = mansio_server
+        http = HttpClient()
+        try:
+            resp = http.request("OPTIONS", f"{url}/v1/channels")
+        finally:
+            http.close()
+        assert resp.status_code == 204
+        allowed = resp.headers.get("Access-Control-Allow-Headers") or resp.headers.get(
+            "access-control-allow-headers"
+        )
+        assert "X-Mansio-Session" in allowed
+
+
+class TestCursorChannels:
+    def test_a_session_writes_only_its_own_cursor_channel(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        token = _token(store, "alice")
+        s1 = _http(url, token, "s1")
+        s2 = _http(url, token, "s2")
+        try:
+            assert _publish(s1, url, "_system:cursors:alice:s1", "alice", "{}").status_code == 200
+            assert _publish(s2, url, "_system:cursors:alice:s2", "alice", "{}").status_code == 200
+            # Another session may not write this session's cursor channel.
+            assert _publish(s2, url, "_system:cursors:alice:s1", "alice", "{}").status_code == 403
+            # The user-level channel stays available for clients without one.
+            assert _publish(s1, url, "_system:cursors:alice", "alice", "{}").status_code == 200
+        finally:
+            s1.close()
+            s2.close()
+
+    def test_another_user_still_cannot_write_the_channel(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        alice = _http(url, _token(store, "alice"), "s1")
+        bob = _http(url, _token(store, "bob"), "s1")
+        try:
+            resp = _publish(bob, url, "_system:cursors:alice:s1", "bob", "{}")
+        finally:
+            alice.close()
+            bob.close()
+        assert resp.status_code == 403
+
+
+class TestPresenceSessions:
+    def _heartbeat(self, http: HttpClient, url: str, user_id: str) -> int:
+        return http.post(
+            f"{url}/v1/presence/heartbeat",
+            json={"user_id": user_id, "metadata": {"runtime": "test"}},
+        ).status_code
+
+    def test_two_sessions_produce_two_rows(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        token = _token(store, "alice")
+        s1 = _http(url, token, "s1")
+        s2 = _http(url, token, "s2")
+        try:
+            assert self._heartbeat(s1, url, "alice") == 200
+            assert self._heartbeat(s2, url, "alice") == 200
+            roster = s1.get(f"{url}/v1/presence").json()["agents"]
+        finally:
+            s1.close()
+            s2.close()
+        rows = [row for row in roster if row["user_id"] == "alice"]
+        assert sorted(row["session_id"] for row in rows) == ["s1", "s2"]
+
+    def test_lookup_selects_the_request_session(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        token = _token(store, "alice")
+        s1 = _http(url, token, "s1")
+        s2 = _http(url, token, "s2")
+        try:
+            assert self._heartbeat(s1, url, "alice") == 200
+            assert self._heartbeat(s2, url, "alice") == 200
+            one = s1.get(f"{url}/v1/presence/alice").json()
+            two = s2.get(f"{url}/v1/presence/alice").json()
+        finally:
+            s1.close()
+            s2.close()
+        assert one["session_id"] == "s1"
+        assert two["session_id"] == "s2"
+
+    def test_no_session_falls_back_to_the_newest_session_row(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        alice_session = _http(url, _token(store, "alice"), "s1")
+        # Query as bob: an alice token would refresh alice's own user-level
+        # presence row on this very request and mask the fallback.
+        observer = _http(url, _token(store, "bob"))
+        try:
+            assert self._heartbeat(alice_session, url, "alice") == 200
+            body = observer.get(f"{url}/v1/presence/alice").json()
+        finally:
+            alice_session.close()
+            observer.close()
+        assert body["session_id"] == "s1"
+        assert body["status"] == "online"
+
+    def test_user_level_row_keeps_the_pre_session_shape(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        token = _token(store, "alice")
+        plain = _http(url, token)
+        try:
+            assert self._heartbeat(plain, url, "alice") == 200
+            body = plain.get(f"{url}/v1/presence/alice").json()
+        finally:
+            plain.close()
+        assert "session_id" not in body
+        assert set(body) == {"user_id", "status", "last_seen", "metadata"}
+
+
+class TestDirectedDM:
+    def _setup(self, mansio_server):
+        url, store, _bus, _server = mansio_server
+        alice_session = _http(url, _token(store, "alice"), "a1")
+        bob_b1 = _http(url, _token(store, "bob"), "b1")
+        bob_b2 = _http(url, _token(store, "bob"), "b2")
+        bob_plain = _http(url, _token(store, "bob"))
+        return url, alice_session, bob_b1, bob_b2, bob_plain
+
+    def test_only_the_target_session_reads_the_channel(self, mansio_server) -> None:
+        url, alice, bob_b1, bob_b2, bob_plain = self._setup(mansio_server)
+        try:
+            assert _publish(alice, url, "dm:alice:bob:b1", "alice", "for b1").status_code == 200
+
+            assert _query(bob_b1, url, "dm:alice:bob:b1").status_code == 200
+            assert _query(bob_b2, url, "dm:alice:bob:b1").status_code == 403
+            assert _query(bob_plain, url, "dm:alice:bob:b1").status_code == 403
+            # The sender side reads the conversation from any session.
+            assert _query(alice, url, "dm:alice:bob:b1").status_code == 200
+        finally:
+            for http in (alice, bob_b1, bob_b2, bob_plain):
+                http.close()
+
+    def test_other_sessions_cannot_publish_into_the_directed_channel(self, mansio_server) -> None:
+        url, alice, bob_b1, bob_b2, bob_plain = self._setup(mansio_server)
+        try:
+            assert _publish(alice, url, "dm:alice:bob:b1", "alice").status_code == 200
+            assert _publish(bob_b1, url, "dm:alice:bob:b1", "bob", "reply").status_code == 200
+            assert _publish(bob_b2, url, "dm:alice:bob:b1", "bob", "reply").status_code == 403
+            assert _publish(bob_plain, url, "dm:alice:bob:b1", "bob").status_code == 403
+        finally:
+            for http in (alice, bob_b1, bob_b2, bob_plain):
+                http.close()
+
+    def test_user_level_dm_remains_readable_by_every_session(self, mansio_server) -> None:
+        url, alice, bob_b1, bob_b2, bob_plain = self._setup(mansio_server)
+        try:
+            assert _publish(alice, url, "dm:alice:bob", "alice", "broadcast").status_code == 200
+            for http in (bob_b1, bob_b2, bob_plain):
+                assert _query(http, url, "dm:alice:bob").status_code == 200
+        finally:
+            for http in (alice, bob_b1, bob_b2, bob_plain):
+                http.close()
+
+    def test_reply_is_visible_to_the_sender_side(self, mansio_server) -> None:
+        url, alice, bob_b1, bob_b2, bob_plain = self._setup(mansio_server)
+        try:
+            assert _publish(alice, url, "dm:alice:bob:b1", "alice", "question").status_code == 200
+            assert _publish(bob_b1, url, "dm:alice:bob:b1", "bob", "answer").status_code == 200
+            body = _query(alice, url, "dm:alice:bob:b1").json()
+            assert [m["payload"] for m in body["messages"]] == ["question", "answer"]
+        finally:
+            for http in (alice, bob_b1, bob_b2, bob_plain):
+                http.close()

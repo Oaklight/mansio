@@ -41,11 +41,13 @@ class _FakeAuthz:
         self.can_delete_result = True
         self.calls: list[tuple] = []
 
-    def publish_denial(self, user_id: str, channel: str, msg_type: str = "") -> str | None:
+    def publish_denial(
+        self, user_id: str, channel: str, msg_type: str = "", *, session_id: str | None = None
+    ) -> str | None:
         self.calls.append(("publish_denial", user_id, channel))
         return self.publish_denial_result
 
-    def can_read(self, user_id: str, channel: str) -> bool:
+    def can_read(self, user_id: str, channel: str, *, session_id: str | None = None) -> bool:
         self.calls.append(("can_read", user_id, channel))
         return self.can_read_result
 

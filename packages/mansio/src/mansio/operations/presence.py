@@ -2,6 +2,9 @@
 
 A scoped caller may only report its own presence. The roster and the
 single-agent lookup have no extra filter today; a missing agent is a 404.
+A request with ``X-Mansio-Session`` writes and reads a session-scoped row;
+without it the user-level row is used (and a lookup falls back to the
+newest session row, so an admin query still answers).
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ def touch(ctx: OperationContext, principal: Principal, dto: PresenceHeartbeatReq
             "forbidden",
             f"Token bound to '{bound_user}', cannot heartbeat as '{dto.user_id}'",
         )
-    ctx.bus.heartbeat(dto.user_id, dto.metadata)
+    ctx.bus.heartbeat(dto.user_id, dto.metadata, session_id=ctx.session_id or "")
 
 
 def list_presence(
@@ -34,8 +37,12 @@ def list_presence(
 def get(
     ctx: OperationContext, principal: Principal, user_id: str, dto: PresenceListRequest
 ) -> UserPresence:
-    """Return one agent's presence, or the 404 the API has always sent."""
-    result = ctx.bus.user_status(user_id, dto.timeout)
+    """Return one agent's presence, or the 404 the API has always sent.
+
+    A request session narrows the lookup to that session's row; without one
+    the user-level row is preferred, then the newest session row.
+    """
+    result = ctx.bus.user_status(user_id, dto.timeout, session_id=ctx.session_id)
     if result is None:
         raise OperationError("not_found", "agent not found")
     return result

@@ -487,11 +487,14 @@ class Deletable(Protocol):
 class Presenceable(Protocol):
     """Optional protocol for backends that support agent presence tracking."""
 
-    def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
+    def heartbeat(
+        self, user_id: str, metadata: dict | None = None, *, session_id: str = ""
+    ) -> None:
         """Record a heartbeat for *user_id*.
 
         Upserts ``last_seen`` to now and stores optional *metadata*
-        (display_name, capabilities, ...).
+        (display_name, capabilities, ...).  *session_id* selects the row: an
+        empty string is the user-level row, any other value a session row.
         """
         ...
 
@@ -499,12 +502,21 @@ class Presenceable(Protocol):
         """Return all known agents with computed online/offline status.
 
         An agent is ``"online"`` if its last heartbeat is within
-        *timeout_seconds* of now, otherwise ``"offline"``.
+        *timeout_seconds* of now, otherwise ``"offline"``.  A user with
+        several sessions appears once per stored row; each
+        :class:`UserPresence` carries its ``session_id``.
         """
         ...
 
-    def user_status(self, user_id: str, timeout_seconds: int = 120) -> UserPresence | None:
-        """Return presence for a single agent, or ``None`` if unknown."""
+    def user_status(
+        self, user_id: str, timeout_seconds: int = 120, *, session_id: str | None = None
+    ) -> UserPresence | None:
+        """Return presence for a single agent, or ``None`` if unknown.
+
+        With *session_id*, only that session's row is considered.  Without
+        it, the user-level row is preferred and the newest session row is
+        the fallback.
+        """
         ...
 
 

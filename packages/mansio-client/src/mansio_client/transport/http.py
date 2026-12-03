@@ -94,6 +94,9 @@ class HttpTransport:
         user_id: User identifier for SSE subscriptions.
         timeout: HTTP request timeout in seconds.
         token: Optional Bearer token for API authentication (``mst-...``).
+        session_id: Optional runtime session. When set, every request sends
+            ``X-Mansio-Session`` and the server scopes cursors, presence and
+            directed DMs to it.
     """
 
     def __init__(
@@ -102,19 +105,25 @@ class HttpTransport:
         user_id: str = "",
         timeout: float = 10.0,
         token: str | None = None,
+        session_id: str | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._user_id = user_id
         self._timeout = timeout
         self._token = token
+        self._session_id = session_id
 
         # Cache for require_auth, populated lazily on first property access.
         self._require_auth: bool | None = None
 
-        # Shared HTTP client (thread-safe, connection pooling)
+        # Shared HTTP client (thread-safe, connection pooling). The session
+        # header is part of the shared header map, so publish/query/SSE all
+        # send it without each call site remembering to.
         headers: dict[str, str] = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
+        if session_id:
+            headers["X-Mansio-Session"] = session_id
         self._http = HttpClient(headers=headers, timeout=timeout)
 
         # SSE state
@@ -637,6 +646,8 @@ class HttpTransport:
         headers: dict[str, str] = {}
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
+        if self._session_id:
+            headers["X-Mansio-Session"] = self._session_id
 
         try:
             self._sse_client = SSEClient(

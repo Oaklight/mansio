@@ -19,7 +19,7 @@ from mansio.operations import OperationContext, OperationError
 from mansio.operations.presence import get as get_presence
 from mansio.operations.presence import list_presence, touch
 
-from ._common import _bad_request, _error, _json_body, _operation_error
+from ._common import _bad_request, _error, _json_body, _operation_error, session_context
 
 if TYPE_CHECKING:
     from mansio._vendor.httpserver import Request
@@ -46,7 +46,12 @@ def register(app: App, ctx: RouteContext) -> None:
             return _bad_request(err)
 
         try:
-            await asyncio.to_thread(touch, operations, request.state.principal, heartbeat)
+            await asyncio.to_thread(
+                touch,
+                session_context(operations, request),
+                request.state.principal,
+                heartbeat,
+            )
         except OperationError as err:
             return _operation_error(err)
         except NotImplementedError:
@@ -79,7 +84,11 @@ def register(app: App, ctx: RouteContext) -> None:
 
         try:
             result = await asyncio.to_thread(
-                get_presence, operations, request.state.principal, user_id, query
+                get_presence,
+                session_context(operations, request),
+                request.state.principal,
+                user_id,
+                query,
             )
         except OperationError as err:
             return _operation_error(err)
@@ -91,4 +100,5 @@ def register(app: App, ctx: RouteContext) -> None:
             status=result.status,
             last_seen=result.last_seen,
             metadata=result.metadata,
+            session_id=result.session_id or None,
         ).to_dict()

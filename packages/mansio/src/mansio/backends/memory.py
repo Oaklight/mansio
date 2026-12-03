@@ -49,7 +49,8 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         self._messages: dict[str, list[Message]] = defaultdict(list)
         self._messages_by_id: dict[str, Message] = {}
         self._queue_status_map: dict[str, dict] = {}
-        self._presence: dict[str, dict] = {}  # user_id → {last_seen, metadata}
+        # (user_id, session_id) → {last_seen, metadata}; "" is user-level.
+        self._presence: dict[tuple[str, str], dict] = {}
         self._channels: dict[str, ChannelMeta] = {}
         self._acl: dict[str, dict[str, ACLEntry]] = defaultdict(dict)  # channel → {agent → entry}
 
@@ -531,11 +532,13 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
 
     # ── Presence ──────────────────────────────────────────────
 
-    def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
-        """Record a heartbeat for *user_id*."""
+    def heartbeat(
+        self, user_id: str, metadata: dict | None = None, *, session_id: str = ""
+    ) -> None:
+        """Record a heartbeat for *user_id* (one row per session)."""
         now = datetime.now(timezone.utc).isoformat()
         with self._lock:
-            self._presence[user_id] = {
+            self._presence[(user_id, session_id)] = {
                 "last_seen": now,
                 "metadata": metadata,
             }
@@ -545,7 +548,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)).isoformat()
         result: list[UserPresence] = []
         with self._lock:
-            for user_id, rec in self._presence.items():
+            for (user_id, session_id), rec in self._presence.items():
                 status = "online" if rec["last_seen"] >= cutoff else "offline"
                 result.append(
                     UserPresence(
@@ -553,16 +556,36 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                         status=status,
                         last_seen=rec["last_seen"],
                         metadata=rec["metadata"],
+                        session_id=session_id,
                     )
                 )
-        result.sort(key=lambda a: a.user_id)
+        result.sort(key=lambda a: (a.user_id, a.session_id))
         return result
 
-    def user_status(self, user_id: str, timeout_seconds: int = 120) -> UserPresence | None:
-        """Return presence for a single agent, or ``None`` if unknown."""
+    def user_status(
+        self, user_id: str, timeout_seconds: int = 120, *, session_id: str | None = None
+    ) -> UserPresence | None:
+        """Return presence for a single agent, or ``None`` if unknown.
+
+        With no *session_id*, a user-level row wins and the newest session
+        row is the fallback.
+        """
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)).isoformat()
         with self._lock:
-            rec = self._presence.get(user_id)
+            if session_id is not None:
+                rec = self._presence.get((user_id, session_id))
+                row_session = session_id
+            else:
+                rec = self._presence.get((user_id, ""))
+                row_session = ""
+                if rec is None:
+                    candidates = [
+                        (key_session, row)
+                        for (row_user, key_session), row in self._presence.items()
+                        if row_user == user_id
+                    ]
+                    if candidates:
+                        row_session, rec = max(candidates, key=lambda item: item[1]["last_seen"])
             if rec is None:
                 return None
             status = "online" if rec["last_seen"] >= cutoff else "offline"
@@ -571,6 +594,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                 status=status,
                 last_seen=rec["last_seen"],
                 metadata=rec["metadata"],
+                session_id=row_session,
             )
 
     # ── Channel metadata & ACL ─────────────────────────────────

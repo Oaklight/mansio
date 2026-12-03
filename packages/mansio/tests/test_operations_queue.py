@@ -40,7 +40,7 @@ class _FakeAuthz:
         self.calls.append(("claim_denial", user_id, channel))
         return self.claim_denial_result
 
-    def can_read(self, user_id: str, channel: str) -> bool:
+    def can_read(self, user_id: str, channel: str, *, session_id: str | None = None) -> bool:
         self.calls.append(("can_read", user_id, channel))
         return self.read_result
 

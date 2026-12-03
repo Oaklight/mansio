@@ -28,10 +28,17 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class _FakeClient:
-    def __init__(self, url: str, user_id: str, token: str | None = None) -> None:
+    def __init__(
+        self,
+        url: str,
+        user_id: str,
+        token: str | None = None,
+        session_id: str | None = None,
+    ) -> None:
         self.url = url
         self.user_id = user_id
         self.token = token
+        self.session_id = session_id
         self.polled: list[str] = []
 
     def __enter__(self) -> _FakeClient:
@@ -161,8 +168,14 @@ def _recording_client(monkeypatch: pytest.MonkeyPatch) -> list[_FakeClient]:
     made: list[_FakeClient] = []
 
     class _RecordingClient(_FakeClient):
-        def __init__(self, url: str, user_id: str, token: str | None = None) -> None:
-            super().__init__(url, user_id, token)
+        def __init__(
+            self,
+            url: str,
+            user_id: str,
+            token: str | None = None,
+            session_id: str | None = None,
+        ) -> None:
+            super().__init__(url, user_id, token, session_id)
             made.append(self)
 
     monkeypatch.setattr(poll, "MansioClient", _RecordingClient)
@@ -199,3 +212,15 @@ def test_token_flag_wins_over_environment_and_config(
 
     assert poll.run(poll_format="claude", channels=None, token="flag-token") == 0
     assert made[-1].token == "flag-token"
+
+
+def test_poll_passes_the_runtime_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("MANSIO_URL", "http://localhost:8742")
+    monkeypatch.setenv("MANSIO_USER_ID", "poll-agent")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "claude-session")
+    made = _recording_client(monkeypatch)
+
+    assert poll.run(poll_format="claude", channels=None, token=None) == 0
+    assert made[-1].session_id == "claude-session"

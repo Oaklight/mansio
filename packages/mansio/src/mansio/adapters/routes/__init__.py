@@ -29,7 +29,7 @@ class RouteContext:
     allow_unauthenticated: bool
     max_query_limit: int
     cors_origin: str
-    note_activity: Callable[[str], None]
+    note_activity: Callable[[str, str | None], None]
 
 
 __all__ = ["RouteContext"]

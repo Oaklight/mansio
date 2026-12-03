@@ -53,6 +53,14 @@ def _build_parser() -> argparse.ArgumentParser:
         default=_env_or("MANSIO_TOKEN"),
         help="API token (or MANSIO_TOKEN env)",
     )
+    parser.add_argument(
+        "--session-id",
+        default=_env_or("MANSIO_SESSION_ID"),
+        help=(
+            "Runtime session (or MANSIO_SESSION_ID; defaults to CLAUDE_CODE_SESSION_ID "
+            "or CODEX_THREAD_ID when set)"
+        ),
+    )
 
     sub = parser.add_subparsers(dest="command")
 
@@ -178,7 +186,7 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(1)
 
     try:
-        client = MansioClient(args.server, user_id, token=args.token)
+        client = MansioClient(args.server, user_id, token=args.token, session_id=args.session_id)
     except ValueError as exc:
         _fail(str(exc))
     except MansioAPIError as exc:

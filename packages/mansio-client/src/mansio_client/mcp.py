@@ -256,6 +256,13 @@ _TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "to_user": {"type": "string", "description": "Recipient user ID."},
                 "content": {"type": "string", "description": "Message content."},
+                "session_id": {
+                    "type": "string",
+                    "description": (
+                        "Optional recipient session; directs the DM at that "
+                        "session instead of every session of the recipient."
+                    ),
+                },
             },
             "required": ["to_user", "content"],
         },
@@ -274,6 +281,14 @@ _TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "description": "Max messages to return (default: 10).",
                     "default": 10,
+                },
+                "directed": {
+                    "type": "boolean",
+                    "description": (
+                        "Read the channel addressed to this client's session "
+                        "rather than the user-level DM channel."
+                    ),
+                    "default": False,
                 },
             },
             "required": ["with_user"],
@@ -757,11 +772,17 @@ def _tool_queue_status(client: MansioClient, args: dict[str, Any]) -> Any:
 
 
 def _tool_dm_send(client: MansioClient, args: dict[str, Any]) -> Any:
-    return {"message_id": client.dm_send(args["to_user"], args["content"])}
+    return {
+        "message_id": client.dm_send(
+            args["to_user"], args["content"], session_id=args.get("session_id")
+        )
+    }
 
 
 def _tool_dm_read(client: MansioClient, args: dict[str, Any]) -> Any:
-    msgs = client.dm_read(args["with_user"], limit=args.get("limit", 10))
+    msgs = client.dm_read(
+        args["with_user"], limit=args.get("limit", 10), directed=args.get("directed", False)
+    )
     return [_msg_to_dict(m) for m in msgs]
 
 
@@ -1079,6 +1100,7 @@ def serve(
     *,
     token: str | None = None,
     display_name: str | None = None,
+    session_id: str | None = None,
 ) -> None:
     """Run the MCP server, reading from stdin and writing to stdout.
 
@@ -1087,8 +1109,12 @@ def serve(
         user_id: Agent ID to connect as.
         token: Optional API token.
         display_name: Optional display name.
+        session_id: Optional runtime session; when omitted the client reads
+            it from the environment.
     """
-    client = MansioClient(url, user_id, token=token, display_name=display_name)
+    client = MansioClient(
+        url, user_id, token=token, display_name=display_name, session_id=session_id
+    )
 
     try:
         for line in sys.stdin:
@@ -1153,6 +1179,14 @@ def main() -> None:
         default=env_or("MANSIO_DISPLAY_NAME"),
         help="Display name (or MANSIO_DISPLAY_NAME env)",
     )
+    parser.add_argument(
+        "--session-id",
+        default=env_or("MANSIO_SESSION_ID"),
+        help=(
+            "Runtime session (or MANSIO_SESSION_ID; defaults to "
+            "CLAUDE_CODE_SESSION_ID or CODEX_THREAD_ID when set)"
+        ),
+    )
     args = parser.parse_args()
 
     missing = [
@@ -1164,7 +1198,13 @@ def main() -> None:
             "(or set MANSIO_URL and MANSIO_USER_ID)"
         )
 
-    serve(args.url, args.user_id, token=args.token, display_name=args.display_name)
+    serve(
+        args.url,
+        args.user_id,
+        token=args.token,
+        display_name=args.display_name,
+        session_id=args.session_id,
+    )
 
 
 if __name__ == "__main__":

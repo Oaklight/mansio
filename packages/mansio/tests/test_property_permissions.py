@@ -74,6 +74,19 @@ def _dm(parts: list[str]) -> str:
     return "dm:" + ":".join(parts)
 
 
+_SESSION_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+_SESSION_ENDS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+
+
+def _spec_valid_session_id(value: str) -> bool:
+    """Independent statement of the session-id rule."""
+    return (
+        1 <= len(value) <= 64
+        and value[0] in _SESSION_ENDS
+        and all(char in _SESSION_CHARS for char in value)
+    )
+
+
 # ── user ids ─────────────────────────────────────────────────────────────
 
 
@@ -116,10 +129,19 @@ def test_membership_agrees_with_dm_participants(user_id: str, first: str, second
 @given(
     st.one_of(
         st.lists(segments, max_size=1).map(_dm),
-        st.lists(segments, min_size=3, max_size=5).map(_dm),
+        # Five or more colon-separated parts can never be a DM name.
+        st.lists(segments, min_size=5, max_size=6).map(_dm),
+        # A directed DM is malformed when either participant is invalid.
         st.tuples(segments, segments)
         .filter(lambda pair: not (_spec_valid_user_id(pair[0]) and _spec_valid_user_id(pair[1])))
         .map(lambda pair: f"dm:{pair[0]}:{pair[1]}"),
+        # A four-part name is malformed when its session slot is invalid.
+        st.builds(
+            lambda first, second, session: f"dm:{first}:{second}:{session}",
+            valid_ids,
+            valid_ids,
+            st.text(max_size=70).filter(lambda value: not _spec_valid_session_id(value)),
+        ),
     )
 )
 def test_malformed_dm_names_are_rejected(channel: str) -> None:
