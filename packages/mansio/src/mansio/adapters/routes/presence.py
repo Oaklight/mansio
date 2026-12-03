@@ -13,11 +13,11 @@ from mansio_core.contracts import (
     parse_heartbeat,
     parse_presence_list,
 )
-from mansio_core.operations import OperationContext, OperationError
-from mansio_core.operations.presence import get as get_presence
-from mansio_core.operations.presence import list_presence, touch
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationContext, OperationError
+from mansio.operations.presence import get as get_presence
+from mansio.operations.presence import list_presence, touch
 
 from ._common import _bad_request, _error, _json_body, _operation_error
 

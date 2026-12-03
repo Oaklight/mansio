@@ -19,8 +19,9 @@ from mansio import MansioServer
 from mansio._vendor.httpclient import Client as HttpClient
 from mansio._vendor.sse import SSEClient
 from mansio.adapters import HttpAdapter
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 from mansio_client.transport import HttpTransport
-from mansio_core import Bus, MemoryBackend
 from mansio_core.contracts import parse_stream_event
 
 

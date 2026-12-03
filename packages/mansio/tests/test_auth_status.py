@@ -11,7 +11,8 @@ import urllib.request
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus, MemoryBackend
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 
 @pytest.fixture()
@@ -150,7 +151,7 @@ class TestUnauthenticatedOptOut:
             assert "message_id" in json.loads(resp.read())
 
     def test_opt_out_rejects_a_token_store(self, tmp_path):
-        from mansio_core.token_store import TokenStore
+        from mansio.token_store import TokenStore
 
         with pytest.raises(ValueError, match="allow_unauthenticated"):
             HttpAdapter(

@@ -7,9 +7,10 @@ Verifies that channel_read(limit=N) returns the newest N messages
 from __future__ import annotations
 
 import pytest
-from mansio_core import Bus, MemoryBackend
-from mansio_core.backends.memory import MemoryBackend as MemoryBackendDirect
-from mansio_core.backends.sqlite import SQLiteBackend
+from mansio.backends import MemoryBackend
+from mansio.backends.memory import MemoryBackend as MemoryBackendDirect
+from mansio.backends.sqlite import SQLiteBackend
+from mansio.bus import Bus
 
 # ── Helpers ───────────────────────────────────────────────────
 

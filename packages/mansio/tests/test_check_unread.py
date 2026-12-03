@@ -9,9 +9,10 @@ import time
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 from mansio_client import MansioClient
 from mansio_client.cli import main as cli_main
-from mansio_core import Bus, MemoryBackend
 
 
 @pytest.fixture()

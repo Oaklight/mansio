@@ -18,6 +18,14 @@
       "upstream_hash": "25b9cae3fa9bbf2daa265b27373d6ed1b043d86a53e2dfcfe39bc991f1b1dfa1",
       "version": "0.8.0"
     },
+    "retry": {
+      "files": {
+        "retry.py": "da6440805ddec363699fcb1a8440459933846a052e56954bee844ef0a1b2ae18"
+      },
+      "requested": true,
+      "upstream_hash": "b29ca3c9022a2d305ce05e2c5024ce51abf655856b8be3e2ed2fd98130a94a26",
+      "version": "0.3.1"
+    },
     "sse": {
       "files": {
         "sse.py": "3f216fb3faf657070a074dfed0ee17097743494d92ac7660c20857c1f43ec925"
@@ -36,7 +44,7 @@
     }
   },
   "source": {
-    "ref": "v2026.11.20",
+    "ref": "v2026.11.30",
     "repo": "Oaklight/zerodep"
   }
 }

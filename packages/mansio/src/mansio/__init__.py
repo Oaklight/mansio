@@ -1,8 +1,9 @@
-"""HTTP and IRC adapters, admin panel and server orchestration.
+"""The mansio server: runtime, network adapters and admin panel.
 
-The core bus lives in :mod:`mansio_core`; this package owns everything that
-speaks a network protocol or renders a page.  The client transport lives in
-:mod:`mansio_client`, not here.
+This package owns the server runtime (Bus, backends, authorization, use
+cases, Principal), the HTTP/IRC adapters and the admin panel.  The shared
+wire types and contracts live in :mod:`mansio_core`; the client transport
+lives in :mod:`mansio_client`, not here.
 """
 
 from __future__ import annotations
@@ -11,10 +12,9 @@ from typing import Any
 
 __version__ = "0.3.0.dev1"
 
-from mansio_core.server_adapter import ServerAdapter
-
 from mansio.adapters.http import HttpAdapter
 from mansio.server import MansioServer
+from mansio.server_adapter import ServerAdapter
 
 __all__ = [
     "ServerAdapter",

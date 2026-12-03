@@ -6,7 +6,9 @@ import threading
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus, MemoryBackend, Message, SQLiteBackend
+from mansio.backends import MemoryBackend, SQLiteBackend
+from mansio.bus import Bus
+from mansio_core import Message
 
 # ──────────────────────────────────────────────
 # Helpers / Fixtures
@@ -460,7 +462,7 @@ class TestMaildirBackendThreading:
     """MaildirBackend serializes threading fields in email headers."""
 
     def test_roundtrip(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "md"))
         m = Message(
@@ -481,7 +483,7 @@ class TestMaildirBackendThreading:
         backend.close()
 
     def test_no_thread_fields(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "md"))
         m = Message(
@@ -499,7 +501,7 @@ class TestMaildirBackendThreading:
         backend.close()
 
     def test_query_thread_filter(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "md"))
         backend.store(
@@ -526,7 +528,7 @@ class TestMaildirBackendThreading:
         backend.close()
 
     def test_get_message(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "md"))
         backend.store(

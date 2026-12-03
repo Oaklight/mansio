@@ -8,15 +8,10 @@ import time
 
 import pytest
 from mansio.adapters.http import HttpAdapter
-from mansio_core import (
-    ACLEntry,
-    Bus,
-    ChannelMeta,
-    ChannelStore,
-    MemoryBackend,
-    Message,
-    SQLiteBackend,
-)
+from mansio.backend_ports import ChannelStore
+from mansio.backends import MemoryBackend, SQLiteBackend
+from mansio.bus import Bus
+from mansio_core import ACLEntry, ChannelMeta, Message
 
 # ──────────────────────────────────────────────
 # Helpers / Fixtures
@@ -342,7 +337,7 @@ class TestBusChannelManagement:
     def test_check_access_no_channel_store(self):
         """Bus.check_access returns True for non-ChannelStore backends."""
         # Create a minimal backend that is NOT ChannelStore
-        from mansio_core.backend_ports import Backend
+        from mansio.backend_ports import Backend
 
         class MinimalBackend(Backend):
             def store(self, message: Message) -> None:

@@ -6,10 +6,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts import ContractError, ErrorResult
-from mansio_core.operations import OperationContext, OperationError
+
+from mansio.operations import OperationContext, OperationError
 
 if TYPE_CHECKING:
-    from mansio_core.token_store import TokenStore
+    from mansio.token_store import TokenStore
 
     from ..auth import SessionAuth
     from ..view import AdminView

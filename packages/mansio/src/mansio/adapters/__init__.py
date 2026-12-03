@@ -6,9 +6,8 @@ Multiple adapters can attach to the same Bus simultaneously.
 
 from typing import Any
 
-from mansio_core.server_adapter import ServerAdapter
-
 from mansio.adapters.http import HttpAdapter
+from mansio.server_adapter import ServerAdapter
 
 
 def __getattr__(name: str) -> Any:

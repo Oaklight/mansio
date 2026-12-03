@@ -12,14 +12,14 @@ from mansio_core.contracts import (
     parse_admin_cleanup,
     parse_admin_compact,
 )
-from mansio_core.operations import OperationContext, OperationError
-from mansio_core.operations.channels import delete_channel as delete_channel_operation
-from mansio_core.operations.messages import DeleteMessageRequest, require_privileged
-from mansio_core.operations.messages import cleanup as cleanup_channels
-from mansio_core.operations.messages import compact as compact_channel
-from mansio_core.operations.messages import delete_message as delete_message_operation
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationContext, OperationError
+from mansio.operations.channels import delete_channel as delete_channel_operation
+from mansio.operations.messages import DeleteMessageRequest, require_privileged
+from mansio.operations.messages import cleanup as cleanup_channels
+from mansio.operations.messages import compact as compact_channel
+from mansio.operations.messages import delete_message as delete_message_operation
 
 from ._common import _bad_request, _error, _json_body, _operation_error
 

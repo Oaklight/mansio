@@ -13,12 +13,11 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from mansio_core.authz import ChannelAuthorizer
-from mansio_core.operations import OperationContext
-from mansio_core.principal import Principal
-
 from mansio._vendor.httpserver import App, JSONResponse, Response
 from mansio._vendor.structlog import get_logger
+from mansio.authz import ChannelAuthorizer
+from mansio.operations import OperationContext
+from mansio.principal import Principal
 
 from .auth import SessionAuth
 from .routes import auth as auth_routes
@@ -35,8 +34,8 @@ from .routes._shared import RouteContext
 from .view import AdminView
 
 if TYPE_CHECKING:
-    from mansio_core.bus import Bus
-    from mansio_core.token_store import TokenStore
+    from mansio.bus import Bus
+    from mansio.token_store import TokenStore
 
 logger = get_logger(__name__)
 
