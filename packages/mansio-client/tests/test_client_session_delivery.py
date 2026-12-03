@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import Any, Literal, cast
 
 import pytest
+from mansio_client import client as client_module
 from mansio_client.client import MansioClient
 from mansio_client.env import resolve_session_id
 from mansio_client.transport import HttpTransport
@@ -90,6 +91,21 @@ class TestResolution:
         assert resolve_session_id("claude") == "claude-1"
         monkeypatch.setenv("CODEX_THREAD_ID", "codex-1")
         assert resolve_session_id("codex") == "codex-1"
+
+    def test_codex_session_variable_wins_over_thread_id(self, monkeypatch) -> None:
+        monkeypatch.setenv("CODEX_SESSION_ID", "codex-session")
+        monkeypatch.setenv("CODEX_THREAD_ID", "codex-thread")
+        assert resolve_session_id("codex") == "codex-session"
+
+    def test_plain_runtime_tries_codex_session_before_thread_id(self, monkeypatch) -> None:
+        monkeypatch.setenv("CODEX_SESSION_ID", "codex-session")
+        monkeypatch.setenv("CODEX_THREAD_ID", "codex-thread")
+        assert resolve_session_id() == "codex-session"
+
+    def test_explicit_wins_over_codex_session(self, monkeypatch) -> None:
+        monkeypatch.setenv("MANSIO_SESSION_ID", "explicit")
+        monkeypatch.setenv("CODEX_SESSION_ID", "codex-session")
+        assert resolve_session_id("codex") == "explicit"
 
     def test_plain_runtime_tries_both(self, monkeypatch) -> None:
         monkeypatch.setenv("CODEX_THREAD_ID", "codex-1")
@@ -286,3 +302,39 @@ class TestPresenceSessions:
         assert selected is not None
         assert selected.status == "offline"
         assert client.user_status("alice", session_id="missing") is None
+
+
+class _StubTransport:
+    def close(self) -> None:
+        pass
+
+
+def _restore_without_network(client: MansioClient) -> None:
+    client._cursors = {}
+    client._persisted = {}
+
+
+def _built_client(monkeypatch: pytest.MonkeyPatch, **kwargs: Any) -> MansioClient:
+    """Build a real client without touching the network."""
+
+    monkeypatch.setattr(client_module, "create_transport", lambda *args, **kw: _StubTransport())
+    monkeypatch.setattr(MansioClient, "_announce", lambda self: None)
+    monkeypatch.setattr(MansioClient, "_restore_cursors", _restore_without_network)
+    return MansioClient("http://example.invalid", "alice", **kwargs)
+
+
+class TestDeriveSession:
+    def test_default_reads_the_environment(self, monkeypatch) -> None:
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "claude-session")
+        client = _built_client(monkeypatch)
+        assert client.session_id == "claude-session"
+
+    def test_disabled_derivation_ignores_the_environment(self, monkeypatch) -> None:
+        monkeypatch.setenv("CODEX_SESSION_ID", "codex-session")
+        client = _built_client(monkeypatch, derive_session_id=False)
+        assert client.session_id is None
+
+    def test_disabled_derivation_keeps_an_explicit_value(self, monkeypatch) -> None:
+        monkeypatch.setenv("CODEX_SESSION_ID", "codex-session")
+        client = _built_client(monkeypatch, session_id="s1", derive_session_id=False)
+        assert client.session_id == "s1"

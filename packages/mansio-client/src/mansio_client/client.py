@@ -84,8 +84,13 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
         display_name: Human-readable name. Defaults to user_id.
         session_id: Runtime session. When omitted, the value is read from
             ``MANSIO_SESSION_ID`` or the host runtime's variable
-            (``CLAUDE_CODE_SESSION_ID``, ``CODEX_THREAD_ID``). The server
-            scopes cursors, presence and directed DMs to it.
+            (``CLAUDE_CODE_SESSION_ID``, ``CODEX_SESSION_ID``, then
+            ``CODEX_THREAD_ID``). The server scopes cursors, presence and
+            directed DMs to it.
+        derive_session_id: When True (default), an omitted *session_id* is
+            read from the environment. When False, only an explicit value
+            is used; the environment is ignored. The MCP server passes
+            False because Codex trims its MCP child's environment.
         on_loop_suspected: Optional advisory callback. When set, the client
             watches its own sends and calls this function once per quiet
             window if it looks like it is exchanging replies with one peer
@@ -113,12 +118,18 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
         token: str | None = None,
         display_name: str | None = None,
         session_id: str | None = None,
+        derive_session_id: bool = True,
         on_loop_suspected: Callable[[LoopSuspected], None] | None = None,
     ) -> None:
         self._validate_user_id(user_id)
         self._user_id = user_id
         self._display_name = display_name or user_id
-        self._session_id = self._resolve_session_id(session_id)
+        if derive_session_id:
+            self._session_id = self._resolve_session_id(session_id)
+        elif session_id is None:
+            self._session_id = None
+        else:
+            self._session_id = self._validate_session_id(session_id)
         self._transport: Transport = create_transport(
             url, user_id=user_id, token=token, session_id=self._session_id
         )
@@ -158,6 +169,11 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
             from mansio_client.env import resolve_session_id
 
             return resolve_session_id()
+        return MansioClient._validate_session_id(session_id)
+
+    @staticmethod
+    def _validate_session_id(session_id: str) -> str:
+        """Return an explicit session id, or raise on a malformed value."""
         if not is_valid_session_id(session_id):
             raise ValueError(
                 f"Invalid session_id {session_id!r}: must be 1-64 chars, "

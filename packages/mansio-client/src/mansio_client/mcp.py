@@ -30,6 +30,7 @@ from mansio_core.types import (
 
 from mansio_client import MansioClient
 from mansio_client.delivery import DEFAULT_WAIT_SECONDS, AgentDelivery
+from mansio_client.env import resolve_session_id, validate_session_id
 
 # ── Protocol Constants ────────────────────────────────────────────
 
@@ -866,6 +867,23 @@ def _tool_user_status(client: MansioClient, args: dict[str, Any]) -> Any:
     }
 
 
+def _agent_sessions(rows: list[UserPresence]) -> list[dict[str, Any]]:
+    """Return the session rows for one user, sorted by session id.
+
+    The user-level row (``session_id == ""``) is not a runtime session and
+    is omitted; it is already the entry's own status and last_seen.
+    """
+    return [
+        {
+            "session_id": row.session_id,
+            "status": row.status,
+            "last_seen": row.last_seen,
+        }
+        for row in sorted(rows, key=lambda row: row.session_id)
+        if row.session_id
+    ]
+
+
 def _tool_agents(client: MansioClient, args: dict[str, Any]) -> Any:
     agents = client.users(timeout_seconds=args.get("timeout_seconds", 120))
     # Presence is stored per (user, session); the stable tool surface stays
@@ -873,15 +891,21 @@ def _tool_agents(client: MansioClient, args: dict[str, Any]) -> Any:
     by_user: dict[str, list[UserPresence]] = {}
     for agent in agents:
         by_user.setdefault(agent.user_id, []).append(agent)
-    return [
-        {
-            "user_id": agent.user_id,
-            "status": agent.status,
-            "last_seen": agent.last_seen,
-            "metadata": agent.metadata,
+    entries: list[dict[str, Any]] = []
+    for user_id in sorted(by_user):
+        rows = by_user[user_id]
+        best = _best_presence(rows)
+        entry: dict[str, Any] = {
+            "user_id": best.user_id,
+            "status": best.status,
+            "last_seen": best.last_seen,
+            "metadata": best.metadata,
         }
-        for agent in (_best_presence(by_user[user_id]) for user_id in sorted(by_user))
-    ]
+        sessions = _agent_sessions(rows)
+        if sessions:
+            entry["sessions"] = sessions
+        entries.append(entry)
+    return entries
 
 
 def _tool_heartbeat(client: MansioClient, args: dict[str, Any]) -> Any:
@@ -1116,6 +1140,22 @@ def _handle_request(client: MansioClient, req: dict[str, Any]) -> dict[str, Any]
 # ── Main Loop ─────────────────────────────────────────────────────
 
 
+def resolve_mcp_session(session_id: str | None = None) -> str | None:
+    """Resolve the runtime session for the MCP process.
+
+    Claude Code passes ``CLAUDE_CODE_SESSION_ID`` to the MCP child, so it
+    is used automatically (after an explicit ``MANSIO_SESSION_ID`` or the
+    ``--session-id`` flag).  Codex trims the MCP child's environment and
+    passes no session id, so ``CODEX_*`` variables are deliberately not
+    consulted here: under Codex the ``mansio-agent poll`` hook carries the
+    session, and a tool that needs session semantics takes ``session_id``
+    explicitly.
+    """
+    if session_id is not None:
+        return validate_session_id(session_id)
+    return resolve_session_id("claude")
+
+
 def serve(
     url: str,
     user_id: str,
@@ -1131,11 +1171,18 @@ def serve(
         user_id: Agent ID to connect as.
         token: Optional API token.
         display_name: Optional display name.
-        session_id: Optional runtime session; when omitted the client reads
-            it from the environment.
+        session_id: Optional runtime session. When omitted, only
+            ``MANSIO_SESSION_ID`` and ``CLAUDE_CODE_SESSION_ID`` are
+            consulted; see :func:`resolve_mcp_session`.
     """
+    session_id = resolve_mcp_session(session_id)
     client = MansioClient(
-        url, user_id, token=token, display_name=display_name, session_id=session_id
+        url,
+        user_id,
+        token=token,
+        display_name=display_name,
+        session_id=session_id,
+        derive_session_id=False,
     )
 
     try:
@@ -1205,8 +1252,9 @@ def main() -> None:
         "--session-id",
         default=env_or("MANSIO_SESSION_ID"),
         help=(
-            "Runtime session (or MANSIO_SESSION_ID; defaults to "
-            "CLAUDE_CODE_SESSION_ID or CODEX_THREAD_ID when set)"
+            "Runtime session (or MANSIO_SESSION_ID, then "
+            "CLAUDE_CODE_SESSION_ID when set). Codex trims the MCP child's "
+            "environment, so pass this explicitly there"
         ),
     )
     args = parser.parse_args()
