@@ -217,6 +217,27 @@ class TestReadOperations:
         assert set(presence) == {"alice", "bob"}
         assert presence["bob"].status == "offline"
 
+    def test_presence_map_prefers_an_online_session_row(self, ctx, bus) -> None:
+        bus.presence_result = [
+            UserPresence(
+                user_id="alice",
+                status="offline",
+                last_seen="2026-01-02T00:00:00Z",
+                session_id="s1",
+            ),
+            UserPresence(
+                user_id="alice",
+                status="online",
+                last_seen="2026-01-01T00:00:00Z",
+                session_id="s2",
+            ),
+        ]
+
+        presence = admin.presence_map(ctx, Principal.admin())
+
+        assert presence["alice"].status == "online"
+        assert presence["alice"].session_id == "s2"
+
     def test_presence_map_is_empty_without_backend_presence(self, ctx, bus) -> None:
         bus.users_error = NotImplementedError
         assert admin.presence_map(ctx, Principal.admin()) == {}

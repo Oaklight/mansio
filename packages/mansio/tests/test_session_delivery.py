@@ -168,6 +168,20 @@ class TestPresenceSessions:
         assert body["session_id"] == "s1"
         assert body["status"] == "online"
 
+    def test_querying_another_agent_ignores_the_caller_session(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        bob_session = _http(url, _token(store, "bob"), "b1")
+        alice_session = _http(url, _token(store, "alice"), "a1")
+        try:
+            assert self._heartbeat(bob_session, url, "bob") == 200
+            resp = alice_session.get(f"{url}/v1/presence/bob")
+        finally:
+            bob_session.close()
+            alice_session.close()
+        assert resp.status_code == 200
+        assert resp.json()["user_id"] == "bob"
+        assert resp.json()["session_id"] == "b1"
+
     def test_user_level_row_keeps_the_pre_session_shape(self, mansio_server) -> None:
         url, store, _bus, _server = mansio_server
         token = _token(store, "alice")
@@ -235,3 +249,30 @@ class TestDirectedDM:
         finally:
             for http in (alice, bob_b1, bob_b2, bob_plain):
                 http.close()
+
+
+class TestReservedChannelLength:
+    def test_directed_dm_at_the_197_char_max_publishes(self, server_url) -> None:
+        first = "a" * 64
+        second = "b" * 64
+        session = "s" * 64
+        channel = f"dm:{first}:{second}:{session}"
+        assert len(channel) == 197
+
+        http = HttpClient()
+        try:
+            resp = _publish(http, server_url, channel, first)
+        finally:
+            http.close()
+        assert resp.status_code == 200
+
+    def test_reserved_channel_over_200_chars_is_rejected(self, server_url) -> None:
+        channel = "_system:" + "x" * 198
+        assert len(channel) == 206
+
+        http = HttpClient()
+        try:
+            resp = _publish(http, server_url, channel, "alice")
+        finally:
+            http.close()
+        assert resp.status_code == 400

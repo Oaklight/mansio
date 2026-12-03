@@ -283,21 +283,39 @@ def _migrate_v2_to_v3(conn: sqlite3.Connection) -> None:
 def _migrate_v3_to_v4(conn: sqlite3.Connection) -> None:
     """Add ``session_id`` to user_presence and move the key to (user, session).
 
-    Existing rows become user-level rows with ``session_id = ''``.
+    Existing rows become user-level rows with ``session_id = ''``.  The
+    rewrite is one transaction: a leftover ``user_presence_new`` from an
+    interrupted attempt is dropped first, and any failure rolls the whole
+    migration back so the old table stays usable and a rerun can succeed.
     """
-    conn.executescript("""
-        CREATE TABLE user_presence_new (
-            user_id    TEXT NOT NULL,
-            session_id TEXT NOT NULL DEFAULT '',
-            last_seen  TEXT NOT NULL,
-            metadata   TEXT,
-            PRIMARY KEY (user_id, session_id)
-        );
-        INSERT INTO user_presence_new (user_id, session_id, last_seen, metadata)
-            SELECT user_id, '', last_seen, metadata FROM user_presence;
-        DROP TABLE user_presence;
-        ALTER TABLE user_presence_new RENAME TO user_presence;
-    """)
+    if conn.in_transaction:
+        conn.commit()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("DROP TABLE IF EXISTS user_presence_new")
+        conn.execute(
+            """
+            CREATE TABLE user_presence_new (
+                user_id    TEXT NOT NULL,
+                session_id TEXT NOT NULL DEFAULT '',
+                last_seen  TEXT NOT NULL,
+                metadata   TEXT,
+                PRIMARY KEY (user_id, session_id)
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO user_presence_new (user_id, session_id, last_seen, metadata)
+                SELECT user_id, '', last_seen, metadata FROM user_presence
+            """
+        )
+        conn.execute("DROP TABLE user_presence")
+        conn.execute("ALTER TABLE user_presence_new RENAME TO user_presence")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
 
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {

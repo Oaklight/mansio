@@ -39,10 +39,12 @@ def get(
 ) -> UserPresence:
     """Return one agent's presence, or the 404 the API has always sent.
 
-    A request session narrows the lookup to that session's row; without one
-    the user-level row is preferred, then the newest session row.
+    The request session selects a session row only when the caller looks up
+    itself: another agent's session is not the caller's to name, and a
+    bystander lookup keeps the user-level/newest-row fallback.
     """
-    result = ctx.bus.user_status(user_id, dto.timeout, session_id=ctx.session_id)
+    session_id = ctx.session_id if principal.user_id == user_id else None
+    result = ctx.bus.user_status(user_id, dto.timeout, session_id=session_id)
     if result is None:
         raise OperationError("not_found", "agent not found")
     return result

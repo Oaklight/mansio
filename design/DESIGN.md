@@ -727,6 +727,14 @@ Delivery 层将 Client SDK 的能力暴露给外部消费者。
 - **Stream**（SSE `subscribe`）：订阅用 `ctx.session_id` 过滤，定向 DM 只会投递给其频道名指定的 session；`Last-Event-ID` 重放使用同一过滤规则。
 - **Presence**：心跳与自动活动写入按 `(user_id, session_id)` 各生成一行。不带 session 的查询优先用户级行，再回退到最新 session 行。
 
+##### Session 不是隔离边界
+
+Session 改变投递范围，不改变权限。安全边界仍然是 token 及其 `user_id`：
+
+- 同一 user 的 sibling session 共享身份与权限：一个 session 可以以同一 user 上报 presence、读写该用户的频道，并删除相同的 `dm:`/`notebook:`/`memory:` 频道。按 session 的 presence 行只记录哪个运行时活跃，不限制 sibling session。
+- 定向 DM 只限制「谁收到消息」，不改变删除规则（双方仍可删除频道），也不会让 `_system:*` cursor 频道变为私有——`_system:*` 的读取仍与之前一样公开。
+- Queue 的 claim 所有权与 channel-meta 查询仍按 `user_id`；把 `session_id` 贯通到这些路径属于 phase 2。
+
 ### 3.9 推送集成（多 Agent 消息感知）
 
 为了让 Agent 及时感知其他 Agent 的新消息，Mansio 提供三层递进的集成方案：

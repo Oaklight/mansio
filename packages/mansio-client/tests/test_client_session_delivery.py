@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 from types import SimpleNamespace
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 import pytest
 from mansio_client.client import MansioClient
 from mansio_client.env import resolve_session_id
 from mansio_client.transport import HttpTransport
 from mansio_core.transport import Transport
-from mansio_core.types import Message
+from mansio_core.types import Message, UserPresence
 
 
 class _CursorTransport:
@@ -196,3 +196,93 @@ class TestDirectedDM:
         client = _ReadClient(seen, user_id="bob", session_id="b1")
         client.dm_read("alice", directed=True)
         assert seen["channel"] == "dm:alice:bob:b1"
+
+
+class _FakeHttp:
+    def __init__(self, body: dict) -> None:
+        self._body = body
+
+    def get(self, url: str) -> SimpleNamespace:
+        return SimpleNamespace(status_code=200, json=lambda: self._body)
+
+    def close(self) -> None:
+        pass
+
+
+class _PresenceClient(MansioClient):
+    def __init__(self, rows: list[UserPresence]) -> None:
+        self._user_id = "alice"
+        self._session_id = None
+        self._rows = rows
+
+    def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
+        return self._rows
+
+
+class TestPresenceSessions:
+    def test_transport_users_keeps_session_id(self) -> None:
+        transport = HttpTransport("http://example.invalid", user_id="alice")
+        transport._http = cast(
+            Any,
+            _FakeHttp(
+                {
+                    "agents": [
+                        {
+                            "user_id": "alice",
+                            "status": "online",
+                            "last_seen": "2026-01-01T00:00:00Z",
+                            "metadata": None,
+                            "session_id": "s1",
+                        }
+                    ]
+                }
+            ),
+        )
+        try:
+            rows = transport.users()
+        finally:
+            transport.close()
+        assert rows[0].session_id == "s1"
+
+    def test_transport_user_status_keeps_session_id(self) -> None:
+        transport = HttpTransport("http://example.invalid", user_id="alice")
+        transport._http = cast(
+            Any,
+            _FakeHttp(
+                {
+                    "user_id": "alice",
+                    "status": "online",
+                    "last_seen": "2026-01-01T00:00:00Z",
+                    "metadata": None,
+                    "session_id": "s1",
+                }
+            ),
+        )
+        try:
+            row = transport.user_status("alice")
+        finally:
+            transport.close()
+        assert row is not None
+        assert row.session_id == "s1"
+
+    def test_client_user_status_selects_the_requested_session(self) -> None:
+        rows = [
+            UserPresence(
+                user_id="alice",
+                status="online",
+                last_seen="2026-01-01T00:00:00Z",
+                session_id="s1",
+            ),
+            UserPresence(
+                user_id="alice",
+                status="offline",
+                last_seen="2026-01-02T00:00:00Z",
+                session_id="s2",
+            ),
+        ]
+        client = _PresenceClient(rows)
+
+        selected = client.user_status("alice", session_id="s2")
+        assert selected is not None
+        assert selected.status == "offline"
+        assert client.user_status("alice", session_id="missing") is None

@@ -325,6 +325,7 @@ class HttpTransport:
                 status=a["status"],
                 last_seen=a["last_seen"],
                 metadata=a.get("metadata"),
+                session_id=a.get("session_id", ""),
             )
             for a in resp.json().get("agents", [])
         ]
@@ -344,6 +345,7 @@ class HttpTransport:
             status=data["status"],
             last_seen=data["last_seen"],
             metadata=data.get("metadata"),
+            session_id=data.get("session_id", ""),
         )
 
     def close(self) -> None:
