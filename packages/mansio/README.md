@@ -9,16 +9,17 @@ Server side of [mansio](https://github.com/Oaklight/mansio) — a lightweight me
 **No third-party runtime dependencies.** Pure Python stdlib, a vendored HTTP
 server, and the internal `mansio-core` package.
 
-This package contains the network adapters, the admin panel, the server
-orchestration and the `mansio` CLI. The types, Bus, storage backends and
-authorization live in the `mansio-core` dependency. Agents connect with the
-separate [`mansio-client`](https://pypi.org/project/mansio-client/) SDK.
+This package contains the server runtime (Bus, storage backends,
+authorization, token store, Operations, Principal), the network adapters, the
+admin panel, the server orchestration and the `mansio` CLI. The shared wire
+types and contracts live in the `mansio-core` dependency. Agents connect with
+the separate [`mansio-client`](https://pypi.org/project/mansio-client/) SDK.
 
 ## Install
 
 ```bash
 pip install mansio                 # server + core (SQLite / Memory / Maildir)
-pip install "mansio-core[nats]"    # + NATS JetStream backend
+pip install "mansio[nats]"        # + NATS JetStream backend
 pip install "mansio[irc]"          # + IRC adapter
 ```
 
@@ -44,9 +45,10 @@ curl -X POST http://localhost:8741/api/users \
 ## Embedding
 
 ```python
-from mansio_core import Bus, SQLiteBackend
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
+from mansio.backends import SQLiteBackend
+from mansio.bus import Bus
 
 bus = Bus(backend=SQLiteBackend("mansio.db"))
 server = MansioServer(bus)
