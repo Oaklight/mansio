@@ -121,7 +121,14 @@ def format_context(
 def render(poll_format: str, context: str) -> str:
     """Render *context* in the runtime's hook output shape."""
     if poll_format in ("claude", "codex"):
-        return json.dumps({"hookSpecificOutput": {"additionalContext": context}})
+        return json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "SessionStart",
+                    "additionalContext": context,
+                }
+            }
+        )
     return context
 
 
