@@ -14,8 +14,7 @@ import threading
 import time
 from typing import Any, NoReturn
 
-from mansio_core import __version__
-
+from mansio import __version__
 from mansio.bus import SQLiteBus
 
 _LEGACY_DB = "piazza.db"

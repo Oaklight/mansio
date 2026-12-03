@@ -1,4 +1,4 @@
-"""The web package imports ``ServerAdapter`` from core (M6e)."""
+"""The server package exposes its ``ServerAdapter`` port."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ import pytest
 from mansio.server_adapter import ServerAdapter
 
 
-def test_web_exports_the_core_protocol() -> None:
-    from mansio import ServerAdapter as WebServerAdapter
+def test_server_exports_the_adapter_protocol() -> None:
+    from mansio import ServerAdapter as ServerPackageAdapter
 
-    assert WebServerAdapter is ServerAdapter
+    assert ServerPackageAdapter is ServerAdapter
 
     from mansio.adapters import ServerAdapter as AdaptersServerAdapter
 

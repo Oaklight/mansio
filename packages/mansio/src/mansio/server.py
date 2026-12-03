@@ -4,7 +4,8 @@ Central server process that holds a Bus instance and exposes it
 through one or more ServerAdapter implementations.
 
 Example:
-    >>> from mansio import Bus, SQLiteBackend
+    >>> from mansio.backends import SQLiteBackend
+    >>> from mansio.bus import Bus
     >>> from mansio.adapters import HttpAdapter
     >>> from mansio.server import MansioServer
     >>> from mansio.token_store import TokenStore
