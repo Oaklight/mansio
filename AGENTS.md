@@ -25,7 +25,7 @@ Backend (storage)  →  Bus (routing)  →  Operations (use cases)  →  Adapter
 
 A wire adapter never calls the `Bus` directly. It maps wire input into a
 DTO, passes a `Principal` and the DTO to an **Operations** use-case function
-in `mansio_core.operations`, and maps the result (or an `OperationError`)
+in `mansio.operations`, and maps the result (or an `OperationError`)
 back onto its own wire format. This is enforced, not just documented:
 `packages/mansio/tests/test_boundary_bus_access.py` AST-scans `adapters/`
 and `admin/` for any `bus.<attr>` / `self._bus.<attr>` load and fails on
@@ -33,7 +33,7 @@ anything beyond the lifecycle `close()` call.
 
 ### Principal
 
-`mansio_core.principal.Principal` is a closed identity enum —
+`mansio.principal.Principal` is a closed identity enum —
 `USER · SUPERTOKEN · ADMIN · SERVICE · NO_AUTH` — constructed once per
 request by the wire adapter's auth middleware, never by Operations or the
 Bus. `USER` carries a `user_id` if and only if it is that kind; every other
@@ -42,7 +42,7 @@ falling back to a privileged principal — there is no silent escalation path.
 
 ### Operations
 
-`mansio_core.operations.*` (`messages`, `channels`, `acl`, `queue`,
+`mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
 `presence`, `streams`, `admin`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
 `allow_unauthenticated`), a `Principal`, and a request DTO, and returns a
@@ -52,7 +52,7 @@ Operations never imports an adapter's types.
 
 ### ServerAdapter
 
-`mansio_core.server_adapter.ServerAdapter` is the server-side port
+`mansio.server_adapter.ServerAdapter` is the server-side port
 (`attach(bus)` → `serve_forever()` → `shutdown()`); `HttpAdapter` and
 `IrcAdapter` (`packages/mansio/src/mansio/adapters/`) implement it.
 `MansioServer` (`packages/mansio/src/mansio/server.py`) is the orchestrator
@@ -73,14 +73,14 @@ hand-edit it (see *Files to never edit*).
 
 ### Backends
 
-`mansio_core.backend_ports.Backend` (ABC) is the storage contract; a backend
+`mansio.backend_ports.Backend` (ABC) is the storage contract; a backend
 additionally implements whichever capability `Protocol`s it supports —
 `ChannelStore`, `Watchable`, `Deletable`, `Presenceable`, `Compactable` — so
 the Bus can check `isinstance(backend, Watchable)` instead of a feature
 flag. `SQLiteBackend` (WAL, persistent), `MemoryBackend` (ephemeral,
 testing), `NATSBackend` (JetStream, cross-process watch, no channel
 metadata), `MaildirBackend` (filesystem, no channel metadata) live in
-`mansio_core/backends/`.
+`mansio/backends/`.
 
 ### Boundary rules (checked, not just documented)
 
@@ -98,8 +98,8 @@ code):
 
 | Path | Distribution | Import root | Owns |
 | --- | --- | --- | --- |
-| `packages/mansio-core/` | `mansio-core` | `mansio_core` | Types, contracts, Bus, backends, authorization, token store, metrics, Operations, Principal, ServerAdapter port |
-| `packages/mansio/` | `mansio` | `mansio` | The server: HTTP/IRC adapters, admin panel, the `mansio serve` CLI |
+| `packages/mansio-core/` | `mansio-core` | `mansio_core` | The shared kernel: domain types, wire contracts, the `Transport` protocol, the package version |
+| `packages/mansio/` | `mansio` | `mansio` | The server runtime (Bus, backends, authorization, token store, Operations, Principal, ServerAdapter port) plus the HTTP/IRC adapters, admin panel and `mansio serve` CLI |
 | `packages/mansio-client/` | `mansio-client` | `mansio_client` | The agent SDK (`MansioClient`), `mansio-client` CLI, `mansio-mcp` MCP server, `mansio-agent` installer |
 
 `mansio` and `mansio-client` both depend on `mansio-core` with a same-minor
@@ -114,21 +114,21 @@ file sizes or line counts, which go stale as soon as a file changes.
 | --- | --- |
 | `types.py` | Domain types: `Message`, channel/ACL value objects — the single source; `contracts` never redefines them |
 | `contracts/` | Wire DTOs by domain, `parse_*`, `*Result.to_dict()`, `StreamEvent`/`WarningEvent`, `ErrorResult` |
+| `transport.py` | `Transport` protocol (the client-side port; implementation lives in `mansio_client`) + `WarningSource` |
+
+### `packages/mansio/src/mansio/`
+
+| Module | Holds |
+| --- | --- |
 | `principal.py` | `Principal`, `PrincipalKind` — see *Architecture* |
 | `operations/` | Use-case functions by domain, `OperationContext`, `OperationError` — see *Architecture* |
-| `server_adapter.py` | `ServerAdapter` protocol (the port; implementations live in `mansio`) |
-| `transport.py` | `Transport` protocol (the client-side port; implementation lives in `mansio_client`) + `WarningSource` |
+| `server_adapter.py` | `ServerAdapter` protocol (the port; implementations live alongside it) |
 | `backend_ports.py` | `Backend` ABC + the capability `Protocol`s |
 | `backends/` | `SQLiteBackend`, `MemoryBackend`, `NATSBackend`, `MaildirBackend` |
 | `bus.py` | `Bus` — routing/orchestration; never does its own authorization |
 | `authz.py` | `ChannelAuthorizer` — structural channel rules, ACL, batched list-access checks |
 | `token_store.py` | API token issuance/validation (`mst-` prefix; `pzt-` accepted as a deprecated alias) |
 | `system_policy.py`, `metrics.py` | Cross-cutting policy and metrics, kept dependency-free so `Bus` can import them without creating a cycle |
-
-### `packages/mansio/src/mansio/`
-
-| Module | Holds |
-| --- | --- |
 | `server.py` | `MansioServer` — binds one `Bus` to one or more `ServerAdapter`s |
 | `cli.py` | `mansio serve` — the composition root: builds the `Bus`, backend, `TokenStore`, adapters, admin server from CLI args |
 | `adapters/http.py` | `HttpAdapter` — lifecycle + middleware + fixed-order route registration (see its own docstring for the "editing a route means editing the module" rule) |
@@ -204,7 +204,7 @@ pre-commit install
 ```bash
 make format    # ruff check --fix + ruff format
 make lint      # ruff check + ty check
-make test      # core, then web, then client suites (pytest -v --tb=short)
+make test      # core, then server, then client suites (pytest -v --tb=short)
 make test-js   # admin UI JS tests via node --test
 make build     # build packages/mansio (alias: build-package)
 make help      # full target list, including per-package build/push/clean
@@ -327,7 +327,7 @@ change, independent of a release.
 ## Adding an Operation (checklist)
 
 Adding a use case (a new way an adapter reaches the Bus) means adding to
-`mansio_core.operations`, never widening the R7 allowlist.
+`mansio.operations`, never widening the R7 allowlist.
 
 1. **Function** in the matching `operations/<domain>.py` (or a new domain
    module): signature `op(ctx: OperationContext, principal: Principal, dto)
@@ -358,7 +358,7 @@ Adding a use case (a new way an adapter reaches the Bus) means adding to
    `Watchable`, `Deletable`, `Presenceable`, `Compactable`. Do not
    implement a capability by raising `NotImplementedError`; omit it so
    `isinstance()` checks answer correctly.
-2. **Module** in `mansio_core/backends/<name>.py`.
+2. **Module** in `mansio/backends/<name>.py`.
 3. **Unit tests** mirroring an existing backend's test module — at minimum
    the shared backend contract tests plus any capability-specific ones.
 4. **Capability matrix** — update the backend capability table in
