@@ -25,6 +25,7 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    UserPresence,
 )
 
 from mansio_client import MansioClient
@@ -446,6 +447,13 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "Active within this window (default: 120).",
                     "default": 120,
                 },
+                "session_id": {
+                    "type": "string",
+                    "description": (
+                        "Optional session row to select; without it the "
+                        "server returns the user-level or newest session row."
+                    ),
+                },
             },
             "required": ["user_id"],
         },
@@ -837,8 +845,17 @@ def _tool_notifications(client: MansioClient, args: dict[str, Any]) -> Any:
     return [_msg_to_dict(m) for m in client.notification_check()]
 
 
+def _best_presence(rows: list[UserPresence]) -> UserPresence:
+    """Pick one row for a user: online first, then the newest ``last_seen``."""
+    return max(rows, key=lambda agent: (agent.status == "online", agent.last_seen))
+
+
 def _tool_user_status(client: MansioClient, args: dict[str, Any]) -> Any:
-    presence = client.user_status(args["user_id"], timeout_seconds=args.get("timeout_seconds", 120))
+    presence = client.user_status(
+        args["user_id"],
+        timeout_seconds=args.get("timeout_seconds", 120),
+        session_id=args.get("session_id"),
+    )
     if presence is None:
         return None
     return {
@@ -851,14 +868,19 @@ def _tool_user_status(client: MansioClient, args: dict[str, Any]) -> Any:
 
 def _tool_agents(client: MansioClient, args: dict[str, Any]) -> Any:
     agents = client.users(timeout_seconds=args.get("timeout_seconds", 120))
+    # Presence is stored per (user, session); the stable tool surface stays
+    # one entry per user, so collapse the rows deterministically.
+    by_user: dict[str, list[UserPresence]] = {}
+    for agent in agents:
+        by_user.setdefault(agent.user_id, []).append(agent)
     return [
         {
-            "user_id": a.user_id,
-            "status": a.status,
-            "last_seen": a.last_seen,
-            "metadata": a.metadata,
+            "user_id": agent.user_id,
+            "status": agent.status,
+            "last_seen": agent.last_seen,
+            "metadata": agent.metadata,
         }
-        for a in agents
+        for agent in (_best_presence(by_user[user_id]) for user_id in sorted(by_user))
     ]
 
 

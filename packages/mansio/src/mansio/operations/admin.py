@@ -130,16 +130,30 @@ def backend_info(ctx: OperationContext, principal: Principal) -> dict:
     return ctx.bus.info()
 
 
+def _presence_rank(presence: UserPresence) -> tuple[bool, str]:
+    """Rank one presence row: online first, then the newest ``last_seen``."""
+    return presence.status == "online", presence.last_seen
+
+
 def presence_map(
     ctx: OperationContext, principal: Principal, timeout_seconds: int = 120
 ) -> dict[str, UserPresence]:
-    """Return presence by user id; backends without presence report none."""
+    """Return presence by user id; backends without presence report none.
+
+    The store keeps one row per ``(user, session)``; the admin view needs
+    one answer per user, so the best row wins (online, then newest).
+    """
     require_admin(ctx, principal)
     try:
         users = ctx.bus.users(timeout_seconds=timeout_seconds)
     except NotImplementedError:
         return {}
-    return {user.user_id: user for user in users}
+    best: dict[str, UserPresence] = {}
+    for user in users:
+        current = best.get(user.user_id)
+        if current is None or _presence_rank(user) > _presence_rank(current):
+            best[user.user_id] = user
+    return best
 
 
 def user_status(ctx: OperationContext, principal: Principal, user_id: str) -> UserPresence | None:

@@ -483,8 +483,22 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         return self._transport.users(timeout_seconds)
 
-    def user_status(self, user_id: str, timeout_seconds: int = 120) -> UserPresence | None:
-        return self._transport.user_status(user_id, timeout_seconds)
+    def user_status(
+        self, user_id: str, timeout_seconds: int = 120, *, session_id: str | None = None
+    ) -> UserPresence | None:
+        """Return one agent's presence, or ``None`` when it is unknown.
+
+        With *session_id*, select that exact session row from the roster
+        instead of the server's user-level/newest-row fallback.  The fallback
+        request must stay server-side because only the server knows which
+        row is newest.
+        """
+        if session_id is None:
+            return self._transport.user_status(user_id, timeout_seconds)
+        for agent in self.users(timeout_seconds):
+            if agent.user_id == user_id and agent.session_id == session_id:
+                return agent
+        return None
 
     # ── Channel Management ────────────────────────────────────────
 

@@ -72,7 +72,10 @@ def _dm_unregistered_warning(bus: Bus, channel: str, sender: str) -> str | None:
     if participants is None:
         return None
     other = participants[0] if participants[1] == sender else participants[1]
-    target_session = dm_target_session(channel)
+    # The fourth segment is a session of the second participant only. It
+    # describes the target when the first participant sends, not the peer a
+    # target-session reply is addressed back to.
+    target_session = dm_target_session(channel) if sender == participants[0] else None
     try:
         if target_session is None:
             status = bus.user_status(other)

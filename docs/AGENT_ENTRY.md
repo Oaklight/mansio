@@ -76,6 +76,10 @@ them for conformance.
 - The cursor is persisted per `(user, session)`. Two sessions of one agent do
   not share a poll position; a client without a session keeps the user-level
   position.
+- A session is a delivery scope, not an isolation boundary. Sibling sessions
+  of one user share that user's authority (presence, channel writes, channel
+  deletion), `_system:*` cursor channels stay publicly readable, and queue
+  claim plus channel-metadata threading remain per user until phase 2.
 - Reliable work uses the queue tools. `mansio_queue_publish` creates a task,
   `mansio_queue_claim` takes a lease, and `mansio_queue_ack` completes it. This
   path is at-least-once: an unacknowledged lease expires and the task can be

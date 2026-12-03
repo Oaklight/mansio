@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 from mansio.operations import OperationContext, OperationError
 from mansio.operations.messages import (
     DeleteMessageRequest,
+    _dm_unregistered_warning,
     cleanup,
     compact,
     delete_message,
@@ -381,3 +384,29 @@ class TestCompact:
         bus.compact_error = NotImplementedError
         with pytest.raises(NotImplementedError):
             compact(ctx, Principal.supertoken(), AdminCompactRequest(channel="agents"))
+
+
+class TestDirectedDMWarning:
+    def _calls(self, bus: _FakeBus) -> list[tuple]:
+        calls: list[tuple] = []
+
+        def user_status(user_id: str, *, session_id: str | None = None) -> object:
+            calls.append((user_id, session_id))
+            return object()
+
+        bus.user_status = cast(Any, user_status)
+        return calls
+
+    def test_sender_side_checks_the_target_session(self) -> None:
+        bus = _FakeBus()
+        calls = self._calls(bus)
+
+        assert _dm_unregistered_warning(cast(Any, bus), "dm:alice:bob:b1", "alice") is None
+        assert calls == [("bob", "b1")]
+
+    def test_target_reply_does_not_apply_its_session_to_the_peer(self) -> None:
+        bus = _FakeBus()
+        calls = self._calls(bus)
+
+        assert _dm_unregistered_warning(cast(Any, bus), "dm:alice:bob:b1", "bob") is None
+        assert calls == [("alice", None)]

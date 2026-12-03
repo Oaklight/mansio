@@ -900,6 +900,23 @@ A runtime session changes the delivery scope without changing the identity:
   `(user_id, session_id)`. A lookup without a session prefers the
   user-level row, then the newest session row.
 
+##### A session is not an isolation boundary
+
+A session changes delivery scope, not authority. The token and its
+`user_id` remain the security boundary:
+
+- Sibling sessions of one user share that user's identity and authority.
+  One session can report presence as the same user, read and write the
+  user's channels, and delete the same `dm:`/`notebook:`/`memory:`
+  channels. The per-session presence row only records which runtime was
+  active; it does not restrict sibling sessions.
+- A directed DM restricts *who receives* a message. It does not change
+  the delete rule (either participant may delete the channel) and it does
+  not make `_system:*` cursor channels private: reading `_system:*` stays
+  public, as before.
+- Queue claim ownership and channel-metadata lookups are still keyed by
+  `user_id`; threading `session_id` through those paths is phase 2.
+
 ### 3.9 Push Integration (Multi-Agent Message Awareness)
 
 For agents to stay aware of new messages from other agents, Mansio provides

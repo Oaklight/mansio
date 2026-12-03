@@ -48,6 +48,25 @@ def _create_legacy_db(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _create_v3_presence_db(conn: sqlite3.Connection, *, leftover: bool = False) -> None:
+    """Create a version-3 database with one user-level presence row."""
+    conn.executescript(
+        """\
+        CREATE TABLE user_presence (
+            user_id TEXT PRIMARY KEY,
+            last_seen TEXT NOT NULL,
+            metadata TEXT
+        );
+        INSERT INTO user_presence (user_id, last_seen, metadata)
+            VALUES ('alice', '2026-01-01T00:00:00+00:00', '{"display_name": "Alice"}');
+        """
+    )
+    if leftover:
+        conn.execute("CREATE TABLE user_presence_new (junk TEXT)")
+    _set_schema_version(conn, 3)
+    conn.commit()
+
+
 # ── _get_schema_version / _set_schema_version ────────────────────
 
 
@@ -140,6 +159,54 @@ class TestCheckSchema:
             check_schema(conn, "test.db")
         assert str(future) in str(exc_info.value)
         assert "Upgrade mansio" in str(exc_info.value)
+
+
+# ── v3 → v4 presence migration ───────────────────────────────────
+
+
+class TestV3ToV4PresenceMigration:
+    def test_rows_become_user_level_rows(self) -> None:
+        conn = _fresh_conn()
+        _create_v3_presence_db(conn)
+
+        assert check_schema(conn, ":memory:") == "migrated"
+
+        rows = conn.execute("SELECT user_id, session_id, metadata FROM user_presence").fetchall()
+        assert [(row["user_id"], row["session_id"]) for row in rows] == [("alice", "")]
+        assert rows[0]["metadata"] == '{"display_name": "Alice"}'
+
+    def test_leftover_new_table_is_replaced(self) -> None:
+        conn = _fresh_conn()
+        _create_v3_presence_db(conn, leftover=True)
+
+        assert check_schema(conn, ":memory:") == "migrated"
+
+        rows = conn.execute("SELECT user_id, session_id FROM user_presence").fetchall()
+        assert [(row["user_id"], row["session_id"]) for row in rows] == [("alice", "")]
+        assert _has_table(conn, "user_presence_new") is False
+
+    def test_real_v3_file_migrates_and_keeps_rows(self, tmp_path: Path) -> None:
+        from mansio.backends.sqlite import SQLiteBackend
+
+        db_file = tmp_path / "v3.db"
+        conn = sqlite3.connect(str(db_file))
+        try:
+            _create_v3_presence_db(conn)
+        finally:
+            conn.close()
+
+        backend = SQLiteBackend(str(db_file))
+        try:
+            presence = backend.user_status("alice")
+            assert presence is not None
+            assert presence.session_id == ""
+            assert presence.metadata == {"display_name": "Alice"}
+
+            backend.heartbeat("alice", session_id="s1")
+            rows = [row for row in backend.users() if row.user_id == "alice"]
+            assert sorted(row.session_id for row in rows) == ["", "s1"]
+        finally:
+            backend.close()
 
 
 # ── backup_database ──────────────────────────────────────────────

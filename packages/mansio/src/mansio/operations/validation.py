@@ -25,7 +25,10 @@ if TYPE_CHECKING:
 _USER_CHANNEL_RE = re.compile(r"^(?=[^\W\d_])[\w.-]{1,63}[^\W_]\Z")
 _NO_CONSECUTIVE_SPECIALS = re.compile(r"[._-]{2}")
 _RESERVED_PREFIXES = ("_system:", "dm:", "notebook:", "memory:", "broadcast:")
-_SYSTEM_CHANNEL_RE = re.compile(r"^[\w_][\w:.-]{1,126}[\w]\Z")
+# Reserved names carry generated segments: a directed DM is
+# ``dm:<64>:<64>:<64>`` (197 chars) and a session cursor channel is longer
+# still.  The generic system limit is therefore 200, not 128.
+_SYSTEM_CHANNEL_RE = re.compile(r"^[\w_][\w:.-]{1,198}[\w]\Z")
 
 
 def invalid_dm_name(channel: str) -> bool:
