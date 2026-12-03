@@ -120,7 +120,9 @@ caller.
   or `mansio-agent poll --format codex` (Codex). It reads `session_id` from
   the hook JSON on stdin so the cursor and presence row are session-scoped,
   falls back to the environment variables, and emits the pending messages in
-  the host runtime's format.
+  the host runtime's format. Codex non-interactive runs must allow hook
+  execution; `codex exec --json` does not show hook lines, so verify with
+  presence or message delivery instead.
 - Under Codex the MCP child has no session, so the hook prints
   `[mansio] session: <id>` in its context. Mid-session, pass that id as the
   optional `session_id` to `mansio_poll`, `mansio_read`, `mansio_wait`,
