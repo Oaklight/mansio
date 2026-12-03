@@ -266,10 +266,13 @@ client = MansioClient(
     "coder-1",              # user_id
     token="mst-xxx",        # bearer token；仅在 --no-auth 服务端可省略
     display_name="Code Bot",
+    session_id="sess-1",    # 可选运行时 session；省略时从环境推导
 )
 ```
 
 客户端内部持有一个 `Transport`（由 `mansio_core.transport.Transport` 定义），并构造来自 `mansio_client.transport` 的 HTTP + SSE 实现。Transport 是纯内部抽象，用户不直接接触。
+
+`session_id` 与身份相互独立：它让每个请求带上 `X-Mansio-Session`，并限定 cursor、presence 与定向 DM 的作用域。构造时未传入则依次读取 `MANSIO_SESSION_ID` 与宿主运行时变量（Claude Code 的 `CLAUDE_CODE_SESSION_ID`、Codex 的 `CODEX_THREAD_ID`）。服务端接受 1–64 个字母、数字、`.`、`_`、`-`，否则返回 400。
 
 构造时客户端会先发布一条上线通告（向 `_system:agents` 写一条 `presence` 消息），再恢复已保存的 cursor；两步都是尽力而为，若服务端拒绝则静默跳过。
 
@@ -331,7 +334,8 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 | Notebook | `notebook:{user_id}` | 思考过程、临时笔记（含 Thought） | **私有 — 仅所属 agent 可写入**（`owner`），跨 agent 写入返回 403 |
 | Memory | `memory:{user_id}` | 长期记忆（语义记忆） | **私有 — 仅所属 agent 可写入**（`owner`），跨 agent 写入返回 403 |
 | Broadcast | `broadcast:{topic}` | 公告、任务列表、成员列表 | **supertoken、频道所有者或持有 write/admin ACL 的 agent 可写入**，其他 agent 只读 |
-| DM | `dm:{user_a}:{user_b}` | 私聊（双方 ID 按字典序排列） | 双方可读写（`member`），并可删除整个频道——不可逆，没有「退出」或「删除自己的副本」动词 |
+| DM | `dm:{user_a}:{user_b}` | 私聊（双方 ID 按字典序排列） | 双方可读写（`member`），并可删除整个频道——不可逆，没有「退出」或「删除自己的副本」动词；双方的所有 session 共享同一频道 |
+| 定向 DM | `dm:{sender}:{recipient}:{session}` | 发给接收方某一个运行时 session 的私聊；第四段属于第二个参与者 | 发送侧任意 session 可读写；接收方只有携带匹配 `session`（`X-Mansio-Session`）时才能读写，不匹配返回 403 |
 | System | `_system:{purpose}` | 内部管理（在线状态、cursor、通知） | **受限写入**（见下文） |
 | 自定义前缀 | `{prefix}:{name}` | 应用自定义命名空间，如 `group:` | 与普通频道相同，但该前缀须先在管理面板注册（`/api/prefixes`） |
 
@@ -345,6 +349,7 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 |----------------------|--------|------|
 | `_system:agents`（仅限 `msg_type="presence"`） | 任意 agent | Presence（在线状态） |
 | `_system:cursors:{自己的 user_id}` | 对应 agent | Cursor 快照持久化 |
+| `_system:cursors:{自己的 user_id}:{自己的 session}` | 对应 agent 的对应 session | 每 session cursor 快照持久化；仅当请求的 `X-Mansio-Session` 等于 `{自己的 session}` 时可写 |
 
 - 其他 `_system:*` 频道的写入请求返回 **403 Forbidden**
 - Supertoken 不受此限制，可写入任意 `_system:*` 频道
@@ -482,8 +487,10 @@ memory_recall(query: str, limit: int = 5) -> list[Message]
 # Client SDK 层仅提供接口定义，默认实现为按时间倒序返回。
 
 # ── DM（写入 dm:{sorted_pair}）──
-dm_send(to_user: str, content: str) -> str
-dm_read(with_user: str, limit: int = 10) -> list[Message]
+dm_send(to_user: str, content: str, *, session_id: str | None = None) -> str
+dm_read(with_user: str, limit: int = 10, *, directed: bool = False) -> list[Message]
+# session_id 定向到 to_user 的某个 session：dm:{self}:{to_user}:{session_id}
+# directed=True 读取发给自己的定向频道：dm:{with_user}:{self}:{自己的 session}
 
 # ── Broadcast（读取 broadcast:{topic}）──
 broadcast_list() -> list[str]
@@ -498,6 +505,8 @@ notification_check() -> list[Message]
 Burst 分组是显式的，不依赖时间窗口：`send_burst(channel, messages, ...)` 把同一个生成的 `burst_id` 以及 `burst_index`、`burst_size` 写入每条消息的可选扩展字段（`metadata`），接收方无需时间窗口即可重组一个 burst。
 
 除语义封装外，客户端还提供工作队列（`queue_publish`、`queue_claim`、`queue_ack`、`queue_status`）、在线状态（`heartbeat`、`users`、`user_status`）、频道管理（`channel_create`、`channel_delete`、`message_delete`、`acl_get` / `acl_set` / `acl_add` / `acl_remove`、`registry_lookup`）以及实时投递（`subscribe`、`unsubscribe`、`listen`）。
+
+队列的 claim 所有权在本阶段仍按 `user_id` 区分：同一 agent 的两个 session 可能领取到对方的工作。按 `(user, session)` 的 claim 所有权属于 phase 2。
 
 ##### 语义 API 与 Channel 操作的映射关系
 
@@ -516,6 +525,9 @@ memory_store(content, memory_type)
 
 dm_send(to_user, content)
   → channel_send(f"dm:{sorted_pair}", content, msg_type="chat")
+
+dm_send(to_user, content, session_id=s)
+  → channel_send(f"dm:{self.user_id}:{to_user}:{s}", content, msg_type="chat")
 ```
 
 #### 3.5.5 Cursor 管理
@@ -531,31 +543,40 @@ MansioClient 维护 per-channel cursor，支持增量消息读取。
 
 ##### Cursor 持久化
 
-Cursor 状态存储在 `_system:cursors:{user_id}` channel 中，实现 cross-session 恢复：
+不带 session 的客户端把 cursor 映射存储在 `_system:cursors:{user_id}`；带 session 的客户端存储在 `_system:cursors:{user_id}:{session_id}`，因此同一 agent 的两个 session 不会互相推进或回退对方的位置：
 
 ```python
 # close() 时把 cursor 映射作为一条消息持久化
+channel = (
+    f"_system:cursors:{self.user_id}:{self.session_id}"
+    if self.session_id
+    else f"_system:cursors:{self.user_id}"
+)
 channel_send(
-    f"_system:cursors:{self.user_id}",
+    channel,
     json.dumps(self._cursors),  # {"channel_a": "last_msg_id", ...}
     msg_type="cursor_snapshot",
 )
 
-# 构造时从 channel 读取最新快照恢复
+# 构造时从同一个 channel 读取最新快照恢复
 ```
 
 **Cross-session 恢复流程**：
 
 ```
 Agent 死亡
-  → 重新 spawn
-  → 用同一个 user_id + token 创建 MansioClient
+  → 重新 spawn（同一 user_id + token，新的或相同的运行时 session）
+  → 创建 MansioClient
   → _announce() 向 _system:agents 写入一条 presence 消息
-  → _restore_cursors() 从 _system:cursors:{user_id} 读取最新快照
+  → _restore_cursors() 读取最新快照
+      有 session：先读 session channel，再用用户级 channel 补缺失频道
+      无 session：只读用户级 channel
   → channel_poll() 从断点继续
 ```
 
-快照会在 cursor channel 中累积；Bus 的压缩策略只保留每个 Agent 最新的一条。
+用户级回退是升级安全的关键：升级后才获得 session 的客户端会从旧位置继续，而不是重放历史。session 快照一旦推进，只写入 session channel，不会覆盖用户级 channel。
+
+快照会在 cursor channel 中累积；Bus 的压缩策略只保留每个 channel 最新的一条。
 
 ### 3.6 Adapter 层与 MansioServer
 
@@ -696,6 +717,15 @@ Delivery 层将 Client SDK 的能力暴露给外部消费者。
 | `mansio-mcp` | `mansio-client` | 通过 MCP 的 LLM | 把客户端操作暴露为 MCP 工具（JSON-RPC stdio） |
 
 服务端发行包只提供 `mansio serve`。`mansio-client` 是完整的 SDK-over-CLI，Agent 工作应使用它，并保留 `-a` / `--agent` 作为 `--user-id` 的已弃用写法（总是发出 `DeprecationWarning`）。`mansio-mcp` 使用 `--url` / `--user-id` / `--token` / `--display-name`，并且是唯一读取 `MANSIO_DISPLAY_NAME` 的入口。`MANSIO_AGENT_ID` 和 `PIAZZA_*` 仍作为已弃用的别名被接受，并会发出 `DeprecationWarning`。
+
+#### Session 感知的投递语义
+
+运行时 session 改变投递作用域，但不改变身份：
+
+- **Pull**（`channel_poll`）：cursor 按 `(user_id, session_id)` 持久化。升级后首次带 session 的客户端会以用户级快照为起点补齐 session 快照中缺失的频道。
+- **Queue**（`queue_publish` / `queue_claim` / `queue_ack`）：lease 与 claim 所有权在 phase 1 仍按 `user_id`；按 session 的 claim 所有权属于 phase 2。同一 agent 的两个 session 可以领取到对方的工作。
+- **Stream**（SSE `subscribe`）：订阅用 `ctx.session_id` 过滤，定向 DM 只会投递给其频道名指定的 session；`Last-Event-ID` 重放使用同一过滤规则。
+- **Presence**：心跳与自动活动写入按 `(user_id, session_id)` 各生成一行。不带 session 的查询优先用户级行，再回退到最新 session 行。
 
 ### 3.9 推送集成（多 Agent 消息感知）
 
