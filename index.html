@@ -187,12 +187,13 @@ flowchart TB
 <section id="deps">
   <h2><span class="num">01</span>依赖与分层</h2>
   <p class="sub">
-    左列是按源码 import 实测的运行时依赖（TYPE_CHECKING 与注入不计边）；右列是可检查的分层规则。
+    按源码 import 实测的运行时依赖（TYPE_CHECKING 与注入不计边）。R1–R6 已由脚本、测试与 review 固定，实际图即目标图；
+    唯一偏差是 <code>mansio-agent</code> 的 install / doctor 仍直接使用 <code>HttpTransport</code>（橙色）。
     两个端口都在 core：<code>Transport</code> 与 <code>ServerAdapter</code>（M6e 迁入）；实现分别在 client 与 web，没有额外的 ports 层。
   </p>
-  <div class="compare">
+  <div class="compare single">
     <div class="panel">
-      <span class="tag now">现状</span>
+      <span class="tag">现状 = 目标</span>
       <div class="scroll">
 <pre class="mermaid">
 %%{init: {"layout": "elk"}}%%
@@ -258,7 +259,8 @@ flowchart TB
   CT --> K
   CT --> T
   CT -->|"HTTP + SSE（运行期）"| WH
-  class T,K,P,A,SP,M,BE,B,TR,PR,SRV,OP,WH,WA,WC,CC,CT,CM,CCLI,CA,CD done
+  class T,K,P,A,SP,M,BE,B,TR,PR,SRV,OP,WH,WA,WC,CC,CT,CM,CCLI,CD done
+  class CA doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -266,52 +268,18 @@ flowchart TB
 </pre>
       </div>
     </div>
-    <div class="panel">
-      <span class="tag target">目标（规则，不画未实现的层）</span>
-      <div class="scroll">
-<pre class="mermaid">
-%%{init: {"layout": "elk"}}%%
-flowchart TB
-  subgraph COREPKG["mansio-core"]
-    LEAF["types · contracts · backend_ports · authz&lt;br/&gt;叶子层：互不导入彼此；只依赖 types&lt;br/&gt;（backend_ports 另用内置 _vendor 日志）"]
-    BE["backends&lt;br/&gt;依赖 backend_ports / authz"]
-    BUS["Bus&lt;br/&gt;编排；不承担鉴权"]
-    TR["Transport 协议"]
-    LEAF --> BE
-    BE --> BUS
-  end
-  subgraph WEBPKG["mansio-web"]
-    DELIV["adapters · admin · cli&lt;br/&gt;解析 → 鉴权 → 调用 Bus"]
-  end
-  subgraph CLIENTPKG["mansio-client"]
-    SDK["SDK / CLI / MCP / mansio-agent"]
-    IMPL["transport/http"]
-  end
-  DELIV -->|"adapters/admin：contracts / authz"| LEAF
-  DELIV -->|"serve CLI 组装：Bus / backends / TokenStore"| BUS
-  SDK -->|"import types / contracts / Transport"| LEAF
-  SDK --> TR
-  IMPL -.->|"实现"| TR
-  IMPL -->|"HTTP + SSE"| DELIV
-  class LEAF,BE,BUS,TR,DELIV,SDK,IMPL done
-  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
-  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
-  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
-  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
-</pre>
-      </div>
-    </div>
+    
   </div>
   <div class="panel">
     <table>
-      <thead><tr><th>规则</th><th>内容</th><th>检查</th></tr></thead>
+      <thead><tr><th>规则</th><th>内容</th><th>检查</th><th>状态</th></tr></thead>
       <tbody>
-        <tr><td>R1</td><td><code>mansio-core</code> 不导入 web 或 client</td><td><code>scripts/check_import_boundaries.py</code>（CI boundaries）</td></tr>
-        <tr><td>R2</td><td><code>mansio-web</code> 不导入 <code>mansio-client</code></td><td>同上（无豁免）</td></tr>
-        <tr><td>R3</td><td><code>mansio-client</code> 不导入 web；只通过 HTTP 与契约交互</td><td>同上</td></tr>
-        <tr><td>R4</td><td>运行时依赖为空；<code>_vendor</code> 每包独立 lock</td><td>zerodep 守卫 + 每包 <code>zerodep.lock.json</code></td></tr>
-        <tr><td>R5</td><td>契约层不出现后端内部类型（SQLite row、NATS 消息）</td><td>只靠 review，无检查</td></tr>
-        <tr><td>R6</td><td>core 内部无环：types ← contracts/backend_ports/authz ← backends ← bus</td><td>模块级 import 图，0 个环（已验证）</td></tr>
+        <tr><td>R1</td><td><code>mansio-core</code> 不导入 web 或 client</td><td><code>scripts/check_import_boundaries.py</code>（CI boundaries）</td><td><span class="pill good">已检查</span></td></tr>
+        <tr><td>R2</td><td><code>mansio-web</code> 不导入 <code>mansio-client</code></td><td>同上（无豁免）</td><td><span class="pill good">已检查</span></td></tr>
+        <tr><td>R3</td><td><code>mansio-client</code> 不导入 web；只通过 HTTP 与契约交互</td><td>同上</td><td><span class="pill good">已检查</span></td></tr>
+        <tr><td>R4</td><td>运行时依赖为空；<code>_vendor</code> 每包独立 lock</td><td>zerodep 守卫 + 每包 <code>zerodep.lock.json</code></td><td><span class="pill good">已检查</span></td></tr>
+        <tr><td>R5</td><td>契约层不出现后端内部类型（SQLite row、NATS 消息）</td><td>只靠 review，无检查</td><td><span class="pill bad">仅 review</span></td></tr>
+        <tr><td>R6</td><td>core 内部无环：types ← contracts/backend_ports/authz ← backends ← bus</td><td>模块级 import 图，0 个环（已验证）</td><td><span class="pill good">已检查</span></td></tr>
       </tbody>
     </table>
   </div>
