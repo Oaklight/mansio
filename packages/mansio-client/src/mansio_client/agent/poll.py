@@ -9,7 +9,7 @@ from typing import Any
 
 from mansio_client.client import MansioClient
 from mansio_client.delivery import AgentDelivery
-from mansio_client.env import env_or
+from mansio_client.env import env_or, resolve_session_id
 
 from . import runtimes
 
@@ -83,7 +83,9 @@ def run(
         )
         return 1
     try:
-        with MansioClient(url, user_id, token=token) as client:
+        runtime = poll_format if poll_format in ("claude", "codex") else None
+        session_id = resolve_session_id(runtime)
+        with MansioClient(url, user_id, token=token, session_id=session_id) as client:
             resolved, messages = collect(client, channels)
     except Exception as exc:
         print(f"mansio-agent poll: {type(exc).__name__}: {exc}", file=sys.stderr)

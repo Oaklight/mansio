@@ -50,17 +50,22 @@ def test_registered_factory_is_selected(monkeypatch: pytest.MonkeyPatch) -> None
     )
     seen: dict[str, object] = {}
 
-    def fake_factory(url: str, *, user_id: str, token: str | None) -> Transport:
-        seen.update(url=url, user_id=user_id, token=token)
+    def fake_factory(
+        url: str, *, user_id: str, token: str | None, session_id: str | None = None
+    ) -> Transport:
+        seen.update(url=url, user_id=user_id, token=token, session_id=session_id)
         return cast(Transport, _FakeTransport(url, user_id=user_id, token=token))
 
     register_transport("fake", fake_factory)
 
-    transport = create_transport("fake://example.invalid", user_id="agent-x", token="mst-1")
+    transport = create_transport(
+        "fake://example.invalid", user_id="agent-x", token="mst-1", session_id="s-1"
+    )
 
     assert isinstance(transport, _FakeTransport)
     assert seen == {
         "url": "fake://example.invalid",
         "user_id": "agent-x",
         "token": "mst-1",
+        "session_id": "s-1",
     }

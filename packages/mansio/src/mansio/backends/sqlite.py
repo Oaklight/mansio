@@ -50,7 +50,7 @@ def _infer_channel_type(name: str) -> str:
 logger = get_logger(__name__)
 
 # Current schema version — bump when the schema changes.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 _SCHEMA = """\
 CREATE TABLE IF NOT EXISTS messages (
@@ -65,9 +65,11 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS idx_channel_id ON messages (channel, id);
 CREATE INDEX IF NOT EXISTS idx_channel_ts ON messages (channel, timestamp);
 CREATE TABLE IF NOT EXISTS user_presence (
-    user_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL DEFAULT '',
     last_seen TEXT NOT NULL,
-    metadata TEXT
+    metadata TEXT,
+    PRIMARY KEY (user_id, session_id)
 );
 CREATE TABLE IF NOT EXISTS channels (
     name TEXT PRIMARY KEY,
@@ -278,9 +280,48 @@ def _migrate_v2_to_v3(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _migrate_v3_to_v4(conn: sqlite3.Connection) -> None:
+    """Add ``session_id`` to user_presence and move the key to (user, session).
+
+    Existing rows become user-level rows with ``session_id = ''``.  The
+    rewrite is one transaction: a leftover ``user_presence_new`` from an
+    interrupted attempt is dropped first, and any failure rolls the whole
+    migration back so the old table stays usable and a rerun can succeed.
+    """
+    if conn.in_transaction:
+        conn.commit()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("DROP TABLE IF EXISTS user_presence_new")
+        conn.execute(
+            """
+            CREATE TABLE user_presence_new (
+                user_id    TEXT NOT NULL,
+                session_id TEXT NOT NULL DEFAULT '',
+                last_seen  TEXT NOT NULL,
+                metadata   TEXT,
+                PRIMARY KEY (user_id, session_id)
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO user_presence_new (user_id, session_id, last_seen, metadata)
+                SELECT user_id, '', last_seen, metadata FROM user_presence
+            """
+        )
+        conn.execute("DROP TABLE user_presence")
+        conn.execute("ALTER TABLE user_presence_new RENAME TO user_presence")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
+    4: _migrate_v3_to_v4,
 }
 
 
@@ -1060,17 +1101,19 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
 
     # ── Presence ──────────────────────────────────────────────
 
-    def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
-        """Record a heartbeat for *user_id*."""
+    def heartbeat(
+        self, user_id: str, metadata: dict | None = None, *, session_id: str = ""
+    ) -> None:
+        """Record a heartbeat for *user_id* (one row per session)."""
         now = datetime.now(timezone.utc).isoformat()
         meta_json = json.dumps(metadata) if metadata else None
         with self._lock:
             self._conn.execute(
-                "INSERT INTO user_presence (user_id, last_seen, metadata) "
-                "VALUES (?, ?, ?) "
-                "ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen, "
-                "metadata = excluded.metadata",
-                (user_id, now, meta_json),
+                "INSERT INTO user_presence (user_id, session_id, last_seen, metadata) "
+                "VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(user_id, session_id) DO UPDATE SET "
+                "last_seen = excluded.last_seen, metadata = excluded.metadata",
+                (user_id, session_id, now, meta_json),
             )
             self._conn.commit()
 
@@ -1079,7 +1122,8 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)).isoformat()
         with self._lock:
             rows = self._conn.execute(
-                "SELECT user_id, last_seen, metadata FROM user_presence ORDER BY user_id"
+                "SELECT user_id, session_id, last_seen, metadata FROM user_presence "
+                "ORDER BY user_id, session_id"
             ).fetchall()
         result: list[UserPresence] = []
         for row in rows:
@@ -1091,18 +1135,34 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                     status=status,
                     last_seen=row["last_seen"],
                     metadata=meta,
+                    session_id=row["session_id"],
                 )
             )
         return result
 
-    def user_status(self, user_id: str, timeout_seconds: int = 120) -> UserPresence | None:
-        """Return presence for a single agent, or ``None`` if unknown."""
+    def user_status(
+        self, user_id: str, timeout_seconds: int = 120, *, session_id: str | None = None
+    ) -> UserPresence | None:
+        """Return presence for a single agent, or ``None`` if unknown.
+
+        With no *session_id*, a user-level row wins and the newest session
+        row is the fallback.
+        """
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)).isoformat()
         with self._lock:
-            row = self._conn.execute(
-                "SELECT user_id, last_seen, metadata FROM user_presence WHERE user_id = ?",
-                (user_id,),
-            ).fetchone()
+            if session_id is not None:
+                row = self._conn.execute(
+                    "SELECT user_id, session_id, last_seen, metadata FROM user_presence "
+                    "WHERE user_id = ? AND session_id = ?",
+                    (user_id, session_id),
+                ).fetchone()
+            else:
+                row = self._conn.execute(
+                    "SELECT user_id, session_id, last_seen, metadata FROM user_presence "
+                    "WHERE user_id = ? "
+                    "ORDER BY (session_id = '') DESC, last_seen DESC LIMIT 1",
+                    (user_id,),
+                ).fetchone()
         if row is None:
             return None
         status = "online" if row["last_seen"] >= cutoff else "offline"
@@ -1112,6 +1172,7 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             status=status,
             last_seen=row["last_seen"],
             metadata=meta,
+            session_id=row["session_id"],
         )
 
     def compact(

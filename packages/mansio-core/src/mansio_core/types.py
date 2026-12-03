@@ -13,10 +13,27 @@ from dataclasses import dataclass, field
 USER_ID_PATTERN = r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]\Z"
 USER_ID_RE = re.compile(USER_ID_PATTERN)
 
+# Session identifiers are opaque runtime handles (a Claude Code session id,
+# a Codex thread id, or an operator-supplied value).  They travel in the
+# ``X-Mansio-Session`` header and as the optional fourth segment of a
+# directed DM channel, so the charset excludes ``:``.
+SESSION_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\Z"
+SESSION_ID_RE = re.compile(SESSION_ID_PATTERN)
+
 
 def is_valid_user_id(user_id: str) -> bool:
     """Return True if *user_id* matches the agent/user identifier rule."""
     return USER_ID_RE.match(user_id) is not None
+
+
+def is_valid_session_id(session_id: str) -> bool:
+    """Return True if *session_id* is a well-formed session identifier.
+
+    The rule is 1-64 characters of ASCII letters, digits, ``.``, ``_`` and
+    ``-``, starting with a letter or digit.  The empty string is not a
+    session; callers use ``None`` or ``""`` for "no session".
+    """
+    return SESSION_ID_RE.match(session_id) is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,9 +202,12 @@ class UserPresence:
         status: ``"online"`` or ``"offline"``.
         last_seen: ISO 8601 timestamp of last heartbeat.
         metadata: Optional extra fields (display_name, capabilities, etc.).
+        session_id: The runtime session this row belongs to; ``""`` for the
+            user-level row that has no session.
     """
 
     user_id: str
     status: str  # "online" | "offline"
     last_seen: str
     metadata: dict | None = field(default=None)
+    session_id: str = field(default="")

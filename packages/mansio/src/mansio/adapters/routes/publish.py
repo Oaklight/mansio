@@ -18,7 +18,7 @@ from mansio.operations import OperationContext, OperationError
 from mansio.operations.messages import publish as publish_message
 from mansio.operations.messages import query as query_messages
 
-from ._common import _bad_request, _json_body, _operation_error
+from ._common import _bad_request, _json_body, _operation_error, session_context
 
 if TYPE_CHECKING:
     from mansio._vendor.httpserver import Request
@@ -45,7 +45,10 @@ def register(app: App, ctx: RouteContext) -> None:
 
         try:
             outcome = await asyncio.to_thread(
-                publish_message, operations, request.state.principal, payload
+                publish_message,
+                session_context(operations, request),
+                request.state.principal,
+                payload,
             )
         except OperationError as err:
             return _operation_error(err)
@@ -61,7 +64,10 @@ def register(app: App, ctx: RouteContext) -> None:
 
         try:
             outcome = await asyncio.to_thread(
-                query_messages, operations, request.state.principal, qp
+                query_messages,
+                session_context(operations, request),
+                request.state.principal,
+                qp,
             )
         except OperationError as err:
             return _operation_error(err)

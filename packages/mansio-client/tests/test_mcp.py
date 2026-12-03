@@ -7,7 +7,7 @@ import json
 import os
 import unittest
 from io import StringIO
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 from mansio_client import MansioAPIError, MansioClient
@@ -17,6 +17,8 @@ from mansio_client.mcp import (
     _call_tool,
     _handle_request,
     _msg_to_dict,
+    _tool_agents,
+    _tool_user_status,
     main,
     serve,
 )
@@ -603,7 +605,9 @@ class TestCallTool(unittest.TestCase):
         assert result["user_id"] == "user-a"
         assert result["status"] == "online"
         assert result["metadata"]["display_name"] == "Agent A"
-        self.client.user_status.assert_called_once_with("user-a", timeout_seconds=120)
+        self.client.user_status.assert_called_once_with(
+            "user-a", timeout_seconds=120, session_id=None
+        )
 
     def test_user_status_unknown(self) -> None:
         self.client.user_status.return_value = None
@@ -974,6 +978,7 @@ class TestMain(unittest.TestCase):
             "flag-agent",
             token="mst-flag",
             display_name=None,
+            session_id=None,
         )
 
     @patch("mansio_client.mcp.serve")
@@ -983,6 +988,7 @@ class TestMain(unittest.TestCase):
             "MANSIO_USER_ID": "env-agent",
             "MANSIO_TOKEN": "mst-env",
             "MANSIO_DISPLAY_NAME": "Env Agent",
+            "MANSIO_SESSION_ID": "env-session",
         }
         with patch("sys.argv", ["mansio-mcp"]), patch.dict(os.environ, env, clear=True):
             main()
@@ -992,6 +998,7 @@ class TestMain(unittest.TestCase):
             "env-agent",
             token="mst-env",
             display_name="Env Agent",
+            session_id="env-session",
         )
 
     @patch("mansio_client.mcp.serve")
@@ -1002,7 +1009,7 @@ class TestMain(unittest.TestCase):
             main()
 
         mock_serve.assert_called_once_with(
-            "http://env:8742", "flag-agent", token=None, display_name=None
+            "http://env:8742", "flag-agent", token=None, display_name=None, session_id=None
         )
 
     @patch("mansio_client.mcp.serve")
@@ -1019,7 +1026,7 @@ class TestMain(unittest.TestCase):
             main()
 
         mock_serve.assert_called_once_with(
-            "http://localhost:8742", "legacy-agent", token=None, display_name=None
+            "http://localhost:8742", "legacy-agent", token=None, display_name=None, session_id=None
         )
 
     @patch("mansio_client.mcp.serve")
@@ -1033,6 +1040,55 @@ class TestMain(unittest.TestCase):
 
         assert ctx.exception.code == 2
         mock_serve.assert_not_called()
+
+
+class TestPresenceTools:
+    """The stable presence tools stay one row per user."""
+
+    def test_agents_collapses_sessions_preferring_online(self) -> None:
+        rows = [
+            UserPresence(
+                user_id="alice",
+                status="offline",
+                last_seen="2026-01-02T00:00:00Z",
+                session_id="s1",
+            ),
+            UserPresence(
+                user_id="alice",
+                status="online",
+                last_seen="2026-01-01T00:00:00Z",
+                session_id="s2",
+            ),
+            UserPresence(
+                user_id="bob",
+                status="offline",
+                last_seen="2026-01-03T00:00:00Z",
+                session_id="",
+            ),
+        ]
+
+        class _Client:
+            def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
+                return rows
+
+        agents = _tool_agents(cast(Any, _Client()), {"timeout_seconds": 120})
+
+        assert [agent["user_id"] for agent in agents] == ["alice", "bob"]
+        assert agents[0]["status"] == "online"
+        assert set(agents[0]) == {"user_id", "status", "last_seen", "metadata"}
+
+    def test_user_status_forwards_the_session(self) -> None:
+        client = MagicMock()
+        client.user_status.return_value = UserPresence(
+            user_id="alice",
+            status="online",
+            last_seen="2026-01-01T00:00:00Z",
+            session_id="s1",
+        )
+
+        _tool_user_status(client, {"user_id": "alice", "session_id": "s1"})
+
+        client.user_status.assert_called_once_with("alice", timeout_seconds=120, session_id="s1")
 
 
 if __name__ == "__main__":

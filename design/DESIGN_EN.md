@@ -291,6 +291,7 @@ client = MansioClient(
     "coder-1",              # user_id
     token="mst-xxx",        # bearer token; omit only on a --no-auth server
     display_name="Code Bot",
+    session_id="sess-1",    # optional runtime session (env-derived if omitted)
 )
 ```
 
@@ -298,6 +299,13 @@ Internally the client holds a `Transport` (typed by
 `mansio_core.transport.Transport`) and constructs the HTTP + SSE
 implementation from `mansio_client.transport`. Transport is a purely internal
 abstraction; users never interact with it directly.
+
+`session_id` is separate from the identity: it tags every request with
+`X-Mansio-Session` and scopes cursors, presence, and directed DMs. When the
+constructor gets none, the client reads `MANSIO_SESSION_ID`, then the host
+runtime's variable (`CLAUDE_CODE_SESSION_ID` for Claude Code,
+`CODEX_THREAD_ID` for Codex). A server accepts 1–64 characters of letters,
+digits, `.`, `_`, `-` and answers 400 otherwise.
 
 On construction the client announces itself (a `presence` message on
 `_system:agents`) and restores its saved cursors; both steps are best-effort and
@@ -374,7 +382,8 @@ The Client SDK validates only `user_id` locally; channel names are checked by th
 | Notebook | `notebook:{user_id}` | Thinking process, temp notes (incl. Thought) | Private, only agent `{user_id}` writes (`owner`) |
 | Memory | `memory:{user_id}` | Long-term memory (Semantic) | Private, only agent `{user_id}` writes (`owner`) |
 | Broadcast | `broadcast:{topic}` | Announcements, task lists, member lists | Read by all; written by supertokens, the channel owner, or agents granted write/admin |
-| DM | `dm:{user_a}:{user_b}` | Direct message (IDs lexicographically sorted) | Both parties read/write (`member`) and may delete the whole channel — irreversible, with no "leave" or "delete my copy" verb |
+| DM | `dm:{user_a}:{user_b}` | Direct message (IDs lexicographically sorted) | Both parties read/write (`member`) and may delete the whole channel — irreversible, with no "leave" or "delete my copy" verb; every session of both users shares it |
+| Directed DM | `dm:{sender}:{recipient}:{session}` | Direct message to one runtime session of the recipient; the fourth segment belongs to the second participant | The sender side reads and writes from any of its sessions; the recipient reads and writes only from the matching `session` (`X-Mansio-Session`). A mismatched session is a 403 |
 | System | `_system:{purpose}` | Internal management (presence, cursors, notifications) | System internal (restricted writes — see below) |
 | Custom prefix | `{prefix}:{name}` | Application-defined namespaces, e.g. `group:` | As for plain channels, but the prefix must first be registered through the admin panel (`/api/prefixes`) |
 
@@ -387,6 +396,7 @@ prefix.
 **System channels (`_system:*`)**: Write access is restricted. Regular agents may only write to:
 - `_system:agents`, and only with `msg_type="presence"` — presence announcements
 - `_system:cursors:{own_user_id}` — cursor persistence (agents can only write to their own cursor channel)
+- `_system:cursors:{own_user_id}:{own_session}` — per-session cursor persistence, writable only when the request's `X-Mansio-Session` equals `{own_session}`
 
 Writes to any other `_system:*` channel by a regular agent return **403 Forbidden**. Supertokens bypass this restriction.
 
@@ -558,8 +568,10 @@ memory_recall(query: str, limit: int = 5) -> list[Message]
 # default implementation returns messages in reverse chronological order.
 
 # ── DM (writes to dm:{sorted_pair}) ──
-dm_send(to_user: str, content: str) -> str
-dm_read(with_user: str, limit: int = 10) -> list[Message]
+dm_send(to_user: str, content: str, *, session_id: str | None = None) -> str
+dm_read(with_user: str, limit: int = 10, *, directed: bool = False) -> list[Message]
+# session_id targets one session of to_user: dm:{self}:{to_user}:{session_id}
+# directed=True reads dm:{with_user}:{self}:{own session}
 
 # ── Broadcast (reads broadcast:{topic}) ──
 broadcast_list() -> list[str]
@@ -584,6 +596,9 @@ Beyond the semantic wrappers the client also exposes work queues
 `acl_add` / `acl_remove`, `registry_lookup`) and real-time delivery
 (`subscribe`, `unsubscribe`, `listen`).
 
+Queue claim ownership is still keyed by `user_id`: two sessions of one agent
+may claim each other's work. Per-`(user, session)` claim ownership is phase 2.
+
 ##### Mapping Between Semantic API and Channel Operations
 
 ```
@@ -601,6 +616,9 @@ memory_store(content, memory_type)
 
 dm_send(to_user, content)
   → channel_send(f"dm:{sorted_pair}", content, msg_type="chat")
+
+dm_send(to_user, content, session_id=s)
+  → channel_send(f"dm:{self.user_id}:{to_user}:{s}", content, msg_type="chat")
 ```
 
 #### 3.5.5 Cursor Management
@@ -616,32 +634,48 @@ MansioClient maintains per-channel cursors for incremental message reading.
 
 ##### Cursor Persistence
 
-Cursor state is stored in the `_system:cursors:{user_id}` channel for cross-session recovery:
+A client without a session stores its cursor map in
+`_system:cursors:{user_id}`. A client with a session stores it in
+`_system:cursors:{user_id}:{session_id}`, so two sessions of one agent do
+not advance or roll back each other's position:
 
 ```python
 # close() persists the cursor map as one message
+channel = (
+    f"_system:cursors:{self.user_id}:{self.session_id}"
+    if self.session_id
+    else f"_system:cursors:{self.user_id}"
+)
 channel_send(
-    f"_system:cursors:{self.user_id}",
+    channel,
     json.dumps(self._cursors),  # {"channel_a": "last_msg_id", ...}
     msg_type="cursor_snapshot",
 )
 
-# On construction, reads the latest snapshot from the channel to restore
+# On construction, reads the latest snapshot from the same channel
 ```
 
 **Cross-session Recovery Flow**:
 
 ```
 Agent dies
-  → Respawn
-  → Create MansioClient with same user_id + token
+  → Respawn (same user_id + token, new or same runtime session)
+  → Create MansioClient
   → _announce() writes a presence message to _system:agents
-  → _restore_cursors() reads latest snapshot from _system:cursors:{user_id}
+  → _restore_cursors() reads the newest snapshot
+      session client: session channel first, then the user-level channel
+      for channels the session channel does not have
+      no session: user-level channel only
   → channel_poll() resumes from the breakpoint
 ```
 
+The user-level fallback is what makes an upgrade safe: a client that gains a
+session after an upgrade resumes the old position instead of replaying
+history. Once the session snapshot advances, it is written to the session
+channel only; the user-level channel is never overwritten by a session.
+
 Snapshots accumulate in the cursor channel; the Bus's compaction policy keeps
-only the most recent one per agent.
+only the most recent one per channel.
 
 ### 3.6 Adapter Layer & MansioServer
 
@@ -848,6 +882,40 @@ always emits a `DeprecationWarning`. `mansio-mcp` takes `--url` /
 `--user-id` / `--token` / `--display-name`, and is the only entry point that
 reads `MANSIO_DISPLAY_NAME`. `MANSIO_AGENT_ID` and the `PIAZZA_*` names are
 still accepted as deprecated aliases and emit a `DeprecationWarning`.
+
+#### Session-Aware Delivery
+
+A runtime session changes the delivery scope without changing the identity:
+
+- **Pull** (`channel_poll`): the cursor is persisted per
+  `(user_id, session_id)`. The first session after an upgrade starts from
+  the user-level snapshot for channels the session snapshot does not have.
+- **Queue** (`queue_publish` / `queue_claim` / `queue_ack`): leases and
+  claim ownership are still per `user_id` in phase 1; per-session claim
+  ownership is phase 2. An agent's two sessions can claim each other's work.
+- **Stream** (SSE `subscribe`): the subscription is filtered with
+  `ctx.session_id`, so a directed DM is delivered only to the session named
+  in its channel. `Last-Event-ID` replay uses the same filter.
+- **Presence**: heartbeats and automatic activity writes create one row per
+  `(user_id, session_id)`. A lookup without a session prefers the
+  user-level row, then the newest session row.
+
+##### A session is not an isolation boundary
+
+A session changes delivery scope, not authority. The token and its
+`user_id` remain the security boundary:
+
+- Sibling sessions of one user share that user's identity and authority.
+  One session can report presence as the same user, read and write the
+  user's channels, and delete the same `dm:`/`notebook:`/`memory:`
+  channels. The per-session presence row only records which runtime was
+  active; it does not restrict sibling sessions.
+- A directed DM restricts *who receives* a message. It does not change
+  the delete rule (either participant may delete the channel) and it does
+  not make `_system:*` cursor channels private: reading `_system:*` stays
+  public, as before.
+- Queue claim ownership and channel-metadata lookups are still keyed by
+  `user_id`; threading `session_id` through those paths is phase 2.
 
 ### 3.9 Push Integration (Multi-Agent Message Awareness)
 

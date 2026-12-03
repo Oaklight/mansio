@@ -15,12 +15,23 @@ from __future__ import annotations
 import os
 import warnings
 
+from mansio_core.types import is_valid_session_id
+
 # Canonical name -> deprecated aliases, highest precedence first.
 _LEGACY_ENV_ALIASES: dict[str, tuple[str, ...]] = {
     "MANSIO_URL": ("PIAZZA_URL",),
     "MANSIO_USER_ID": ("MANSIO_AGENT_ID", "PIAZZA_AGENT_ID"),
     "MANSIO_TOKEN": ("PIAZZA_TOKEN",),
 }
+
+# Runtime-specific session variables, highest precedence first.  The
+# explicit ``MANSIO_SESSION_ID`` always wins because an operator setting it
+# means to override whatever the host runtime advertises.
+_RUNTIME_SESSION_VARS: dict[str, tuple[str, ...]] = {
+    "claude": ("CLAUDE_CODE_SESSION_ID",),
+    "codex": ("CODEX_THREAD_ID",),
+}
+_FALLBACK_SESSION_VARS: tuple[str, ...] = ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")
 
 
 def env_or(name: str, default: str | None = None) -> str | None:
@@ -46,3 +57,40 @@ def env_or(name: str, default: str | None = None) -> str | None:
             )
             return legacy_val
     return default
+
+
+def resolve_session_id(runtime: str | None = None) -> str | None:
+    """Return the runtime session id advertised by the environment.
+
+    Precedence is ``MANSIO_SESSION_ID`` first, then the variable of the
+    named *runtime* (``"claude"`` → ``CLAUDE_CODE_SESSION_ID``,
+    ``"codex"`` → ``CODEX_THREAD_ID``).  Without a runtime, both known
+    variables are tried in that order.
+
+    Args:
+        runtime: Optional runtime name used by ``mansio-agent``.
+
+    Returns:
+        The session id, or ``None`` when no variable is set or its value
+        is empty.
+
+    Raises:
+        ValueError: If the selected value is not a valid session id.  An
+            explicit ``MANSIO_SESSION_ID`` with a typo must fail loudly
+            rather than silently fall back to per-user behavior.
+    """
+    explicit = os.environ.get("MANSIO_SESSION_ID")
+    if explicit:
+        candidates = (explicit,)
+    else:
+        names = _RUNTIME_SESSION_VARS.get((runtime or "").lower(), _FALLBACK_SESSION_VARS)
+        candidates = tuple(os.environ[name] for name in names if os.environ.get(name))
+    if not candidates:
+        return None
+    session_id = candidates[0]
+    if not is_valid_session_id(session_id):
+        raise ValueError(
+            f"invalid session id {session_id!r}: expected 1-64 characters of "
+            "letters, digits, '.', '_' or '-'"
+        )
+    return session_id

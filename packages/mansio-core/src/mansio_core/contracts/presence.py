@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 from mansio_core.contracts.base import WireResult
 from mansio_core.types import UserPresence
@@ -39,9 +40,16 @@ class PresenceResult(WireResult):
 
 @dataclass(frozen=True, slots=True)
 class PresenceAgentResult(WireResult):
-    """Response of ``GET /v1/presence/<user_id>``."""
+    """Response of ``GET /v1/presence/<user_id>``.
+
+    ``session_id`` is present only when the lookup selected a session row
+    (the request carried ``X-Mansio-Session``); a user-level lookup omits it.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"session_id"})
 
     user_id: str
     status: str
     last_seen: str
     metadata: dict | None = None
+    session_id: str | None = None

@@ -27,7 +27,9 @@ class _FakeBus:
         self.user_result: UserPresence | None = _presence()
         self.user_error: Exception | None = None
 
-    def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
+    def heartbeat(
+        self, user_id: str, metadata: dict | None = None, *, session_id: str = ""
+    ) -> None:
         if self.heartbeat_error is not None:
             raise self.heartbeat_error
         self.heartbeats.append((user_id, metadata))
@@ -37,14 +39,16 @@ class _FakeBus:
             raise self.users_error
         return self.users_result
 
-    def user_status(self, user_id: str, timeout_seconds: int = 120) -> UserPresence | None:
+    def user_status(
+        self, user_id: str, timeout_seconds: int = 120, *, session_id: str | None = None
+    ) -> UserPresence | None:
         if self.user_error is not None:
             raise self.user_error
         return self.user_result
 
 
 class _FakeAuthz:
-    def can_read(self, user_id: str, channel: str) -> bool:
+    def can_read(self, user_id: str, channel: str, *, session_id: str | None = None) -> bool:
         return True
 
 

@@ -25,6 +25,7 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    UserPresence,
 )
 
 from mansio_client import MansioClient
@@ -256,6 +257,13 @@ _TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "to_user": {"type": "string", "description": "Recipient user ID."},
                 "content": {"type": "string", "description": "Message content."},
+                "session_id": {
+                    "type": "string",
+                    "description": (
+                        "Optional recipient session; directs the DM at that "
+                        "session instead of every session of the recipient."
+                    ),
+                },
             },
             "required": ["to_user", "content"],
         },
@@ -274,6 +282,14 @@ _TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "description": "Max messages to return (default: 10).",
                     "default": 10,
+                },
+                "directed": {
+                    "type": "boolean",
+                    "description": (
+                        "Read the channel addressed to this client's session "
+                        "rather than the user-level DM channel."
+                    ),
+                    "default": False,
                 },
             },
             "required": ["with_user"],
@@ -430,6 +446,13 @@ _TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "description": "Active within this window (default: 120).",
                     "default": 120,
+                },
+                "session_id": {
+                    "type": "string",
+                    "description": (
+                        "Optional session row to select; without it the "
+                        "server returns the user-level or newest session row."
+                    ),
                 },
             },
             "required": ["user_id"],
@@ -757,11 +780,17 @@ def _tool_queue_status(client: MansioClient, args: dict[str, Any]) -> Any:
 
 
 def _tool_dm_send(client: MansioClient, args: dict[str, Any]) -> Any:
-    return {"message_id": client.dm_send(args["to_user"], args["content"])}
+    return {
+        "message_id": client.dm_send(
+            args["to_user"], args["content"], session_id=args.get("session_id")
+        )
+    }
 
 
 def _tool_dm_read(client: MansioClient, args: dict[str, Any]) -> Any:
-    msgs = client.dm_read(args["with_user"], limit=args.get("limit", 10))
+    msgs = client.dm_read(
+        args["with_user"], limit=args.get("limit", 10), directed=args.get("directed", False)
+    )
     return [_msg_to_dict(m) for m in msgs]
 
 
@@ -816,8 +845,17 @@ def _tool_notifications(client: MansioClient, args: dict[str, Any]) -> Any:
     return [_msg_to_dict(m) for m in client.notification_check()]
 
 
+def _best_presence(rows: list[UserPresence]) -> UserPresence:
+    """Pick one row for a user: online first, then the newest ``last_seen``."""
+    return max(rows, key=lambda agent: (agent.status == "online", agent.last_seen))
+
+
 def _tool_user_status(client: MansioClient, args: dict[str, Any]) -> Any:
-    presence = client.user_status(args["user_id"], timeout_seconds=args.get("timeout_seconds", 120))
+    presence = client.user_status(
+        args["user_id"],
+        timeout_seconds=args.get("timeout_seconds", 120),
+        session_id=args.get("session_id"),
+    )
     if presence is None:
         return None
     return {
@@ -830,14 +868,19 @@ def _tool_user_status(client: MansioClient, args: dict[str, Any]) -> Any:
 
 def _tool_agents(client: MansioClient, args: dict[str, Any]) -> Any:
     agents = client.users(timeout_seconds=args.get("timeout_seconds", 120))
+    # Presence is stored per (user, session); the stable tool surface stays
+    # one entry per user, so collapse the rows deterministically.
+    by_user: dict[str, list[UserPresence]] = {}
+    for agent in agents:
+        by_user.setdefault(agent.user_id, []).append(agent)
     return [
         {
-            "user_id": a.user_id,
-            "status": a.status,
-            "last_seen": a.last_seen,
-            "metadata": a.metadata,
+            "user_id": agent.user_id,
+            "status": agent.status,
+            "last_seen": agent.last_seen,
+            "metadata": agent.metadata,
         }
-        for a in agents
+        for agent in (_best_presence(by_user[user_id]) for user_id in sorted(by_user))
     ]
 
 
@@ -1079,6 +1122,7 @@ def serve(
     *,
     token: str | None = None,
     display_name: str | None = None,
+    session_id: str | None = None,
 ) -> None:
     """Run the MCP server, reading from stdin and writing to stdout.
 
@@ -1087,8 +1131,12 @@ def serve(
         user_id: Agent ID to connect as.
         token: Optional API token.
         display_name: Optional display name.
+        session_id: Optional runtime session; when omitted the client reads
+            it from the environment.
     """
-    client = MansioClient(url, user_id, token=token, display_name=display_name)
+    client = MansioClient(
+        url, user_id, token=token, display_name=display_name, session_id=session_id
+    )
 
     try:
         for line in sys.stdin:
@@ -1153,6 +1201,14 @@ def main() -> None:
         default=env_or("MANSIO_DISPLAY_NAME"),
         help="Display name (or MANSIO_DISPLAY_NAME env)",
     )
+    parser.add_argument(
+        "--session-id",
+        default=env_or("MANSIO_SESSION_ID"),
+        help=(
+            "Runtime session (or MANSIO_SESSION_ID; defaults to "
+            "CLAUDE_CODE_SESSION_ID or CODEX_THREAD_ID when set)"
+        ),
+    )
     args = parser.parse_args()
 
     missing = [
@@ -1164,7 +1220,13 @@ def main() -> None:
             "(or set MANSIO_URL and MANSIO_USER_ID)"
         )
 
-    serve(args.url, args.user_id, token=args.token, display_name=args.display_name)
+    serve(
+        args.url,
+        args.user_id,
+        token=args.token,
+        display_name=args.display_name,
+        session_id=args.session_id,
+    )
 
 
 if __name__ == "__main__":
