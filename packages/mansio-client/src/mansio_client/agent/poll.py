@@ -93,18 +93,29 @@ def collect(client: Any, channels: list[str] | None) -> tuple[list[str], list[tu
     return channels, found
 
 
-def format_context(channels: list[str], messages: list[tuple[str, Any]]) -> str:
-    """Render the hook context text."""
-    if not channels:
-        return "[mansio] No channels found."
-    if not messages:
-        return "[mansio] No new messages."
+def format_context(
+    channels: list[str],
+    messages: list[tuple[str, Any]],
+    session_id: str | None = None,
+) -> str:
+    """Render the hook context text.
 
-    lines = ["[mansio] Unread messages:", ""]
-    for channel, message in messages:
-        lines.append(f"--- #{channel} ---")
-        lines.append(f"{message.sender}: {message.payload}")
-    return "\n".join(lines)
+    A resolved runtime session is printed as its own line so the agent
+    runtime knows which session id to pass back on later tool calls.
+    """
+    if not channels:
+        text = "[mansio] No channels found."
+    elif not messages:
+        text = "[mansio] No new messages."
+    else:
+        lines = ["[mansio] Unread messages:", ""]
+        for channel, message in messages:
+            lines.append(f"--- #{channel} ---")
+            lines.append(f"{message.sender}: {message.payload}")
+        text = "\n".join(lines)
+    if session_id is not None:
+        text = f"{text}\n[mansio] session: {session_id}"
+    return text
 
 
 def render(poll_format: str, context: str) -> str:
@@ -145,5 +156,5 @@ def run(
         print(f"mansio-agent poll: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 
-    print(render(poll_format, format_context(resolved, messages)))
+    print(render(poll_format, format_context(resolved, messages, session_id)))
     return 0

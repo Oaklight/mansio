@@ -17,6 +17,7 @@ from mansio_client.mcp import (
     _call_tool,
     _handle_request,
     _msg_to_dict,
+    _SessionClients,
     _tool_agents,
     _tool_user_status,
     main,
@@ -1156,6 +1157,153 @@ class TestMcpSession(unittest.TestCase):
     def test_invalid_explicit_argument_raises(self) -> None:
         with self.assertRaises(ValueError):
             resolve_mcp_session("not valid")
+
+
+class TestCallerSession(unittest.TestCase):
+    """The optional session_id on the delivery tools names the caller."""
+
+    CALLER_TOOLS = (
+        "mansio_read",
+        "mansio_poll",
+        "mansio_wait",
+        "mansio_check_unread",
+        "mansio_heartbeat",
+        "mansio_dm_read",
+    )
+
+    def test_caller_tools_accept_an_optional_session_id(self) -> None:
+        tools = {tool["name"]: tool for tool in _TOOLS}
+        for name in self.CALLER_TOOLS:
+            schema = tools[name]["inputSchema"]
+            assert "session_id" in schema["properties"], name
+            assert "session_id" not in schema.get("required", []), name
+            assert schema["properties"]["session_id"]["type"] == "string", name
+
+    def test_a_caller_session_switches_the_client(self) -> None:
+        base = MagicMock()
+        base.session_id = None
+        session_client = MagicMock()
+        session_client.channel_poll.return_value = [_make_msg()]
+        factory = MagicMock(return_value=session_client)
+
+        result = _call_tool(
+            base,
+            "mansio_poll",
+            {"channel": "general", "session_id": "hook-session"},
+            client_factory=factory,
+        )
+
+        factory.assert_called_once_with("hook-session")
+        base.channel_poll.assert_not_called()
+        session_client.channel_poll.assert_called_once_with("general", include_own=False)
+        assert result[0]["id"] == "msg-1"
+
+    def test_no_session_uses_the_base_client(self) -> None:
+        base = MagicMock()
+        base.session_id = None
+        base.channel_poll.return_value = []
+        factory = MagicMock()
+
+        _call_tool(base, "mansio_poll", {"channel": "general"}, client_factory=factory)
+
+        factory.assert_not_called()
+        base.channel_poll.assert_called_once_with("general", include_own=False)
+
+    def test_dm_send_target_session_keeps_its_meaning(self) -> None:
+        base = MagicMock()
+        base.session_id = None
+        base.dm_send.return_value = "dm-1"
+        factory = MagicMock()
+
+        result = _call_tool(
+            base,
+            "mansio_dm_send",
+            {"to_user": "bob", "content": "hi", "session_id": "target-session"},
+            client_factory=factory,
+        )
+
+        factory.assert_not_called()
+        base.dm_send.assert_called_once_with("bob", "hi", session_id="target-session")
+        assert result == {"message_id": "dm-1"}
+
+    def test_invalid_session_is_a_parameter_error(self) -> None:
+        base = MagicMock()
+        factory = MagicMock()
+        req = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "mansio_poll",
+                "arguments": {"channel": "general", "session_id": "not valid"},
+            },
+        }
+
+        resp = _handle_request(base, req, client_factory=factory)
+
+        assert resp is not None
+        assert resp["error"]["code"] == -32602
+        assert "invalid session id" in resp["error"]["message"]
+        factory.assert_not_called()
+
+    def test_session_clients_reuse_the_base_on_a_match(self) -> None:
+        base = MagicMock()
+        base.session_id = "claude-session"
+        build = MagicMock()
+        pool = _SessionClients(base, build)
+
+        assert pool.get("claude-session") is base
+        build.assert_not_called()
+
+    def test_session_clients_cache_per_session(self) -> None:
+        base = MagicMock()
+        base.session_id = None
+        built: list[str] = []
+
+        def build(session_id: str) -> Any:
+            built.append(session_id)
+            return object()
+
+        pool = _SessionClients(base, build)
+        first = pool.get("s1")
+        second = pool.get("s1")
+        third = pool.get("s2")
+
+        assert first is second
+        assert third is not first
+        assert built == ["s1", "s2"]
+
+    def test_two_polls_on_one_session_do_not_repeat(self) -> None:
+        base = MagicMock()
+        base.session_id = None
+
+        class _StatefulClient:
+            def __init__(self) -> None:
+                self.delivered = False
+
+            def channel_poll(self, channel: str, *, include_own: bool = False) -> list:
+                if self.delivered:
+                    return []
+                self.delivered = True
+                return [_make_msg()]
+
+        pool = _SessionClients(base, lambda session_id: _StatefulClient())
+        first = _call_tool(
+            base,
+            "mansio_poll",
+            {"channel": "general", "session_id": "s1"},
+            client_factory=pool.get,
+        )
+        second = _call_tool(
+            base,
+            "mansio_poll",
+            {"channel": "general", "session_id": "s1"},
+            client_factory=pool.get,
+        )
+
+        assert len(first) == 1
+        assert second == []
+        base.channel_poll.assert_not_called()
 
 
 if __name__ == "__main__":
