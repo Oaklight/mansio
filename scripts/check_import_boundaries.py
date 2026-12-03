@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the package dependency rules of the core/web split.
+"""Check the package dependency rules of the three-package split.
 
 Rules:
   R1  mansio_core imports neither mansio nor mansio_client.
