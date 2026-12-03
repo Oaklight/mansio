@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
-    from mansio_core.types import ClaimResult, Message, WarningEvent
+    from mansio_core.contracts import WarningEvent
+    from mansio_core.types import ClaimResult, Message
 
     from mansio_client.client import MansioClient
 

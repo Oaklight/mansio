@@ -1,4 +1,4 @@
-"""Tests for channel name validation in ``mansio_core.operations.validation``.
+"""Tests for channel name validation in ``mansio.operations.validation``.
 
 Verifies:
 - User channel naming rules (length, start/end chars, specials)
@@ -11,8 +11,8 @@ Verifies:
 from __future__ import annotations
 
 import pytest
-from mansio_core.operations import OperationError
-from mansio_core.operations.validation import validate_channel_name
+from mansio.operations import OperationError
+from mansio.operations.validation import validate_channel_name
 
 
 def _assert_rejected(name: str) -> None:

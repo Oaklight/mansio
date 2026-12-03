@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from mansio_core import Bus, MemoryBackend
-from mansio_core.backends import SQLiteBackend
+from mansio.backends import MemoryBackend, SQLiteBackend
+from mansio.bus import Bus
 
 
 class TestMsgTypeFilterMemoryBackend:

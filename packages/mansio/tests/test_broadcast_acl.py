@@ -14,8 +14,9 @@ import threading
 
 import pytest
 from mansio._vendor.httpclient import Client as HttpClient
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import broadcast_write_allowed as _broadcast_write_allowed
+from mansio.authz import broadcast_write_allowed as _broadcast_write_allowed
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 CHANNEL = "broadcast:news"
 RACE_CHANNEL = "broadcast:race"

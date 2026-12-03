@@ -60,7 +60,7 @@ Adapter 层定义了 `ServerAdapter` 协议，包含 `attach(bus)` / `serve_fore
 
 ### 2.2 组件关系
 
-三个包沿网络边界与依赖方向划分。`mansio-core` 包含类型、协议、Backend、Bus、授权与令牌存储；`mansio`（发行名 `mansio`）包含 Adapter、管理面板与服务端；`mansio-client`（Agent SDK）包含 `MansioClient` 及其 HTTP 传输层。`mansio` 与 `mansio-client` 依赖 `mansio-core`；`mansio-core` 不依赖前两者；`mansio` 不导入 `mansio-client`。
+三个包沿网络边界与依赖方向划分。`mansio-core` 是两侧共享的内核：领域类型、wire 契约与 `Transport` 协议；`mansio`（发行名 `mansio`）包含服务端运行时（Bus、存储后端、授权、令牌存储、Operations、Principal）以及 Adapter、管理面板与服务端；`mansio-client`（Agent SDK）包含 `MansioClient` 及其 HTTP 传输层。`mansio` 与 `mansio-client` 依赖 `mansio-core`；`mansio-core` 不依赖前两者；`mansio` 不导入 `mansio-client`。
 
 ```
 mansio_client.MansioClient("http://host:8742", user_id, token=…)
@@ -169,7 +169,7 @@ Redis Streams 与 AMQP backend 仍在路线图上（§9），目前没有任何�
 继承 `Backend`，实现其抽象方法，再按存储自身能力加上相应的可选协议 —— 这些协议是结构化的，不要求显式继承（已有的 backend 仍把它们写在基类列表里，作为文档）：
 
 ```python
-from mansio_core.backend_ports import Backend, Deletable
+from mansio.backend_ports import Backend, Deletable
 
 class MyBackend(Backend, Deletable):
     def __init__(self, connection_url: str): ...

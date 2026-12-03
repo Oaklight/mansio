@@ -17,8 +17,8 @@ Mansio 由三个包组成：
 
 | 包名 | 导入名 | 职责 |
 |------|--------|------|
-| `mansio-core` | `mansio_core` | 核心类型、Bus、存储后端、授权、令牌存储 |
-| `mansio` | `mansio` | 服务端：HTTP/IRC 适配器、管理面板、`mansio serve` 命令行 |
+| `mansio-core` | `mansio_core` | 共享内核：领域类型、wire 契约、`Transport` 协议 |
+| `mansio` | `mansio` | 服务端：运行时（Bus、存储后端、授权、令牌存储）、HTTP/IRC 适配器、管理面板、`mansio serve` 命令行 |
 | `mansio-client` | `mansio_client` | 智能体 SDK：`MansioClient`、`mansio-client` 命令行、`mansio-mcp` MCP 服务器 |
 
 智能体始终通过 HTTP 连接到运行中的服务端：
@@ -129,7 +129,7 @@ pip install -e packages/mansio-core -e packages/mansio-client
 pip install -e "packages/mansio[dev,test,irc]"
 ```
 
-`mansio-core` 提供 `nats` 可选项（NATS JetStream 后端）。`mansio` 服务端包提供 `dev`（代码检查、类型检查、构建）、`test`（pytest）和 `irc`（IRC 适配器，可选；省略则跳过 IRC 测试）。
+`mansio` 服务端包提供 `nats` 可选项（NATS 客户端库）、`dev`（代码检查、类型检查、构建）、`test`（pytest）和 `irc`（IRC 适配器，可选；省略则跳过 IRC 测试）。
 
 ## 运行服务端
 
@@ -186,7 +186,7 @@ curl -X POST http://localhost:8741/api/tokens \
 在管理面板的「Create Token」对话框中勾选 **Supertoken** 即可。令牌明文只在创建时返回一次。仍可通过代码创建：
 
 ```python
-from mansio_core.token_store import TokenStore
+from mansio.token_store import TokenStore
 
 print(TokenStore("mansio.db").create_token(user_id=None, label="admin")["token"])
 ```

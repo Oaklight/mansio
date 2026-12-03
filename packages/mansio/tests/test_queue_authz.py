@@ -225,7 +225,7 @@ class TestSuperTokenAndNoAuth:
     ],
 )
 def test_claim_denial_follows_channel_structure(mansio_server, channel, expected) -> None:
-    from mansio_core.authz import ChannelAuthorizer
+    from mansio.authz import ChannelAuthorizer
 
     _url, _store, bus, _server = mansio_server
     authz = ChannelAuthorizer(bus)

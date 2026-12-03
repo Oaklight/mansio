@@ -5,8 +5,9 @@ from __future__ import annotations
 import pytest
 from mansio._vendor.httpclient import Client as HttpClient
 from mansio.admin.server import AdminServer
-from mansio_core import Bus, MemoryBackend
-from mansio_core.token_store import TokenStore
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio.token_store import TokenStore
 
 
 @pytest.fixture()

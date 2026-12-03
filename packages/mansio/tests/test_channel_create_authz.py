@@ -15,8 +15,9 @@ import json
 import urllib.parse
 
 import pytest
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import ChannelAuthorizer
+from mansio.authz import ChannelAuthorizer
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 
 def _req(url: str, method: str = "GET", token: str | None = None, body: dict | None = None):

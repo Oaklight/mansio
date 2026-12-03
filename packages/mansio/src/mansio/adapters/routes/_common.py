@@ -1,7 +1,7 @@
 """Response helpers shared by route modules.
 
 Only helpers used by more than one route group live here; module-specific
-helpers stay with their group. Policy lives in ``mansio_core.operations``;
+helpers stay with their group. Policy lives in ``mansio.operations``;
 the mapper below only turns an operation error into the HTTP error
 document.
 """
@@ -11,7 +11,8 @@ from __future__ import annotations
 from typing import Any
 
 from mansio_core.contracts import ContractError, ErrorResult
-from mansio_core.operations import OperationError
+
+from mansio.operations import OperationError
 
 _OPERATION_STATUS = {
     "bad_request": 400,

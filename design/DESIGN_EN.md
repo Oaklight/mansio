@@ -63,11 +63,13 @@ Each layer depends only on the interface of the layer below, never on concrete i
 ### 2.2 Component Relationships
 
 The three packages are separated along the network boundary and the dependency
-direction. `mansio-core` holds the types, protocols, Backend, Bus, authorization
-and token store; `mansio` (distribution name `mansio`) holds the Adapters,
-the admin panel and the server; `mansio-client` (agent SDK) holds `MansioClient`
-and its HTTP transport. `mansio` and `mansio-client` import `mansio-core`;
-`mansio-core` imports neither. `mansio` never imports `mansio-client`.
+direction. `mansio-core` is the shared kernel both sides need: domain types,
+wire contracts and the `Transport` protocol. `mansio` (distribution name
+`mansio`) holds the server runtime — Bus, backends, authorization, token store,
+Operations and Principal — plus the Adapters, the admin panel and the server;
+`mansio-client` (agent SDK) holds `MansioClient` and its HTTP transport.
+`mansio` and `mansio-client` import `mansio-core`; `mansio-core` imports
+neither. `mansio` never imports `mansio-client`.
 
 ```
 mansio_client.MansioClient("http://host:8742", user_id, token=…)
@@ -186,7 +188,7 @@ inheritance is required (the shipped backends list them as bases anyway, for
 documentation):
 
 ```python
-from mansio_core.backend_ports import Backend, Deletable
+from mansio.backend_ports import Backend, Deletable
 
 class MyBackend(Backend, Deletable):
     def __init__(self, connection_url: str): ...

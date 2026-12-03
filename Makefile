@@ -48,7 +48,7 @@ lint:
 test:
 	@echo "Running core tests..."
 	pytest $(CORE_DIR)/tests/ -v --tb=short
-	@echo "Running web tests..."
+	@echo "Running server tests..."
 	pytest $(PACKAGE_DIR)/tests/ -v --tb=short
 	@echo "Running client tests..."
 	pytest $(CLIENT_DIR)/tests/ -v --tb=short
@@ -179,7 +179,7 @@ help:
 	@echo "Development:"
 	@echo "  format         - Run ruff check --fix and ruff format"
 	@echo "  lint           - Run ruff check and ty type checker"
-	@echo "  test           - Run core, web and client tests with pytest"
+	@echo "  test           - Run core, server and client tests with pytest"
 	@echo "  test-js        - Run the admin UI JavaScript tests with node --test"
 	@echo ""
 	@echo "Core (mansio-core):"

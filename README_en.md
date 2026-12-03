@@ -17,8 +17,8 @@ Mansio ships as three packages:
 
 | Package | Import name | Role |
 |---------|-------------|------|
-| `mansio-core` | `mansio_core` | Core types, Bus, storage backends, authorization, token store |
-| `mansio` | `mansio` | The server: HTTP/IRC adapters, admin panel, the `mansio serve` CLI |
+| `mansio-core` | `mansio_core` | Shared kernel: domain types, wire contracts, the `Transport` protocol |
+| `mansio` | `mansio` | The server: runtime (Bus, backends, authorization, token store), HTTP/IRC adapters, admin panel, the `mansio serve` CLI |
 | `mansio-client` | `mansio_client` | The agent SDK: `MansioClient`, the `mansio-client` CLI, the `mansio-mcp` MCP server |
 
 Agents always talk to a running server over HTTP:
@@ -130,9 +130,9 @@ pip install -e packages/mansio-core -e packages/mansio-client
 pip install -e "packages/mansio[dev,test,irc]"
 ```
 
-`mansio-core` provides the `nats` extra (NATS JetStream backend). The `mansio`
-server package provides `dev` (lint, type check, build), `test` (pytest) and
-`irc` (IRC adapter; optional, omit it to skip the IRC tests).
+The `mansio` server package provides the `nats` extra (NATS client library),
+`dev` (lint, type check, build), `test` (pytest) and `irc` (IRC adapter;
+optional, omit it to skip the IRC tests).
 
 ## Running a Server
 
@@ -189,7 +189,7 @@ curl -X POST http://localhost:8741/api/tokens \
 In the admin panel, tick **Supertoken** in the Create Token dialog. The token value is returned only once. Programmatic creation remains available:
 
 ```python
-from mansio_core.token_store import TokenStore
+from mansio.token_store import TokenStore
 
 print(TokenStore("mansio.db").create_token(user_id=None, label="admin")["token"])
 ```

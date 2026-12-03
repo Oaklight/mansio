@@ -21,9 +21,9 @@ import pytest
 from conftest import make_client
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus
-from mansio_core.backends.maildir import MaildirBackend
-from mansio_core.token_store import TokenStore
+from mansio.backends.maildir import MaildirBackend
+from mansio.bus import Bus
+from mansio.token_store import TokenStore
 
 
 def _start_server(bus: Bus, token_store: TokenStore):
@@ -104,7 +104,7 @@ def _is_nats_available() -> bool:
 def nats_auth_server(tmp_path):
     """NATS-backed server with a token store in its own SQLite file."""
     nats = pytest.importorskip("nats")  # noqa: F841
-    from mansio_core.backends.nats import NATSBackend
+    from mansio.backends.nats import NATSBackend
 
     stream_name = f"MANSIO_AUTH_TEST_{int(time.time() * 1000)}"
     backend = NATSBackend(

@@ -6,10 +6,10 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from mansio_core.contracts import ChannelsResult, parse_channels
-from mansio_core.operations import OperationContext
-from mansio_core.operations.channels import list_channels
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationContext
+from mansio.operations.channels import list_channels
 
 if TYPE_CHECKING:
     from mansio._vendor.httpserver import Request

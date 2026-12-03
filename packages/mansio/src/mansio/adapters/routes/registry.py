@@ -6,10 +6,10 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from mansio_core.contracts import ContractError, RegistryLookupResult, parse_registry_lookup
-from mansio_core.operations import OperationContext
-from mansio_core.operations.channels import registry_lookup as registry_lookup_operation
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationContext
+from mansio.operations.channels import registry_lookup as registry_lookup_operation
 
 from ._common import _bad_request
 

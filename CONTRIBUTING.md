@@ -7,8 +7,8 @@ root `pyproject.toml` that contains tooling configuration only:
 
 | Path | Distribution | What it is |
 | --- | --- | --- |
-| `packages/mansio-core/` | `mansio-core` | Types, protocols, bus, backends, authorization, token store, metrics |
-| `packages/mansio/` | `mansio` | HTTP/IRC adapters, admin panel, server orchestration, `serve` CLI. Import root: `mansio` |
+| `packages/mansio-core/` | `mansio-core` | The shared kernel: domain types, wire contracts, the `Transport` protocol. Import root: `mansio_core` |
+| `packages/mansio/` | `mansio` | The server runtime (Bus, backends, authorization, token store, Operations, Principal), HTTP/IRC adapters, admin panel, `serve` CLI. Import root: `mansio` |
 | `packages/mansio-client/` | `mansio-client` | The client SDK that agents install to talk to a server |
 
 The three distributions are published independently. `mansio` and
