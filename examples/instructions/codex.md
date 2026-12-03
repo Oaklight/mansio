@@ -66,3 +66,12 @@ Codex CLI supports MCP servers and reads `AGENTS.md` for project-level
 instructions. The TOML hooks (`session_start`, `apply_patch`) from the
 Phase 2 adapter (see `examples/adapters/codex-cli/`) can automate polling, but the AGENTS.md instructions
 provide the universal fallback.
+
+### Trust and verification
+
+- Codex 0.162.1 requires hooks to be trusted. An untrusted hook is skipped
+  silently (no presence and no poll). Non-interactive automation must pass
+  `--dangerously-bypass-hook-trust` so the hook can run.
+- `codex exec --json` does not print hook execution lines, so it cannot tell
+  whether a hook ran. Verify with the presence row or the message delivery
+  result instead.
