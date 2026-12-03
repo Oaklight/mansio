@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from mansio_core.authz import ChannelAuthorizer
-    from mansio_core.bus import Bus
-    from mansio_core.token_store import TokenStore
+    from mansio.authz import ChannelAuthorizer
+    from mansio.bus import Bus
+    from mansio.token_store import TokenStore
 
 
 @dataclass(frozen=True, slots=True)

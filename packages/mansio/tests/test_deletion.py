@@ -18,8 +18,9 @@ import threading
 from typing import Any
 
 import pytest
-from mansio_core import Bus, MemoryBackend
-from mansio_core.backends.sqlite import SQLiteBackend
+from mansio.backends import MemoryBackend
+from mansio.backends.sqlite import SQLiteBackend
+from mansio.bus import Bus
 
 # ── Fixtures ──────────────────────────────────────────────────────
 
@@ -157,7 +158,7 @@ class TestMaildirDeletion:
 
     @pytest.fixture
     def maildir_bus(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         b = Bus(backend=MaildirBackend(tmp_path / "maildir"))
         yield b
@@ -306,7 +307,7 @@ class TestHttpDeletionAuth:
     def authed_client(self, tmp_path):
         """Create a test HTTP client with token auth."""
         from mansio.adapters.http import HttpAdapter
-        from mansio_core.token_store import TokenStore
+        from mansio.token_store import TokenStore
 
         backend = MemoryBackend()
         bus = Bus(backend=backend)

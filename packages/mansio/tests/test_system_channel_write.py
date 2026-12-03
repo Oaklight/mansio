@@ -14,13 +14,14 @@ import time
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus, MemoryBackend
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 
 @pytest.fixture()
 def auth_server(tmp_path):
     """Start a MansioServer with token auth enabled, yield (url, token_store)."""
-    from mansio_core.token_store import TokenStore
+    from mansio.token_store import TokenStore
 
     db_path = str(tmp_path / "system_ch_test.db")
     token_store = TokenStore(db_path)

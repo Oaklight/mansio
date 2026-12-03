@@ -12,11 +12,11 @@ from mansio_core.contracts import (
     parse_publish,
     parse_query,
 )
-from mansio_core.operations import OperationContext, OperationError
-from mansio_core.operations.messages import publish as publish_message
-from mansio_core.operations.messages import query as query_messages
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationContext, OperationError
+from mansio.operations.messages import publish as publish_message
+from mansio.operations.messages import query as query_messages
 
 from ._common import _bad_request, _json_body, _operation_error
 

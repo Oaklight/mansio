@@ -5,7 +5,8 @@ import urllib.error
 import urllib.request
 
 import pytest
-from mansio_core import Bus, MemoryBackend, SQLiteBackend, SQLiteBus
+from mansio.backends import MemoryBackend, SQLiteBackend
+from mansio.bus import Bus, SQLiteBus
 
 # ============== Storage Extension Tests ==============
 
@@ -256,7 +257,7 @@ class TestAdminAPI:
     @pytest.fixture
     def admin_api(self, tmp_path):
         from mansio.admin import AdminServer
-        from mansio_core.token_store import TokenStore
+        from mansio.token_store import TokenStore
 
         token_store = TokenStore(str(tmp_path / "admin.db"))
         bus = SQLiteBus(":memory:")

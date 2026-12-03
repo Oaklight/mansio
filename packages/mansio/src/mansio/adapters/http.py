@@ -52,11 +52,7 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
-from mansio_core.authz import ChannelAuthorizer
 from mansio_core.contracts import PresenceHeartbeatRequest
-from mansio_core.operations import OperationContext
-from mansio_core.operations.presence import touch
-from mansio_core.principal import Principal
 
 from mansio._vendor.httpserver import App, JSONResponse, Response, StreamingResponse
 from mansio._vendor.structlog import get_logger
@@ -72,12 +68,15 @@ from mansio.adapters.routes import queue as queue_routes
 from mansio.adapters.routes import registry as registry_routes
 from mansio.adapters.routes import sse as sse_routes
 from mansio.adapters.routes._common import _error_body
+from mansio.authz import ChannelAuthorizer
+from mansio.operations import OperationContext
+from mansio.operations.presence import touch
+from mansio.principal import Principal
 
 if TYPE_CHECKING:
-    from mansio_core.bus import Bus
-    from mansio_core.token_store import TokenStore
-
     from mansio._vendor.httpserver import Request
+    from mansio.bus import Bus
+    from mansio.token_store import TokenStore
 
 logger = get_logger(__name__)
 

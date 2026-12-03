@@ -14,7 +14,9 @@ import threading
 import time
 from typing import Any, NoReturn
 
-from mansio_core import SQLiteBus, __version__
+from mansio_core import __version__
+
+from mansio.bus import SQLiteBus
 
 _LEGACY_DB = "piazza.db"
 _DEFAULT_DB = "mansio.db"
@@ -268,22 +270,22 @@ def _migrate_legacy_db(db_path: str, logger) -> str:
 def _create_bus(args: argparse.Namespace, logger: Any) -> Any:
     """Instantiate the message bus from CLI arguments."""
     if args.maildir:
-        from mansio_core.backends.maildir import MaildirBackend
-        from mansio_core.bus import Bus
+        from mansio.backends.maildir import MaildirBackend
+        from mansio.bus import Bus
 
         backend = MaildirBackend(args.maildir)
         logger.info("Bus started", backend="maildir", path=args.maildir)
         return Bus(backend=backend)
 
     if args.nats:
-        from mansio_core.backends.nats import NATSBackend
-        from mansio_core.bus import Bus
+        from mansio.backends.nats import NATSBackend
+        from mansio.bus import Bus
 
         backend = NATSBackend(url=args.nats)
         logger.info("Bus started", backend="nats", url=args.nats)
         return Bus(backend=backend)
 
-    from mansio_core.backends.sqlite import SchemaVersionError
+    from mansio.backends.sqlite import SchemaVersionError
 
     db_path = _migrate_legacy_db(args.db or _DEFAULT_DB, logger)
     force_init = os.environ.get("MANSIO_FORCE_INIT", "") == "1"
@@ -493,7 +495,7 @@ def _create_token_store(args: argparse.Namespace, logger: Any) -> Any:
         )
         sys.exit(1)
 
-    from mansio_core.token_store import TokenStore
+    from mansio.token_store import TokenStore
 
     # Independent of whatever directory-creation the message backend does —
     # a --maildir path or an explicit --token-db may name a directory that

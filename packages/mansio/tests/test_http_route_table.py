@@ -23,8 +23,9 @@ from mansio.adapters.routes import publish as publish_routes
 from mansio.adapters.routes import queue as queue_routes
 from mansio.adapters.routes import registry as registry_routes
 from mansio.adapters.routes import sse as sse_routes
-from mansio_core import Bus, MemoryBackend
-from mansio_core.authz import ChannelAuthorizer
+from mansio.authz import ChannelAuthorizer
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 Route = tuple[tuple[str, ...], str]
 

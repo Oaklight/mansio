@@ -17,8 +17,9 @@ import time
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 from mansio_client.transport import HttpTransport
-from mansio_core import Bus, MemoryBackend
 
 #: Generous upper bound for an operation that must not wait on the server's
 #: SSE keepalive; the bug being guarded against took over ten seconds.

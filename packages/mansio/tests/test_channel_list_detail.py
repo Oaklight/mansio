@@ -8,11 +8,12 @@ import time
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus, MemoryBackend
-from mansio_core.backends.memory import MemoryBackend as MemoryBackendDirect
-from mansio_core.backends.memory import _infer_channel_type as mem_infer
-from mansio_core.backends.sqlite import SQLiteBackend
-from mansio_core.backends.sqlite import _infer_channel_type as sql_infer
+from mansio.backends import MemoryBackend
+from mansio.backends.memory import MemoryBackend as MemoryBackendDirect
+from mansio.backends.memory import _infer_channel_type as mem_infer
+from mansio.backends.sqlite import SQLiteBackend
+from mansio.backends.sqlite import _infer_channel_type as sql_infer
+from mansio.bus import Bus
 
 # ── Channel type inference ────────────────────────────────────────
 

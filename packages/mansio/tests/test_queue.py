@@ -5,7 +5,9 @@ from __future__ import annotations
 import threading
 
 import pytest
-from mansio_core import Bus, ClaimResult, MemoryBackend, Message, SQLiteBackend
+from mansio.backends import MemoryBackend, SQLiteBackend
+from mansio.bus import Bus
+from mansio_core import ClaimResult, Message
 
 
 @pytest.fixture(params=["memory", "sqlite"])

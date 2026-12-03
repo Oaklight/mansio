@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 from mansio.admin.server import AdminServer
-from mansio_core import Bus, MemoryBackend
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 SERVE_UI = [
     (("GET",), r"^/assets/(.+)$"),

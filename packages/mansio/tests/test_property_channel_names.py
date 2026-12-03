@@ -16,8 +16,8 @@ import re
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-from mansio_core.operations import OperationError
-from mansio_core.operations.validation import validate_channel_name
+from mansio.operations import OperationError
+from mansio.operations.validation import validate_channel_name
 
 # Plain channel names: 3-64 chars, lowercase, first char a letter, last char
 # alphanumeric, no colon, no consecutive separators.

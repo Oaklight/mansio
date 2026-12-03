@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 from mansio.admin.server import AdminServer
 from mansio.admin.static import ASSET_TYPES, get_asset
-from mansio_core import Bus, MemoryBackend
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 ASSETS_DIR = Path(__file__).resolve().parents[1] / "src" / "mansio" / "admin" / "assets"
 _IMPORT_RE = re.compile(r"from\s+['\"](\.[^'\"]+)['\"]")

@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import urllib.parse
 
-from mansio_core import Bus, MemoryBackend
-from mansio_core.backends.memory import MemoryBackend as MemoryBackendDirect
-from mansio_core.backends.sqlite import SQLiteBackend
+from mansio.backends import MemoryBackend
+from mansio.backends.memory import MemoryBackend as MemoryBackendDirect
+from mansio.backends.sqlite import SQLiteBackend
+from mansio.bus import Bus
 
 # ── Helpers ───────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ class TestMaildirBackendPagination:
     """Test offset parameter on MaildirBackend.query()."""
 
     def test_offset_skips_messages(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "mdir"))
         bus = Bus(backend=backend)
@@ -194,7 +195,7 @@ class TestMaildirBackendPagination:
         backend.close()
 
     def test_offset_zero_is_default(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "mdir"))
         bus = Bus(backend=backend)
@@ -205,7 +206,7 @@ class TestMaildirBackendPagination:
         backend.close()
 
     def test_offset_beyond_total_returns_empty(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "mdir"))
         bus = Bus(backend=backend)
@@ -216,7 +217,7 @@ class TestMaildirBackendPagination:
         backend.close()
 
     def test_offset_with_newest_order(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "mdir"))
         bus = Bus(backend=backend)
@@ -228,7 +229,7 @@ class TestMaildirBackendPagination:
         backend.close()
 
     def test_offset_with_after_cursor(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "mdir"))
         bus = Bus(backend=backend)
@@ -240,7 +241,7 @@ class TestMaildirBackendPagination:
         backend.close()
 
     def test_full_page_walk(self, tmp_path):
-        from mansio_core.backends.maildir import MaildirBackend
+        from mansio.backends.maildir import MaildirBackend
 
         backend = MaildirBackend(str(tmp_path / "mdir"))
         bus = Bus(backend=backend)

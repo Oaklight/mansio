@@ -25,9 +25,10 @@ import time
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 from mansio_client import MansioClient
 from mansio_client.federation import FederationLink
-from mansio_core import Bus, MemoryBackend
 
 
 def _start_server():

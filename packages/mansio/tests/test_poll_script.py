@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
-from mansio_core import Bus, MemoryBackend
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
 
 SCRIPT_PATH = Path(__file__).resolve().parents[3] / "examples" / "adapters" / "poll-mansio.sh"
 

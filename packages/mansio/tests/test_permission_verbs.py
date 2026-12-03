@@ -16,15 +16,14 @@ import urllib.parse
 
 import pytest
 from mansio.adapters.http import HttpAdapter
+from mansio.backends import MemoryBackend, SQLiteBackend
+from mansio.bus import Bus
 from mansio_core import (
     ALLOWED_PERMISSIONS,
     ROLE_PRESETS,
     VERBS,
     ACLEntry,
-    Bus,
     ChannelMeta,
-    MemoryBackend,
-    SQLiteBackend,
     permission_allows,
 )
 from mansio_core.types import expand_permission, normalize_required
