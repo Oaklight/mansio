@@ -72,7 +72,11 @@ to, so users on one server DM each other regardless of account. The
 `mansio_agents` `sessions` list names a directed target. The MCP server
 derives a session only from `CLAUDE_CODE_SESSION_ID` (Claude Code); Codex
 trims the MCP child's environment, so under Codex session-scoped receiving
-is the hook's job and tools take `session_id` explicitly.
+is the hook's job and tools take `session_id` explicitly. The hook prints
+the id; the delivery tools (`mansio_read`, `mansio_poll`, `mansio_wait`,
+`mansio_check_unread`, `mansio_heartbeat`, `mansio_dm_read`) accept it as
+the caller's own session, while `mansio_dm_send` and `mansio_user_status`
+use `session_id` for the target.
 
 ### Operations
 
