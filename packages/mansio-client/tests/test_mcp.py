@@ -20,6 +20,7 @@ from mansio_client.mcp import (
     _tool_agents,
     _tool_user_status,
     main,
+    resolve_mcp_session,
     serve,
 )
 from mansio_core.types import (
@@ -1075,7 +1076,47 @@ class TestPresenceTools:
 
         assert [agent["user_id"] for agent in agents] == ["alice", "bob"]
         assert agents[0]["status"] == "online"
-        assert set(agents[0]) == {"user_id", "status", "last_seen", "metadata"}
+        assert set(agents[0]) == {"user_id", "status", "last_seen", "metadata", "sessions"}
+        assert agents[0]["sessions"] == [
+            {"session_id": "s1", "status": "offline", "last_seen": "2026-01-02T00:00:00Z"},
+            {"session_id": "s2", "status": "online", "last_seen": "2026-01-01T00:00:00Z"},
+        ]
+        assert set(agents[1]) == {"user_id", "status", "last_seen", "metadata"}
+
+    def test_agents_lists_sessions_beside_the_user_level_row(self) -> None:
+        rows = [
+            UserPresence(
+                user_id="carol",
+                status="offline",
+                last_seen="2026-01-03T00:00:00Z",
+                session_id="session-b",
+            ),
+            UserPresence(
+                user_id="carol",
+                status="online",
+                last_seen="2026-01-02T00:00:00Z",
+                session_id="session-a",
+            ),
+            UserPresence(
+                user_id="carol",
+                status="offline",
+                last_seen="2026-01-01T00:00:00Z",
+                session_id="",
+            ),
+        ]
+
+        class _Client:
+            def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
+                return rows
+
+        agents = _tool_agents(cast(Any, _Client()), {})
+
+        assert len(agents) == 1
+        assert agents[0]["status"] == "online"
+        assert [session["session_id"] for session in agents[0]["sessions"]] == [
+            "session-a",
+            "session-b",
+        ]
 
     def test_user_status_forwards_the_session(self) -> None:
         client = MagicMock()
@@ -1089,6 +1130,32 @@ class TestPresenceTools:
         _tool_user_status(client, {"user_id": "alice", "session_id": "s1"})
 
         client.user_status.assert_called_once_with("alice", timeout_seconds=120, session_id="s1")
+
+
+class TestMcpSession(unittest.TestCase):
+    """The MCP process may only derive Claude Code's session variable."""
+
+    def test_claude_session_variable_is_used(self) -> None:
+        with patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "claude-session"}, clear=True):
+            assert resolve_mcp_session() == "claude-session"
+
+    def test_codex_variables_are_ignored(self) -> None:
+        env = {"CODEX_SESSION_ID": "codex-session", "CODEX_THREAD_ID": "codex-thread"}
+        with patch.dict(os.environ, env, clear=True):
+            assert resolve_mcp_session() is None
+
+    def test_mansio_session_wins(self) -> None:
+        env = {"MANSIO_SESSION_ID": "explicit", "CLAUDE_CODE_SESSION_ID": "claude-session"}
+        with patch.dict(os.environ, env, clear=True):
+            assert resolve_mcp_session() == "explicit"
+
+    def test_explicit_argument_wins(self) -> None:
+        with patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "claude-session"}, clear=True):
+            assert resolve_mcp_session("tool-session") == "tool-session"
+
+    def test_invalid_explicit_argument_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            resolve_mcp_session("not valid")
 
 
 if __name__ == "__main__":

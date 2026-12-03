@@ -54,12 +54,25 @@ and ACLs stay keyed by `user_id`. The session scopes three things:
 - the presence row: presence is stored per `(user_id, session_id)`, with
   `session_id=""` as the user-level row;
 - a directed DM: `dm:<sender>:<recipient>:<session>` is readable and
-  writable by the recipient only from the matching session, while the
-  sender side reads it from any of its sessions.
+  writable by the recipient only from the matching session; the recipient's
+  other sessions do not see it. The first participant (the sender) reads it
+  from any of its own sessions, including a user-level client with no
+  session.
 
-`MansioClient` derives the session from `MANSIO_SESSION_ID`, then
-`CLAUDE_CODE_SESSION_ID` (Claude Code) or `CODEX_THREAD_ID` (Codex), when
-the caller does not pass one.
+`MansioClient` derives the session from `MANSIO_SESSION_ID`, then the
+runtime variable — `CLAUDE_CODE_SESSION_ID` (Claude Code),
+`CODEX_SESSION_ID` then the older `CODEX_THREAD_ID` (Codex) — when the
+caller does not pass one. `mansio-agent poll` prefers the `session_id` in
+the SessionStart hook JSON on stdin over those variables; an explicit
+`MANSIO_SESSION_ID` still wins.
+
+Cross-account delivery is a Mansio concern: native host socket channels do
+not cross OS accounts, but a Mansio identity is whatever its token resolves
+to, so users on one server DM each other regardless of account. The
+`mansio_agents` `sessions` list names a directed target. The MCP server
+derives a session only from `CLAUDE_CODE_SESSION_ID` (Claude Code); Codex
+trims the MCP child's environment, so under Codex session-scoped receiving
+is the hook's job and tools take `session_id` explicitly.
 
 ### Operations
 

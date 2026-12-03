@@ -29,9 +29,34 @@ _LEGACY_ENV_ALIASES: dict[str, tuple[str, ...]] = {
 # means to override whatever the host runtime advertises.
 _RUNTIME_SESSION_VARS: dict[str, tuple[str, ...]] = {
     "claude": ("CLAUDE_CODE_SESSION_ID",),
-    "codex": ("CODEX_THREAD_ID",),
+    "codex": ("CODEX_SESSION_ID", "CODEX_THREAD_ID"),
 }
-_FALLBACK_SESSION_VARS: tuple[str, ...] = ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID")
+_FALLBACK_SESSION_VARS: tuple[str, ...] = (
+    "CLAUDE_CODE_SESSION_ID",
+    "CODEX_SESSION_ID",
+    "CODEX_THREAD_ID",
+)
+
+
+def validate_session_id(session_id: str) -> str:
+    """Return *session_id* when it matches the session wire rule.
+
+    Args:
+        session_id: Candidate runtime session id.
+
+    Returns:
+        The same value, unchanged.
+
+    Raises:
+        ValueError: If the value is empty, longer than 64 characters, or
+            contains anything but letters, digits, ``.``, ``_`` and ``-``.
+    """
+    if not is_valid_session_id(session_id):
+        raise ValueError(
+            f"invalid session id {session_id!r}: expected 1-64 characters of "
+            "letters, digits, '.', '_' or '-'"
+        )
+    return session_id
 
 
 def env_or(name: str, default: str | None = None) -> str | None:
@@ -64,8 +89,9 @@ def resolve_session_id(runtime: str | None = None) -> str | None:
 
     Precedence is ``MANSIO_SESSION_ID`` first, then the variable of the
     named *runtime* (``"claude"`` → ``CLAUDE_CODE_SESSION_ID``,
-    ``"codex"`` → ``CODEX_THREAD_ID``).  Without a runtime, both known
-    variables are tried in that order.
+    ``"codex"`` → ``CODEX_SESSION_ID``, then the older
+    ``CODEX_THREAD_ID``).  Without a runtime, the known variables are
+    tried in that order.
 
     Args:
         runtime: Optional runtime name used by ``mansio-agent``.
@@ -87,10 +113,4 @@ def resolve_session_id(runtime: str | None = None) -> str | None:
         candidates = tuple(os.environ[name] for name in names if os.environ.get(name))
     if not candidates:
         return None
-    session_id = candidates[0]
-    if not is_valid_session_id(session_id):
-        raise ValueError(
-            f"invalid session id {session_id!r}: expected 1-64 characters of "
-            "letters, digits, '.', '_' or '-'"
-        )
-    return session_id
+    return validate_session_id(candidates[0])

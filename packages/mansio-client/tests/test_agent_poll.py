@@ -27,6 +27,12 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _isolated_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep an installed user-scope config out of the poll tests."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+
 class _FakeClient:
     def __init__(
         self,
@@ -224,3 +230,126 @@ def test_poll_passes_the_runtime_session(
 
     assert poll.run(poll_format="claude", channels=None, token=None) == 0
     assert made[-1].session_id == "claude-session"
+
+
+class _NonTtyStream:
+    """A piped hook stdin that records how often it was read."""
+
+    def __init__(self, payload: str) -> None:
+        self._payload = payload
+        self.reads = 0
+
+    def isatty(self) -> bool:
+        return False
+
+    def read(self) -> str:
+        self.reads += 1
+        return self._payload
+
+
+class _TtyStream:
+    """A terminal stdin that must never be read."""
+
+    def isatty(self) -> bool:
+        return True
+
+    def read(self) -> str:
+        raise AssertionError("a terminal must not be read")
+
+
+def _connection_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MANSIO_URL", "http://localhost:8742")
+    monkeypatch.setenv("MANSIO_USER_ID", "poll-agent")
+
+
+def test_hook_stdin_session_wins_over_the_runtime_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection_env(monkeypatch)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "env-session")
+    made = _recording_client(monkeypatch)
+    stream = _NonTtyStream(json.dumps({"session_id": "hook-session"}))
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=stream) == 0
+    assert made[-1].session_id == "hook-session"
+
+
+def test_explicit_session_wins_and_stdin_is_not_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection_env(monkeypatch)
+    monkeypatch.setenv("MANSIO_SESSION_ID", "explicit-session")
+    made = _recording_client(monkeypatch)
+    stream = _NonTtyStream(json.dumps({"session_id": "hook-session"}))
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=stream) == 0
+    assert made[-1].session_id == "explicit-session"
+    assert stream.reads == 0
+
+
+def test_empty_stdin_falls_back_to_the_runtime_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection_env(monkeypatch)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "env-session")
+    made = _recording_client(monkeypatch)
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=_NonTtyStream("")) == 0
+    assert made[-1].session_id == "env-session"
+
+
+def test_non_json_stdin_falls_back_to_the_runtime_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection_env(monkeypatch)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "env-session")
+    made = _recording_client(monkeypatch)
+
+    assert (
+        poll.run(poll_format="claude", channels=None, token=None, stdin=_NonTtyStream("not json"))
+        == 0
+    )
+    assert made[-1].session_id == "env-session"
+
+
+def test_payload_without_session_id_falls_back_to_the_runtime_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection_env(monkeypatch)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "env-session")
+    made = _recording_client(monkeypatch)
+    stream = _NonTtyStream(json.dumps({"hook_event_name": "SessionStart"}))
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=stream) == 0
+    assert made[-1].session_id == "env-session"
+
+
+def test_terminal_stdin_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    _connection_env(monkeypatch)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "env-session")
+    made = _recording_client(monkeypatch)
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=_TtyStream()) == 0
+    assert made[-1].session_id == "env-session"
+
+
+def test_manual_run_without_any_session_passes_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection_env(monkeypatch)
+    made = _recording_client(monkeypatch)
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=_NonTtyStream("")) == 0
+    assert made[-1].session_id is None
+
+
+def test_invalid_hook_session_fails_loudly(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _connection_env(monkeypatch)
+    made = _recording_client(monkeypatch)
+    stream = _NonTtyStream(json.dumps({"session_id": "not valid"}))
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=stream) == 1
+    assert "invalid session id" in capsys.readouterr().err
+    assert made == []
