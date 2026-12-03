@@ -128,7 +128,7 @@
 
 <div class="callout">
   <strong>实现状态（2026-12-02）</strong>：
-  绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal / Operations、Delivery、Admin 拆分；
+  绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分；
   橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental；
   灰色未开始——user_id / session_id 分离（08 节），游标、presence、queue 归属仍按 user；
   红色缺口/未决——Codex 的 thread UUID 如何传给 MCP / hook 子进程。
@@ -177,7 +177,7 @@ flowchart TB
   </div>
   <div class="callout">
     包边界同时是发布边界：<code>mansio-core</code> 是共享内核，只有类型、契约与 Transport 接口，可被客户端与扩展作者共同依赖；
-    <code>mansio</code> 提供服务端引擎与入口，<code>mansio-client</code> 提供 SDK/CLI/MCP。
+    <code>mansio</code> 提供服务端引擎与入口，<code>mansio-client</code> 提供 SDK/CLI/MCP。CLIENT 的绿色只表示包与依赖已收拢；其中的 federation 仍是 experimental（见状态说明），不计入绿色范围。
     <code>import mansio</code> 别名、<code>mansio client</code> 子命令与 <code>mansio_client.types</code> 已删除；
     <code>shared/</code>、<code>sync-shared.sh</code> 与 CI <code>sync-check</code> 已删除。
   </div>
@@ -259,8 +259,8 @@ flowchart TB
   CT --> K
   CT --> T
   CT -->|"HTTP + SSE（运行期）"| WH
-  class T,K,P,A,SP,M,BE,B,TR,PR,SRV,OP,WH,WA,WC,CC,CT,CM,CCLI,CD done
-  class CA doing
+  class T,K,P,A,SP,M,B,TR,PR,SRV,WA,WC,CCLI done
+  class OP,BE,CC,CD,CM,CT,WH,CA doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -344,10 +344,10 @@ flowchart TB
   HTTPI -->|"HTTP + SSE"| HTTPF
   HTTPF -.->|"实现"| FI
   IRCF -.-> FI
-  ADM -.-> FI
   TI --- CON
   FI --- CON
-  class TI,CON,SDK,HTTPI,FI,HTTPF,IRCF,ADM done
+  class CON,FI,HTTPF,IRCF,ADM done
+  class TI,HTTPI,SDK doing
   class WSI,IPI todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
@@ -358,6 +358,7 @@ flowchart TB
     </div>
   </div>
   <div class="callout">
+    <code>AdminServer</code> 只具备 attach / serve_forever / shutdown 的生命周期形状，不是 <code>ServerAdapter</code>：它未注册进 <code>MansioServer</code>，图中不再画实现边。
     已完成：删除 <code>mansio/transport_http.py</code>，实现唯一在 <code>mansio_client/transport/http.py</code>，
     <code>mansio client</code> 已删除。服务端不再为 CLI 反向依赖客户端包；
     新增传输（WS、in-process）只需实现 <code>Transport</code> 并注册工厂，<code>MansioClient</code> 无需改动。
@@ -367,7 +368,7 @@ flowchart TB
 <section id="contracts">
   <h2><span class="num">03</span>契约与调用流</h2>
   <p class="sub">
-    已完成：请求统一解析，SSE <code>data:</code> 行走 <code>StreamEvent</code>，成功响应用 <code>*Result.to_dict()</code>，错误体统一走 <code>ErrorResult</code>，admin 走 <code>AdminView</code>；warning 事件走 <code>WarningEvent</code>，<code>: connected</code>/<code>: keepalive</code> 仍是注释。
+    已完成：请求统一解析，SSE <code>data:</code> 行走 <code>StreamEvent</code>，成功响应用 <code>*Result.to_dict()</code>，错误体统一走 <code>ErrorResult</code>，admin 走 <code>AdminView</code>；warning 事件走 <code>WarningEvent</code>，<code>: connected</code>/<code>: keepalive</code> 仍是注释。缺口：contracts 与 HTTP header 尚无 <code>session_id</code>（08 节目标）。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -385,7 +386,8 @@ flowchart TB
   Z --> R
   B -.->|"SSE：message + warning 事件&lt;br/&gt;connected/keepalive 为注释"| R
   K -.->|"生成"| S["生成物：admin contracts.js&lt;br/&gt;不手写 JSON Schema"]
-  class R,K,E,A,B,D,Z,S done
+  class E,A,B,D,Z,S done
+  class R,K doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -417,7 +419,7 @@ flowchart TB
 <section id="admin">
   <h2><span class="num">04</span>Admin 前端</h2>
   <p class="sub">
-    <code>AdminView</code> 与 admin 契约已抽出，资产已拆文件并完成 Slack 式重设计（侧栏 + 内容 + 详情、组件词汇、契约生成视图）；26 条后端路由已拆入 <code>routes/</code>，<code>server.py</code> 只作组装根。
+    <code>AdminView</code> 与 admin 契约已抽出，资产已拆文件并完成 Slack 式重设计（侧栏 + 内容 + 详情、组件词汇、契约生成视图）；26 条后端路由已拆入 <code>routes/</code>，<code>server.py</code> 只作组装根。AS 标 doing：资产仍无构建期类型检查。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -451,7 +453,8 @@ flowchart TB
   B --> M
   ST --> H
   ST --> AS
-  class H,AS,S,R,VW,C,OPS,T,A,ST,B,M done
+  class H,S,R,VW,C,OPS,T,A,ST,B,M done
+  class AS doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -498,7 +501,8 @@ flowchart LR
   MC -->|"broadcast_read"| BC["broadcast:[topic]"]
   MC -->|"queue_publish / claim / ack"| QU["任意频道 + 认领状态（NATS 用 KV）"]
   MC -->|"游标快照"| CU["_system:cursors:[user_id]"]
-  class MC,CH,DM,NB,TH,MM,NT,BC,QU,CU done
+  class MC,CH,DM,NB,TH,MM,NT,BC done
+  class CU,QU gap
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -553,6 +557,7 @@ flowchart LR
     不同 agentic CLI 的原生通信各自封闭，不能互相看见。MANSIO 的共同入口是 MCP stdio 子进程 <code>mansio-mcp</code>：
     每个 agent 实例用唯一身份接入中继，跨运行时只经服务器交换消息。
     契约 A1–A7 v1 在 <code>docs/AGENT_ENTRY.md</code>；安装器 <code>mansio-agent</code>；
+    缺口：MCP 投递只有 poll/wait（pull），hook 无 session 定向。
     验收是两身份互换测试 <code>test_agent_entry_conformance.py</code>与
     <code>mansio_wait</code> 行为测试 <code>test_agent_entry_wait.py</code>（覆盖阻塞、超时边界、错误码、游标共享、等待期间不响应其他请求）。
   </p>
@@ -579,7 +584,8 @@ flowchart LR
   API --> BUS
   BUS --> CH
   CCM -.->|"cross-talk：经中继，不直连"| CXM
-  class CCH,CCM,CXH,CXM,API,BUS,CH done
+  class BUS,CH done
+  class CCH,CXH,CCM,CXM,API doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -649,7 +655,7 @@ flowchart TB
   end
   subgraph CLIENT["mansio-client"]
     MCP["MCP 表面&lt;br/&gt;14 个稳定工具"]
-    DEL["Delivery&lt;br/&gt;Pull · Queue · Stream · Format"]
+    DEL["Delivery&lt;br/&gt;Pull · Queue · Stream"]
     TR["Transport&lt;br/&gt;http + sse&lt;br/&gt;（未来 ws / in-process）"]
   end
   subgraph SERVER["mansio（服务端运行时）"]
@@ -671,8 +677,8 @@ flowchart TB
   OPS --> CT
   IN --> TS
   OPS -.->|"Feed / Result DTO"| IN
-  class R,MCP,DEL,IN,OPS,PRIN,AZ,BUS,BE,TS,CT done
-  class TR doing
+  class PRIN,AZ,BUS,TS done
+  class R,MCP,DEL,IN,OPS,BE,CT,TR doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -758,7 +764,9 @@ flowchart TB
   OP --> Q
   OP --> DMU
   OP -.-> DMS
-  class CL,PR,OP,CUR,PRES,Q,DMU done
+  class PR,DMU done
+  class CL,OP,PRES doing
+  class CUR,Q gap
   class DMS todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
@@ -788,7 +796,8 @@ flowchart TB
   OP --> Q
   OP --> DMU
   OP -.-> DMS
-  class CL,PR,OP,DMU done
+  class PR done
+  class CL,OP,DMU doing
   class CUR,PRES,Q,DMS todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
@@ -813,6 +822,7 @@ flowchart TB
     </table>
   </div>
   <div class="callout">
+    缺口：<code>session_id</code> 当前不在 contracts、HTTP header、Transport 或 <code>OperationContext</code> 中；queue claim 仍按 user，DM 没有 per-session fan-out。
     未提供 session_id 时按常量 <code>default</code> 处理，即今天的单读者语义；旧的 <code>_system:cursors:&lt;user&gt;</code> 快照在首次迁移时灌入新键。
     Claude 的会话 id 来自环境变量，<code>--resume</code> 保持不变；Codex 的 thread UUID 由 app-server 给出，如何在 MCP / hook 子进程中取得仍待补。
   </div>
