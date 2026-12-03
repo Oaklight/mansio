@@ -110,7 +110,7 @@ python -m venv /tmp/client-only
 | `boundaries` | Runs `scripts/check_import_boundaries.py` |
 | `lint` | Runs the pre-commit hooks: `ruff` (lint and format), `ty` type check, `complexipy` complexity limit |
 | `test-core` | Runs the core suite with only `mansio-core` installed |
-| `test-web` | Runs the server/adapter/admin suite with core, client and web installed |
+| `test-server` | Runs the server/adapter/admin suite with core, client and server installed |
 | `client-check` | Installs core and the client alone, imports it, runs both CLI entry points and the client suite, and builds all three packages |
 
 Running `pre-commit run --all-files` locally covers everything the `lint` job
