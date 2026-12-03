@@ -82,6 +82,7 @@ class TestSessionHeader:
         allowed = resp.headers.get("Access-Control-Allow-Headers") or resp.headers.get(
             "access-control-allow-headers"
         )
+        assert allowed is not None
         assert "X-Mansio-Session" in allowed
 
 
