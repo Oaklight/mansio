@@ -59,6 +59,13 @@ name and its required arguments are the contract.
 Tools beyond this subset may exist and may change. An agent must not depend on
 them for conformance.
 
+Six delivery tools also accept an optional `session_id` that names the
+*caller's own* session: `mansio_read`, `mansio_poll`, `mansio_wait`,
+`mansio_check_unread`, `mansio_heartbeat`, and `mansio_dm_read`. It is not
+part of the required-argument contract. `mansio_dm_send` and
+`mansio_user_status` use their own `session_id` for the *target*, not the
+caller.
+
 ## A3 Addressing
 
 - One-to-one messages use `dm:<a>:<b>` through `mansio_dm_send` and
@@ -114,6 +121,12 @@ them for conformance.
   the hook JSON on stdin so the cursor and presence row are session-scoped,
   falls back to the environment variables, and emits the pending messages in
   the host runtime's format.
+- Under Codex the MCP child has no session, so the hook prints
+  `[mansio] session: <id>` in its context. Mid-session, pass that id as the
+  optional `session_id` to `mansio_poll`, `mansio_read`, `mansio_wait`,
+  `mansio_check_unread` (also `mansio_heartbeat` and `mansio_dm_read`) so
+  those calls use the same session cursor and presence row. Claude Code's
+  MCP server derives the session automatically.
 - `mansio-agent` is installed with the `mansio-client` package and must be on
   `PATH`. If the hook produces no output, check `mansio-agent --version` first.
 - Long-running sessions call `mansio_poll` at turn boundaries: before waiting

@@ -44,6 +44,17 @@ _PERMISSION_DESCRIPTION = (
     "member and owner (default: read)."
 )
 
+# Optional per-call session on the delivery tools. It always means the
+# *caller's* session; `mansio_dm_send` and `mansio_user_status` use their own
+# `session_id` for the *target* and must keep that meaning.
+_CALLER_SESSION_ARG: dict[str, Any] = {
+    "type": "string",
+    "description": (
+        "Caller's own runtime session id. Codex clients pass the value "
+        "printed by `mansio-agent poll`; Claude Code may omit it."
+    ),
+}
+
 _SERVER_INFO = {
     "name": "mansio-mcp",
     "version": "0.1.0",
@@ -138,6 +149,7 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "Include messages this agent sent (default: false).",
                     "default": False,
                 },
+                "session_id": _CALLER_SESSION_ARG,
             },
             "required": ["channel"],
         },
@@ -154,6 +166,7 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "Include messages this agent sent (default: false).",
                     "default": False,
                 },
+                "session_id": _CALLER_SESSION_ARG,
             },
             "required": ["channel"],
         },
@@ -181,6 +194,7 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "Include messages this agent sent (default: false).",
                     "default": False,
                 },
+                "session_id": _CALLER_SESSION_ARG,
             },
             "required": ["channel"],
         },
@@ -292,6 +306,7 @@ _TOOLS: list[dict[str, Any]] = [
                     ),
                     "default": False,
                 },
+                "session_id": _CALLER_SESSION_ARG,
             },
             "required": ["with_user"],
         },
@@ -428,6 +443,7 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "Count messages this agent sent (default: false).",
                     "default": False,
                 },
+                "session_id": _CALLER_SESSION_ARG,
             },
         },
     },
@@ -483,6 +499,7 @@ _TOOLS: list[dict[str, Any]] = [
                     "type": "object",
                     "description": "Optional presence metadata (default: none).",
                 },
+                "session_id": _CALLER_SESSION_ARG,
             },
         },
     },
@@ -1024,23 +1041,85 @@ _DISPATCH: dict[str, Callable[[MansioClient, dict[str, Any]], Any]] = {
 }
 
 
-def _call_tool(client: MansioClient, name: str, args: dict[str, Any]) -> Any:
+_CALLER_SESSION_TOOLS = frozenset(
+    {
+        "mansio_read",
+        "mansio_poll",
+        "mansio_wait",
+        "mansio_check_unread",
+        "mansio_heartbeat",
+        "mansio_dm_read",
+    }
+)
+
+
+def _caller_session_id(args: dict[str, Any]) -> str | None:
+    """Return the validated caller-session argument, if present."""
+    value = args.get("session_id")
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("session_id must be a string")
+    return validate_session_id(value)
+
+
+class _SessionClients:
+    """Clients for explicit caller sessions, created on demand."""
+
+    def __init__(self, base: MansioClient, build: Callable[[str], MansioClient]) -> None:
+        self._base = base
+        self._build = build
+        self._clients: dict[str, MansioClient] = {}
+
+    def get(self, session_id: str) -> MansioClient:
+        """Return the client for *session_id*, reusing the base on a match."""
+        if session_id == self._base.session_id:
+            return self._base
+        client = self._clients.get(session_id)
+        if client is None:
+            client = self._build(session_id)
+            self._clients[session_id] = client
+        return client
+
+    def close(self) -> None:
+        """Close every client this pool created; the base stays open."""
+        for client in self._clients.values():
+            client.close()
+        self._clients.clear()
+
+
+def _call_tool(
+    client: MansioClient,
+    name: str,
+    args: dict[str, Any],
+    *,
+    client_factory: Callable[[str], MansioClient] | None = None,
+) -> Any:
     """Execute a tool and return its result.
 
     Args:
-        client: Active MansioClient instance.
+        client: Base client.
         name: Tool name.
         args: Tool arguments.
+        client_factory: Builds a client for an explicit caller session. Only
+            the delivery tools in `_CALLER_SESSION_TOOLS` consult it; the
+            target semantics of `mansio_dm_send` and `mansio_user_status`
+            keep their own `session_id` meaning.
 
     Returns:
         Tool result (serializable).
 
     Raises:
-        ValueError: If tool name is unknown.
+        ValueError: If the tool name is unknown, or `session_id` is not a
+            valid session id.
     """
     handler = _DISPATCH.get(name)
     if handler is None:
         raise ValueError(f"Unknown tool: {name}")
+    if name in _CALLER_SESSION_TOOLS:
+        session_id = _caller_session_id(args)
+        if session_id is not None and client_factory is not None:
+            client = client_factory(session_id)
     return handler(client, args)
 
 
@@ -1071,12 +1150,19 @@ _INTERNAL_ERROR = -32603
 # ── Request Handling ──────────────────────────────────────────────
 
 
-def _handle_request(client: MansioClient, req: dict[str, Any]) -> dict[str, Any] | None:
+def _handle_request(
+    client: MansioClient,
+    req: dict[str, Any],
+    *,
+    client_factory: Callable[[str], MansioClient] | None = None,
+) -> dict[str, Any] | None:
     """Process a single JSON-RPC request.
 
     Args:
-        client: Active MansioClient.
+        client: Base MansioClient.
         req: Parsed JSON-RPC request dict.
+        client_factory: Builds a client for a caller-supplied session; see
+            :func:`_call_tool`.
 
     Returns:
         Response dict, or None for notifications.
@@ -1109,7 +1195,7 @@ def _handle_request(client: MansioClient, req: dict[str, Any]) -> dict[str, Any]
         tool_name = params.get("name", "")
         tool_args = params.get("arguments", {})
         try:
-            result = _call_tool(client, tool_name, tool_args)
+            result = _call_tool(client, tool_name, tool_args, client_factory=client_factory)
             return _ok(
                 req_id,
                 {
@@ -1176,13 +1262,24 @@ def serve(
             consulted; see :func:`resolve_mcp_session`.
     """
     session_id = resolve_mcp_session(session_id)
-    client = MansioClient(
+    base = MansioClient(
         url,
         user_id,
         token=token,
         display_name=display_name,
         session_id=session_id,
         derive_session_id=False,
+    )
+    sessions = _SessionClients(
+        base,
+        lambda session: MansioClient(
+            url,
+            user_id,
+            token=token,
+            display_name=display_name,
+            session_id=session,
+            derive_session_id=False,
+        ),
     )
 
     try:
@@ -1207,12 +1304,13 @@ def serve(
                 sys.stdout.flush()
                 continue
 
-            resp = _handle_request(client, req)
+            resp = _handle_request(base, req, client_factory=sessions.get)
             if resp is not None:
                 sys.stdout.write(json.dumps(resp) + "\n")
                 sys.stdout.flush()
     finally:
-        client.close()
+        sessions.close()
+        base.close()
 
 
 def main() -> None:

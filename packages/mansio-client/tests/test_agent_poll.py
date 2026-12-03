@@ -353,3 +353,41 @@ def test_invalid_hook_session_fails_loudly(
     assert poll.run(poll_format="claude", channels=None, token=None, stdin=stream) == 1
     assert "invalid session id" in capsys.readouterr().err
     assert made == []
+
+
+def test_format_context_prints_the_session_line() -> None:
+    assert (
+        poll.format_context(["general"], [], session_id="hook-session")
+        == "[mansio] No new messages.\n[mansio] session: hook-session"
+    )
+
+
+def test_format_context_omits_the_session_line_without_a_session() -> None:
+    assert poll.format_context(["general"], []) == "[mansio] No new messages."
+
+
+def test_hook_context_tells_the_runtime_its_session(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _connection_env(monkeypatch)
+    _recording_client(monkeypatch)
+    stream = _NonTtyStream(json.dumps({"session_id": "hook-session"}))
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=stream) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+    context = payload["hookSpecificOutput"]["additionalContext"]
+    assert "[mansio] session: hook-session" in context
+
+
+def test_hook_context_has_no_session_line_without_a_session(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _connection_env(monkeypatch)
+    _recording_client(monkeypatch)
+
+    assert poll.run(poll_format="claude", channels=None, token=None, stdin=_NonTtyStream("")) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+    context = payload["hookSpecificOutput"]["additionalContext"]
+    assert "[mansio] session:" not in context
