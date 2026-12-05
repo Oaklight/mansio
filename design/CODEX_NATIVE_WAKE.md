@@ -8,8 +8,10 @@ and the minimal prototype in
 
 The runtime-neutral matrix in `docs/AGENT_ENTRY.md` A5/A7 now declares Codex
 `experimental` (merged in #462). This note supplies the evidence behind that
-status and the prototype: a working path exists, but it is not installed by
-`mansio-agent install`, and several limits below are not probed.
+status and the opt-in installer path:
+`mansio-agent install --runtime codex --experimental-stop-hook` writes the
+managed `Stop` entry. A default Codex install still writes only the
+`SessionStart` poll hook. Several limits below are not probed.
 
 ## Verdict
 
@@ -22,8 +24,9 @@ session without tmux and without a PTY supervisor:
 3. `codex queue` starts a new turn in the same live session.
 
 Two successful async-`Stop` -> `codex queue` cycles were observed in one TUI
-session (probe 4). The path is not yet wired into the installer, so a Codex
-peer without the example hook is still woken manually.
+session (probe 4). The path is opt-in wired into the installer; without
+`--experimental-stop-hook`, a Codex peer still uses only the SessionStart poll
+hook.
 
 Two details matter:
 
@@ -205,8 +208,38 @@ accepted, but the watcher was not run to expiry. Survival past the documented
 600 s default was **not tested**; treat longer values as configured, not
 proven.
 
-## Prototype
+## Installer and prototype
 
+The opt-in installer form is:
+
+```bash
+mansio-agent install --runtime codex --experimental-stop-hook \
+  --url "$MANSIO_URL" --id "$MANSIO_USER_ID"
+```
+
+It writes the MCP server, the unchanged `SessionStart` poll hook, and one
+managed Codex `Stop` entry to `~/.codex/hooks.json` (or the project
+`.codex/hooks.json` with `--scope project`):
+
+```json
+{
+  "type": "command",
+  "command": "mansio-agent codex-stop-hook",
+  "timeout": 600,
+  "async": true
+}
+```
+
+The `mansio-agent codex-stop-hook` handler reads the Stop JSON from stdin,
+takes `session_id` from it (a null or missing id is a no-op), and runs the
+existing watcher for 590 s by default. It calls `codex queue` only when the
+watcher exits 2. Neither the token nor message content enters the hook command
+or the queued prompt. The installer reapply collapses duplicate managed Stop
+entries and leaves foreign hooks alone; uninstall removes only this marker.
+`MANSIO_WAKE_TIMEOUT` can override the watcher timeout below the host limit,
+and `MANSIO_CHANNELS` limits the watched channels.
+
+The original prototype remains available for manual inspection.
 [`stop-queue-wake.sh`](../examples/adapters/codex-cli/stop-queue-wake.sh) reads
 the `Stop` payload, resolves `session_id`, runs the existing watcher, and calls
 `codex queue` only when the watcher exits 2:
@@ -236,9 +269,9 @@ not observed under Codex.
 | Session scoped | `Stop.session_id` becomes `--session-id`; the watcher uses `_system:cursors:<user>:<session>`. |
 | One wake | `[inferred]` The watcher holds the existing one-watcher lock and consumes one pull. A second concurrent `Stop` watcher exits immediately instead of double-delivering. |
 | One cursor advance | `[inferred]` `mansio-agent watch` pulls once and exits 2; the next turn re-arms it. |
-| Backlog | The watcher consumes from the persisted cursor. On first arm it can deliver unread messages since the cursor; `--arm-at-head` (merged in #462, available on this base) would skip them, but the example does not pass it. Until `SessionStart` or another poll advances the cursor, backlog replay is possible. The wake prompt therefore tells the agent to read history. |
+| Backlog | The watcher consumes from the persisted cursor. On first arm it can deliver unread messages since the cursor; `--arm-at-head` (merged in #462) would skip them, but the installer handler and example do not pass it. Until `SessionStart` or another poll advances the cursor, backlog replay is possible. The wake prompt therefore tells the agent to read history. |
 | No secrets in argv | `codex queue --message` receives a fixed prompt, never the consumed payload. The payload is fetched by the agent through `mansio_read` history. Tested in the example suite. |
-| Failure visible | `[inferred]` Watcher failures exit non-zero; a failed `codex queue` logs the thread id and exits 1. The script path is exercised by tests, not by a live Codex failure probe. |
+| Failure visible | `[inferred]` Watcher failures exit non-zero; a failed `codex queue` logs the thread id and exits 1. The handler and script paths are exercised by tests, not by a live Codex failure probe. |
 | No stable MCP change | The 14 stable MCP tool names and required arguments are unchanged. |
 
 ## Limitations
@@ -250,12 +283,14 @@ not observed under Codex.
   `mansio_check_unread` may show zero; the agent must use `mansio_read` on its
   subscribed channels.
 - First arm can replay backlog until `SessionStart` or a poll moves the cursor.
-  `--arm-at-head` is available on master since #462, but this example does not
-  pass it; add it if you want the first arm to skip history.
+  `--arm-at-head` is available on master since #462, but the installer handler
+  and example do not pass it; add it if you want the first arm to skip history.
 - `codex queue` must run with the same `CODEX_HOME` as the live session. A
   queue call from a different `CODEX_HOME` failed with
   `no rollout found for thread id`; the hook inherits the session's
-  environment, so this is automatic for the hook path.
+  environment, so this is automatic for the hook path. `mansio-agent` writes
+  the hook to `~/.codex/hooks.json`; a live session using a different
+  `CODEX_HOME` must install or merge the hook there separately.
 - The session must still be live for an immediate wake. A queue call to a
   closed session was not exercised here. `codex exec resume` is a headless
   continuation, not a live-TUI wake. **[unverified]**

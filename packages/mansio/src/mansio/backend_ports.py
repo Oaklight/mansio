@@ -75,6 +75,11 @@ class Backend(ABC):
         queue_retire, recent_timestamps, info, list_channels_detail
     """
 
+    #: Whether ``query(order="newest")`` returns the newest messages rather
+    #: than silently falling back to oldest-first. Callers that need the
+    #: latest state should scan a bounded window when this is ``False``.
+    supports_newest_order: bool = True
+
     # === Abstract (must implement) ===
 
     @abstractmethod
@@ -634,6 +639,14 @@ class CursorStore(Protocol):
         advance.  An empty *cursors* writes nothing and returns the stored map.
         """
         ...
+
+    def cursor_sessions(self, user_id: str) -> list[str]:
+        """Return sorted non-empty session ids with cursor rows for *user_id*.
+
+        Raises:
+            NotImplementedError: If the backend cannot enumerate cursor rows.
+        """
+        raise NotImplementedError(f"{type(self).__name__} cannot enumerate cursor sessions")
 
     def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
         """Delete stored cursors and return the number of channel rows removed.

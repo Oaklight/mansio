@@ -31,6 +31,11 @@ from mansio.principal import Principal, PrincipalKind
 
 _SNAPSHOT_TYPE = "cursor_snapshot"
 _LEGACY_PREFIX = "_system:cursors:"
+# Cursor snapshots are cumulative and normally compacted. Read a bounded
+# window and merge per channel so a backend that cannot honor
+# ``order="newest"`` still returns the latest positions instead of the
+# oldest snapshot.
+_SNAPSHOT_SCAN_LIMIT = 100
 
 
 def _owner(ctx: OperationContext, principal: Principal, requested: str | None) -> str:
@@ -72,30 +77,49 @@ def _merge(a: dict[str, str], b: dict[str, str]) -> dict[str, str]:
 
 
 def _read_legacy(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:
-    """Return the newest legacy snapshot, ignoring entries of the wrong shape."""
+    """Return the merged legacy snapshot map, ignoring entries of the wrong shape."""
     return _snapshot_of(ctx.bus, _legacy_channel(user_id, session_id))
 
 
 def _snapshot_of(bus: Bus, channel: str) -> dict[str, str]:
-    """Return the newest snapshot on *channel*, ignoring entries of the wrong shape.
+    """Return the merged snapshot map on *channel*, ignoring entries of the wrong shape.
 
-    The query filters on the snapshot type, so a stray message of another type
-    on the cursor channel cannot hide the valid snapshot.
+    A backend that honors ``order="newest"`` needs only the latest snapshot.
+    Otherwise reads a bounded window and takes the larger id per channel, so
+    the result does not depend on ordering. The query also filters on the
+    snapshot type, so a stray message of another type on the cursor channel
+    cannot hide the valid snapshots.
     """
-    messages = bus.query(channel, limit=1, order="newest", msg_type=_SNAPSHOT_TYPE)
+    # A backend that honors newest only needs the latest snapshot. The
+    # bounded window exists solely for backends that return oldest-first.
+    supports_newest = getattr(bus, "supports_newest_order", True)
+    messages = bus.query(
+        channel,
+        limit=1 if supports_newest else _SNAPSHOT_SCAN_LIMIT,
+        order="newest",
+        msg_type=_SNAPSHOT_TYPE,
+    )
+    merged: dict[str, str] = {}
     for message in messages:
         try:
             data = json.loads(message.payload)
         except json.JSONDecodeError:
-            return {}
+            continue
         if not isinstance(data, dict):
-            return {}
-        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}
-    return {}
+            continue
+        for key, value in data.items():
+            if not isinstance(key, str) or not isinstance(value, str):
+                continue
+            current = merged.get(key)
+            if current is None or value > current:
+                merged[key] = value
+    return merged
 
 
 def import_legacy_cursors(bus: Bus) -> int:
-    """Fold every legacy cursor snapshot into the table; return rows touched.
+    """Fold every legacy cursor snapshot into the table; return channels folded.
+
+    The count is legacy channels with a readable snapshot, not table rows.
 
     Per-channel max through ``put_cursors``, so running it again, or after new
     advances, never lowers a stored position. Channels whose name does not
@@ -109,8 +133,11 @@ def import_legacy_cursors(bus: Bus) -> int:
     for channel in bus.channels():
         if not channel.startswith(_LEGACY_PREFIX):
             continue
-        user_id, _, session_id = channel.removeprefix(_LEGACY_PREFIX).partition(":")
-        if not is_valid_user_id(user_id) or (session_id and not is_valid_session_id(session_id)):
+        user_id, sep, session_id = channel.removeprefix(_LEGACY_PREFIX).partition(":")
+        if not is_valid_user_id(user_id):
+            continue
+        # ``<user>:`` with an empty session is malformed, not the user-level row.
+        if sep and not is_valid_session_id(session_id):
             continue
         snapshot = _snapshot_of(bus, channel)
         if snapshot:

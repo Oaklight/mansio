@@ -123,6 +123,8 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         operation_timeout: Timeout for individual async operations in seconds.
     """
 
+    supports_newest_order = True
+
     def __init__(
         self,
         url: str = "nats://localhost:4222",
@@ -551,6 +553,109 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         finally:
             await sub.unsubscribe()
 
+    async def _fetch_newest(
+        self,
+        subject: str,
+        *,
+        limit: int,
+        after: str | None = None,
+        msg_type: str | None = None,
+    ) -> list[Message]:
+        """Fetch the newest matching messages for *subject*, oldest-first.
+
+        Starts at the subject's last sequence. Older subject messages are
+        found by first trying the immediately preceding sequence and, when
+        that sequence belongs to another subject or was deleted, binary-
+        searching with ``next_by_subj`` for the closest earlier subject
+        message. This keeps the RPC count logarithmic in the sequence gap
+        instead of walking every sequence in a busy shared stream.
+
+        The scan is bounded by ``_DEFAULT_FETCH_CAP`` (10,000) subject
+        messages. If fewer than *limit* messages match within that window,
+        the result is silently truncated; callers needing a complete scan
+        must paginate with *after*.
+        """
+        assert self._js is not None
+        messages: list[Message] = []
+        try:
+            raw = await self._js.get_last_msg(self._stream_name, subject)
+        except NotFoundError:
+            return []
+        seq = raw.seq or 0
+        first_seq: int | None = None
+        inspected = 0
+        while seq >= 1 and len(messages) < limit and inspected < _DEFAULT_FETCH_CAP:
+            inspected += 1
+            if raw.subject == subject and raw.data is not None:
+                message = self._nats_payload_to_msg(raw.data)
+                if self._matches(message, after=after, msg_type=msg_type):
+                    messages.append(message)
+            if len(messages) >= limit or inspected >= _DEFAULT_FETCH_CAP:
+                break
+            if first_seq is None:
+                first_seq = await self._first_subject_seq(subject)
+                if first_seq is None:
+                    break
+            if seq <= first_seq:
+                break
+            raw = await self._previous_subject_raw(subject, before_seq=seq, first_seq=first_seq)
+            if raw is None:
+                break
+            seq = raw.seq or 0
+        messages.reverse()
+        return messages
+
+    async def _first_subject_seq(self, subject: str) -> int | None:
+        """Return the stream sequence of *subject*'s oldest message.
+
+        Uses one ``next_by_subj`` lookup starting at sequence 1, so a subject
+        whose first message sits far into a busy stream costs one RPC.
+        Returns ``None`` when the subject has no messages.
+        """
+        assert self._js is not None
+        try:
+            raw = await self._js.get_msg(self._stream_name, seq=1, subject=subject, next=True)
+        except NotFoundError:
+            return None
+        return raw.seq or None
+
+    async def _previous_subject_raw(
+        self, subject: str, *, before_seq: int, first_seq: int
+    ) -> Any | None:
+        """Return the newest subject message strictly before *before_seq*.
+
+        Checks the immediate predecessor first, which costs one RPC on a
+        dense subject. When that sequence belongs to another subject or was
+        deleted, binary-searches ``[first_seq, before_seq - 1]`` with
+        ``next_by_subj``: each probe returns the first subject message at or
+        after the midpoint, so the closest earlier message is found in
+        ``O(log gap)`` RPCs.
+        """
+        assert self._js is not None
+        try:
+            previous = await self._js.get_msg(self._stream_name, before_seq - 1)
+        except NotFoundError:
+            previous = None
+        if previous is not None and previous.seq == before_seq - 1 and previous.subject == subject:
+            return previous
+        low, high = first_seq, before_seq - 2
+        best: Any | None = None
+        while low <= high:
+            mid = (low + high) // 2
+            try:
+                candidate = await self._js.get_msg(
+                    self._stream_name, seq=mid, subject=subject, next=True
+                )
+            except NotFoundError:
+                high = mid - 1
+                continue
+            if (candidate.seq or 0) < before_seq:
+                best = candidate
+                low = mid + 1
+            else:
+                high = mid - 1
+        return best
+
     @staticmethod
     def _matches(
         msg: Message,
@@ -675,7 +780,10 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             limit: Maximum number of messages to return.
             msg_type: If provided, only return messages of this type.
             order: ``"oldest"`` (default) or ``"newest"``.
-                Currently only ``"oldest"`` is implemented.
+                Both return results in chronological (oldest-first) order;
+                ``"newest"`` selects the last *limit* messages. The backward
+                scan is capped at 10,000 subject messages, so it can silently
+                return fewer than *limit* on a very large filtered stream.
             thread_id: If provided, only return messages in this thread.
             intent: If provided, only return messages with this intent.
             offset: Number of messages to skip before returning results.
@@ -691,12 +799,11 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             Messages in chronological order (oldest first).
 
         Raises:
+            ValueError: If *order* is neither ``"oldest"`` nor ``"newest"``.
             Exception: On NATS connection or fetch failure.
         """
-        if order != "oldest":
-            logger.warning(
-                "NATSBackend.query() does not support order=%r yet; returning oldest-first", order
-            )
+        if order not in ("oldest", "newest"):
+            raise ValueError(f"order must be 'oldest' or 'newest', not {order!r}")
         self._ensure_connected()
         subject = self._subject(channel)
         tag_filters = {
@@ -712,9 +819,19 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         # or metadata filtering, so we fetch more and filter client-side.
         needs_client_filter = thread_id is not None or intent is not None or has_tag_filter
         fetch_limit = limit + offset if not needs_client_filter else (limit + offset) * 5
-        msgs = self._run_async(
-            self._fetch_all(subject, limit=fetch_limit, after=after, msg_type=msg_type)
-        )
+        if order == "newest":
+            msgs = self._run_async(
+                self._fetch_newest(
+                    subject,
+                    limit=max(fetch_limit, 1),
+                    after=after,
+                    msg_type=msg_type,
+                )
+            )
+        else:
+            msgs = self._run_async(
+                self._fetch_all(subject, limit=fetch_limit, after=after, msg_type=msg_type)
+            )
         if thread_id is not None:
             msgs = [m for m in msgs if m.thread_id == thread_id]
         if intent is not None:
@@ -733,6 +850,10 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
                     schema_version=schema_version,
                 )
             ]
+        if order == "newest":
+            if offset:
+                msgs = msgs[: len(msgs) - offset] if offset < len(msgs) else []
+            return msgs[-limit:]
         if offset:
             msgs = msgs[offset:]
         return msgs[:limit]

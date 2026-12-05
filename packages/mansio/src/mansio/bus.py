@@ -719,6 +719,11 @@ class Bus:
         """Whether the backend persists poll cursors in a table."""
         return isinstance(self._backend, CursorStore)
 
+    @property
+    def supports_newest_order(self) -> bool:
+        """Whether the backend honors ``query(order="newest")``."""
+        return getattr(self._backend, "supports_newest_order", True)
+
     def _require_cursors(self) -> CursorStore:
         if not isinstance(self._backend, CursorStore):
             raise NotImplementedError(
@@ -741,6 +746,14 @@ class Bus:
             NotImplementedError: If backend is not a CursorStore.
         """
         return self._require_cursors().put_cursors(user_id, session_id, cursors)
+
+    def cursor_sessions(self, user_id: str) -> list[str]:
+        """Return sorted session ids with stored cursor rows for *user_id*.
+
+        Raises:
+            NotImplementedError: If backend is not a CursorStore.
+        """
+        return self._require_cursors().cursor_sessions(user_id)
 
     def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
         """Delete stored cursors for one user or one of their sessions.

@@ -1252,9 +1252,9 @@ addition; today every setting is a CLI flag.
 
 ### D5: Cursor Persistence in _system Channel
 
-**Decision**: Cursor snapshots are stored in the `_system:cursors:{user_id}` channel.
+**Decision**: Cursor positions live in the `user_cursors` table (`CursorStore`, reached through `GET/PUT /v1/cursors`). Earlier `_system:cursors:{user_id}` channel snapshots are imported into it once at server start (per-channel max, idempotent), and on a backend with the table that channel is closed to scoped writers. A backend without the table (such as Maildir) keeps the channel as its only store. See `design/STATE_PLANE.md` §2.4.
 
-**Rationale**: Reuses the message storage mechanism; cross-session recovery reads the latest snapshot from the channel. No additional state storage infrastructure needed.
+**Rationale**: A cursor is state, not a message: a write should not pay for message ids, compaction and watch fan-out, and the table merges atomically per `(user, session)`, which removes the client read-modify-write race.
 
 ### D6: HTTP Is the Only Client Transport
 

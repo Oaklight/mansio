@@ -90,6 +90,56 @@ def no_auth_server():
         bus.close()
 
 
+@pytest.fixture()
+def disabled_account_server(tmp_path):
+    """Auth-required server whose scoped user belongs to a disabled account."""
+    store = TokenStore(str(tmp_path / "tokens.db"))
+    scoped = store.create_token(user_id="agent-1", label="scoped", account_id="acme")["token"]
+    supertoken = store.create_token(label="super")["token"]
+    store.set_account_state("acme", "disabled", reason="hold", actor="admin")
+
+    bus = Bus(backend=MemoryBackend())
+    adapter = HttpAdapter(host="127.0.0.1", port=0, token_store=store)
+    server = MansioServer(bus)
+    server.add_adapter(adapter)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    time.sleep(0.3)
+    host, port = adapter.address
+    try:
+        yield f"http://{host}:{port}", scoped, supertoken, bus
+    finally:
+        server.shutdown()
+        bus.close()
+
+
+class TestDisabledAccount:
+    """A valid token of a disabled account answers 403, unlike a bad token (401)."""
+
+    def test_disabled_account_token_is_403_not_401(self, disabled_account_server) -> None:
+        url, scoped, _, _ = disabled_account_server
+        status, body = _request(url, "/v1/channels", token=f"Bearer {scoped}")
+        assert status == 403
+        assert body == {"error": "account_disabled", "message": "This account is disabled"}
+
+    def test_disabled_token_reaches_no_handler(self, disabled_account_server) -> None:
+        url, scoped, _, bus = disabled_account_server
+        status, _ = _request(
+            url,
+            "/v1/publish",
+            token=f"Bearer {scoped}",
+            method="POST",
+            body={"channel": "agents", "sender": "agent-1", "msg_type": "chat", "payload": "x"},
+        )
+        assert status == 403
+        assert bus.query("agents", limit=10) == []
+
+    def test_supertoken_and_bad_token_keep_their_answers(self, disabled_account_server) -> None:
+        url, _, supertoken, _ = disabled_account_server
+        assert _request(url, "/v1/channels", token=f"Bearer {supertoken}")[0] == 200
+        assert _request(url, "/v1/channels", token="Bearer mst-not-a-token")[0] == 401
+
+
 class TestAuthMatrix:
     def test_scoped_token_is_accepted(self, auth_server) -> None:
         url, scoped, _ = auth_server
