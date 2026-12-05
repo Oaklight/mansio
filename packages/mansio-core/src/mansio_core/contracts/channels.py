@@ -14,6 +14,7 @@ class ChannelsRequest:
     """Query parameters of ``GET /v1/channels``."""
 
     detail: bool = False
+    include_system: bool = False
 
 
 @dataclass(frozen=True, slots=True)

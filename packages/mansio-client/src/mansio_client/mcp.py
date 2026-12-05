@@ -79,6 +79,11 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "If true, return metadata (message_count, last_activity) per channel.",
                     "default": False,
                 },
+                "include_system": {
+                    "type": "boolean",
+                    "description": "If true, include internal _system:* channels.",
+                    "default": False,
+                },
             },
         },
     },
@@ -712,7 +717,9 @@ def _msg_to_dict(msg: Message) -> dict[str, Any]:
 
 
 def _tool_channels(client: MansioClient, args: dict[str, Any]) -> Any:
-    return AgentDelivery(client).channels(detail=args.get("detail", False))
+    return AgentDelivery(client).channels(
+        detail=args.get("detail", False), include_system=args.get("include_system", False)
+    )
 
 
 def _tool_send(client: MansioClient, args: dict[str, Any]) -> Any:

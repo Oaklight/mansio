@@ -30,11 +30,12 @@ def register(app: App, ctx: RouteContext) -> None:
 
     @app.get("/v1/channels")
     async def channels(request: Request) -> dict | tuple:
-        want_detail = parse_channels(request.query_params).detail
+        query = parse_channels(request.query_params)
         channels_out = await asyncio.to_thread(
             list_channels,
             session_context(operations, request),
             request.state.principal,
-            want_detail,
+            query.detail,
+            query.include_system,
         )
         return ChannelsResult(channels=channels_out).to_dict()

@@ -37,7 +37,7 @@ class _FakeTransport:
             return []
         return list(self.messages)
 
-    def channels(self, *, detail: bool = False):
+    def channels(self, *, detail: bool = False, include_system: bool = False):
         return ["ch"]
 
     def publish(self, *args, **kwargs):

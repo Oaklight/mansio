@@ -63,8 +63,8 @@ class AdminView:
 
     # ── Channels and messages ────────────────────────────────────
 
-    def channels(self, principal: Principal) -> AdminChannelsResult:
-        summaries = admin_operations.channels(self._operations, principal)
+    def channels(self, principal: Principal, include_system: bool = False) -> AdminChannelsResult:
+        summaries = admin_operations.channels(self._operations, principal, include_system)
         return AdminChannelsResult(
             channels=[
                 AdminChannelSummary(
