@@ -354,6 +354,28 @@ class HttpTransport:
         resp = self._http.post(f"{self._base_url}/v1/presence/heartbeat", json=body)
         self._check_response(resp)
 
+    def cursors_get(self, user_id: str) -> dict[str, str] | None:
+        """Return the effective cursor map, or ``None`` if the server predates the endpoint."""
+        params = urllib.parse.urlencode({"user_id": user_id})
+        resp = self._http.get(f"{self._base_url}/v1/cursors?{params}")
+        return self._cursor_map(resp)
+
+    def cursors_put(self, user_id: str, cursors: dict[str, str]) -> dict[str, str] | None:
+        """Merge *cursors* server-side; ``None`` if the server predates the endpoint."""
+        resp = self._http.put(
+            f"{self._base_url}/v1/cursors", json={"user_id": user_id, "cursors": cursors}
+        )
+        return self._cursor_map(resp)
+
+    def _cursor_map(self, resp) -> dict[str, str] | None:
+        # A server without the endpoint answers 404 (or 405 for the wrong
+        # verb); that is the capability signal, not an error.
+        if resp.status_code in (404, 405):
+            return None
+        self._check_response(resp)
+        data = resp.json().get("cursors", {})
+        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}
+
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status."""
         params = urllib.parse.urlencode({"timeout": str(timeout_seconds)})

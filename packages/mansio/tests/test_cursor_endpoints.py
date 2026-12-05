@@ -231,3 +231,55 @@ class TestValidation:
         url, tok, _bus = cursor_server
         cursors = {f"c{n}": A1 for n in range(1001)}
         assert _put(url, tok["alice"], cursors)[0] == 400
+
+
+class TestClientAdoption:
+    """A real ``MansioClient`` persisting through the endpoint, per backend kind."""
+
+    def _client(self, url, tokens, session="s1"):
+        from mansio_client import MansioClient
+
+        return MansioClient(url, "alice", token=tokens["alice"], session_id=session)
+
+    def test_poll_persists_through_the_endpoint_and_a_restart_resumes(self, cursor_server) -> None:
+        url, tok, bus = cursor_server
+        first_id = bus.publish("general", "bob", "chat", "one")
+        second_id = bus.publish("general", "bob", "chat", "two")
+
+        client = self._client(url, tok)
+        try:
+            assert [m.payload for m in client.channel_poll("general")] == ["one", "two"]
+            assert client._cursor_endpoint is True
+        finally:
+            client.close()
+
+        assert _get(url, tok["alice"], session="s1")[1]["cursors"] == {"general": second_id}
+        if bus.cursors_supported:
+            assert bus.get_cursors("alice", "s1") == {"general": second_id}
+        # The legacy channel mirrors the post-merge map for clients that still read it.
+        assert _legacy_snapshot(bus, "_system:cursors:alice:s1") == {"general": second_id}
+
+        resumed = self._client(url, tok)
+        try:
+            assert resumed.channel_poll("general") == []
+            bus.publish("general", "bob", "chat", "three")
+            assert [m.payload for m in resumed.channel_poll("general")] == ["three"]
+        finally:
+            resumed.close()
+        assert first_id < second_id
+
+    def test_a_session_resumes_from_the_user_level_position(self, cursor_server) -> None:
+        url, tok, bus = cursor_server
+        bus.publish("general", "bob", "chat", "one")
+        user_level = self._client(url, tok, session=None)
+        try:
+            user_level.channel_poll("general")
+        finally:
+            user_level.close()
+
+        bus.publish("general", "bob", "chat", "two")
+        session_client = self._client(url, tok, session="s9")
+        try:
+            assert [m.payload for m in session_client.channel_poll("general")] == ["two"]
+        finally:
+            session_client.close()
