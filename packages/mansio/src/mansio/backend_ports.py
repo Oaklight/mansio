@@ -635,6 +635,14 @@ class CursorStore(Protocol):
         """
         ...
 
+    def cursor_sessions(self, user_id: str) -> list[str]:
+        """Return sorted non-empty session ids with cursor rows for *user_id*.
+
+        Raises:
+            NotImplementedError: If the backend cannot enumerate cursor rows.
+        """
+        raise NotImplementedError(f"{type(self).__name__} cannot enumerate cursor sessions")
+
     def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
         """Delete stored cursors and return the number of channel rows removed.
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 from mansio_core.contracts import ContractError, ErrorResult
 
@@ -49,6 +50,22 @@ def json_body(request: Any, message: str = "Request body must be valid JSON") ->
         return request.json()
     except ValueError as exc:
         raise ContractError(message) from exc
+
+
+def same_origin(request: Any) -> bool:
+    """Reject a cross-origin mutation when the browser sends an Origin header."""
+    origin = request.headers.get("origin")
+    if not origin:
+        return True
+    parts = urlsplit(origin)
+    return parts.scheme in ("http", "https") and parts.netloc == request.headers.get("host", "")
+
+
+def service_unavailable(
+    message: str = "Token store not configured",
+) -> tuple[dict[str, str], int]:
+    """Return the standard admin 503 document for a missing dependency."""
+    return {"error": "Service Unavailable", "message": message}, 503
 
 
 def operation_error(err: OperationError) -> tuple[dict[str, str], int]:

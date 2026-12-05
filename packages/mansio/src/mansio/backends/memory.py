@@ -618,6 +618,14 @@ class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
                     row[channel] = cursor
             return dict(row)
 
+    def cursor_sessions(self, user_id: str) -> list[str]:
+        with self._lock:
+            return sorted(
+                session
+                for (owner, session), rows in self._cursor_rows.items()
+                if owner == user_id and session and rows
+            )
+
     def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
         with self._lock:
             keys = [

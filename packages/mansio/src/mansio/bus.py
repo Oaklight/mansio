@@ -742,6 +742,14 @@ class Bus:
         """
         return self._require_cursors().put_cursors(user_id, session_id, cursors)
 
+    def cursor_sessions(self, user_id: str) -> list[str]:
+        """Return sorted session ids with stored cursor rows for *user_id*.
+
+        Raises:
+            NotImplementedError: If backend is not a CursorStore.
+        """
+        return self._require_cursors().cursor_sessions(user_id)
+
     def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
         """Delete stored cursors for one user or one of their sessions.
 
