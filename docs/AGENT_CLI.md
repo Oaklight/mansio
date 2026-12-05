@@ -136,6 +136,61 @@ overlapping `Stop` events cannot double-deliver. The hook must use exec form
 [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md) for the
 host comparison and failure modes.
 
+### Operator runbook: Claude Code idle wake
+
+This is the path used on 2026-12-05 for the four Claude peers. Items marked
+**[unverified]** were not re-checked against a running session while writing
+this page.
+
+1. **Add the hook.** Put a managed `Stop` entry in the peer's Claude Code
+   `settings.json`, in exec form with `asyncRewake`:
+
+   ```json
+   {
+     "type": "command",
+     "command": "mansio-agent",
+     "args": ["watch", "--format", "claude", "--channels", "dm:claude:<peer>",
+              "--timeout", "86390"],
+     "asyncRewake": true,
+     "timeout": 86400
+   }
+   ```
+
+   Keep the host `timeout` above the watcher `--timeout`. Re-applying the
+   entry must replace the existing one, not append a second (**[unverified]**:
+   idempotent reapply is the stated intent of the rollout, an installer for it
+   is a separate task).
+2. **Restart with `claude --resume`.** Settings are read at session start, and
+   an idle session does not run `SessionStart` again, so a running session must
+   be restarted to pick up the hook.
+3. **Verify.** Let one turn finish, then send a DM to `dm:claude:<peer>` from
+   another identity. The idle session should start a turn whose system reminder
+   contains the message. If it does not, check that exactly one `mansio-agent
+   watch` process exists for the session and that `MANSIO_TOKEN`/the installed
+   config resolve (`mansio-agent doctor`).
+
+**Timeout and re-arm.** A watcher exits 0 when `--timeout` passes with no
+message. Watchers set to 590 s were observed to expire after about 10 minutes
+and the idle session then stayed asleep. The manual setting is now 86390 s with
+a 86400 s hook timeout. The watcher is re-armed only by the next `Stop` event,
+that is, the end of the next turn; a session that is idle when its watcher
+expires is not woken until something else starts a turn.
+
+**Scope.** The watcher sees only the channels in `--channels`. With
+`dm:claude:<peer>` it wakes on that DM channel alone; messages from other
+senders or on `coordination`, `tasks` or `reviews` do not wake the session.
+They are read at the next prompt or poll.
+
+**Codex.** Codex CLI has no per-turn `Stop` event, so there is no native idle
+wake. Until the bridge or native spike lands, an idle Codex peer is woken
+manually, for example by sending a prompt to its tmux pane.
+
+**Safety.** The token is never passed in argv (use `MANSIO_TOKEN` or the
+installed config, not `--token`). The wake context is fixed-format, escaped and
+length-capped. The backlog is not replayed: only messages that arrive after the
+watcher starts, plus anything unread since the cursor, are delivered once; the
+watcher does not re-send already-consumed messages.
+
 ## Doctor
 
 ```bash
