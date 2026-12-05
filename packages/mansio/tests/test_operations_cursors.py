@@ -40,6 +40,27 @@ def _stray(bus: Bus, channel: str) -> None:
     bus.publish(channel, "alice", "chat", "not a snapshot")
 
 
+def _malformed_snapshot(bus: Bus, channel: str) -> None:
+    bus.publish(channel, "alice", "cursor_snapshot", "not json")
+
+
+class _OldestFirstBus:
+    """Proxy that forces every query to oldest-first."""
+
+    cursors_supported = False
+    supports_newest_order = False
+
+    def __init__(self) -> None:
+        self.inner = _bus()
+
+    def publish(self, *args, **kwargs):
+        return self.inner.publish(*args, **kwargs)
+
+    def query(self, channel, **kwargs):
+        kwargs["order"] = "oldest"
+        return self.inner.query(channel, **kwargs)
+
+
 class TestNoAuthOwner:
     def test_no_auth_without_the_override_is_forbidden(self) -> None:
         ctx = _ctx(_bus(), allow_unauthenticated=False)
@@ -100,19 +121,6 @@ class TestLegacySnapshotRead:
         assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {"general": A3}
 
     def test_a_backend_that_ignores_newest_still_returns_the_max(self) -> None:
-        class _OldestFirstBus:
-            cursors_supported = False
-
-            def __init__(self) -> None:
-                self.inner = _bus()
-
-            def publish(self, *args, **kwargs):
-                return self.inner.publish(*args, **kwargs)
-
-            def query(self, channel, **kwargs):
-                kwargs["order"] = "oldest"
-                return self.inner.query(channel, **kwargs)
-
         bus = _OldestFirstBus()
         _snapshot(bus, self.CHANNEL, {"general": A1, "dev": A2})
         _snapshot(bus, self.CHANNEL, {"general": A3})
@@ -120,6 +128,13 @@ class TestLegacySnapshotRead:
             "general": A3,
             "dev": A2,
         }
+
+    def test_a_malformed_snapshot_does_not_abort_the_merge(self) -> None:
+        bus = _OldestFirstBus()
+        _snapshot(bus, self.CHANNEL, {"general": A1})
+        _malformed_snapshot(bus, self.CHANNEL)
+        _snapshot(bus, self.CHANNEL, {"general": A3})
+        assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {"general": A3}
 
     def test_put_is_not_confused_by_a_stray_message(self) -> None:
         bus = _bus()
