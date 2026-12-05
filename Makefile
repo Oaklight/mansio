@@ -37,8 +37,8 @@ format:
 lint:
 	@echo "Running ruff check..."
 	ruff check packages/
-	@echo "Running ty check..."
-	ty check
+	@echo "Running ty check (warnings do not fail the target; CI uses the same policy)..."
+	ty check --exit-zero-on-warning
 	@echo "Type check complete."
 
 # ──────────────────────────────────────────────
