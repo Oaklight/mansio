@@ -10,7 +10,7 @@ from mansio_client import __version__
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
-from . import config, doctor, poll, runtimes, tmux_bridge, wake, watch
+from . import codex_stop, config, doctor, poll, runtimes, tmux_bridge, wake, watch
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -22,7 +22,13 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     install = sub.add_parser("install", help="Install the MANSIO MCP server and hook")
-    install.add_argument("runtime", choices=sorted(runtimes.RUNTIMES))
+    install.add_argument("runtime", nargs="?", choices=sorted(runtimes.RUNTIMES))
+    install.add_argument(
+        "--runtime",
+        dest="runtime_option",
+        choices=sorted(runtimes.RUNTIMES),
+        help="Runtime to install (alternative to the positional runtime)",
+    )
     install.add_argument("--scope", choices=["project", "user"], default="project")
     install.add_argument("--url", default=None, help="Server URL (or MANSIO_URL)")
     install.add_argument(
@@ -41,6 +47,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--no-wake",
         action="store_true",
         help="Do not install the Claude Code Stop/asyncRewake hook",
+    )
+    install.add_argument(
+        "--experimental-stop-hook",
+        action="store_true",
+        help="Codex only: install the experimental async Stop -> codex queue hook",
     )
     install.add_argument(
         "--wake-channels",
@@ -98,6 +109,17 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     watch_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
 
+    codex_stop_parser = sub.add_parser(
+        "codex-stop-hook",
+        help="Internal: handle an experimental Codex Stop hook from stdin",
+    )
+    codex_stop_parser.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help="Watcher lifetime (default: MANSIO_WAKE_TIMEOUT or 590)",
+    )
+
     bridge_parser = sub.add_parser(
         "tmux-bridge",
         help="Experimental: wake an idle agent in a tmux pane (no hooks, non-consuming)",
@@ -154,6 +176,7 @@ def main(argv: list[str] | None = None) -> None:
         "install": _install,
         "poll": _poll,
         "watch": _watch,
+        "codex-stop-hook": _codex_stop_hook,
         "tmux-bridge": _tmux_bridge,
         "doctor": _doctor,
         "uninstall": _uninstall,
@@ -169,12 +192,15 @@ def _wake_config(
     """Build the wake hook config, or warn when the runtime cannot wake."""
     if args.no_wake:
         return None
+    if spec.name == "codex" and args.experimental_stop_hook:
+        return None
     if spec.name != "claude-code":
         if spec.name == "codex":
             print(
                 "warning: idle wake for codex is experimental "
                 "(async Stop -> `codex queue`; no conformance run); "
-                "installing SessionStart polling only",
+                "installing SessionStart polling only. "
+                "Use --experimental-stop-hook to opt in.",
                 file=sys.stderr,
             )
         else:
@@ -194,26 +220,49 @@ def _wake_config(
     )
 
 
+def _install_target(args: argparse.Namespace) -> tuple[runtimes.RuntimeSpec | None, str | None]:
+    """Resolve the install runtime and validate install-only flags."""
+    if args.runtime and args.runtime_option and args.runtime != args.runtime_option:
+        return None, "specify the runtime once, positionally or with --runtime"
+    runtime_name = args.runtime_option or args.runtime
+    if runtime_name is None:
+        return None, "runtime is required; pass it positionally or with --runtime"
+    spec = runtimes.get_runtime(runtime_name)
+    if args.experimental_stop_hook and spec.name != "codex":
+        return None, "--experimental-stop-hook is supported only for codex"
+    if args.experimental_stop_hook and args.no_wake:
+        return None, "--experimental-stop-hook cannot be combined with --no-wake"
+    return spec, None
+
+
+def _install_tokens(
+    args: argparse.Namespace,
+) -> tuple[str | None, str | None, str | None]:
+    """Validate install token flags and return API/write tokens plus an error."""
+    if args.token and args.token_env:
+        return None, None, "use either --token or --token-env, not both"
+    if args.write_token and not args.token:
+        return None, None, "--write-token requires --token"
+    if args.token:
+        return args.token, args.token if args.write_token else None, None
+    if args.token_env:
+        token = env_or("MANSIO_TOKEN")
+        if not token:
+            return None, None, "--token-env requires MANSIO_TOKEN to be set"
+        return token, None, None
+    return None, None, None
+
+
 def _install(args: argparse.Namespace) -> int:
-    spec = runtimes.get_runtime(args.runtime)
+    spec, error = _install_target(args)
+    if spec is None:
+        return _error(error or "invalid runtime")
     url = args.url or env_or("MANSIO_URL")
     if not url:
         return _error("--url or MANSIO_URL is required")
-    if args.token and args.token_env:
-        return _error("use either --token or --token-env, not both")
-    if args.write_token and not args.token:
-        return _error("--write-token requires --token")
-
-    token_for_api: str | None = None
-    token_for_write: str | None = None
-    if args.token:
-        token_for_api = args.token
-        if args.write_token:
-            token_for_write = args.token
-    elif args.token_env:
-        token_for_api = env_or("MANSIO_TOKEN")
-        if not token_for_api:
-            return _error("--token-env requires MANSIO_TOKEN to be set")
+    token_for_api, token_for_write, error = _install_tokens(args)
+    if error:
+        return _error(error)
 
     existing = runtimes.read_user_id(spec, args.scope)
     if args.user_id:
@@ -239,6 +288,7 @@ def _install(args: argparse.Namespace) -> int:
             user_id=user_id,
             token=token_for_write,
             wake=wake,
+            codex_stop_hook=args.experimental_stop_hook,
             dry_run=args.dry_run,
         )
     except ValueError as exc:
@@ -339,6 +389,10 @@ def _watch(args: argparse.Namespace) -> int:
         session_id=args.session_id,
         arm_at_head=args.arm_at_head,
     )
+
+
+def _codex_stop_hook(args: argparse.Namespace) -> int:
+    return codex_stop.run(timeout=args.timeout)
 
 
 def _tmux_bridge(args: argparse.Namespace) -> int:

@@ -1,0 +1,618 @@
+"""Build and publish ``resource.*`` envelopes.
+
+The server is the authority for resource-envelope validation
+(``mansio.operations.validation``).  This module mirrors the documented field
+names and construction rules so a caller can build a valid envelope before it
+reaches the wire.  It never imports the server package: only ``mansio_core``
+types are used.
+
+A request is published through :meth:`MansioClient.resource_request` (channel)
+or :meth:`MansioClient.resource_request_dm` (direct message).  A manager builds
+and publishes a result through :meth:`MansioClient.resource_manager`; the
+terminal publisher sends at most one terminal result per ``(requester,
+job_id)`` within the process and replies to the request's directed DM when it
+carried a ``reply_to`` echo.  The request methods default an omitted
+``params``/``params_ref`` to ``params={}``.
+
+The server binds a ``USER`` caller's ``requester`` to that user.  A manager
+publishing a result for a different requester must therefore use a privileged
+token (for example a supertoken); the builder mirrors the field names but does
+not bypass that identity rule.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
+
+from mansio_core.types import is_valid_session_id, is_valid_user_id
+
+if TYPE_CHECKING:
+    from mansio_client._state import ClientState
+
+RESOURCE_JSON_MAX_BYTES = 8192
+RESOURCE_MSG_TYPE = "resource"
+RESOURCE_VALUES = ("tool", "board", "hpc")
+REQUEST_STATUSES = ("requested", "cancel")
+RESULT_STATUSES = ("running", "succeeded", "failed", "cancelled")
+TERMINAL_STATUSES = ("succeeded", "failed", "cancelled")
+CORRELATION_MAX_CHARS = 128
+
+_RESOURCE_KIND_REQUEST = "resource.request"
+_RESOURCE_KIND_RESULT = "resource.result"
+_REQUEST_MSG_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+
+
+class ResourceEnvelopeError(ValueError):
+    """Raised when a resource envelope cannot be built client-side."""
+
+
+def _non_empty_string(field: str, value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ResourceEnvelopeError(f"{field} must be a non-empty string")
+    return value
+
+
+def _bounded_string(field: str, value: object) -> str:
+    text = _non_empty_string(field, value)
+    if len(text.encode("utf-8")) > RESOURCE_JSON_MAX_BYTES:
+        raise ResourceEnvelopeError(f"{field} exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit")
+    return text
+
+
+def _correlation(value: object) -> str:
+    text = _non_empty_string("correlation", value)
+    if len(text) > CORRELATION_MAX_CHARS:
+        raise ResourceEnvelopeError(
+            f"correlation exceeds the {CORRELATION_MAX_CHARS}-character limit"
+        )
+    return text
+
+
+def _json_object(field: str, value: object) -> dict:
+    if not isinstance(value, dict):
+        raise ResourceEnvelopeError(f"{field} must be a JSON object")
+    try:
+        encoded = json.dumps(value, ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ResourceEnvelopeError(f"{field} must be JSON-serializable") from exc
+    if len(encoded) > RESOURCE_JSON_MAX_BYTES:
+        raise ResourceEnvelopeError(f"{field} exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit")
+    return value
+
+
+def _user_id(field: str, value: object) -> str:
+    text = _non_empty_string(field, value)
+    if not is_valid_user_id(text):
+        raise ResourceEnvelopeError(f"{field} must be a valid user id")
+    return text
+
+
+def _resource(value: object) -> str:
+    text = _non_empty_string("resource", value)
+    if text not in RESOURCE_VALUES:
+        allowed = ", ".join(RESOURCE_VALUES)
+        raise ResourceEnvelopeError(f"resource must be one of: {allowed}")
+    return text
+
+
+def _status(value: object, allowed: tuple[str, ...]) -> str:
+    text = _non_empty_string("status", value)
+    if text not in allowed:
+        allowed_text = ", ".join(allowed)
+        raise ResourceEnvelopeError(f"status must be one of: {allowed_text}")
+    return text
+
+
+def _non_negative_int(field: str, value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ResourceEnvelopeError(f"{field} must be a non-negative integer")
+    return value
+
+
+def _request_msg_id(value: object) -> str:
+    text = _non_empty_string("request_msg_id", value)
+    if _REQUEST_MSG_ID_RE.match(text) is None:
+        raise ResourceEnvelopeError("request_msg_id must be a message UUID")
+    return text
+
+
+def _directed_dm(sender: str, recipient: str, session_id: str) -> str:
+    sender = _user_id("sender", sender)
+    recipient = _user_id("recipient", recipient)
+    if not isinstance(session_id, str) or not is_valid_session_id(session_id):
+        raise ResourceEnvelopeError("session_id must be a valid session id")
+    return f"dm:{sender}:{recipient}:{session_id}"
+
+
+def _parse_directed_dm(channel: object) -> tuple[str, str, str] | None:
+    if not isinstance(channel, str):
+        return None
+    parts = channel.split(":")
+    if len(parts) != 4 or parts[0] != "dm":
+        return None
+    _, first, second, session = parts
+    if not is_valid_user_id(first) or not is_valid_user_id(second):
+        return None
+    if not is_valid_session_id(session):
+        return None
+    return first, second, session
+
+
+def _checked_reply_to(
+    reply_to: object | None,
+    *,
+    kind: str,
+    sender: str,
+    requester: str,
+    status: str,
+) -> str | None:
+    if reply_to is None:
+        if kind == _RESOURCE_KIND_REQUEST and status == "requested":
+            raise ResourceEnvelopeError("a requested resource requires reply_to")
+        return None
+    parsed = _parse_directed_dm(reply_to)
+    if parsed is None:
+        raise ResourceEnvelopeError("reply_to must be a directed DM channel")
+    first, second, _session = parsed
+    if kind == _RESOURCE_KIND_REQUEST:
+        if second != sender:
+            raise ResourceEnvelopeError("reply_to must target the sender on a request")
+    elif first != sender or second != requester:
+        raise ResourceEnvelopeError("reply_to echo must be the hub-to-requester DM")
+    return str(reply_to)
+
+
+def build_request(
+    *,
+    job_id: object,
+    requester: object,
+    resource: object,
+    status: object = "requested",
+    reply_to: object | None = None,
+    params: dict | None = None,
+    params_ref: object | None = None,
+    correlation: object | None = None,
+) -> dict:
+    """Build a ``resource.request`` metadata mapping.
+
+    Args:
+        job_id: Requester-generated idempotency key.
+        requester: Requesting user id; the mixin uses the client's own id.
+        resource: ``tool``, ``board``, or ``hpc``.
+        status: ``requested`` (default) or ``cancel``.
+        reply_to: Directed DM the result should go to. Required for
+            ``requested``; optional for ``cancel``.
+        params: Inline JSON object (exactly one of *params*/*params_ref*
+            when ``status=requested``).
+        params_ref: Opaque reference for large parameters.
+        correlation: Optional workflow/batch id.
+
+    Returns:
+        The request metadata mapping.
+
+    Raises:
+        ResourceEnvelopeError: If a field is missing or violates its type,
+            size, status, or participant rule.
+    """
+    requester_text = _user_id("requester", requester)
+    status_text = _status(status, REQUEST_STATUSES)
+    metadata: dict = {
+        "kind": _RESOURCE_KIND_REQUEST,
+        "schema_version": 1,
+        "job_id": _non_empty_string("job_id", job_id),
+        "requester": requester_text,
+        "resource": _resource(resource),
+        "status": status_text,
+    }
+
+    if status_text == "requested":
+        if (params is None) == (params_ref is None):
+            raise ResourceEnvelopeError(
+                "requested requests require exactly one of params or params_ref"
+            )
+        if params is not None:
+            metadata["params"] = _json_object("params", params)
+        else:
+            metadata["params_ref"] = _bounded_string("params_ref", params_ref)
+    elif params is not None or params_ref is not None:
+        raise ResourceEnvelopeError("cancel requests forbid params and params_ref")
+
+    checked_reply_to = _checked_reply_to(
+        reply_to,
+        kind=_RESOURCE_KIND_REQUEST,
+        sender=requester_text,
+        requester=requester_text,
+        status=status_text,
+    )
+    if checked_reply_to is not None:
+        metadata["reply_to"] = checked_reply_to
+    if correlation is not None:
+        metadata["correlation"] = _correlation(correlation)
+    return metadata
+
+
+def _add_attempt_fields(
+    metadata: dict,
+    *,
+    status: str,
+    resource: str,
+    attempt: object | None,
+    manager_job_id: object | None,
+) -> None:
+    has_attempt = attempt is not None
+    has_manager = manager_job_id is not None
+    if has_attempt != has_manager:
+        raise ResourceEnvelopeError("attempt and manager_job_id must travel together")
+    if has_attempt:
+        metadata["attempt"] = _non_negative_int("attempt", attempt)
+        metadata["manager_job_id"] = _bounded_string("manager_job_id", manager_job_id)
+    if status == "running" and not has_attempt:
+        raise ResourceEnvelopeError("a running result requires attempt and manager_job_id")
+    if resource == "hpc" and not has_attempt:
+        raise ResourceEnvelopeError("an hpc result requires attempt and manager_job_id")
+
+
+def _add_result_fields(
+    metadata: dict,
+    *,
+    status: str,
+    result: dict | None,
+    result_ref: object | None,
+) -> None:
+    if result is not None and result_ref is not None:
+        raise ResourceEnvelopeError("result and result_ref are mutually exclusive")
+    if status == "running" and (result is not None or result_ref is not None):
+        raise ResourceEnvelopeError("a running result forbids result and result_ref")
+    if status == "succeeded" and result is None and result_ref is None:
+        raise ResourceEnvelopeError("a succeeded result requires result or result_ref")
+    if result is not None:
+        metadata["result"] = _json_object("result", result)
+    if result_ref is not None:
+        metadata["result_ref"] = _bounded_string("result_ref", result_ref)
+
+
+def _add_progress_fields(
+    metadata: dict,
+    *,
+    status: str,
+    progress_done: object | None,
+    progress_total: object | None,
+    progress_unit: object | None,
+) -> None:
+    values = (progress_done, progress_total, progress_unit)
+    has_progress = any(value is not None for value in values)
+    if has_progress and status != "running":
+        raise ResourceEnvelopeError("progress fields are only allowed on a running result")
+    if progress_done is not None:
+        metadata["progress_done"] = _non_negative_int("progress_done", progress_done)
+    if progress_total is not None:
+        metadata["progress_total"] = _non_negative_int("progress_total", progress_total)
+    if progress_unit is not None:
+        metadata["progress_unit"] = _bounded_string("progress_unit", progress_unit)
+
+
+def _add_error_field(metadata: dict, *, status: str, error: object | None) -> None:
+    if error is None:
+        return
+    if status != "failed":
+        raise ResourceEnvelopeError("error is only allowed on a failed result")
+    metadata["error"] = _bounded_string("error", error)
+
+
+def build_result(
+    *,
+    job_id: object,
+    requester: object,
+    resource: object,
+    request_msg_id: object,
+    status: object,
+    sender: object | None = None,
+    result: dict | None = None,
+    result_ref: object | None = None,
+    attempt: object | None = None,
+    manager_job_id: object | None = None,
+    reply_to: object | None = None,
+    correlation: object | None = None,
+    progress_done: object | None = None,
+    progress_total: object | None = None,
+    progress_unit: object | None = None,
+    error: object | None = None,
+) -> dict:
+    """Build a ``resource.result`` metadata mapping.
+
+    Args:
+        job_id: The request's idempotency key.
+        requester: The original requester's user id.
+        resource: ``tool``, ``board``, or ``hpc``.
+        request_msg_id: UUID of the ``resource.request`` message.
+        status: ``running``, ``succeeded``, ``failed``, or ``cancelled``.
+        sender: Publishing user id, used to validate a ``reply_to`` echo.
+        result: Inline JSON object for a terminal result.
+        result_ref: Opaque reference for a terminal result.
+        attempt: Job attempt; travels with *manager_job_id*.
+        manager_job_id: Job-store id; travels with *attempt*.
+        reply_to: Optional echo of the directed result DM.
+        correlation: Optional workflow/batch id.
+        progress_done: Non-negative progress counter.
+        progress_total: Non-negative progress total.
+        progress_unit: Non-empty progress unit.
+        error: Human-readable failure for ``status=failed``.
+
+    Returns:
+        The result metadata mapping.
+
+    Raises:
+        ResourceEnvelopeError: If a field is missing or violates its type,
+            size, status, presence, or participant rule.
+    """
+    requester_text = _user_id("requester", requester)
+    status_text = _status(status, RESULT_STATUSES)
+    resource_text = _resource(resource)
+    metadata: dict = {
+        "kind": _RESOURCE_KIND_RESULT,
+        "schema_version": 1,
+        "job_id": _non_empty_string("job_id", job_id),
+        "requester": requester_text,
+        "resource": resource_text,
+        "status": status_text,
+        "request_msg_id": _request_msg_id(request_msg_id),
+    }
+    _add_attempt_fields(
+        metadata,
+        status=status_text,
+        resource=resource_text,
+        attempt=attempt,
+        manager_job_id=manager_job_id,
+    )
+    _add_result_fields(metadata, status=status_text, result=result, result_ref=result_ref)
+    _add_progress_fields(
+        metadata,
+        status=status_text,
+        progress_done=progress_done,
+        progress_total=progress_total,
+        progress_unit=progress_unit,
+    )
+    _add_error_field(metadata, status=status_text, error=error)
+    if reply_to is not None:
+        if sender is None:
+            raise ResourceEnvelopeError("sender is required when reply_to is set")
+        metadata["reply_to"] = _checked_reply_to(
+            reply_to,
+            kind=_RESOURCE_KIND_RESULT,
+            sender=_user_id("sender", sender),
+            requester=requester_text,
+            status=status_text,
+        )
+    if correlation is not None:
+        metadata["correlation"] = _correlation(correlation)
+    return metadata
+
+
+class ResourceManager:
+    """Manager-side result builder and single-publisher guard.
+
+    One manager instance sends at most one terminal result per
+    ``(requester, job_id)``.  The guard is process-local: it prevents a
+    duplicate publish in this process, not a duplicate from another process
+    or after a restart.
+    """
+
+    def __init__(self, client: ClientState) -> None:
+        self._client = client
+        self._sent_terminals: set[tuple[str, str]] = set()
+
+    def build_result(
+        self,
+        *,
+        job_id: object,
+        requester: object,
+        resource: object,
+        request_msg_id: object,
+        status: object,
+        result: dict | None = None,
+        result_ref: object | None = None,
+        attempt: object | None = None,
+        manager_job_id: object | None = None,
+        reply_to: object | None = None,
+        correlation: object | None = None,
+        progress_done: object | None = None,
+        progress_total: object | None = None,
+        progress_unit: object | None = None,
+        error: object | None = None,
+    ) -> dict:
+        """Build a result with this manager client's user as the sender."""
+        return build_result(
+            job_id=job_id,
+            requester=requester,
+            resource=resource,
+            request_msg_id=request_msg_id,
+            status=status,
+            sender=self._client._user_id,
+            result=result,
+            result_ref=result_ref,
+            attempt=attempt,
+            manager_job_id=manager_job_id,
+            reply_to=reply_to,
+            correlation=correlation,
+            progress_done=progress_done,
+            progress_total=progress_total,
+            progress_unit=progress_unit,
+            error=error,
+        )
+
+    def _destination(self, metadata: Mapping[str, object], channel: str | None) -> str:
+        reply_to = metadata.get("reply_to")
+        if reply_to is not None:
+            if _parse_directed_dm(reply_to) is None:
+                raise ResourceEnvelopeError("reply_to must be a directed DM channel")
+            return str(reply_to)
+        if channel is None:
+            raise ResourceEnvelopeError("channel is required when a result has no reply_to echo")
+        return channel
+
+    def publish(
+        self,
+        metadata: Mapping[str, object],
+        *,
+        channel: str | None = None,
+        content: str | None = None,
+    ) -> str:
+        """Publish one result envelope, preferring its ``reply_to`` DM."""
+        destination = self._destination(metadata, channel)
+        status = metadata.get("status", "")
+        body = content if content is not None else f"resource result {status}"
+        return self._client.channel_send(
+            destination,
+            body,
+            msg_type=RESOURCE_MSG_TYPE,
+            metadata=dict(metadata),
+        )
+
+    def publish_terminal(
+        self,
+        metadata: Mapping[str, object],
+        *,
+        channel: str | None = None,
+        content: str | None = None,
+    ) -> str | None:
+        """Publish a terminal result once; return ``None`` on a repeat."""
+        status = metadata.get("status")
+        if status not in TERMINAL_STATUSES:
+            raise ResourceEnvelopeError("publish_terminal requires a terminal status")
+        requester = metadata.get("requester")
+        job_id = metadata.get("job_id")
+        if not isinstance(requester, str) or not isinstance(job_id, str):
+            raise ResourceEnvelopeError("result metadata requires requester and job_id")
+        key = (requester, job_id)
+        if key in self._sent_terminals:
+            return None
+        message_id = self.publish(metadata, channel=channel, content=content)
+        self._sent_terminals.add(key)
+        return message_id
+
+
+class ResourceMixin:
+    """``MansioClient`` methods for resource requests and managers."""
+
+    _resource_manager: ResourceManager | None = None
+
+    @staticmethod
+    def _request_params(status: str, params: dict | None, params_ref: object | None) -> dict | None:
+        if status == "requested" and params is None and params_ref is None:
+            return {}
+        return params
+
+    def _resource_reply_to(
+        self: ClientState,
+        reply_to: object | None,
+        *,
+        hub: object | None,
+        session_id: str | None,
+        required: bool,
+    ) -> str | None:
+        if reply_to is not None:
+            return str(reply_to)
+        if not required:
+            return None
+        if hub is None or session_id is None:
+            raise ResourceEnvelopeError(
+                "a requested resource needs reply_to, or hub plus the requester's session"
+            )
+        return _directed_dm(str(hub), self._user_id, session_id)
+
+    def resource_manager(self: ClientState) -> ResourceManager:
+        """Return this client's process-local resource manager."""
+        if self._resource_manager is None:
+            self._resource_manager = ResourceManager(self)
+        return self._resource_manager
+
+    def resource_request(
+        self: ClientState,
+        channel: str,
+        *,
+        job_id: object,
+        resource: object,
+        params: dict | None = None,
+        params_ref: object | None = None,
+        hub: object | None = None,
+        session_id: str | None = None,
+        reply_to: object | None = None,
+        status: object = "requested",
+        correlation: object | None = None,
+        content: str | None = None,
+    ) -> str:
+        """Publish a resource request to *channel*.
+
+        *hub* and *session_id* build the default directed ``reply_to``; pass
+        *reply_to* explicitly to override it.  A cancel may omit both.
+        """
+        status_text = _status(status, REQUEST_STATUSES)
+        reply = self._resource_reply_to(
+            reply_to,
+            hub=hub,
+            session_id=session_id or self._session_id,
+            required=status_text == "requested",
+        )
+        metadata = build_request(
+            job_id=job_id,
+            requester=self._user_id,
+            resource=resource,
+            status=status_text,
+            reply_to=reply,
+            params=self._request_params(status_text, params, params_ref),
+            params_ref=params_ref,
+            correlation=correlation,
+        )
+        body = content if content is not None else f"resource request {job_id}"
+        return self.channel_send(channel, body, msg_type=RESOURCE_MSG_TYPE, metadata=metadata)
+
+    def resource_request_dm(
+        self: ClientState,
+        to_user: str,
+        *,
+        job_id: object,
+        resource: object,
+        params: dict | None = None,
+        params_ref: object | None = None,
+        session_id: str | None = None,
+        reply_to: object | None = None,
+        status: object = "requested",
+        correlation: object | None = None,
+        content: str | None = None,
+    ) -> str:
+        """Publish a resource request by DM to *to_user*.
+
+        *session_id* targets a session of *to_user*.  The result replies to
+        this client's own session; if this client has no session, pass
+        *reply_to* explicitly.
+        """
+        status_text = _status(status, REQUEST_STATUSES)
+        reply = self._resource_reply_to(
+            reply_to,
+            hub=to_user,
+            session_id=self._session_id,
+            required=status_text == "requested",
+        )
+        metadata = build_request(
+            job_id=job_id,
+            requester=self._user_id,
+            resource=resource,
+            status=status_text,
+            reply_to=reply,
+            params=self._request_params(status_text, params, params_ref),
+            params_ref=params_ref,
+            correlation=correlation,
+        )
+        body = content if content is not None else f"resource request {job_id}"
+        return self.dm_send(
+            to_user,
+            body,
+            session_id=session_id,
+            msg_type=RESOURCE_MSG_TYPE,
+            metadata=metadata,
+        )

@@ -2,6 +2,7 @@
 
 import json
 import threading
+import time
 
 import pytest
 from mansio import MansioServer
@@ -37,14 +38,23 @@ def server_url(bus):
     adapter = HttpAdapter(host="127.0.0.1", port=0, allow_unauthenticated=True)
     server = MansioServer(bus)
     server.add_adapter(adapter)
-    t = threading.Thread(target=server.serve_forever, daemon=True)
-    t.start()
-    import time
-
-    time.sleep(0.3)
-    host, port = adapter.address
-    url = f"http://{host}:{port}"
-    yield url
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        # A pre-bind read returns port 0, which the HTTP client treats as
+        # absent and replaces with its default port 80.
+        deadline = time.monotonic() + 5
+        while True:
+            host, port = adapter.address
+            if port:
+                break
+            if time.monotonic() >= deadline:
+                pytest.fail("HTTP adapter did not bind to a port within 5 seconds")
+            time.sleep(0.01)
+        yield f"http://{host}:{port}"
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
 
 
 # ──────────────────────────────────────────────

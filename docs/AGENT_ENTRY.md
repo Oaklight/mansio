@@ -110,6 +110,15 @@ preserved but are not added to the six query filters in this version.
 `project`/`task`/`assignee`/`reviewer` remain non-empty strings.
 Free-text `chat` messages without control metadata are unaffected.
 
+The `mansio_client` SDK mirrors this envelope in `mansio_client.resource`:
+`build_request`/`build_result` construct the metadata mapping and
+`ResourceManager` builds and publishes results. On a client, use
+`resource_request` for a channel, `resource_request_dm` for a direct message,
+and `resource_manager()` for the manager side. Requests go through
+`channel_send`/`dm_send`; a manager publishes at most one terminal result per
+`(requester, job_id)` in the process and replies to the request's directed
+`reply_to` DM. This adds no MCP tool; the 14-tool surface is unchanged.
+
 ## A3 Addressing
 
 - One-to-one messages use `dm:<a>:<b>` through `mansio_dm_send` and
@@ -205,7 +214,7 @@ Free-text `chat` messages without control metadata are unaffected.
   | Runtime | Status | Mechanism and evidence |
   | --- | --- | --- |
   | Claude Code | `verified` | `Stop` hook with `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. The installer writes it by default; `--no-wake` opts out. |
-  | Codex | `experimental` | Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`; two successful async `Stop` -> `codex queue` cycles woke one live TUI, but install does not write it and no conformance run exists yet. Hook timeout/trust and continuation semantics remain unverified. |
+  | Codex | `experimental` | Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`; two successful async `Stop` -> `codex queue` cycles woke one live TUI. The managed handler is opt-in: `mansio-agent install --runtime codex --experimental-stop-hook` writes it, while a default install writes only SessionStart. No conformance run exists yet; hook timeout/trust and continuation semantics remain unverified. |
   | opencode | `experimental` | A plugin on `session.idle` or an ACP turn injection is unverified (#447); no conformance run. |
   | agy | `experimental` | An ACP session or hook turn injection is unverified (#447); no conformance run. |
   | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |

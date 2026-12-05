@@ -45,6 +45,80 @@ export function parseErrorEnvelope(raw, document) {
     };
 }
 
+// POST /api/accounts/<account_id>/disable
+
+/**
+ * @typedef {Object} AccountStateResult
+ * @property {boolean} ok
+ * @property {string} account_id
+ * @property {string} state
+ * @property {string} previous_state
+ * @property {boolean} changed
+ * @property {boolean} dry_run
+ * @property {number} tokens_affected
+ * @property {Object} account
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountStateResult(raw) {
+    const document = 'POST /api/accounts/<account_id>/disable';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'account_id', document);
+    expectType(obj.account_id, 'string', `${document}: account_id must be string`);
+    requireField(obj, 'state', document);
+    expectType(obj.state, 'string', `${document}: state must be string`);
+    requireField(obj, 'previous_state', document);
+    expectType(obj.previous_state, 'string', `${document}: previous_state must be string`);
+    requireField(obj, 'changed', document);
+    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    requireField(obj, 'dry_run', document);
+    expectType(obj.dry_run, 'boolean', `${document}: dry_run must be boolean`);
+    requireField(obj, 'tokens_affected', document);
+    expectType(obj.tokens_affected, 'number', `${document}: tokens_affected must be number`);
+    requireField(obj, 'account', document);
+    expectType(obj.account, 'object', `${document}: account must be object`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// GET /api/accounts/<account_id>
+
+/**
+ * @typedef {Object} AdminAccountResult
+ * @property {Object} account
+ */
+
+export function parseAdminAccountResult(raw) {
+    const document = 'GET /api/accounts/<account_id>';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'account', document);
+    expectType(obj.account, 'object', `${document}: account must be object`);
+    return Object.freeze({ ...obj });
+}
+
+// GET /api/accounts
+
+/**
+ * @typedef {Object} AdminAccountsResult
+ * @property {Array<Object>} accounts
+ */
+
+export function parseAdminAccountsResult(raw) {
+    const document = 'GET /api/accounts';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'accounts', document);
+    expectType(obj.accounts, 'array', `${document}: accounts must be array`);
+    return Object.freeze({ ...obj });
+}
+
 // GET /api/channels/<name>
 
 /**

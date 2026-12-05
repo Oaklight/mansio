@@ -2,8 +2,9 @@
 
 `mansio-agent` is the agent-side installer shipped with `mansio-client`. It
 registers the `mansio-mcp` MCP server and a session-start polling hook in a
-supported agent runtime, adds the Claude Code idle-wake hook, and can diagnose
-the connection and wake capability. It never imports the server package.
+supported agent runtime, adds the Claude Code idle-wake hook and the opt-in
+experimental Codex Stop hook, and can diagnose the connection and wake
+capability. It never imports the server package.
 
 ```bash
 pip install mansio-client
@@ -32,6 +33,11 @@ mansio-agent install codex --scope user \
   --url https://mansio-api.example.com \
   --token "$MANSIO_TOKEN" --write-token
 
+# Codex, opt in to the experimental async Stop -> codex queue wake hook
+mansio-agent install --runtime codex --scope user \
+  --url https://mansio-api.example.com \
+  --experimental-stop-hook
+
 # Claude Code without the idle-wake hook
 mansio-agent install claude-code --url https://mansio-api.example.com --no-wake
 
@@ -49,16 +55,21 @@ What install writes:
 - a `SessionStart` command hook running
   `mansio-agent poll --format claude` (or `--format codex`) under the
   `startup|resume` matcher;
-- for Claude Code only, a managed `Stop` hook with `asyncRewake` running
+- for Claude Code, a managed `Stop` hook with `asyncRewake` running
   `mansio-agent watch --format claude`. The default watcher timeout is 86390 s
   and the host timeout is 86400 s; `--arm-at-head` is included so the first
   watcher for a session skips the pre-existing backlog. `--no-wake` omits and
   removes this hook; `--wake-channels` and `--wake-timeout` customize it.
   Codex stores hooks in `hooks.json`; its `config.toml` holds only the MCP
-  server. Codex has a per-turn `Stop` hook, but its handler field is `async`
-  (not `asyncRewake`) and the wake path needs `codex queue`; that path is
-  `experimental` (#461), so install writes only the SessionStart poll hook and
-  prints a warning.
+  server. A default Codex install writes only the SessionStart poll hook and
+  prints an experimental-wake warning. `--experimental-stop-hook` opts into one
+  managed async `Stop` entry with a fixed `mansio-agent codex-stop-hook`
+  command. The handler reads `session_id` from the hook JSON, watches for 590 s
+  by default, and calls `codex queue` only when the watcher exits 2. The hook
+  host timeout is 600 s. Neither the token nor message content appears in the
+  hook command; the handler is still `experimental` (#461) and needs a
+  conformance run. A later Codex install without the flag leaves an existing
+  managed Stop hook in place; `uninstall` removes it.
 
 The runtime must pass the MCP `env` block through to `mansio-mcp`. When it does
 not, start the runtime with `MANSIO_URL` and `MANSIO_USER_ID` exported.
@@ -157,12 +168,13 @@ the budget the watcher exits 0 without waiting further.
 The watcher takes a local exclusive lock for the current `(user, session)`
 cursor. A second watcher for that session exits 3 with a visible message
 instead of polling, so overlapping `Stop` events cannot double-deliver. The
-hook uses exec form (`command` plus `args`), so message content never enters a
-shell. See
+Claude hook uses exec form (`command` plus `args`), so message content never
+enters a shell. See
 [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md) for the
 host comparison and failure modes. Codex's `Stop` hook exists, but its
 `async` handler and `codex queue` wake path are `experimental` pending a
-conformance run (#461); install does not write it.
+conformance run (#461); `--experimental-stop-hook` installs the managed
+handler, and a default install does not write it.
 
 ### Operator runbook: Claude Code idle wake
 
@@ -214,10 +226,28 @@ They are read at the next prompt or poll.
 `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461
 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread
 <session_id> --message <fixed prompt>`; two successful async `Stop` ->
-`codex queue` cycles woke one live TUI. That path
-is `experimental` pending a conformance run, so `mansio-agent install codex`
-writes only the SessionStart poll hook. Hook timeout/trust, the same
-`CODEX_HOME` requirement, and continuation semantics still need verification.
+`codex queue` cycles woke one live TUI. The path is `experimental` pending a
+conformance run. A default `mansio-agent install codex` writes only the
+SessionStart poll hook. Add `--experimental-stop-hook` to write one managed
+`Stop` entry:
+
+```json
+{
+  "type": "command",
+  "command": "mansio-agent codex-stop-hook",
+  "timeout": 600,
+  "async": true
+}
+```
+
+The handler takes `session_id` from the Stop JSON on stdin, runs the watcher
+for 590 s by default (`MANSIO_WAKE_TIMEOUT` overrides it), and calls `codex
+queue` only on watcher exit 2. The queued prompt is fixed, names
+`mansio_read`, and carries no token or message content. This path is
+interactive-TUI only; `codex exec` did not emit `Stop`. Codex still requires
+`/hooks` trust review, the same `CODEX_HOME` as the live session, and a
+running session. Installer reapply is idempotent; uninstall removes only the
+managed hook.
 
 **Safety.** The token is never passed in argv (use `MANSIO_TOKEN` or the
 installed config, not `--token`). The wake context is fixed-format, escaped and
@@ -324,14 +354,17 @@ Checks, one line each, with a fix hint on failure:
 6. The presence roster (`mansio_agents`) is readable.
 
 With a runtime argument, doctor also reports the declared idle-wake status
-(`verified`, `experimental`, or `unsupported`) and, for a verified host,
-whether the managed `Stop` hook is installed. A runtime is `verified` only
-after a real idle-wake conformance run; any other status fails the check.
-`doctor codex` fails with `experimental`: #461 live-probed async `Stop` ->
-`codex queue`, but the path has no conformance run yet. `doctor opencode`,
-`doctor agy`, and `doctor generic` report their declared `experimental`
-status without a managed installer. `unsupported` is reserved for a runtime
-with no known native path.
+(`verified`, `experimental`, or `unsupported`). For Claude Code it reports
+whether the verified managed `Stop` hook is installed. For Codex it reports
+whether the experimental managed Stop hook is installed, and always labels
+that hook experimental. A runtime is `verified` only after a real idle-wake
+conformance run; any other status fails the check. `doctor codex` fails with
+`experimental`: the async `Stop` -> `codex queue` path has live probe evidence
+but no conformance run yet. Use
+`mansio-agent install --runtime codex --experimental-stop-hook` to install the
+hook. `doctor opencode`, `doctor agy`, and `doctor generic` report their
+declared `experimental` status without a managed installer. `unsupported` is
+reserved for a runtime with no known native path.
 
 Like `poll`, doctor takes `--url`/`--id` first, then the environment, then the
 installed config, so it works right after `install` without exporting anything.
@@ -350,8 +383,9 @@ mansio-agent uninstall codex --dry-run
 ```
 
 Uninstall removes only the `mansio` MCP entry, hooks whose command starts with
-`mansio-agent poll`, and hooks whose command is `mansio-agent watch` (exec form
-or command-string form). Everything else in the file is preserved. It does not
+`mansio-agent poll`, the Claude Code `mansio-agent watch` hook, and the
+installer-managed Codex `mansio-agent codex-stop-hook` hook. Everything else
+in the file is preserved. It does not
 restore or overwrite the `.bak` copy, and it does not delete the one-shot
 `--arm-at-head` marker; a later reinstall for the same session keeps the
 already-armed position.
@@ -422,7 +456,26 @@ MANSIO_USER_ID = "codex-my-project-1"
 ```
 
 Codex (`hooks.json`) uses the same `hooks.SessionStart` structure as Claude
-Code, with `--format codex`.
+Code, with `--format codex`. With `--experimental-stop-hook`, it also contains:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mansio-agent codex-stop-hook",
+            "timeout": 600,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
+```
 
 The installer writes the table form. An inline or dotted
 `mcp_servers.mansio = {...}` is rejected with an error naming the expected

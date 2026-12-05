@@ -1,9 +1,10 @@
-"""``legacy_cursor_mirror``: phase 2 of the cursor deprecation window.
+"""``legacy_cursor_mirror``: the phase-2 rollback switch (phase 3 is live).
 
 By default a write touches only the table and never publishes to the legacy
-``cursor_snapshot`` channel. Turning the switch on restores the mirror for old
-clients. Reads always merge the legacy snapshot, backends without a table keep
-writing it, and deprovision removes both stores.
+``cursor_snapshot`` channel. Turning the switch on makes the server publish the
+post-merge map there again (for a rollback to the phase-2 build). Reads use the
+table only on a table backend, backends without a table keep writing the legacy
+channel, and deprovision removes both stores.
 """
 
 from __future__ import annotations
@@ -209,10 +210,18 @@ class TestSetting:
         assert args.config_sources["legacy_cursor_mirror"] == "env"
         assert args.legacy_cursor_mirror is True
 
-    def test_snapshot_shows_a_switch_not_a_number(self, tmp_path) -> None:
+    def test_snapshot_shows_a_boolean_switch_not_a_number(self, tmp_path) -> None:
         runtime = _runtime(tmp_path, on=True)
-        field = next(f for f in runtime.snapshot().fields if f.key == "legacy_cursor_mirror")
-        assert (field.value, field.value_type) == ("true", "string")
+        fields = {field.key: field for field in runtime.snapshot().fields}
+        assert (
+            fields["legacy_cursor_mirror"].value,
+            fields["legacy_cursor_mirror"].value_type,
+        ) == (
+            "true",
+            "boolean",
+        )
+        assert fields["presence_timeout_seconds"].value_type == "number"
+        assert fields["log_level"].value_type == "string"
 
     def test_live_update_flips_behaviour(self, tabled, tmp_path) -> None:
         runtime = _runtime(tmp_path, on=False)

@@ -1042,9 +1042,9 @@ Adapter 层对所有写入操作执行以下验证，不合规的请求返回 HT
 
 ### D5: Cursor 持久化在 _system channel
 
-**决策**：Cursor 快照存储在 `_system:cursors:{user_id}` channel 中。
+**决策**：Cursor 位置存储在 `user_cursors` 表（`CursorStore`，经 `GET/PUT /v1/cursors` 访问）。早期的 `_system:cursors:{user_id}` channel 快照在服务启动时一次性导入该表（按 channel 取最大值，幂等）；在有该表的后端上，该 channel 对普通写入方关闭。没有该表的后端（如 Maildir）仍以该 channel 作为唯一存储。详见 `design/STATE_PLANE.md` §2.4。
 
-**理由**：复用消息存储机制，cross-session 恢复时从 channel 读取最新快照。无需额外的状态存储基础设施。
+**理由**：游标是状态而非消息，写入不应产生消息 id、压缩和 watch 扇出的成本；表按 `(user, session)` 原子合并，避免客户端读改写竞争。
 
 ### D6: HTTP 是客户端唯一的传输方式
 
