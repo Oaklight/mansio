@@ -28,6 +28,7 @@ from mansio.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
+    CursorStore,
     Deletable,
     Presenceable,
 )
@@ -56,7 +57,7 @@ def _infer_channel_type(name: str) -> str:
 logger = get_logger(__name__)
 
 # Current schema version — bump when the schema changes.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 _SCHEMA = """\
 CREATE TABLE IF NOT EXISTS messages (
@@ -76,6 +77,14 @@ CREATE TABLE IF NOT EXISTS user_presence (
     last_seen TEXT NOT NULL,
     metadata TEXT,
     PRIMARY KEY (user_id, session_id)
+);
+CREATE TABLE IF NOT EXISTS user_cursors (
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL,
+    cursor TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, session_id, channel)
 );
 CREATE TABLE IF NOT EXISTS channels (
     name TEXT PRIMARY KEY,
@@ -324,14 +333,33 @@ def _migrate_v3_to_v4(conn: sqlite3.Connection) -> None:
         raise
 
 
+def _migrate_v4_to_v5(conn: sqlite3.Connection) -> None:
+    """Add the ``user_cursors`` table.
+
+    Create-only: no existing table or row is read or changed, so the
+    migration cannot lose data and a rerun is a no-op.
+    """
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS user_cursors (
+            user_id    TEXT NOT NULL,
+            session_id TEXT NOT NULL DEFAULT '',
+            channel    TEXT NOT NULL,
+            cursor     TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, session_id, channel)
+        );
+    """)
+
+
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
     4: _migrate_v3_to_v4,
+    5: _migrate_v4_to_v5,
 }
 
 
-class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore):
+class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore):
     """SQLite-backed message backend.
 
     Supports cross-process sharing via WAL mode.
@@ -1189,6 +1217,49 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                         owner, visibility, perms.get(name), user_id, required
                     )
         return result
+
+    # ── Cursors ───────────────────────────────────────────────
+
+    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
+        with self._lock:
+            return self._select_cursors(user_id, session_id)
+
+    def _select_cursors(self, user_id: str, session_id: str) -> dict[str, str]:
+        rows = self._conn.execute(
+            "SELECT channel, cursor FROM user_cursors WHERE user_id = ? AND session_id = ?",
+            (user_id, session_id),
+        ).fetchall()
+        return {row[0]: row[1] for row in rows}
+
+    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
+        updated_at = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            if cursors:
+                # One UPSERT per channel; the WHERE clause makes the larger id
+                # win inside the statement, so a smaller id never lowers a
+                # cursor and no read-modify-write window exists.
+                self._conn.executemany(
+                    "INSERT INTO user_cursors (user_id, session_id, channel, cursor, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT (user_id, session_id, channel) DO UPDATE SET "
+                    "cursor = excluded.cursor, updated_at = excluded.updated_at "
+                    "WHERE excluded.cursor > user_cursors.cursor",
+                    [(user_id, session_id, ch, cur, updated_at) for ch, cur in cursors.items()],
+                )
+                self._conn.commit()
+            return self._select_cursors(user_id, session_id)
+
+    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
+        with self._lock:
+            if session_id is None:
+                cur = self._conn.execute("DELETE FROM user_cursors WHERE user_id = ?", (user_id,))
+            else:
+                cur = self._conn.execute(
+                    "DELETE FROM user_cursors WHERE user_id = ? AND session_id = ?",
+                    (user_id, session_id),
+                )
+            self._conn.commit()
+            return cur.rowcount
 
     # ── Presence ──────────────────────────────────────────────
 
