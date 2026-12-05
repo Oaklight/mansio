@@ -50,8 +50,15 @@ Identity:
     ``account_login_denied`` event per account and nick per minute, with
     ``detail.via == "irc"``); the account's ``max_publish_per_minute`` applies
     under the user's real account; a user with tokens in several accounts is
-    refused, since no token says which one. Without a token store, or for a
-    user with no tokens, the account defaults to the user id as before.
+    refused, since no token says which one. Without a token store the account
+    defaults to the user id. A user with no tokens (never had any, or revoked)
+    is resolved under the account whose id equals the user id, and that
+    account's disabled state is checked, so a disabled own-id account stays
+    blocked after its tokens are revoked. Limit, accepted as policy: a user
+    whose tokens were in a different, shared account (say ``acme``) and were
+    then revoked is no longer linked to it, so it publishes under its own id's
+    account and ``acme``'s disabled state and quota no longer reach it until
+    the nick is unmapped.
 
 Message flow:
     IRC → mansio: PRIVMSG in a bridged channel calls

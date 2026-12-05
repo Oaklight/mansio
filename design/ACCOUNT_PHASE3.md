@@ -273,7 +273,14 @@ decision; `state` is read after a hash match. Consequences:
   drops the message and writes one `account_login_denied` event per account
   and nick per minute (`detail.via == "irc"`); a quota counts under the user's
   real account; a user with tokens in several accounts is refused because no
-  token says which one. Deprovision still does not remove the nick map entry.
+  token says which one. A user with no tokens (never had any, or revoked) is
+  looked up under the account whose id equals the user id, so a disabled
+  own-id account stays blocked after revocation. **Limit, accepted as
+  policy:** a user whose tokens were in a different shared account (`acme`)
+  and were then revoked is no longer linked to it, so it publishes under its
+  own id's account, and `acme`'s disabled state and quota do not reach it
+  until the nick is unmapped. Deprovision still does not remove the nick map
+  entry.
 - Disabling takes effect on the **next request** (validation is per request).
   An already-open SSE stream is also revalidated (T56): the HTTP adapter
   records the token id **and the matched stored hash** at authentication, and
@@ -662,8 +669,14 @@ failing against a plausible wrong implementation.
    applied when the account id equalled the user id. Now the account is
    resolved from the token store per message, with the rules above. A user with
    tokens in several accounts cannot be resolved and is refused (stricter than
-   HTTP, where the token picks the account). Whether any MCP path
-   authenticates outside `adapters/http.py` was not opened.
+   HTTP, where the token picks the account). A user with no tokens is looked up
+   under the account named like the user, so a disabled own-id account stays
+   blocked after its tokens are revoked; a user whose tokens were in a
+   different shared account and were revoked is not linked to it any more and
+   publishes under its own id (accepted policy, not fail-closed; pinned by
+   `test_revoked_user_of_a_shared_account_publishes_under_its_own_id`).
+   Whether any MCP path authenticates outside `adapters/http.py` was not
+   opened.
 5. **Retired.** (Groups on `maildir`/`nats`: neither backend has ACLs, so
    there is nothing to implement.)
 6. **Rate quota across processes.** **As built: shared counter.** The

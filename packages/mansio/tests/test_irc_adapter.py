@@ -729,6 +729,18 @@ class TestAccountEnforcement:
         self._say(adapter, "solo", "two")
         assert [m.payload for m in bus.query("tasks")] == ["one"]
 
+    def test_revoked_user_of_a_shared_account_publishes_under_its_own_id(self, tmp_path) -> None:
+        """Accepted policy (case A): once the tokens are gone, nothing links the
+        user to its former shared account, so that account's disabled state no
+        longer reaches it. Pinned so the policy cannot change silently."""
+        adapter, store, bus = self._world(tmp_path)
+        store.set_account_state("acme", "disabled", actor="admin")
+        assert store.delete_user("alice-agent-1") == 1
+        self._say(adapter, "alice", "after revoke")
+        assert [m.payload for m in bus.query("tasks")] == ["after revoke"]
+        self._say(adapter, "bob", "bob still blocked")  # bob's tokens remain in acme
+        assert [m.payload for m in bus.query("tasks")] == ["after revoke"]
+
     def test_user_without_tokens_is_unchanged(self, tmp_path) -> None:
         store = TokenStore(str(tmp_path / "tokens.db"))
         store.create_token("other-agent-9")
