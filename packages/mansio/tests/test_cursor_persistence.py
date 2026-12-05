@@ -97,38 +97,51 @@ def test_sessions_polling_different_channels_keep_both_cursors(server_url):
         assert later.channel_poll("cursor-beta") == []
 
 
-def test_failed_cursor_write_is_logged_and_retried(server_url, caplog):
-    channel = "cursor-retry"
+@pytest.fixture(params=["endpoint", "legacy"])
+def cursor_path(request, monkeypatch):
+    """Run a test over the endpoint path and over the legacy snapshot-channel path."""
+    if request.param == "legacy":
+        # As against a server that predates /v1/cursors.
+        monkeypatch.setattr(MansioClient, "_cursor_endpoint", False)
+    return request.param
+
+
+def test_failed_cursor_write_is_logged_and_retried(server_url, caplog, cursor_path):
+    channel = f"cursor-retry-{cursor_path}"
     _send(server_url, channel, ["m0"])
 
     client = MansioClient(server_url, "flaky-agent")
-    real_publish = client._transport.publish
+    # The write goes through the endpoint, or through a publish to the legacy channel.
+    method = "cursors_put" if cursor_path == "endpoint" else "publish"
+    real_write = getattr(client._transport, method)
     calls: list[int] = []
 
-    def failing_publish(*args, **kwargs):
+    def failing_write(*args, **kwargs):
         calls.append(1)
         raise ConnectionError("cursor write rejected")
 
-    client._transport.publish = failing_publish
+    setattr(client._transport, method, failing_write)
     with caplog.at_level(logging.WARNING, logger="mansio_client.client"):
         assert [m.payload for m in client.channel_poll(channel)] == ["m0"]
     assert calls
     assert "failed to save poll cursors" in caplog.text
 
-    client._transport.publish = real_publish
+    setattr(client._transport, method, real_write)
     client.close()
 
     with MansioClient(server_url, "flaky-agent") as later:
         assert later.channel_poll(channel) == []
 
 
-def test_restore_failure_propagates(server_url, monkeypatch):
+def test_restore_failure_propagates(server_url, monkeypatch, cursor_path):
     from mansio_client.transport import HttpTransport
 
-    def failing_query(self, *args, **kwargs):
-        raise ConnectionError("query rejected")
+    def failing_read(self, *args, **kwargs):
+        raise ConnectionError("cursor read rejected")
 
-    monkeypatch.setattr(HttpTransport, "query", failing_query, raising=True)
+    # The restore reads through the endpoint, or queries the legacy channel.
+    method = "cursors_get" if cursor_path == "endpoint" else "query"
+    monkeypatch.setattr(HttpTransport, method, failing_read, raising=True)
     with pytest.raises(ConnectionError):
         MansioClient(server_url, "broken-agent")
 
