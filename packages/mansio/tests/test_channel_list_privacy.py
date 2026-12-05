@@ -152,7 +152,7 @@ class TestChannelListPrivacy:
             server.shutdown()
 
     def test_public_channels_visible_to_all(self, tmp_path) -> None:
-        """Public channels are visible to all agents; _system channels need include_system."""
+        """Public channels are visible to all agents; system state needs include_system."""
         from mansio._vendor.httpclient import Client as HttpClient
 
         url, store, server, bus = _make_auth_server(tmp_path)
@@ -162,6 +162,7 @@ class TestChannelListPrivacy:
 
             bus.publish("dev-mansio", "agent-a", "chat", "hello")
             bus.publish("_system:agents", "agent-a", "system", "heartbeat")
+            bus.publish("_system:cursors:agent-a", "agent-a", "cursor_snapshot", "{}")
             bus.publish("broadcast:news", "agent-a", "chat", "news")
 
             for token in [a_token, b_token]:
@@ -170,9 +171,13 @@ class TestChannelListPrivacy:
                 channels = resp.json()["channels"]
                 assert "dev-mansio" in channels
                 assert "_system:agents" not in channels
+                assert "_system:cursors:agent-a" not in channels
                 assert "broadcast:news" in channels
                 opted_in = http.get(f"{url}/v1/channels?include_system=true").json()["channels"]
-                assert "_system:agents" in opted_in
+                # The presence log stays closed to scoped callers; only the
+                # caller's own cursor channel is system state they may see.
+                assert "_system:agents" not in opted_in
+                assert ("_system:cursors:agent-a" in opted_in) is (token == a_token)
                 http.close()
         finally:
             server.shutdown()

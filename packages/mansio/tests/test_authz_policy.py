@@ -56,6 +56,42 @@ class TestRead:
         assert not authz.can_read("eve", "dm:alice:bob")
         assert not authz.can_list_channel("eve", "dm:alice:bob")
 
+    def test_system_cursor_channels_are_owner_scoped(self, authz) -> None:
+        assert authz.can_read("alice", "_system:cursors:alice")
+        assert authz.can_read("alice", "_system:cursors:alice:s1")
+        assert not authz.can_read("bob", "_system:cursors:alice")
+        assert not authz.can_read("bob", "_system:cursors:alice:s1")
+        assert not authz.can_read("alice", "_system:agents")
+        assert not authz.can_read("alice", "_system:anything-else")
+
+    def test_system_notifications_are_owner_scoped(self, authz) -> None:
+        assert authz.can_read("alice", "_system:notifications:alice")
+        assert not authz.can_read("bob", "_system:notifications:alice")
+        assert not authz.can_read("alice", "_system:notifications:bob")
+
+    def test_system_channels_are_filtered_from_listings(self, authz) -> None:
+        names = [
+            "general",
+            "_system:cursors:alice",
+            "_system:cursors:bob",
+            "_system:notifications:alice",
+            "_system:agents",
+        ]
+        assert authz.can_list_channels("alice", names) == {
+            "general": True,
+            "_system:cursors:alice": True,
+            "_system:cursors:bob": False,
+            "_system:notifications:alice": True,
+            "_system:agents": False,
+        }
+        assert authz.can_list_channels("bob", names) == {
+            "general": True,
+            "_system:cursors:alice": False,
+            "_system:cursors:bob": True,
+            "_system:notifications:alice": False,
+            "_system:agents": False,
+        }
+
 
 class TestPublish:
     def test_plain_channel_open(self, authz) -> None:
