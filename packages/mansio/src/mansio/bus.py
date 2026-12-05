@@ -433,10 +433,22 @@ class Bus:
             return {ch: list(subs.keys()) for ch, subs in self._subs.items() if subs}
 
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
         """Atomically claim the oldest unclaimed/lease-expired message."""
-        return self._backend.queue_claim(channel, claimed_by, lease_seconds=lease_seconds)
+        return self._backend.queue_claim(
+            channel,
+            claimed_by,
+            lease_seconds=lease_seconds,
+            message_id=message_id,
+            assignee=assignee,
+        )
 
     def queue_ack(self, message_id: str, claimed_by: str) -> ClaimResult | None:
         """Mark a claimed message as completed."""

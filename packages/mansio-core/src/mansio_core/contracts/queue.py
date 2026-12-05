@@ -11,11 +11,18 @@ from mansio_core.types import ClaimResult
 
 @dataclass(frozen=True, slots=True)
 class QueueClaimRequest:
-    """Body of ``POST /v1/queue/claim``."""
+    """Body of ``POST /v1/queue/claim``.
+
+    ``message_id`` claims only that message; ``assignee`` restricts the claim
+    to ``metadata.kind == "task"`` rows whose ``metadata.assignee`` matches.
+    Both narrow the default oldest-first claim and combine with AND.
+    """
 
     channel: str
     claimed_by: str | None = None
     lease_seconds: int = 300
+    message_id: str | None = None
+    assignee: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

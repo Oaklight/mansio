@@ -125,6 +125,14 @@ for another purpose are unaffected. A publish or query with any other
   `mansio_queue_claim` takes a lease, and `mansio_queue_ack` completes it. This
   path is at-least-once: an unacknowledged lease expires and the task can be
   claimed again.
+- `mansio_queue_claim` takes the oldest claimable message by default. Two
+  optional arguments narrow it without changing the required arguments:
+  `message_id` claims only that message (it must be in `channel`, and unclaimed
+  or lease-expired), and `assignee` claims only a `metadata.kind == "task"` row
+  whose `metadata.assignee` matches. `metadata.assignee` is routing metadata,
+  not access control, and a claim on a non-matching selector returns nothing
+  instead of falling back to another message. Acking records `acked_at`, which
+  `mansio_queue_status` and the ack result expose.
 - `mansio_read` and `mansio_check_unread` do not advance the cursor.
 - SSE push is optional for agents. A consumer that uses it must treat
   `recent_warnings` as advice to re-query, not as a message.

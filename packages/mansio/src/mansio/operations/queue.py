@@ -27,7 +27,12 @@ def _claimed_by(principal: Principal, from_body: str | None) -> str:
 def claim(
     ctx: OperationContext, principal: Principal, dto: QueueClaimRequest
 ) -> ClaimResult | None:
-    """Claim the oldest unclaimed or lease-expired message."""
+    """Claim the oldest unclaimed or lease-expired message.
+
+    ``dto.message_id`` / ``dto.assignee`` narrow which message is eligible.
+    The channel check runs first, and a message in another channel is never
+    matched, so a selector cannot reach into a channel the caller cannot claim.
+    """
     claimed_by = _claimed_by(principal, dto.claimed_by)
 
     user_id = principal.user_id
@@ -36,7 +41,13 @@ def claim(
         if denial:
             raise OperationError("forbidden", denial)
 
-    return ctx.bus.queue_claim(dto.channel, claimed_by, lease_seconds=dto.lease_seconds)
+    return ctx.bus.queue_claim(
+        dto.channel,
+        claimed_by,
+        lease_seconds=dto.lease_seconds,
+        message_id=dto.message_id,
+        assignee=dto.assignee,
+    )
 
 
 def ack(ctx: OperationContext, principal: Principal, dto: QueueAckRequest) -> ClaimResult | None:

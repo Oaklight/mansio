@@ -376,6 +376,27 @@ class TestQueueContracts:
         with pytest.raises(ContractError, match="'lease_seconds' must be an integer"):
             parse_queue_claim({"channel": "jobs", "lease_seconds": "soon"})
 
+    def test_claim_selectors(self) -> None:
+        request = parse_queue_claim(
+            {"channel": "jobs", "message_id": " m-1 ", "assignee": " alice "}
+        )
+        assert request.message_id == "m-1"
+        assert request.assignee == "alice"
+
+        bare = parse_queue_claim({"channel": "jobs"})
+        assert bare.message_id is None
+        assert bare.assignee is None
+
+        blank = parse_queue_claim({"channel": "jobs", "message_id": "  ", "assignee": ""})
+        assert blank.message_id is None
+        assert blank.assignee is None
+
+    @pytest.mark.parametrize("field", ["message_id", "assignee"])
+    def test_claim_selector_must_be_a_string(self, field: str) -> None:
+        with pytest.raises(ContractError) as exc:
+            parse_queue_claim({"channel": "jobs", field: 5})
+        assert exc.value.field == field
+
     def test_ack(self) -> None:
         request = parse_queue_ack({"message_id": "m1", "claimed_by": " alice "})
         assert request == QueueAckRequest(message_id="m1", claimed_by="alice")

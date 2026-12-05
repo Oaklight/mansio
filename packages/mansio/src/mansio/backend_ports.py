@@ -10,11 +10,34 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from typing import Literal, Protocol, runtime_checkable
 
-from mansio_core.types import ACLEntry, ChannelMeta, ClaimResult, Message, UserPresence
+from mansio_core.types import (
+    ACLEntry,
+    ChannelMeta,
+    ClaimResult,
+    Message,
+    UserPresence,
+    metadata_matches,
+)
 
 from mansio._vendor.structlog import get_logger
 
 logger = get_logger(__name__)
+
+
+def claim_selector_matches(
+    message: Message, *, message_id: str | None = None, assignee: str | None = None
+) -> bool:
+    """Return True when *message* satisfies an optional claim selector.
+
+    ``message_id`` must equal the message id. ``assignee`` requires a task
+    (``metadata.kind == "task"``) whose ``metadata.assignee`` matches. With no
+    selector every message matches, which is the default oldest-first claim.
+    """
+    if message_id is not None and message.id != message_id:
+        return False
+    if assignee is not None:
+        return metadata_matches(message.metadata, kind="task", assignee=assignee)
+    return True
 
 
 class Backend(ABC):
@@ -130,9 +153,21 @@ class Backend(ABC):
 
     @abstractmethod
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
-        """Atomically claim the oldest unclaimed/lease-expired message."""
+        """Atomically claim the oldest unclaimed/lease-expired message.
+
+        ``message_id`` restricts the claim to that one message, which must
+        sit in *channel*. ``assignee`` restricts it to ``metadata.kind ==
+        "task"`` rows with that ``metadata.assignee``. Both still honour the
+        unclaimed-or-lease-expired rule and oldest-first order.
+        """
         ...
 
     @abstractmethod

@@ -99,3 +99,40 @@ class TestQueueLeaseUntil:
             transport.close()
         assert result is not None
         assert result.lease_until == "2026-01-01T00:05:00Z"
+
+
+class TestQueueClaimSelectors:
+    def test_selectors_are_sent_only_when_set(self) -> None:
+        transport = _transport(_claim_payload())
+        try:
+            transport.queue_claim("work", "user-a")
+            transport.queue_claim("work", "user-a", message_id="msg-1", assignee="user-a")
+            calls = transport._http.calls
+        finally:
+            transport.close()
+        assert calls[0][1] == {"channel": "work", "claimed_by": "user-a"}
+        assert calls[1][1] == {
+            "channel": "work",
+            "claimed_by": "user-a",
+            "message_id": "msg-1",
+            "assignee": "user-a",
+        }
+
+    def test_ack_keeps_acked_at(self) -> None:
+        payload = {
+            "acked": True,
+            "result": {
+                "message": _message(),
+                "status": "completed",
+                "claimed_by": "user-a",
+                "claimed_at": "2026-01-01T00:00:00Z",
+                "acked_at": "2026-01-01T00:02:00Z",
+            },
+        }
+        transport = _transport(payload)
+        try:
+            result = transport.queue_ack("msg-1", "user-a")
+        finally:
+            transport.close()
+        assert result is not None
+        assert result.acked_at == "2026-01-01T00:02:00Z"

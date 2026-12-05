@@ -110,9 +110,19 @@ class Transport(Protocol):
     # ── Queue ─────────────────────────────────────────────────────
 
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
-        """Claim the oldest unclaimed/lease-expired message."""
+        """Claim the oldest unclaimed/lease-expired message.
+
+        ``message_id`` claims only that message; ``assignee`` only a task
+        whose ``metadata.assignee`` matches.
+        """
         ...
 
     def queue_ack(self, message_id: str, claimed_by: str) -> ClaimResult | None:
