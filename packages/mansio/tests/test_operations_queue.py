@@ -136,6 +136,34 @@ class TestClaim:
         )
         assert bus.claim_selectors == [("msg-9", "alice")]
 
+    def test_scoped_caller_cannot_name_another_assignee(self, ctx, bus) -> None:
+        with pytest.raises(OperationError) as exc:
+            claim(
+                ctx,
+                Principal.user("worker-b"),
+                QueueClaimRequest(channel="queue-lane", assignee="worker-a"),
+            )
+        assert exc.value.kind == "forbidden"
+        assert "another user" in exc.value.message
+        assert bus.claim_calls == []
+
+    def test_scoped_caller_may_name_itself(self, ctx, bus) -> None:
+        claim(
+            ctx,
+            Principal.user("worker-a"),
+            QueueClaimRequest(channel="queue-lane", assignee="worker-a"),
+        )
+        assert bus.claim_selectors == [(None, "worker-a")]
+
+    def test_privileged_caller_may_dispatch_for_any_assignee(self, ctx, bus) -> None:
+        claim(
+            ctx,
+            Principal.supertoken(),
+            QueueClaimRequest(channel="queue-lane", claimed_by="dispatcher", assignee="worker-a"),
+        )
+        assert bus.claim_calls == [("queue-lane", "dispatcher", 300)]
+        assert bus.claim_selectors == [(None, "worker-a")]
+
     def test_no_selectors_by_default(self, ctx, bus) -> None:
         claim(ctx, Principal.user("alice"), QueueClaimRequest(channel="queue-lane"))
         assert bus.claim_selectors == [(None, None)]
