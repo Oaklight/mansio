@@ -159,12 +159,15 @@ class TestLegacyCoexistence:
             {"general": A3, "dev": A3, "legacy-only": A2},
         )
 
-    def test_put_mirrors_the_post_merge_map_to_the_legacy_channel(self, cursor_server) -> None:
+    def test_put_publishes_the_post_merge_map_only_without_a_table(self, cursor_server) -> None:
         url, tok, bus = cursor_server
         bus.publish("_system:cursors:alice:s1", "alice", "cursor_snapshot", json.dumps({"old": A1}))
         _status, data = _put(url, tok["alice"], {"general": A2}, session="s1")
         assert data["cursors"] == {"old": A1, "general": A2}
-        assert _legacy_snapshot(bus, "_system:cursors:alice:s1") == {"old": A1, "general": A2}
+        # Phase 2: with a table the legacy snapshot is left alone by default
+        # (the table is the store); without one it is the only store.
+        expected = {"old": A1} if bus.cursors_supported else {"old": A1, "general": A2}
+        assert _legacy_snapshot(bus, "_system:cursors:alice:s1") == expected
 
     def test_unreadable_legacy_snapshot_is_ignored(self, cursor_server) -> None:
         url, tok, bus = cursor_server
@@ -256,8 +259,9 @@ class TestClientAdoption:
         assert _get(url, tok["alice"], session="s1")[1]["cursors"] == {"general": second_id}
         if bus.cursors_supported:
             assert bus.get_cursors("alice", "s1") == {"general": second_id}
-        # The legacy channel mirrors the post-merge map for clients that still read it.
-        assert _legacy_snapshot(bus, "_system:cursors:alice:s1") == {"general": second_id}
+        # Only a backend without a table keeps the legacy snapshot current.
+        legacy = _legacy_snapshot(bus, "_system:cursors:alice:s1")
+        assert legacy == (None if bus.cursors_supported else {"general": second_id})
 
         resumed = self._client(url, tok)
         try:

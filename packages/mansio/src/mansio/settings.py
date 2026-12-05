@@ -25,13 +25,34 @@ DEFAULT_PRESENCE_TIMEOUT = 120
 MIN_PRESENCE_TIMEOUT = 30
 MAX_PRESENCE_TIMEOUT = 3600
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
-EDITABLE_KEYS = ("presence_timeout_seconds", "log_level")
+EDITABLE_KEYS = ("presence_timeout_seconds", "log_level", "legacy_cursor_mirror")
 AUDIT_LIMIT = 50
 
-_DEFAULTS: dict[str, str | int] = {
+_DEFAULTS: dict[str, str | int | bool] = {
     "presence_timeout_seconds": DEFAULT_PRESENCE_TIMEOUT,
     "log_level": "INFO",
+    "legacy_cursor_mirror": False,
 }
+
+
+# One accepted vocabulary for a boolean setting, shared by the environment,
+# the settings file and the admin API.
+_TRUE_WORDS = ("1", "true", "yes", "on")
+_FALSE_WORDS = ("0", "false", "no", "off")
+
+_FIELD_META = {
+    "presence_timeout_seconds": ("Presence timeout (seconds)", "Backend"),
+    "log_level": ("Log level", "Logging"),
+    "legacy_cursor_mirror": ("Legacy cursor mirror", "Backend"),
+}
+
+
+def _cli_hint(key: str, value: str | int | bool) -> str:
+    """A command line that reproduces *value*; empty when no flag can (switch off)."""
+    flag = f"--{key.replace('_', '-')}"
+    if isinstance(value, bool):
+        return f"mansio serve {flag}" if value else ""
+    return f"mansio serve {flag} {value}"
 
 
 class SettingsUpdateError(ValueError):
@@ -47,7 +68,7 @@ class SettingsUpdateError(ValueError):
         self.message = message
 
 
-def validate_setting_value(key: str, value: Any) -> str | int:
+def validate_setting_value(key: str, value: Any) -> str | int | bool:
     """Validate and normalize one editable setting value.
 
     Args:
@@ -55,13 +76,24 @@ def validate_setting_value(key: str, value: Any) -> str | int:
         value: Raw JSON value.
 
     Returns:
-        Normalized value: ``int`` for timeouts, uppercase ``str`` otherwise.
+        Normalized value: ``int`` for timeouts, ``bool`` for switches,
+        uppercase ``str`` otherwise.
 
     Raises:
         SettingsUpdateError: If the key or value is invalid.
     """
     if key not in EDITABLE_KEYS:
         raise SettingsUpdateError("bad_request", f"unknown or read-only setting '{key}'")
+    if key == "legacy_cursor_mirror":
+        if isinstance(value, str):
+            word = value.strip().lower()
+            if word in _TRUE_WORDS:
+                return True
+            if word in _FALSE_WORDS:
+                return False
+        elif isinstance(value, bool):
+            return value
+        raise SettingsUpdateError("bad_request", f"{key} must be true or false")
     if key == "presence_timeout_seconds":
         if isinstance(value, bool) or not isinstance(value, int):
             raise SettingsUpdateError("bad_request", "presence_timeout_seconds must be an integer")
@@ -134,7 +166,7 @@ class SettingsStore:
     ) -> None:
         self._path = Path(path)
         self._lock = threading.RLock()
-        self._values: dict[str, str | int] = dict(_DEFAULTS)
+        self._values: dict[str, str | int | bool] = dict(_DEFAULTS)
         self._explicit: set[str] = set()
         self._env: set[str] = set()
         self._audit: list[dict[str, str]] = []
@@ -188,7 +220,7 @@ class SettingsStore:
                     }
                 )
 
-    def current(self, key: str) -> str | int:
+    def current(self, key: str) -> str | int | bool:
         """Return the current value of *key*."""
         with self._lock:
             return self._values[key]
@@ -209,7 +241,7 @@ class SettingsStore:
         with self._lock:
             return [dict(entry) for entry in self._audit]
 
-    def update_many(self, values: Mapping[str, Any], user: str) -> dict[str, str | int]:
+    def update_many(self, values: Mapping[str, Any], user: str) -> dict[str, str | int | bool]:
         """Validate, persist and record one atomic settings update.
 
         Args:
@@ -222,7 +254,7 @@ class SettingsStore:
         Raises:
             SettingsUpdateError: If any key or value is rejected.
         """
-        normalized: dict[str, str | int] = {}
+        normalized: dict[str, str | int | bool] = {}
         for key, value in values.items():
             normalized[key] = validate_setting_value(key, value)
         with self._lock:
@@ -304,13 +336,13 @@ class RuntimeSettings:
     ) -> None:
         self.store = store
         self._startup_fields = list(startup_fields or [])
-        self._cli_values: dict[str, str | int] = {}
+        self._cli_values: dict[str, str | int | bool] = {}
         for key, raw in (cli_values or {}).items():
             self._cli_values[key] = validate_setting_value(key, raw)
         self._apply_log_level = apply_log_level or _apply_log_level
         self._lock = threading.RLock()
 
-    def current(self, key: str) -> str | int:
+    def current(self, key: str) -> str | int | bool:
         """Return the effective value of *key*, including CLI overrides."""
         if key in self._cli_values:
             return self._cli_values[key]
@@ -324,6 +356,11 @@ class RuntimeSettings:
     def presence_timeout(self) -> int:
         """Effective presence roster TTL in seconds."""
         return int(self.current("presence_timeout_seconds"))
+
+    @property
+    def legacy_cursor_mirror(self) -> bool:
+        """Whether cursor writes also mirror to the legacy ``cursor_snapshot`` channel."""
+        return self.current("legacy_cursor_mirror") is True
 
     @property
     def log_level(self) -> str:
@@ -341,22 +378,20 @@ class RuntimeSettings:
             value = self.current(key)
             source = self.source(key)
             editable = source != "cli"
+            is_switch = isinstance(value, bool)
+            label, group = _FIELD_META[key]
             fields.append(
                 ConfigField(
                     key=key,
-                    label=(
-                        "Presence timeout (seconds)"
-                        if key == "presence_timeout_seconds"
-                        else "Log level"
-                    ),
-                    value=str(value),
+                    label=label,
+                    value=str(value).lower() if is_switch else str(value),
                     source=source,
                     secret=False,
                     restart_required=False,
                     editable=editable,
-                    group="Backend" if key == "presence_timeout_seconds" else "Logging",
-                    value_type="number" if isinstance(value, int) else "string",
-                    cli_hint=f"mansio serve --{key.replace('_', '-')} {value}",
+                    group=group,
+                    value_type="number" if isinstance(value, int) and not is_switch else "string",
+                    cli_hint=_cli_hint(key, value),
                     note="Locked by the command line" if not editable else "",
                 )
             )
