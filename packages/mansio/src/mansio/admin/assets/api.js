@@ -5,6 +5,7 @@ import {
     ContractMismatch,
     parseAdminChannelDetail,
     parseAdminChannelsResult,
+    parseAdminConfigResult,
     parseAdminMessagesResult,
     parseAdminPrefixCreatedResult,
     parseAdminPrefixDeletedResult,
@@ -27,6 +28,7 @@ import {
     toBucket,
     toChannelDetail,
     toChannelSummary,
+    toConfig,
     toCreatedToken,
     toMessage,
     toPrefix,
@@ -184,6 +186,24 @@ export class AdminAPI {
 
     async getSystem() {
         return toSystem(parseAdminSystemResult(await this.request('/api/system')));
+    }
+
+    // ── Configuration ──────────────────────────────────────────
+
+    async getConfig() {
+        return toConfig(parseAdminConfigResult(await this.request('/api/config')));
+    }
+
+    async updateConfig(values) {
+        const raw = await this.request('/api/config', {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Mansio-Admin-Action': 'config',
+            },
+            body: JSON.stringify({ values }),
+        });
+        return toConfig(parseAdminConfigResult(raw));
     }
 
     // ── Users ──────────────────────────────────────────────────

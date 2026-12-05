@@ -14,6 +14,10 @@ from mansio_core.contracts.admin import (
     AdminChannelDetail,
     AdminChannelsResult,
     AdminChannelSummary,
+    AdminConfigAudit,
+    AdminConfigField,
+    AdminConfigResult,
+    AdminConfigUpdate,
     AdminMessagesQuery,
     AdminMessagesResult,
     AdminPrefixCreatedResult,
@@ -122,6 +126,14 @@ class AdminView:
             tokens={"configured": configured},
         )
 
+    def config(self, principal: Principal) -> AdminConfigResult:
+        """Return the effective configuration snapshot."""
+        return _config_result(admin_operations.config_snapshot(self._operations, principal))
+
+    def update_config(self, principal: Principal, dto: AdminConfigUpdate) -> AdminConfigResult:
+        """Apply a live settings patch and return the refreshed snapshot."""
+        return _config_result(admin_operations.update_config(self._operations, principal, dto))
+
     # ── Prefixes ─────────────────────────────────────────────────
 
     def prefixes(self) -> AdminPrefixesResult:
@@ -193,6 +205,39 @@ class AdminView:
 
     def token_rotated(self, entry: dict) -> AdminTokenRotatedResult:
         return AdminTokenRotatedResult(token=entry)
+
+
+def _config_result(snapshot: Any) -> AdminConfigResult:
+    """Map the operations snapshot onto the admin config DTO."""
+    return AdminConfigResult(
+        fields=[
+            AdminConfigField(
+                key=field.key,
+                label=field.label,
+                value=field.value,
+                source=field.source,
+                secret=field.secret,
+                restart_required=field.restart_required,
+                editable=field.editable,
+                group=field.group,
+                value_type=field.value_type,
+                cli_hint=field.cli_hint,
+                note=field.note,
+            )
+            for field in snapshot.fields
+        ],
+        audit=[
+            AdminConfigAudit(
+                key=entry.key,
+                user=entry.user,
+                timestamp=entry.timestamp,
+                old=entry.old,
+                new=entry.new,
+            )
+            for entry in snapshot.audit
+        ],
+        settings_file=snapshot.settings_file,
+    )
 
 
 _ADMIN_MESSAGE_FIELDS = (
