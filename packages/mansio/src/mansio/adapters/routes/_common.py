@@ -22,6 +22,8 @@ _OPERATION_STATUS = {
     "not_found": 404,
     "conflict": 409,
     "unavailable": 503,
+    "quota_exceeded": 403,
+    "rate_limited": 429,
 }
 
 _OPERATION_LABEL = {
@@ -31,6 +33,8 @@ _OPERATION_LABEL = {
     "not_found": "Not Found",
     "conflict": "Conflict",
     "unavailable": "Service Unavailable",
+    "quota_exceeded": "Quota Exceeded",
+    "rate_limited": "Too Many Requests",
 }
 
 
@@ -48,9 +52,14 @@ def session_context(operations: OperationContext, request: Any) -> OperationCont
     return replace(operations, session_id=session_id)
 
 
-def _operation_error(err: OperationError) -> tuple[dict, int]:
-    """Map an operation failure to its HTTP error document."""
-    return _error(_OPERATION_LABEL[err.kind], err.message, _OPERATION_STATUS[err.kind])
+def _operation_error(
+    err: OperationError,
+) -> tuple[dict, int] | tuple[dict, int, dict[str, str]]:
+    """Map an operation failure to its HTTP error document and headers."""
+    body, status = _error(_OPERATION_LABEL[err.kind], err.message, _OPERATION_STATUS[err.kind])
+    if err.retry_after is None:
+        return body, status
+    return body, status, {"Retry-After": str(err.retry_after)}
 
 
 def _error_body(error: str, message: str) -> dict[str, str]:

@@ -16,7 +16,9 @@ ADMIN_ACTION_HEADER = "x-mansio-admin-action"
 ADMIN_ACTION_VALUE = "config"
 
 
-def _forbidden(message: str) -> tuple[dict[str, str], int]:
+def _forbidden(
+    message: str,
+) -> tuple[dict[str, str], int] | tuple[dict[str, str], int, dict[str, str]]:
     """Return the standard admin error document for a rejected mutation."""
     return operation_error(OperationError("forbidden", message))
 
