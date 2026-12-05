@@ -11,6 +11,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts.admin import (
+    AccountStateRequest,
+    AccountStateResult,
+    AdminAccountResult,
+    AdminAccountsResult,
     AdminChannelDetail,
     AdminChannelsResult,
     AdminChannelSummary,
@@ -42,6 +46,7 @@ from mansio_core.contracts.admin import (
 )
 
 from mansio.operations import OperationContext
+from mansio.operations import accounts as account_operations
 from mansio.operations import admin as admin_operations
 
 if TYPE_CHECKING:
@@ -212,6 +217,37 @@ class AdminView:
 
     def token_rotated(self, entry: dict) -> AdminTokenRotatedResult:
         return AdminTokenRotatedResult(token=entry)
+
+    # ── Accounts ─────────────────────────────────────────────────
+
+    def accounts(self, principal: Principal) -> AdminAccountsResult:
+        return AdminAccountsResult(
+            accounts=account_operations.account_list(self._operations, principal)
+        )
+
+    def account(self, principal: Principal, account_id: str) -> AdminAccountResult:
+        return AdminAccountResult(
+            account=account_operations.account_get(self._operations, principal, account_id)
+        )
+
+    def account_state(
+        self, principal: Principal, dto: AccountStateRequest, *, disable: bool
+    ) -> AccountStateResult:
+        operation = (
+            account_operations.account_disable if disable else account_operations.account_enable
+        )
+        report = operation(self._operations, principal, dto)
+        return AccountStateResult(
+            account_id=dto.account_id,
+            state=report.account["state"],
+            previous_state=report.previous_state,
+            changed=report.changed,
+            dry_run=report.dry_run,
+            tokens_affected=report.tokens_affected,
+            account=report.account,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
 
     def deprovision(self, principal: Principal, dto: DeprovisionRequest) -> DeprovisionResult:
         report = admin_operations.deprovision(self._operations, principal, dto)
