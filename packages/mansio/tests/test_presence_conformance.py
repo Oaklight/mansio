@@ -21,7 +21,6 @@ asserted.  The module is hermetic: an autouse fixture removes every
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import os
 import socket
 import time
@@ -235,14 +234,8 @@ class TestLocalPresenceConformance(_PresenceConformance):
     """The shared contract across the locally hosted backends."""
 
 
-def _nats_url_or_skip() -> str:
-    """Return ``NATS_URL`` when the optional server and client are usable."""
-    url = os.environ.get("NATS_URL")
-    if not url:
-        pytest.skip("NATS_URL not set")
-    if importlib.util.find_spec("nats") is None:
-        pytest.skip("nats-py not installed")
-
+def _skip_if_nats_unreachable(url: str) -> None:
+    """Skip when no NATS server accepts TCP connections at *url*."""
     parsed = urllib.parse.urlparse(url)
     host = parsed.hostname or "localhost"
     port = parsed.port or 4222
@@ -251,18 +244,22 @@ def _nats_url_or_skip() -> str:
             pass
     except OSError:
         pytest.skip(f"NATS server not available at {url}")
-    return url
 
 
+@pytest.mark.skipif(not os.environ.get("NATS_URL"), reason="NATS_URL not set")
 class TestNatsPresenceConformance(_PresenceConformance):
     """The shared contract where NATS holds presence in process memory."""
 
     @pytest.fixture
     def backend(self) -> Iterator[Presenceable]:
         """Yield a connected NATS backend with a disposable stream."""
-        from mansio.backends.nats import NATSBackend
-
-        url = _nats_url_or_skip()
+        url = os.environ["NATS_URL"]
+        pytest.importorskip("nats", exc_type=ImportError)
+        try:
+            from mansio.backends.nats import NATSBackend
+        except ImportError:
+            pytest.skip("nats-py not installed")
+        _skip_if_nats_unreachable(url)
         suffix = uuid.uuid4().hex[:12]
         stream_name = f"MANSIO_PRESENCE_CONF_{suffix}"
         instance = NATSBackend(
