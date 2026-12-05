@@ -32,6 +32,10 @@ def claim(
     ``dto.message_id`` / ``dto.assignee`` narrow which message is eligible.
     The channel check runs first, and a message in another channel is never
     matched, so a selector cannot reach into a channel the caller cannot claim.
+
+    ``assignee`` is bound to identity for a scoped caller: it may only name
+    itself, so one user cannot claim a task routed to another by naming that
+    assignee. A privileged caller may dispatch for any assignee.
     """
     claimed_by = _claimed_by(principal, dto.claimed_by)
 
@@ -40,6 +44,10 @@ def claim(
         denial = ctx.authz.claim_denial(user_id, dto.channel)
         if denial:
             raise OperationError("forbidden", denial)
+        if dto.assignee is not None and dto.assignee != user_id:
+            raise OperationError(
+                "forbidden", f"Token for '{user_id}' cannot claim tasks assigned to another user"
+            )
 
     return ctx.bus.queue_claim(
         dto.channel,
