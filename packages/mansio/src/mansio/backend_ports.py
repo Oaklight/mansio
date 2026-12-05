@@ -600,8 +600,12 @@ class Presenceable(Protocol):
         ...
 
     def delete_presence(self, user_id: str) -> int:
-        """Delete every presence row of *user_id* and return the row count."""
-        ...
+        """Delete every presence row of *user_id* and return the row count.
+
+        Raises:
+            NotImplementedError: If the backend has no bulk presence delete.
+        """
+        raise NotImplementedError(f"{type(self).__name__} does not support bulk presence deletion")
 
 
 @runtime_checkable
