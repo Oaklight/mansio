@@ -114,7 +114,8 @@ def _message_tags(metadata: dict | None) -> dict | None:
     A metadata mapping opts into the tag schema by including
     ``schema_version``. Without it, metadata keeps the legacy free-form
     behavior so older clients can still use keys such as ``kind`` for their
-    own purposes. When the version is present it must equal
+    own purposes. The publish operation separately requires known control
+    kinds to opt in. When the version is present it must equal
     :data:`TAG_SCHEMA_VERSION`, and the remaining tags must fit the v1
     schema. Unknown metadata keys are left untouched.
     """

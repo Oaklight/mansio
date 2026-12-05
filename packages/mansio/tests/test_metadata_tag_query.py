@@ -163,7 +163,11 @@ class TestMetadataTagQueryHTTP:
 
         http = HttpClient()
         self._publish(http, server_url, TAG_METADATA)
-        self._publish(http, server_url, {"kind": "task", "project": "other", "task": "01a2"})
+        self._publish(
+            http,
+            server_url,
+            {"kind": "task", "project": "other", "task": "01a2", "schema_version": 1},
+        )
         self._publish(http, server_url, None)
 
         params = {
@@ -182,6 +186,32 @@ class TestMetadataTagQueryHTTP:
         data = resp.json()
         assert data["count"] == 1
         assert data["messages"][0]["metadata"]["project"] == "mansio"
+        http.close()
+
+    @pytest.mark.parametrize(
+        "metadata",
+        [
+            {"kind": "review"},
+            {"kind": "review", "schema_version": 1, "reviewer": "bob"},
+            {"kind": "review", "schema_version": 1, "verdict": "changes"},
+            {"kind": "decision", "schema_version": 1},
+            {"kind": "resource.request", "schema_version": 1, "status": "requested"},
+            {"kind": "resource.result", "schema_version": 1, "job_id": "job-1"},
+        ],
+    )
+    def test_invalid_control_metadata_is_rejected(self, server_url, metadata) -> None:
+        from mansio._vendor.httpclient import Client as HttpClient
+
+        http = HttpClient()
+        body = {
+            "channel": "tags",
+            "sender": "alice",
+            "msg_type": "chat",
+            "payload": "x",
+            "metadata": metadata,
+        }
+        resp = http.post(f"{server_url}/v1/publish", json=body)
+        assert resp.status_code == 400
         http.close()
 
     @pytest.mark.parametrize(
