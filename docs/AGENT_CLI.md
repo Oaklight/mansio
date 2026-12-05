@@ -213,7 +213,8 @@ They are read at the next prompt or poll.
 **Codex.** Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is
 `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461
 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread
-<session_id> --message <fixed prompt>`; it woke a live idle TUI once. That path
+<session_id> --message <fixed prompt>`; two successful async `Stop` ->
+`codex queue` cycles woke one live TUI. That path
 is `experimental` pending a conformance run, so `mansio-agent install codex`
 writes only the SessionStart poll hook. Hook timeout/trust, the same
 `CODEX_HOME` requirement, and continuation semantics still need verification.

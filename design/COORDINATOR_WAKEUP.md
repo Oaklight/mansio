@@ -32,7 +32,7 @@ and payload reachable. The mechanism differs and must be evidence-backed.
 | Runtime | Status | Mechanism and evidence (2026-12-05) |
 | --- | --- | --- |
 | Claude Code | `verified` | Managed `Stop` + `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. Installer writes it unless `--no-wake` is passed. |
-| Codex | `experimental` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. #461 woke a live idle TUI once; no installer or conformance run yet. |
+| Codex | `experimental` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. #461 observed two successful async `Stop` -> `codex queue` cycles in one live TUI; no installer or conformance run yet. |
 | opencode | `experimental` | Plugin `session.idle` / ACP path from #447 is unverified; no conformance run. |
 | agy | `experimental` | ACP session or hook path from #447 is unverified; no conformance run. |
 | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
@@ -111,14 +111,14 @@ message there waits for the next prompt or poll.
 **Codex.** Codex CLI 0.162.1 does have a per-turn `Stop` hook, but its handler
 field is `async` (not `asyncRewake`) and exit 2 alone does not start a turn.
 The #461 path is async `Stop` -> `mansio-agent watch` ->
-`codex queue --thread <session_id> --message <fixed prompt>`; it woke a live
-TUI that had been idle for about 75 s. That is one live probe, not a
-conformance run, so the capability is `experimental` and
+`codex queue --thread <session_id> --message <fixed prompt>`; two successful
+async `Stop` -> `codex queue` cycles woke one live TUI. That is live evidence,
+not a conformance run, so the capability is `experimental` and
 `mansio-agent install codex` writes only the SessionStart poll hook. Known
 limits: the same `CODEX_HOME` is required, a closed session's queued prompt
 was not exercised, Codex cancels unfinished background hooks at session end,
 and new hooks need `/hooks` trust review. See
-[`design/CODEX_NATIVE_WAKE.md`](CODEX_NATIVE_WAKE.md) on the #461 branch.
+[`design/CODEX_NATIVE_WAKE.md`](CODEX_NATIVE_WAKE.md).
 
 ## Cursor and delivery guarantees
 
