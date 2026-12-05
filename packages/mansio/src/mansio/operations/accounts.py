@@ -229,6 +229,8 @@ def _write_audit(
     event: str,
     account_id: str,
     detail: dict[str, Any],
+    *,
+    extra_metadata: dict[str, Any] | None = None,
 ) -> str:
     """Append one account audit event to ``_system:audit``."""
     payload = json.dumps(
@@ -241,18 +243,23 @@ def _write_audit(
         },
         sort_keys=True,
     )
+    metadata = {"audit_version": AUDIT_VERSION, "account_id": account_id, "event": event}
+    if extra_metadata:
+        metadata.update(extra_metadata)
     return bus.publish(
         AUDIT_CHANNEL,
         "_system",
         event,
         payload,
-        metadata={"audit_version": AUDIT_VERSION, "account_id": account_id, "event": event},
+        metadata=metadata,
     )
 
 
 AUDIT_FLUSH_DELAY = 0.05
-MAX_PENDING_QUOTA_AUDITS = 1024
-QUOTA_AUDIT_TTL = 300.0
+MAX_PENDING_DENIAL_AUDITS = 1024
+DENIAL_AUDIT_TTL = 300.0
+QUOTA_DENIED_EVENT = "account_quota_denied"
+LOGIN_DENIED_EVENT = "account_login_denied"
 _NO_DEADLINE = float("inf")
 
 
@@ -262,19 +269,18 @@ def _next_minute_deadline() -> float:
 
 
 @dataclass(frozen=True, slots=True)
-class _PendingQuotaAudit:
+class _PendingDenialAudit:
     """One reserved burst; ``previous_reported`` is restored on write failure."""
 
     bus_ref: weakref.ReferenceType[Bus]
-    state: _QuotaAuditState
-    count: int
+    state: _DenialAuditState
     previous_reported: int
     detail: dict[str, Any]
 
 
 @dataclass(slots=True)
-class _QuotaAuditState:
-    """One minute's denials for an account and quota.
+class _DenialAuditState:
+    """One minute's denials for an event and its account-scoped key.
 
     The bus is held weakly: a state must never keep an OperationContext,
     Principal or Bus alive. ``reported`` covers denials already published or
@@ -282,6 +288,7 @@ class _QuotaAuditState:
     minute so a denial arriving during an in-flight flush is not lost.
     """
 
+    event: str
     minute: int
     account_id: str
     actor: str | None
@@ -292,75 +299,75 @@ class _QuotaAuditState:
     reported: int = 0
     event_id: str | None = None
     detail: dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
     in_flight: bool = False
 
 
-_QUOTA_AUDITS: weakref.WeakKeyDictionary[Bus, dict[tuple[str, str], _QuotaAuditState]] = (
+_DENIAL_AUDITS: weakref.WeakKeyDictionary[Bus, dict[tuple[str, str, str], _DenialAuditState]] = (
     weakref.WeakKeyDictionary()
 )
-_QUOTA_AUDIT_LOCK = threading.Lock()
-_QUOTA_AUDIT_WAKE = threading.Event()
-_QUOTA_AUDIT_WORKER: threading.Thread | None = None
+_DENIAL_AUDIT_LOCK = threading.Lock()
+_DENIAL_AUDIT_WAKE = threading.Event()
+_DENIAL_AUDIT_WORKER: threading.Thread | None = None
 
 
-def _start_quota_audit_worker_locked() -> None:
-    """Start the one daemon flusher; callers hold ``_QUOTA_AUDIT_LOCK``."""
-    global _QUOTA_AUDIT_WORKER
-    if _QUOTA_AUDIT_WORKER is None:
+def _start_denial_audit_worker_locked() -> None:
+    """Start the one daemon flusher; callers hold ``_DENIAL_AUDIT_LOCK``."""
+    global _DENIAL_AUDIT_WORKER
+    if _DENIAL_AUDIT_WORKER is None:
         worker = threading.Thread(
-            target=_quota_audit_worker_loop,
-            name="mansio-quota-audit",
+            target=_denial_audit_worker_loop,
+            name="mansio-denial-audit",
             daemon=True,
         )
-        _QUOTA_AUDIT_WORKER = worker
+        _DENIAL_AUDIT_WORKER = worker
         worker.start()
 
 
-def _prune_quota_audits_locked(now: float) -> None:
-    """Drop expired or excess states; callers hold ``_QUOTA_AUDIT_LOCK``."""
+def _prune_denial_audits_locked(now: float) -> None:
+    """Drop expired or excess states; callers hold ``_DENIAL_AUDIT_LOCK``."""
     total = 0
-    for bus, states in tuple(_QUOTA_AUDITS.items()):
+    for bus, states in tuple(_DENIAL_AUDITS.items()):
         for key, state in tuple(states.items()):
             if state.in_flight or state.count > state.reported:
                 total += 1
                 continue
-            if now - state.touched > QUOTA_AUDIT_TTL:
+            if now - state.touched > DENIAL_AUDIT_TTL:
                 states.pop(key, None)
             else:
                 total += 1
         if not states:
-            _QUOTA_AUDITS.pop(bus, None)
-    while total > MAX_PENDING_QUOTA_AUDITS:
+            _DENIAL_AUDITS.pop(bus, None)
+    while total > MAX_PENDING_DENIAL_AUDITS:
         candidates = [
             (state.touched, bus, key)
-            for bus, states in _QUOTA_AUDITS.items()
+            for bus, states in _DENIAL_AUDITS.items()
             for key, state in states.items()
             if not state.in_flight and state.count == state.reported
         ]
         if not candidates:
             break
         _, bus, key = min(candidates, key=lambda candidate: candidate[0])
-        _QUOTA_AUDITS[bus].pop(key)
+        _DENIAL_AUDITS[bus].pop(key)
         total -= 1
 
 
-def _pending_quota_audit_locked(state: _QuotaAuditState) -> _PendingQuotaAudit | None:
+def _pending_denial_audit_locked(state: _DenialAuditState) -> _PendingDenialAudit | None:
     """Reserve one burst for publishing; callers hold the lock."""
     if state.in_flight or state.event_id is not None or state.count <= state.reported:
         return None
     state.in_flight = True
     previous_reported = state.reported
     state.reported = state.count
-    return _PendingQuotaAudit(
+    return _PendingDenialAudit(
         bus_ref=state.bus_ref,
         state=state,
-        count=state.count,
         previous_reported=previous_reported,
         detail={**state.detail, "suppressed": state.count - 1},
     )
 
 
-def _publish_quota_audit(pending: _PendingQuotaAudit) -> None:
+def _publish_denial_audit(pending: _PendingDenialAudit) -> None:
     """Publish a reserved burst outside the lock, then clear its in-flight flag."""
     bus = pending.bus_ref()
     event_id = None
@@ -369,11 +376,12 @@ def _publish_quota_audit(pending: _PendingQuotaAudit) -> None:
             event_id = _write_audit(
                 bus,
                 pending.state.actor,
-                "account_quota_denied",
+                pending.state.event,
                 pending.state.account_id,
                 pending.detail,
+                extra_metadata=pending.state.metadata,
             )
-    with _QUOTA_AUDIT_LOCK:
+    with _DENIAL_AUDIT_LOCK:
         state = pending.state
         state.in_flight = False
         if event_id is not None:
@@ -389,17 +397,18 @@ def _publish_quota_audit(pending: _PendingQuotaAudit) -> None:
         else:
             state.reported = pending.previous_reported
             state.due = time.monotonic() + AUDIT_FLUSH_DELAY
-    _QUOTA_AUDIT_WAKE.set()
+    _DENIAL_AUDIT_WAKE.set()
 
 
 def _roll_carry_locked(
-    states: dict[tuple[str, str], _QuotaAuditState],
-    key: tuple[str, str],
-    state: _QuotaAuditState,
+    states: dict[tuple[str, str, str], _DenialAuditState],
+    key: tuple[str, str, str],
+    state: _DenialAuditState,
     now: float,
-) -> _QuotaAuditState:
+) -> _DenialAuditState:
     """Replace a published window by a new one holding its unreported denials."""
-    carried = _QuotaAuditState(
+    carried = _DenialAuditState(
+        event=state.event,
         minute=int(time.time() // 60),
         account_id=state.account_id,
         actor=state.actor,
@@ -408,18 +417,19 @@ def _roll_carry_locked(
         due=now,
         count=state.count - state.reported,
         detail=state.detail,
+        metadata=state.metadata,
     )
     states[key] = carried
     return carried
 
 
-def _take_due_quota_audits_locked() -> tuple[list[_PendingQuotaAudit], float]:
+def _take_due_denial_audits_locked() -> tuple[list[_PendingDenialAudit], float]:
     """Reserve due bursts and return the earliest remaining deadline."""
     now = time.monotonic()
-    pending: list[_PendingQuotaAudit] = []
+    pending: list[_PendingDenialAudit] = []
     next_deadline = _NO_DEADLINE
-    with _QUOTA_AUDIT_LOCK:
-        for states in tuple(_QUOTA_AUDITS.values()):
+    with _DENIAL_AUDIT_LOCK:
+        for states in tuple(_DENIAL_AUDITS.values()):
             for key, state in tuple(states.items()):
                 if (
                     state.due <= now
@@ -429,7 +439,7 @@ def _take_due_quota_audits_locked() -> tuple[list[_PendingQuotaAudit], float]:
                 ):
                     state = _roll_carry_locked(states, key, state, now)
                 if state.due <= now:
-                    reserved = _pending_quota_audit_locked(state)
+                    reserved = _pending_denial_audit_locked(state)
                     if reserved is not None:
                         pending.append(reserved)
                 if state.count > state.reported and not state.in_flight:
@@ -437,34 +447,48 @@ def _take_due_quota_audits_locked() -> tuple[list[_PendingQuotaAudit], float]:
     return pending, next_deadline
 
 
-def _quota_audit_worker_loop() -> None:
+def _denial_audit_worker_loop() -> None:
     """Flush audits whose quiet-period deadline has passed; one daemon thread."""
     while True:
-        _QUOTA_AUDIT_WAKE.clear()
-        pending, next_deadline = _take_due_quota_audits_locked()
+        _DENIAL_AUDIT_WAKE.clear()
+        pending, next_deadline = _take_due_denial_audits_locked()
         for reserved in pending:
-            _publish_quota_audit(reserved)
+            _publish_denial_audit(reserved)
         wait_seconds = (
             None if next_deadline == _NO_DEADLINE else max(0.0, next_deadline - time.monotonic())
         )
-        _QUOTA_AUDIT_WAKE.wait(wait_seconds)
+        _DENIAL_AUDIT_WAKE.wait(wait_seconds)
 
 
-def flush_quota_audits(
-    target: tuple[weakref.ReferenceType[Bus], tuple[str, str]] | None = None,
+def flush_denial_audits(
+    target: tuple[weakref.ReferenceType[Bus], tuple[str, str, str]] | None = None,
+    *,
+    event: str | None = None,
 ) -> None:
     """Flush pending denial events; tests call this explicitly."""
-    pending: list[_PendingQuotaAudit] = []
-    with _QUOTA_AUDIT_LOCK:
-        for states in tuple(_QUOTA_AUDITS.values()):
+    pending: list[_PendingDenialAudit] = []
+    with _DENIAL_AUDIT_LOCK:
+        for states in tuple(_DENIAL_AUDITS.values()):
             for key, state in tuple(states.items()):
+                if event is not None and state.event != event:
+                    continue
                 if target is not None and (state.bus_ref != target[0] or key != target[1]):
                     continue
-                reserved = _pending_quota_audit_locked(state)
+                reserved = _pending_denial_audit_locked(state)
                 if reserved is not None:
                     pending.append(reserved)
     for reserved in pending:
-        _publish_quota_audit(reserved)
+        _publish_denial_audit(reserved)
+
+
+def flush_quota_audits() -> None:
+    """Flush pending quota-denial events; tests call this explicitly."""
+    flush_denial_audits(event=QUOTA_DENIED_EVENT)
+
+
+def flush_login_denials() -> None:
+    """Flush pending login-denial events; tests call this explicitly."""
+    flush_denial_audits(event=LOGIN_DENIED_EVENT)
 
 
 def audit_quota_denial(
@@ -481,29 +505,79 @@ def audit_quota_denial(
     an in-flight publish are carried into the next minute instead of being
     dropped; no per-denial timer or thread is created.
     """
-    key = (account_id, quota)
+    _audit_denial(
+        ctx,
+        event=QUOTA_DENIED_EVENT,
+        account_id=account_id,
+        discriminator=quota,
+        actor=principal.user_id,
+        detail=detail,
+        metadata={},
+    )
+
+
+def audit_login_denial(
+    ctx: OperationContext,
+    account_id: str,
+    token_id: str,
+    user_id: str | None,
+) -> None:
+    """Audit one disabled-account login denial per account and token per minute.
+
+    The token must have matched before this is called. A burst is folded into
+    one event whose ``detail.suppressed`` count describes the denied attempts
+    after the first. Unknown tokens never reach this path.
+    """
+    metadata = {"token_id": token_id}
+    if user_id is not None:
+        metadata["user_id"] = user_id
+    _audit_denial(
+        ctx,
+        event=LOGIN_DENIED_EVENT,
+        account_id=account_id,
+        discriminator=token_id,
+        actor=None,
+        detail={"token_id": token_id},
+        metadata=metadata,
+    )
+
+
+def _audit_denial(
+    ctx: OperationContext,
+    *,
+    event: str,
+    account_id: str,
+    discriminator: str,
+    actor: str | None,
+    detail: dict[str, Any],
+    metadata: dict[str, Any],
+) -> None:
+    """Coalesce one denial event under the shared worker and state lock."""
+    key = (event, account_id, discriminator)
     minute = int(time.time() // 60)
     touched = time.monotonic()
     pending = None
-    with _QUOTA_AUDIT_LOCK:
-        states = _QUOTA_AUDITS.setdefault(ctx.bus, {})
+    with _DENIAL_AUDIT_LOCK:
+        states = _DENIAL_AUDITS.setdefault(ctx.bus, {})
         state = states.get(key)
         if state is None:
-            state = _QuotaAuditState(
+            state = _DenialAuditState(
+                event=event,
                 minute=minute,
                 account_id=account_id,
-                actor=principal.user_id,
+                actor=actor,
                 bus_ref=weakref.ref(ctx.bus),
                 touched=touched,
             )
             states[key] = state
         elif state.minute != minute:
-            pending = _pending_quota_audit_locked(state)
+            pending = _pending_denial_audit_locked(state)
             carry = state.count - state.reported
-            state = _QuotaAuditState(
+            state = _DenialAuditState(
+                event=event,
                 minute=minute,
                 account_id=account_id,
-                actor=principal.user_id,
+                actor=actor,
                 bus_ref=weakref.ref(ctx.bus),
                 touched=touched,
                 count=carry,
@@ -513,15 +587,17 @@ def audit_quota_denial(
             states[key] = state
         state.count += 1
         state.touched = touched
+        state.actor = actor
         state.detail = dict(detail)
+        state.metadata = dict(metadata)
         if state.event_id is None:
             state.due = touched + AUDIT_FLUSH_DELAY
         elif state.due == _NO_DEADLINE:
             # Already published this minute: flush the extra denial at the
             # next boundary instead of waiting for a later denial.
             state.due = _next_minute_deadline()
-        _prune_quota_audits_locked(touched)
-        _start_quota_audit_worker_locked()
-    _QUOTA_AUDIT_WAKE.set()
+        _prune_denial_audits_locked(touched)
+        _start_denial_audit_worker_locked()
+    _DENIAL_AUDIT_WAKE.set()
     if pending is not None:
-        _publish_quota_audit(pending)
+        _publish_denial_audit(pending)

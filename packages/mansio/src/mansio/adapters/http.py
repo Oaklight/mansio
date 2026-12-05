@@ -81,6 +81,7 @@ from mansio.adapters.routes import sse as sse_routes
 from mansio.adapters.routes._common import _error_body
 from mansio.authz import ChannelAuthorizer
 from mansio.operations import OperationContext
+from mansio.operations import accounts as account_operations
 from mansio.operations.presence import touch
 from mansio.principal import Principal
 
@@ -163,6 +164,7 @@ async def _authenticate_request(
     token_store: TokenStore | None,
     allow_unauthenticated: bool,
     note_activity: Callable[[str, str | None], None],
+    audit_login_denied: Callable[[str, str, str | None], None] | None = None,
 ) -> Response | None:
     """Apply token auth, set the request's Principal, and note activity."""
     if token_store is None:
@@ -199,7 +201,22 @@ async def _authenticate_request(
     validation = await asyncio.to_thread(token_store.validate_detailed, parts[1])
     if validation.kind == "disabled":
         # A valid token whose account is disabled: 403 so the holder can tell
-        # it from a bad token. No Principal is created.
+        # it from a bad token. No Principal is created. The coalesced audit
+        # write is best-effort and must not change the authentication answer.
+        if audit_login_denied is not None and validation.account_id and validation.token_id:
+            try:
+                await asyncio.to_thread(
+                    audit_login_denied,
+                    validation.account_id,
+                    validation.token_id,
+                    validation.user_id,
+                )
+            except Exception as exc:  # noqa: BLE001 - never mask the 403
+                logger.warning(
+                    "Login-denial audit failed",
+                    account_id=validation.account_id,
+                    error=f"{type(exc).__name__}: {exc}",
+                )
         return JSONResponse(
             _error_body("account_disabled", "This account is disabled"),
             status_code=403,
@@ -438,6 +455,20 @@ class HttpAdapter:
         cors = self._cors_origin
         token_store = self._token_store
         allow_unauthenticated = self._allow_unauthenticated
+        bus = self._bus
+        authz = self._authz
+        assert bus is not None and authz is not None
+        audit_ctx = OperationContext(
+            bus=bus,
+            authz=authz,
+            token_store=token_store,
+            allow_unauthenticated=allow_unauthenticated,
+            settings=self._settings,
+        )
+
+        def audit_login_denied(account_id: str, token_id: str, user_id: str | None) -> None:
+            """Record a matched token rejected because its account is disabled."""
+            account_operations.audit_login_denial(audit_ctx, account_id, token_id, user_id)
 
         @self._app.before_request
         async def cors_and_auth(request: Request) -> Response | None:
@@ -471,6 +502,7 @@ class HttpAdapter:
                 token_store=token_store,
                 allow_unauthenticated=allow_unauthenticated,
                 note_activity=self._note_activity,
+                audit_login_denied=audit_login_denied,
             )
 
         @self._app.after_request

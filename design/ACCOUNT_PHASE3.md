@@ -1,5 +1,15 @@
 # Account Layer, Phase 3 Design
 
+Status update, groups admin API (T39): `operations/groups.py` and the
+`/api/groups` admin routes (list, detail, create, delete, add and remove
+member) are implemented, admin-only, `same_origin`-checked, with audit events
+`account_group_created`, `account_group_deleted`, `account_group_member_added`
+and `account_group_member_removed` (metadata `audit_version`, `account_id`,
+`event`, `group_id`, plus `user_id` for member events). A group needs an
+existing account; a member must exist and belong to the group's account.
+Adding a present member and removing an absent one are no-ops without an
+audit event. A backend without `GroupStore` answers 503. There is no UI page.
+
 Status update, slice 2a (T36): **groups are implemented at the storage and
 authorization layer**: `acl_groups`/`acl_group_members` (sqlite, created by
 `_SCHEMA` with `CREATE TABLE IF NOT EXISTS`, `SCHEMA_VERSION` still 5; memory
@@ -38,10 +48,10 @@ As-built deviations are recorded in sections 4, 5 and 8.
 Status: **slice 1 implemented** (T31): the `accounts` table and seed,
 `validate_detailed` with disabled rejection, `operations/accounts.py`
 (get/list/disable/enable with audit), the `/api/accounts` admin routes and the
-HTTP `403 account_disabled` answer. **Not implemented yet:** groups/`ACLGroup`,
-quota enforcement and quota-denial auditing, the `account_login_denied` audit
-event, the admin UI page, account merge and SSE termination (open questions 2
-and 3). Differences from this proposal, as built:
+HTTP `403 account_disabled` answer. The debounced `account_login_denied`
+event is implemented (T41) on the same coalescer as quota denials. **Not
+implemented yet:** the admin UI page, account merge and SSE termination
+(open questions 2 and 3). Differences from this proposal, as built:
 
 - **Mixed-fleet caveat (migration step 5).** The design says not to ship
   `account_disable` until every instance enforces it. Slice 1 ships the
@@ -480,17 +490,19 @@ design: **`_system:audit` until the record plane exists**.
   `(account, token_id)` per minute, each carrying a `suppressed` count of
   the events folded into it. Without this a blocked client in a retry loop
   floods the audit channel and the re-run scan cost grows.
-- **As built:** quota denials are debounced for `AUDIT_FLUSH_DELAY` seconds
+- **As built:** denial events are debounced for `AUDIT_FLUSH_DELAY` seconds
   after the *last* denial in a burst: each denial re-arms one shared
   deadline, and one lazy daemon worker publishes due bursts outside the
   state lock. No timer or thread is created per denial. A state records both
   `count` and `reported`, so a denial arriving during an in-flight publish
   is carried into the next minute instead of being lost; a failed publish
   restores `reported` and retries. Pending state keys the bus weakly and
-  stores only the actor and bus reference, not an `OperationContext` or
-  `Principal`; published entries expire after `QUOTA_AUDIT_TTL` or when the
-  map passes `MAX_PENDING_QUOTA_AUDITS`. `account_login_denied` is still
-  unimplemented.
+  stores only the actor, event metadata and bus reference, not an
+  `OperationContext` or `Principal`; published entries expire after
+  `DENIAL_AUDIT_TTL` or when the map passes
+  `MAX_PENDING_DENIAL_AUDITS`. `account_login_denied` uses the same
+  coalescer keyed by `(account, token_id)`, with `actor=null`, `token_id` in
+  both `detail` and metadata, and no `schema_version`.
 - **Ordering.** State change first, audit second (the existing deprovision
   order). If the audit publish fails, the operation returns an error that
   names the change as applied, and `accounts.updated_at/updated_by/state_*`
@@ -589,9 +601,11 @@ failing against a plausible wrong implementation.
     payload parses and `metadata.audit_version == 1`; **no** `schema_version`
     key (parser test: the event is accepted by the publish path).
 23. A quota denial and a disabled-token attempt (through `validate_detailed`,
-    the HTTP path) each produce an audit event,
-    and a burst of 100 identical denials produces one event with
-    `suppressed == 99` (not 100 events).
+    the HTTP path) each produce an audit event. A burst of 100 identical
+    quota or login denials produces one event with `suppressed == 99` (not
+    100 events), including a spread burst through the timer path. Login
+    windows are per `(account, token_id)`, invalid tokens are not audited,
+    and the event payload is accepted by publish validation.
 24. If the audit publish raises, the operation reports the change as applied
     and `accounts.updated_by` holds the actor.
 25. Scoped users cannot read `_system:audit`.
@@ -621,10 +635,11 @@ failing against a plausible wrong implementation.
 6. **Rate quota across processes.** **As built: accept per-process limits.**
    With N server processes the effective ceiling is N times the configured
    limit. A shared counter would need a new durable store; out of scope.
-7. **Audit retention.** **As built:** denial counters for a `(bus, account,
-   quota)` expire after `QUOTA_AUDIT_TTL` and the map is capped at
-   `MAX_PENDING_QUOTA_AUDITS`. This bounds in-memory pending state; the
-   `_system:audit` channel still has no retention rule or archive export.
+7. **Audit retention.** **As built:** denial counters for a `(bus, event,
+   account, discriminator)` expire after `DENIAL_AUDIT_TTL` and the map is
+   capped at `MAX_PENDING_DENIAL_AUDITS`. This bounds in-memory pending
+   state; the `_system:audit` channel still has no retention rule or archive
+   export.
 8. **Account closure.** Should deprovisioning the last member close the
    account (new state) or leave it `active` and empty?
 9. **Auto-created channels and `max_owned_channels`.** Accept the exemption
