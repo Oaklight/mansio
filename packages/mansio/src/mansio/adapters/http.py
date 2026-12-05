@@ -16,6 +16,8 @@ API Endpoints:
     GET  /v1/subscribe       — SSE stream for real-time notifications
     GET  /v1/auth/check      — validate agent credentials
     GET  /v1/registry/lookup — check if an agent is known (presence-based)
+    GET  /v1/cursors         — read the caller's poll cursors
+    PUT  /v1/cursors         — merge poll cursors (larger message id wins per channel)
     POST /v1/admin/compact   — compact a channel (admin only)
     GET  /health             — health check
 
