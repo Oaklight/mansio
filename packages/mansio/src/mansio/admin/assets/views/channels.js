@@ -38,7 +38,6 @@ function typeOf(name) {
 
 function matches(channel) {
     const type = typeOf(channel.name);
-    if (!filters.system && type === 'system') return false;
     if (filters.type !== 'all' && type !== filters.type) return false;
     if (filters.agent && !channel.name.split(':').includes(filters.agent)) return false;
     if (filters.search && !channel.name.toLowerCase().includes(filters.search)) return false;
@@ -190,7 +189,9 @@ async function channelDetail(name, ctx) {
 export async function render(route, ctx) {
     let channels = state.channels;
     try {
-        channels = await api.getChannels();
+        channels = await api.getChannels({
+            includeSystem: filters.system || filters.type === 'system',
+        });
         state.channels = channels;
     } catch (error) {
         return { main: errorState(error, () => ctx.refresh()), detail: null };
@@ -277,7 +278,7 @@ export async function render(route, ctx) {
                 ],
                 onChange: (value) => {
                     filters.type = value;
-                    renderResults();
+                    ctx.refresh();
                 },
             }),
             selectField({
@@ -301,11 +302,11 @@ export async function render(route, ctx) {
                     on: {
                         change: (event) => {
                             filters.system = event.target.checked;
-                            renderResults();
+                            ctx.refresh();
                         },
                     },
                 }),
-                'System channels',
+                'Include system channels',
             ),
             el('div', { className: 'grow' }),
             modeButton('flat', 'Flat'),
