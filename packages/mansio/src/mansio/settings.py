@@ -379,6 +379,12 @@ class RuntimeSettings:
             source = self.source(key)
             editable = source != "cli"
             is_switch = isinstance(value, bool)
+            if is_switch:
+                value_type = "boolean"
+            elif isinstance(value, int):
+                value_type = "number"
+            else:
+                value_type = "string"
             label, group = _FIELD_META[key]
             fields.append(
                 ConfigField(
@@ -390,7 +396,7 @@ class RuntimeSettings:
                     restart_required=False,
                     editable=editable,
                     group=group,
-                    value_type="number" if isinstance(value, int) and not is_switch else "string",
+                    value_type=value_type,
                     cli_hint=_cli_hint(key, value),
                     note="Locked by the command line" if not editable else "",
                 )

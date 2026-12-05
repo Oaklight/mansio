@@ -95,9 +95,22 @@ function hintButton(field) {
     });
 }
 
-function fieldRow(field, inputs) {
+function fieldRow(field, inputs, onBooleanChange) {
     let control;
-    if (field.editable && field.key === 'log_level') {
+    if (field.value_type === 'boolean') {
+        const checkbox = el('input', {
+            type: 'checkbox',
+            checked: field.value === 'true',
+            disabled: !field.editable,
+            'aria-label': field.label,
+            dataset: { configKey: field.key },
+            on: field.editable
+                ? { change: (event) => onBooleanChange(field, event.target.checked) }
+                : {},
+        });
+        if (field.editable) inputs.push({ field, node: checkbox });
+        control = checkbox;
+    } else if (field.editable && field.key === 'log_level') {
         const select = el(
             'select',
             { className: 'select', 'aria-label': field.label, dataset: { configKey: field.key } },
@@ -154,27 +167,10 @@ function auditTable(audit) {
 function configCard(config, ctx) {
     const inputs = [];
     const error = el('div', { className: 'config-error', role: 'alert' });
-    const groups = configGroups(config.fields).map(([name, fields]) =>
-        el(
-            'section',
-            { className: 'config-group' },
-            el('h3', { className: 'config-group-title', text: name }),
-            fields.map((field) => fieldRow(field, inputs)),
-        ),
-    );
 
-    const save = async () => {
-        error.textContent = '';
-        const values = {};
-        for (const { field, node } of inputs) {
-            const message = validateConfigValue(field, node.value);
-            if (message) {
-                error.textContent = `${field.label}: ${message}`;
-                return;
-            }
-            values[field.key] = field.key === 'presence_timeout_seconds' ? Number(node.value) : node.value.trim().toUpperCase();
-        }
+    const commit = async (values) => {
         if (!Object.keys(values).length) return;
+        error.textContent = '';
         try {
             await api.updateConfig(values);
             ctx.refresh();
@@ -183,10 +179,39 @@ function configCard(config, ctx) {
         }
     };
 
+    const groups = configGroups(config.fields).map(([name, fields]) =>
+        el(
+            'section',
+            { className: 'config-group' },
+            el('h3', { className: 'config-group-title', text: name }),
+            fields.map((field) =>
+                fieldRow(field, inputs, (changed, checked) =>
+                    commit({ [changed.key]: checked }),
+                ),
+            ),
+        ),
+    );
+
+    const save = async () => {
+        error.textContent = '';
+        const values = {};
+        for (const { field, node } of inputs) {
+            if (field.value_type === 'boolean') continue;
+            const message = validateConfigValue(field, node.value);
+            if (message) {
+                error.textContent = `${field.label}: ${message}`;
+                return;
+            }
+            values[field.key] = field.key === 'presence_timeout_seconds' ? Number(node.value) : node.value.trim().toUpperCase();
+        }
+        await commit(values);
+    };
+
     const reset = () => {
         error.textContent = '';
         for (const { field, node } of inputs) {
-            node.value = field.value;
+            if (field.value_type === 'boolean') node.checked = field.value === 'true';
+            else node.value = field.value;
         }
     };
 
