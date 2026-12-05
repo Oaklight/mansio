@@ -70,7 +70,13 @@ class _LegacyTransport:
     def cursors_put(self, user_id: str, cursors: dict[str, str]) -> None:
         return None
 
-    def query(self, channel: str, limit: int = 1, order: str = "newest") -> list:
+    def query(
+        self,
+        channel: str,
+        limit: int = 1,
+        order: str = "newest",
+        msg_type: str | None = None,
+    ) -> list:
         if self.snapshot is None:
             return []
         return [SimpleNamespace(msg_type="cursor_snapshot", payload=json.dumps(self.snapshot))]
@@ -86,6 +92,26 @@ class _NoEndpointTransport(_LegacyTransport):
 
     cursors_get = None  # type: ignore[assignment]
     cursors_put = None  # type: ignore[assignment]
+
+
+class _SnapshotStreamTransport:
+    """Legacy transport serving arbitrary messages on the cursor channel."""
+
+    def __init__(self, messages: list[SimpleNamespace]) -> None:
+        self.messages = messages
+        self.queries: list[tuple[str, int, str, str | None]] = []
+
+    def query(
+        self,
+        channel: str,
+        limit: int = 1,
+        order: str = "newest",
+        msg_type: str | None = None,
+    ) -> list:
+        self.queries.append((channel, limit, order, msg_type))
+        messages = [m for m in self.messages if msg_type is None or m.msg_type == msg_type]
+        messages.sort(key=lambda m: m.id, reverse=order == "newest")
+        return messages[:limit]
 
 
 class TestEndpoint:
@@ -184,6 +210,36 @@ class TestLegacyFallback:
         assert transport.published == [("_system:cursors:alice:s1", json.dumps({"general": A3}))]
         assert client._persisted == {"general": A3}
 
+    def test_a_newer_stray_message_does_not_hide_the_snapshot(self) -> None:
+        snapshot = SimpleNamespace(
+            id=A1,
+            msg_type="cursor_snapshot",
+            payload=json.dumps({"general": A1}),
+        )
+        stray = SimpleNamespace(id=A3, msg_type="chat", payload="not a snapshot")
+        transport = _SnapshotStreamTransport([snapshot, stray])
+        client = _client(transport)
+
+        client._restore_cursors()
+
+        assert client._cursors == {"general": A1}
+        assert transport.queries == [("_system:cursors:alice", 1, "newest", "cursor_snapshot")]
+
+    def test_an_older_stray_message_does_not_hide_the_snapshot(self) -> None:
+        stray = SimpleNamespace(id=A1, msg_type="chat", payload="not a snapshot")
+        snapshot = SimpleNamespace(
+            id=A2,
+            msg_type="cursor_snapshot",
+            payload=json.dumps({"general": A2}),
+        )
+        transport = _SnapshotStreamTransport([stray, snapshot])
+        client = _client(transport)
+
+        client._restore_cursors()
+
+        assert client._cursors == {"general": A2}
+        assert transport.queries == [("_system:cursors:alice", 1, "newest", "cursor_snapshot")]
+
     def test_a_transport_without_cursor_methods_uses_the_legacy_path(self) -> None:
         transport = _NoEndpointTransport({"general": A2})
         client = _client(transport)
@@ -200,7 +256,7 @@ class TestLegacyFallback:
         client._restore_cursors()
         assert client._cursor_endpoint is True
         transport.cursors_put = lambda user_id, cursors: None  # type: ignore[method-assign]
-        transport.query = lambda channel, limit=1, order="newest": []  # type: ignore[attr-defined]
+        transport.query = lambda channel, **kwargs: []  # type: ignore[attr-defined]
         published: list[str] = []
         transport.publish = lambda channel, sender, msg_type, payload, **_: (  # type: ignore[attr-defined]
             published.append(payload) or "m1"

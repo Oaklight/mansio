@@ -46,10 +46,16 @@ class CursorMixin:
     def _read_cursor_snapshot(self: ClientState, channel: str) -> dict[str, str]:
         """Read the newest cursor snapshot stored on *channel*.
 
-        The server keeps only the newest snapshot per channel, so a single
-        newest-first message is all there is to read.
+        The server keeps only the newest snapshot per channel and filters by
+        message type, so a stray message on the cursor channel cannot hide the
+        snapshot.
         """
-        msgs = self._transport.query(channel, limit=1, order="newest")
+        msgs = self._transport.query(
+            channel,
+            limit=1,
+            order="newest",
+            msg_type="cursor_snapshot",
+        )
         for msg in msgs:
             if msg.msg_type != "cursor_snapshot":
                 continue
