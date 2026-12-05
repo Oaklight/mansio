@@ -11,6 +11,8 @@ from mansio._vendor.httpserver import App
 from mansio.operations import OperationContext
 from mansio.operations.channels import list_channels
 
+from ._common import session_context
+
 if TYPE_CHECKING:
     from mansio._vendor.httpserver import Request
 
@@ -30,6 +32,9 @@ def register(app: App, ctx: RouteContext) -> None:
     async def channels(request: Request) -> dict | tuple:
         want_detail = parse_channels(request.query_params).detail
         channels_out = await asyncio.to_thread(
-            list_channels, operations, request.state.principal, want_detail
+            list_channels,
+            session_context(operations, request),
+            request.state.principal,
+            want_detail,
         )
         return ChannelsResult(channels=channels_out).to_dict()
