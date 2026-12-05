@@ -13,6 +13,12 @@ from mansio_client.injectors import (
     OpenClawInjector,
     WebhookInjector,
 )
+from mansio_client.resource import (
+    ResourceEnvelopeError,
+    ResourceManager,
+    build_request,
+    build_result,
+)
 from mansio_client.transport import HttpTransport, MansioAPIError
 
 __all__ = [
@@ -29,5 +35,9 @@ __all__ = [
     "MansioClient",
     "Message",
     "OpenClawInjector",
+    "ResourceEnvelopeError",
+    "ResourceManager",
     "WebhookInjector",
+    "build_request",
+    "build_result",
 ]
