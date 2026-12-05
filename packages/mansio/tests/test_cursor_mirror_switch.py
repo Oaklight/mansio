@@ -1,8 +1,9 @@
-"""``disable_legacy_cursor_mirror``: phase 2 of the cursor deprecation window.
+"""``legacy_cursor_mirror``: phase 2 of the cursor deprecation window.
 
-Default behaviour mirrors every write to the legacy ``cursor_snapshot``
-channel. With the switch on, writes touch only the table, reads still merge the
-legacy snapshot, and deprovision still removes both stores.
+By default a write touches only the table and never publishes to the legacy
+``cursor_snapshot`` channel. Turning the switch on restores the mirror for old
+clients. Reads always merge the legacy snapshot, backends without a table keep
+writing it, and deprovision removes both stores.
 """
 
 from __future__ import annotations
@@ -57,10 +58,10 @@ def _get(url, token, session=None):
     return _call(url, "GET", "/v1/cursors", token, None, session)
 
 
-def _runtime(tmp_path, *, off: bool) -> RuntimeSettings:
+def _runtime(tmp_path, *, on: bool) -> RuntimeSettings:
     store = SettingsStore(tmp_path / "settings.json")
-    if off:
-        store.update_many({"disable_legacy_cursor_mirror": True}, "test")
+    if on:
+        store.update_many({"legacy_cursor_mirror": True}, "test")
     return RuntimeSettings(store)
 
 
@@ -99,32 +100,32 @@ ALICE = Principal.user("alice")
 
 
 class TestOperations:
-    def test_default_mirrors(self, tabled, tmp_path) -> None:
-        ctx = _ctx(tabled, _runtime(tmp_path, off=False))
-        put(ctx, ALICE, CursorPutRequest(cursors={"general": A1}))
-        assert _legacy(tabled) == {"general": A1}
-
-    def test_no_settings_mirrors(self, tabled) -> None:
-        put(_ctx(tabled, None), ALICE, CursorPutRequest(cursors={"general": A1}))
-        assert _legacy(tabled) == {"general": A1}
-
-    def test_switch_skips_the_publish_but_keeps_the_table(self, tabled, tmp_path) -> None:
-        ctx = _ctx(tabled, _runtime(tmp_path, off=True))
+    def test_default_does_not_mirror(self, tabled, tmp_path) -> None:
+        ctx = _ctx(tabled, _runtime(tmp_path, on=False))
         merged = put(ctx, ALICE, CursorPutRequest(cursors={"general": A2}))
         assert merged == {"general": A2}
         assert _legacy(tabled) is None
         assert tabled.get_cursors("alice", "") == {"general": A2}
         assert get(ctx, ALICE, CursorGetRequest()) == {"general": A2}
 
-    def test_switch_skips_the_session_channel_too(self, tabled, tmp_path) -> None:
-        ctx = _ctx(tabled, _runtime(tmp_path, off=True), session_id="s1")
+    def test_no_settings_does_not_mirror(self, tabled) -> None:
+        put(_ctx(tabled, None), ALICE, CursorPutRequest(cursors={"general": A1}))
+        assert _legacy(tabled) is None
+
+    def test_default_skips_the_session_channel_too(self, tabled, tmp_path) -> None:
+        ctx = _ctx(tabled, _runtime(tmp_path, on=False), session_id="s1")
         put(ctx, ALICE, CursorPutRequest(cursors={"general": A2}))
         assert _legacy(tabled, f"{LEGACY}:s1") is None
 
-    def test_legacy_snapshot_is_still_merged_on_read(self, tabled, tmp_path) -> None:
-        ctx = _ctx(tabled, _runtime(tmp_path, off=True))
+    def test_switch_on_restores_the_mirror(self, tabled, tmp_path) -> None:
+        ctx = _ctx(tabled, _runtime(tmp_path, on=True), session_id="s1")
+        put(ctx, ALICE, CursorPutRequest(cursors={"general": A1}))
+        assert _legacy(tabled, f"{LEGACY}:s1") == {"general": A1}
+
+    def test_legacy_snapshot_is_still_merged_on_read_by_default(self, tabled, tmp_path) -> None:
+        ctx = _ctx(tabled, _runtime(tmp_path, on=False))
         put(ctx, ALICE, CursorPutRequest(cursors={"general": A1, "dev": A3}))
-        # An old client keeps writing the legacy channel after the switch.
+        # An old client keeps writing the legacy channel.
         tabled.publish(
             LEGACY, "alice", "cursor_snapshot", json.dumps({"general": A3, "old-only": A2})
         )
@@ -135,18 +136,19 @@ class TestOperations:
         assert merged == expected
         assert _legacy(tabled) == {"general": A3, "old-only": A2}
 
-    def test_without_a_table_the_switch_cannot_drop_the_only_store(self, tmp_path) -> None:
+    def test_without_a_table_the_legacy_channel_is_still_written(self, tmp_path) -> None:
         bus = Bus(backend=MaildirBackend(str(tmp_path / "maildir")))
         try:
             assert not bus.cursors_supported
-            ctx = _ctx(bus, _runtime(tmp_path, off=True))
+            ctx = _ctx(bus, _runtime(tmp_path, on=False))
             put(ctx, ALICE, CursorPutRequest(cursors={"general": A2}))
             assert _legacy(bus) == {"general": A2}
             assert get(ctx, ALICE, CursorGetRequest()) == {"general": A2}
         finally:
             bus.close()
 
-    def test_deprovision_still_removes_table_and_legacy_channel(self, tabled, tmp_path) -> None:
+    @pytest.mark.parametrize("on", [False, True])
+    def test_deprovision_removes_table_and_legacy_channel(self, tabled, tmp_path, on) -> None:
         store = TokenStore(str(tmp_path / "tokens.db"))
         store.create_token("alice", "alice", account_id="acct")
         ctx = OperationContext(
@@ -154,7 +156,7 @@ class TestOperations:
             authz=ChannelAuthorizer(tabled),
             token_store=store,
             allow_unauthenticated=False,
-            settings=_runtime(tmp_path, off=True),
+            settings=_runtime(tmp_path, on=on),
         )
         put(ctx, ALICE, CursorPutRequest(cursors={"general": A2}))
         tabled.publish(LEGACY, "alice", "cursor_snapshot", json.dumps({"old": A1}))
@@ -168,62 +170,64 @@ class TestOperations:
 
 class TestSetting:
     def test_default_is_off(self, tmp_path) -> None:
-        runtime = _runtime(tmp_path, off=False)
-        assert runtime.disable_legacy_cursor_mirror is False
-        assert runtime.source("disable_legacy_cursor_mirror") == "default"
+        runtime = _runtime(tmp_path, on=False)
+        assert runtime.legacy_cursor_mirror is False
+        assert runtime.source("legacy_cursor_mirror") == "default"
 
-    @pytest.mark.parametrize(("raw", "expected"), [(True, True), ("true", True), ("False", False)])
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(True, True), ("true", True), ("on", True), ("1", True), ("False", False), ("off", False)],
+    )
     def test_validation_accepts_booleans(self, raw, expected) -> None:
-        assert validate_setting_value("disable_legacy_cursor_mirror", raw) is expected
+        assert validate_setting_value("legacy_cursor_mirror", raw) is expected
 
-    @pytest.mark.parametrize("raw", ["yes", 1, None])
+    @pytest.mark.parametrize("raw", ["maybe", 1, None])
     def test_validation_rejects_other_values(self, raw) -> None:
         with pytest.raises(Exception, match="true or false"):
-            validate_setting_value("disable_legacy_cursor_mirror", raw)
+            validate_setting_value("legacy_cursor_mirror", raw)
 
     def test_env_tier_seeds_the_store(self, tmp_path) -> None:
-        store = SettingsStore(
-            tmp_path / "s.json", env_values={"disable_legacy_cursor_mirror": True}
-        )
+        store = SettingsStore(tmp_path / "s.json", env_values={"legacy_cursor_mirror": True})
         runtime = RuntimeSettings(store)
-        assert runtime.disable_legacy_cursor_mirror is True
-        assert runtime.source("disable_legacy_cursor_mirror") == "env"
+        assert runtime.legacy_cursor_mirror is True
+        assert runtime.source("legacy_cursor_mirror") == "env"
 
-    def test_cli_flag_locks_the_switch(self, tmp_path) -> None:
+    def test_cli_flag_locks_the_switch(self, monkeypatch) -> None:
         from mansio.cli import parse_args
 
-        args = parse_args(["serve", "--disable-legacy-cursor-mirror"])
-        assert args.config_sources["disable_legacy_cursor_mirror"] == "cli"
+        monkeypatch.delenv("MANSIO_LEGACY_CURSOR_MIRROR", raising=False)
+
+        args = parse_args(["serve", "--legacy-cursor-mirror"])
+        assert args.config_sources["legacy_cursor_mirror"] == "cli"
         absent = parse_args(["serve"])
-        assert absent.config_sources["disable_legacy_cursor_mirror"] == "default"
-        assert absent.disable_legacy_cursor_mirror is False
+        assert absent.config_sources["legacy_cursor_mirror"] == "default"
+        assert absent.legacy_cursor_mirror is False
 
     def test_env_variable_is_parsed(self, monkeypatch) -> None:
         from mansio.cli import parse_args
 
-        monkeypatch.setenv("MANSIO_DISABLE_LEGACY_CURSOR_MIRROR", "1")
+        monkeypatch.setenv("MANSIO_LEGACY_CURSOR_MIRROR", "1")
         args = parse_args(["serve"])
-        assert args.config_sources["disable_legacy_cursor_mirror"] == "env"
-        assert args.disable_legacy_cursor_mirror is True
+        assert args.config_sources["legacy_cursor_mirror"] == "env"
+        assert args.legacy_cursor_mirror is True
 
     def test_snapshot_shows_a_switch_not_a_number(self, tmp_path) -> None:
-        runtime = _runtime(tmp_path, off=True)
-        field = next(
-            f for f in runtime.snapshot().fields if f.key == "disable_legacy_cursor_mirror"
-        )
+        runtime = _runtime(tmp_path, on=True)
+        field = next(f for f in runtime.snapshot().fields if f.key == "legacy_cursor_mirror")
         assert (field.value, field.value_type) == ("true", "string")
 
     def test_live_update_flips_behaviour(self, tabled, tmp_path) -> None:
-        runtime = _runtime(tmp_path, off=False)
+        runtime = _runtime(tmp_path, on=False)
         ctx = _ctx(tabled, runtime)
         put(ctx, ALICE, CursorPutRequest(cursors={"general": A1}))
-        runtime.update({"disable_legacy_cursor_mirror": True}, "admin")
+        assert _legacy(tabled) is None
+        runtime.update({"legacy_cursor_mirror": True}, "admin")
         put(ctx, ALICE, CursorPutRequest(cursors={"general": A2}))
-        assert _legacy(tabled) == {"general": A1}
+        assert _legacy(tabled) == {"general": A2}
         assert get(ctx, ALICE, CursorGetRequest()) == {"general": A2}
 
 
-@pytest.fixture(params=[False, True], ids=["mirror", "switch"])
+@pytest.fixture(params=[False, True], ids=["default", "mirror-on"])
 def http_server(request, tmp_path):
     bus = Bus(backend=SQLiteBackend(str(tmp_path / "http.db")))
     store = TokenStore(str(tmp_path / "tokens.db"))
@@ -231,7 +235,7 @@ def http_server(request, tmp_path):
         host="127.0.0.1",
         port=0,
         token_store=store,
-        settings=_runtime(tmp_path, off=request.param),
+        settings=_runtime(tmp_path, on=request.param),
     )
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -245,18 +249,57 @@ def http_server(request, tmp_path):
 
 
 class TestHttp:
-    def test_put_get_round_trip_and_mirror_follow_the_switch(self, http_server) -> None:
-        url, token, bus, off = http_server
+    def test_put_get_round_trip_and_mirror_follow_the_setting(self, http_server) -> None:
+        url, token, bus, on = http_server
         status, data = _put(url, token, {"general": A2}, session="s1")
         assert (status, data["cursors"]) == (200, {"general": A2})
         assert _get(url, token, session="s1")[1]["cursors"] == {"general": A2}
-        assert _legacy(bus, f"{LEGACY}:s1") == (None if off else {"general": A2})
+        assert _legacy(bus, f"{LEGACY}:s1") == ({"general": A2} if on else None)
 
-    def test_legacy_write_after_the_switch_is_still_read(self, http_server) -> None:
-        url, token, bus, _off = http_server
+    def test_legacy_write_is_read_either_way(self, http_server) -> None:
+        url, token, bus, _on = http_server
         _put(url, token, {"general": A1}, session="s1")
         bus.publish(
             f"{LEGACY}:s1", "alice", "cursor_snapshot", json.dumps({"general": A3, "old": A2})
         )
         status, data = _get(url, token, "s1")
         assert (status, data["cursors"]) == (200, {"general": A3, "old": A2})
+
+    def test_user_level_channel_follows_the_setting(self, http_server) -> None:
+        url, token, bus, on = http_server
+        _put(url, token, {"general": A2})
+        assert _legacy(bus) == ({"general": A2} if on else None)
+
+
+def test_admin_route_flips_the_mirror_live(tmp_path) -> None:
+    from mansio._vendor.httpclient import Client as HttpClient
+    from mansio.admin.server import AdminServer
+
+    bus = Bus(backend=MemoryBackend())
+    runtime = _runtime(tmp_path, on=False)
+    admin = AdminServer(bus, port=0, auth_password="secret123", settings=runtime)
+    info = admin.start()
+    http = HttpClient()
+    try:
+        http.post(f"{info.url}/api/login", json={"password": "secret123"})
+        ctx = _ctx(bus, runtime)
+        put(ctx, ALICE, CursorPutRequest(cursors={"general": A1}))
+        assert _legacy(bus) is None
+        response = http.patch(
+            f"{info.url}/api/config",
+            json={"values": {"legacy_cursor_mirror": True}},
+            headers={"X-Mansio-Admin-Action": "config", "Origin": info.url},
+        )
+        assert response.status_code == 200
+        put(ctx, ALICE, CursorPutRequest(cursors={"general": A2}))
+        assert _legacy(bus) == {"general": A2}
+        bad = http.patch(
+            f"{info.url}/api/config",
+            json={"values": {"legacy_cursor_mirror": "maybe"}},
+            headers={"X-Mansio-Admin-Action": "config", "Origin": info.url},
+        )
+        assert bad.status_code == 400
+    finally:
+        http.close()
+        admin.stop()
+        bus.close()

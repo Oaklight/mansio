@@ -25,21 +25,34 @@ DEFAULT_PRESENCE_TIMEOUT = 120
 MIN_PRESENCE_TIMEOUT = 30
 MAX_PRESENCE_TIMEOUT = 3600
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
-EDITABLE_KEYS = ("presence_timeout_seconds", "log_level", "disable_legacy_cursor_mirror")
+EDITABLE_KEYS = ("presence_timeout_seconds", "log_level", "legacy_cursor_mirror")
 AUDIT_LIMIT = 50
 
 _DEFAULTS: dict[str, str | int | bool] = {
     "presence_timeout_seconds": DEFAULT_PRESENCE_TIMEOUT,
     "log_level": "INFO",
-    "disable_legacy_cursor_mirror": False,
+    "legacy_cursor_mirror": False,
 }
 
+
+# One accepted vocabulary for a boolean setting, shared by the environment,
+# the settings file and the admin API.
+_TRUE_WORDS = ("1", "true", "yes", "on")
+_FALSE_WORDS = ("0", "false", "no", "off")
 
 _FIELD_META = {
     "presence_timeout_seconds": ("Presence timeout (seconds)", "Backend"),
     "log_level": ("Log level", "Logging"),
-    "disable_legacy_cursor_mirror": ("Disable legacy cursor mirror", "Backend"),
+    "legacy_cursor_mirror": ("Legacy cursor mirror", "Backend"),
 }
+
+
+def _cli_hint(key: str, value: str | int | bool) -> str:
+    """A command line that reproduces *value*; empty when no flag can (switch off)."""
+    flag = f"--{key.replace('_', '-')}"
+    if isinstance(value, bool):
+        return f"mansio serve {flag}" if value else ""
+    return f"mansio serve {flag} {value}"
 
 
 class SettingsUpdateError(ValueError):
@@ -71,12 +84,16 @@ def validate_setting_value(key: str, value: Any) -> str | int | bool:
     """
     if key not in EDITABLE_KEYS:
         raise SettingsUpdateError("bad_request", f"unknown or read-only setting '{key}'")
-    if key == "disable_legacy_cursor_mirror":
-        if isinstance(value, str) and value.strip().lower() in ("true", "false"):
-            return value.strip().lower() == "true"
-        if not isinstance(value, bool):
-            raise SettingsUpdateError("bad_request", f"{key} must be true or false")
-        return value
+    if key == "legacy_cursor_mirror":
+        if isinstance(value, str):
+            word = value.strip().lower()
+            if word in _TRUE_WORDS:
+                return True
+            if word in _FALSE_WORDS:
+                return False
+        elif isinstance(value, bool):
+            return value
+        raise SettingsUpdateError("bad_request", f"{key} must be true or false")
     if key == "presence_timeout_seconds":
         if isinstance(value, bool) or not isinstance(value, int):
             raise SettingsUpdateError("bad_request", "presence_timeout_seconds must be an integer")
@@ -341,9 +358,9 @@ class RuntimeSettings:
         return int(self.current("presence_timeout_seconds"))
 
     @property
-    def disable_legacy_cursor_mirror(self) -> bool:
-        """Whether cursor writes skip the legacy ``cursor_snapshot`` mirror."""
-        return self.current("disable_legacy_cursor_mirror") is True
+    def legacy_cursor_mirror(self) -> bool:
+        """Whether cursor writes also mirror to the legacy ``cursor_snapshot`` channel."""
+        return self.current("legacy_cursor_mirror") is True
 
     @property
     def log_level(self) -> str:
@@ -374,11 +391,7 @@ class RuntimeSettings:
                     editable=editable,
                     group=group,
                     value_type="number" if isinstance(value, int) and not is_switch else "string",
-                    cli_hint=(
-                        f"mansio serve --{key.replace('_', '-')}"
-                        if is_switch
-                        else f"mansio serve --{key.replace('_', '-')} {value}"
-                    ),
+                    cli_hint=_cli_hint(key, value),
                     note="Locked by the command line" if not editable else "",
                 )
             )
