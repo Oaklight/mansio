@@ -138,3 +138,48 @@ def test_queue_failure_is_visible(tmp_path: Path) -> None:
     assert "codex queue failed" in proc.stderr
     assert _lines(queue_args)
     assert "PAYLOAD-SECRET" not in proc.stderr
+
+
+_HOOKS = REPO_ROOT / "examples" / "adapters" / "codex-cli" / "hooks-idle-wake.json"
+_README = REPO_ROOT / "examples" / "adapters" / "codex-cli" / "README.md"
+
+
+def test_null_session_is_a_no_op(tmp_path: Path) -> None:
+    proc, watch_args, queue_args = _run(
+        tmp_path, watch_exit=2, payload=json.dumps({"session_id": None})
+    )
+
+    assert proc.returncode == 0
+    assert not watch_args.exists()
+    assert not queue_args.exists()
+
+
+def test_wake_prompt_reads_history_after_cursor_advance(tmp_path: Path) -> None:
+    proc, _watch_args, queue_args = _run(tmp_path, watch_exit=2)
+
+    assert proc.returncode == 0
+    queued = _lines(queue_args)
+    message = queued[queued.index("--message") + 1]
+    assert "mansio_read" in message
+    assert "mansio_check_unread" not in message
+    assert "advanced the cursor" in message
+
+
+def test_hook_fragment_is_stop_only_and_uses_codex_home() -> None:
+    data = json.loads(_HOOKS.read_text(encoding="utf-8"))
+
+    assert set(data["hooks"]) == {"Stop"}
+    entry = data["hooks"]["Stop"][0]["hooks"][0]
+    assert entry["async"] is True
+    assert "${CODEX_HOME:-$HOME/.codex}/stop-queue-wake.sh" in entry["command"]
+    assert "git rev-parse" not in entry["command"]
+    watcher_timeout = int(entry["command"].split("MANSIO_WAKE_TIMEOUT=")[1].split()[0])
+    assert entry["timeout"] > watcher_timeout
+
+
+def test_readme_uses_the_same_hook_path() -> None:
+    readme = _README.read_text(encoding="utf-8")
+
+    assert "${CODEX_HOME:-$HOME/.codex}/stop-queue-wake.sh" in readme
+    assert "git rev-parse" not in readme
+    assert "mansio_check_unread` may show zero" in readme

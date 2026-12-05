@@ -20,7 +20,7 @@ set -euo pipefail
 payload="$(cat)"
 session_id="$(
   printf '%s' "$payload" |
-    python3 -c 'import json, sys; print(json.load(sys.stdin).get("session_id", ""))'
+    python3 -c 'import json, sys; print(json.load(sys.stdin).get("session_id") or "")'
 )" || exit 0
 
 if [ -z "$session_id" ]; then
@@ -28,7 +28,7 @@ if [ -z "$session_id" ]; then
 fi
 
 watch_timeout="${MANSIO_WAKE_TIMEOUT:-600}"
-wake_prompt="${MANSIO_WAKE_PROMPT:-[mansio] Wakeup: new message(s) were consumed. Run mansio_check_unread or mansio_read before stopping.}"
+wake_prompt="${MANSIO_WAKE_PROMPT:-[mansio] Wakeup: the Stop watcher consumed new message(s) and advanced the cursor. Use mansio_read on your subscribed channels before stopping.}"
 
 if mansio-agent watch --format codex --session-id "$session_id" \
   --timeout "$watch_timeout" </dev/null >/dev/null 2>&1; then
