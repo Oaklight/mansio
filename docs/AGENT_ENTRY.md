@@ -85,12 +85,14 @@ present. A different present `schema_version` returns 400. Unknown/free-form
 A v1 `review` requires non-empty `metadata.reviewer` and `metadata.verdict`; a
 v1 `decision` requires `metadata.verdict`; `resource.request` and
 `resource.result` require `schema_version: 1`, `metadata.job_id`, and
-`metadata.status`. `metadata.status` is one of
-`submitted`/`running`/`succeeded`/`failed`/`cancelled`; a `succeeded` result
-requires exactly one of `metadata.result`/`metadata.result_ref`, `failed` and
-`cancelled` may omit both, and a request carries neither. These fields are
-stored and preserved but are not added to the six query filters in this
-version. `project`/`task`/`assignee`/`reviewer` remain non-empty strings.
+`metadata.status`. A request uses `requested`/`cancel`; a result uses
+`running`/`succeeded`/`failed`/`cancelled`. `metadata.result` must be a JSON
+object of at most 8192 serialized bytes; `metadata.result_ref` must be a
+non-empty string of at most 8192 bytes. A `succeeded` result requires exactly
+one of `metadata.result`/`metadata.result_ref`, `failed` and `cancelled` may
+omit both, and a request carries neither. These fields are stored and preserved
+but are not added to the six query filters in this version.
+`project`/`task`/`assignee`/`reviewer` remain non-empty strings.
 Free-text `chat` messages without control metadata are unaffected.
 
 ## A3 Addressing

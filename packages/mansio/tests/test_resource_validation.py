@@ -33,7 +33,7 @@ class TestResourceEnvelopeHTTP:
     @pytest.mark.parametrize(
         "metadata",
         [
-            {"kind": "resource.request", "job_id": "job-1", "status": "submitted"},
+            {"kind": "resource.request", "job_id": "job-1", "status": "requested"},
             {"kind": "resource.result", "job_id": "job-1", "status": "succeeded"},
         ],
     )
@@ -51,7 +51,7 @@ class TestResourceEnvelopeHTTP:
         resp = _publish(
             http,
             server_url,
-            _metadata("resource.request", "submitted"),
+            _metadata("resource.request", "requested"),
         )
         assert resp.status_code == 200
         http.close()
@@ -83,12 +83,28 @@ class TestResourceEnvelopeHTTP:
         assert resp.status_code == 200
         http.close()
 
+    @pytest.mark.parametrize(
+        ("kind", "status"),
+        [
+            ("resource.request", "running"),
+            ("resource.request", "succeeded"),
+            ("resource.result", "requested"),
+            ("resource.result", "cancel"),
+        ],
+    )
+    def test_cross_kind_status_is_rejected(self, server_url: str, kind: str, status: str) -> None:
+        http = HttpClient()
+        resp = _publish(http, server_url, _metadata(kind, status))
+        assert resp.status_code == 400
+        assert "metadata.status" in resp.json()["message"]
+        http.close()
+
     def test_unknown_status_is_rejected(self, server_url: str) -> None:
         http = HttpClient()
         resp = _publish(
             http,
             server_url,
-            _metadata("resource.request", "requested"),
+            _metadata("resource.request", "submitted"),
         )
         assert resp.status_code == 400
         assert "metadata.status" in resp.json()["message"]
@@ -99,10 +115,64 @@ class TestResourceEnvelopeHTTP:
         resp = _publish(
             http,
             server_url,
-            _metadata("resource.request", "submitted", result={"ok": True}),
+            _metadata("resource.request", "requested", result={"ok": True}),
         )
         assert resp.status_code == 400
         assert "metadata.result" in resp.json()["message"]
+        http.close()
+
+    @pytest.mark.parametrize("value", ["text", [], 1])
+    def test_result_must_be_an_object(self, server_url: str, value: object) -> None:
+        http = HttpClient()
+        resp = _publish(
+            http,
+            server_url,
+            _metadata("resource.result", "succeeded", result=value),
+        )
+        assert resp.status_code == 400
+        assert "metadata.result" in resp.json()["message"]
+        http.close()
+
+    @pytest.mark.parametrize("value", ["", "   "])
+    def test_result_ref_must_be_a_non_empty_string(self, server_url: str, value: str) -> None:
+        http = HttpClient()
+        resp = _publish(
+            http,
+            server_url,
+            _metadata("resource.result", "succeeded", result_ref=value),
+        )
+        assert resp.status_code == 400
+        assert "metadata.result_ref" in resp.json()["message"]
+        http.close()
+
+    def test_result_bytes_are_capped(self, server_url: str) -> None:
+        http = HttpClient()
+        resp = _publish(
+            http,
+            server_url,
+            _metadata(
+                "resource.result",
+                "succeeded",
+                result={"data": "x" * 9000},
+            ),
+        )
+        assert resp.status_code == 400
+        assert "8192" in resp.json()["message"]
+        http.close()
+
+    def test_result_ref_bytes_are_capped(self, server_url: str) -> None:
+        http = HttpClient()
+        resp = _publish(
+            http,
+            server_url,
+            _metadata(
+                "resource.result",
+                "succeeded",
+                result_ref="x" * 9000,
+            ),
+        )
+        assert resp.status_code == 400
+        assert "8192" in resp.json()["message"]
         http.close()
 
     def test_result_and_result_ref_are_mutually_exclusive(self, server_url: str) -> None:

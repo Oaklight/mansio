@@ -7,6 +7,7 @@ maps a failure to a status.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import TYPE_CHECKING
 
@@ -47,36 +48,55 @@ KIND_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
 # control kinds they cannot opt out of the v1 schema by omitting
 # ``schema_version``.
 _RESOURCE_KINDS = frozenset({"resource.request", "resource.result"})
-_RESOURCE_STATUSES = frozenset({"submitted", "running", "succeeded", "failed", "cancelled"})
+_RESOURCE_STATUSES: dict[str, frozenset[str]] = {
+    "resource.request": frozenset({"requested", "cancel"}),
+    "resource.result": frozenset({"running", "succeeded", "failed", "cancelled"}),
+}
 _RESOURCE_TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
+RESOURCE_JSON_MAX_BYTES = 8192
 
 
-def _validate_resource_fields(kind: str, metadata: dict) -> None:
-    """Validate the resource-specific status and result fields.
-
-    ``validate_control_metadata`` has already checked ``schema_version``,
-    ``job_id``, and ``status``. This function owns the status vocabulary and
-    the result rule that the generic control layer deliberately leaves to the
-    owning kind.
-
-    Args:
-        kind: ``resource.request`` or ``resource.result``.
-        metadata: The validated control metadata mapping.
-
-    Raises:
-        OperationError: If ``status`` is not a resource status, or the result
-            fields violate the rule for the kind's status.
-    """
-    status = metadata.get("status")
-    if status not in _RESOURCE_STATUSES:
-        allowed = ", ".join(sorted(_RESOURCE_STATUSES))
+def _validate_resource_status(kind: str, status: object) -> None:
+    """Validate *status* against the enum for the resource *kind*."""
+    allowed = _RESOURCE_STATUSES[kind]
+    if status not in allowed:
+        allowed_text = ", ".join(sorted(allowed))
         raise OperationError(
             "bad_request",
-            f"metadata.kind='{kind}' requires 'metadata.status' to be one of: {allowed}",
+            f"metadata.kind='{kind}' requires 'metadata.status' to be one of: {allowed_text}",
         )
 
-    has_result = metadata.get("result") is not None
-    has_result_ref = metadata.get("result_ref") is not None
+
+def _validate_result_value(result: object) -> None:
+    """Validate an inline ``metadata.result`` value."""
+    if not isinstance(result, dict):
+        raise OperationError("bad_request", "'metadata.result' must be a JSON object")
+    try:
+        encoded_result = json.dumps(result, ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise OperationError("bad_request", "'metadata.result' must be JSON-serializable") from exc
+    if len(encoded_result) > RESOURCE_JSON_MAX_BYTES:
+        raise OperationError(
+            "bad_request",
+            f"'metadata.result' exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit",
+        )
+
+
+def _validate_result_ref_value(result_ref: object) -> None:
+    """Validate a ``metadata.result_ref`` value."""
+    if not isinstance(result_ref, str) or not result_ref.strip():
+        raise OperationError("bad_request", "'metadata.result_ref' must be a non-empty string")
+    if len(result_ref.encode("utf-8")) > RESOURCE_JSON_MAX_BYTES:
+        raise OperationError(
+            "bad_request",
+            f"'metadata.result_ref' exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit",
+        )
+
+
+def _validate_result_presence(
+    kind: str, status: object, has_result: bool, has_result_ref: bool
+) -> None:
+    """Validate the result presence rule for the kind and status."""
     if has_result and has_result_ref:
         raise OperationError(
             "bad_request",
@@ -106,6 +126,34 @@ def _validate_resource_fields(kind: str, metadata: dict) -> None:
             "metadata.status='succeeded' requires exactly one of "
             "'metadata.result' or 'metadata.result_ref'",
         )
+
+
+def _validate_resource_fields(kind: str, metadata: dict) -> None:
+    """Validate the resource-specific status and result fields.
+
+    ``validate_control_metadata`` has already checked ``schema_version``,
+    ``job_id``, and ``status``. This function owns the per-kind status
+    vocabulary and the result rule that the generic control layer deliberately
+    leaves to the owning kind.
+
+    Args:
+        kind: ``resource.request`` or ``resource.result``.
+        metadata: The validated control metadata mapping.
+
+    Raises:
+        OperationError: If ``status`` is not valid for the kind, or the result
+            fields violate their type, size, or presence rule.
+    """
+    status = metadata.get("status")
+    _validate_resource_status(kind, status)
+
+    has_result = metadata.get("result") is not None
+    has_result_ref = metadata.get("result_ref") is not None
+    if has_result:
+        _validate_result_value(metadata["result"])
+    if has_result_ref:
+        _validate_result_ref_value(metadata["result_ref"])
+    _validate_result_presence(kind, status, has_result, has_result_ref)
 
 
 def invalid_dm_name(channel: str) -> bool:
