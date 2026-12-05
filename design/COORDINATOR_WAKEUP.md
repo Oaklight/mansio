@@ -32,7 +32,7 @@ and payload reachable. The mechanism differs and must be evidence-backed.
 | Runtime | Status | Mechanism and evidence (2026-12-05) |
 | --- | --- | --- |
 | Claude Code | `verified` | Managed `Stop` + `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. Installer writes it unless `--no-wake` is passed. |
-| Codex | `experimental` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. #461 observed two successful async `Stop` -> `codex queue` cycles in one live TUI; no installer or conformance run yet. |
+| Codex | `experimental` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. #461 observed two successful async `Stop` -> `codex queue` cycles in one live TUI. The managed handler is opt-in with `mansio-agent install --runtime codex --experimental-stop-hook`; no conformance run yet. |
 | opencode | `experimental` | Plugin `session.idle` / ACP path from #447 is unverified; no conformance run. |
 | agy | `experimental` | ACP session or hook path from #447 is unverified; no conformance run. |
 | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
@@ -113,11 +113,12 @@ field is `async` (not `asyncRewake`) and exit 2 alone does not start a turn.
 The #461 path is async `Stop` -> `mansio-agent watch` ->
 `codex queue --thread <session_id> --message <fixed prompt>`; two successful
 async `Stop` -> `codex queue` cycles woke one live TUI. That is live evidence,
-not a conformance run, so the capability is `experimental` and
-`mansio-agent install codex` writes only the SessionStart poll hook. Known
-limits: the same `CODEX_HOME` is required, a closed session's queued prompt
-was not exercised, Codex cancels unfinished background hooks at session end,
-and new hooks need `/hooks` trust review. See
+not a conformance run, so the capability is `experimental`. A default
+`mansio-agent install codex` writes only the SessionStart poll hook;
+`--experimental-stop-hook` opts into the managed `mansio-agent codex-stop-hook`
+handler. Known limits: the same `CODEX_HOME` is required, a closed session's
+queued prompt was not exercised, Codex cancels unfinished background hooks at
+session end, and new hooks need `/hooks` trust review. See
 [`design/CODEX_NATIVE_WAKE.md`](CODEX_NATIVE_WAKE.md).
 
 ## Cursor and delivery guarantees
@@ -218,7 +219,8 @@ the bridge does not consult the agent's cursor.
 
 - Per-filter cursors and tag-filtered wakeups.
 - A native Claude channel plugin (`notifications/claude/channel`).
-- A managed Codex installer for the experimental async `Stop` -> `codex queue`
-  path; #461 is the prototype.
+- A conformance run for the experimental Codex async `Stop` -> `codex queue`
+  path; the opt-in installer exists, but hook trust, timeout, and continuation
+  semantics remain unverified.
 - Inbound MCP notification delivery for Codex (native wake uses `codex queue`).
 - Changes to the stable MCP tool surface or the admin UI.
