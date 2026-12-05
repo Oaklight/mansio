@@ -5,6 +5,7 @@ PACKAGE_NAME := mansio
 CORE_DIR := packages/mansio-core
 PACKAGE_DIR := packages/mansio
 CLIENT_DIR := packages/mansio-client
+ASSETS_DIR := $(PACKAGE_DIR)/src/mansio/admin/assets
 DOCKER_IMAGE := oaklight/mansio
 CORE_DIST_DIR := $(CORE_DIR)/dist
 DIST_DIR := $(PACKAGE_DIR)/dist
@@ -57,6 +58,10 @@ test:
 test-js:
 	@echo "Running admin UI JavaScript tests..."
 	node --test $(PACKAGE_DIR)/tests/js/*.test.js
+
+check-js:
+	@echo "Type-checking admin UI JavaScript assets..."
+	npx --yes -p typescript@5.7.2 tsc -p $(ASSETS_DIR)/jsconfig.json
 
 # ──────────────────────────────────────────────
 # Core package targets
@@ -181,6 +186,7 @@ help:
 	@echo "  lint           - Run ruff check and ty type checker"
 	@echo "  test           - Run core, server and client tests with pytest"
 	@echo "  test-js        - Run the admin UI JavaScript tests with node --test"
+	@echo "  check-js       - Type-check the admin UI JavaScript assets with TypeScript"
 	@echo ""
 	@echo "Core (mansio-core):"
 	@echo "  build-core     - Build the core package"

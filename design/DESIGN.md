@@ -717,6 +717,8 @@ admin/
 
 `contracts.js` 由 `scripts/gen_admin_contracts.py` 从 `mansio_core.contracts` 生成（过期时 `--check` 失败）；所有响应先经解析再进入视图，`models.js` 把嵌套行转为带类型的视图模型。`ui.js` 是组件词表（卡片、统计格、表格、列表、详情栏、状态标签、空/错误/载入态、带焦点陷阱的模态框、aria-live toast）；资源只用 `createElement`/`textContent` 构建 DOM，不对动态内容赋 `innerHTML`。事件一律 `addEventListener`，没有内联 `onclick`，也没有 `window` 绑定。模态框锁定焦点并在 Esc 关闭，侧栏是普通链接，因此可键盘导航。
 
+资源保持扁平布局；`assets/jsconfig.json` 开启 `allowJs`/`checkJs`/`noEmit`，`make check-js` 与 CI 的 `js` job 使用固定 TypeScript 5.7.2 做构建时类型检查，不产出构建文件、不引入打包器。
+
 UI 资源经固定白名单从 `/assets/<file>` 提供：未知名称、穿越路径段或未知后缀在读取任何包资源之前即被拒绝。页面直接加载 ES 模块，因此 `admin.html` 不含内联 CSS 或 JS。
 
 路由分组：会话（`/api/login`、`/api/logout`、`/api/auth-check`）、检查（`/api/stats`、`/api/stats/throughput`、`/api/channels`、`/api/messages`、`/api/subscriptions`、`/api/system`）、身份（`/api/users`、`/api/tokens`、`/api/prefixes`）。

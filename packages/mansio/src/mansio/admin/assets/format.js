@@ -42,6 +42,7 @@ export function senderTone(sender) {
 export function senderTones(senders) {
     const names = [...new Set([...senders].map((sender) => String(sender || 'unknown')))].sort();
     const used = new Set();
+    /** @type {Object<string, number>} */
     const tones = {};
     for (const name of names) {
         let slot = toneSlot(name);

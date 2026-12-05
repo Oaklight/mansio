@@ -214,7 +214,7 @@ file sizes or line counts, which go stale as soon as a file changes.
 | `admin/view.py` | `AdminView` — the one place that assembles admin JSON from `operations.admin` results into `contracts/admin.py` DTOs |
 | `admin/auth.py` | `SessionAuth` (admin panel session cookie; `TokenAuth` is a deprecated alias) |
 | `admin/static.py` | Serves `admin.html` and `admin/assets/` — allowlisted paths only |
-| `admin/assets/` | The admin UI: flat JS/CSS files (no `css/`/`js/` subdirectories — a deliberate deviation, see `design/DESIGN.md`), `contracts.js` is generated (never hand-edit) |
+| `admin/assets/` | The admin UI: flat JS/CSS files (no `css/`/`js/` subdirectories — a deliberate deviation, see `design/DESIGN.md`), `contracts.js` is generated (never hand-edit). `jsconfig.json` enables `allowJs`/`checkJs`/`noEmit`; `make check-js` and CI's `js` job type-check it with pinned TypeScript 5.7.2 |
 
 ### `packages/mansio-client/src/mansio_client/`
 
@@ -281,6 +281,7 @@ make format    # ruff check --fix + ruff format
 make lint      # ruff check + ty check
 make test      # core, then server, then client suites (pytest -v --tb=short)
 make test-js   # admin UI JS tests via node --test
+make check-js  # admin UI JS type check via pinned TypeScript 5.7.2
 make build     # build packages/mansio (alias: build-package)
 make help      # full target list, including per-package build/push/clean
 ```

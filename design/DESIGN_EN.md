@@ -883,6 +883,11 @@ are attached with `addEventListener` — there are no inline `onclick`
 attributes and no `window` bindings. Modals trap focus and close on Esc, and
 the sidebar is plain anchors, so it is keyboard-navigable.
 
+Assets keep the flat layout; `assets/jsconfig.json` enables
+`allowJs`/`checkJs`/`noEmit`, and `make check-js` plus CI's `js` job type-check
+them with pinned TypeScript 5.7.2. It emits no build output and introduces no
+bundler.
+
 UI assets are served from `/assets/<file>` through a fixed whitelist: an
 unknown name, a traversal segment or an unknown suffix is rejected before
 any package resource is read. The page loads the ES modules directly, so

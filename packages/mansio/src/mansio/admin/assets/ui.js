@@ -31,6 +31,67 @@ const ICONS = {
     check: ['polyline 20 6 9 17 4 12'],
 };
 
+/**
+ * @typedef {Object} ButtonSpec
+ * @property {string} [label]
+ * @property {Function} [onClick]
+ * @property {string} [variant]
+ * @property {string} [icon]
+ * @property {string} [ariaLabel]
+ * @property {boolean} [disabled]
+ *
+ * @typedef {Object} SelectOption
+ * @property {string} value
+ * @property {string} label
+ *
+ * @typedef {Object} SelectFieldSpec
+ * @property {string} [label]
+ * @property {Array<SelectOption>} options
+ * @property {string} [value]
+ * @property {(value: string) => void} [onChange]
+ * @property {string} [ariaLabel]
+ *
+ * @typedef {Object} TextFieldSpec
+ * @property {string} [label]
+ * @property {string} [value]
+ * @property {string} [placeholder]
+ * @property {string} [type]
+ * @property {(value: string) => void} [onInput]
+ * @property {string} [id]
+ *
+ * @typedef {Object} TextAreaSpec
+ * @property {string} [label]
+ * @property {string} [value]
+ * @property {string} [placeholder]
+ * @property {number} [rows]
+ * @property {string} [id]
+ *
+ * @typedef {Object} StatCardSpec
+ * @property {string} label
+ * @property {string|number} value
+ * @property {string} [hint]
+ *
+ * @typedef {Object} DetailPaneSpec
+ * @property {string} title
+ * @property {string} [subtitle]
+ * @property {Array<ButtonSpec>} [actions]
+ * @property {Function} [onClose]
+ * @property {any} [children]
+ *
+ * @typedef {Object} ModalSpec
+ * @property {string} title
+ * @property {any} body
+ * @property {Array<ButtonSpec>} [actions]
+ * @property {Function} [onClose]
+ * @property {string} [className]
+ *
+ * @typedef {Object} ModalHandle
+ * @property {() => void} open
+ * @property {() => void} close
+ * @property {HTMLElement} element
+ */
+
+/** @param {string} name @returns {SVGSVGElement} */
 function svgNode(name) {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -71,6 +132,11 @@ function svgNode(name) {
     return svg;
 }
 
+/**
+ * @param {string} name
+ * @param {number} [size]
+ * @returns {SVGSVGElement}
+ */
 export function icon(name, size = 16) {
     const svg = svgNode(name);
     svg.setAttribute('width', String(size));
@@ -85,19 +151,23 @@ export function icon(name, size = 16) {
  * @param {ParentNode} [root]
  */
 export function setActiveNav(name, root = document) {
-    for (const link of root.querySelectorAll('.nav-link')) {
+    for (const candidate of root.querySelectorAll('.nav-link')) {
+        const link = /** @type {HTMLElement} */ (candidate);
         link.classList.toggle('active', link.dataset.nav === name);
     }
 }
 
 /**
  * Create an element.
- * @param {string} tag
- * @param {Object} [props]
- * @param {...(Node|string|Array|null|undefined)} children
+ *
+ * @template {keyof HTMLElementTagNameMap} T
+ * @param {T} tag
+ * @param {Record<string, any>} [props]
+ * @param {...any} children
+ * @returns {HTMLElementTagNameMap[T]}
  */
 export function el(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
+    const node = /** @type {any} */ (document.createElement(tag));
     for (const [key, value] of Object.entries(props || {})) {
         if (value === undefined || value === null) continue;
         if (key === 'className') node.className = value;
@@ -118,9 +188,14 @@ export function el(tag, props = {}, ...children) {
         } else node.setAttribute(key, value);
     }
     append(node, children);
-    return node;
+    return /** @type {HTMLElementTagNameMap[T]} */ (node);
 }
 
+/**
+ * @param {Node} node
+ * @param {any[]} children
+ * @returns {Node}
+ */
 function append(node, children) {
     for (const child of children.flat(Infinity)) {
         if (child === null || child === undefined || child === false) continue;
@@ -129,6 +204,11 @@ function append(node, children) {
     return node;
 }
 
+/**
+ * @param {HTMLElement} node
+ * @param {...any} children
+ * @returns {HTMLElement}
+ */
 export function replacement(node, ...children) {
     node.replaceChildren();
     append(node, children);
@@ -137,6 +217,11 @@ export function replacement(node, ...children) {
 
 // ── Layout ─────────────────────────────────────────────────────
 
+/**
+ * @param {string} title
+ * @param {{subtitle?: string, actions?: Array<ButtonSpec>}} [options]
+ * @returns {HTMLElement}
+ */
 export function pageHeader(title, { subtitle = '', actions = [] } = {}) {
     return el(
         'header',
@@ -154,8 +239,8 @@ export function pageHeader(title, { subtitle = '', actions = [] } = {}) {
 }
 
 /**
- * @param {{label: string, onClick?: Function, variant?: string, icon?: string,
- *          ariaLabel?: string, disabled?: boolean}} spec
+ * @param {ButtonSpec} [spec]
+ * @returns {HTMLButtonElement}
  */
 export function button({ label, onClick, variant = 'secondary', icon: iconName, ariaLabel, disabled } = {}) {
     const node = el(
@@ -173,6 +258,12 @@ export function button({ label, onClick, variant = 'secondary', icon: iconName, 
     return node;
 }
 
+/**
+ * @param {string} [title]
+ * @param {any} [children]
+ * @param {{actions?: Array<ButtonSpec>, className?: string}} [options]
+ * @returns {HTMLElement}
+ */
 export function card(title, children, { actions = [], className = '' } = {}) {
     return el(
         'section',
@@ -189,6 +280,7 @@ export function card(title, children, { actions = [], className = '' } = {}) {
     );
 }
 
+/** @param {StatCardSpec} spec @returns {HTMLElement} */
 export function statCard({ label, value, hint }) {
     return el(
         'div',
@@ -199,14 +291,20 @@ export function statCard({ label, value, hint }) {
     );
 }
 
+/** @param {Array<StatCardSpec>} cards @returns {HTMLElement} */
 export function statGrid(cards) {
     return el('div', { className: 'stat-grid' }, cards.map(statCard));
 }
 
+/** @param {any} children @returns {HTMLElement} */
 export function toolbar(children) {
     return el('div', { className: 'toolbar' }, children);
 }
 
+/**
+ * @param {{placeholder?: string, value?: string, onInput?: (value: string) => void}} spec
+ * @returns {HTMLElement}
+ */
 export function searchField({ placeholder = 'Search…', value = '', onInput }) {
     const input = el('input', {
         className: 'input search-input',
@@ -219,6 +317,10 @@ export function searchField({ placeholder = 'Search…', value = '', onInput }) 
     return el('label', { className: 'search-field' }, icon('search', 14), input);
 }
 
+/**
+ * @param {SelectFieldSpec} spec
+ * @returns {HTMLElement}
+ */
 export function selectField({ label, options, value = '', onChange, ariaLabel }) {
     const select = el(
         'select',
@@ -237,12 +339,20 @@ export function selectField({ label, options, value = '', onChange, ariaLabel })
         : select;
 }
 
+/**
+ * @param {TextFieldSpec} spec
+ * @returns {HTMLElement}
+ */
 export function textField({ label, value = '', placeholder = '', type = 'text', onInput, id }) {
     const input = el('input', { className: 'input', type, placeholder, value, id });
     if (onInput) input.addEventListener('input', () => onInput(input.value));
     return el('label', { className: 'field' }, label ? el('span', { className: 'field-label', text: label }) : null, input);
 }
 
+/**
+ * @param {TextAreaSpec} spec
+ * @returns {HTMLElement}
+ */
 export function textArea({ label, value = '', placeholder = '', rows = 4, id }) {
     const area = el('textarea', { className: 'input textarea', placeholder, rows: String(rows), id });
     area.value = value;
@@ -251,6 +361,11 @@ export function textArea({ label, value = '', placeholder = '', rows = 4, id }) 
 
 // ── Data display ───────────────────────────────────────────────
 
+/**
+ * @param {string} text
+ * @param {string} [variant]
+ * @returns {HTMLElement}
+ */
 export function badge(text, variant = '') {
     return el('span', { className: `badge ${variant ? `badge-${variant}` : ''}`.trim(), text });
 }
@@ -319,6 +434,7 @@ export function messageEntry(message, tone) {
     );
 }
 
+/** @param {string|null|undefined} status @returns {HTMLElement} */
 export function statusPill(status) {
     const normalized = String(status || 'unknown').toLowerCase();
     const variant =
@@ -370,6 +486,11 @@ export function list({ items, render, empty }) {
     return el('div', { className: 'list', role: 'list' }, items.map((item) => render(item)));
 }
 
+/**
+ * @param {{title?: string, subtitle?: string, meta?: any, actions?: Array<ButtonSpec>,
+ *          href?: string, onClick?: Function, active?: boolean}} spec
+ * @returns {HTMLElement}
+ */
 export function listRow({ title, subtitle, meta, actions = [], href, onClick, active = false }) {
     const content = el(
         'div',
@@ -405,6 +526,7 @@ export function listRow({ title, subtitle, meta, actions = [], href, onClick, ac
     );
 }
 
+/** @param {Array<Array<any>>} rows @returns {HTMLElement} */
 export function kvTable(rows) {
     return el(
         'table',
@@ -424,6 +546,7 @@ export function kvTable(rows) {
     );
 }
 
+/** @param {DetailPaneSpec} spec @returns {HTMLElement} */
 export function detailPane({ title, subtitle, actions = [], onClose, children }) {
     return el(
         'aside',
@@ -450,6 +573,12 @@ export function detailPane({ title, subtitle, actions = [], onClose, children })
 
 // ── States ─────────────────────────────────────────────────────
 
+/**
+ * @param {string} title
+ * @param {string} [hint]
+ * @param {Node|string|null} [action]
+ * @returns {HTMLElement}
+ */
 export function emptyState(title, hint = '', action = null) {
     return el(
         'div',
@@ -460,6 +589,11 @@ export function emptyState(title, hint = '', action = null) {
     );
 }
 
+/**
+ * @param {any} error
+ * @param {Function} [retry]
+ * @returns {HTMLElement}
+ */
 export function errorState(error, retry) {
     return el(
         'div',
@@ -471,6 +605,7 @@ export function errorState(error, retry) {
     );
 }
 
+/** @param {string} [label] @returns {HTMLElement} */
 export function loadingState(label = 'Loading…') {
     return el(
         'div',
@@ -481,6 +616,11 @@ export function loadingState(label = 'Loading…') {
 
 // ── Overlays ───────────────────────────────────────────────────
 
+/**
+ * @param {string} message
+ * @param {string} [type]
+ * @returns {void}
+ */
 export function toast(message, type = 'success') {
     const container = document.getElementById('toastContainer');
     if (!container) return;
@@ -498,11 +638,11 @@ const FOCUSABLE = [
 ].join(',');
 
 /**
- * @param {{title: string, body: Node|string, actions?: Array<Object>,
- *          onClose?: Function, className?: string}} spec
+ * @param {ModalSpec} spec
+ * @returns {ModalHandle}
  */
 export function modal({ title, body, actions = [], onClose, className = '' }) {
-    const previouslyFocused = document.activeElement;
+    const previouslyFocused = /** @type {HTMLElement|null} */ (document.activeElement);
     const dialog = el(
         'div',
         {
@@ -532,7 +672,7 @@ export function modal({ title, body, actions = [], onClose, className = '' }) {
             return;
         }
         if (event.key !== 'Tab') return;
-        const focusable = [...dialog.querySelectorAll(FOCUSABLE)].filter(
+        const focusable = /** @type {HTMLElement[]} */ ([...dialog.querySelectorAll(FOCUSABLE)]).filter(
             (node) => node.offsetParent !== null,
         );
         if (!focusable.length) return;
@@ -559,8 +699,12 @@ export function modal({ title, body, actions = [], onClose, className = '' }) {
     function open() {
         document.body.appendChild(overlay);
         document.addEventListener('keydown', onKeydown, true);
-        const firstField = dialog.querySelector('input, textarea, select');
-        const first = firstField || dialog.querySelector(FOCUSABLE);
+        const firstField = /** @type {HTMLElement|null} */ (
+            dialog.querySelector('input, textarea, select')
+        );
+        const first = /** @type {HTMLElement|null} */ (
+            firstField || dialog.querySelector(FOCUSABLE)
+        );
         if (first) first.focus();
     }
 
@@ -594,6 +738,7 @@ export function copyText(text) {
     return navigator.clipboard.writeText(text);
 }
 
+/** @param {string} [className] @returns {HTMLCanvasElement} */
 export function chartCanvas(className = 'throughput-chart') {
     return el('canvas', { className, 'aria-label': 'Throughput chart', role: 'img' });
 }
