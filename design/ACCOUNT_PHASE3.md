@@ -26,6 +26,15 @@ section 3 as built:
   the admin wire result is unchanged) and leaves the groups and their ACL
   entries in place.
 
+Status: **slice 2b implemented** (T37): quota enforcement and the admin quota
+API are live: `max_tokens`, `max_owned_channels` and
+`max_publish_per_minute`, `QuotaExceeded` mapped to `403 quota_exceeded`,
+rate limiting mapped to `429` with `Retry-After`, debounced
+`account_quota_denied` auditing, `account_set_quota` plus quota fields in the
+account read routes, and regenerated `contracts.js`. **Not implemented:**
+admin UI page, account merge, SSE termination (open questions 2 and 3).
+As-built deviations are recorded in sections 4, 5 and 8.
+
 Status: **slice 1 implemented** (T31): the `accounts` table and seed,
 `validate_detailed` with disabled rejection, `operations/accounts.py`
 (get/list/disable/enable with audit), the `/api/accounts` admin routes and the
@@ -419,6 +428,14 @@ Rules:
   containment, not billing. If billing ever needs exactness the counter must
   move to the database; out of scope.
 
+**As built (review follow-up).** The publish window is keyed by the token-store
+object and account, not by `id()`, so a reused id cannot inherit stale state.
+Dead stores are collected through a weak key; stale minutes are cleaned
+periodically (and the map is size-capped), not on every publish. A failed publish
+releases its reserved slot for any exception, not just `ValueError`. IRC
+publishes through a nick map with no token, so it has no `account_id`: account
+quotas and disabled-account checks are **bypassed** there (open question 4).
+
 ## 5. Audit
 
 All account events go to the existing `_system:audit` channel (it exists, is
@@ -463,6 +480,17 @@ design: **`_system:audit` until the record plane exists**.
   `(account, token_id)` per minute, each carrying a `suppressed` count of
   the events folded into it. Without this a blocked client in a retry loop
   floods the audit channel and the re-run scan cost grows.
+- **As built:** quota denials are debounced for `AUDIT_FLUSH_DELAY` seconds
+  after the *last* denial in a burst: each denial re-arms one shared
+  deadline, and one lazy daemon worker publishes due bursts outside the
+  state lock. No timer or thread is created per denial. A state records both
+  `count` and `reported`, so a denial arriving during an in-flight publish
+  is carried into the next minute instead of being lost; a failed publish
+  restores `reported` and retries. Pending state keys the bus weakly and
+  stores only the actor and bus reference, not an `OperationContext` or
+  `Principal`; published entries expire after `QUOTA_AUDIT_TTL` or when the
+  map passes `MAX_PENDING_QUOTA_AUDITS`. `account_login_denied` is still
+  unimplemented.
 - **Ordering.** State change first, audit second (the existing deprovision
   order). If the audit publish fails, the operation returns an error that
   names the change as applied, and `accounts.updated_at/updated_by/state_*`
@@ -572,7 +600,7 @@ failing against a plausible wrong implementation.
 27. IRC: a mapped nick of a disabled account **still publishes** (test pins the
     accepted limitation; it must flip if open question 4 is resolved).
 
-## 8. Open questions
+## 8. Open questions (as built)
 
 1. **Disabled status code.** `401` (indistinguishable from invalid) or `403
    account_disabled`? A disabled holder already has a valid token, so `403`
@@ -584,15 +612,19 @@ failing against a plausible wrong implementation.
 3. **Open streams.** Must disable terminate in-flight SSE/long-poll
    connections? Requires reading `routes/sse.py` for per-event revalidation.
 4. **IRC and disabled accounts.** IRC does not validate tokens, so `disabled`
-   does not apply to it. Accept the limitation (this design) or add an
-   `account_state` lookup in the IRC publish path. Whether any MCP path
-   authenticates outside `adapters/http.py` was not opened.
+   does not apply to it. **As built: accept the limitation.** The nick map has
+   no token or `account_id`; both disabled checks and all account quotas are
+   bypassed in IRC. Whether any MCP path authenticates outside
+   `adapters/http.py` was not opened.
 5. **Retired.** (Groups on `maildir`/`nats`: neither backend has ACLs, so
    there is nothing to implement.)
-6. **Rate quota across processes.** Accept per-process limits, or add a shared
-   counter now?
-7. **Audit retention.** Phase 3 adds many events to a channel nothing
-   compacts; set a retention rule or an archive export before enforcement?
+6. **Rate quota across processes.** **As built: accept per-process limits.**
+   With N server processes the effective ceiling is N times the configured
+   limit. A shared counter would need a new durable store; out of scope.
+7. **Audit retention.** **As built:** denial counters for a `(bus, account,
+   quota)` expire after `QUOTA_AUDIT_TTL` and the map is capped at
+   `MAX_PENDING_QUOTA_AUDITS`. This bounds in-memory pending state; the
+   `_system:audit` channel still has no retention rule or archive export.
 8. **Account closure.** Should deprovisioning the last member close the
    account (new state) or leave it `active` and empty?
 9. **Auto-created channels and `max_owned_channels`.** Accept the exemption

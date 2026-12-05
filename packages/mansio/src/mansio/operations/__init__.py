@@ -21,7 +21,14 @@ if TYPE_CHECKING:
     from mansio.token_store import TokenStore
 
 OperationErrorKind = Literal[
-    "bad_request", "unauthorized", "forbidden", "not_found", "conflict", "unavailable"
+    "bad_request",
+    "unauthorized",
+    "forbidden",
+    "not_found",
+    "conflict",
+    "unavailable",
+    "quota_exceeded",
+    "rate_limited",
 ]
 
 OPERATION_ERROR_KINDS: tuple[OperationErrorKind, ...] = (
@@ -31,6 +38,8 @@ OPERATION_ERROR_KINDS: tuple[OperationErrorKind, ...] = (
     "not_found",
     "conflict",
     "unavailable",
+    "quota_exceeded",
+    "rate_limited",
 )
 
 
@@ -40,14 +49,19 @@ class OperationError(Exception):
     Attributes:
         kind: The failure class; the adapter owns the status mapping.
         message: Human-readable detail for the wire body.
+        retry_after: Seconds until a rate-limited caller may retry; only
+            ``rate_limited`` errors set it, and adapters send it as a header.
     """
 
-    def __init__(self, kind: OperationErrorKind, message: str) -> None:
+    def __init__(
+        self, kind: OperationErrorKind, message: str, *, retry_after: int | None = None
+    ) -> None:
         if kind not in OPERATION_ERROR_KINDS:
             raise ValueError(f"unknown operation error kind {kind!r}")
         super().__init__(message)
         self.kind = kind
         self.message = message
+        self.retry_after = retry_after
 
 
 @dataclass(frozen=True, slots=True)

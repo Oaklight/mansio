@@ -41,6 +41,7 @@ SERVE_UI = [
     (("GET",), r"^/api/accounts/([^/]+)$"),
     (("POST",), r"^/api/accounts/([^/]+)/disable$"),
     (("POST",), r"^/api/accounts/([^/]+)/enable$"),
+    (("POST",), r"^/api/accounts/([^/]+)/quota$"),
 ]
 
 
