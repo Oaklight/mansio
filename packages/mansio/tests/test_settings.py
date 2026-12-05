@@ -174,3 +174,30 @@ def test_runtime_apply_and_snapshot(tmp_path):
     assert snapshot.audit[0].new == "ERROR"
     editable = {field.key: field for field in snapshot.fields if field.editable}
     assert set(editable) == {"presence_timeout_seconds", "log_level"}
+
+
+def test_failed_write_leaves_the_live_values_unchanged(tmp_path, monkeypatch):
+    store = SettingsStore(tmp_path / "settings.json")
+
+    def fail() -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(store, "_write_locked", fail)
+    with pytest.raises(OSError):
+        store.update_many({"log_level": "DEBUG"}, "admin")
+
+    assert store.current("log_level") == "INFO"
+    assert store.source("log_level") == "default"
+    assert store.audit() == []
+
+
+def test_environment_seed_is_overridden_by_the_settings_file(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"version": 1, "values": {"log_level": "ERROR"}}))
+    seeded = SettingsStore(path, env_values={"log_level": "DEBUG"})
+    assert seeded.current("log_level") == "ERROR"
+    assert seeded.source("log_level") == "settings"
+
+    fresh = SettingsStore(tmp_path / "fresh.json", env_values={"log_level": "DEBUG"})
+    assert fresh.current("log_level") == "DEBUG"
+    assert fresh.source("log_level") == "env"

@@ -210,6 +210,44 @@ class TestConfigCliComposition:
         assert explicit.config_sources["log_level"] == "cli"
         assert explicit.config_sources["admin_port"] == "cli"
 
+    def test_short_and_abbreviated_flags_count_as_explicit(self, monkeypatch):
+        monkeypatch.setenv("MANSIO_DB", "/env.db")
+        monkeypatch.setenv("MANSIO_LOG_LEVEL", "ERROR")
+
+        short = parse_args(["serve", "-d", "/cli.db"])
+        assert short.db == "/cli.db"
+        assert short.config_sources["db"] == "cli"
+
+        abbreviated = parse_args(["serve", "--log", "DEBUG"])
+        assert abbreviated.log_level == "DEBUG"
+        assert abbreviated.config_sources["log_level"] == "cli"
+
+        timeout = parse_args(["serve", "--presence-timeout", "90"])
+        assert timeout.presence_timeout_seconds == 90
+        assert timeout.config_sources["presence_timeout_seconds"] == "cli"
+
+    def test_environment_log_level_is_effective_until_a_file_value(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("MANSIO_LOG_LEVEL", "DEBUG")
+        empty = tmp_path / "empty.json"
+        args = parse_args(["serve", "--settings-file", str(empty)])
+        runtime = _create_runtime_settings(args, None)
+        assert runtime.log_level == "DEBUG"
+        assert runtime.source("log_level") == "env"
+        field = next(item for item in runtime.snapshot().fields if item.key == "log_level")
+        assert field.editable is True
+        assert field.source == "env"
+
+        seeded = tmp_path / "seeded.json"
+        seeded.write_text(json.dumps({"version": 1, "values": {"log_level": "ERROR"}}))
+        args = parse_args(["serve", "--settings-file", str(seeded)])
+        runtime = _create_runtime_settings(args, None)
+        assert runtime.log_level == "ERROR"
+        assert runtime.source("log_level") == "settings"
+
+    def test_out_of_range_presence_timeout_is_a_usage_error(self):
+        with pytest.raises(SystemExit):
+            parse_args(["serve", "--presence-timeout-seconds", "5"])
+
 
 class TestAdminConfigRoutes:
     def test_get_requires_session(self, admin_api):

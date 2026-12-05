@@ -126,13 +126,27 @@ class ConfigSnapshot:
 class SettingsStore:
     """Versioned JSON store for the live-editable settings allowlist."""
 
-    def __init__(self, path: str | os.PathLike[str]) -> None:
+    def __init__(
+        self,
+        path: str | os.PathLike[str],
+        *,
+        env_values: Mapping[str, Any] | None = None,
+    ) -> None:
         self._path = Path(path)
         self._lock = threading.RLock()
         self._values: dict[str, str | int] = dict(_DEFAULTS)
         self._explicit: set[str] = set()
+        self._env: set[str] = set()
         self._audit: list[dict[str, str]] = []
         self._load()
+        for key, value in (env_values or {}).items():
+            if key not in EDITABLE_KEYS or key in self._explicit:
+                continue
+            try:
+                self._values[key] = validate_setting_value(key, value)
+            except SettingsUpdateError:
+                continue
+            self._env.add(key)
 
     @property
     def path(self) -> str:
@@ -180,9 +194,15 @@ class SettingsStore:
             return self._values[key]
 
     def source(self, key: str) -> str:
-        """Return ``settings`` when the file set *key*, else ``default``."""
+        """Return ``settings``, ``env`` or ``default`` for *key*.
+
+        A settings-file value wins over an environment seed; an update from
+        the admin panel marks the key explicit and takes over as well.
+        """
         with self._lock:
-            return "settings" if key in self._explicit else "default"
+            if key in self._explicit:
+                return "settings"
+            return "env" if key in self._env else "default"
 
     def audit(self) -> list[dict[str, str]]:
         """Return a copy of the capped audit list."""
@@ -206,6 +226,9 @@ class SettingsStore:
         for key, value in values.items():
             normalized[key] = validate_setting_value(key, value)
         with self._lock:
+            previous_values = dict(self._values)
+            previous_explicit = set(self._explicit)
+            previous_audit = list(self._audit)
             old_values = {key: self._values[key] for key in normalized}
             self._values.update(normalized)
             self._explicit.update(normalized)
@@ -220,7 +243,13 @@ class SettingsStore:
                 for key, value in normalized.items()
             )
             self._audit = self._audit[-AUDIT_LIMIT:]
-            self._write_locked()
+            try:
+                self._write_locked()
+            except OSError:
+                self._values = previous_values
+                self._explicit = previous_explicit
+                self._audit = previous_audit
+                raise
         return normalized
 
     def _write_locked(self) -> None:
