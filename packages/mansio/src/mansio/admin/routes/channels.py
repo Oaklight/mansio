@@ -17,7 +17,8 @@ def register(app: App, ctx: RouteContext) -> None:
     @app.get("/api/channels")
     def channels(request: Any) -> dict | tuple:
         try:
-            include_system = request.query_params.get("include_system", "").lower() == "true"
+            values = request.query_params.get("include_system") or ["false"]
+            include_system = values[0].lower() == "true"
             return view.channels(request.state.principal, include_system).to_dict()
         except OperationError as err:
             return operation_error(err)

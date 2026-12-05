@@ -140,8 +140,9 @@ export class AdminAPI {
         };
     }
 
-    async getChannels() {
-        const data = parseAdminChannelsResult(await this.request('/api/channels'));
+    async getChannels({ includeSystem = false } = {}) {
+        const suffix = includeSystem ? '?include_system=true' : '';
+        const data = parseAdminChannelsResult(await this.request(`/api/channels${suffix}`));
         return data.channels.map((channel) => toChannelSummary(channel));
     }
 

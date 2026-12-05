@@ -310,6 +310,22 @@ class TestAdminAPI:
         names = {ch["name"] for ch in data["channels"]}
         assert names == {"chat", "sync"}
 
+    def test_get_channels_include_system(self, server_url):
+        url, bus = server_url
+        bus.publish("_system:agents", "system", "presence", "online")
+        default_names = {ch["name"] for ch in self._get(url, "/api/channels")["channels"]}
+        assert default_names == {"chat", "sync"}
+
+        included = self._get(url, "/api/channels?include_system=true")
+        assert {ch["name"] for ch in included["channels"]} == {
+            "chat",
+            "sync",
+            "_system:agents",
+        }
+
+        other_values = self._get(url, "/api/channels?include_system=1")
+        assert {ch["name"] for ch in other_values["channels"]} == {"chat", "sync"}
+
     def test_get_channel_detail(self, server_url):
         url, _ = server_url
         data = self._get(url, "/api/channels/chat")
