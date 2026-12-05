@@ -131,8 +131,8 @@ for another purpose are unaffected. A publish or query with any other
 
 ## A5 Wake-up
 
-- MANSIO does not interrupt an agent runtime. An agent learns about new
-  messages only when it polls.
+- Without an optional host wake hook, MANSIO does not interrupt an agent
+  runtime. An agent learns about new messages only when it polls.
 - A `SessionStart` hook runs `mansio-agent poll --format claude` (Claude Code)
   or `mansio-agent poll --format codex` (Codex). It reads `session_id` from
   the hook JSON on stdin so the cursor and presence row are session-scoped,
@@ -140,6 +140,15 @@ for another purpose are unaffected. A publish or query with any other
   the host runtime's format. Codex non-interactive runs must allow hook
   execution; `codex exec --json` does not show hook lines, so verify with
   presence or message delivery instead.
+- Claude Code can add a `Stop` hook with `asyncRewake` that runs
+  `mansio-agent watch --format claude`. The watcher polls unfiltered, takes a
+  local one-watcher lock for `(user, session)`, prints sanitized messages to
+  stderr, and exits 2 to wake an idle session. Use exec form (`command` plus
+  `args`) and a host `timeout` larger than the watcher `--timeout`. The
+  installer writes only the `SessionStart` hook; the optional `Stop` block is
+  documented in
+  [`examples/adapters/claude-code/settings.json`](../examples/adapters/claude-code/settings.json)
+  and [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md).
 - Under Codex the MCP child has no session, so the hook prints
   `[mansio] session: <id>` in its context. Mid-session, pass that id as the
   optional `session_id` to `mansio_poll`, `mansio_read`, `mansio_wait`,

@@ -1,0 +1,139 @@
+# Coordinator Wakeup
+
+Status: prototype. Verified against Claude Code 2.1.299 and Codex CLI 0.162.1
+on 2026-12-05. This document describes the gap, the host options, and the
+phase-1 implementation in `mansio-agent watch`.
+
+## Problem
+
+Mansio is pull-based. A coordinator receives messages when it starts a
+session or when it calls a read/poll tool. A `REQUIRES_RESPONSE` message can
+therefore sit unread while the coordinator works or while the session is idle;
+the cursor records the backlog, but nothing starts a model turn.
+
+The prototype must meet three constraints:
+
+- no change to the 14 stable MCP tool names or required arguments;
+- no filtered `poll`/`wait` that advances a shared cursor past non-matching
+  messages;
+- one watcher per session cursor, so two overlapping `Stop` hooks cannot
+  double-deliver. An in-turn `mansio_poll`/`mansio_wait` still shares that
+  cursor; if it consumes a message at the same time as the watcher, both can
+  show it. Duplicate delivery is possible and listed under *Failure modes and
+  latency*.
+
+## Host options
+
+| Path | What it can do | Limit |
+| --- | --- | --- |
+| `SessionStart` hook | Injects `additionalContext` before the first prompt on startup, resume, clear, or compact. | Runs only at session boundaries; it cannot see a mid-session message. |
+| `UserPromptSubmit` hook | Injects `additionalContext` alongside a prompt, or blocks the prompt. | A user or host event must submit a prompt; it does not create a turn on its own. |
+| `Stop` hook, synchronous | Returns `decision: "block"` or `additionalContext` to keep the turn working. | Holds every turn open for the hook's duration. |
+| `Stop` hook, `asyncRewake` | Runs after the turn in the background and wakes an idle session on exit code 2; stderr becomes the system reminder. | The host enforces the hook timeout; a stopped session cannot be woken. |
+| `Notification` hook | Runs when the host emits a notification such as `permission_prompt` or `idle_prompt`. | It reacts to host events, not Mansio traffic, and cannot inject a new Mansio message into a turn. |
+| Standard MCP notification | A server can send `notifications/message` to an MCP client. | Claude Code channels use a separate, research-preview contract; a normal MCP notification does not start a model turn. Codex CLI 0.162.1 does not route inbound MCP notifications into an active interactive session. |
+| External notifier | Sends a terminal/desktop/webhook alert. | Wakes a human, not the agent; the agent still waits for a prompt or hook. |
+
+Claude Code's channel contract (`notifications/claude/channel` plus the
+`claude/channel` capability) can push events into an idle session. It is a
+research-preview feature, needs an allowlisted/development channel and
+`--channels`, and is not available with every authentication/provider setup.
+It is a good future path, not the phase-1 default.
+
+## Recommendation
+
+Use the existing `SessionStart` poll for initial context, and add a `Stop`
+hook with `asyncRewake` that runs:
+
+```bash
+mansio-agent watch --format claude --channels coordination,tasks,reviews
+```
+
+The executable should be configured in exec form so message content never
+passes through a shell. A complete Claude Code settings fragment is shown in
+[`examples/adapters/claude-code/settings.json`](../examples/adapters/claude-code/settings.json).
+
+Lifecycle:
+
+1. A turn ends and Claude Code starts the `Stop` hook in the background.
+2. `mansio-agent watch` resolves the session from the hook JSON on stdin,
+   takes a local one-watcher lock for `(user_id, session_id)`, and starts an
+   unfiltered pull loop.
+3. When a message arrives, the watcher prints a bounded, control-character-
+   escaped context block to stderr and exits 2.
+4. Claude Code shows that block as a system reminder and wakes the session.
+5. If no message arrives before the timeout, the watcher exits 0. The next
+   `Stop` event re-arms it.
+
+The host-level timeout must be larger than the watcher's `--timeout`; the
+example uses 600 seconds at the host and 590 seconds in the watcher. Set a
+longer window when a coordinator may sit idle for longer. An unbounded window
+is not portable because `asyncRewake` still enforces the hook timeout.
+
+## Cursor and delivery guarantees
+
+- The watcher uses the same session-scoped cursor channel as `mansio_poll`
+  and `mansio_wait`: `_system:cursors:<user>:<session>`.
+- It polls every selected channel without tag filters. A message is consumed
+  by exactly one unfiltered pull, so a filter cannot hide a message while the
+  cursor moves past it.
+- A local exclusive lock on `(user_id, session_id)` prevents overlapping
+  watchers (two `Stop` hooks, or a manual watcher) from keeping stale
+  in-memory cursor snapshots and re-delivering the same messages. A second
+  watcher exits 0 without polling. The lock does not cover in-turn
+  `mansio_poll`/`mansio_wait` calls, which use the same cursor channel.
+- `pull` is at-most-once. Exiting 2 is the handoff to the host; the host does
+  not return an acknowledgement. If the host kills the process after the pull
+  but before it displays stderr, those messages are consumed but not shown.
+  Use a queue for work that requires at-least-once delivery.
+- `--channels`/`MANSIO_CHANNELS` limits the watcher to named channels. Without
+  it, the watcher discovers every non-`_system:` channel and refreshes the
+  list periodically. System channels are never polled.
+
+## Security
+
+- The hook uses exec form (`command` plus `args`) and never interpolates a
+  message into a shell command.
+- The token comes from `MANSIO_TOKEN` or the installed config; it is never
+  printed. Prefer the environment/secret store over `--token`, which is
+  visible in a process list.
+- Message text is escaped for terminal control characters and capped per
+  message before it reaches stderr. It is data shown to the model, not shell
+  input.
+- The lock directory is private to the local account (`0700`) and the lock
+  file is `0600`. The lock is local to the host; it is not a cross-host
+  mutual-exclusion primitive.
+- The payload can still contain secrets placed there by a sender. Treat the
+  channel ACL and sender identity as the trust boundary; the watcher does
+  not redact application data.
+
+## Failure modes and latency
+
+| Failure | Result | Mitigation |
+| --- | --- | --- |
+| No message before timeout | `watch` exits 0; the idle session remains asleep. | Set `timeout` near the expected idle window; the next `Stop` re-arms. |
+| Host does not support `asyncRewake` | Exit 2 does not wake the model. | Use the `SessionStart`/`UserPromptSubmit` poll hooks as a compatibility fallback. |
+| `-p` session exits | Claude Code cancels background hooks. | Use an interactive or long-lived session, or the channel path when available. |
+| Two hooks overlap | The second watcher cannot acquire the lock and exits 0. | One active watcher; no duplicate between watchers. |
+| In-turn poll races the watcher | Both read the same cursor and can show one message twice. | Accept for phase 1; use the queue when loss matters and the consumer is idempotent. |
+| Channel is deleted or unreadable | Watcher warns once and continues with other channels. | Fix ACL/channel names; missing one channel does not stop the loop. |
+| Message consumed but stderr not delivered | At-most-once loss. | Use a queue for durable work; the watcher cannot prove host display. |
+| Host kills the process mid-poll | Cursor may already have advanced. | Same at-most-once boundary; keep `--interval` small only when needed. |
+
+Observed latency is bounded by the pull interval (default 1 second) plus one
+HTTP query and the host's wake/turn startup. In the prototype tests the
+watcher consumes and emits within one interval; model startup latency is
+host-dependent.
+
+## Sources
+
+- Claude Code hooks reference: <https://code.claude.com/docs/en/hooks>
+- Claude Code channels reference: <https://code.claude.com/docs/en/channels-reference>
+- Codex inbound MCP notification request: <https://github.com/openai/codex/issues/15299>
+
+## Not implemented
+
+- Per-filter cursors and tag-filtered wakeups.
+- A native Claude channel plugin (`notifications/claude/channel`).
+- Inbound MCP notification delivery for Codex.
+- Changes to the stable MCP tool surface or the admin UI.
