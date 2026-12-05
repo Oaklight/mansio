@@ -31,6 +31,12 @@ def store(tmp_path):
     return TokenStore(str(tmp_path / "tokens.db"))
 
 
+def _account(store: TokenStore, account_id: str) -> dict:
+    account = store.get_account(account_id)
+    assert account is not None
+    return account
+
+
 def _db(store: TokenStore) -> str:
     return store._db_path
 
@@ -70,7 +76,7 @@ class TestAccountsTable:
                 "INSERT INTO tokens (id, token_hash, token_prefix, user_id, label, created_at) "
                 "VALUES ('old1', 'h', 'mst-aaaa', 'agent-old', '', '2026-01-01T00:00:00+00:00')"
             )
-        assert store.get_account("agent-old")["state"] == "active"  # implicit default
+        assert _account(store, "agent-old")["state"] == "active"  # implicit default
         assert [a["account_id"] for a in store.list_accounts()] == ["agent-old"]
         assert store.seed_accounts() == 1
         assert [row[0] for row in _dump(_db(store), "accounts")] == ["agent-old"]
@@ -295,8 +301,8 @@ class TestOperations:
         )
         assert report.changed and report.audit_event_id is None
         assert "audit down" in (report.audit_error or "")
-        assert store.get_account("acme")["state"] == "disabled"
-        assert store.get_account("acme")["state_changed_at"] is not None
+        assert _account(store, "acme")["state"] == "disabled"
+        assert _account(store, "acme")["state_changed_at"] is not None
 
     def test_no_token_store(self, world):
         ctx, _, bus = world
@@ -375,7 +381,7 @@ class TestAdminRoutes:
         http = HttpClient()
         body = http.post(f"{url}/api/accounts/acme/disable", json={"dry_run": True}).json()
         assert body["dry_run"] and body["changed"]
-        assert store.get_account("acme")["state"] == "active"
+        assert _account(store, "acme")["state"] == "active"
         http.close()
 
     def test_bad_input_and_unknown(self, admin_api):
@@ -397,7 +403,7 @@ class TestAdminRoutes:
             headers={"Origin": "http://evil.example"},
         )
         assert resp.status_code == 403
-        assert store.get_account("acme")["state"] == "active"
+        assert _account(store, "acme")["state"] == "active"
         http.close()
 
     def test_missing_token_store_is_503(self):
@@ -433,7 +439,7 @@ class TestAdminRoutes:
                 http.post(f"{info.url}/api/accounts/agent-alice/disable", json={}).status_code
                 == 401
             )
-            assert store.get_account("agent-alice")["state"] == "active"
+            assert _account(store, "agent-alice")["state"] == "active"
             http.close()
         finally:
             admin.stop()
