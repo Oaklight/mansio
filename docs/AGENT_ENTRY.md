@@ -129,9 +129,12 @@ for another purpose are unaffected. A publish or query with any other
   optional arguments narrow it without changing the required arguments:
   `message_id` claims only that message (it must be in `channel`, and unclaimed
   or lease-expired), and `assignee` claims only a `metadata.kind == "task"` row
-  whose `metadata.assignee` matches. `metadata.assignee` is routing metadata,
-  not access control, and a claim on a non-matching selector returns nothing
-  instead of falling back to another message, and a blank `message_id` or
+  whose `metadata.assignee` matches. A scoped token may only name itself as
+  `assignee` (anything else is 403); a privileged token may dispatch for any
+  assignee. Outside that selector, `metadata.assignee` is routing metadata, not
+  access control: the default and `message_id` claims do not check it. A claim
+  on a non-matching selector returns nothing instead of falling back to
+  another message, and a blank `message_id` or
   `assignee` is rejected with 400 rather than treated as absent. Acking records
   `acked_at`. `mansio_queue_status` always lists it (`null` until acked); a
   claim or ack result omits `acked_at` and `lease_until` while unset.
