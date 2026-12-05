@@ -73,8 +73,22 @@ Status: **experimental**. Codex CLI 0.162.1 has a per-turn `Stop` hook in the
 interactive TUI only; `codex exec` did not emit `Stop` in the probe. The Stop
 hook waits on the Mansio cursor, then queues a fixed prompt into the live
 session. It does not use tmux. Two async Stop -> `codex queue` cycles were
-observed; the path is not yet installed by `mansio-agent install`.
+observed.
 
+The installer can write the managed hook when you opt in:
+
+```bash
+mansio-agent install --runtime codex --scope user \
+  --url "$MANSIO_URL" --id "$MANSIO_USER_ID" \
+  --experimental-stop-hook
+```
+
+That writes one `Stop` entry with `command: "mansio-agent codex-stop-hook"`,
+`timeout: 600`, and `async: true`. The handler reads `session_id` from the
+Stop JSON and does not put the token or message payload in the command. It is
+idempotent and uninstall removes only the managed entry.
+
+The manual route below remains available for inspection or a custom setup.
 Copy [`stop-queue-wake.sh`](stop-queue-wake.sh) to
 `${CODEX_HOME:-$HOME/.codex}/stop-queue-wake.sh`, make it executable, and merge
 the Stop-only fragment in [`hooks-idle-wake.json`](hooks-idle-wake.json) into

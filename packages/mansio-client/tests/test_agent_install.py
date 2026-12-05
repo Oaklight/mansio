@@ -515,3 +515,174 @@ def test_install_codex_warns_that_idle_wake_is_experimental(
     assert hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"] == (
         "mansio-agent poll --format codex"
     )
+
+
+def _codex_stop_hooks(data: dict) -> list[dict]:
+    return [
+        hook
+        for group in data.get("hooks", {}).get("Stop", [])
+        for hook in group.get("hooks", [])
+        if config.is_mansio_codex_stop_hook(hook)
+    ]
+
+
+def test_install_codex_experimental_stop_hook_is_idempotent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    args = (
+        "install",
+        "--runtime",
+        "codex",
+        "--scope",
+        "user",
+        "--url",
+        "http://x",
+        "--id",
+        "codex-demo-1",
+        "--experimental-stop-hook",
+    )
+    _run(tmp_path, monkeypatch, *args)
+    path = home / ".codex" / "hooks.json"
+    before = path.read_text(encoding="utf-8")
+
+    _run(tmp_path, monkeypatch, *args)
+
+    assert path.read_text(encoding="utf-8") == before
+    assert not path.with_name("hooks.json.bak").exists()
+    data = json.loads(before)
+    hooks = _codex_stop_hooks(data)
+    assert len(hooks) == 1
+    assert hooks[0] == {
+        "type": "command",
+        "command": "mansio-agent codex-stop-hook",
+        "timeout": 600,
+        "async": True,
+    }
+    session_hook = data["hooks"]["SessionStart"][0]["hooks"][0]
+    assert session_hook["command"] == "mansio-agent poll --format codex"
+
+
+def test_install_codex_default_writes_no_stop_hook(tmp_path: Path, monkeypatch) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "--runtime",
+        "codex",
+        "--scope",
+        "user",
+        "--url",
+        "http://x",
+        "--id",
+        "codex-demo-1",
+    )
+
+    data = json.loads((home / ".codex" / "hooks.json").read_text(encoding="utf-8"))
+    assert _codex_stop_hooks(data) == []
+    assert not runtimes.has_codex_stop_hook(runtimes.RUNTIMES["codex"], "user")
+
+
+def test_install_codex_experimental_stop_hook_preserves_foreign_hooks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    path = home / ".codex" / "hooks.json"
+    path.parent.mkdir()
+    path.write_text(
+        json.dumps(
+            {
+                "hooks": {
+                    "SessionStart": [
+                        {"hooks": [{"type": "command", "command": "foreign-session"}]}
+                    ],
+                    "Stop": [{"hooks": [{"type": "command", "command": "foreign-stop"}]}],
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "--runtime",
+        "codex",
+        "--scope",
+        "user",
+        "--url",
+        "http://x",
+        "--id",
+        "codex-demo-1",
+        "--experimental-stop-hook",
+    )
+    _run(tmp_path, monkeypatch, "uninstall", "codex", "--scope", "user")
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    session = [hook for group in data["hooks"]["SessionStart"] for hook in group["hooks"]]
+    stop = [hook for group in data["hooks"]["Stop"] for hook in group["hooks"]]
+    assert {"type": "command", "command": "foreign-session"} in session
+    assert {"type": "command", "command": "foreign-stop"} in stop
+    assert _codex_stop_hooks(data) == []
+    assert not runtimes.has_codex_stop_hook(runtimes.RUNTIMES["codex"], "user")
+
+
+def test_install_codex_experimental_stop_hook_contains_no_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    token = "secret-codex-token"
+
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "--runtime",
+        "codex",
+        "--scope",
+        "user",
+        "--url",
+        "http://x",
+        "--id",
+        "codex-demo-1",
+        "--token",
+        token,
+        "--write-token",
+        "--experimental-stop-hook",
+    )
+
+    data = json.loads((home / ".codex" / "hooks.json").read_text(encoding="utf-8"))
+    hook = _codex_stop_hooks(data)[0]
+    assert hook["command"] == config.CODEX_STOP_HOOK_COMMAND
+    assert token not in json.dumps(data)
+
+
+def test_experimental_stop_hook_rejects_claude_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        _run(
+            tmp_path,
+            monkeypatch,
+            "install",
+            "claude-code",
+            "--url",
+            "http://x",
+            "--id",
+            "id-demo-1",
+            "--experimental-stop-hook",
+        )
+
+    assert exc.value.code == 1
+    assert "supported only for codex" in capsys.readouterr().err

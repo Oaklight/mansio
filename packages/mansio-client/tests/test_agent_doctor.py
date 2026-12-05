@@ -382,3 +382,63 @@ def test_doctor_reads_the_token_from_the_installed_config(
     assert "[FAIL] token" not in out
     assert "[ok] channels: 2 visible" in out
     assert TOKEN not in out
+
+
+def test_doctor_reports_missing_experimental_codex_stop_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "home").mkdir()
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="codex",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 1
+    text = "\n".join(lines)
+    assert "[FAIL] wake codex hook: managed experimental Stop hook is not installed" in text
+    assert "--experimental-stop-hook" in text
+
+
+def test_doctor_reports_installed_experimental_codex_stop_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    (tmp_path / "home").mkdir()
+    monkeypatch.chdir(tmp_path)
+    cli.main(
+        [
+            "install",
+            "--runtime",
+            "codex",
+            "--scope",
+            "user",
+            "--url",
+            _url(server),
+            "--id",
+            "codex-demo-1",
+            "--experimental-stop-hook",
+        ]
+    )
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="codex-demo-1",
+        token=None,
+        runtime="codex",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 1
+    text = "\n".join(lines)
+    assert "[FAIL] wake codex: experimental" in text
+    assert "[ok] wake codex hook: managed experimental Stop hook installed" in text
+    assert "/hooks" in text

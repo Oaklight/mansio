@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -197,6 +198,7 @@ def install(
     user_id: str,
     token: str | None,
     wake: config.WakeHookConfig | None = None,
+    codex_stop_hook: bool = False,
     cwd: Path | None = None,
     dry_run: bool = False,
 ) -> list[config.WriteResult]:
@@ -204,12 +206,19 @@ def install(
 
     *token* is written only when the caller passes a value (``--write-token``).
     *wake* installs the managed Claude Code ``Stop`` hook; it is rejected for
-    runtimes that do not declare a verified idle-wake path.
+    runtimes that do not declare a verified idle-wake path.  *codex_stop_hook*
+    installs the opt-in experimental Codex ``Stop`` handler.  A Codex install
+    without that flag leaves any existing managed Codex Stop hook untouched;
+    ``uninstall`` removes it.
     """
     if wake is not None and spec.poll_format != "claude":
         raise config.ConfigError(
             f"idle wake is not supported for {spec.name}; install only the polling hook"
         )
+    if codex_stop_hook and spec.name != "codex":
+        raise config.ConfigError("the experimental Stop hook is supported only for codex")
+    if codex_stop_hook and wake is not None:
+        raise config.ConfigError("use either the Claude wake hook or the Codex Stop hook")
 
     secrets = (token,) if token else ()
     results: list[config.WriteResult] = []
@@ -242,6 +251,8 @@ def install(
     if hooks_file is not None:
         hooks = config.load_json(hooks_file)
         config.merge_session_start_hook(hooks, config.hook_command(spec.poll_format))
+        if codex_stop_hook:
+            config.merge_codex_stop_hook(hooks)
         results.append(
             config.write_if_changed(
                 hooks_file, config.dump_json(hooks), dry_run=dry_run, secrets=secrets
@@ -272,14 +283,23 @@ def uninstall(
     if hooks_file is not None and hooks_file.exists():
         hooks = config.load_json(hooks_file)
         config.remove_session_start_hooks(hooks)
+        if spec.name == "codex":
+            config.remove_codex_stop_hooks(hooks)
         results.append(
             config.write_if_changed(hooks_file, config.dump_json(hooks), dry_run=dry_run)
         )
     return results
 
 
-def has_installed_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
-    """Whether the managed poll hook is present for *spec*/*scope*."""
+def _has_managed_hook(
+    spec: RuntimeSpec,
+    scope: str,
+    event: str,
+    predicate: Callable[[object], bool],
+    *,
+    cwd: Path | None = None,
+) -> bool:
+    """Whether *event* contains a hook accepted by *predicate*."""
     path = hooks_path(spec, scope, cwd=cwd) or config_path(spec, scope, cwd=cwd)
     if not path.exists():
         return False
@@ -287,7 +307,7 @@ def has_installed_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None
     hooks = data.get("hooks")
     if not isinstance(hooks, dict):
         return False
-    groups = hooks.get("SessionStart")
+    groups = hooks.get(event)
     if not isinstance(groups, list):
         return False
     for group in groups:
@@ -296,29 +316,21 @@ def has_installed_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None
         group_hooks = group.get("hooks")
         if not isinstance(group_hooks, list):
             continue
-        if any(config.is_mansio_poll_hook(hook) for hook in group_hooks):
+        if any(predicate(hook) for hook in group_hooks):
             return True
     return False
+
+
+def has_installed_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
+    """Whether the managed poll hook is present for *spec*/*scope*."""
+    return _has_managed_hook(spec, scope, "SessionStart", config.is_mansio_poll_hook, cwd=cwd)
 
 
 def has_wake_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
-    """Whether the managed ``Stop`` wake hook is present for *spec*/*scope*."""
-    path = hooks_path(spec, scope, cwd=cwd) or config_path(spec, scope, cwd=cwd)
-    if not path.exists():
-        return False
-    data = config.load_json(path)
-    hooks = data.get("hooks")
-    if not isinstance(hooks, dict):
-        return False
-    groups = hooks.get("Stop")
-    if not isinstance(groups, list):
-        return False
-    for group in groups:
-        if not isinstance(group, dict):
-            continue
-        group_hooks = group.get("hooks")
-        if not isinstance(group_hooks, list):
-            continue
-        if any(config.is_mansio_wake_hook(hook) for hook in group_hooks):
-            return True
-    return False
+    """Whether any managed ``Stop`` wake hook is present for *spec*/*scope*."""
+    return _has_managed_hook(spec, scope, "Stop", config.is_mansio_any_wake_hook, cwd=cwd)
+
+
+def has_codex_stop_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
+    """Whether the experimental Codex ``Stop`` hook is present."""
+    return _has_managed_hook(spec, scope, "Stop", config.is_mansio_codex_stop_hook, cwd=cwd)

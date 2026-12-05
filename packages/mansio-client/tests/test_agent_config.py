@@ -356,3 +356,52 @@ def test_merge_claude_settings_with_no_wake_removes_only_the_managed_stop_hook()
         [{"type": "command", "command": "other-stop"}]
     ]
     assert config.is_mansio_poll_hook(root["hooks"]["SessionStart"][0]["hooks"][0])
+
+
+def test_merge_codex_stop_hook_is_idempotent_and_preserves_foreign_hooks() -> None:
+    root = {
+        "hooks": {
+            "Stop": [
+                {
+                    "hooks": [
+                        {"type": "command", "command": "foreign-stop"},
+                        {"type": "command", "command": "mansio-agent codex-stop-hook"},
+                        {"type": "command", "command": "mansio-agent codex-stop-hook"},
+                    ]
+                }
+            ]
+        }
+    }
+
+    config.merge_codex_stop_hook(root)
+    first = json.dumps(root, sort_keys=True)
+    config.merge_codex_stop_hook(root)
+
+    assert json.dumps(root, sort_keys=True) == first
+    hooks = [hook for group in root["hooks"]["Stop"] for hook in group["hooks"]]
+    managed = [hook for hook in hooks if config.is_mansio_codex_stop_hook(hook)]
+    assert len(managed) == 1
+    assert managed[0]["async"] is True
+    assert managed[0]["timeout"] == 600
+    assert {"type": "command", "command": "foreign-stop"} in hooks
+
+
+def test_remove_codex_stop_hooks_preserves_foreign_hooks() -> None:
+    root = {
+        "hooks": {
+            "Stop": [
+                {
+                    "hooks": [
+                        {"type": "command", "command": "foreign-stop"},
+                        {"type": "command", "command": "mansio-agent codex-stop-hook"},
+                    ]
+                }
+            ]
+        }
+    }
+
+    config.remove_codex_stop_hooks(root)
+
+    hooks = [hook for group in root["hooks"]["Stop"] for hook in group["hooks"]]
+    assert hooks == [{"type": "command", "command": "foreign-stop"}]
+    assert not config.is_mansio_any_wake_hook(hooks[0])
