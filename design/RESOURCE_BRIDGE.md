@@ -80,7 +80,9 @@ exists even before a worker is assigned. `job_id` is unique only within one
 job manager (`store.py:92`). The requester namespace prevents two requesters
 that choose the same `job_id` from colliding, makes a duplicate submission
 return the active job instead of stacking another one, and is the lookup key for
-cancel and for a hub restart (§4.2).
+cancel and for a hub restart (§4.2). The 1–128 char `[A-Za-z0-9._-]` grammar
+is enforced on both sides — the client builder and the server validator — from
+the shared constants in `mansio_core.contracts.resources`.
 
 `correlation` is optional and groups several jobs into one workflow (a batch, a
 board entry, a retry chain). When absent, consumers use `job_id`. It is not a
@@ -93,10 +95,15 @@ hub compares the stored `Job.payload["requester"]` to the message sender.
 ### 2.2 `params` / `result` size rules
 
 The existing wire limits are `MAX_PAYLOAD_BYTES = 256 KiB` and
-`MAX_METADATA_BYTES = 16384` (`parsers.py:41,43`). Metadata is the envelope, so
-it must also hold the routing tags; a new contract constant
+`MAX_METADATA_BYTES = 16384` (`parsers.py:45`). Metadata is the envelope, so
+it must also hold the routing tags; the shared resource constants live in
+`mansio_core.contracts.resources`, and
 `RESOURCE_JSON_MAX_BYTES = 8192` caps each inline JSON value at half the
-metadata budget. Above the cap the sender uses `params_ref` / `result_ref` and
+metadata budget. `build_request`/`build_result` also reject a serialized
+envelope over `MAX_METADATA_BYTES`, using the same
+`json.dumps(..., ensure_ascii=False).encode()` measure as the parser, so a
+builder cannot produce metadata the server rejects at parse time. Above the
+value cap the sender uses `params_ref` / `result_ref` and
 puts only a human summary in the message body. The body remains Markdown; it is
 never parsed as the authoritative result.
 
@@ -435,7 +442,15 @@ The body is a human summary. The requester verifies:
   `JobStore.finish`.
 
 The hub's initial `status=running` acknowledgement is not terminal and does not
-compete with the worker. The worker publishes only after `JobStore.finish(...)`
+compete with the worker. The client helper mirrors this rule locally:
+`ResourceManager.publish_terminal` keys its guard by `(requester, job_id)` and
+stores the highest published `attempt` under a per-instance lock; it publishes
+only a strictly higher attempt (an omitted sync attempt is 0) and ignores an
+equal or lower attempt. That guard is per-manager-instance, not process-wide or
+durable, so callers must still keep one terminal publisher per job; a second
+instance, another process, or a restart is outside it.
+
+The worker publishes only after `JobStore.finish(...)`
 returns `True`; `False` means the lease moved, so the worker publishes nothing.
 `finish` can downgrade `succeeded` to `failed` when hidden rows remain, so
 after `True` the worker re-reads `JobStore.get(job.id)` and publishes the
@@ -578,7 +593,7 @@ do not validate.
 | --- | --- |
 | `kind` is `resource.request` or `resource.result` | `bad_request` (the tag parser rejects unknown kinds when `schema_version` is present, `parsers.py:134-141`) |
 | `schema_version == 1` for every `resource.*` message | `bad_request`; this resource validator deliberately overrides `validate_control_metadata`'s legacy acceptance, so a `resource.*` message without `schema_version` is rejected rather than treated as legacy free metadata |
-| `job_id` present, string, 1–128 chars `[A-Za-z0-9._-]`; uniqueness is per `requester` | `bad_request` |
+| `job_id` present, string, 1–128 chars `[A-Za-z0-9._-]` (the whole string must match, so a trailing newline is rejected); uniqueness is per `requester`; both the client builder and the server validator enforce the grammar | `bad_request` |
 | `requester` present, a valid user id; a USER caller must name itself (`forbidden` otherwise); on a request and on a cancel it equals `sender` | `bad_request` / `forbidden` |
 | `resource` in `{tool, board, hpc}` | `bad_request` |
 | `status` in the enum for the kind | `bad_request` |
@@ -591,7 +606,7 @@ do not validate.
 | `params` XOR `params_ref` on a request; neither on a result | `bad_request` |
 | `result` XOR `result_ref`: `succeeded` requires exactly one; `failed`/`cancelled` may omit both or carry at most one; a request forbids both | `bad_request` |
 | `params` / `result` are JSON objects (not strings/arrays) | `bad_request` |
-| serialized `params` or `result` ≤ 8192 bytes; total metadata ≤ 16384 bytes | `bad_request` |
+| serialized `params` or `result` ≤ 8192 bytes; total metadata ≤ 16384 bytes (the client builders pre-check this with the parser's serialized measure) | `bad_request` |
 | `progress_*` only on `status=running`; `error` only on `status=failed` | `bad_request` |
 | `correlation` if present: 1–128 chars | `bad_request` |
 | `task` if present: `board:<project>/<entry>` (provisional) | `bad_request` |

@@ -119,6 +119,16 @@ class TestResourceClientAccepted:
 
         assert message_id
 
+    def test_128_char_job_id_is_accepted(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+
+        message_id = requester.resource_request(
+            "jobs", job_id="A" * 128, resource="tool", hub="hub-1", params={}
+        )
+
+        assert message_id
+
     def test_terminal_result_without_reply_to_uses_fallback_channel(self, mansio_server) -> None:
         url, token_store, _bus, _server = mansio_server
         hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
@@ -167,6 +177,48 @@ class TestResourceClientRejected:
         metadata["params"] = {"data": "x" * RESOURCE_JSON_MAX_BYTES}
 
         _rejected(requester, metadata, str(RESOURCE_JSON_MAX_BYTES))
+
+    def test_request_job_id_grammar(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        metadata = _request_metadata()
+        metadata["job_id"] = "job/1"
+
+        _rejected(requester, metadata, "metadata.job_id")
+
+    def test_result_job_id_grammar(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        metadata = _result_metadata()
+        metadata["job_id"] = "x" * 129
+
+        _rejected(hub, metadata, "metadata.job_id")
+
+    def test_job_id_trailing_newline_is_rejected(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        metadata = _request_metadata()
+        metadata["job_id"] = "A" * 128 + "\n"
+
+        _rejected(requester, metadata, "metadata.job_id")
+
+    def test_request_msg_id_trailing_newline_is_rejected(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        metadata = _result_metadata()
+        metadata["request_msg_id"] = _REQUEST_ID + "\n"
+
+        _rejected(hub, metadata, "metadata.request_msg_id")
+
+    def test_total_metadata_cap(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        metadata = _result_metadata(status="failed")
+        metadata.pop("result")
+        metadata["result"] = {"data": "x" * (RESOURCE_JSON_MAX_BYTES - 30)}
+        metadata["error"] = "e" * RESOURCE_JSON_MAX_BYTES
+
+        _rejected(hub, metadata, "Metadata exceeds")
 
     def test_user_requester_identity_is_forbidden(self, mansio_server) -> None:
         url, token_store, _bus, _server = mansio_server
