@@ -388,7 +388,7 @@ through them get the same answer **[unverified: whether MCP and IRC go through
 | --- | --- | --- | --- |
 | `max_tokens` | rows with that effective account | `TokenStore.create_token` and `rotate_token` is exempt (replaces, not adds) | `BEGIN IMMEDIATE`: count then insert in one transaction, so no overshoot on one DB |
 | `max_owned_channels` | **plain channels**: channels owned by a current member of the account whose name does not start with `dm:`, `notebook:`, `memory:`, `broadcast:` or `_system:` | `operations/channels.py:create_channel`, the only creation point for plain channels | best effort: the count spans two stores, concurrent creates can overshoot by the concurrency |
-| `max_publish_per_minute` | publishes by account members, fixed 60 s window | `operations/messages.py` publish | **per process**: with N server processes the effective ceiling is N times the limit (stated limit) |
+| `max_publish_per_minute` | publishes by account members, fixed 60 s window | `operations/messages.py` publish | shared: one conditional `INSERT ... ON CONFLICT DO UPDATE ... WHERE count < limit` on the token DB table `quota_windows` (`account_id, quota, window, count`), so processes sharing the DB cannot exceed the limit. Falls back to a per-process counter on a database error or a store without the table (then N processes allow N times the limit) |
 
 **Domain of `max_owned_channels`, stated, not silent.** The quota covers
 **plain user-named channels**, which are created only through
@@ -434,9 +434,10 @@ Rules:
   existing adapter conventions.
 - A quota change applies to later operations only. Lowering a limit below the
   current usage denies new creates and never deletes anything.
-- A per-process counter resets on restart. Accepted: this is abuse
-  containment, not billing. If billing ever needs exactness the counter must
-  move to the database; out of scope.
+- The publish counter now lives in the database (`quota_windows`), so it
+  survives restarts and is shared by processes on one token DB; only the
+  fallback counter resets on restart. It is still abuse containment, not
+  billing: fixed windows allow up to twice the limit across a minute boundary.
 
 **As built (review follow-up).** The publish window is keyed by the token-store
 object and account, not by `id()`, so a reused id cannot inherit stale state.
@@ -632,9 +633,15 @@ failing against a plausible wrong implementation.
    `adapters/http.py` was not opened.
 5. **Retired.** (Groups on `maildir`/`nats`: neither backend has ACLs, so
    there is nothing to implement.)
-6. **Rate quota across processes.** **As built: accept per-process limits.**
-   With N server processes the effective ceiling is N times the configured
-   limit. A shared counter would need a new durable store; out of scope.
+6. **Rate quota across processes.** **As built: shared counter.** The
+   publish window lives in `quota_windows` in the token store's database and
+   is taken with one atomic conditional upsert, so every process using that
+   database enforces one limit; a failed publish releases its slot; old
+   windows are pruned about once a minute. If the database errors, or the
+   token store lacks the table, publish falls back to the per-process counter
+   (effective ceiling N times the limit) and logs a warning instead of
+   failing the publish. Processes on different token databases do not share a
+   limit; denial audits remain per process.
 7. **Audit retention.** **As built:** denial counters for a `(bus, event,
    account, discriminator)` expire after `DENIAL_AUDIT_TTL` and the map is
    capped at `MAX_PENDING_DENIAL_AUDITS`. This bounds in-memory pending

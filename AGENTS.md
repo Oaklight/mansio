@@ -101,8 +101,11 @@ server processes. `max_owned_channels` counts owned channels on the bus
 backend and the limit comes from the token store (two stores, no shared
 transaction), so concurrent creates can overshoot slightly; on a backend
 without channel metadata (NATS, Maildir) it is not enforced.
-Only `max_publish_per_minute` is **per process**: N server processes allow N
-times the configured rate. The publish counter and the denial audits use weak
+`max_publish_per_minute` is a fixed 60 s window kept in the token store's
+`quota_windows` table (one conditional upsert per publish), so server
+processes sharing that database enforce one limit; a database error or a store
+without the table falls back to a **per-process** counter (N processes then
+allow N times the rate). The fallback counter and the denial audits use weak
 keys, expire and are size-capped, so they never retain an `OperationContext`,
 `Principal` or `Bus`. One lazy worker flushes audits after a quiet period
 that every denial re-arms; a denial arriving during an in-flight audit is
