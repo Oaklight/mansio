@@ -88,11 +88,12 @@ v1 `decision` requires `metadata.verdict`; `resource.request` and
 `metadata.status`, `metadata.requester`, and `metadata.resource`
 (`tool`/`board`/`hpc`). A request uses `requested`/`cancel`; a result uses
 `running`/`succeeded`/`failed`/`cancelled`. A request requires
-`metadata.requester == metadata.sender`; a USER token may only name itself, and
-naming another user is 403. A `requested` request requires a directed
-`metadata.reply_to` DM whose second participant is the sender; `cancel` may omit
-it. A result requires a UUID-shaped `metadata.request_msg_id` and forbids
-`params`/`params_ref`; a result `reply_to` echo, when present, must be the
+`metadata.requester` to equal the publishing sender; a USER token may only
+name itself, and naming another user is 403. A `requested` request requires a
+directed `metadata.reply_to` DM whose second participant is the sender;
+`cancel` may omit it. A result requires a UUID-shaped
+`metadata.request_msg_id` and forbids `params`/`params_ref`; a result
+`reply_to` echo, when present, must be the
 sender-to-requester DM. `metadata.attempt` and `metadata.manager_job_id` travel
 together on results (forbidden on requests) and are required for a `running`
 result and for `resource: hpc`. A `requested` request carries exactly one of
