@@ -358,7 +358,7 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 | record | `notebook:<user>`（含 `thought` 消息） | 仅所有者 | 保留 | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | 仅所有者 | 保留 | `mansio_memory_store` / `mansio_memory_recall` |
 
-已在 master `7b3225f` 核对：
+已在 master `82faebf` 核对：
 
 - `list_channels` 默认隐藏 `_system:*`，需 `include_system=True`
   （`operations/channels.py`）；管理端频道列表有同样的开关

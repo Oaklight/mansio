@@ -473,7 +473,7 @@ Three planes share the bus. Exchange is for messages between agents, state is pe
 | record | `notebook:<user>` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
 
-Verified at master `7b3225f`:
+Verified at master `82faebf`:
 
 - `list_channels` hides `_system:*` unless `include_system=True`
   (`operations/channels.py`); the admin channel list has the same toggle
