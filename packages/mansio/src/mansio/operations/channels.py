@@ -28,13 +28,15 @@ def list_channels(ctx: OperationContext, principal: Principal, detail: bool) -> 
         rows: list[DetailRow] = ctx.bus.channels_detail()
         if user_id is None:
             return rows
-        allowed = ctx.authz.can_list_channels(user_id, [row["name"] for row in rows])
+        allowed = ctx.authz.can_list_channels(
+            user_id, [row["name"] for row in rows], session_id=ctx.session_id
+        )
         return [row for row in rows if allowed[row["name"]]]
 
     names = ctx.bus.channels(detail=False)
     if user_id is None:
         return names
-    allowed = ctx.authz.can_list_channels(user_id, names)
+    allowed = ctx.authz.can_list_channels(user_id, names, session_id=ctx.session_id)
     return [name for name in names if allowed[name]]
 
 

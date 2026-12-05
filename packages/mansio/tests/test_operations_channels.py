@@ -33,8 +33,10 @@ class _FakeAuthz:
         self.delete_denial_result: str | None = None
         self.calls: list[tuple] = []
 
-    def can_list_channels(self, user_id: str, names: list[str]) -> dict[str, bool]:
-        self.calls.append(("can_list_channels", user_id, tuple(names)))
+    def can_list_channels(
+        self, user_id: str, names: list[str], *, session_id: str | None = None
+    ) -> dict[str, bool]:
+        self.calls.append(("can_list_channels", user_id, tuple(names), session_id))
         return {name: name not in self.hidden for name in names}
 
     def create_denial(self, user_id: str, channel: str) -> str | None:
@@ -128,6 +130,21 @@ class TestListChannels:
         authz.hidden = {"secret-room"}
         rows = list_channels(ctx, Principal.user("agent-1"), detail=True)
         assert [row["name"] for row in rows] == ["open-room"]
+
+    def test_scoped_listing_forwards_the_caller_session(self, bus, authz) -> None:
+        ctx = OperationContext(
+            bus=bus,
+            authz=authz,
+            token_store=None,
+            allow_unauthenticated=False,
+            session_id="s1",
+        )
+
+        list_channels(ctx, Principal.user("agent-1"), detail=False)
+        list_channels(ctx, Principal.user("agent-1"), detail=True)
+
+        calls = [call for call in authz.calls if call[0] == "can_list_channels"]
+        assert [call[3] for call in calls] == ["s1", "s1"]
 
 
 class TestCreateChannel:

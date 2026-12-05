@@ -404,21 +404,34 @@ class ChannelAuthorizer:
         """True if *user_id* may see a message in *channel* from *sender*."""
         return user_involved(user_id, channel, sender, session_id=session_id)
 
-    def can_list_channel(self, user_id: str, channel: str) -> bool:
+    def can_list_channel(
+        self, user_id: str, channel: str, *, session_id: str | None = None
+    ) -> bool:
         """True if *channel* appears in *user_id*'s channel listing."""
-        return self.can_list_channels(user_id, [channel])[channel]
+        return self.can_list_channels(user_id, [channel], session_id=session_id)[channel]
 
-    def can_list_channels(self, user_id: str, channels: Sequence[str]) -> dict[str, bool]:
+    def can_list_channels(
+        self,
+        user_id: str,
+        channels: Sequence[str],
+        *,
+        session_id: str | None = None,
+    ) -> dict[str, bool]:
         """Batch form of :meth:`can_list_channel`.
 
-        Private-prefix and ``dm:`` names are decided by name, exactly as the
-        single-channel form does.  Every other name is resolved in one
-        ``Bus.check_access_many`` call, so listing a channel set costs a fixed
-        number of backend round trips instead of one per channel.
+        Private-prefix and ``dm:`` names are decided by :meth:`can_read`, so
+        a directed DM follows the same target-session rule as reading it:
+        the target session sees the channel, the target's other sessions and
+        a sessionless client do not, and the sender side sees it from any
+        session.  Every other name is resolved in one
+        ``Bus.check_access_many`` call, so listing a channel set costs a
+        fixed number of backend round trips instead of one per channel.
 
         Args:
             user_id: Agent whose listing is being filtered.
             channels: Channel names to decide.
+            session_id: Caller's runtime session, when the request carries
+                one.  It narrows a directed DM exactly as it does for reads.
 
         Returns:
             Mapping of channel name to the answer
@@ -428,7 +441,7 @@ class ChannelAuthorizer:
         public: list[str] = []
         for channel in channels:
             if is_private_channel(channel):
-                result[channel] = is_channel_member(user_id, channel)
+                result[channel] = self.can_read(user_id, channel, session_id=session_id)
             else:
                 public.append(channel)
         if public:
