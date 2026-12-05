@@ -23,6 +23,7 @@ from mansio.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
+    CursorStore,
     Deletable,
     Presenceable,
     claim_selector_matches,
@@ -45,7 +46,7 @@ def _infer_channel_type(name: str) -> str:
     return "user"
 
 
-class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore):
+class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore):
     """In-memory message backend for testing.
 
     Messages are stored in plain Python lists, protected by a lock for
@@ -59,6 +60,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         self._queue_status_map: dict[str, dict] = {}
         # (user_id, session_id) → {last_seen, metadata}; "" is user-level.
         self._presence: dict[tuple[str, str], dict] = {}
+        self._cursor_rows: dict[tuple[str, str], dict[str, str]] = {}
         self._channels: dict[str, ChannelMeta] = {}
         self._acl: dict[str, dict[str, ACLEntry]] = defaultdict(dict)  # channel → {agent → entry}
 
@@ -587,6 +589,32 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             "estimated_size_mb": round(size_bytes / (1024 * 1024), 2),
         }
 
+    # ── Cursors ───────────────────────────────────────────────
+
+    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
+        with self._lock:
+            return dict(self._cursor_rows.get((user_id, session_id), {}))
+
+    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
+        with self._lock:
+            if not cursors:
+                return dict(self._cursor_rows.get((user_id, session_id), {}))
+            row = self._cursor_rows.setdefault((user_id, session_id), {})
+            for channel, cursor in cursors.items():
+                current = row.get(channel)
+                if current is None or cursor > current:
+                    row[channel] = cursor
+            return dict(row)
+
+    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
+        with self._lock:
+            keys = [
+                key
+                for key in self._cursor_rows
+                if key[0] == user_id and (session_id is None or key[1] == session_id)
+            ]
+            return sum(len(self._cursor_rows.pop(key)) for key in keys)
+
     # ── Presence ──────────────────────────────────────────────
 
     def heartbeat(
@@ -747,6 +775,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             self._messages_by_id.clear()
             self._queue_status_map.clear()
             self._presence.clear()
+            self._cursor_rows.clear()
             self._channels.clear()
             self._acl.clear()
 
