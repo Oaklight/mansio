@@ -16,7 +16,7 @@ export function showLoginOverlay() {
     document.body.classList.add('auth-pending');
     const error = document.getElementById('loginError');
     if (error) error.textContent = '';
-    const password = document.getElementById('loginPassword');
+    const password = /** @type {HTMLInputElement|null} */ (document.getElementById('loginPassword'));
     if (password) {
         password.value = '';
         password.focus();
@@ -39,9 +39,9 @@ export function initAuthForm(onSuccess) {
     if (!form) return;
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const passwordField = document.getElementById('loginPassword');
+        const passwordField = /** @type {HTMLInputElement|null} */ (document.getElementById('loginPassword'));
         const errorField = document.getElementById('loginError');
-        const button = document.getElementById('loginButton');
+        const button = /** @type {HTMLButtonElement|null} */ (document.getElementById('loginButton'));
         const password = passwordField ? passwordField.value : '';
         if (!password) return;
         if (button) button.disabled = true;

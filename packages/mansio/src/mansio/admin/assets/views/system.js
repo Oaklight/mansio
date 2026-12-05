@@ -257,7 +257,7 @@ export async function render(route, ctx) {
         systemResult.status === 'fulfilled'
             ? statGrid([
                   { label: 'Version', value: systemResult.value.version },
-                  { label: 'Backend', value: systemResult.value.backend.type || 'unknown' },
+                  { label: 'Backend', value: String(systemResult.value.backend.type || 'unknown') },
                   { label: 'Tokens', value: String(systemResult.value.tokens.configured) },
               ])
             : null,

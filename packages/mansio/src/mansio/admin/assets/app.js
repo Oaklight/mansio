@@ -157,16 +157,18 @@ function wireTheme() {
     const switcher = document.getElementById('themeSwitcher');
     if (!switcher) return;
     switcher.addEventListener('click', (event) => {
-        const target = event.target.closest('button[data-theme]');
-        if (!target) return;
-        setTheme(target.dataset.theme);
+        const target = /** @type {Element} */ (event.target);
+        const button = /** @type {HTMLElement|null} */ (target.closest('button[data-theme]'));
+        if (!button) return;
+        setTheme(button.dataset.theme);
     });
 }
 
 function updateThemeSwitcher() {
     const current = localStorage.getItem('mansio-theme') || 'auto';
     document.querySelectorAll('#themeSwitcher button').forEach((buttonNode) => {
-        buttonNode.classList.toggle('active', buttonNode.dataset.theme === current);
+        const button = /** @type {HTMLElement} */ (buttonNode);
+        button.classList.toggle('active', button.dataset.theme === current);
     });
 }
 
@@ -370,8 +372,9 @@ function wireOutsideDetailClick() {
         const shell = document.getElementById('appShell');
         const detail = document.getElementById('detailPane');
         if (!shell || !detail || !shell.classList.contains('has-detail')) return;
-        if (detail.contains(event.target)) return;
-        if (event.target.closest('button, a, input, select, textarea, label, summary, [role="row"], tr, .list-row, .message')) {
+        const target = /** @type {Element} */ (event.target);
+        if (detail.contains(target)) return;
+        if (target.closest('button, a, input, select, textarea, label, summary, [role="row"], tr, .list-row, .message')) {
             return;
         }
         closeDetail();
