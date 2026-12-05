@@ -31,6 +31,7 @@ not bypass that identity rule.
 from __future__ import annotations
 
 import json
+import math
 import threading
 import time
 from collections.abc import Mapping
@@ -505,6 +506,7 @@ def validate_result(metadata: object, *, sender: object | None = None) -> dict:
 def _terminal_result_metadata(
     message: Message,
     *,
+    reply_channel: str,
     request_id: str,
     requester: str,
     job_id: str | None,
@@ -513,6 +515,8 @@ def _terminal_result_metadata(
     """Return the matching terminal result metadata, else ``None``."""
     metadata = message.metadata
     if not isinstance(metadata, dict):
+        return None
+    if message.channel != reply_channel:
         return None
     if metadata.get("kind") != _RESOURCE_KIND_RESULT:
         return None
@@ -527,6 +531,66 @@ def _terminal_result_metadata(
     if metadata.get("status") not in TERMINAL_STATUSES:
         return None
     return metadata
+
+
+def _finite_number(field: str, value: object, *, allow_zero: bool) -> float:
+    """Return a finite number, enforcing the requested zero boundary."""
+    kind = "non-negative" if allow_zero else "positive"
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{field} must be a {kind} finite number")
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"{field} must be a {kind} finite number") from exc
+    if not math.isfinite(number):
+        raise ValueError(f"{field} must be a {kind} finite number")
+    if number < 0 or (not allow_zero and number == 0):
+        raise ValueError(f"{field} must be a {kind} finite number")
+    return number
+
+
+def _wait_options(
+    *,
+    reply_channel: object,
+    requester: object,
+    job_id: object,
+    expected_sender: object,
+    after: object,
+    timeout: object,
+    poll_interval: object,
+    limit: object,
+    user_id: str,
+    session_id: str | None,
+) -> tuple[str, str | None, str | None, float, float, int]:
+    """Validate and normalize the options shared by wait and its wrappers."""
+    requester_text = _user_id("requester", user_id if requester is None else requester)
+    if not isinstance(reply_channel, str) or not reply_channel.strip():
+        raise ResourceEnvelopeError("reply_channel must be a non-empty string")
+    timeout_value = _finite_number("timeout", timeout, allow_zero=True)
+    poll_interval_value = _finite_number("poll_interval", poll_interval, allow_zero=False)
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+        raise ValueError("limit must be a positive integer")
+    if after is not None and (not isinstance(after, str) or not after.strip()):
+        raise ValueError("after must be a non-empty string or None")
+    job_key = _job_id(job_id) if job_id is not None else None
+    sender_filter = (
+        _user_id("expected_sender", expected_sender) if expected_sender is not None else None
+    )
+    _check_reply_session(reply_channel, user_id=user_id, session_id=session_id)
+    return (
+        requester_text,
+        job_key,
+        sender_filter,
+        timeout_value,
+        poll_interval_value,
+        limit,
+    )
+
+
+def _latest_message_id(client: ClientState, channel: str) -> str | None:
+    """Return the current newest message id without advancing any cursor."""
+    messages = client.channel_read(channel, limit=1, order="newest")
+    return messages[0].id if messages else None
 
 
 class ResourceManager:
@@ -651,6 +715,7 @@ class ResourceManager:
         requester: str | None = None,
         job_id: str | None = None,
         expected_sender: str | None = None,
+        after: str | None = None,
         timeout: float = 30.0,
         poll_interval: float = 0.25,
         limit: int = 100,
@@ -670,55 +735,55 @@ class ResourceManager:
             job_id: Optional extra match guard.
             expected_sender: Optional expected hub sender; results from any
                 other sender are ignored.
-            timeout: Seconds to wait; ``0`` performs one poll then raises.
-            poll_interval: Seconds between polls.
+            after: Optional initial reply cursor. The request-and-wait
+                helpers seed this from the reply channel before publishing.
+            timeout: Finite seconds to wait; ``0`` performs one poll then
+                raises.
+            poll_interval: Finite positive seconds between polls.
             limit: Maximum messages fetched per poll.
 
         Returns:
             The validated terminal ``resource.result`` metadata mapping.
 
         Raises:
+            ValueError: If a numeric control is invalid or non-finite.
             ResourceEnvelopeError: If the reply channel is scoped to another
                 session or a matching terminal result has an invalid envelope.
             ResourceWaitTimeout: If no match arrives before *timeout*.
         """
         request_id = _request_msg_id(request_msg_id)
-        requester_text = _user_id(
-            "requester", self._client._user_id if requester is None else requester
-        )
-        if not isinstance(reply_channel, str) or not reply_channel.strip():
-            raise ResourceEnvelopeError("reply_channel must be a non-empty string")
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0:
-            raise ValueError("timeout must be a non-negative number")
-        if (
-            isinstance(poll_interval, bool)
-            or not isinstance(poll_interval, (int, float))
-            or poll_interval <= 0
-        ):
-            raise ValueError("poll_interval must be a positive number")
-        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
-            raise ValueError("limit must be a positive integer")
-        job_key = _job_id(job_id) if job_id is not None else None
-        sender_filter = (
-            _user_id("expected_sender", expected_sender) if expected_sender is not None else None
-        )
-        _check_reply_session(
-            reply_channel,
+        (
+            requester_text,
+            job_key,
+            sender_filter,
+            timeout_value,
+            poll_interval_value,
+            limit_value,
+        ) = _wait_options(
+            reply_channel=reply_channel,
+            requester=requester,
+            job_id=job_id,
+            expected_sender=expected_sender,
+            after=after,
+            timeout=timeout,
+            poll_interval=poll_interval,
+            limit=limit,
             user_id=self._client._user_id,
             session_id=self._client._session_id,
         )
 
-        deadline = time.monotonic() + timeout
-        after: str | None = None
+        deadline = time.monotonic() + timeout_value
+        cursor = after
         while True:
             while True:
                 messages = self._client.channel_read(
-                    reply_channel, limit=limit, after=after, order="oldest"
+                    reply_channel, limit=limit_value, after=cursor, order="oldest"
                 )
                 for message in messages:
-                    after = message.id
+                    cursor = message.id
                     metadata = _terminal_result_metadata(
                         message,
+                        reply_channel=reply_channel,
                         request_id=request_id,
                         requester=requester_text,
                         job_id=job_key,
@@ -726,17 +791,17 @@ class ResourceManager:
                     )
                     if metadata is not None:
                         return validate_result(metadata, sender=message.sender)
-                if len(messages) < limit:
+                if len(messages) < limit_value:
                     break
-            if time.monotonic() >= deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 raise ResourceWaitTimeout(
                     request_msg_id=request_id,
                     requester=requester_text,
-                    timeout=timeout,
+                    timeout=timeout_value,
                     job_id=job_key,
                 )
-            remaining = deadline - time.monotonic()
-            time.sleep(min(poll_interval, remaining))
+            time.sleep(min(poll_interval_value, remaining))
 
 
 class ResourceMixin:
@@ -837,39 +902,68 @@ class ResourceMixin:
     ) -> dict:
         """Publish a channel request and wait for its terminal result.
 
-        The reply is read with :meth:`ResourceManager.wait_for_result` using a
-        request-local cursor, so unrelated channel or DM messages are not
-        consumed. The caller must still keep a session that can read the
-        directed reply DM.
+        Here ``session_id`` is the requester's own session used to build the
+        default directed reply DM; it is not a session of the request channel
+        or the manager. If omitted, this client's session is used, and it must
+        match the session that will read the reply.
+
+        All arguments are validated and the reply cursor is snapshotted before
+        the request is published, so an invalid call sends nothing and only
+        messages newer than the snapshot are paged. The read still uses
+        ``channel_read`` and never advances the persisted poll cursor.
         """
-        job_key = _job_id(job_id)
-        request_session = session_id or self._session_id
+        if not isinstance(channel, str) or not channel.strip():
+            raise ResourceEnvelopeError("channel must be a non-empty string")
+        request_session = self._session_id if session_id is None else session_id
+        if request_session is not None and not is_valid_session_id(request_session):
+            raise ResourceEnvelopeError("session_id must be a valid session id")
         reply_channel = self._resource_reply_to(
             reply_to, hub=hub, session_id=request_session, required=True
         )
         if reply_channel is None:
             raise ResourceEnvelopeError("a requested resource needs a reply channel")
-        message_id = self.resource_request(
-            channel,
-            job_id=job_key,
-            resource=resource,
-            params=params,
-            params_ref=params_ref,
-            hub=hub,
-            session_id=request_session,
-            reply_to=reply_channel,
-            correlation=correlation,
-            content=content,
-        )
-        return self.resource_manager().wait_for_result(
-            message_id,
+        (
+            requester_text,
+            job_key,
+            sender_filter,
+            timeout_value,
+            poll_interval_value,
+            limit_value,
+        ) = _wait_options(
             reply_channel=reply_channel,
             requester=self._user_id,
-            job_id=job_key,
+            job_id=job_id,
             expected_sender=expected_sender,
+            after=None,
             timeout=timeout,
             poll_interval=poll_interval,
             limit=limit,
+            user_id=self._user_id,
+            session_id=self._session_id,
+        )
+        metadata = build_request(
+            job_id=job_key,
+            requester=requester_text,
+            resource=resource,
+            status="requested",
+            reply_to=reply_channel,
+            params=self._request_params("requested", params, params_ref),
+            params_ref=params_ref,
+            correlation=correlation,
+        )
+        reply_cursor = _latest_message_id(self, reply_channel)
+        body = content if content is not None else f"resource request {job_key}"
+        message_id = self.channel_send(channel, body, msg_type=RESOURCE_MSG_TYPE, metadata=metadata)
+        return self.resource_manager().wait_for_result(
+            message_id,
+            reply_channel=reply_channel,
+            requester=requester_text,
+            job_id=job_key,
+            expected_sender=sender_filter,
+            after=reply_cursor,
+            timeout=timeout_value,
+            poll_interval=poll_interval_value,
+            limit=limit_value,
         )
 
     def resource_request_dm_and_wait(
@@ -891,39 +985,76 @@ class ResourceMixin:
     ) -> dict:
         """Publish a DM request to *to_user* and wait for its terminal result.
 
-        *session_id* targets the recipient's session. The result is read from
-        this client's own directed reply DM using a request-local cursor, so
-        later polls still see every message.
+        Here ``session_id`` targets the recipient's session for delivery; it
+        is not the requester's reply session. This differs from
+        :meth:`resource_request_and_wait`, whose ``session_id`` is the
+        requester session used to build the reply DM. The result always reads
+        from this client's own directed reply DM.
+
+        All arguments are validated and the reply cursor is snapshotted before
+        the request is published, so an invalid call sends nothing and only
+        newer messages are paged. The read never advances the persisted poll
+        cursor.
         """
-        job_key = _job_id(job_id)
+        to_user_text = _user_id("to_user", to_user)
+        if session_id is not None and not is_valid_session_id(session_id):
+            raise ResourceEnvelopeError("session_id must be a valid session id")
         reply_channel = self._resource_reply_to(
             reply_to,
-            hub=to_user,
+            hub=to_user_text,
             session_id=self._session_id,
             required=True,
         )
         if reply_channel is None:
             raise ResourceEnvelopeError("a requested resource needs a reply channel")
-        message_id = self.resource_request_dm(
-            to_user,
+        (
+            requester_text,
+            job_key,
+            sender_filter,
+            timeout_value,
+            poll_interval_value,
+            limit_value,
+        ) = _wait_options(
+            reply_channel=reply_channel,
+            requester=self._user_id,
+            job_id=job_id,
+            expected_sender=expected_sender,
+            after=None,
+            timeout=timeout,
+            poll_interval=poll_interval,
+            limit=limit,
+            user_id=self._user_id,
+            session_id=self._session_id,
+        )
+        metadata = build_request(
             job_id=job_key,
+            requester=requester_text,
             resource=resource,
-            params=params,
-            params_ref=params_ref,
-            session_id=session_id,
+            status="requested",
             reply_to=reply_channel,
+            params=self._request_params("requested", params, params_ref),
+            params_ref=params_ref,
             correlation=correlation,
-            content=content,
+        )
+        reply_cursor = _latest_message_id(self, reply_channel)
+        body = content if content is not None else f"resource request {job_key}"
+        message_id = self.dm_send(
+            to_user_text,
+            body,
+            session_id=session_id,
+            msg_type=RESOURCE_MSG_TYPE,
+            metadata=metadata,
         )
         return self.resource_manager().wait_for_result(
             message_id,
             reply_channel=reply_channel,
-            requester=self._user_id,
+            requester=requester_text,
             job_id=job_key,
-            expected_sender=expected_sender,
-            timeout=timeout,
-            poll_interval=poll_interval,
-            limit=limit,
+            expected_sender=sender_filter,
+            after=reply_cursor,
+            timeout=timeout_value,
+            poll_interval=poll_interval_value,
+            limit=limit_value,
         )
 
     def resource_request_dm(
