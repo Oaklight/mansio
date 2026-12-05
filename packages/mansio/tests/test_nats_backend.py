@@ -188,6 +188,40 @@ class TestNATSBackendQuery:
         result_ids = [m.id for m in results]
         assert result_ids == ids
 
+    def test_query_newest_returns_the_last_n(self, backend: NATSBackend):
+        ids = [f"msg-{i:05d}" for i in range(5)]
+        for mid in ids:
+            backend.store(_make_msg(msg_id=mid))
+
+        results = backend.query("test-channel", limit=3, order="newest")
+        assert [m.id for m in results] == ids[2:]
+
+    def test_query_newest_with_after(self, backend: NATSBackend):
+        ids = [f"msg-{i:05d}" for i in range(6)]
+        for mid in ids:
+            backend.store(_make_msg(msg_id=mid))
+
+        results = backend.query("test-channel", after=ids[1], limit=2, order="newest")
+        assert [m.id for m in results] == ids[4:]
+
+    def test_query_newest_with_offset(self, backend: NATSBackend):
+        ids = [f"msg-{i:05d}" for i in range(5)]
+        for mid in ids:
+            backend.store(_make_msg(msg_id=mid))
+
+        results = backend.query("test-channel", limit=2, offset=2, order="newest")
+        assert [m.id for m in results] == ids[1:3]
+
+    def test_query_newest_skips_other_subjects(self, backend: NATSBackend):
+        backend.store(_make_msg("test-channel", msg_id="m1"))
+        backend.store(_make_msg("other-channel", msg_id="x1"))
+        backend.store(_make_msg("test-channel", msg_id="m2"))
+        backend.store(_make_msg("other-channel", msg_id="x2"))
+        backend.store(_make_msg("test-channel", msg_id="m3"))
+
+        results = backend.query("test-channel", limit=2, order="newest")
+        assert [m.id for m in results] == ["m2", "m3"]
+
 
 class TestNATSBackendListChannels:
     """Tests for list_channels operation."""
