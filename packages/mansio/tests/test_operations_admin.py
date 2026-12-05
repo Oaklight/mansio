@@ -261,6 +261,10 @@ _READ_CALLS = [
     ("stats", lambda ctx: admin.stats(ctx, Principal.user("alice"))),
     ("throughput", lambda ctx: admin.throughput(ctx, Principal.user("alice"), 60)),
     ("channels", lambda ctx: admin.channels(ctx, Principal.user("alice"))),
+    (
+        "channels_include_system",
+        lambda ctx: admin.channels(ctx, Principal.user("alice"), include_system=True),
+    ),
     ("channel_detail", lambda ctx: admin.channel_detail(ctx, Principal.user("alice"), "general")),
     (
         "search_messages",
