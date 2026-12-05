@@ -609,6 +609,7 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
         lease_seconds: int = 300,
         message_id: str | None = None,
         assignee: str | None = None,
+        owner: str | None = None,
     ) -> ClaimResult | None:
         """Atomically claim the oldest unclaimed/lease-expired message.
 
@@ -625,7 +626,9 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             candidates = [
                 (key, msg)
                 for key, msg in self._collect_claim_candidates(channel, md, claimed_at)
-                if claim_selector_matches(msg, message_id=message_id, assignee=assignee)
+                if claim_selector_matches(
+                    msg, message_id=message_id, assignee=assignee, owner=owner
+                )
             ]
             if not candidates:
                 return None

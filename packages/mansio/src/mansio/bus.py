@@ -440,6 +440,7 @@ class Bus:
         lease_seconds: int = 300,
         message_id: str | None = None,
         assignee: str | None = None,
+        owner: str | None = None,
     ) -> ClaimResult | None:
         """Atomically claim the oldest unclaimed/lease-expired message."""
         return self._backend.queue_claim(
@@ -448,6 +449,7 @@ class Bus:
             lease_seconds=lease_seconds,
             message_id=message_id,
             assignee=assignee,
+            owner=owner,
         )
 
     def queue_ack(self, message_id: str, claimed_by: str) -> ClaimResult | None:
