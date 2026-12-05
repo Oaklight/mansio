@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280,height=720">
+<title>MANSIO — Retreat Progress</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1280px; height: 720px; overflow: hidden;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background: #f0ece4;
+    color: #1e2a3a;
+  }
+  .slide {
+    width: 1280px; height: 720px;
+    padding: 40px 64px 32px;
+    display: flex; flex-direction: column;
+  }
+
+  /* header */
+  .top-line {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .top-line .label {
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: #c26a2f;
+  }
+  .top-line .project-id {
+    font-size: 13px; font-weight: 600; color: #1e2a3a;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  h1 {
+    font-size: 28px; font-weight: 700; color: #1e2a3a;
+    margin-bottom: 12px;
+  }
+
+  /* team bar */
+  .team-bar {
+    background: #1e2a3a; color: #fff;
+    border-radius: 6px; padding: 10px 20px;
+    font-size: 13.5px; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .team-bar .team-label {
+    color: #c26a2f; font-weight: 700; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    flex-shrink: 0;
+  }
+  .team-bar .names { color: #e8e4dc; }
+
+  /* grid */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    flex: 1;
+  }
+  .card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 22px 26px;
+    display: flex; flex-direction: column;
+  }
+  .card .num-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: #c26a2f;
+    margin-bottom: 6px;
+  }
+  .card h2 {
+    font-size: 16px; font-weight: 700; color: #1e2a3a;
+    line-height: 1.35; margin-bottom: 10px;
+  }
+  .card .body {
+    font-size: 13.5px; line-height: 1.6; color: #4a5568;
+  }
+  .card .body p + p { margin-top: 6px; }
+  .card .body .sub {
+    font-weight: 600; color: #1e2a3a;
+  }
+</style>
+</head>
+<body>
+<div class="slide">
+
+  <div class="top-line">
+    <span class="label">AI4Science Retreat · Progress Report</span>
+    <span class="project-id">MANSIO</span>
+  </div>
+
+  <h1>MANSIO: a lightweight message bus for multi-agent AI collaboration</h1>
+
+  <div class="team-bar">
+    <span class="team-label">Team</span>
+    <span class="names">Peng Ding · Rory Butler · Thomas Brettin</span>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="num-title">01 · The Problem</div>
+      <h2>What is the problem, and why does it matter?</h2>
+      <div class="body">
+        <p>Multi-agent AI systems wire agents together with ad-hoc point-to-point calls or shared memory, which breaks across processes, machines, and frameworks. There is no lightweight, framework-neutral messaging layer with named channels, persistent cursors, and identity-aware access control.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="num-title">02 · The Proposed Work</div>
+      <h2>What is the proposed work, and how does it solve the problem?</h2>
+      <div class="body">
+        <p>MANSIO is a zero-dependency Python message bus sitting between pluggable storage (SQLite, NATS JetStream) and agent SDKs — providing pub/sub channels, cursor-based polling, DMs, work queues, and an MCP server so any agent framework can plug in without a monolithic orchestrator.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="num-title">03 · Progress So Far</div>
+      <h2>How much has been done, before and at the retreat?</h2>
+      <div class="body">
+        <p><span class="sub">Before:</span> Core bus, SQLite backend, client SDK, HTTP frontend, admin panel, MCP server, SSE subscriptions. Published on PyPI as 0.2.x.</p>
+        <p><span class="sub">At retreat:</span> Security hardening (fail-closed auth, ACL parsing, network exposure guard). NATS federation for multi-server live delivery. Client reliability fixes. 20 PRs merged, first test release 0.3.0.dev1.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="num-title">04 · Next Steps</div>
+      <h2>What remains, and what is the plan?</h2>
+      <div class="body">
+        <p><span class="sub">Next 2 weeks:</span> Fix critical bugs (presence spoofing, NATS index). Decouple token store from backends.</p>
+        <p><span class="sub">Next month:</span> Stabilize 0.3.0. Update docs and design documents. Unify CLI entry points.</p>
+        <p><span class="sub">By stable release:</span> All security issues resolved, docs current, 0.3.0 on PyPI. Draft paper.</p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</body>
+</html>
