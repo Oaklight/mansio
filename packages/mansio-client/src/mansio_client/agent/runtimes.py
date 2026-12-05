@@ -196,20 +196,28 @@ def install(
     url: str,
     user_id: str,
     token: str | None,
+    wake: config.WakeHookConfig | None = None,
     cwd: Path | None = None,
     dry_run: bool = False,
 ) -> list[config.WriteResult]:
     """Install or update the runtime config and hook.
 
     *token* is written only when the caller passes a value (``--write-token``).
+    *wake* installs the managed Claude Code ``Stop`` hook; it is rejected for
+    runtimes that do not declare a verified idle-wake path.
     """
+    if wake is not None and spec.poll_format != "claude":
+        raise config.ConfigError(
+            f"idle wake is not supported for {spec.name}; install only the polling hook"
+        )
+
     secrets = (token,) if token else ()
     results: list[config.WriteResult] = []
     path = config_path(spec, scope, cwd=cwd)
 
     if spec.config_format == "json":
         data = config.load_json(path)
-        config.merge_claude_settings(data, url=url, user_id=user_id, token=token)
+        config.merge_claude_settings(data, url=url, user_id=user_id, token=token, wake=wake)
         results.append(
             config.write_if_changed(path, config.dump_json(data), dry_run=dry_run, secrets=secrets)
         )
@@ -271,7 +279,7 @@ def uninstall(
 
 
 def has_installed_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
-    """Whether the managed hook is present for *spec*/*scope*."""
+    """Whether the managed poll hook is present for *spec*/*scope*."""
     path = hooks_path(spec, scope, cwd=cwd) or config_path(spec, scope, cwd=cwd)
     if not path.exists():
         return False
@@ -289,5 +297,28 @@ def has_installed_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None
         if not isinstance(group_hooks, list):
             continue
         if any(config.is_mansio_poll_hook(hook) for hook in group_hooks):
+            return True
+    return False
+
+
+def has_wake_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
+    """Whether the managed ``Stop`` wake hook is present for *spec*/*scope*."""
+    path = hooks_path(spec, scope, cwd=cwd) or config_path(spec, scope, cwd=cwd)
+    if not path.exists():
+        return False
+    data = config.load_json(path)
+    hooks = data.get("hooks")
+    if not isinstance(hooks, dict):
+        return False
+    groups = hooks.get("Stop")
+    if not isinstance(groups, list):
+        return False
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        group_hooks = group.get("hooks")
+        if not isinstance(group_hooks, list):
+            continue
+        if any(config.is_mansio_wake_hook(hook) for hook in group_hooks):
             return True
     return False

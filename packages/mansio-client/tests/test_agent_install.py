@@ -7,7 +7,7 @@ import stat
 from pathlib import Path
 
 import pytest
-from mansio_client.agent import cli, runtimes
+from mansio_client.agent import cli, config, runtimes
 from mansio_client.agent.cli import main
 from mansio_client.transport import MansioAPIError
 
@@ -375,3 +375,141 @@ def test_backup_keeps_the_pre_install_file_through_uninstall(
     _run(tmp_path, monkeypatch, "uninstall", "claude-code")
     assert backup.read_text(encoding="utf-8") == original
     assert f"backup: {backup}" in capsys.readouterr().out
+
+
+def _wake_hooks(data: dict) -> list[dict]:
+    return [
+        hook
+        for group in data.get("hooks", {}).get("Stop", [])
+        for hook in group.get("hooks", [])
+        if config.is_mansio_wake_hook(hook)
+    ]
+
+
+def test_install_claude_writes_stop_wake_hook_by_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x", "--id", "id-demo-1")
+
+    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    hooks = _wake_hooks(data)
+    assert len(hooks) == 1
+    entry = hooks[0]
+    assert entry["command"] == "mansio-agent"
+    assert entry["asyncRewake"] is True
+    assert entry["timeout"] == 86400
+    assert entry["args"] == [
+        "watch",
+        "--format",
+        "claude",
+        "--timeout",
+        "86390",
+        "--arm-at-head",
+    ]
+
+
+def test_install_no_wake_omits_the_stop_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "claude-code",
+        "--url",
+        "http://x",
+        "--id",
+        "id-demo-1",
+        "--no-wake",
+    )
+
+    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert _wake_hooks(data) == []
+    assert data["hooks"]["SessionStart"]
+
+
+def test_reinstall_no_wake_removes_a_previously_installed_stop_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    args = ("install", "claude-code", "--url", "http://x", "--id", "id-demo-1")
+    _run(tmp_path, monkeypatch, *args)
+    assert _wake_hooks(
+        json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    )
+
+    _run(tmp_path, monkeypatch, *args, "--no-wake")
+
+    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert _wake_hooks(data) == []
+    assert data["hooks"]["SessionStart"]
+
+
+def test_install_wake_channels_and_timeouts_are_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "claude-code",
+        "--url",
+        "http://x",
+        "--id",
+        "id-demo-1",
+        "--wake-channels",
+        "dm:claude:peer,coordination",
+        "--wake-timeout",
+        "30",
+        "--wake-host-timeout",
+        "45",
+    )
+
+    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    entry = _wake_hooks(data)[0]
+    assert entry["args"] == [
+        "watch",
+        "--format",
+        "claude",
+        "--channels",
+        "dm:claude:peer,coordination",
+        "--timeout",
+        "30",
+        "--arm-at-head",
+    ]
+    assert entry["timeout"] == 45
+
+
+def test_install_rejects_a_wake_host_timeout_not_larger_than_the_watcher(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        _run(
+            tmp_path,
+            monkeypatch,
+            "install",
+            "claude-code",
+            "--url",
+            "http://x",
+            "--id",
+            "id-demo-1",
+            "--wake-timeout",
+            "30",
+            "--wake-host-timeout",
+            "30",
+        )
+
+    assert exc.value.code == 1
+    assert "larger" in capsys.readouterr().err
+
+
+def test_install_codex_warns_that_idle_wake_is_unsupported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run(tmp_path, monkeypatch, "install", "codex", "--url", "http://x", "--id", "id-demo-1")
+
+    assert "idle wake is unsupported for codex" in capsys.readouterr().err
+    hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
+    assert "Stop" not in hooks.get("hooks", {})
+    assert hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"] == (
+        "mansio-agent poll --format codex"
+    )

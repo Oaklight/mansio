@@ -37,6 +37,28 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--create-channel", action="store_true", help="Create --channel through the API"
     )
+    install.add_argument(
+        "--no-wake",
+        action="store_true",
+        help="Do not install the Claude Code Stop/asyncRewake hook",
+    )
+    install.add_argument(
+        "--wake-channels",
+        default=None,
+        help="Comma-separated channels for the wake watcher (default: all non-system)",
+    )
+    install.add_argument(
+        "--wake-timeout",
+        type=float,
+        default=config.WAKE_TIMEOUT_SECONDS,
+        help=f"Watcher lifetime in seconds (default: {config.WAKE_TIMEOUT_SECONDS:g})",
+    )
+    install.add_argument(
+        "--wake-host-timeout",
+        type=float,
+        default=None,
+        help="Host hook timeout; must exceed --wake-timeout (default: watcher + 10)",
+    )
     install.add_argument("--dry-run", action="store_true", help="Print the diff; write nothing")
 
     poll_parser = sub.add_parser("poll", help="Poll for unread messages (hook command)")
@@ -68,6 +90,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     watch_parser.add_argument(
         "--session-id", default=None, help="Explicit caller session id (or hook/env)"
+    )
+    watch_parser.add_argument(
+        "--arm-at-head",
+        action="store_true",
+        help="On first arm per session, skip the existing backlog without emitting it",
     )
     watch_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
 
@@ -102,9 +129,8 @@ def _build_parser() -> argparse.ArgumentParser:
     doctor_parser.add_argument(
         "target",
         nargs="?",
-        choices=["tmux"],
         default=None,
-        help="Check an optional host adapter instead of the installation",
+        help="Runtime whose installed poll/wake hooks to check, or 'tmux' for the bridge",
     )
     doctor_parser.add_argument("--map", default=None, help="tmux map file (doctor tmux)")
     doctor_parser.add_argument("--name", default=None, help="tmux map entry (doctor tmux)")
@@ -135,6 +161,29 @@ def main(argv: list[str] | None = None) -> None:
     code = handlers[args.command](args)
     if code:
         sys.exit(code)
+
+
+def _wake_config(
+    args: argparse.Namespace, spec: runtimes.RuntimeSpec
+) -> config.WakeHookConfig | None:
+    """Build the wake hook config, or warn when the runtime cannot wake."""
+    if args.no_wake:
+        return None
+    if spec.name != "claude-code":
+        print(
+            f"warning: idle wake is unsupported for {spec.name}; "
+            "installing SessionStart polling only",
+            file=sys.stderr,
+        )
+        return None
+    host_timeout = args.wake_host_timeout
+    if host_timeout is None:
+        host_timeout = args.wake_timeout + 10
+    return config.WakeHookConfig(
+        channels=args.wake_channels,
+        watch_timeout=args.wake_timeout,
+        host_timeout=host_timeout,
+    )
 
 
 def _install(args: argparse.Namespace) -> int:
@@ -170,12 +219,18 @@ def _install(args: argparse.Namespace) -> int:
         user_id = config.generate_user_id(spec.name, config.project_slug(Path.cwd()), used)
 
     try:
+        wake = _wake_config(args, spec)
+    except config.ConfigError as exc:
+        return _error(str(exc))
+
+    try:
         results = runtimes.install(
             spec,
             args.scope,
             url=url,
             user_id=user_id,
             token=token_for_write,
+            wake=wake,
             dry_run=args.dry_run,
         )
     except ValueError as exc:
@@ -274,6 +329,7 @@ def _watch(args: argparse.Namespace) -> int:
         timeout=args.timeout,
         interval=args.interval,
         session_id=args.session_id,
+        arm_at_head=args.arm_at_head,
     )
 
 
@@ -300,11 +356,15 @@ def _doctor(args: argparse.Namespace) -> int:
         )
     if args.map or args.name:
         return _error("--map/--name apply only to 'doctor tmux'")
+    if args.target is not None and args.target not in runtimes.RUNTIMES:
+        choices = ", ".join(["tmux", *sorted(runtimes.RUNTIMES)])
+        return _error(f"unknown doctor target {args.target!r}; expected one of: {choices}")
     url, user_id = runtimes.resolve_connection("plain", url=args.url, user_id=args.user_id)
     return doctor.run(
         url=url,
         user_id=user_id,
         token=runtimes.resolve_token("plain", token=args.token),
+        runtime=args.target,
     )
 
 

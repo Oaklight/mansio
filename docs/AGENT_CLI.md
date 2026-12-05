@@ -2,8 +2,8 @@
 
 `mansio-agent` is the agent-side installer shipped with `mansio-client`. It
 registers the `mansio-mcp` MCP server and a session-start polling hook in a
-supported agent runtime, and can diagnose the connection. It never imports the
-server package.
+supported agent runtime, adds the Claude Code idle-wake hook, and can diagnose
+the connection and wake capability. It never imports the server package.
 
 ```bash
 pip install mansio-client
@@ -31,6 +31,13 @@ mansio-agent install claude-code \
 mansio-agent install codex --scope user \
   --url https://mansio-api.example.com \
   --token "$MANSIO_TOKEN" --write-token
+
+# Claude Code without the idle-wake hook
+mansio-agent install claude-code --url https://mansio-api.example.com --no-wake
+
+# Claude Code with an explicit wake channel set and timeout
+mansio-agent install claude-code --url https://mansio-api.example.com \
+  --wake-channels dm:claude:peer,coordination --wake-timeout 86390
 ```
 
 What install writes:
@@ -41,8 +48,15 @@ What install writes:
   `MANSIO_URL` and `MANSIO_USER_ID`;
 - a `SessionStart` command hook running
   `mansio-agent poll --format claude` (or `--format codex`) under the
-  `startup|resume` matcher. Codex stores hooks in `hooks.json`; its
-  `config.toml` holds only the MCP server.
+  `startup|resume` matcher;
+- for Claude Code only, a managed `Stop` hook with `asyncRewake` running
+  `mansio-agent watch --format claude`. The default watcher timeout is 86390 s
+  and the host timeout is 86400 s; `--arm-at-head` is included so the first
+  watcher for a session skips the pre-existing backlog. `--no-wake` omits and
+  removes this hook; `--wake-channels` and `--wake-timeout` customize it.
+  Codex stores hooks in `hooks.json`; its `config.toml` holds only the MCP
+  server. Codex has no per-turn `Stop` event, so install prints a warning and
+  does not emulate idle wake for it.
 
 The runtime must pass the MCP `env` block through to `mansio-mcp`. When it does
 not, start the runtime with `MANSIO_URL` and `MANSIO_USER_ID` exported.
@@ -129,12 +143,21 @@ context block to stderr and exits 2; Claude Code uses that code to wake an
 idle session. If no message arrives before `--timeout` it exits 0. Use
 `--timeout 0` only when another process will enforce the lifetime.
 
+`--arm-at-head` advances each selected channel cursor to its newest message
+before the watch loop starts, without emitting anything. It is one-shot per
+`(user, session)`: a marker in the private watcher state directory records
+the first arm, so later `Stop` events still deliver messages that arrive
+during a turn. The skip is deliberately at-most-once; skipped history remains
+readable through `mansio_read`/`mansio-client read`. The installer includes
+this flag by default.
+
 The watcher takes a local exclusive lock for the current `(user, session)`
 cursor. A second watcher for that session exits 0 without polling, so
-overlapping `Stop` events cannot double-deliver. The hook must use exec form
-(`command` plus `args`) so message content never enters a shell. See
+overlapping `Stop` events cannot double-deliver. The hook uses exec form
+(`command` plus `args`), so message content never enters a shell. See
 [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md) for the
-host comparison and failure modes.
+host comparison and failure modes. Codex has no per-turn `Stop` event; its
+idle wake is declared `unsupported` and requires a PTY/tmux supervisor.
 
 ### Operator runbook: Claude Code idle wake
 
@@ -273,6 +296,8 @@ event-driven follow-up.
 
 ```bash
 mansio-agent doctor
+mansio-agent doctor claude-code
+mansio-agent doctor codex
 ```
 
 Checks, one line each, with a fix hint on failure:
@@ -284,6 +309,13 @@ Checks, one line each, with a fix hint on failure:
 4. The channel list is readable with the current token.
 5. A heartbeat is accepted.
 6. The presence roster (`mansio_agents`) is readable.
+
+With a runtime argument, doctor also reports the declared idle-wake status
+(`verified`, `experimental`, or `unsupported`) and, for a verified host,
+whether the managed `Stop` hook is installed. A runtime is `verified` only
+after a real idle-wake conformance run. `doctor codex` fails visibly with
+`unsupported`, because Codex has no per-turn `Stop` event; the fix is
+SessionStart polling or a PTY/tmux supervisor.
 
 Like `poll`, doctor takes `--url`/`--id` first, then the environment, then the
 installed config, so it works right after `install` without exporting anything.
@@ -301,9 +333,12 @@ mansio-agent uninstall claude-code --scope user
 mansio-agent uninstall codex --dry-run
 ```
 
-Uninstall removes only the `mansio` MCP entry and hooks whose command starts
-with `mansio-agent poll`. Everything else in the file is preserved. It does not
-restore or overwrite the `.bak` copy.
+Uninstall removes only the `mansio` MCP entry, hooks whose command starts with
+`mansio-agent poll`, and hooks whose command is `mansio-agent watch` (exec form
+or command-string form). Everything else in the file is preserved. It does not
+restore or overwrite the `.bak` copy, and it does not delete the one-shot
+`--arm-at-head` marker; a later reinstall for the same session keeps the
+already-armed position.
 
 ## Generated config shapes
 
@@ -330,6 +365,26 @@ Claude Code (`settings.json`):
             "type": "command",
             "command": "mansio-agent poll --format claude",
             "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mansio-agent",
+            "args": [
+              "watch",
+              "--format",
+              "claude",
+              "--timeout",
+              "86390",
+              "--arm-at-head"
+            ],
+            "asyncRewake": true,
+            "timeout": 86400
           }
         ]
       }

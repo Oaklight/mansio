@@ -6,6 +6,7 @@ import json
 import stat
 from pathlib import Path
 
+import pytest
 from mansio_client.agent import config
 
 
@@ -210,3 +211,148 @@ def test_hook_merge_collapses_duplicate_managed_entries() -> None:
     assert managed[0]["command"] == "mansio-agent poll --format claude"
     assert managed[0]["statusMessage"] == "keep"
     assert any(hook.get("command") == "other-tool" for hook in groups[0]["hooks"])
+
+
+def test_merge_stop_wake_hook_is_idempotent_and_preserves_unrelated() -> None:
+    root = {
+        "hooks": {
+            "Stop": [
+                {"hooks": [{"type": "command", "command": "other-stop"}]},
+                {
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": "mansio-agent",
+                            "args": ["watch", "--format", "old"],
+                            "asyncRewake": True,
+                            "timeout": 600,
+                        }
+                    ]
+                },
+                {
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": "mansio-agent",
+                            "args": ["watch", "--format", "duplicate"],
+                        }
+                    ]
+                },
+            ]
+        }
+    }
+    wake = config.WakeHookConfig(channels="dm:claude:peer", watch_timeout=10, host_timeout=20)
+
+    config.merge_stop_wake_hook(root, wake)
+    first = json.dumps(root, sort_keys=True)
+    config.merge_stop_wake_hook(root, wake)
+
+    assert json.dumps(root, sort_keys=True) == first
+    groups = root["hooks"]["Stop"]
+    managed = [
+        hook for group in groups for hook in group["hooks"] if config.is_mansio_wake_hook(hook)
+    ]
+    assert len(managed) == 1
+    assert managed[0]["command"] == "mansio-agent"
+    assert managed[0]["args"] == [
+        "watch",
+        "--format",
+        "claude",
+        "--channels",
+        "dm:claude:peer",
+        "--timeout",
+        "10",
+        "--arm-at-head",
+    ]
+    assert managed[0]["asyncRewake"] is True
+    assert managed[0]["timeout"] == 20
+    assert any(hook.get("command") == "other-stop" for group in groups for hook in group["hooks"])
+
+
+def test_remove_stop_wake_hooks_preserves_unrelated_stop_hooks() -> None:
+    root = {
+        "hooks": {
+            "Stop": [
+                {
+                    "hooks": [
+                        {"type": "command", "command": "other-stop"},
+                        {
+                            "type": "command",
+                            "command": "mansio-agent",
+                            "args": ["watch", "--format", "claude"],
+                        },
+                    ]
+                }
+            ]
+        }
+    }
+
+    config.remove_stop_wake_hooks(root)
+
+    hooks = root["hooks"]["Stop"][0]["hooks"]
+    assert hooks == [{"type": "command", "command": "other-stop"}]
+
+
+def test_remove_claude_settings_removes_both_managed_hooks() -> None:
+    root = {
+        "mcpServers": {"mansio": {"command": "mansio-mcp"}, "other": {"command": "x"}},
+        "hooks": {
+            "SessionStart": [
+                {
+                    "matcher": "startup|resume",
+                    "hooks": [{"type": "command", "command": "mansio-agent poll --format claude"}],
+                }
+            ],
+            "Stop": [
+                {
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": "mansio-agent",
+                            "args": ["watch", "--format", "claude"],
+                            "asyncRewake": True,
+                        }
+                    ]
+                }
+            ],
+        },
+    }
+
+    config.remove_claude_settings(root)
+
+    assert root["mcpServers"] == {"other": {"command": "x"}}
+    assert "hooks" not in root
+
+
+def test_wake_hook_config_rejects_a_host_timeout_that_cannot_contain_the_watcher() -> None:
+    with pytest.raises(config.ConfigError, match="larger"):
+        config.WakeHookConfig(watch_timeout=600, host_timeout=600)
+    with pytest.raises(config.ConfigError, match="positive"):
+        config.WakeHookConfig(watch_timeout=0, host_timeout=10)
+
+
+def test_merge_claude_settings_with_no_wake_removes_only_the_managed_stop_hook() -> None:
+    root = {
+        "hooks": {
+            "Stop": [
+                {"hooks": [{"type": "command", "command": "other-stop"}]},
+                {
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": "mansio-agent",
+                            "args": ["watch", "--format", "claude"],
+                        }
+                    ]
+                },
+            ]
+        }
+    }
+
+    config.merge_claude_settings(root, url="u", user_id="i", token=None)
+
+    stop_groups = root["hooks"]["Stop"]
+    assert [group["hooks"] for group in stop_groups] == [
+        [{"type": "command", "command": "other-stop"}]
+    ]
+    assert config.is_mansio_poll_hook(root["hooks"]["SessionStart"][0]["hooks"][0])
