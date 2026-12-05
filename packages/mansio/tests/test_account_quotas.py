@@ -366,6 +366,140 @@ class TestDenialAudit:
         assert len(events) == 2
         assert json.loads(events[1].payload)["detail"]["suppressed"] == 2
 
+    def _wait_for_events(self, ctx, count: int, timeout: float = 3.0) -> list:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and len(_audit(ctx.bus)) < count:
+            time.sleep(0.005)
+        return _audit(ctx.bus)
+
+    def test_carried_denials_flush_at_the_next_minute_without_a_later_denial(
+        self, ctx, store, monkeypatch
+    ):
+        store.create_token(USER, account_id=ACCOUNT)
+        _set_quota(store, max_tokens=0)
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        monkeypatch.setattr(account_ops, "AUDIT_FLUSH_DELAY", 0.01)
+        # Shrink the wait for the next wall-clock minute boundary.
+        monkeypatch.setattr(account_ops, "_next_minute_deadline", lambda: time.monotonic() + 0.1)
+        started = threading.Event()
+        release = threading.Event()
+        real_write = account_ops._write_audit
+
+        def slow_write(*args, **kwargs):
+            started.set()
+            assert release.wait(2.0)
+            return real_write(*args, **kwargs)
+
+        monkeypatch.setattr(account_ops, "_write_audit", slow_write)
+        denial = QuotaExceeded(ACCOUNT, "max_tokens", 0, 0)
+        account_ops.audit_quota_denial(
+            ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+        )
+        assert started.wait(2.0)
+        for _ in range(2):
+            account_ops.audit_quota_denial(
+                ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+            )
+        monkeypatch.setattr(account_ops, "_write_audit", real_write)
+        release.set()
+
+        # No further denial: the two carried ones must still be reported.
+        events = self._wait_for_events(ctx, 2)
+        assert len(events) == 2
+        assert json.loads(events[0].payload)["detail"]["suppressed"] == 0
+        second = json.loads(events[1].payload)["detail"]
+        assert second["suppressed"] == 1
+        assert second["quota"] == "max_tokens"
+        time.sleep(0.3)
+        assert len(_audit(ctx.bus)) == 2
+
+    def test_a_denial_after_the_minute_event_flushes_at_the_boundary(self, ctx, store, monkeypatch):
+        store.create_token(USER, account_id=ACCOUNT)
+        _set_quota(store, max_tokens=0)
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        monkeypatch.setattr(account_ops, "_next_minute_deadline", lambda: time.monotonic() + 0.1)
+        denial = QuotaExceeded(ACCOUNT, "max_tokens", 0, 0)
+        account_ops.audit_quota_denial(
+            ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+        )
+        account_ops.flush_quota_audits()
+        assert len(_audit(ctx.bus)) == 1
+
+        account_ops.audit_quota_denial(
+            ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+        )
+
+        events = self._wait_for_events(ctx, 2)
+        assert len(events) == 2
+        assert json.loads(events[1].payload)["detail"]["suppressed"] == 0
+
+    def test_carry_keeps_one_worker_and_the_state_is_pruned_afterwards(
+        self, ctx, store, monkeypatch
+    ):
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        monkeypatch.setattr(account_ops, "_next_minute_deadline", lambda: time.monotonic() + 0.05)
+        monkeypatch.setattr(account_ops, "DENIAL_AUDIT_TTL", 0.0)
+        for _ in range(3):
+            account_ops.audit_quota_denial(
+                ctx, principal, ACCOUNT, "max_tokens", {"quota": "max_tokens"}
+            )
+            account_ops.flush_quota_audits()
+        self._wait_for_events(ctx, 2)
+        workers = [t for t in threading.enumerate() if t.name == "mansio-denial-audit"]
+        assert len(workers) == 1
+        # A later denial runs the pruner: fully reported states expire.
+        time.sleep(0.2)
+        account_ops.audit_quota_denial(ctx, principal, "other", "max_tokens", {})
+        states = account_ops._DENIAL_AUDITS.get(ctx.bus, {})
+        # Whatever remains for the account has nothing left to report.
+        assert all(
+            state.count == state.reported for key, state in states.items() if key[1] == ACCOUNT
+        )
+
+    def test_failed_rollover_publish_does_not_lose_the_reserved_denials(
+        self, ctx, store, monkeypatch
+    ):
+        store.create_token(USER, account_id=ACCOUNT)
+        _set_quota(store, max_tokens=0)
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        denial = QuotaExceeded(ACCOUNT, "max_tokens", 0, 0)
+        now = [4_000_000.0]
+        monkeypatch.setattr(account_ops.time, "time", lambda: now[0])
+        # Only the explicit flush below publishes; the worker stays out of it.
+        monkeypatch.setattr(account_ops, "AUDIT_FLUSH_DELAY", 60.0)
+        monkeypatch.setattr(account_ops, "_next_minute_deadline", lambda: time.monotonic() + 60.0)
+        real_write = account_ops._write_audit
+
+        def failing_write(*_args, **_kwargs):
+            raise OSError("backend down")
+
+        for _ in range(3):
+            account_ops.audit_quota_denial(
+                ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+            )
+        now[0] += 61
+        monkeypatch.setattr(account_ops, "_write_audit", failing_write)
+        # The minute rolls: the old window's three denials are reserved and the
+        # publish fails. They must be given back to the new window.
+        account_ops.audit_quota_denial(
+            ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+        )
+        assert _audit(ctx.bus) == []
+
+        monkeypatch.setattr(account_ops, "_write_audit", real_write)
+        account_ops.flush_quota_audits()
+
+        events = _audit(ctx.bus)
+        reported = sum(json.loads(e.payload)["detail"]["suppressed"] + 1 for e in events)
+        assert reported == 4
+
+    def test_next_minute_deadline_lands_on_the_wall_clock_boundary(self, monkeypatch):
+        monkeypatch.setattr(account_ops.time, "time", lambda: 120.0 + 15.0)
+        monkeypatch.setattr(account_ops.time, "monotonic", lambda: 1000.0)
+        assert account_ops._next_minute_deadline() == pytest.approx(1045.0)
+        monkeypatch.setattr(account_ops.time, "time", lambda: 180.0)
+        assert account_ops._next_minute_deadline() == pytest.approx(1060.0)
+
     def test_next_minute_flushes_pending_and_starts_a_new_window(self, ctx, store, monkeypatch):
         store.create_token(USER, account_id=ACCOUNT)
         _set_quota(store, max_tokens=0)
