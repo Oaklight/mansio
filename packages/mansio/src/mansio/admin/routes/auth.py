@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from mansio._vendor.httpserver import App, JSONResponse, Response
+from mansio.operations import OperationError
 
 from ..auth import SessionAuth
-from ._shared import RouteContext
+from ._shared import RouteContext, operation_error, same_origin
 
 
 def register(app: App, ctx: RouteContext) -> None:
@@ -24,6 +25,10 @@ def register(app: App, ctx: RouteContext) -> None:
 
     @app.post("/api/login")
     def login(request: Any) -> Response | dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin session changes are not allowed")
+            )
         if auth is None:
             return {"ok": True}
         data = request.json()
@@ -51,7 +56,11 @@ def register(app: App, ctx: RouteContext) -> None:
         return resp
 
     @app.post("/api/logout")
-    def logout(request: Any) -> Response:
+    def logout(request: Any) -> Response | dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin session changes are not allowed")
+            )
         if auth:
             session_token = request.cookies.get(SessionAuth.COOKIE_NAME)
             if session_token:

@@ -21,6 +21,7 @@ _OPERATION_STATUS = {
     "forbidden": 403,
     "not_found": 404,
     "conflict": 409,
+    "unavailable": 503,
 }
 
 _OPERATION_LABEL = {
@@ -29,6 +30,7 @@ _OPERATION_LABEL = {
     "forbidden": "Forbidden",
     "not_found": "Not Found",
     "conflict": "Conflict",
+    "unavailable": "Service Unavailable",
 }
 
 

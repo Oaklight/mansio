@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 from mansio._vendor.httpclient import Client as HttpClient
 from mansio.admin.server import AdminServer
-from mansio.authz import ChannelAuthorizer, broadcast_write_allowed
+from mansio.authz import ARCHIVE_OWNER, ChannelAuthorizer, broadcast_write_allowed
 from mansio.backends import MaildirBackend, MemoryBackend, SQLiteBackend
 from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
@@ -29,6 +29,7 @@ SHARED_CHANNELS = (
 )
 OWNED_CHANNELS = {"broadcast:ops", "project:alpha"}
 DM_CHANNEL = "dm:agent-alice:agent-bob"
+SELF_DM_CHANNEL = "dm:agent-alice:agent-alice"
 
 
 def _seed(bus: Bus, store: TokenStore) -> None:
@@ -154,6 +155,44 @@ class TestDeprovisionPlan:
         assert report.cursor_rows_removed == 4
         assert world.bus.get_cursors("agent-alice", "cursor-only") == before
 
+    def test_cursor_session_enumeration_failure_is_tolerated(self, world, monkeypatch) -> None:
+        def fail(_self, _user_id):
+            raise NotImplementedError
+
+        monkeypatch.setattr(Bus, "cursor_sessions", fail)
+        report = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert report.cursor_rows_removed == 3
+
+    def test_legacy_cursor_count_parity_without_channel_deletion(self, world, monkeypatch) -> None:
+        monkeypatch.setattr(Bus, "channel_deletion_supported", property(lambda _self: False))
+        plan = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        applied = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert plan.cursor_rows_removed == applied.cursor_rows_removed == 2
+        assert "_system:cursors:agent-alice" in world.bus.channels()
+        repeat = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert repeat.already_deprovisioned is True
+
+    def test_missing_token_store_is_unavailable(self, tmp_path) -> None:
+        bus = Bus(backend=MemoryBackend())
+        ctx = OperationContext(
+            bus=bus,
+            authz=ChannelAuthorizer(bus),
+            token_store=None,
+            allow_unauthenticated=False,
+        )
+        with pytest.raises(OperationError) as failure:
+            admin_ops.deprovision(ctx, Principal.admin(), DeprovisionRequest("agent-alice"))
+        assert failure.value.kind == "unavailable"
+        bus.close()
+
     def test_dry_run_and_apply_report_the_same_counts(self, world) -> None:
         plan = admin_ops.deprovision(
             world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
@@ -235,6 +274,79 @@ class TestDeprovisionApply:
         assert DM_CHANNEL not in report.channels_transferred
         assert DM_CHANNEL not in report.channels_archived
         assert world.bus.get_channel_meta(DM_CHANNEL).owner == "agent-alice"
+
+    def test_archived_dm_is_repaired_to_surviving_participant(self, world) -> None:
+        world.bus.update_channel(DM_CHANNEL, owner=ARCHIVE_OWNER)
+
+        plan = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert plan.channels_repaired == [DM_CHANNEL]
+        assert world.bus.get_channel_meta(DM_CHANNEL).owner == ARCHIVE_OWNER
+
+        repeated_plan = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert repeated_plan.channels_repaired == [DM_CHANNEL]
+        assert world.bus.get_channel_meta(DM_CHANNEL).owner == ARCHIVE_OWNER
+
+        applied = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert applied.channels_repaired == [DM_CHANNEL]
+        assert world.bus.get_channel_meta(DM_CHANNEL).owner == "agent-bob"
+        assert json.loads(_audit_events(world.bus)[0].payload)["channels_repaired"] == [DM_CHANNEL]
+
+        repeat = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert repeat.already_deprovisioned is True
+        assert repeat.channels_repaired == []
+        assert world.bus.get_channel_meta(DM_CHANNEL).owner == "agent-bob"
+        assert len(_audit_events(world.bus)) == 1
+
+    def test_archived_self_dm_is_left_archived(self, world) -> None:
+        world.bus.ensure_channel(SELF_DM_CHANNEL, ARCHIVE_OWNER)
+
+        plan = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert plan.channels_repaired == []
+
+        applied = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert applied.channels_repaired == []
+        assert world.bus.get_channel_meta(SELF_DM_CHANNEL).owner == ARCHIVE_OWNER
+        assert json.loads(_audit_events(world.bus)[0].payload)["channels_repaired"] == []
+
+    def test_failed_channel_update_is_not_reported(self, world, monkeypatch) -> None:
+        world.bus.update_channel(DM_CHANNEL, owner=ARCHIVE_OWNER)
+        monkeypatch.setattr(Bus, "update_channel", lambda _self, _name, **_kwargs: False)
+
+        report = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert report.channels_transferred == []
+        assert report.channels_archived == []
+        assert report.channels_repaired == []
+
+    def test_archived_dm_without_survivor_is_left_archived(self, tmp_path) -> None:
+        bus = Bus(backend=MemoryBackend())
+        store = TokenStore(str(tmp_path / "archived-dm.db"))
+        ctx = OperationContext(
+            bus=bus,
+            authz=ChannelAuthorizer(bus),
+            token_store=store,
+            allow_unauthenticated=False,
+        )
+        store.create_token("agent-alice", "alice", account_id="account-a")
+        bus.ensure_channel(DM_CHANNEL, ARCHIVE_OWNER)
+
+        report = admin_ops.deprovision(ctx, Principal.admin(), DeprovisionRequest("agent-alice"))
+        assert report.channels_repaired == []
+        assert bus.get_channel_meta(DM_CHANNEL).owner == ARCHIVE_OWNER
+        bus.close()
 
     def test_repeat_is_a_noop(self, world) -> None:
         admin_ops.deprovision(world.ctx, Principal.admin(), DeprovisionRequest("agent-alice"))

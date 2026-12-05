@@ -8,8 +8,9 @@ from mansio_core.contracts import ContractError
 from mansio_core.contracts.admin import parse_prefix_create
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationError
 
-from ._shared import RouteContext, json_body
+from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
 
 def register(app: App, ctx: RouteContext) -> None:
@@ -23,11 +24,12 @@ def register(app: App, ctx: RouteContext) -> None:
 
     @app.post("/api/prefixes")
     def register_prefix(request: Any) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin prefix changes are not allowed")
+            )
         if token_store is None:
-            return {
-                "error": "Service Unavailable",
-                "message": "Token store not configured",
-            }, 503
+            return service_unavailable()
         try:
             payload = parse_prefix_create(json_body(request) if request.body else {})
         except ContractError as err:
@@ -42,11 +44,12 @@ def register(app: App, ctx: RouteContext) -> None:
 
     @app.delete("/api/prefixes/<prefix>")
     def delete_prefix(request: Any, prefix: str) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin prefix changes are not allowed")
+            )
         if token_store is None:
-            return {
-                "error": "Service Unavailable",
-                "message": "Token store not configured",
-            }, 503
+            return service_unavailable()
         if token_store.delete_prefix(prefix):
             return view.prefix_deleted(prefix).to_dict()
         return {
