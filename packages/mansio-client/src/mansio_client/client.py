@@ -6,7 +6,6 @@ Connects to a mansio server via HTTP/HTTPS. No server-side dependencies
 
 from __future__ import annotations
 
-import json
 import logging
 import threading
 from collections import deque
@@ -244,19 +243,13 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
     # ── Announce ──────────────────────────────────────────────────
 
     def _announce(self) -> None:
-        """Publish an online presence marker.
+        """Write the online presence row with a heartbeat.
 
-        Presence is informational only — no message delivery depends on
+        The transport's session header scopes the row. Presence is informational only — no message delivery depends on
         it — so a failure here is logged and the client stays usable.
         """
         try:
-            self._transport.publish(
-                "_system:agents",
-                self._user_id,
-                "presence",
-                json.dumps({"status": "online"}),
-                metadata={"display_name": self._display_name},
-            )
+            self._transport.heartbeat(self._user_id, {"display_name": self._display_name})
         except Exception as exc:
             # A stack trace here would bury the CLI's one-line error when
             # the server is simply unreachable; the message is enough.
@@ -451,23 +444,30 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
     @overload
     def channel_list(self) -> list[str]: ...
     @overload
-    def channel_list(self, *, detail: Literal[False]) -> list[str]: ...
+    def channel_list(
+        self, *, detail: Literal[False], include_system: bool = False
+    ) -> list[str]: ...
     @overload
-    def channel_list(self, *, detail: Literal[True]) -> list[dict]: ...
+    def channel_list(
+        self, *, detail: Literal[True], include_system: bool = False
+    ) -> list[dict]: ...
 
-    def channel_list(self, *, detail: bool = False) -> list[str] | list[dict]:
+    def channel_list(
+        self, *, detail: bool = False, include_system: bool = False
+    ) -> list[str] | list[dict]:
         """List channels on the server.
 
         Args:
             detail: If True, return list of dicts with channel metadata
                 (name, message_count, last_activity, sender_count, type)
                 instead of plain channel name strings.
+            include_system: If True, include ``_system:*`` channels.
 
         Returns:
             List of channel name strings, or list of dicts when
             *detail* is True.
         """
-        return self._transport.channels(detail=detail)
+        return self._transport.channels(detail=detail, include_system=include_system)
 
     # ── Queue ─────────────────────────────────────────────────────
 

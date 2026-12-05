@@ -219,12 +219,17 @@ class TestCallTool(unittest.TestCase):
         self.client.channel_list.return_value = ["a", "b"]
         result = _call_tool(self.client, "mansio_channels", {})
         assert result == ["a", "b"]
-        self.client.channel_list.assert_called_once_with(detail=False)
+        self.client.channel_list.assert_called_once_with(detail=False, include_system=False)
+
+    def test_channels_include_system(self) -> None:
+        self.client.channel_list.return_value = ["a", "_system:agents"]
+        _call_tool(self.client, "mansio_channels", {"include_system": True})
+        self.client.channel_list.assert_called_once_with(detail=False, include_system=True)
 
     def test_channels_detail(self) -> None:
         self.client.channel_list.return_value = [{"name": "a", "message_count": 5}]
         _result = _call_tool(self.client, "mansio_channels", {"detail": True})
-        self.client.channel_list.assert_called_once_with(detail=True)
+        self.client.channel_list.assert_called_once_with(detail=True, include_system=False)
 
     def test_send(self) -> None:
         self.client.channel_send.return_value = "msg-42"

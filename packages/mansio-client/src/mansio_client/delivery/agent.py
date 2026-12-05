@@ -88,9 +88,11 @@ class AgentDelivery:
             include_own=include_own,
         )
 
-    def channels(self, *, detail: bool = False) -> list[str] | list[dict[str, Any]]:
+    def channels(
+        self, *, detail: bool = False, include_system: bool = False
+    ) -> list[str] | list[dict[str, Any]]:
         """List channels without advancing any cursor."""
-        return self._client.channel_list(detail=detail)
+        return self._client.channel_list(detail=detail, include_system=include_system)
 
     def check_unread(self, *, include_own: bool = False) -> dict[str, int]:
         """Count unread messages per channel without advancing cursors."""

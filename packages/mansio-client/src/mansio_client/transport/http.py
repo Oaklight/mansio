@@ -266,26 +266,34 @@ class HttpTransport:
         return [self._dict_to_msg(m) for m in resp.json().get("messages", [])]
 
     @overload
-    def channels(self) -> list[str]: ...
+    def channels(self, *, include_system: bool = False) -> list[str]: ...
     @overload
-    def channels(self, *, detail: Literal[False]) -> list[str]: ...
+    def channels(self, *, detail: Literal[False], include_system: bool = False) -> list[str]: ...
     @overload
-    def channels(self, *, detail: Literal[True]) -> list[dict]: ...
+    def channels(self, *, detail: Literal[True], include_system: bool = False) -> list[dict]: ...
 
-    def channels(self, *, detail: bool = False) -> list[str] | list[dict]:
+    def channels(
+        self, *, detail: bool = False, include_system: bool = False
+    ) -> list[str] | list[dict]:
         """List all channels on the remote server.
 
         Args:
             detail: If True, return list of dicts with channel metadata
                 instead of plain channel name strings.
+            include_system: If True, include ``_system:*`` channels.
 
         Returns:
             List of channel name strings, or list of dicts when
             *detail* is True.
         """
-        url = f"{self._base_url}/v1/channels"
+        params = {}
         if detail:
-            url += "?detail=true"
+            params["detail"] = "true"
+        if include_system:
+            params["include_system"] = "true"
+        url = f"{self._base_url}/v1/channels"
+        if params:
+            url += "?" + urllib.parse.urlencode(params)
         resp = self._http.get(url)
         self._check_response(resp)
         return resp.json().get("channels", [])

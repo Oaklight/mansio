@@ -20,12 +20,26 @@ from mansio.principal import Principal
 DetailRow = dict[str, object]
 
 
-def list_channels(ctx: OperationContext, principal: Principal, detail: bool) -> list:
-    """List channel names, or detail rows, filtered to what the caller may see."""
+SYSTEM_PREFIX = "_system:"
+
+
+def list_channels(
+    ctx: OperationContext,
+    principal: Principal,
+    detail: bool,
+    include_system: bool = False,
+) -> list:
+    """List channel names, or detail rows, filtered to what the caller may see.
+
+    ``_system:*`` channels are internal state and are hidden unless
+    *include_system* is set.
+    """
     user_id = principal.user_id
 
     if detail:
         rows: list[DetailRow] = ctx.bus.channels_detail()
+        if not include_system:
+            rows = [row for row in rows if not str(row["name"]).startswith(SYSTEM_PREFIX)]
         if user_id is None:
             return rows
         allowed = ctx.authz.can_list_channels(
@@ -34,6 +48,8 @@ def list_channels(ctx: OperationContext, principal: Principal, detail: bool) -> 
         return [row for row in rows if allowed[row["name"]]]
 
     names = ctx.bus.channels(detail=False)
+    if not include_system:
+        names = [name for name in names if not name.startswith(SYSTEM_PREFIX)]
     if user_id is None:
         return names
     allowed = ctx.authz.can_list_channels(user_id, names, session_id=ctx.session_id)

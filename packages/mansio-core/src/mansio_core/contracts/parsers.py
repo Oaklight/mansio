@@ -236,7 +236,10 @@ def parse_query(
 
 def parse_channels(params: Mapping[str, QueryValue]) -> ChannelsRequest:
     """Parse ``GET /v1/channels`` query parameters."""
-    return ChannelsRequest(detail=(_first(params, "detail", "false") or "").lower() == "true")
+    return ChannelsRequest(
+        detail=(_first(params, "detail", "false") or "").lower() == "true",
+        include_system=(_first(params, "include_system", "false") or "").lower() == "true",
+    )
 
 
 def parse_channel_create(body: Any) -> ChannelCreateRequest:
