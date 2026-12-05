@@ -256,6 +256,11 @@ QUOTA_AUDIT_TTL = 300.0
 _NO_DEADLINE = float("inf")
 
 
+def _next_minute_deadline() -> float:
+    """Monotonic time of the next wall-clock minute boundary."""
+    return time.monotonic() + (60.0 - time.time() % 60.0)
+
+
 @dataclass(frozen=True, slots=True)
 class _PendingQuotaAudit:
     """One reserved burst; ``previous_reported`` is restored on write failure."""
@@ -373,12 +378,39 @@ def _publish_quota_audit(pending: _PendingQuotaAudit) -> None:
         state.in_flight = False
         if event_id is not None:
             state.event_id = event_id
-            state.detail = {}
-            state.due = _NO_DEADLINE
+            if state.count > state.reported:
+                # Denials arrived during the publish. This minute's event is
+                # written, so they flush at the next minute boundary even if no
+                # further denial comes (the worker rolls them into a new window).
+                state.due = _next_minute_deadline()
+            else:
+                state.detail = {}
+                state.due = _NO_DEADLINE
         else:
             state.reported = pending.previous_reported
             state.due = time.monotonic() + AUDIT_FLUSH_DELAY
     _QUOTA_AUDIT_WAKE.set()
+
+
+def _roll_carry_locked(
+    states: dict[tuple[str, str], _QuotaAuditState],
+    key: tuple[str, str],
+    state: _QuotaAuditState,
+    now: float,
+) -> _QuotaAuditState:
+    """Replace a published window by a new one holding its unreported denials."""
+    carried = _QuotaAuditState(
+        minute=int(time.time() // 60),
+        account_id=state.account_id,
+        actor=state.actor,
+        bus_ref=state.bus_ref,
+        touched=now,
+        due=now,
+        count=state.count - state.reported,
+        detail=state.detail,
+    )
+    states[key] = carried
+    return carried
 
 
 def _take_due_quota_audits_locked() -> tuple[list[_PendingQuotaAudit], float]:
@@ -388,7 +420,14 @@ def _take_due_quota_audits_locked() -> tuple[list[_PendingQuotaAudit], float]:
     next_deadline = _NO_DEADLINE
     with _QUOTA_AUDIT_LOCK:
         for states in tuple(_QUOTA_AUDITS.values()):
-            for state in states.values():
+            for key, state in tuple(states.items()):
+                if (
+                    state.due <= now
+                    and state.event_id is not None
+                    and not state.in_flight
+                    and state.count > state.reported
+                ):
+                    state = _roll_carry_locked(states, key, state, now)
                 if state.due <= now:
                     reserved = _pending_quota_audit_locked(state)
                     if reserved is not None:
@@ -477,6 +516,10 @@ def audit_quota_denial(
         state.detail = dict(detail)
         if state.event_id is None:
             state.due = touched + AUDIT_FLUSH_DELAY
+        elif state.due == _NO_DEADLINE:
+            # Already published this minute: flush the extra denial at the
+            # next boundary instead of waiting for a later denial.
+            state.due = _next_minute_deadline()
         _prune_quota_audits_locked(touched)
         _start_quota_audit_worker_locked()
     _QUOTA_AUDIT_WAKE.set()
