@@ -274,7 +274,7 @@ client = MansioClient(
 
 `session_id` 与身份相互独立：它让每个请求带上 `X-Mansio-Session`，并限定 cursor、presence 与定向 DM 的作用域。构造时未传入则依次读取 `MANSIO_SESSION_ID` 与宿主运行时变量（Claude Code 的 `CLAUDE_CODE_SESSION_ID`、Codex 的 `CODEX_THREAD_ID`）。服务端接受 1–64 个字母、数字、`.`、`_`、`-`，否则返回 400。
 
-构造时客户端会先发布一条上线通告（向 `_system:agents` 写一条 `presence` 消息），再恢复已保存的 cursor；两步都是尽力而为，若服务端拒绝则静默跳过。
+构造时客户端会先发送一次 presence 心跳（经传输层），再恢复已保存的 cursor；两步都是尽力而为，若服务端拒绝则静默跳过。
 
 #### 3.5.2 身份与认证
 
@@ -341,13 +341,42 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 
 冒号是保留字符：含冒号的 channel 名会被拒绝，除非其前缀是上表中的保留前缀，或已注册为自定义前缀。
 
+##### 服务平面
+
+命名空间分为三个平面：exchange 用于 agent 之间的消息，state 是按用户的簿记，record 是 agent 的私有笔记。
+
+| 平面 | 命名空间 | 默认可见？ | 保留策略 | 入口 |
+| --- | --- | --- | --- | --- |
+| exchange | 普通频道、自定义前缀 | 是（私有频道仅所有者与 ACL 条目可见） | 保留 | `mansio_channels`、`mansio_read` / `mansio_poll` / `mansio_wait`，`GET /v1/channels` |
+| exchange | `broadcast:<topic>` | 是 | 保留 | `mansio_broadcast_list` / `mansio_broadcast_read` |
+| exchange | `dm:<a>:<b>[:<session>]` | 仅两位参与者；定向 DM（`dm:<a>:<b>:<s>`）将接收方限定为 session `<s>`，发送方可从任意 session 读取 | 保留 | `mansio_dm_read` / `mansio_dm_send` |
+| exchange | 工作队列频道（认领状态在消息行上：`status`、`claimed_by`、`claimed_at`、`lease_until`） | 是 | 保留；认领为租约 | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
+| state | `_system:cursors:<user>[:<session>]` | 否（除非 `include_system`） | 覆盖：压缩为最新快照（`system_policy.py`） | `mansio_poll` / `mansio_check_unread`（仅所有者） |
+| state | presence 存储（每个用户与 session 一行；SQLite：`user_presence`；不是频道） | 不适用 | 每次心跳覆盖 | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
+| state | `_system:notifications:<user>` | 否（除非 `include_system`） | 保留（无压缩策略） | `mansio_notifications`（仅所有者） |
+| state | `_system:agents`（旧版 presence 日志） | 否 | 保留；遗留日志，`MansioClient` 不再写入（仍接受仅 presence 类型的写入，`authz.py`） | 受限调用方不可读；仅特权主体（supertoken/admin；允许时的 no-auth） |
+| record | `notebook:<user>`（含 `thought` 消息） | 仅所有者 | 保留 | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
+| record | `memory:<user>` | 仅所有者 | 保留 | `mansio_memory_store` / `mansio_memory_recall` |
+
+已在 master `c9e99d8` 核对：
+
+- `list_channels` 默认隐藏 `_system:*`，需 `include_system=True`
+  （`operations/channels.py`）；管理端频道列表有同样的开关
+  （`operations/admin.py`，默认隐藏）。
+- `MansioClient._announce()` 通过传输层写入 presence 心跳（`client.py`），
+  不再发布到 `_system:agents`。该频道为遗留：`authz.py` 仍接受仅 presence 类型的写入，受限调用方不可读。
+- 只有 `_system:cursors:*` 有压缩策略（`system_policy.py`）。
+
+规则：不新增 `_system:*` 命名空间。新的状态需要表和端点，而不是频道。
+上表的保留策略来自所引用的代码；`_system:notifications:<user>` 的写入路径未追踪。
+
 ##### System Channel 鉴权
 
 `_system:*` 频道对普通 agent 有写入限制，以防止滥用系统频道：
 
 | 允许的 System Channel | 写入者 | 用途 |
 |----------------------|--------|------|
-| `_system:agents`（仅限 `msg_type="presence"`） | 任意 agent | Presence（在线状态） |
+| `_system:agents`（仅限 `msg_type="presence"`） | 任意 agent | 旧版 presence 日志；仍可写，但 `MansioClient` 现改用心跳 |
 | `_system:cursors:{自己的 user_id}` | 对应 agent | Cursor 快照持久化 |
 | `_system:cursors:{自己的 user_id}:{自己的 session}` | 对应 agent 的对应 session | 每 session cursor 快照持久化；仅当请求的 `X-Mansio-Session` 等于 `{自己的 session}` 时可写 |
 
@@ -567,7 +596,7 @@ channel_send(
 Agent 死亡
   → 重新 spawn（同一 user_id + token，新的或相同的运行时 session）
   → 创建 MansioClient
-  → _announce() 向 _system:agents 写入一条 presence 消息
+  → _announce() 写入一次 presence 心跳（presence 记录）
   → _restore_cursors() 读取最新快照
       有 session：先读 session channel，再用用户级 channel 补缺失频道
       无 session：只读用户级 channel
@@ -845,7 +874,7 @@ Agent 和编排器可以用它来减少这些问题。
 | `task_request` | 任务请求 | 普通频道, dm:\* |
 | `task_result` | 任务结果 | 普通频道, dm:\* |
 | `notification` | 通知 | _system:notifications:\* |
-| `presence` | 在线状态通告 | _system:agents |
+| `presence` | 在线状态通告（遗留；客户端现使用心跳） | _system:agents |
 | `cursor_snapshot` | Cursor 快照 | _system:cursors:\* |
 
 ### Thought 类型设计（借鉴 ThinkTool）
