@@ -211,10 +211,18 @@ class TestSetting:
         assert args.config_sources["legacy_cursor_mirror"] == "env"
         assert args.legacy_cursor_mirror is True
 
-    def test_snapshot_shows_a_switch_not_a_number(self, tmp_path) -> None:
+    def test_snapshot_shows_a_boolean_switch_not_a_number(self, tmp_path) -> None:
         runtime = _runtime(tmp_path, on=True)
-        field = next(f for f in runtime.snapshot().fields if f.key == "legacy_cursor_mirror")
-        assert (field.value, field.value_type) == ("true", "string")
+        fields = {field.key: field for field in runtime.snapshot().fields}
+        assert (
+            fields["legacy_cursor_mirror"].value,
+            fields["legacy_cursor_mirror"].value_type,
+        ) == (
+            "true",
+            "boolean",
+        )
+        assert fields["presence_timeout_seconds"].value_type == "number"
+        assert fields["log_level"].value_type == "string"
 
     def test_live_update_flips_behaviour(self, tabled, tmp_path) -> None:
         runtime = _runtime(tmp_path, on=False)
