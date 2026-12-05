@@ -105,7 +105,7 @@ def _match_channels(channels: list[str], pattern: str) -> list[str]:
 def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) -> PublishOutcome:
     """Validate the channel, metadata, and sender, publish, and compute the DM warning."""
     validate_channel_name(dto.channel, token_store=ctx.token_store)
-    validate_control_metadata(dto.metadata)
+    validate_control_metadata(dto.metadata, principal=principal, sender=dto.sender)
 
     user_id = principal.user_id
     if user_id is not None:

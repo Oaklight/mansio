@@ -84,14 +84,28 @@ present. A different present `schema_version` returns 400. Unknown/free-form
 
 A v1 `review` requires non-empty `metadata.reviewer` and `metadata.verdict`; a
 v1 `decision` requires `metadata.verdict`; `resource.request` and
-`resource.result` require `schema_version: 1`, `metadata.job_id`, and
-`metadata.status`. A request uses `requested`/`cancel`; a result uses
-`running`/`succeeded`/`failed`/`cancelled`. `metadata.result` must be a JSON
-object of at most 8192 serialized bytes; `metadata.result_ref` must be a
-non-empty string of at most 8192 bytes. A `succeeded` result requires exactly
-one of `metadata.result`/`metadata.result_ref`, `failed` and `cancelled` may
-omit both, and a request carries neither. These fields are stored and preserved
-but are not added to the six query filters in this version.
+`resource.result` require `schema_version: 1`, `metadata.job_id`,
+`metadata.status`, `metadata.requester`, and `metadata.resource`
+(`tool`/`board`/`hpc`). A request uses `requested`/`cancel`; a result uses
+`running`/`succeeded`/`failed`/`cancelled`. A request requires
+`metadata.requester == metadata.sender`; a USER token may only name itself, and
+naming another user is 403. A `requested` request requires a directed
+`metadata.reply_to` DM whose second participant is the sender; `cancel` may omit
+it. A result requires a UUID-shaped `metadata.request_msg_id` and forbids
+`params`/`params_ref`; a result `reply_to` echo, when present, must be the
+sender-to-requester DM. `metadata.attempt` and `metadata.manager_job_id` travel
+together on results (forbidden on requests) and are required for a `running`
+result and for `resource: hpc`. A `requested` request carries exactly one of
+`metadata.params`/`metadata.params_ref` (each at most 8192 bytes); `cancel` and
+results carry neither. `progress_*` fields are allowed only on a `running`
+result (`progress_done`/`progress_total` non-negative integers,
+`progress_unit` a non-empty string of at most 8192 bytes); `error` is allowed
+only on `failed`, as a non-empty string of at most 8192 bytes. `metadata.result`
+must be a JSON object of at most 8192 serialized bytes; `metadata.result_ref`
+must be a non-empty string of at most 8192 bytes. A `succeeded` result requires
+exactly one of `metadata.result`/`metadata.result_ref`, `failed` and `cancelled`
+may omit both, and a request carries neither. These fields are stored and
+preserved but are not added to the six query filters in this version.
 `project`/`task`/`assignee`/`reviewer` remain non-empty strings.
 Free-text `chat` messages without control metadata are unaffected.
 

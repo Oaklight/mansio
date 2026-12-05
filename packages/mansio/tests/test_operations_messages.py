@@ -160,12 +160,29 @@ _CONTROL_KIND_FIELDS: dict[str, dict[str, object]] = {
     "status": {},
     "review": {"reviewer": "bob", "verdict": "changes"},
     "decision": {"verdict": "accept"},
-    "resource.request": {"job_id": "job-1", "status": "requested"},
-    "resource.result": {"job_id": "job-1", "status": "succeeded", "result": {"ok": True}},
+    "resource.request": {
+        "job_id": "job-1",
+        "status": "requested",
+        "requester": "agent-1",
+        "resource": "tool",
+        "reply_to": "dm:hub-1:agent-1:sess-1",
+        "params": {"x": 1},
+    },
+    "resource.result": {
+        "job_id": "job-1",
+        "status": "succeeded",
+        "requester": "agent-1",
+        "resource": "tool",
+        "request_msg_id": "01a00000-0000-7000-8000-000000000000",
+        "attempt": 1,
+        "manager_job_id": "job-1",
+        "result": {"ok": True},
+    },
 }
 
 _RESOURCE_KINDS = ("resource.request", "resource.result")
 _NON_RESOURCE_KINDS = sorted(TAG_KINDS - set(_RESOURCE_KINDS))
+_RESOURCE_REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
 
 
 def _control_metadata(kind: str) -> dict:
@@ -470,6 +487,8 @@ class TestResourceMetadataRules:
     def test_request_accepts_its_statuses(self, ctx, bus, status: str) -> None:
         metadata = _control_metadata("resource.request")
         metadata["status"] = status
+        if status == "cancel":
+            metadata.pop("params", None)
 
         publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
 
@@ -548,6 +567,456 @@ class TestResourceMetadataRules:
         assert "metadata.result_ref" in exc.value.message
         assert str(RESOURCE_JSON_MAX_BYTES) in exc.value.message
         assert bus.published is None
+
+
+def _expect_envelope_error(
+    ctx,
+    bus,
+    metadata: dict,
+    *,
+    principal: Principal | None = None,
+    expected_kind: str = "bad_request",
+) -> str:
+    with pytest.raises(OperationError) as exc:
+        publish(ctx, principal or Principal.user("agent-1"), _publish_dto(metadata=metadata))
+    assert exc.value.kind == expected_kind
+    assert bus.published is None
+    return exc.value.message
+
+
+class TestResourceEnvelopePhase2:
+    @pytest.mark.parametrize("kind", _RESOURCE_KINDS)
+    def test_requester_is_required(self, ctx, bus, kind: str) -> None:
+        metadata = _control_metadata(kind)
+        metadata.pop("requester")
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.requester" in message
+
+    @pytest.mark.parametrize("value", ["", "A", "bad id", "agent_1", 1, None])
+    def test_requester_must_be_a_valid_user_id(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["requester"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.requester" in message
+
+    def test_user_cannot_name_another_requester(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["requester"] = "agent-2"
+
+        message = _expect_envelope_error(ctx, bus, metadata, expected_kind="forbidden")
+
+        assert "cannot set requester" in message
+
+    def test_privileged_caller_may_name_another_requester(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["requester"] = "agent-2"
+        metadata["reply_to"] = "dm:agent-1:agent-2:sess-1"
+
+        publish(ctx, Principal.supertoken(), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+        assert bus.published["metadata"]["requester"] == "agent-2"
+
+    def test_request_requester_must_equal_sender(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["requester"] = "agent-2"
+
+        message = _expect_envelope_error(ctx, bus, metadata, principal=Principal.supertoken())
+
+        assert "must equal the sender" in message
+
+    @pytest.mark.parametrize("kind", _RESOURCE_KINDS)
+    def test_resource_is_required(self, ctx, bus, kind: str) -> None:
+        metadata = _control_metadata(kind)
+        metadata.pop("resource")
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.resource" in message
+
+    def test_resource_enum_is_validated(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["resource"] = "gpu"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.resource" in message
+
+    @pytest.mark.parametrize("resource", ["tool", "board", "hpc"])
+    def test_resource_enum_accepts_documented_values(self, ctx, bus, resource: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["resource"] = resource
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+        assert bus.published["metadata"]["resource"] == resource
+
+    def test_result_requires_request_msg_id(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata.pop("request_msg_id")
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.request_msg_id" in message
+
+    def test_request_forbids_request_msg_id(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["request_msg_id"] = _RESOURCE_REQUEST_ID
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.request_msg_id" in message
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "msg-1",
+            "01a00000-0000-7000-8000",
+            "01a00000-0000-7000-8000-00000000000g",
+            "",
+            1,
+        ],
+    )
+    def test_request_msg_id_must_be_uuid_shaped(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["request_msg_id"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.request_msg_id" in message
+
+    def test_requested_request_requires_reply_to(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata.pop("reply_to")
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.reply_to" in message
+
+    @pytest.mark.parametrize(
+        "reply_to",
+        [
+            "dm:hub-1:agent-1",
+            "agents",
+            "dm:hub-1:agent-1:bad session",
+        ],
+    )
+    def test_request_reply_to_must_be_a_directed_dm(self, ctx, bus, reply_to: str) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["reply_to"] = reply_to
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.reply_to" in message
+
+    def test_request_reply_to_must_target_sender(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["reply_to"] = "dm:hub-1:other-1:sess-1"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "must target the sender" in message
+
+    def test_cancel_request_may_omit_reply_to(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["status"] = "cancel"
+        metadata.pop("params")
+        metadata.pop("reply_to")
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+
+    @pytest.mark.parametrize(
+        "reply_to",
+        ["dm:other-1:agent-1:sess-1", "dm:agent-1:other-1:sess-1"],
+    )
+    def test_result_reply_to_echo_must_match_hub_and_requester(
+        self, ctx, bus, reply_to: str
+    ) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["reply_to"] = reply_to
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.reply_to" in message
+
+    def test_result_reply_to_echo_is_optional(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        assert "reply_to" not in metadata
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+        assert bus.published is not None
+
+        bus.published = None
+        metadata["reply_to"] = "dm:agent-1:agent-1:sess-1"
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+        assert bus.published is not None
+
+    def test_result_rejects_user_level_reply_to(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["reply_to"] = "dm:agent-1:agent-1"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "directed DM" in message
+
+    @pytest.mark.parametrize("field", ["attempt", "manager_job_id"])
+    def test_request_forbids_attempt_fields(self, ctx, bus, field: str) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata[field] = 1 if field == "attempt" else "job-1"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.attempt" in message
+
+    @pytest.mark.parametrize("field", ["attempt", "manager_job_id"])
+    def test_result_attempt_and_manager_must_pair(self, ctx, bus, field: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata.pop(field)
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "must be present together" in message
+
+    @pytest.mark.parametrize("value", [True, False, -1, 1.5, "1"])
+    def test_attempt_must_be_a_non_negative_int(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["attempt"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.attempt" in message
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_manager_job_id_must_be_a_non_empty_string(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["manager_job_id"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.manager_job_id" in message
+
+    def test_running_result_requires_attempt_fields(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "running"
+        metadata.pop("result")
+        metadata.pop("attempt")
+        metadata.pop("manager_job_id")
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.status='running'" in message
+
+    @pytest.mark.parametrize("resource", ["tool", "board"])
+    def test_sync_result_may_omit_attempt_fields(self, ctx, bus, resource: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["resource"] = resource
+        metadata.pop("attempt")
+        metadata.pop("manager_job_id")
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+
+    @pytest.mark.parametrize("status", ["succeeded", "failed", "cancelled"])
+    def test_hpc_result_requires_attempt_fields(self, ctx, bus, status: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["resource"] = "hpc"
+        metadata["status"] = status
+        metadata.pop("attempt")
+        metadata.pop("manager_job_id")
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "resource='hpc'" in message
+
+    def test_requested_request_requires_exactly_one_params(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata.pop("params")
+        message = _expect_envelope_error(ctx, bus, metadata)
+        assert "exactly one of" in message
+
+        metadata["params"] = {"x": 1}
+        metadata["params_ref"] = "artifact:params"
+        message = _expect_envelope_error(ctx, bus, metadata)
+        assert "exactly one of" in message
+
+    @pytest.mark.parametrize("value", ["text", [], 1, True])
+    def test_params_must_be_an_object(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["params"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.params" in message
+
+    def test_params_bytes_are_capped(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["params"] = {"data": "x" * RESOURCE_JSON_MAX_BYTES}
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "8192" in message
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_params_ref_must_be_a_non_empty_string(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata.pop("params")
+        metadata["params_ref"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.params_ref" in message
+
+    def test_params_ref_bytes_are_capped(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata.pop("params")
+        metadata["params_ref"] = "x" * (RESOURCE_JSON_MAX_BYTES + 1)
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "8192" in message
+
+    @pytest.mark.parametrize("field", ["params", "params_ref"])
+    def test_cancel_forbids_params(self, ctx, bus, field: str) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["status"] = "cancel"
+        metadata.pop("params")
+        metadata[field] = {"x": 1} if field == "params" else "artifact:params"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.params" in message
+
+    def test_result_forbids_params(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["params"] = {"x": 1}
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.params" in message
+
+    @pytest.mark.parametrize("field", ["progress_done", "progress_total", "progress_unit"])
+    def test_request_forbids_progress_fields(self, ctx, bus, field: str) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata[field] = 1 if field != "progress_unit" else "bytes"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "progress" in message
+
+    def test_request_forbids_error(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["error"] = "boom"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.error" in message
+
+    @pytest.mark.parametrize("status", ["succeeded", "failed", "cancelled"])
+    def test_progress_only_on_running_results(self, ctx, bus, status: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = status
+        if status != "succeeded":
+            metadata.pop("result")
+        metadata["progress_done"] = 1
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "progress" in message
+
+    def test_running_result_accepts_valid_progress(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "running"
+        metadata.pop("result")
+        metadata["progress_done"] = 3
+        metadata["progress_total"] = 10
+        metadata["progress_unit"] = "bytes"
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+
+    @pytest.mark.parametrize("value", [True, -1, 1.5, "1"])
+    def test_progress_counters_must_be_non_negative_ints(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "running"
+        metadata.pop("result")
+        metadata["progress_done"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.progress_done" in message
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_progress_unit_must_be_a_non_empty_string(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "running"
+        metadata.pop("result")
+        metadata["progress_unit"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.progress_unit" in message
+
+    def test_progress_unit_bytes_are_capped(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "running"
+        metadata.pop("result")
+        metadata["progress_unit"] = "x" * (RESOURCE_JSON_MAX_BYTES + 1)
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "8192" in message
+
+    def test_failed_result_accepts_error(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "failed"
+        metadata.pop("result")
+        metadata["error"] = "worker crashed"
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+
+    @pytest.mark.parametrize("status", ["succeeded", "running", "cancelled"])
+    def test_error_only_on_failed_results(self, ctx, bus, status: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = status
+        if status != "succeeded":
+            metadata.pop("result")
+        metadata["error"] = "boom"
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.error" in message
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_error_must_be_a_non_empty_string(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "failed"
+        metadata.pop("result")
+        metadata["error"] = value
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "metadata.error" in message
+
+    def test_error_bytes_are_capped(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "failed"
+        metadata.pop("result")
+        metadata["error"] = "x" * (RESOURCE_JSON_MAX_BYTES + 1)
+
+        message = _expect_envelope_error(ctx, bus, metadata)
+
+        assert "8192" in message
 
 
 class TestQuery:
