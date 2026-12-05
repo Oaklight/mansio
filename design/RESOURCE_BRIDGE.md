@@ -45,7 +45,7 @@ of the contract).
 | `kind` | string | metadata | required | required | `resource.request` or `resource.result`; already in `TAG_KINDS` (`types.py:49`). |
 | `schema_version` | int | metadata | required | required | Must be `1` (`TAG_SCHEMA_VERSION`, `types.py:39`). |
 | `job_id` | string | metadata | required | required | Requester-generated idempotency key, unique per `requester`. 1–128 chars `[A-Za-z0-9._-]`. |
-| `requester` | string | metadata | required | required | The requesting user id. On a request/cancel it equals `sender`; on a result the hub supplies the original requester (Operations can only check it is a non-empty string). |
+| `requester` | string | metadata | required | required | The requesting user id. On a request/cancel it equals `sender`. A USER caller may only name itself (otherwise `forbidden`); a privileged caller may name any requester on a result. |
 | `resource` | enum | metadata | required | required | `tool` \| `board` \| `hpc`. |
 | `status` | enum | metadata | required | required | Request: `requested` \| `cancel`. Result: `running` \| `succeeded` \| `failed` \| `cancelled`. |
 | `attempt` | int | metadata | forbidden | required for job-backed; omitted for sync (= 0) | `Job.attempts` of the run that produced the row. `manager_job_id` and `attempt` are both present or both absent. Higher attempt wins; equal-attempt terminals use the message-id tie-break (§5.6). |
@@ -60,7 +60,7 @@ of the contract).
 | `progress_unit` | string | metadata | forbidden | `status=running` | Mirrors `Job.progress_unit`. |
 | `error` | string | metadata | forbidden | `failed` | Human-readable failure. |
 | `manager_job_id` | string | metadata | forbidden | required for job-backed; forbidden for sync | The `Job.id` assigned by the job store (`model.py:86`). Present on `status=running` and every job-backed terminal; absent on sync results. |
-| `request_msg_id` | string | metadata | forbidden | required | The `resource.request` message id, for client-side linkage. Do not use `parent_id` for this (see below). |
+| `request_msg_id` | string | metadata | forbidden | required | The `resource.request` message id (UUID-shaped), for client-side linkage. Do not use `parent_id` for this (see below). |
 | `project` | string | metadata | optional | optional | Existing v1 tag; non-empty string when present. |
 | `task` | string | metadata | optional | optional | Provisional `board:<project>/<entry>` (convention `01a24677-8553`). |
 | `assignee` | string | metadata | optional | optional | Existing v1 tag. |
@@ -579,14 +579,14 @@ do not validate.
 | `kind` is `resource.request` or `resource.result` | `bad_request` (the tag parser rejects unknown kinds when `schema_version` is present, `parsers.py:134-141`) |
 | `schema_version == 1` for every `resource.*` message | `bad_request`; this resource validator deliberately overrides `validate_control_metadata`'s legacy acceptance, so a `resource.*` message without `schema_version` is rejected rather than treated as legacy free metadata |
 | `job_id` present, string, 1–128 chars `[A-Za-z0-9._-]`; uniqueness is per `requester` | `bad_request` |
-| `requester` present, string; on a request and on a cancel it equals `sender`; on a result it is a non-empty string (the hub supplies the original requester) | `bad_request` |
+| `requester` present, a valid user id; a USER caller must name itself (`forbidden` otherwise); on a request and on a cancel it equals `sender` | `bad_request` / `forbidden` |
 | `resource` in `{tool, board, hpc}` | `bad_request` |
 | `status` in the enum for the kind | `bad_request` |
 | `attempt` if present: integer ≥ 0; forbidden on a request; `attempt` and `manager_job_id` are both present or both absent; an omitted result `attempt` means 0 (sync) | `bad_request` |
 | `status=running` and every `resource=hpc` result require both `manager_job_id` and `attempt` | `bad_request` |
 | `reply_to` on a `status=requested` request: required, a directed DM, second participant equals the publishing `sender`, fourth segment a valid session; on a `status=cancel` request: optional but validated the same when present | `bad_request` |
 | `reply_to` echo on a result: if present, a directed DM, first participant equals the publishing `sender` (the hub), second participant equals `requester`, fourth segment a valid session | `bad_request` |
-| `request_msg_id` required on a result, forbidden on a request | `bad_request` |
+| `request_msg_id` required on a result (UUID-shaped), forbidden on a request | `bad_request` |
 | `parent_id` only within the same channel; a result must not carry it | `bad_request` (and `Bus.publish` rejects a cross-channel parent, `bus.py:188-196`) |
 | `params` XOR `params_ref` on a request; neither on a result | `bad_request` |
 | `result` XOR `result_ref`: `succeeded` requires exactly one; `failed`/`cancelled` may omit both or carry at most one; a request forbids both | `bad_request` |
@@ -647,6 +647,10 @@ def validate_publish(principal, dto) -> None:
     if kind == "resource.result" and meta.resource == "hpc" and meta.attempt is None:
         raise OperationError("bad_request", "an hpc result requires attempt")
 
+    if not principal.is_privileged and meta.requester != principal.user_id:
+        raise OperationError(
+            "forbidden", "requester must be the authenticated user"
+        )
     if kind == "resource.request" and meta.requester != dto.sender:
         raise OperationError("bad_request", "requester must equal sender")
     if kind == "resource.result" and dto.parent_id is not None:
