@@ -23,6 +23,8 @@ _OPERATION_STATUS = {
     "not_found": 404,
     "conflict": 409,
     "unavailable": 503,
+    "quota_exceeded": 403,
+    "rate_limited": 429,
 }
 
 _OPERATION_LABEL = {
@@ -32,6 +34,8 @@ _OPERATION_LABEL = {
     "not_found": "Not Found",
     "conflict": "Conflict",
     "unavailable": "Service Unavailable",
+    "quota_exceeded": "Quota Exceeded",
+    "rate_limited": "Too Many Requests",
 }
 
 
@@ -70,9 +74,14 @@ def service_unavailable(
     return {"error": "Service Unavailable", "message": message}, 503
 
 
-def operation_error(err: OperationError) -> tuple[dict[str, str], int]:
-    """Map an operation failure to the admin error document."""
-    return (
+def operation_error(
+    err: OperationError,
+) -> tuple[dict[str, str], int] | tuple[dict[str, str], int, dict[str, str]]:
+    """Map an operation failure to the admin error document and headers."""
+    body, status = (
         ErrorResult(error=_OPERATION_LABEL[err.kind], message=err.message).to_dict(),
         _OPERATION_STATUS[err.kind],
     )
+    if err.retry_after is None:
+        return body, status
+    return body, status, {"Retry-After": str(err.retry_after)}

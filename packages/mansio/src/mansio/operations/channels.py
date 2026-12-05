@@ -14,6 +14,7 @@ from mansio_core.types import ChannelMeta
 
 from mansio.authz import DM_PREFIX
 from mansio.operations import OperationContext, OperationError
+from mansio.operations import accounts as account_operations
 from mansio.operations.validation import validate_channel_name
 from mansio.principal import Principal
 
@@ -21,6 +22,55 @@ DetailRow = dict[str, object]
 
 
 SYSTEM_PREFIX = "_system:"
+_EXEMPT_OWNED_PREFIXES = ("dm:", "notebook:", "memory:", "broadcast:", SYSTEM_PREFIX)
+
+
+def _owned_channel_count(ctx: OperationContext, account_id: str) -> int:
+    """Count plain channels owned by a member of *account_id*."""
+    store = ctx.token_store
+    if store is None:
+        return 0
+    members = {
+        row["user_id"]
+        for row in store.list_users(account_key=True)
+        if row.get("account_id") == account_id
+    }
+    try:
+        metas = ctx.bus.list_channels_meta()
+    except NotImplementedError:
+        return 0
+    return sum(
+        1
+        for meta in metas
+        if meta.owner in members and not meta.name.startswith(_EXEMPT_OWNED_PREFIXES)
+    )
+
+
+def _check_owned_channel_quota(
+    ctx: OperationContext, principal: Principal, account_id: str
+) -> None:
+    """Raise ``quota_exceeded`` when a plain channel would exceed the limit."""
+    store = ctx.token_store
+    if store is None:
+        return
+    account = store.get_account(account_id)
+    limit = None if account is None else account["max_owned_channels"]
+    if limit is None:
+        return
+    current = _owned_channel_count(ctx, account_id)
+    if current < limit:
+        return
+    detail = {
+        "quota": "max_owned_channels",
+        "limit": limit,
+        "current": current,
+        "operation": "create_channel",
+    }
+    account_operations.audit_quota_denial(ctx, principal, account_id, "max_owned_channels", detail)
+    raise OperationError(
+        "quota_exceeded",
+        f"max_owned_channels quota exceeded for account '{account_id}': {current}/{limit}",
+    )
 
 
 def list_channels(
@@ -72,6 +122,9 @@ def create_channel(
         owner = user_id  # scoped tokens own what they create
     elif not owner:
         raise OperationError("bad_request", "'owner' is required for supertoken/no-auth")
+
+    if principal.account_id is not None:
+        _check_owned_channel_quota(ctx, principal, principal.account_id)
 
     try:
         return ctx.bus.create_channel(dto.name, owner, visibility=dto.visibility)

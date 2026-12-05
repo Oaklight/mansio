@@ -99,6 +99,8 @@ class TestOperationError:
             "not_found",
             "conflict",
             "unavailable",
+            "quota_exceeded",
+            "rate_limited",
         )
 
 

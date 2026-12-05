@@ -45,6 +45,41 @@ export function parseErrorEnvelope(raw, document) {
     };
 }
 
+// POST /api/accounts/<account_id>/quota
+
+/**
+ * @typedef {Object} AccountQuotaResult
+ * @property {boolean} ok
+ * @property {string} account_id
+ * @property {Object} account
+ * @property {Object} before
+ * @property {boolean} changed
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountQuotaResult(raw) {
+    const document = 'POST /api/accounts/<account_id>/quota';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'account_id', document);
+    expectType(obj.account_id, 'string', `${document}: account_id must be string`);
+    requireField(obj, 'account', document);
+    expectType(obj.account, 'object', `${document}: account must be object`);
+    requireField(obj, 'before', document);
+    expectType(obj.before, 'object', `${document}: before must be object`);
+    requireField(obj, 'changed', document);
+    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
 // POST /api/accounts/<account_id>/disable
 
 /**

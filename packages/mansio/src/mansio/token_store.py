@@ -26,6 +26,8 @@ from typing import Any, Literal
 
 from mansio_core.types import is_valid_user_id
 
+from mansio.quotas import QuotaExceeded
+
 _TOKEN_PREFIX = "mst-"
 _LEGACY_TOKEN_PREFIX = "pzt-"
 _TOKEN_HEX_LEN = 48  # 24 bytes = 48 hex chars
@@ -342,6 +344,10 @@ class TokenStore:
                 explicitly for supertokens), or if a provided *account_id*
                 is invalid for a user token. Supertokens discard
                 *account_id*, so an ignored value is not validated.
+            QuotaExceeded: If the account's ``max_tokens`` limit is already
+                reached. The count and insert share one ``BEGIN IMMEDIATE``
+                transaction, so concurrent writers on one database never
+                overshoot the limit.
         """
         if isinstance(user_id, str) and not user_id.strip():
             raise ValueError("user_id must be a non-empty string or None")
@@ -363,6 +369,19 @@ class TokenStore:
 
         conn = self._conn()
         try:
+            conn.execute("BEGIN IMMEDIATE")
+            if account_id is not None:
+                row = conn.execute(
+                    "SELECT max_tokens FROM accounts WHERE account_id = ?", (account_id,)
+                ).fetchone()
+                limit = row["max_tokens"] if row is not None else None
+                if limit is not None:
+                    current = conn.execute(
+                        "SELECT COUNT(*) AS n FROM tokens WHERE COALESCE(account_id, user_id) = ?",
+                        (account_id,),
+                    ).fetchone()["n"]
+                    if current >= limit:
+                        raise QuotaExceeded(account_id, "max_tokens", limit, current)
             conn.execute(
                 "INSERT INTO tokens (id, token_hash, token_prefix, user_id, account_id, label, created_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -701,6 +720,65 @@ class TokenStore:
         updated = self.get_account(account_id)
         assert updated is not None
         return updated, changed
+
+    _QUOTA_COLUMNS = frozenset({"max_tokens", "max_owned_channels", "max_publish_per_minute"})
+
+    def set_account_quotas(
+        self,
+        account_id: str,
+        limits: dict[str, int | None],
+        *,
+        actor: str | None = None,
+    ) -> tuple[dict[str, Any], bool] | None:
+        """Set one or more account quotas, creating the row when needed.
+
+        A ``None`` value means unlimited; a quota set below current usage
+        denies later creates and never deletes existing records.  Only the
+        supplied keys change.
+
+        Returns:
+            ``(account, changed)``, or ``None`` if the account is unknown.
+            ``changed`` is false when every supplied value is already set.
+
+        Raises:
+            ValueError: If a key is not a quota column or a value is not a
+                non-negative integer or ``None``.
+        """
+        unknown = set(limits) - self._QUOTA_COLUMNS
+        if unknown:
+            raise ValueError(f"unknown quota columns {sorted(unknown)}")
+        for key, value in limits.items():
+            if value is not None and (
+                not isinstance(value, int) or isinstance(value, bool) or value < 0
+            ):
+                raise ValueError(f"{key} must be a non-negative integer or None")
+        current = self.get_account(account_id)
+        if current is None:
+            return None
+        columns = sorted(limits)
+        if not columns or all(current[key] == limits[key] for key in columns):
+            return current, False
+        now = _now_iso()
+        assignments = ", ".join(f"{key} = ?" for key in columns)
+        conn = self._conn()
+        try:
+            conn.execute(
+                "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) "
+                "VALUES (?, ?, ?)",
+                (account_id, current["created_at"], now),
+            )
+            conn.execute(
+                f"UPDATE accounts SET {assignments}, updated_at = ?, updated_by = ? "
+                "WHERE account_id = ?",
+                (*(limits[key] for key in columns), now, actor, account_id),
+            )
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        updated = self.get_account(account_id)
+        assert updated is not None
+        return updated, True
 
     # ── Channel Prefix Management ─────────────────────────────────
 

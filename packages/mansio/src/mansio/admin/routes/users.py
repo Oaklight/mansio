@@ -14,6 +14,8 @@ from mansio_core.contracts.admin import (
 
 from mansio._vendor.httpserver import App
 from mansio.operations import OperationError
+from mansio.operations import accounts as account_operations
+from mansio.quotas import QuotaExceeded, quota_operation_error
 
 from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
@@ -39,25 +41,7 @@ def _register_user_routes(app: App, ctx: RouteContext) -> None:
         except OperationError as err:
             return operation_error(err)
 
-    @app.post("/api/users")
-    def register_user(request: Any) -> dict | tuple:
-        if not same_origin(request):
-            return operation_error(
-                OperationError("forbidden", "Cross-origin user changes are not allowed")
-            )
-        if token_store is None:
-            return service_unavailable()
-        try:
-            payload = parse_user_create(json_body(request) if request.body else {})
-        except ContractError as err:
-            return err.as_error(), 400
-        if token_store.user_exists(payload.user_id):
-            return {
-                "error": "Conflict",
-                "message": f"User '{payload.user_id}' already exists",
-            }, 409
-        entry = token_store.create_token(user_id=payload.user_id, label=payload.label)
-        return view.user_registered(payload.user_id, entry).to_dict(), 201
+    _register_user_creation_route(app, ctx)
 
     @app.get("/api/users/<user_id>")
     def get_user(request: Any, user_id: str) -> dict | tuple:
@@ -135,5 +119,51 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
             label = parse_user_token_create(json_body(request) if request.body else {})
         except ContractError as err:
             return err.as_error(), 400
-        entry = token_store.create_token(user_id=user_id, label=label)
+        try:
+            entry = token_store.create_token(user_id=user_id, label=label)
+        except QuotaExceeded as exc:
+            account_operations.audit_quota_denial(
+                ctx.operations,
+                request.state.principal,
+                exc.account_id,
+                exc.quota,
+                exc.detail("create_token"),
+            )
+            return operation_error(quota_operation_error(exc))
         return view.user_token_created(entry).to_dict(), 201
+
+
+def _register_user_creation_route(app: App, ctx: RouteContext) -> None:
+    """Register user creation, including the quota-denial mapping."""
+    token_store = ctx.token_store
+    view = ctx.view
+
+    @app.post("/api/users")
+    def register_user(request: Any) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin user changes are not allowed")
+            )
+        if token_store is None:
+            return service_unavailable()
+        try:
+            payload = parse_user_create(json_body(request) if request.body else {})
+        except ContractError as err:
+            return err.as_error(), 400
+        if token_store.user_exists(payload.user_id):
+            return {
+                "error": "Conflict",
+                "message": f"User '{payload.user_id}' already exists",
+            }, 409
+        try:
+            entry = token_store.create_token(user_id=payload.user_id, label=payload.label)
+        except QuotaExceeded as exc:
+            account_operations.audit_quota_denial(
+                ctx.operations,
+                request.state.principal,
+                exc.account_id,
+                exc.quota,
+                exc.detail("create_token"),
+            )
+            return operation_error(quota_operation_error(exc))
+        return view.user_registered(payload.user_id, entry).to_dict(), 201

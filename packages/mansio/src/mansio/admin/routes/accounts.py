@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts import ContractError
-from mansio_core.contracts.admin import parse_account_state
+from mansio_core.contracts.admin import parse_account_quota, parse_account_state
 
 from mansio.operations import OperationError
 
@@ -68,3 +68,28 @@ def register(app: App, ctx: RouteContext) -> None:
     @app.post("/api/accounts/<account_id>/enable")
     def enable_account(request: Any, account_id: str) -> dict | tuple:
         return _change(request, account_id, disable=False)
+
+    _register_quota_route(app, ctx)
+
+
+def _register_quota_route(app: App, ctx: RouteContext) -> None:
+    """Register the quota mutation separately to keep register simple."""
+    view = ctx.view
+    token_store = ctx.token_store
+
+    @app.post("/api/accounts/<account_id>/quota")
+    def set_account_quota(request: Any, account_id: str) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin account change is not allowed")
+            )
+        if token_store is None:
+            return service_unavailable()
+        try:
+            dto = parse_account_quota(json_body(request) if request.body else {}, account_id)
+        except ContractError as err:
+            return err.as_error(), 400
+        try:
+            return view.account_quota(request.state.principal, dto).to_dict()
+        except OperationError as err:
+            return operation_error(err)
