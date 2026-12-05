@@ -276,3 +276,78 @@ class TestReservedChannelLength:
         finally:
             http.close()
         assert resp.status_code == 400
+
+
+class TestDirectedDMListing:
+    def _setup(self, mansio_server):
+        """Two users, one directed DM, and a public channel."""
+        url, store, _bus, _server = mansio_server
+        token_a = _token(store, "alice")
+        token_b = _token(store, "bob")
+        alice = _http(url, token_a, "a1")
+        alice_plain = _http(url, token_a)
+        bob_b1 = _http(url, token_b, "b1")
+        bob_b2 = _http(url, token_b, "b2")
+        bob_plain = _http(url, token_b)
+        assert alice.post(f"{url}/v1/channels", json={"name": "general"}).status_code == 201
+        assert (
+            alice.post(
+                f"{url}/v1/channels",
+                json={"name": "dm:alice:bob:b1", "visibility": "private"},
+            ).status_code
+            == 201
+        )
+        assert _publish(alice, url, "general", "alice", "hello").status_code == 200
+        assert _publish(alice, url, "dm:alice:bob:b1", "alice", "for b1").status_code == 200
+        return (url, token_b, alice, alice_plain, bob_b1, bob_b2, bob_plain)
+
+    def test_listing_follows_the_read_rule_for_every_session(self, mansio_server) -> None:
+        url, _token_b, alice, alice_plain, bob_b1, bob_b2, bob_plain = self._setup(mansio_server)
+
+        def listed(http: HttpClient, *, detail: bool) -> set[str]:
+            suffix = "?detail=true" if detail else ""
+            resp = http.get(f"{url}/v1/channels{suffix}")
+            assert resp.status_code == 200
+            rows = resp.json()["channels"]
+            return {row["name"] if isinstance(row, dict) else row for row in rows}
+
+        try:
+            for detail in (False, True):
+                # The target session sees the directed DM.
+                assert "dm:alice:bob:b1" in listed(bob_b1, detail=detail)
+                # The same user's other sessions and a sessionless client do not.
+                assert "dm:alice:bob:b1" not in listed(bob_b2, detail=detail)
+                assert "dm:alice:bob:b1" not in listed(bob_plain, detail=detail)
+                # The sender side sees it from any session, with or without one.
+                assert "dm:alice:bob:b1" in listed(alice, detail=detail)
+                assert "dm:alice:bob:b1" in listed(alice_plain, detail=detail)
+                # Other channels keep their existing visibility.
+                assert "general" in listed(bob_b2, detail=detail)
+        finally:
+            for http in (alice, alice_plain, bob_b1, bob_b2, bob_plain):
+                http.close()
+
+    def test_all_channel_poll_skips_no_directed_dm(self, mansio_server, capsys) -> None:
+        """The hook's all-channel poll must not 403 on a DM for another session."""
+        from mansio_client import MansioClient
+        from mansio_client.agent.poll import collect
+
+        url, token_b, alice, alice_plain, bob_b1, bob_b2, bob_plain = self._setup(mansio_server)
+        for http in (alice, alice_plain, bob_b1, bob_b2, bob_plain):
+            http.close()
+
+        client = MansioClient(
+            url,
+            "bob",
+            token=token_b,
+            session_id="b2",
+            derive_session_id=False,
+        )
+        try:
+            channels, found = collect(client, None)
+        finally:
+            client.close()
+
+        assert "dm:alice:bob:b1" not in channels
+        assert [channel for channel, _message in found] == ["general"]
+        assert "skipping" not in capsys.readouterr().err
