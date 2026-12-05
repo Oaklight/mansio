@@ -7,9 +7,11 @@ legacy snapshot, and deprovision still removes both stores.
 
 from __future__ import annotations
 
+import http.client
 import json
 import threading
 import time
+import urllib.parse
 
 import pytest
 from mansio import MansioServer
@@ -25,10 +27,34 @@ from mansio.settings import RuntimeSettings, SettingsStore, validate_setting_val
 from mansio.token_store import TokenStore
 from mansio_core.contracts import CursorGetRequest, CursorPutRequest
 from mansio_core.contracts.admin import DeprovisionRequest
-from tests.test_cursor_endpoints import _call, _get, _put
 
 A1, A2, A3 = "01a2-0001", "01a2-0002", "01a2-0003"
 LEGACY = "_system:cursors:alice"
+
+
+def _call(url, method, path, token, body=None, session=None):
+    parsed = urllib.parse.urlparse(url)
+    conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=5)
+    headers = {"Authorization": f"Bearer {token}"}
+    if session:
+        headers["X-Mansio-Session"] = session
+    raw = None
+    if body is not None:
+        raw = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    conn.request(method, path, body=raw, headers=headers)
+    resp = conn.getresponse()
+    data = json.loads(resp.read().decode() or "{}")
+    conn.close()
+    return resp.status, data
+
+
+def _put(url, token, cursors, session=None):
+    return _call(url, "PUT", "/v1/cursors", token, {"cursors": cursors}, session)
+
+
+def _get(url, token, session=None):
+    return _call(url, "GET", "/v1/cursors", token, None, session)
 
 
 def _runtime(tmp_path, *, off: bool) -> RuntimeSettings:
@@ -232,5 +258,5 @@ class TestHttp:
         bus.publish(
             f"{LEGACY}:s1", "alice", "cursor_snapshot", json.dumps({"general": A3, "old": A2})
         )
-        status, data = _call(url, "GET", "/v1/cursors", token, None, "s1")
+        status, data = _get(url, token, "s1")
         assert (status, data["cursors"]) == (200, {"general": A3, "old": A2})
