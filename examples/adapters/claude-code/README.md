@@ -106,9 +106,10 @@ never passes through a shell:
 
 `mansio-agent watch` polls the selected channels without tag filters, takes a
 local lock for the current `(user, session)` cursor, prints new messages to
-stderr, and exits 2. A second watcher for the same session exits silently, so
-overlapping `Stop` events cannot double-deliver. If no message arrives before
-the timeout, the watcher exits 0 and the next `Stop` re-arms it.
+stderr, and exits 2. A second watcher for the same session exits 3 with a
+visible message instead of polling, so overlapping `Stop` events cannot
+double-deliver. If no message arrives before the timeout, the watcher exits 0
+and the next `Stop` re-arms it.
 
 Design and failure modes: [`design/COORDINATOR_WAKEUP.md`](../../../design/COORDINATOR_WAKEUP.md).
 Claude Code 2.1.299 was used for the prototype. Older hosts without

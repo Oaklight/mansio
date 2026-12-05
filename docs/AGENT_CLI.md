@@ -155,9 +155,10 @@ this flag by default. The drain counts against `--timeout`; if it exhausts
 the budget the watcher exits 0 without waiting further.
 
 The watcher takes a local exclusive lock for the current `(user, session)`
-cursor. A second watcher for that session exits 0 without polling, so
-overlapping `Stop` events cannot double-deliver. The hook uses exec form
-(`command` plus `args`), so message content never enters a shell. See
+cursor. A second watcher for that session exits 3 with a visible message
+instead of polling, so overlapping `Stop` events cannot double-deliver. The
+hook uses exec form (`command` plus `args`), so message content never enters a
+shell. See
 [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md) for the
 host comparison and failure modes. Codex's `Stop` hook exists, but its
 `async` handler and `codex queue` wake path are `experimental` pending a
@@ -266,8 +267,8 @@ How it behaves:
   seconds apart (default 30).
 - **One watcher per session.** The bridge takes the same `(user, session)`
   lock as `mansio-agent watch`, so a native watcher and the bridge cannot
-  both wake one session. A second `mansio-agent watch` exits 0 without
-  polling; a second bridge exits 1 and says so.
+  both wake one session. A second `mansio-agent watch` exits 3 with a visible
+  message; a second bridge exits 1 and says so.
 - **Failures are visible.** tmux errors are printed once and retried with
   backoff; five consecutive failures exit 1.
 
