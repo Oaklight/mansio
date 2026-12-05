@@ -19,6 +19,7 @@ from mansio.adapters.http import HttpAdapter
 from mansio.backends import MemoryBackend, SQLiteBackend
 from mansio.backends.maildir import MaildirBackend
 from mansio.bus import Bus
+from mansio.operations.cursors import import_legacy_cursors
 from mansio.token_store import TokenStore
 
 A1, A2, A3 = "01a2-0001", "01a2-0002", "01a2-0003"
@@ -144,28 +145,45 @@ class TestLegacyCoexistence:
         bus.publish(
             "_system:cursors:alice:s1", "alice", "cursor_snapshot", json.dumps({"general": A2})
         )
+        # Phase 3: a table backend reads only the table until the snapshot is
+        # imported; a backend without one keeps the legacy channel as its store.
+        expected = {} if bus.cursors_supported else {"general": A2}
+        assert _get(url, tok["alice"], session="s1")[1]["cursors"] == expected
+        import_legacy_cursors(bus)
         assert _get(url, tok["alice"], session="s1")[1]["cursors"] == {"general": A2}
 
-    def test_legacy_and_stored_maps_merge_per_channel(self, cursor_server) -> None:
+    def test_import_merges_per_channel_and_later_legacy_writes_are_ignored(
+        self, cursor_server
+    ) -> None:
         url, tok, bus = cursor_server
         _put(url, tok["alice"], {"general": A1, "dev": A3}, session="s1")
-        # An old client advances general and a channel only it knows.
         _old_client_save(
             bus, "_system:cursors:alice:s1", {"general": A3, "dev": A1, "legacy-only": A2}
         )
+        if not bus.cursors_supported:
+            # No table: the legacy snapshot is the store, written by both sides.
+            data = _get(url, tok["alice"], session="s1")[1]["cursors"]
+            assert data == {"general": A3, "dev": A3, "legacy-only": A2}
+            return
+        import_legacy_cursors(bus)
         status, data = _get(url, tok["alice"], session="s1")
         assert (status, data["cursors"]) == (
             200,
             {"general": A3, "dev": A3, "legacy-only": A2},
         )
+        # Once imported, a further old-client advance no longer shows up.
+        _old_client_save(bus, "_system:cursors:alice:s1", {"general": A3, "later": A3})
+        assert "later" not in _get(url, tok["alice"], session="s1")[1]["cursors"]
 
     def test_put_publishes_the_post_merge_map_only_without_a_table(self, cursor_server) -> None:
         url, tok, bus = cursor_server
         bus.publish("_system:cursors:alice:s1", "alice", "cursor_snapshot", json.dumps({"old": A1}))
         _status, data = _put(url, tok["alice"], {"general": A2}, session="s1")
-        assert data["cursors"] == {"old": A1, "general": A2}
-        # Phase 2: with a table the legacy snapshot is left alone by default
-        # (the table is the store); without one it is the only store.
+        assert data["cursors"] == (
+            {"general": A2} if bus.cursors_supported else {"old": A1, "general": A2}
+        )
+        # With a table the legacy snapshot is left alone by default (and not
+        # read); without one it is the only store.
         expected = {"old": A1} if bus.cursors_supported else {"old": A1, "general": A2}
         assert _legacy_snapshot(bus, "_system:cursors:alice:s1") == expected
 

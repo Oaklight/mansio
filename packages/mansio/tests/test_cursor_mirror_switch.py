@@ -122,18 +122,16 @@ class TestOperations:
         put(ctx, ALICE, CursorPutRequest(cursors={"general": A1}))
         assert _legacy(tabled, f"{LEGACY}:s1") == {"general": A1}
 
-    def test_legacy_snapshot_is_still_merged_on_read_by_default(self, tabled, tmp_path) -> None:
+    def test_legacy_snapshot_is_not_read_after_phase_3(self, tabled, tmp_path) -> None:
         ctx = _ctx(tabled, _runtime(tmp_path, on=False))
         put(ctx, ALICE, CursorPutRequest(cursors={"general": A1, "dev": A3}))
-        # An old client keeps writing the legacy channel.
         tabled.publish(
             LEGACY, "alice", "cursor_snapshot", json.dumps({"general": A3, "old-only": A2})
         )
-        expected = {"general": A3, "dev": A3, "old-only": A2}
-        assert get(ctx, ALICE, CursorGetRequest()) == expected
-        # A later put returns the same merge and leaves the old snapshot alone.
+        assert get(ctx, ALICE, CursorGetRequest()) == {"general": A1, "dev": A3}
+        # A put leaves the old snapshot alone and does not fold it in either.
         merged = put(ctx, ALICE, CursorPutRequest(cursors={"dev": A3}))
-        assert merged == expected
+        assert merged == {"general": A1, "dev": A3}
         assert _legacy(tabled) == {"general": A3, "old-only": A2}
 
     def test_without_a_table_the_legacy_channel_is_still_written(self, tmp_path) -> None:
@@ -256,14 +254,14 @@ class TestHttp:
         assert _get(url, token, session="s1")[1]["cursors"] == {"general": A2}
         assert _legacy(bus, f"{LEGACY}:s1") == ({"general": A2} if on else None)
 
-    def test_legacy_write_is_read_either_way(self, http_server) -> None:
+    def test_legacy_write_is_not_read_either_way(self, http_server) -> None:
         url, token, bus, _on = http_server
         _put(url, token, {"general": A1}, session="s1")
         bus.publish(
             f"{LEGACY}:s1", "alice", "cursor_snapshot", json.dumps({"general": A3, "old": A2})
         )
         status, data = _get(url, token, "s1")
-        assert (status, data["cursors"]) == (200, {"general": A3, "old": A2})
+        assert (status, data["cursors"]) == (200, {"general": A1})
 
     def test_user_level_channel_follows_the_setting(self, http_server) -> None:
         url, token, bus, on = http_server

@@ -191,16 +191,17 @@ Coexistence rule (chosen: merge both stores per channel, max on read):
 | 0 (today) | message-based only | message-based |
 | 1 (implemented, #478/#480) | `CursorStore` + endpoint; per-channel max-on-read across both stores; unconditional dual write of the post-merge map (superseded by phase 2) | new client uses the endpoint; on 404/405/501 uses the legacy path |
 | 2 (implemented) | `legacy_cursor_mirror` setting (CLI `--legacy-cursor-mirror`, env `MANSIO_LEGACY_CURSOR_MIRROR`, live-editable), **default off**: with a table, writes no longer publish the legacy snapshot; on = rollback mirror for old clients. Backends without a table still write legacy (only store); legacy still merged on read | old clients still work until upgraded, but miss advances made by new clients |
-| 3 | one-shot import of the legacy snapshot into `user_cursors` (per-channel max, idempotent); stop reading legacy; reject new `_system:cursors:*` creation; existing channels and messages stay | legacy path removed |
+| 3 (implemented) | `import_legacy_cursors` folds every `_system:cursors:<user>[:<session>]` snapshot into `user_cursors` once at server start (per-channel max, idempotent, never lowers a position); reads use the table only; scoped writes to the legacy channels are refused (403) on a backend with a table. Existing channels and messages stay; the server's own `legacy_cursor_mirror` publish is unaffected. Backends without a table keep legacy as their only store (read, write, no import) | legacy fallback only used against a tableless server |
 
-Atomic cutover (drop coexistence entirely) is the alternative if a one-release
-window is acceptable; the project does not need back-compat for external
-users, so that is a decision for the maintainers. Under the table above, phase
-1 writes both stores unconditionally; the phase 2 switch is not implemented,
-so there is no config-based rollback yet. Once that switch exists, rolling back
-from phase 2 to phase 1 is a config flip and needs no data migration. Phase 3
-never deletes stored messages; removing old channels is an explicit operator
-action.
+Rollback. Phase 2 -> phase 1 is a config flip (`legacy_cursor_mirror` on).
+Phase 3 is a code change, so rolling back from it means deploying the phase-2
+build: the import never deletes anything and the table keeps every imported
+position, so the older build reads both stores again and nothing is lost.
+Advances an old client tried to write to a legacy channel while phase 3 was
+running were refused, so there is nothing to reconcile. Turn
+`legacy_cursor_mirror` on before the rollback to keep legacy snapshots current
+for clients that read only the channel. Phase 3 never deletes stored messages;
+removing old channels is an explicit operator action.
 
 ### 2.5 Delivery semantics (at-most-once impact)
 
