@@ -1,7 +1,7 @@
 """Protocols for mansio pluggable components.
 
 Defines the Backend ABC and optional capability protocols
-(Presenceable, Compactable).
+(Presenceable, CursorStore, Compactable).
 """
 
 from __future__ import annotations
@@ -587,6 +587,42 @@ class Presenceable(Protocol):
         With *session_id*, only that session's row is considered.  Without
         it, the user-level row is preferred and the newest session row is
         the fallback.
+        """
+        ...
+
+
+@runtime_checkable
+class CursorStore(Protocol):
+    """Optional protocol for backends that persist poll cursors.
+
+    A cursor map is ``channel -> message id`` for one ``(user_id, session_id)``
+    key; ``session_id == ""`` is the user-level row, as in :class:`Presenceable`.
+    Message ids are time-ordered (UUIDv7), so the larger string is the later
+    message and a merge keeps the larger id per channel.
+    """
+
+    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
+        """Return the stored ``channel -> message id`` map, empty if none.
+
+        Reads exactly the row set of ``(user_id, session_id)``; it does not
+        fall back to the user-level row.
+        """
+        ...
+
+    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
+        """Merge *cursors* into the stored map and return the merged map.
+
+        Per channel the larger id wins and a smaller id never lowers a stored
+        cursor.  The merge is atomic: concurrent writers cannot lose an
+        advance.  An empty *cursors* writes nothing and returns the stored map.
+        """
+        ...
+
+    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
+        """Delete stored cursors and return the number of channel rows removed.
+
+        With *session_id*, only that session's rows (``""`` is the user-level
+        row); with ``None``, every session of *user_id*.
         """
         ...
 
