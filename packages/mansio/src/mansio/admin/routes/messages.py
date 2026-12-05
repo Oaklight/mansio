@@ -11,7 +11,7 @@ from mansio._vendor.httpserver import App
 from mansio.operations import OperationError
 from mansio.operations import messages as message_operations
 
-from ._shared import RouteContext, json_body, operation_error
+from ._shared import RouteContext, json_body, operation_error, same_origin
 
 
 def register(app: App, ctx: RouteContext) -> None:
@@ -31,6 +31,10 @@ def register(app: App, ctx: RouteContext) -> None:
 
     @app.post("/api/messages")
     def publish_message(request: Any) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin publishing is not allowed")
+            )
         try:
             payload = parse_publish(json_body(request))
         except ContractError as err:

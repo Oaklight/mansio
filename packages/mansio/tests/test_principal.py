@@ -98,6 +98,7 @@ class TestOperationError:
             "forbidden",
             "not_found",
             "conflict",
+            "unavailable",
         )
 
 
