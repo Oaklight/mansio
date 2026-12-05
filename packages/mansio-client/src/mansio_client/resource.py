@@ -10,9 +10,17 @@ A request is published through :meth:`MansioClient.resource_request` (channel)
 or :meth:`MansioClient.resource_request_dm` (direct message).  A manager builds
 and publishes a result through :meth:`MansioClient.resource_manager`; the
 terminal publisher sends at most one terminal result per ``(requester,
-job_id)`` within the process and replies to the request's directed DM when it
-carried a ``reply_to`` echo.  The request methods default an omitted
+job_id, attempt)`` per manager instance and replies to the request's directed
+DM when it carried a ``reply_to`` echo.  The request methods default an omitted
 ``params``/``params_ref`` to ``params={}``.
+
+The guard is deliberately per-manager-instance, not process-wide or durable:
+callers must keep a single publisher per job.  A second manager instance,
+another process, or a restart is outside the guard, and the hub remains the
+authority for cross-process terminal ownership.
+
+The shared vocabulary and limits live in ``mansio_core.contracts.resources``
+so the builder and the server validator cannot drift.
 
 The server binds a ``USER`` caller's ``requester`` to that user.  A manager
 publishing a result for a different requester must therefore use a privileged
@@ -23,28 +31,35 @@ not bypass that identity rule.
 from __future__ import annotations
 
 import json
-import re
+import threading
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
+from mansio_core.contracts import (
+    MAX_METADATA_BYTES,
+    REQUEST_STATUSES,
+    RESOURCE_CORRELATION_MAX_CHARS,
+    RESOURCE_JOB_ID_MAX_CHARS,
+    RESOURCE_JOB_ID_RE,
+    RESOURCE_JSON_MAX_BYTES,
+    RESOURCE_MSG_TYPE,
+    RESOURCE_REQUEST_MSG_ID_RE,
+    RESOURCE_TERMINAL_STATUSES,
+    RESOURCE_VALUES,
+    RESULT_STATUSES,
+)
 from mansio_core.types import is_valid_session_id, is_valid_user_id
 
 if TYPE_CHECKING:
     from mansio_client._state import ClientState
 
-RESOURCE_JSON_MAX_BYTES = 8192
-RESOURCE_MSG_TYPE = "resource"
-RESOURCE_VALUES = ("tool", "board", "hpc")
-REQUEST_STATUSES = ("requested", "cancel")
-RESULT_STATUSES = ("running", "succeeded", "failed", "cancelled")
-TERMINAL_STATUSES = ("succeeded", "failed", "cancelled")
-CORRELATION_MAX_CHARS = 128
+# Kept as module-level aliases for callers that imported them from here.
+TERMINAL_STATUSES = RESOURCE_TERMINAL_STATUSES
+CORRELATION_MAX_CHARS = RESOURCE_CORRELATION_MAX_CHARS
 
 _RESOURCE_KIND_REQUEST = "resource.request"
 _RESOURCE_KIND_RESULT = "resource.result"
-_REQUEST_MSG_ID_RE = re.compile(
-    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-)
+_REQUEST_MSG_ID_RE = RESOURCE_REQUEST_MSG_ID_RE
 
 
 class ResourceEnvelopeError(ValueError):
@@ -62,6 +77,25 @@ def _bounded_string(field: str, value: object) -> str:
     if len(text.encode("utf-8")) > RESOURCE_JSON_MAX_BYTES:
         raise ResourceEnvelopeError(f"{field} exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit")
     return text
+
+
+def _job_id(value: object) -> str:
+    text = _non_empty_string("job_id", value)
+    if RESOURCE_JOB_ID_RE.match(text) is None:
+        raise ResourceEnvelopeError(
+            f"job_id must be 1-{RESOURCE_JOB_ID_MAX_CHARS} characters of [A-Za-z0-9._-]"
+        )
+    return text
+
+
+def _check_total_metadata_size(metadata: dict) -> None:
+    """Reject metadata over the server's serialized parse cap."""
+    try:
+        encoded = json.dumps(metadata, ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ResourceEnvelopeError("metadata must be JSON-serializable") from exc
+    if len(encoded) > MAX_METADATA_BYTES:
+        raise ResourceEnvelopeError(f"metadata exceeds the {MAX_METADATA_BYTES}-byte wire limit")
 
 
 def _correlation(value: object) -> str:
@@ -204,7 +238,7 @@ def build_request(
     metadata: dict = {
         "kind": _RESOURCE_KIND_REQUEST,
         "schema_version": 1,
-        "job_id": _non_empty_string("job_id", job_id),
+        "job_id": _job_id(job_id),
         "requester": requester_text,
         "resource": _resource(resource),
         "status": status_text,
@@ -233,6 +267,7 @@ def build_request(
         metadata["reply_to"] = checked_reply_to
     if correlation is not None:
         metadata["correlation"] = _correlation(correlation)
+    _check_total_metadata_size(metadata)
     return metadata
 
 
@@ -356,7 +391,7 @@ def build_result(
     metadata: dict = {
         "kind": _RESOURCE_KIND_RESULT,
         "schema_version": 1,
-        "job_id": _non_empty_string("job_id", job_id),
+        "job_id": _job_id(job_id),
         "requester": requester_text,
         "resource": resource_text,
         "status": status_text,
@@ -390,6 +425,7 @@ def build_result(
         )
     if correlation is not None:
         metadata["correlation"] = _correlation(correlation)
+    _check_total_metadata_size(metadata)
     return metadata
 
 
@@ -397,14 +433,18 @@ class ResourceManager:
     """Manager-side result builder and single-publisher guard.
 
     One manager instance sends at most one terminal result per
-    ``(requester, job_id)``.  The guard is process-local: it prevents a
-    duplicate publish in this process, not a duplicate from another process
-    or after a restart.
+    ``(requester, job_id, attempt)``: the highest attempt seen for a job wins,
+    and an equal or lower attempt is ignored.  The guard is per-manager
+    instance (and thread-safe within it), not process-wide or durable; a
+    second manager instance, another process, or a restart is outside it.
+    Callers must keep a single terminal publisher per job; the hub remains the
+    authority for cross-process ownership.
     """
 
     def __init__(self, client: ClientState) -> None:
         self._client = client
-        self._sent_terminals: set[tuple[str, str]] = set()
+        self._terminal_lock = threading.Lock()
+        self._sent_terminals: dict[tuple[str, str], int] = {}
 
     def build_result(
         self,
@@ -480,7 +520,11 @@ class ResourceManager:
         channel: str | None = None,
         content: str | None = None,
     ) -> str | None:
-        """Publish a terminal result once; return ``None`` on a repeat."""
+        """Publish the highest-attempt terminal once per manager instance.
+
+        Returns ``None`` for an equal or lower attempt than one already
+        published.
+        """
         status = metadata.get("status")
         if status not in TERMINAL_STATUSES:
             raise ResourceEnvelopeError("publish_terminal requires a terminal status")
@@ -488,12 +532,16 @@ class ResourceManager:
         job_id = metadata.get("job_id")
         if not isinstance(requester, str) or not isinstance(job_id, str):
             raise ResourceEnvelopeError("result metadata requires requester and job_id")
+        raw_attempt = metadata.get("attempt")
+        attempt = _non_negative_int("attempt", 0 if raw_attempt is None else raw_attempt)
         key = (requester, job_id)
-        if key in self._sent_terminals:
-            return None
-        message_id = self.publish(metadata, channel=channel, content=content)
-        self._sent_terminals.add(key)
-        return message_id
+        with self._terminal_lock:
+            previous = self._sent_terminals.get(key)
+            if previous is not None and attempt <= previous:
+                return None
+            message_id = self.publish(metadata, channel=channel, content=content)
+            self._sent_terminals[key] = attempt
+            return message_id
 
 
 class ResourceMixin:
@@ -526,7 +574,7 @@ class ResourceMixin:
         return _directed_dm(str(hub), self._user_id, session_id)
 
     def resource_manager(self: ClientState) -> ResourceManager:
-        """Return this client's process-local resource manager."""
+        """Return this client's cached resource manager (one per instance)."""
         if self._resource_manager is None:
             self._resource_manager = ResourceManager(self)
         return self._resource_manager

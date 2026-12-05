@@ -7,10 +7,12 @@ from mansio_client.resource import (
     RESOURCE_JSON_MAX_BYTES,
     ResourceEnvelopeError,
     ResourceMixin,
+    _check_total_metadata_size,
     build_request,
     build_result,
 )
 from mansio_client.semantic import SemanticMixin
+from mansio_core.contracts import MAX_METADATA_BYTES
 
 _REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
 _HUB_REPLY = "dm:hub-1:requester-1:requester-sess"
@@ -143,6 +145,17 @@ class TestBuildRequest:
     def test_job_id_must_be_non_empty(self, value: object) -> None:
         with pytest.raises(ResourceEnvelopeError, match="job_id"):
             _valid_request(job_id=value)
+
+    def test_job_id_uses_the_shared_grammar(self) -> None:
+        assert _valid_request(job_id="A" * 128)["job_id"] == "A" * 128
+        for value in ("x" * 129, "job id", "job/1", "job:1"):
+            with pytest.raises(ResourceEnvelopeError, match="job_id"):
+                _valid_request(job_id=value)
+
+    def test_total_metadata_cap_matches_the_server_parse_limit(self) -> None:
+        assert MAX_METADATA_BYTES == 16384
+        with pytest.raises(ResourceEnvelopeError, match=str(MAX_METADATA_BYTES)):
+            _check_total_metadata_size({"padding": "x" * MAX_METADATA_BYTES})
 
     def test_requested_request_requires_reply_to(self) -> None:
         with pytest.raises(ResourceEnvelopeError, match="reply_to"):
@@ -317,6 +330,18 @@ class TestBuildResult:
                 result_ref="x" * (RESOURCE_JSON_MAX_BYTES + 1),
             )
 
+    def test_job_id_uses_the_shared_grammar(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="job_id"):
+            _valid_result(job_id="job/1")
+
+    def test_total_metadata_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(MAX_METADATA_BYTES)):
+            _valid_result(
+                status="failed",
+                result={"data": "x" * (RESOURCE_JSON_MAX_BYTES - 30)},
+                error="e" * RESOURCE_JSON_MAX_BYTES,
+            )
+
     def test_progress_is_only_allowed_on_running(self) -> None:
         with pytest.raises(ResourceEnvelopeError, match="progress"):
             _valid_result(progress_done=1)
@@ -446,6 +471,36 @@ class TestResourceManager:
         assert manager.publish_terminal(metadata) == "msg-1"
         assert manager.publish_terminal(metadata) is None
         assert len(client.calls) == 1
+
+    def test_higher_attempt_supersedes_lower_and_equal_attempts(self) -> None:
+        client, manager = self._manager()
+
+        def terminal(attempt: int | None) -> dict:
+            values: dict = {
+                "job_id": "job-1",
+                "requester": "requester-1",
+                "resource": "tool",
+                "request_msg_id": _REQUEST_ID,
+                "status": "failed",
+                "error": "boom",
+                "reply_to": _HUB_REPLY,
+            }
+            if attempt is not None:
+                values["attempt"] = attempt
+                values["manager_job_id"] = "mjob-1"
+            return manager.build_result(**values)
+
+        sync = terminal(None)
+        first = terminal(1)
+        second = terminal(2)
+
+        assert manager.publish_terminal(sync) == "msg-1"
+        assert manager.publish_terminal(sync) is None
+        assert manager.publish_terminal(first) == "msg-2"
+        assert manager.publish_terminal(first) is None
+        assert manager.publish_terminal(second) == "msg-3"
+        assert manager.publish_terminal(first) is None
+        assert len(client.calls) == 3
 
     def test_publish_terminal_requires_a_terminal_status(self) -> None:
         _client, manager = self._manager()

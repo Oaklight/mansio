@@ -11,6 +11,15 @@ import json
 import re
 from typing import TYPE_CHECKING
 
+from mansio_core.contracts import (
+    RESOURCE_JOB_ID_RE,
+    RESOURCE_JSON_MAX_BYTES,
+    RESOURCE_KINDS,
+    RESOURCE_REQUEST_MSG_ID_RE,
+    RESOURCE_STATUSES,
+    RESOURCE_TERMINAL_STATUSES,
+    RESOURCE_VALUES,
+)
 from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION, is_valid_user_id
 
 from mansio.authz import (
@@ -53,18 +62,8 @@ KIND_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
 
 # Resource messages are an envelope, not free-form metadata: unlike the other
 # control kinds they cannot opt out of the v1 schema by omitting
-# ``schema_version``.
-_RESOURCE_KINDS = frozenset({"resource.request", "resource.result"})
-_RESOURCE_STATUSES: dict[str, frozenset[str]] = {
-    "resource.request": frozenset({"requested", "cancel"}),
-    "resource.result": frozenset({"running", "succeeded", "failed", "cancelled"}),
-}
-_RESOURCE_TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
-_RESOURCE_VALUES = frozenset({"tool", "board", "hpc"})
-_REQUEST_MSG_ID_RE = re.compile(
-    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-)
-RESOURCE_JSON_MAX_BYTES = 8192
+# ``schema_version``.  Their vocabulary and limits are shared with the client
+# builder through ``mansio_core.contracts`` so the two cannot drift.
 
 
 def _has_value(metadata: dict, field: str) -> bool:
@@ -106,9 +105,19 @@ def _validate_non_negative_int(field: str, value: object) -> None:
         raise OperationError("bad_request", f"'metadata.{field}' must be a non-negative integer")
 
 
+def _validate_job_id(metadata: dict) -> None:
+    """Validate the ``metadata.job_id`` charset and length."""
+    job_id = metadata.get("job_id")
+    if not isinstance(job_id, str) or RESOURCE_JOB_ID_RE.match(job_id) is None:
+        raise OperationError(
+            "bad_request",
+            "'metadata.job_id' must be 1-128 characters of [A-Za-z0-9._-]",
+        )
+
+
 def _validate_resource_status(kind: str, status: object) -> None:
     """Validate *status* against the enum for the resource *kind*."""
-    allowed = _RESOURCE_STATUSES[kind]
+    allowed = RESOURCE_STATUSES[kind]
     if status not in allowed:
         allowed_text = ", ".join(sorted(allowed))
         raise OperationError(
@@ -146,7 +155,7 @@ def _validate_result_presence(
             )
         return
 
-    if status not in _RESOURCE_TERMINAL_STATUSES:
+    if status not in RESOURCE_TERMINAL_STATUSES:
         if has_result or has_result_ref:
             raise OperationError(
                 "bad_request",
@@ -165,8 +174,8 @@ def _validate_result_presence(
 def _validate_resource_enum(metadata: dict) -> str:
     """Validate and return the ``metadata.resource`` enum value."""
     resource = metadata.get("resource")
-    if not isinstance(resource, str) or resource not in _RESOURCE_VALUES:
-        allowed = ", ".join(sorted(_RESOURCE_VALUES))
+    if not isinstance(resource, str) or resource not in RESOURCE_VALUES:
+        allowed = ", ".join(sorted(RESOURCE_VALUES))
         raise OperationError("bad_request", f"'metadata.resource' must be one of: {allowed}")
     return resource
 
@@ -197,7 +206,10 @@ def _validate_request_msg_id(kind: str, metadata: dict) -> None:
         if request_msg_id is not None:
             raise OperationError("bad_request", "'metadata.request_msg_id' is result-only")
         return
-    if not isinstance(request_msg_id, str) or _REQUEST_MSG_ID_RE.match(request_msg_id) is None:
+    if (
+        not isinstance(request_msg_id, str)
+        or RESOURCE_REQUEST_MSG_ID_RE.match(request_msg_id) is None
+    ):
         raise OperationError(
             "bad_request",
             "'metadata.request_msg_id' must be the UUID of the resource request",
@@ -353,6 +365,7 @@ def _validate_resource_fields(
     """
     status = metadata.get("status")
     _validate_resource_status(kind, status)
+    _validate_job_id(metadata)
     resource = _validate_resource_enum(metadata)
     requester = _validate_requester(kind, metadata, principal, sender)
     _validate_request_msg_id(kind, metadata)
@@ -424,7 +437,7 @@ def validate_control_metadata(
 
     version = metadata.get("schema_version")
     if version is None:
-        if kind in _RESOURCE_KINDS:
+        if kind in RESOURCE_KINDS:
             raise OperationError(
                 "bad_request",
                 f"metadata.kind='{kind}' requires 'metadata.schema_version'={TAG_SCHEMA_VERSION}",
@@ -447,7 +460,7 @@ def validate_control_metadata(
                 f"metadata.kind='{kind}' requires a non-empty string 'metadata.{field}'",
             )
 
-    if kind in _RESOURCE_KINDS:
+    if kind in RESOURCE_KINDS:
         _validate_resource_fields(kind, metadata, principal, sender)
 
 
