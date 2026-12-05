@@ -83,10 +83,24 @@ function updateConnection(value) {
     connectionLabel();
 }
 
+function brandStrip() {
+    return el(
+        'div',
+        { className: 'sb-brand' },
+        el(
+            'a',
+            { href: '#/overview', 'aria-label': 'Mansio admin home' },
+            el('span', { className: 'brand-mark', 'aria-hidden': 'true' }, icon('message', 15)),
+            el('span', {}, el('span', { text: 'Mansio' }), el('span', { className: 'brand-sub', text: 'Admin console' })),
+        ),
+    );
+}
+
 function renderSidebar() {
     const sidebar = document.getElementById('sidebar');
     if (!sidebar) return;
     sidebar.replaceChildren(
+        brandStrip(),
         ...NAV.map((section) =>
             el(
                 'div',
@@ -139,6 +153,13 @@ function updateThemeSwitcher() {
     });
 }
 
+function applyMode(theme) {
+    const dark = theme === 'auto'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        : theme === 'dark';
+    document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+}
+
 function setTheme(theme) {
     if (THEME_BUTTONS.includes(theme)) localStorage.setItem('mansio-theme', theme);
     else localStorage.removeItem('mansio-theme');
@@ -147,8 +168,27 @@ function setTheme(theme) {
     } else {
         document.documentElement.removeAttribute('data-theme');
     }
+    applyMode(theme);
     updateThemeSwitcher();
     if (state.route && state.route.name === 'overview') refresh();
+}
+
+function renderTopbarBrand() {
+    const topbar = document.querySelector('.topbar');
+    if (!topbar) return;
+    const existing = topbar.querySelector('.brand');
+    if (existing) {
+        existing.classList.add('topbar-brand');
+        return;
+    }
+    topbar.prepend(
+        el(
+            'a',
+            { className: 'brand topbar-brand', href: '#/overview', 'aria-label': 'Mansio admin home' },
+            el('span', { className: 'brand-mark', 'aria-hidden': 'true' }, icon('message', 15)),
+            el('span', { className: 'brand-name', text: 'Mansio' }),
+        ),
+    );
 }
 
 function renderTopbar() {
@@ -266,6 +306,7 @@ function start() {
 }
 
 async function init() {
+    renderTopbarBrand();
     renderSidebar();
     renderTopbar();
     wireTheme();
