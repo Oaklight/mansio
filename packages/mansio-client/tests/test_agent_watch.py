@@ -31,6 +31,15 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("MANSIO_WATCH_LOCK_DIR", str(tmp_path / "locks"))
 
 
+def test_lock_dir_falls_back_to_private_state(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("MANSIO_WATCH_LOCK_DIR", raising=False)
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    assert watch._lock_dir() == tmp_path / "state" / "mansio" / "watch"
+
+
 class _Clock:
     def __init__(self) -> None:
         self.now = 0.0

@@ -12,7 +12,6 @@ from __future__ import annotations
 import hashlib
 import os
 import sys
-import tempfile
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -71,11 +70,9 @@ def _lock_dir() -> Path:
     runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
     if runtime_dir:
         return Path(runtime_dir) / "mansio"
-    if hasattr(os, "getuid"):
-        owner = str(os.getuid())
-    else:
-        owner = hashlib.sha256(str(Path.home()).encode("utf-8")).hexdigest()[:12]
-    return Path(tempfile.gettempdir()) / f"mansio-watch-{owner}"
+    state_dir = os.environ.get("XDG_STATE_HOME")
+    base = Path(state_dir) if state_dir else Path.home() / ".local" / "state"
+    return base / "mansio" / "watch"
 
 
 def _lock_path(user_id: str, session_id: str | None) -> Path:
