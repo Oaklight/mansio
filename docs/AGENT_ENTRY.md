@@ -118,11 +118,12 @@ The `mansio_client` SDK mirrors this envelope in `mansio_client.resource`:
 `ResourceManager` builds and publishes results. On a client, use
 `resource_request` for a channel, `resource_request_dm` for a direct message,
 and `resource_manager()` for the manager side. Requests go through
-`channel_send`/`dm_send`; a manager publishes at most one terminal result per
-`(requester, job_id, attempt)` per manager instance — a higher attempt wins and
-an equal or lower attempt is ignored — and replies to the request's directed
-`reply_to` DM. The guard is per-instance, not process-wide or durable. This
-adds no MCP tool; the 14-tool surface is unchanged.
+`channel_send`/`dm_send`; a manager keys its terminal guard by
+`(requester, job_id)` and stores the highest published `attempt` per manager
+instance — a higher attempt wins and an equal or lower attempt is ignored — and
+replies to the request's directed `reply_to` DM. The guard is per-instance, not
+process-wide or durable. This adds no MCP tool; the 14-tool surface is
+unchanged.
 
 ## A3 Addressing
 

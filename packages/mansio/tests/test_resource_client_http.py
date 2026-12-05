@@ -194,6 +194,22 @@ class TestResourceClientRejected:
 
         _rejected(hub, metadata, "metadata.job_id")
 
+    def test_job_id_trailing_newline_is_rejected(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        metadata = _request_metadata()
+        metadata["job_id"] = "A" * 128 + "\n"
+
+        _rejected(requester, metadata, "metadata.job_id")
+
+    def test_request_msg_id_trailing_newline_is_rejected(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        metadata = _result_metadata()
+        metadata["request_msg_id"] = _REQUEST_ID + "\n"
+
+        _rejected(hub, metadata, "metadata.request_msg_id")
+
     def test_total_metadata_cap(self, mansio_server) -> None:
         url, token_store, _bus, _server = mansio_server
         hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
