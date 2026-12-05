@@ -349,12 +349,12 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 | --- | --- | --- | --- | --- |
 | exchange | 普通频道、自定义前缀 | 是（私有频道仅所有者与 ACL 条目可见） | 保留 | `mansio_channels`、`mansio_read` / `mansio_poll` / `mansio_wait`，`GET /v1/channels` |
 | exchange | `broadcast:<topic>` | 是 | 保留 | `mansio_broadcast_list` / `mansio_broadcast_read` |
-| exchange | `dm:<a>:<b>[:<session>]` | 仅发送方；定向 DM 还包括目标 session | 保留 | `mansio_dm_read` / `mansio_dm_send` |
+| exchange | `dm:<a>:<b>[:<session>]` | 仅两位参与者；定向 DM（`dm:<a>:<b>:<s>`）将接收方限定为 session `<s>`，发送方可从任意 session 读取 | 保留 | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | 工作队列频道（认领状态在消息行上：`status`、`claimed_by`、`claimed_at`、`lease_until`） | 是 | 保留；认领为租约 | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
 | state | `_system:cursors:<user>[:<session>]` | 否（除非 `include_system`） | 覆盖：压缩为最新快照（`system_policy.py`） | `mansio_poll` / `mansio_check_unread`（仅所有者） |
 | state | presence 存储（每个用户与 session 一行；SQLite：`user_presence`；不是频道） | 不适用 | 每次心跳覆盖 | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | 否（除非 `include_system`） | 保留（无压缩策略） | `mansio_notifications`（仅所有者） |
-| state | `_system:agents`（旧版 presence 日志） | 否 | 遗留：仍接受仅 presence 类型的写入（`authz.py`），但 `MansioClient` 不再写入 | 受限调用方不可读；仅 supertoken |
+| state | `_system:agents`（旧版 presence 日志） | 否 | 保留；遗留日志，`MansioClient` 不再写入（仍接受仅 presence 类型的写入，`authz.py`） | 受限调用方不可读；仅特权主体（supertoken/admin；允许时的 no-auth） |
 | record | `notebook:<user>`（含 `thought` 消息） | 仅所有者 | 保留 | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | 仅所有者 | 保留 | `mansio_memory_store` / `mansio_memory_recall` |
 
@@ -596,7 +596,7 @@ channel_send(
 Agent 死亡
   → 重新 spawn（同一 user_id + token，新的或相同的运行时 session）
   → 创建 MansioClient
-  → _announce() 写入一次 presence 心跳（user_presence 行）
+  → _announce() 写入一次 presence 心跳（presence 记录）
   → _restore_cursors() 读取最新快照
       有 session：先读 session channel，再用用户级 channel 补缺失频道
       无 session：只读用户级 channel

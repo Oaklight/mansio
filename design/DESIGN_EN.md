@@ -399,12 +399,12 @@ Namespaces fall into three planes. Exchange is for messages between agents, stat
 | --- | --- | --- | --- | --- |
 | exchange | plain channels, custom prefixes | yes (a private channel only to its owner and ACL entries) | kept | `mansio_channels`, `mansio_read` / `mansio_poll` / `mansio_wait`, `GET /v1/channels` |
 | exchange | `broadcast:<topic>` | yes | kept | `mansio_broadcast_list` / `mansio_broadcast_read` |
-| exchange | `dm:<a>:<b>[:<session>]` | only to the sender and, for a directed DM, the target session | kept | `mansio_dm_read` / `mansio_dm_send` |
+| exchange | `dm:<a>:<b>[:<session>]` | only to the two participants; a directed DM (`dm:<a>:<b>:<s>`) narrows the recipient to session `<s>`, and the sender reads from any session | kept | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | work-queue channels (claim state lives on the message row: `status`, `claimed_by`, `claimed_at`, `lease_until`) | yes | kept; the claim is a lease | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
 | state | `_system:cursors:<user>[:<session>]` | no (hidden unless `include_system`) | overwritten: compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
 | state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
-| state | `_system:agents` (legacy presence log) | no | legacy: presence-only writes are still accepted (`authz.py`), but `MansioClient` no longer writes it | reads closed to scoped callers; supertoken only |
+| state | `_system:agents` (legacy presence log) | no | kept; legacy log, no longer written by `MansioClient` (presence-only writes are still accepted, `authz.py`) | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
 | record | `notebook:<user>` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
 
@@ -693,7 +693,7 @@ channel_send(
 Agent dies
   → Respawn (same user_id + token, new or same runtime session)
   → Create MansioClient
-  → _announce() writes a presence heartbeat (user_presence row)
+  → _announce() writes a presence heartbeat (presence row)
   → _restore_cursors() reads the newest snapshot
       session client: session channel first, then the user-level channel
       for channels the session channel does not have
