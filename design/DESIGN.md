@@ -351,7 +351,7 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 | exchange | `broadcast:<topic>` | 是 | 保留 | `mansio_broadcast_list` / `mansio_broadcast_read` |
 | exchange | `dm:<a>:<b>[:<session>]` | 仅两位参与者；定向 DM（`dm:<a>:<b>:<s>`）将接收方限定为 session `<s>`，发送方可从任意 session 读取 | 保留 | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | 工作队列频道（认领状态在消息行上：`status`、`claimed_by`、`claimed_at`、`lease_until`） | 是 | 保留；认领为租约 | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
-| state | `_system:cursors:<user>[:<session>]` | 否（除非 `include_system`） | 覆盖：压缩为最新快照（`system_policy.py`） | `mansio_poll` / `mansio_check_unread`（仅所有者） |
+| state | `user_cursors` 表，经 `/v1/cursors` 访问，键为 `(user, session)`（不是频道）。没有该表的后端（Maildir、NATS）仍以 `_system:cursors:<user>[:<session>]` 作为存储 | 否（除非 `include_system`） | 按频道合并（较大的消息 id 胜出）；遗留频道压缩为最新快照（`system_policy.py`） | `mansio_poll` / `mansio_check_unread`（仅所有者） |
 | state | presence 存储（每个用户与 session 一行；SQLite：`user_presence`；不是频道） | 不适用 | 每次心跳覆盖 | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | 否（除非 `include_system`） | 保留（无压缩策略） | `mansio_notifications`（仅所有者） |
 | state | `_system:agents`（旧版 presence 日志） | 否 | 保留；遗留日志，`MansioClient` 不再写入（仍接受仅 presence 类型的写入，`authz.py`） | 受限调用方不可读；仅特权主体（supertoken/admin；允许时的 no-auth） |
@@ -365,7 +365,7 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
   （`operations/admin.py`，默认隐藏）。
 - `MansioClient._announce()` 通过传输层写入 presence 心跳（`client.py`），
   不再发布到 `_system:agents`。该频道为遗留：`authz.py` 仍接受仅 presence 类型的写入，受限调用方不可读。
-- 只有 `_system:cursors:*` 有压缩策略（`system_policy.py`）。
+- 只有 `_system:cursors:*` 有压缩策略（`system_policy.py`）；在有表的后端上，这些频道只保存导入的遗留快照。
 
 规则：不新增 `_system:*` 命名空间。新的状态需要表和端点，而不是频道。
 上表的保留策略来自所引用的代码；`_system:notifications:<user>` 的写入路径未追踪。
@@ -377,8 +377,7 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 | 允许的 System Channel | 写入者 | 用途 |
 |----------------------|--------|------|
 | `_system:agents`（仅限 `msg_type="presence"`） | 任意 agent | 旧版 presence 日志；仍可写，但 `MansioClient` 现改用心跳 |
-| `_system:cursors:{自己的 user_id}` | 对应 agent | Cursor 快照持久化 |
-| `_system:cursors:{自己的 user_id}:{自己的 session}` | 对应 agent 的对应 session | 每 session cursor 快照持久化；仅当请求的 `X-Mansio-Session` 等于 `{自己的 session}` 时可写 |
+| `_system:cursors:{自己的 user_id}` 与 `_system:cursors:{自己的 user_id}:{自己的 session}` | 对应 agent（session 形式仅当请求的 `X-Mansio-Session` 等于 `{自己的 session}` 时可写） | **仅在没有 cursor 表的后端**（Maildir、NATS）上可写，它们是该后端的 cursor 存储。有表的后端上这些频道对普通写入方关闭（403，"write cursors through /v1/cursors"）：cursor 通过 `PUT /v1/cursors` 写入，遗留快照在服务启动时一次性导入。服务端自己的 `legacy_cursor_mirror` 发布不受此检查约束 |
 
 - 其他 `_system:*` 频道的写入请求返回 **403 Forbidden**
 - Supertoken 不受此限制，可写入任意 `_system:*` 频道
@@ -572,10 +571,12 @@ MansioClient 维护 per-channel cursor，支持增量消息读取。
 
 ##### Cursor 持久化
 
-不带 session 的客户端把 cursor 映射存储在 `_system:cursors:{user_id}`；带 session 的客户端存储在 `_system:cursors:{user_id}:{session_id}`，因此同一 agent 的两个 session 不会互相推进或回退对方的位置：
+在有 cursor 表的后端（SQLite、Memory）上，客户端通过 `GET`/`PUT /v1/cursors` 读写 cursor 映射；服务端按 `(user, session)` 保存，并按频道合并（较大的消息 id 胜出），因此同一 agent 的两个 session 不会互相推进或回退对方的位置，同一键的两个写入方也不会拉低位置。旧客户端留在 `_system:cursors:{user_id}[:{session_id}]` 中的快照会在服务启动时一次性导入该表（幂等，不会降低位置），之后不再读取。遗留频道对普通写入方关闭。
+
+没有该表的后端（Maildir、NATS）提供同一端点，但把映射存入遗留频道 `_system:cursors:{user_id}[:{session_id}]` 并从中读取；它没有导入步骤，且该频道保持可写。对该端点返回 404/405/501 的服务端（无此能力）会让客户端自己沿用消息路径：把映射作为一条 `cursor_snapshot` 消息存入 `_system:cursors:{user_id}`（带 session 时为 `_system:cursors:{user_id}:{session_id}`），并读取最新快照：
 
 ```python
-# close() 时把 cursor 映射作为一条消息持久化
+# 仅回退路径
 channel = (
     f"_system:cursors:{self.user_id}:{self.session_id}"
     if self.session_id
@@ -586,8 +587,6 @@ channel_send(
     json.dumps(self._cursors),  # {"channel_a": "last_msg_id", ...}
     msg_type="cursor_snapshot",
 )
-
-# 构造时从同一个 channel 读取最新快照恢复
 ```
 
 **Cross-session 恢复流程**：
@@ -597,15 +596,15 @@ Agent 死亡
   → 重新 spawn（同一 user_id + token，新的或相同的运行时 session）
   → 创建 MansioClient
   → _announce() 写入一次 presence 心跳（presence 记录）
-  → _restore_cursors() 读取最新快照
-      有 session：先读 session channel，再用用户级 channel 补缺失频道
-      无 session：只读用户级 channel
+  → _restore_cursors() 读取 cursor 映射（GET /v1/cursors）
+      有 session：先读 session 行，再用用户级行补缺失频道
+      无 session：只读用户级行
   → channel_poll() 从断点继续
 ```
 
-用户级回退是升级安全的关键：升级后才获得 session 的客户端会从旧位置继续，而不是重放历史。session 快照一旦推进，只写入 session channel，不会覆盖用户级 channel。
+用户级回退是升级安全的关键：升级后才获得 session 的客户端会从旧位置继续，而不是重放历史。session 映射一旦推进，只写入 session 行，不会覆盖用户级行。
 
-快照会在 cursor channel 中累积；Bus 的压缩策略只保留每个 channel 最新的一条。
+在遗留频道路径上，快照会在 cursor channel 中累积；Bus 的压缩策略只保留每个 channel 最新的一条。
 
 ### 3.6 Adapter 层与 MansioServer
 

@@ -401,7 +401,7 @@ Namespaces fall into three planes. Exchange is for messages between agents, stat
 | exchange | `broadcast:<topic>` | yes | kept | `mansio_broadcast_list` / `mansio_broadcast_read` |
 | exchange | `dm:<a>:<b>[:<session>]` | only to the two participants; a directed DM (`dm:<a>:<b>:<s>`) narrows the recipient to session `<s>`, and the sender reads from any session | kept | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | work-queue channels (claim state lives on the message row: `status`, `claimed_by`, `claimed_at`, `lease_until`) | yes | kept; the claim is a lease | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
-| state | `_system:cursors:<user>[:<session>]` | no (hidden unless `include_system`) | overwritten: compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
+| state | `user_cursors` table via `/v1/cursors`, keyed `(user, session)` (not a channel). Backends without the table (Maildir, NATS) keep `_system:cursors:<user>[:<session>]` as the store | no (hidden unless `include_system`) | merged per channel (larger message id wins); the legacy channel is compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
 | state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
 | state | `_system:agents` (legacy presence log) | no | kept; legacy log, no longer written by `MansioClient` (presence-only writes are still accepted, `authz.py`) | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
@@ -417,7 +417,7 @@ Verified at master `c9e99d8`:
   transport (`client.py`); it no longer publishes to `_system:agents`. That
   channel is legacy: `authz.py` still accepts presence-only writes to it, and
   reads are closed to scoped callers.
-- Only `_system:cursors:*` has a compaction policy (`system_policy.py`).
+- Only `_system:cursors:*` has a compaction policy (`system_policy.py`); on a table backend those channels hold only imported legacy snapshots.
 
 Rules: no new `_system:*` namespaces. New state needs a table and an endpoint,
 not a channel. Column and retention claims above come from the code named;
@@ -427,8 +427,7 @@ the `_system:notifications:<user>` write path was not traced.
 
 **System channels (`_system:*`)**: Write access is restricted. Regular agents may only write to:
 - `_system:agents`, and only with `msg_type="presence"` — legacy presence log; still accepted, but `MansioClient` now announces with a heartbeat instead
-- `_system:cursors:{own_user_id}` — cursor persistence (agents can only write to their own cursor channel)
-- `_system:cursors:{own_user_id}:{own_session}` — per-session cursor persistence, writable only when the request's `X-Mansio-Session` equals `{own_session}`
+- `_system:cursors:{own_user_id}` and `_system:cursors:{own_user_id}:{own_session}` — **only on a backend without the cursor table** (Maildir, NATS), where they are the cursor store; the session form is writable only when the request's `X-Mansio-Session` equals `{own_session}`. On a table backend these channels are closed to scoped writers (403, "write cursors through /v1/cursors"): cursors go through `PUT /v1/cursors`, and legacy snapshots are imported once at server start. The server's own `legacy_cursor_mirror` publish is not subject to this check.
 
 Writes to any other `_system:*` channel by a regular agent return **403 Forbidden**. Supertokens bypass this restriction.
 
@@ -666,13 +665,26 @@ MansioClient maintains per-channel cursors for incremental message reading.
 
 ##### Cursor Persistence
 
-A client without a session stores its cursor map in
-`_system:cursors:{user_id}`. A client with a session stores it in
-`_system:cursors:{user_id}:{session_id}`, so two sessions of one agent do
-not advance or roll back each other's position:
+On a backend with the cursor table (SQLite, Memory), the client reads and
+writes its cursor map through `GET`/`PUT /v1/cursors`; the server keeps one
+row set per `(user, session)` and merges per channel (the larger message id
+wins), so two sessions of one agent do not advance or roll back each other's
+position and two writers of one key cannot lower a position. Snapshots that
+older clients left in `_system:cursors:{user_id}[:{session_id}]` are imported
+into the table once at server start (idempotent, never lowers a position) and
+are not read afterwards. The legacy channels are closed to scoped writers.
+
+A backend without the table (Maildir, NATS) serves the same endpoint but
+stores the map in the legacy channel `_system:cursors:{user_id}[:{session_id}]`
+and reads it back from there; it has no import step and keeps the channel
+writable. A server that answers 404/405/501 for the endpoint (no capability)
+makes the client use the message path itself: it persists the map as one
+`cursor_snapshot` message in `_system:cursors:{user_id}` (or
+`_system:cursors:{user_id}:{session_id}` with a session) and reads the newest
+snapshot back:
 
 ```python
-# close() persists the cursor map as one message
+# fallback path only
 channel = (
     f"_system:cursors:{self.user_id}:{self.session_id}"
     if self.session_id
@@ -683,8 +695,6 @@ channel_send(
     json.dumps(self._cursors),  # {"channel_a": "last_msg_id", ...}
     msg_type="cursor_snapshot",
 )
-
-# On construction, reads the latest snapshot from the same channel
 ```
 
 **Cross-session Recovery Flow**:
@@ -694,20 +704,20 @@ Agent dies
   → Respawn (same user_id + token, new or same runtime session)
   → Create MansioClient
   → _announce() writes a presence heartbeat (presence row)
-  → _restore_cursors() reads the newest snapshot
-      session client: session channel first, then the user-level channel
-      for channels the session channel does not have
-      no session: user-level channel only
+  → _restore_cursors() reads the cursor map (GET /v1/cursors)
+      session client: session row first, then the user-level row
+      for channels the session row does not have
+      no session: user-level row only
   → channel_poll() resumes from the breakpoint
 ```
 
 The user-level fallback is what makes an upgrade safe: a client that gains a
 session after an upgrade resumes the old position instead of replaying
-history. Once the session snapshot advances, it is written to the session
-channel only; the user-level channel is never overwritten by a session.
+history. Once the session map advances, it is written to the session row
+only; the user-level row is never overwritten by a session.
 
-Snapshots accumulate in the cursor channel; the Bus's compaction policy keeps
-only the most recent one per channel.
+On the legacy channel path, snapshots accumulate in the cursor channel and the
+Bus's compaction policy keeps only the most recent one per channel.
 
 ### 3.6 Adapter Layer & MansioServer
 
