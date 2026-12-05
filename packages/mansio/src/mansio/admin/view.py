@@ -11,6 +11,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts.admin import (
+    AccountQuotaRequest,
+    AccountQuotaResult,
     AccountStateRequest,
     AccountStateResult,
     AdminAccountResult,
@@ -245,6 +247,17 @@ class AdminView:
             dry_run=report.dry_run,
             tokens_affected=report.tokens_affected,
             account=report.account,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
+    def account_quota(self, principal: Principal, dto: AccountQuotaRequest) -> AccountQuotaResult:
+        report = account_operations.account_set_quota(self._operations, principal, dto)
+        return AccountQuotaResult(
+            account_id=dto.account_id,
+            account=report.account,
+            before=report.before,
+            changed=report.changed,
             audit_event_id=report.audit_event_id,
             audit_error=report.audit_error,
         )

@@ -44,6 +44,12 @@ Identity:
     mapped nick inherits that identity under the same assumption, and every
     such change is logged.
 
+    Account quotas are bypassed here. The adapter builds
+    ``Principal.user(mapped_user)`` from the nick map and has no token to
+    resolve an ``account_id``, so account quotas (including the per-minute
+    publish limit) and disabled-account checks do not apply to IRC traffic.
+    Only the public-channel, ACL and registered-prefix rules apply.
+
 Message flow:
     IRC → mansio: PRIVMSG in a bridged channel calls
     :func:`mansio.operations.messages.publish`.

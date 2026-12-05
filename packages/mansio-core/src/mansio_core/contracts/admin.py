@@ -70,6 +70,7 @@ class TokenCreateRequest:
 
 
 MAX_ACCOUNT_REASON = 500
+ACCOUNT_QUOTA_KEYS = ("max_tokens", "max_owned_channels", "max_publish_per_minute")
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +80,18 @@ class AccountStateRequest:
     account_id: str
     reason: str = ""
     dry_run: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class AccountQuotaRequest:
+    """Body of ``POST /api/accounts/<account_id>/quota``.
+
+    Only keys present in the body appear in ``limits``; ``None`` means
+    unlimited. A missing key is left unchanged.
+    """
+
+    account_id: str
+    limits: dict[str, int | None] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,6 +216,30 @@ def parse_account_state(body: Any, account_id: str) -> AccountStateRequest:
     if not isinstance(dry_run, bool):
         raise ContractError("dry_run must be a boolean", field="dry_run")
     return AccountStateRequest(account_id=account_id, reason=reason, dry_run=dry_run)
+
+
+def parse_account_quota(body: Any, account_id: str) -> AccountQuotaRequest:
+    """Parse the body of a quota update; only supplied keys change."""
+    data = _object(body)
+    if not is_valid_user_id(account_id):
+        raise ContractError(
+            "account_id must be 3-64 chars, lowercase alphanumeric + hyphens",
+            field="account_id",
+        )
+    unknown = set(data) - set(ACCOUNT_QUOTA_KEYS)
+    if unknown:
+        raise ContractError(f"unknown quota keys {sorted(unknown)}", field=sorted(unknown)[0])
+    limits: dict[str, int | None] = {}
+    for key in ACCOUNT_QUOTA_KEYS:
+        if key not in data:
+            continue
+        value = data[key]
+        if value is not None and (
+            not isinstance(value, int) or isinstance(value, bool) or value < 0
+        ):
+            raise ContractError(f"{key} must be a non-negative integer or null", field=key)
+        limits[key] = value
+    return AccountQuotaRequest(account_id=account_id, limits=limits)
 
 
 def parse_roster_group(params: Mapping[str, Any]) -> bool:
@@ -552,5 +589,27 @@ class AccountStateResult(WireResult):
     dry_run: bool = False
     tokens_affected: int = 0
     account: dict = field(default_factory=dict)
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AccountQuotaResult(WireResult):
+    """Response of ``POST /api/accounts/<account_id>/quota``.
+
+    ``before`` and ``account`` carry the three quota fields, so a caller can
+    see the applied values without a second request. ``changed`` is false
+    when every supplied value was already set. ``audit_error`` is set only
+    when the quota change was applied but its audit event could not be
+    written.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    account_id: str = ""
+    account: dict = field(default_factory=dict)
+    before: dict = field(default_factory=dict)
+    changed: bool = False
     audit_event_id: str | None = None
     audit_error: str | None = None

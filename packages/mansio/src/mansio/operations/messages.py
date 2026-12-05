@@ -10,7 +10,11 @@ error to a status; it performs no policy itself.
 from __future__ import annotations
 
 import fnmatch
+import threading
+import time
+import weakref
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from mansio_core.contracts import (
     AdminCleanupRequest,
@@ -26,12 +30,16 @@ from mansio.authz import DM_NAME_EXPECTED, dm_participants, dm_target_session
 from mansio.authz import user_involved as _user_involved
 from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
+from mansio.operations import accounts as account_operations
 from mansio.operations.validation import (
     invalid_dm_name,
     validate_channel_name,
     validate_control_metadata,
 )
 from mansio.principal import Principal
+
+if TYPE_CHECKING:
+    from mansio.token_store import TokenStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +110,86 @@ def _match_channels(channels: list[str], pattern: str) -> list[str]:
     return [channel for channel in channels if fnmatch.fnmatch(channel, pattern)]
 
 
+_PUBLISH_LOCK = threading.Lock()
+_PUBLISH_WINDOWS: weakref.WeakKeyDictionary[TokenStore, dict[str, tuple[int, int]]] = (
+    weakref.WeakKeyDictionary()
+)
+MAX_PUBLISH_WINDOWS = 1024
+PUBLISH_WINDOW_PRUNE_INTERVAL = 60.0
+_next_publish_prune = 0.0
+
+
+def _publish_limit(ctx: OperationContext, principal: Principal, channel: str) -> int | None:
+    """Return this process's per-minute publish limit for *principal*."""
+    store = ctx.token_store
+    if store is None or principal.account_id is None or channel.startswith("_system:"):
+        return None
+    account = store.get_account(principal.account_id)
+    return None if account is None else account["max_publish_per_minute"]
+
+
+def _publish_window_key(ctx: OperationContext, principal: Principal) -> tuple[TokenStore, str]:
+    """Key a counter by store object and account, not by runtime session."""
+    store = ctx.token_store
+    account_id = principal.account_id
+    assert store is not None and account_id is not None
+    return store, account_id
+
+
+def _prune_publish_windows_locked(minute: int) -> None:
+    """Drop old minutes and cap maps; callers hold ``_PUBLISH_LOCK``."""
+    for store, windows in tuple(_PUBLISH_WINDOWS.items()):
+        for account, (window, _) in tuple(windows.items()):
+            if window != minute:
+                del windows[account]
+        if not windows:
+            _PUBLISH_WINDOWS.pop(store, None)
+    total = sum(len(windows) for windows in _PUBLISH_WINDOWS.values())
+    while total > MAX_PUBLISH_WINDOWS:
+        for _store, windows in tuple(_PUBLISH_WINDOWS.items()):
+            account = next(iter(windows))
+            del windows[account]
+            total -= 1
+            break
+        else:
+            break
+
+
+def _reserve_publish_slot(
+    ctx: OperationContext, principal: Principal, limit: int, now: float
+) -> tuple[bool, int]:
+    """Reserve one slot in the current fixed window, or return retry seconds."""
+    global _next_publish_prune
+    store, account_id = _publish_window_key(ctx, principal)
+    minute = int(now // 60)
+    with _PUBLISH_LOCK:
+        monotonic = time.monotonic()
+        if monotonic >= _next_publish_prune:
+            _prune_publish_windows_locked(minute)
+            _next_publish_prune = monotonic + PUBLISH_WINDOW_PRUNE_INTERVAL
+        windows = _PUBLISH_WINDOWS.setdefault(store, {})
+        window, count = windows.get(account_id, (minute, 0))
+        if window != minute:
+            count = 0
+        if count >= limit:
+            return False, max(1, 60 - int(now % 60))
+        windows[account_id] = (minute, count + 1)
+        return True, 0
+
+
+def _release_publish_slot(ctx: OperationContext, principal: Principal, now: float) -> None:
+    """Release a reservation when the publish itself fails."""
+    store, account_id = _publish_window_key(ctx, principal)
+    minute = int(now // 60)
+    with _PUBLISH_LOCK:
+        windows = _PUBLISH_WINDOWS.get(store)
+        if windows is None:
+            return
+        window, count = windows.get(account_id, (minute, 0))
+        if window == minute and count > 0:
+            windows[account_id] = (minute, count - 1)
+
+
 def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) -> PublishOutcome:
     """Validate the channel, metadata, and sender, publish, and compute the DM warning."""
     validate_channel_name(dto.channel, token_store=ctx.token_store)
@@ -119,6 +207,34 @@ def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) ->
         if denial:
             raise OperationError("forbidden", denial)
 
+    limit = _publish_limit(ctx, principal, dto.channel)
+    reserved = False
+    now = time.time()
+    if limit is not None:
+        allowed, retry_after = _reserve_publish_slot(ctx, principal, limit, now)
+        if not allowed:
+            account_id = principal.account_id
+            assert account_id is not None
+            account_operations.audit_quota_denial(
+                ctx,
+                principal,
+                account_id,
+                "max_publish_per_minute",
+                {
+                    "quota": "max_publish_per_minute",
+                    "limit": limit,
+                    "current": limit,
+                    "operation": "publish",
+                },
+            )
+            raise OperationError(
+                "rate_limited",
+                f"max_publish_per_minute quota exceeded for account '{account_id}': "
+                f"{limit}/{limit}",
+                retry_after=retry_after,
+            )
+        reserved = True
+
     try:
         message_id = ctx.bus.publish(
             channel=dto.channel,
@@ -130,7 +246,11 @@ def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) ->
             parent_id=dto.parent_id,
             intent=dto.intent,
         )
-    except ValueError as exc:
+    except BaseException as exc:
+        if reserved:
+            _release_publish_slot(ctx, principal, now)
+        if not isinstance(exc, ValueError):
+            raise
         message = str(exc)
         kind = "not_found" if "not found" in message else "bad_request"
         raise OperationError(kind, message) from exc
