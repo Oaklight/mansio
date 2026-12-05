@@ -258,7 +258,7 @@ def test_doctor_fails_when_nothing_supplies_the_connection(
     assert "export MANSIO_USER_ID" in out
 
 
-def test_doctor_reports_codex_idle_wake_unsupported(server: _StubServer) -> None:
+def test_doctor_reports_codex_idle_wake_experimental(server: _StubServer) -> None:
     lines: list[str] = []
 
     code = doctor.run(
@@ -271,9 +271,40 @@ def test_doctor_reports_codex_idle_wake_unsupported(server: _StubServer) -> None
 
     assert code == 1
     text = "\n".join(lines)
-    assert "[FAIL] wake codex: unsupported" in text
-    assert "no per-turn Stop event" in text
-    assert "PTY/tmux supervisor" in text
+    assert "[FAIL] wake codex: experimental" in text
+    assert "codex queue" in text
+    assert "no conformance run" in text
+
+
+def test_doctor_accepts_declared_runtime_without_an_installer(
+    server: _StubServer,
+) -> None:
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="opencode",
+        out=lines.append,
+    )
+
+    assert code == 1
+    text = "\n".join(lines)
+    assert "[FAIL] wake opencode: experimental" in text
+    assert "session.idle" in text
+
+
+def test_cli_doctor_accepts_the_opencode_target(
+    server: _StubServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["doctor", "opencode", "--url", _url(server), "--id", "agent-1"])
+
+    assert exc.value.code == 1
+    out = capsys.readouterr().out
+    assert "unknown doctor target" not in out
+    assert "[FAIL] wake opencode: experimental" in out
 
 
 def test_doctor_reports_the_verified_claude_wake_hook(

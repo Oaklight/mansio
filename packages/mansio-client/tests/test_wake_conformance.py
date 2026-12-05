@@ -59,16 +59,24 @@ class _TtyStream:
 class _State:
     def __init__(self) -> None:
         self.messages: dict[str, list[SimpleNamespace]] = {}
-        self.cursors: dict[str, str] = {}
+        self.cursors: dict[tuple[str | None, str], str] = {}
         self.saves = 0
 
-    def add(self, channel: str, message_id: str, *, payload: str = "hello") -> None:
+    def add(
+        self,
+        channel: str,
+        message_id: str,
+        *,
+        payload: str = "hello",
+        session: str | None = None,
+    ) -> None:
         self.messages.setdefault(channel, []).append(
             SimpleNamespace(
                 id=message_id,
                 sender="claude",
                 payload=payload,
                 intent="REQUIRES_RESPONSE",
+                session=session,
             )
         )
 
@@ -99,14 +107,16 @@ class _FakeClient:
         return sorted(self.state.messages)
 
     def channel_poll(self, channel: str, *, include_own: bool = False) -> list[SimpleNamespace]:
-        cursor = self.state.cursors.get(channel)
+        key = (self.session_id, channel)
+        cursor = self.state.cursors.get(key)
         messages = [
             message
             for message in self.state.messages.get(channel, [])
-            if cursor is None or message.id > cursor
+            if message.session in (None, self.session_id)
+            and (cursor is None or message.id > cursor)
         ]
         if messages:
-            self.state.cursors[channel] = messages[-1].id
+            self.state.cursors[key] = messages[-1].id
             self.state.saves += 1
         if include_own:
             return messages
@@ -181,7 +191,7 @@ def test_install_publish_wake_cursor_advance_uninstall(
     assert "intent=REQUIRES_RESPONSE" in text
     assert "take this" in text
     assert "[mansio] session: session-1" in text
-    assert state.cursors == {"dm:claude:peer": "m1"}
+    assert state.cursors == {("session-1", "dm:claude:peer"): "m1"}
     assert state.saves == 1
 
     config.remove_claude_settings(settings)
@@ -228,7 +238,7 @@ def test_first_arm_skips_backlog_and_later_messages_still_wake(
     )
     assert first == 0
     assert capsys.readouterr().err == ""
-    assert state.cursors == {"general": "m2"}
+    assert state.cursors == {("session-3", "general"): "m2"}
     assert watch._arm_marker_path("claude-code-agent", "session-3").exists()
 
     state.add("general", "m3", payload="new")
@@ -246,13 +256,36 @@ def test_first_arm_skips_backlog_and_later_messages_still_wake(
     assert "old-2" not in text
 
 
-def test_runtime_matrix_declares_unverified_and_unsupported_hosts() -> None:
+def test_directed_dm_wakes_only_the_matching_session(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    state = _State()
+    channel = "dm:claude:peer:session-1"
+    state.add(channel, "m1", payload="for session one", session="session-1")
+    _install(monkeypatch, state)
+
+    other = _run(channels=[channel], clock=_Clock(), session_id="session-2", timeout=1)
+    assert other == 0
+    assert capsys.readouterr().err == ""
+    assert state.cursors == {}
+
+    matching = _run(channels=[channel], clock=_Clock(), session_id="session-1")
+    text = capsys.readouterr().err
+    assert matching == watch.WAKE_EXIT_CODE
+    assert "id=m1" in text
+    assert "for session one" in text
+    assert "[mansio] session: session-1" in text
+    assert state.cursors == {("session-1", channel): "m1"}
+
+
+def test_runtime_matrix_declares_verified_and_experimental_hosts() -> None:
     assert wake.CAPABILITIES["claude-code"].status == "verified"
-    assert wake.CAPABILITIES["codex"].status == "unsupported"
+    assert wake.CAPABILITIES["codex"].status == "experimental"
     assert wake.CAPABILITIES["opencode"].status == "experimental"
     assert wake.CAPABILITIES["agy"].status == "experimental"
     assert wake.CAPABILITIES["generic"].status == "experimental"
-    assert "no per-turn Stop event" in wake.CAPABILITIES["codex"].summary()
+    assert "codex queue" in wake.CAPABILITIES["codex"].summary()
+    assert "no per-turn Stop" not in wake.CAPABILITIES["codex"].summary()
 
 
 def test_managed_stop_hook_survives_json_round_trip() -> None:

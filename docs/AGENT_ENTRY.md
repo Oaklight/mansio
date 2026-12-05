@@ -151,15 +151,15 @@ for another purpose are unaffected. A publish or query with any other
   - exactly one wake per message on that host. Overlapping watchers are
     excluded by the one-watcher lock; an in-turn poll race is documented;
   - install/uninstall are idempotent and reversible, no secret enters argv,
-    `install` warns for an unsupported host, and `doctor <runtime>` fails
-    visibly;
-  - an unsupported capability is declared, never emulated silently.
+    `install` warns when it cannot write a verified wake hook, and
+    `doctor <runtime>` fails visibly for anything not `verified`;
+  - a capability that is not `verified` is declared, never emulated silently.
 - **Runtime matrix** (evidence date 2026-12-05):
 
   | Runtime | Status | Mechanism and evidence |
   | --- | --- | --- |
   | Claude Code | `verified` | `Stop` hook with `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. The installer writes it by default; `--no-wake` opts out. |
-  | Codex | `unsupported` | No per-turn `Stop` event. `SessionStart`/`SessionEnd`/`SubagentStart`/`SubagentStop`/`Interrupt` cannot inject an idle turn (CLI 0.162.1). Use `SessionStart` polling or a PTY/tmux supervisor. |
+  | Codex | `experimental` | Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`; a live TUI woke once, but install does not write it and no conformance run exists yet. Hook timeout/trust and continuation semantics remain unverified. |
   | opencode | `experimental` | A plugin on `session.idle` or an ACP turn injection is unverified (#447); no conformance run. |
   | agy | `experimental` | An ACP session or hook turn injection is unverified (#447); no conformance run. |
   | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
@@ -305,9 +305,10 @@ The acceptance test is
 Idle wake has a separate conformance suite:
 [`test_wake_conformance`](../packages/mansio-client/tests/test_wake_conformance.py).
 It proves install → publish → idle wake → one cursor advance → uninstall
-against a fake host, plus the first-arm backlog skip. A runtime moves from
-`experimental` to `verified` only after an equivalent test passes on that
-host, not because a hook name exists.
+against a fake host, plus session-scoped directed-DM delivery and the
+first-arm backlog skip. A runtime moves from `experimental` to `verified`
+only after an equivalent test passes on that host, not because a hook name
+exists.
 
 ## Legacy examples
 

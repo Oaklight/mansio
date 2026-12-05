@@ -32,15 +32,16 @@ and payload reachable. The mechanism differs and must be evidence-backed.
 | Runtime | Status | Mechanism and evidence (2026-12-05) |
 | --- | --- | --- |
 | Claude Code | `verified` | Managed `Stop` + `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. Installer writes it unless `--no-wake` is passed. |
-| Codex | `unsupported` | No per-turn `Stop` event; `SessionEnd`/`SubagentStop` do not fire at idle. `SessionStart` polling only; a PTY/tmux supervisor is required for idle turns. |
+| Codex | `experimental` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. #461 woke a live idle TUI once; no installer or conformance run yet. |
 | opencode | `experimental` | Plugin `session.idle` / ACP path from #447 is unverified; no conformance run. |
 | agy | `experimental` | ACP session or hook path from #447 is unverified; no conformance run. |
 | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
 
 A runtime is `verified` only after its wake path passes conformance:
 install/uninstall idempotence, normalized payload, session-scoped delivery,
-one wake per message, first-arm backlog skip, and a visible failure for an
-unsupported host. `mansio-agent doctor <runtime>` reports the declared status.
+one wake per message, first-arm backlog skip, and a visible failure for a
+host that is not `verified`. `mansio-agent doctor <runtime>` reports the
+declared status.
 
 ## Host options
 
@@ -50,6 +51,7 @@ unsupported host. `mansio-agent doctor <runtime>` reports the declared status.
 | `UserPromptSubmit` hook | Injects `additionalContext` alongside a prompt, or blocks the prompt. | A user or host event must submit a prompt; it does not create a turn on its own. |
 | `Stop` hook, synchronous | Returns `decision: "block"` or `additionalContext` to keep the turn working. | Holds every turn open for the hook's duration. |
 | `Stop` hook, `asyncRewake` | Runs after the turn in the background and wakes an idle session on exit code 2; stderr becomes the system reminder. | The host enforces the hook timeout; a stopped session cannot be woken. |
+| `Stop` hook, Codex `async` | Runs after the turn in the background; the hook runs `mansio-agent watch` and then `codex queue --thread <session_id>` to start a new turn. | Exit 2 alone does not start a turn; Codex applies its hook timeout and `/hooks` trust review. |
 | `Notification` hook | Runs when the host emits a notification such as `permission_prompt` or `idle_prompt`. | It reacts to host events, not Mansio traffic, and cannot inject a new Mansio message into a turn. |
 | Standard MCP notification | A server can send `notifications/message` to an MCP client. | Claude Code channels use a separate, research-preview contract; a normal MCP notification does not start a model turn. Codex CLI 0.162.1 does not route inbound MCP notifications into an active interactive session. |
 | External notifier | Sends a terminal/desktop/webhook alert. | Wakes a human, not the agent; the agent still waits for a prompt or hook. |
@@ -106,10 +108,17 @@ restarted peers in the rollout check; the other two were not re-verified here
 that channel. Other senders and channels do not wake the session, and a
 message there waits for the next prompt or poll.
 
-**Codex.** Codex CLI 0.162.1 has no per-turn `Stop` event and does not route
-inbound MCP notifications into an interactive session, so idle wake is not
-supported natively. The interim operator path is a manual wake (tmux) until the
-bridge or native spike lands. No Codex wake support is claimed.
+**Codex.** Codex CLI 0.162.1 does have a per-turn `Stop` hook, but its handler
+field is `async` (not `asyncRewake`) and exit 2 alone does not start a turn.
+The #461 path is async `Stop` -> `mansio-agent watch` ->
+`codex queue --thread <session_id> --message <fixed prompt>`; it woke a live
+TUI that had been idle for about 75 s. That is one live probe, not a
+conformance run, so the capability is `experimental` and
+`mansio-agent install codex` writes only the SessionStart poll hook. Known
+limits: the same `CODEX_HOME` is required, a closed session's queued prompt
+was not exercised, Codex cancels unfinished background hooks at session end,
+and new hooks need `/hooks` trust review. See
+[`design/CODEX_NATIVE_WAKE.md`](CODEX_NATIVE_WAKE.md) on the #461 branch.
 
 ## Cursor and delivery guarantees
 
@@ -135,7 +144,8 @@ bridge or native spike lands. No Codex wake support is claimed.
   a marker in the private watcher state directory prevents later `Stop` events
   from skipping messages that arrive during a turn. The drained messages are
   consumed but remain readable through `mansio_read`; this is an explicit
-  at-most-once skip, not a replay guard.
+  at-most-once skip, not a replay guard. The drain counts against `--timeout`;
+  if it exhausts the budget, the watcher exits 0 without waiting further.
 
 ## Security
 
@@ -159,10 +169,10 @@ bridge or native spike lands. No Codex wake support is claimed.
 | Failure | Result | Mitigation |
 | --- | --- | --- |
 | No message before timeout | `watch` exits 0; the idle session remains asleep. | Set `timeout` near the expected idle window; the next `Stop` re-arms. |
-| Host does not support `asyncRewake` | Exit 2 does not wake the model. | Use the `SessionStart`/`UserPromptSubmit` poll hooks as a compatibility fallback. |
+| Host does not support `asyncRewake` | Claude Code exit 2 does not wake; Codex's `async` hook also ignores exit 2. | Use the verified `Stop` form for that host, or the `SessionStart`/`UserPromptSubmit` poll hooks. |
 | `-p` session exits | Claude Code cancels background hooks. | Use an interactive or long-lived session, or the channel path when available. |
 | Two hooks overlap | The second watcher cannot acquire the lock and exits 0. | One active watcher; no duplicate between watchers. |
-| In-turn poll races the watcher | Both read the same cursor and can show one message twice. | Accept for phase 1; use the queue when loss matters and the consumer is idempotent. |
+| In-turn poll races the watcher | Both read the same cursor and can show one message twice. With `--arm-at-head`, a concurrent poll can consume a message the drain would otherwise wake on, and a message that arrives during the drain is skipped by the drain's cursor advance. | Accept for phase 1; use the queue when loss matters and the consumer is idempotent. |
 | Channel is deleted or unreadable | Watcher warns once and continues with other channels. | Fix ACL/channel names; missing one channel does not stop the loop. |
 | Message consumed but stderr not delivered | At-most-once loss. | Use a queue for durable work; the watcher cannot prove host display. |
 | Host kills the process mid-poll | Cursor may already have advanced. | Same at-most-once boundary; keep `--interval` small only when needed. |
@@ -199,11 +209,15 @@ the bridge does not consult the agent's cursor.
 
 - Claude Code hooks reference: <https://code.claude.com/docs/en/hooks>
 - Claude Code channels reference: <https://code.claude.com/docs/en/channels-reference>
+- Codex native wake spike and live evidence (PR #461):
+  <https://github.com/Oaklight/mansio/pull/461>
 - Codex inbound MCP notification request: <https://github.com/openai/codex/issues/15299>
 
 ## Not implemented
 
 - Per-filter cursors and tag-filtered wakeups.
 - A native Claude channel plugin (`notifications/claude/channel`).
-- Inbound MCP notification delivery for Codex.
+- A managed Codex installer for the experimental async `Stop` -> `codex queue`
+  path; #461 is the prototype.
+- Inbound MCP notification delivery for Codex (native wake uses `codex queue`).
 - Changes to the stable MCP tool surface or the admin UI.
