@@ -16,7 +16,11 @@ The prototype must meet three constraints:
 - no change to the 14 stable MCP tool names or required arguments;
 - no filtered `poll`/`wait` that advances a shared cursor past non-matching
   messages;
-- one owner of a session cursor, so two wake paths cannot double-deliver.
+- one watcher per session cursor, so two overlapping `Stop` hooks cannot
+  double-deliver. An in-turn `mansio_poll`/`mansio_wait` still shares that
+  cursor; if it consumes a message at the same time as the watcher, both can
+  show it. Duplicate delivery is possible and listed under *Failure modes and
+  latency*.
 
 ## Host options
 
@@ -74,9 +78,10 @@ is not portable because `asyncRewake` still enforces the hook timeout.
   by exactly one unfiltered pull, so a filter cannot hide a message while the
   cursor moves past it.
 - A local exclusive lock on `(user_id, session_id)` prevents overlapping
-  `Stop` hooks, or a manually started watcher, from keeping stale in-memory
-  cursor snapshots and re-delivering the same messages. A second watcher exits
-  0 without polling.
+  watchers (two `Stop` hooks, or a manual watcher) from keeping stale
+  in-memory cursor snapshots and re-delivering the same messages. A second
+  watcher exits 0 without polling. The lock does not cover in-turn
+  `mansio_poll`/`mansio_wait` calls, which use the same cursor channel.
 - `pull` is at-most-once. Exiting 2 is the handoff to the host; the host does
   not return an acknowledgement. If the host kills the process after the pull
   but before it displays stderr, those messages are consumed but not shown.
@@ -109,7 +114,8 @@ is not portable because `asyncRewake` still enforces the hook timeout.
 | No message before timeout | `watch` exits 0; the idle session remains asleep. | Set `timeout` near the expected idle window; the next `Stop` re-arms. |
 | Host does not support `asyncRewake` | Exit 2 does not wake the model. | Use the `SessionStart`/`UserPromptSubmit` poll hooks as a compatibility fallback. |
 | `-p` session exits | Claude Code cancels background hooks. | Use an interactive or long-lived session, or the channel path when available. |
-| Two hooks overlap | The second watcher cannot acquire the lock and exits 0. | One active watcher owns the cursor; no duplicate delivery. |
+| Two hooks overlap | The second watcher cannot acquire the lock and exits 0. | One active watcher; no duplicate between watchers. |
+| In-turn poll races the watcher | Both read the same cursor and can show one message twice. | Accept for phase 1; use the queue when duplicate-free work matters. |
 | Channel is deleted or unreadable | Watcher warns once and continues with other channels. | Fix ACL/channel names; missing one channel does not stop the loop. |
 | Message consumed but stderr not delivered | At-most-once loss. | Use a queue for durable work; the watcher cannot prove host display. |
 | Host kills the process mid-poll | Cursor may already have advanced. | Same at-most-once boundary; keep `--interval` small only when needed. |
