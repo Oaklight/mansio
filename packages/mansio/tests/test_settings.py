@@ -176,7 +176,7 @@ def test_runtime_apply_and_snapshot(tmp_path):
     assert set(editable) == {
         "presence_timeout_seconds",
         "log_level",
-        "disable_legacy_cursor_mirror",
+        "legacy_cursor_mirror",
     }
 
 
