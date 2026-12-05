@@ -54,6 +54,46 @@ def validate(ctx: OperationContext, principal: Principal, dto: StreamRequest) ->
             )
 
 
+def revalidate(ctx: OperationContext, principal: Principal, token_id: str | None) -> None:
+    """Recheck a live subscription's token and account state.
+
+    Authentication normally happens once per request, but an SSE connection
+    outlives that request. The adapter calls this before delivering a live or
+    replayed event and on each keepalive tick, using the token id captured at
+    authentication rather than the plaintext token. A missing token means it
+    was revoked (including deprovision); a present token still applies its
+    owning account's current state. ``last_used_at`` is not refreshed.
+
+    No-op for an adapter without a token store (``--no-auth``) or for a
+    connection that predates the token-id state.
+
+    Raises:
+        OperationError: ``unauthorized`` if the token was revoked or now
+            identifies another principal, or ``forbidden`` if its account
+            is disabled.
+    """
+    if ctx.token_store is None or token_id is None:
+        return
+
+    validation = ctx.token_store.validate_token_id(token_id)
+    if validation.kind == "disabled":
+        raise OperationError("forbidden", "This account is disabled")
+    if validation.kind == "invalid":
+        raise OperationError("unauthorized", "Token is no longer valid")
+
+    user_id = principal.user_id
+    if user_id is None:
+        if validation.kind != "supertoken":
+            raise OperationError("unauthorized", "Token identity changed")
+        return
+    if (
+        validation.kind != "user"
+        or validation.user_id != user_id
+        or validation.account_id != principal.account_id
+    ):
+        raise OperationError("unauthorized", "Token identity changed")
+
+
 def allows(
     principal: Principal,
     channel: str,

@@ -656,6 +656,54 @@ class TokenStore:
             account_id=matched["account_id"],
         )
 
+    def validate_token_id(self, token_id: str) -> TokenValidation:
+        """Recheck an authenticated connection without the plaintext token.
+
+        This is the per-event/keepalive check for an already-open stream. It
+        looks the token up by primary key, so its cost does not grow with the
+        number of tokens, and it does not refresh ``last_used_at`` or presence.
+        A missing row means the token was revoked (including deprovision); a
+        present row still applies the owning account's current state.
+
+        Args:
+            token_id: The token id captured when the request authenticated.
+
+        Returns:
+            The current :class:`TokenValidation` for that token.
+        """
+        if not token_id:
+            return TokenValidation("invalid")
+
+        row = (
+            self._conn()
+            .execute(
+                "SELECT t.id, t.user_id, COALESCE(t.account_id, t.user_id) AS account_id, "
+                "COALESCE(a.state, 'active') AS state "
+                "FROM tokens t LEFT JOIN accounts a "
+                "ON a.account_id = COALESCE(t.account_id, t.user_id) "
+                "WHERE t.id = ?",
+                (token_id,),
+            )
+            .fetchone()
+        )
+        if row is None:
+            return TokenValidation("invalid")
+        if row["user_id"] is not None and row["state"] == "disabled":
+            return TokenValidation(
+                "disabled",
+                token_id=row["id"],
+                user_id=row["user_id"],
+                account_id=row["account_id"],
+            )
+        if row["user_id"] is None:
+            return TokenValidation("supertoken", token_id=row["id"])
+        return TokenValidation(
+            "user",
+            token_id=row["id"],
+            user_id=row["user_id"],
+            account_id=row["account_id"],
+        )
+
     # ── Accounts ──────────────────────────────────────────────────
 
     _ACCOUNT_COLUMNS = (

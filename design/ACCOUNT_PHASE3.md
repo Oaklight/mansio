@@ -49,16 +49,16 @@ API are live: `max_tokens`, `max_owned_channels` and
 rate limiting mapped to `429` with `Retry-After`, debounced
 `account_quota_denied` auditing, `account_set_quota` plus quota fields in the
 account read routes, and regenerated `contracts.js`. **Not implemented:**
-admin UI page, account merge, SSE termination (open questions 2 and 3).
-As-built deviations are recorded in sections 4, 5 and 8.
+admin UI page and account merge (open question 2). As-built deviations are
+recorded in sections 4, 5 and 8.
 
 Status: **slice 1 implemented** (T31): the `accounts` table and seed,
 `validate_detailed` with disabled rejection, `operations/accounts.py`
 (get/list/disable/enable with audit), the `/api/accounts` admin routes and the
 HTTP `403 account_disabled` answer. The debounced `account_login_denied`
 event is implemented (T41) on the same coalescer as quota denials. **Not
-implemented yet:** the admin UI page, account merge and SSE termination
-(open questions 2 and 3). Differences from this proposal, as built:
+implemented yet:** the admin UI page and account merge (open question 2).
+Differences from this proposal, as built:
 
 - **Mixed-fleet caveat (migration step 5).** The design says not to ship
   `account_disable` until every instance enforces it. Slice 1 ships the
@@ -274,11 +274,21 @@ decision; `state` is read after a hash match. Consequences:
   (`TokenStore.account_state(user)`), listed as open question 4. Deprovision
   does not cover it either (it deletes tokens, not the nick map).
 - Disabling takes effect on the **next request** (validation is per request).
-  What it does **not** do is end an already-open SSE stream or long poll that
-  was authenticated earlier **[unverified: I did not read
-  `adapters/routes/sse.py` for re-validation]**. If streams are not
-  re-validated, disable is a "new requests refused" guarantee, not an instant
-  kill. Open question 3.
+  An already-open SSE stream is also revalidated (T56): the HTTP adapter
+  records the token id at authentication, and `routes/sse.py` rechecks the
+  token row plus its current account state before every delivered or replayed
+  event and on every keepalive tick. The generator then closes; the client's
+  reconnect is refused with the normal `403 account_disabled` or `401`.
+  Deprovision removes the token row, so the same gate closes that stream.
+  The check is a primary-key SQLite lookup (`TokenStore.validate_token_id`),
+  not a full token scan: measured on this host (Python 3.10.20, Linux 7.3.6)
+  at 8-11 µs mean per check for databases with 1, 100 or 1000 tokens; the
+  cost is independent of token count. It does not update `last_used_at`, and
+  presence is touched only after the check passes. An idle stream therefore
+  closes within one keepalive interval (15 s). The client's
+  `AgentDelivery.wait` is not a server-held long poll: it reissues
+  `GET /v1/query` once per second, so each tick is authenticated again and a
+  disable or deprovision is observed on the next tick.
 - Presence rows of the account expire by the existing timeout; disable does
   not delete them (reversible). Deprovision remains the destructive path.
 - Re-enable restores access with no other change: tokens, channels, ACL and
@@ -631,8 +641,11 @@ failing against a plausible wrong implementation.
    event; needs your call.
 2. **Account merge.** Keep `account_id` immutable on a token (this design) or
    add a merge operation? Merge touches ownership of channels and groups.
-3. **Open streams.** Must disable terminate in-flight SSE/long-poll
-   connections? Requires reading `routes/sse.py` for per-event revalidation.
+3. **Open streams — resolved (T56).** SSE is revalidated per event and per
+   keepalive, then closed; deprovision is covered by the same token-id check.
+   There is no server-held long-poll endpoint: `AgentDelivery.wait` polls
+   `/v1/query` once per second, so its next request gets the normal `403`.
+   Per-check cost and implementation details are in §2.
 4. **IRC and disabled accounts.** IRC does not validate tokens, so `disabled`
    does not apply to it. **As built: accept the limitation.** The nick map has
    no token or `account_id`; both disabled checks and all account quotas are
@@ -663,8 +676,7 @@ failing against a plausible wrong implementation.
 
 ## Not verified
 
-The `adapters/routes/sse.py` revalidation behaviour; any MCP authentication
-path; the admin app's `operation_error` table; whether the token DB and the
-backend DB can be separate files; any ACL cache; the error-body shape for quota denials; whether other limits exist
-outside the files named above; existing tests pinning `validate()`'s return
-type.
+Any MCP authentication path; the admin app's `operation_error` table;
+whether the token DB and the backend DB can be separate files; any ACL cache;
+the error-body shape for quota denials; whether other limits exist outside
+the files named above; existing tests pinning `validate()`'s return type.
