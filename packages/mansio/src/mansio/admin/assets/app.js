@@ -15,7 +15,9 @@ import {
     setActiveNav,
     toast,
 } from './ui.js';
+import * as accounts from './views/accounts.js';
 import * as channels from './views/channels.js';
+import * as groups from './views/groups.js';
 import * as messages from './views/messages.js';
 import * as overview from './views/overview.js';
 import * as prefixes from './views/prefixes.js';
@@ -24,7 +26,18 @@ import * as system from './views/system.js';
 import * as tokens from './views/tokens.js';
 import * as users from './views/users.js';
 
-const VIEWS = { overview, channels, messages, subscriptions, users, tokens, prefixes, system };
+const VIEWS = {
+    overview,
+    channels,
+    messages,
+    subscriptions,
+    users,
+    accounts,
+    groups,
+    tokens,
+    prefixes,
+    system,
+};
 
 const NAV = [
     {
@@ -43,6 +56,8 @@ const NAV = [
         title: 'Identity',
         items: [
             { name: 'users', label: 'Users', icon: 'users' },
+            { name: 'accounts', label: 'Accounts', icon: 'users' },
+            { name: 'groups', label: 'Groups', icon: 'tag' },
             { name: 'tokens', label: 'Tokens', icon: 'key' },
             { name: 'prefixes', label: 'Prefixes', icon: 'tag' },
         ],
@@ -59,6 +74,8 @@ const TITLES = {
     messages: 'Messages',
     subscriptions: 'Subscriptions',
     users: 'Users',
+    accounts: 'Accounts',
+    groups: 'Groups',
     tokens: 'Tokens',
     prefixes: 'Prefixes',
     system: 'System',
