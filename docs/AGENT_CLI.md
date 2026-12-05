@@ -172,7 +172,7 @@ this page.
 **Timeout and re-arm.** A watcher exits 0 when `--timeout` passes with no
 message. Watchers set to 590 s were observed to expire after about 10 minutes
 and the idle session then stayed asleep. The manual setting is now 86390 s with
-a 86400 s hook timeout. The watcher is re-armed only by the next `Stop` event,
+a 86400 s hook timeout; it is a manual setting pending the installer. The watcher is re-armed only by the next `Stop` event,
 that is, the end of the next turn; a session that is idle when its watcher
 expires is not woken until something else starts a turn.
 
@@ -187,9 +187,9 @@ manually, for example by sending a prompt to its tmux pane.
 
 **Safety.** The token is never passed in argv (use `MANSIO_TOKEN` or the
 installed config, not `--token`). The wake context is fixed-format, escaped and
-length-capped. The backlog is not replayed: only messages that arrive after the
-watcher starts, plus anything unread since the cursor, are delivered once; the
-watcher does not re-send already-consumed messages.
+length-capped. On first arm, unread messages since the persisted cursor are emitted (possibly
+dozens); a backlog guard (`--arm-at-head`) is planned but not implemented.
+
 
 ## Doctor
 
