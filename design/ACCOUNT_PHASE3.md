@@ -1,5 +1,15 @@
 # Account Layer, Phase 3 Design
 
+Status update, groups admin API (T39): `operations/groups.py` and the
+`/api/groups` admin routes (list, detail, create, delete, add and remove
+member) are implemented, admin-only, `same_origin`-checked, with audit events
+`account_group_created`, `account_group_deleted`, `account_group_member_added`
+and `account_group_member_removed` (metadata `audit_version`, `account_id`,
+`event`, `group_id`, plus `user_id` for member events). A group needs an
+existing account; a member must exist and belong to the group's account.
+Adding a present member and removing an absent one are no-ops without an
+audit event. A backend without `GroupStore` answers 503. There is no UI page.
+
 Status update, slice 2a (T36): **groups are implemented at the storage and
 authorization layer**: `acl_groups`/`acl_group_members` (sqlite, created by
 `_SCHEMA` with `CREATE TABLE IF NOT EXISTS`, `SCHEMA_VERSION` still 5; memory

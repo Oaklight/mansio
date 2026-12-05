@@ -24,6 +24,7 @@ from .routes import accounts as account_routes
 from .routes import auth as auth_routes
 from .routes import channels as channel_routes
 from .routes import config as config_routes
+from .routes import groups as group_routes
 from .routes import messages as message_routes
 from .routes import prefixes as prefix_routes
 from .routes import stats as stats_routes
@@ -350,5 +351,6 @@ class AdminServer:
             user_routes,
             token_routes,
             account_routes,
+            group_routes,
         ):
             module.register(self._app, ctx)
