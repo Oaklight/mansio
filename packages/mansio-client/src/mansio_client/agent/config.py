@@ -22,6 +22,9 @@ WAKE_COMMAND = "mansio-agent"
 WAKE_COMMAND_PREFIX = "mansio-agent watch"
 WAKE_TIMEOUT_SECONDS = 86390.0
 WAKE_HOST_TIMEOUT_SECONDS = 86400.0
+CODEX_STOP_HOOK_COMMAND = "mansio-agent codex-stop-hook"
+CODEX_STOP_WAKE_TIMEOUT_SECONDS = 590.0
+CODEX_STOP_HOST_TIMEOUT_SECONDS = 600.0
 
 USER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
 _TOKEN_RE = re.compile(r'(MANSIO_TOKEN"?\s*[=:]\s*)"[^"]*"')
@@ -172,7 +175,7 @@ def is_mansio_poll_hook(hook: object) -> bool:
 
 
 def is_mansio_wake_hook(hook: object) -> bool:
-    """Whether *hook* is a ``mansio-agent watch`` command hook."""
+    """Whether *hook* is a Claude Code ``mansio-agent watch`` command hook."""
     if not isinstance(hook, dict):
         return False
     command = hook.get("command")
@@ -186,6 +189,22 @@ def is_mansio_wake_hook(hook: object) -> bool:
         and bool(args)
         and args[0] == "watch"
     )
+
+
+def is_mansio_codex_stop_hook(hook: object) -> bool:
+    """Whether *hook* is the installer-managed experimental Codex Stop hook."""
+    if not isinstance(hook, dict):
+        return False
+    command = hook.get("command")
+    if not isinstance(command, str):
+        return False
+    stripped = command.strip()
+    return stripped == CODEX_STOP_HOOK_COMMAND or stripped.startswith(CODEX_STOP_HOOK_COMMAND + " ")
+
+
+def is_mansio_any_wake_hook(hook: object) -> bool:
+    """Whether *hook* is any installer-managed Stop wake hook."""
+    return is_mansio_wake_hook(hook) or is_mansio_codex_stop_hook(hook)
 
 
 def _format_seconds(value: float) -> str:
@@ -215,6 +234,25 @@ def wake_hook_entry(wake: WakeHookConfig) -> dict:
         "args": wake_hook_args(wake),
         "asyncRewake": True,
         "timeout": timeout,
+    }
+
+
+def codex_stop_hook_entry() -> dict:
+    """Build the managed experimental Codex ``Stop`` hook entry.
+
+    Codex uses ``async`` rather than Claude Code's ``asyncRewake``.  The
+    handler command is deliberately fixed: it reads the Stop payload from
+    stdin and resolves ``session_id`` itself, so no token or message content
+    enters the hook command.
+    """
+    timeout: int | float = CODEX_STOP_HOST_TIMEOUT_SECONDS
+    if float(timeout).is_integer():
+        timeout = int(timeout)
+    return {
+        "type": "command",
+        "command": CODEX_STOP_HOOK_COMMAND,
+        "timeout": timeout,
+        "async": True,
     }
 
 
@@ -354,6 +392,22 @@ def merge_stop_wake_hook(root: dict, wake: WakeHookConfig) -> None:
 def remove_stop_wake_hooks(root: dict) -> None:
     """Remove only the hooks whose command is ``mansio-agent watch``."""
     _remove_managed_hooks(root, "Stop", is_managed=is_mansio_wake_hook)
+
+
+def merge_codex_stop_hook(root: dict) -> None:
+    """Insert or replace the managed experimental Codex ``Stop`` hook."""
+    _merge_managed_hook(
+        root,
+        "Stop",
+        codex_stop_hook_entry(),
+        is_managed=is_mansio_codex_stop_hook,
+        matcher=None,
+    )
+
+
+def remove_codex_stop_hooks(root: dict) -> None:
+    """Remove only the managed experimental Codex ``Stop`` hook."""
+    _remove_managed_hooks(root, "Stop", is_managed=is_mansio_codex_stop_hook)
 
 
 def merge_claude_settings(
