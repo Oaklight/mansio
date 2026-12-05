@@ -12,6 +12,8 @@ test('parses known routes, ids and queries', () => {
     assert.equal(messages.name, 'messages');
     assert.equal(messages.query.get('channel'), 'general');
     assert.equal(messages.query.get('sender'), 'alice');
+    assert.equal(parseHash('#/accounts/acme').name, 'accounts');
+    assert.equal(parseHash('#/groups/team-a').name, 'groups');
 });
 
 test('unknown routes fall back to overview', () => {
@@ -51,6 +53,8 @@ test('resolveHash keeps the empty hash and valid routes', () => {
     }
     assert.equal(resolveHash('').route.name, DEFAULT_ROUTE);
     assert.equal(resolveHash('#/channels/general').route.id, 'general');
+    assert.equal(resolveHash('#/accounts/acme').redirect, false);
+    assert.equal(resolveHash('#/groups/team-a').redirect, false);
 });
 
 test('href round-trips names, ids and queries', () => {

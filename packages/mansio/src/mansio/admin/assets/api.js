@@ -3,9 +3,15 @@
 
 import {
     ContractMismatch,
+    parseAccountQuotaResult,
+    parseAccountStateResult,
+    parseAdminAccountResult,
+    parseAdminAccountsResult,
     parseAdminChannelDetail,
     parseAdminChannelsResult,
     parseAdminConfigResult,
+    parseAdminGroupResult,
+    parseAdminGroupsResult,
     parseAdminMessagesResult,
     parseAdminPrefixCreatedResult,
     parseAdminPrefixDeletedResult,
@@ -23,15 +29,22 @@ import {
     parseAdminUserTokensResult,
     parseAdminUsersResult,
     parseErrorEnvelope,
+    parseGroupCreatedResult,
+    parseGroupDeletedResult,
+    parseGroupMemberAddedResult,
+    parseGroupMemberRemovedResult,
 } from './contracts.js';
 import {
+    toAccount,
     toBucket,
     toChannelDetail,
     toChannelSummary,
     toConfig,
     toCreatedToken,
+    toGroup,
     toMessage,
     toPrefix,
+    toQuotaSnapshot,
     toStats,
     toSubscription,
     toSystem,
@@ -253,6 +266,140 @@ export class AdminAPI {
         });
         const data = parseAdminTokenCreatedResult(raw);
         return { token: toCreatedToken(data.token) };
+    }
+
+    // ── Accounts ───────────────────────────────────────────────
+
+    async listAccounts() {
+        const data = parseAdminAccountsResult(await this.request('/api/accounts'));
+        return { accounts: data.accounts.map((account) => toAccount(account)) };
+    }
+
+    async getAccount(accountId) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}`;
+        const data = parseAdminAccountResult(await this.request(path));
+        return { account: toAccount(data.account) };
+    }
+
+    async setAccountState(accountId, action, { reason = '', dryRun = false } = {}) {
+        if (action !== 'disable' && action !== 'enable') {
+            throw new TypeError(`unknown account action: ${action}`);
+        }
+        const path = `/api/accounts/${encodeURIComponent(accountId)}/${action}`;
+        const data = parseAccountStateResult(
+            await this.request(path, {
+                method: 'POST',
+                body: JSON.stringify({ reason, dry_run: dryRun }),
+            }),
+        );
+        return {
+            ok: data.ok,
+            account_id: data.account_id,
+            state: data.state,
+            previous_state: data.previous_state,
+            changed: data.changed,
+            dry_run: data.dry_run,
+            tokens_affected: data.tokens_affected,
+            account: toAccount(data.account),
+            audit_event_id: data.audit_event_id ?? null,
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
+    async setAccountQuota(accountId, limits) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}/quota`;
+        const data = parseAccountQuotaResult(
+            await this.request(path, {
+                method: 'POST',
+                body: JSON.stringify(limits),
+            }),
+        );
+        return {
+            ok: data.ok,
+            account_id: data.account_id,
+            account: toAccount(data.account),
+            before: toQuotaSnapshot(data.before),
+            changed: data.changed,
+            audit_event_id: data.audit_event_id ?? null,
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
+    // ── Groups ─────────────────────────────────────────────────
+
+    async listGroups({ accountId = null } = {}) {
+        const query = new URLSearchParams();
+        if (accountId) query.set('account_id', accountId);
+        const suffix = query.toString() ? `?${query.toString()}` : '';
+        const data = parseAdminGroupsResult(await this.request(`/api/groups${suffix}`));
+        return { groups: data.groups.map((group) => toGroup(group)) };
+    }
+
+    async getGroup(groupId) {
+        const path = `/api/groups/${encodeURIComponent(groupId)}`;
+        const data = parseAdminGroupResult(await this.request(path));
+        return { group: toGroup(data.group) };
+    }
+
+    async createGroup({ groupId, accountId, name }) {
+        const data = parseGroupCreatedResult(
+            await this.request('/api/groups', {
+                method: 'POST',
+                body: JSON.stringify({ group_id: groupId, account_id: accountId, name }),
+            }),
+        );
+        return {
+            ok: data.ok,
+            group: toGroup(data.group),
+            audit_event_id: data.audit_event_id ?? null,
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
+    async deleteGroup(groupId) {
+        const path = `/api/groups/${encodeURIComponent(groupId)}`;
+        const data = parseGroupDeletedResult(await this.request(path, { method: 'DELETE' }));
+        return {
+            ok: data.ok,
+            group_id: data.group_id,
+            members_removed: data.members_removed,
+            acl_entries_removed: data.acl_entries_removed,
+            audit_event_id: data.audit_event_id ?? null,
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
+    async addGroupMember(groupId, userId) {
+        const path = `/api/groups/${encodeURIComponent(groupId)}/members`;
+        const data = parseGroupMemberAddedResult(
+            await this.request(path, {
+                method: 'POST',
+                body: JSON.stringify({ user_id: userId }),
+            }),
+        );
+        return {
+            ok: data.ok,
+            group_id: data.group_id,
+            user_id: data.user_id,
+            changed: data.changed,
+            audit_event_id: data.audit_event_id ?? null,
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
+    async removeGroupMember(groupId, userId) {
+        const path = `/api/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(userId)}`;
+        const data = parseGroupMemberRemovedResult(
+            await this.request(path, { method: 'DELETE' }),
+        );
+        return {
+            ok: data.ok,
+            group_id: data.group_id,
+            user_id: data.user_id,
+            changed: data.changed,
+            audit_event_id: data.audit_event_id ?? null,
+            audit_error: data.audit_error ?? null,
+        };
     }
 
     // ── Tokens ─────────────────────────────────────────────────
