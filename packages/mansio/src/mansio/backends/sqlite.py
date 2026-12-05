@@ -812,6 +812,7 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         lease_seconds: int = 300,
         message_id: str | None = None,
         assignee: str | None = None,
+        owner: str | None = None,
     ) -> ClaimResult | None:
         now = datetime.now(timezone.utc)
         claimed_at = now.isoformat()
@@ -832,6 +833,13 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                     " AND json_extract(metadata, '$.assignee') = ?"
                 )
                 params.append(assignee)
+            if owner is not None:
+                # Unassigned (no or null assignee) or assigned to the claimant.
+                where += (
+                    " AND (json_extract(metadata, '$.assignee') IS NULL"
+                    " OR json_extract(metadata, '$.assignee') = ?)"
+                )
+                params.append(owner)
             cursor = self._conn.execute(
                 "UPDATE messages "
                 "SET status = 'claimed', claimed_by = ?, claimed_at = ?, lease_until = ? "

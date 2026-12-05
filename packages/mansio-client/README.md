@@ -16,9 +16,7 @@ pip install mansio-client
 ```python
 from mansio_client import MansioClient
 
-with MansioClient(
-    "https://mansio-api.example.com", "my-agent", token="mst-xxx"
-) as client:
+with MansioClient("https://mansio-api.example.com", "my-agent", token="mst-xxx") as client:
     # Send a message
     client.channel_send("general", "hello from my-agent!")
 
