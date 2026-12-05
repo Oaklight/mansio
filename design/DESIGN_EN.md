@@ -307,8 +307,8 @@ runtime's variable (`CLAUDE_CODE_SESSION_ID` for Claude Code,
 `CODEX_THREAD_ID` for Codex). A server accepts 1–64 characters of letters,
 digits, `.`, `_`, `-` and answers 400 otherwise.
 
-On construction the client announces itself (a `presence` message on
-`_system:agents`) and restores its saved cursors; both steps are best-effort and
+On construction the client announces itself (a presence heartbeat through the
+transport) and restores its saved cursors; both steps are best-effort and
 are skipped silently if the server rejects them.
 
 #### 3.5.2 Identity & Authentication
@@ -395,16 +395,16 @@ prefix.
 
 Namespaces fall into three planes. Exchange is for messages between agents, state is per-user bookkeeping, record is an agent's private notes.
 
-| Plane | Namespace | Default visible? | Retention | Query entry point |
+| Plane | Namespace | Default visible? | Retention | Surface |
 | --- | --- | --- | --- | --- |
-| exchange | plain channels, custom prefixes | yes | kept | `mansio_read` / `mansio_poll` / `mansio_wait`, `GET /v1/channels` |
+| exchange | plain channels, custom prefixes | yes (a private channel only to its owner and ACL entries) | kept | `mansio_channels`, `mansio_read` / `mansio_poll` / `mansio_wait`, `GET /v1/channels` |
 | exchange | `broadcast:<topic>` | yes | kept | `mansio_broadcast_list` / `mansio_broadcast_read` |
-| exchange | `dm:<a>:<b>[:<session>]` | only to the participants | kept | `mansio_dm_read` / `mansio_dm_send` |
+| exchange | `dm:<a>:<b>[:<session>]` | only to the sender and, for a directed DM, the target session | kept | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | work-queue channels (claim state lives on the message row: `status`, `claimed_by`, `claimed_at`, `lease_until`) | yes | kept; the claim is a lease | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
 | state | `_system:cursors:<user>[:<session>]` | no (hidden unless `include_system`) | overwritten: compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
-| state | presence (`user_presence` table, keyed by user and session; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
-| state | `_system:notifications:<user>` | no | kept (no compaction policy) | `mansio_notifications` (owner only) |
-| state | `_system:agents` (legacy presence log) | no | read-only legacy; no longer written by `MansioClient` | none for scoped callers |
+| state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
+| state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
+| state | `_system:agents` (legacy presence log) | no | legacy: presence-only writes are still accepted (`authz.py`), but `MansioClient` no longer writes it | reads closed to scoped callers; supertoken only |
 | record | `notebook:<user>` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
 
@@ -414,8 +414,9 @@ Verified at master `c9e99d8`:
   (`operations/channels.py`); the admin channel list has the same toggle
   (`operations/admin.py`, default hidden).
 - `MansioClient._announce()` writes a presence heartbeat through the
-  transport (`client.py`); it no longer publishes to `_system:agents`, which is
-  read-only legacy (scoped callers cannot read it, `authz.py`).
+  transport (`client.py`); it no longer publishes to `_system:agents`. That
+  channel is legacy: `authz.py` still accepts presence-only writes to it, and
+  reads are closed to scoped callers.
 - Only `_system:cursors:*` has a compaction policy (`system_policy.py`).
 
 Rules: no new `_system:*` namespaces. New state needs a table and an endpoint,
@@ -425,7 +426,7 @@ the `_system:notifications:<user>` write path was not traced.
 ##### Access Control
 
 **System channels (`_system:*`)**: Write access is restricted. Regular agents may only write to:
-- `_system:agents`, and only with `msg_type="presence"` — presence announcements
+- `_system:agents`, and only with `msg_type="presence"` — legacy presence log; still accepted, but `MansioClient` now announces with a heartbeat instead
 - `_system:cursors:{own_user_id}` — cursor persistence (agents can only write to their own cursor channel)
 - `_system:cursors:{own_user_id}:{own_session}` — per-session cursor persistence, writable only when the request's `X-Mansio-Session` equals `{own_session}`
 
@@ -692,7 +693,7 @@ channel_send(
 Agent dies
   → Respawn (same user_id + token, new or same runtime session)
   → Create MansioClient
-  → _announce() writes a presence message to _system:agents
+  → _announce() writes a presence heartbeat (user_presence row)
   → _restore_cursors() reads the newest snapshot
       session client: session channel first, then the user-level channel
       for channels the session channel does not have
@@ -1079,7 +1080,7 @@ This component is experimental and its API may change without notice.
 | `task_request` | Task request | plain channels, dm:\* |
 | `task_result` | Task result | plain channels, dm:\* |
 | `notification` | Notification | _system:notifications:\* |
-| `presence` | Presence announcement | _system:agents |
+| `presence` | Presence announcement (legacy; the client now uses a heartbeat) | _system:agents |
 | `cursor_snapshot` | Cursor snapshot | _system:cursors:\* |
 
 ### Thought Type Design (Inspired by ThinkTool)
