@@ -81,6 +81,15 @@ duplicate lets a reader route by project without parsing). Canonical form is
 upper-case; the parser accepts any case, because `BoardStore._parse_ref`
 upper-cases. Names are never accepted in a reference.
 
+A **project-level** event uses a project reference with no entry part:
+
+```
+board:<project>                e.g. board:KAN
+```
+
+Grammar: `^board:([A-Z][A-Z0-9]{0,9})$`. Project events have no entry, so the
+tag block carries `project` and omits `task`.
+
 ### 3.2 Placement in the message
 
 Existing Mansio tag schema is reused so no server change is needed:
@@ -117,8 +126,10 @@ at `MAX_METADATA_BYTES = 16384` (`parsers.py`).
 - `project` and `task` reuse the existing equality filters, so
   `mansio_read(task="KAN-12")` finds every notification for an entry with no
   new query code.
-- `board_event` is the idempotency key (`<board_ref>@<updated_at>`);
-  `board_rev` is the hub `updated_at` the notification was produced from.
+- `board_event` is the idempotency key. For an entry it is
+  `<board_ref>@<updated_at>`; for a project it is defined in §5.2.
+  `board_rev` is the hub `updated_at` an entry notification was produced from
+  (absent on project events).
 - `assignee` is **not** populated by default: it would be a second copy that
   drifts. `board_hint` may carry the changed field's before/after only.
 - Titles and content are **not** copied (see §7, permission mismatch).
@@ -138,7 +149,9 @@ effect of receiving a message.
 | move | `board-update_status(ref, status)` | `board_change=status` | `FYI_ONLY` |
 | edit | `board-update_entry(ref, ...)` | `board_change=edit` | `FYI_ONLY` |
 | delete | `board-delete_entry(ref)` | `board_change=deleted` | `FYI_ONLY` |
-| archive | `board-archive_project(key)` | `board_change=project_archived` (one per project) | `FYI_ONLY` |
+| archive | `board-archive_project(key)` | `board_change=project_archived` (reference `board:<project>`, once) | `FYI_ONLY` |
+| force-delete project | `board-archive_project(key, force=True)` | `board_change=project_deleted` (reference `board:<project>`) | `FYI_ONLY` |
+| rename project | **no hub tool** (`BoardStore.rename_project` exists; `BoardTools` does not expose it) | `board_change=project_renamed`, emitted only by the reconciler or a direct-store caller | `FYI_ONLY` |
 | comment | **no hub tool** (gap, see below) | n/a | n/a |
 
 **Comment.** The hub has no comment operation. Until it adds one, a comment is
@@ -151,7 +164,18 @@ version check, so two writers lose edits.
 **Assignee to user.** The hub `assignee` is free text. A DM is sent only when
 the string is a valid Mansio user id (`mansio_client.agent.config.is_valid_user_id`)
 **[whether that user exists/has a session is not checked by the hub]**;
-otherwise the notification goes to the project channel only.
+otherwise the notification goes to the project channel only. The DM is
+published with `MansioClient.channel_send(dm_channel, ..., intent=...)` on the
+computed DM channel: `dm_send` hard-codes `msg_type="chat"` and has no `intent`
+argument (`mansio_client/semantic.py`), so it cannot carry
+`REQUIRES_RESPONSE`.
+
+**Project to channel.** Notifications go to the channel configured for the
+project, default `tasks`. The helper and reconciler share one explicit map
+(`{"KAN": "kan-tasks"}`); a project with no entry uses `tasks`. This is how
+the permission-mismatch mitigation in §7 is realised: a project whose
+audience differs gets its own channel and ACL. `notify_board_event` resolves
+the channel from the map; the `channel` parameter overrides it.
 
 ## 5. Status change to notification
 
@@ -163,14 +187,49 @@ Three options:
 | Publisher | Catches | Misses | Needs hub change |
 | --- | --- | --- | --- |
 | **A. Writer-side helper**: the agent's board helper does the hub call, then publishes. | every agent write made through the helper | admin-panel edits, direct `BoardStore` users, an agent that calls the hub tool directly | no |
-| **B. Reconciler**: a service identity (e.g. `board-bridge`) periodically lists entries and diffs `(id, updated_at, deleted_at)` against its last snapshot. | every writer, including the browser | latency = poll interval; full scan because there is no `since` filter; cannot tell who acted | no (an `updated_since` filter would help) |
+| **B. Reconciler**: a service identity (e.g. `board-bridge`) periodically takes a snapshot of entries `(id, updated_at, deleted_at)` and of projects `(key, name, state)` and diffs it against the previous one (§5.1.1). | every writer, including the browser | latency = poll interval; full scan because there is no `since` filter; cannot tell who acted; a project rename that is undone between two scans | no (an `updated_since` filter would help) |
 | **C. Hub-side hook**: the store emits an event after commit. | everything, immediately | n/a | **yes** (new hub feature) |
 
 Recommendation: **A first, B as the safety net, C as the clean end state if the
 hub owner agrees.** A gives immediate, attributed notifications (the helper
-knows its own Mansio `sender`); B guarantees nothing is silently missed and
-covers the browser. Both produce the same `board_event` key, so they cannot
-double-announce.
+knows its own Mansio `sender`); B reports every change that is still visible at scan time and
+covers the browser for entry and project changes that survive until the next
+scan (coalescing and the limits in §5.1.1 apply). Both produce the same
+`board_event` key, so they cannot double-announce.
+
+#### 5.1.1 Reconciler snapshot and project events
+
+Entries: `BoardTools.list_entries(include_deleted=True)` (all projects) gives
+`id`, `updated_at`, `deleted_at`. Projects need separate handling because
+`BoardTools.list_projects` calls `store.list_projects()` with the default
+`include_archived=False`: **an archived project disappears from that tool's
+output**, and `archive_project` changes only `projects.archived_at` and
+`projects.updated_at` (no entry row changes). `projects.updated_at` is also
+bumped by every `update_entry`, so it is not a project-only revision marker.
+The reconciler therefore keeps a project snapshot `(key, name, state)` where
+`state` is `active`, `archived` or `gone`, and classifies a project that has
+left `list_projects` by probing `list_entries(project=KEY)`:
+
+- the call succeeds -> the project exists but is archived -> `project_archived`;
+- it raises `BoardNotFound` (`_find_project`) -> force-deleted ->
+  `project_deleted`;
+- a project still listed with a different `name` -> `project_renamed`.
+
+Seeding: on the first run there is no baseline, and treating an empty snapshot
+as "everything is new" would announce every entry. The first scan therefore
+**records the snapshot without publishing**, persisted locally, a deliberate
+at-most-once skip like `mansio-agent watch --arm-at-head`. A later run whose
+snapshot file is missing or unreadable repeats the seed and says so on stderr
+rather than flooding the channel. Entries and projects created after seeding
+are announced as `created`.
+
+Limits (stated, not hidden): an archive/rename that is reverted between two
+scans, or an entry created and deleted between two scans, produces no event;
+there is no actor; a force-delete followed by a same-key recreate between two
+scans looks like the project still being listed, and is reported only if its
+name changed. Archived and force-deleted are terminal in the tools exposed
+(`BoardStore` has no unarchive), which is what makes the project keys in §5.2
+safe.
 
 Ordering rule (both A and B): **write the board first, publish second.** If
 publishing fails the board is still correct and B repairs the gap; the reverse
@@ -182,11 +241,23 @@ Mansio has no publish-time idempotency: `Bus.publish` always creates a new
 message (no dedup or key parameter found in `bus.py`; the only "dedup" in the
 code is the per-sender compaction option). So idempotency is the bridge's job:
 
-1. `board_event = "<board_ref>@<updated_at>"`. The hub's microsecond
-   `updated_at` advances on every change, so each revision has a distinct key,
-   and one revision always has the same key.
+1. Entry events: `board_event = "<board_ref>@<updated_at>"`. The hub's
+   microsecond `updated_at` advances on every change, so each revision has a
+   distinct key, and one revision always has the same key.
+   Project events (no entry, and `projects.updated_at` is not a usable marker,
+   §5.1.1):
+   - archived: `board:<KEY>#archived` (terminal; the tools have no unarchive);
+   - force-deleted: `board:<KEY>#deleted@<retired_at>` when the hub exposes it,
+     else `board:<KEY>#deleted@<detected_at>` (UTC time of the scan that saw it);
+     a same-key recreate-and-delete later gets a different time;
+   - renamed: `board:<KEY>#renamed@<new_name>`. A rename back to an earlier
+     name reuses that key and is suppressed; this is accepted and listed as a
+     limit.
 2. Before publishing, A and B check `mansio_read(channel, task=<entry>, limit=N)`
-   for an existing `metadata.board_event` equal to the key and skip if found.
+   (project events: `project=<KEY>`) for an existing `metadata.board_event`
+   equal to the key and skip if found. The check covers **every channel the
+   event will be published to**: the project channel and, for an assignment,
+   the computed DM channel, so a helper rerun cannot re-send the DM.
    This is a best-effort check, not a lock: two publishers racing can both
    publish.
 3. Consumers must therefore treat `board_event` as the dedupe key and ignore a
@@ -208,11 +279,16 @@ that way:
    two agents from ping-ponging statuses.
 3. The reconciler ignores Mansio traffic entirely (it reads the board only), so
    it cannot see or amplify its own output.
-4. If the board is ever bridged *back* (hub subscribing to Mansio), every
-   ingested message with `origin="board"` is dropped, anything the bridge
-   writes into the board is tagged `origin="mansio"` in the resulting
-   notification, and the `board_event` key is checked before publishing, so the
-   echo of a bridge-made write is recognised as already announced.
+4. **Conditional, and not implementable today.** If the board is ever bridged
+   *back* (hub subscribing to Mansio), the loop guard needs the board to say
+   which writes came from the bridge. The hub has no actor or origin column
+   and no change feed (§1), so a reconciler or hook cannot label a revision as
+   bridge-made. Until the hub provides one of (a) an actor/origin field on
+   writes, or (b) a change feed that names the caller (§10, items 3 and 4), the
+   back-direction **must not be built**. When it is, the rule is: every
+   ingested message with `origin="board"` is dropped; anything the bridge
+   writes is tagged with the hub-provided origin; and the `board_event` key is
+   checked before publishing so the echo is recognised.
 5. The helper never publishes for a revision whose `board_event` it has already
    seen in the channel (§5.2), including its own earlier publish.
 
@@ -237,10 +313,12 @@ mansio-board comment <ref> <text>              -> Mansio thread reply (no hub to
 
 ```python
 def board_ref(project: str, entry: str) -> str: ...
-def parse_board_ref(ref: str) -> tuple[str, str]: ...      # (project, entry); raises ValueError
+def parse_board_ref(ref: str) -> tuple[str, str | None]: ...  # (project, entry or None); raises ValueError
 def notify_board_event(
-    client: MansioClient, ref: str, change: str, *, rev: str,
-    channel: str = "tasks", to: str | None = None, intent: str | None = None,
+    client: MansioClient, ref: str, change: str, *, event_key: str,
+    rev: str | None = None,                      # entry events only
+    channel: str | None = None,                  # None: project-to-channel map, then "tasks"
+    to: str | None = None, intent: str | None = None,
     hint: dict[str, str] | None = None, correlation: str | None = None,
 ) -> str | None: ...                                       # message id, or None if already announced
 ```
@@ -262,7 +340,7 @@ from a Mansio message **[hub transport/auth: unverified]**.
 | Project archived | Writes raise `BoardValidation`; reads work. | Helper surfaces the error; no notification for the failed write. |
 | **Duplicate delivery** | Possible: racing publishers (§5.2), reconciler restart, or Mansio's at-most-once pull being retried by a human. | Dedupe on `board_event`; notifications are idempotent by construction (pointer + hint, no commands). |
 | Missed delivery | Possible with at-most-once pull. | The board is authoritative; an agent that suspects a miss lists its assigned entries from the board. |
-| **Permission mismatch** | The board has no per-caller authorization at the store and a shared admin token for the browser (§1); Mansio has per-channel ACLs. A reader of `tasks` can learn an entry exists without board access, and an agent with hub access can change entries in a project it cannot see in Mansio. | Notifications carry only reference, change kind and a status hint; no title/content. Mansio ACLs gate *who is told*, not *who may edit*; the bridge makes no authorization claim. Per-project channels (`project` -> channel mapping) are the way to scope who is told. Real board authorization is a hub concern **[unverified]**. |
+| **Permission mismatch** | The board has no per-caller authorization at the store and a shared admin token for the browser (§1); Mansio has per-channel ACLs. A reader of `tasks` can learn an entry exists without board access, and an agent with hub access can change entries in a project it cannot see in Mansio. | Notifications carry only reference, change kind and a status hint; no title/content. Mansio ACLs gate *who is told*, not *who may edit*; the bridge makes no authorization claim. Per-project channels via the project-to-channel map (§4) are the way to scope who is told. Real board authorization is a hub concern **[unverified]**. |
 | Assignee is not a Mansio user | DM cannot be addressed. | Fall back to the project channel; never invent a user id from free text. |
 | Clock / `updated_at` tie | Two revisions with the same microsecond are not expected (server timestamp, one write per revision), but a coalesced scan can skip one. | Event key is per revision; coalescing is allowed to drop intermediate revisions. |
 | Metadata too large | Mansio rejects metadata over 16384 bytes. | Envelope is a few hundred bytes; `board_hint` is limited to one field. |
@@ -273,10 +351,22 @@ Today a task is a Mansio message in `tasks` whose metadata carries free-form
 tags (`label`, `assignee`, `reviewer`, `branch`, `acceptance`, `deliverable`,
 or the v1 tag block with `kind=task`, `task=<name>`). Examples in the channel
 include `agent-tmux-bridge` and `T3`. Queue claim is separate from this and
-does not read these tags: `queue_claim` in
-`packages/mansio/src/mansio/backends/sqlite.py` takes the oldest unclaimed
-message in the channel (`ORDER BY id ASC`), and a `msg_type=chat` task row is
-not claimable (a peer hit this on 2026-12-05).
+does not read these tags or `msg_type`: `queue_claim` in
+`packages/mansio/src/mansio/backends/sqlite.py` selects on **status only**
+(`status = 'unclaimed'` or an expired `claimed` lease, `ORDER BY id ASC`). A
+message is claimable when it was written as a queue item
+(`store_queue()` writes `status='unclaimed'`, whatever its `msg_type`, e.g. a
+`queue_publish` with `msg_type=chat`); a message published normally gets
+`status=NULL` and is not claimable even if its `msg_type` is `task`. The
+2026-12-05 report of an unclaimable task row is explained by the second case,
+not by `chat`.
+
+Compatibility note: today `metadata.task` holds a free-form task name; in the
+envelope it holds an entry id (`KAN-12`). A filter such as
+`mansio_read(task="agent-tmux-bridge")` keeps working on legacy messages but
+will not find the board entry, and `task="KAN-12"` will not find legacy
+messages. The import (phase 3) writes the legacy name into the board entry's
+`content` and `labels` (`legacy:<name>`) so the two are linkable.
 
 Phases:
 
@@ -330,15 +420,28 @@ returns to free-form messages. Nothing was deleted from either side.
 7. Notification metadata contains no title/content and stays under
    `MAX_METADATA_BYTES`.
 8. Assignee that is not a valid Mansio user id yields a channel notification
-   and no DM.
+   and no DM; a helper rerun does not re-send an assignment DM.
+9. Reconciler seeding: the first run against a populated board publishes
+   nothing and persists the snapshot; a lost snapshot file reseeds with a
+   stderr notice instead of announcing every entry.
+10. Project events against a real temp `BoardStore`: archive (project leaves
+    `list_projects`, `list_entries(project=KEY)` still works) yields one
+    `project_archived`; force-delete yields one `project_deleted`; a rename
+    yields one `project_renamed`; each carries a `board:<KEY>` reference and
+    its §5.2 key, and a second scan publishes nothing.
+11. The back-direction loop guard is absent: no code path ingests Mansio
+    messages into the board (asserted until the hub provides an origin field).
+12. Legacy `task="agent-tmux-bridge"` filters keep returning legacy messages;
+    imported entries carry the `legacy:<name>` label.
 
 ## 10. Requests to the hub (not assumed)
 
 1. A comment operation, or an explicit statement that comments live elsewhere.
 2. `list_entries(updated_since=...)` so the reconciler need not scan.
-3. An actor field (or a documented way to pass one) on writes.
-4. Optionally, a post-commit event hook (option C).
-5. A statement of the MCP daemon's authentication and of per-project access.
+3. An actor/origin field (or a documented way to pass one) on writes. Required before the back-direction loop guard (§5.3 rule 4) can exist.
+4. Optionally, a post-commit event hook that names the caller (option C); also satisfies item 3 for rule 4.
+5. Expose `rename_project` and `include_archived` (or a `get_project`) through `BoardTools` so the reconciler sees project state without probing (§5.1.1).
+6. A statement of the MCP daemon's authentication and of per-project access.
 
 ## Not verified
 
