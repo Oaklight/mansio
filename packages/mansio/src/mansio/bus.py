@@ -18,6 +18,7 @@ from mansio.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
+    CursorStore,
     Deletable,
     Presenceable,
     Watchable,
@@ -680,6 +681,36 @@ class Bus:
         """
         dl = self._require_deletable()
         return dl.delete_message(message_id)
+
+    # ── Cursors (optional — CursorStore backends only) ───────
+
+    @property
+    def cursors_supported(self) -> bool:
+        """Whether the backend persists poll cursors in a table."""
+        return isinstance(self._backend, CursorStore)
+
+    def _require_cursors(self) -> CursorStore:
+        if not isinstance(self._backend, CursorStore):
+            raise NotImplementedError(
+                f"{type(self._backend).__name__} does not implement CursorStore"
+            )
+        return self._backend
+
+    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
+        """Return the stored cursor map of ``(user_id, session_id)``.
+
+        Raises:
+            NotImplementedError: If backend is not a CursorStore.
+        """
+        return self._require_cursors().get_cursors(user_id, session_id)
+
+    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
+        """Merge *cursors* into the stored map and return the merged map.
+
+        Raises:
+            NotImplementedError: If backend is not a CursorStore.
+        """
+        return self._require_cursors().put_cursors(user_id, session_id, cursors)
 
     # ── Presence (optional — Presenceable backends only) ─────
 

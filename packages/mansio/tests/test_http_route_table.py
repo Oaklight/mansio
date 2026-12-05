@@ -16,6 +16,7 @@ from mansio.adapters.routes import RouteContext
 from mansio.adapters.routes import auth as auth_routes
 from mansio.adapters.routes import channel_admin as channel_admin_routes
 from mansio.adapters.routes import channels as channel_routes
+from mansio.adapters.routes import cursors as cursor_routes
 from mansio.adapters.routes import health as health_routes
 from mansio.adapters.routes import messages as message_routes
 from mansio.adapters.routes import presence as presence_routes
@@ -67,6 +68,13 @@ MODULE_ROUTES: list[tuple[Any, list[Route]]] = [
         ],
     ),
     (
+        cursor_routes,
+        [
+            (("GET",), r"^/v1/cursors$"),
+            (("PUT",), r"^/v1/cursors$"),
+        ],
+    ),
+    (
         channel_admin_routes,
         [
             (("POST",), r"^/v1/channels$"),
@@ -114,7 +122,7 @@ def test_full_route_table_is_the_modules_in_order() -> None:
 
     expected = [route for _, routes in MODULE_ROUTES for route in routes]
     assert actual == expected
-    assert len(actual) == 24
+    assert len(actual) == 26
 
 
 @pytest.mark.parametrize(
