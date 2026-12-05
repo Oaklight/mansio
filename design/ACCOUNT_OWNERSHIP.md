@@ -140,7 +140,7 @@ Deprovision is an operator (`require_admin`) action in
   `ChannelStore.get_acl` (`backend_ports.py:361`; `memory.py:644`,
   `sqlite.py:1006`), `check_access` (`:377`; `memory.py:657`,
   `sqlite.py:1049`), `check_access_many` (`:397`; `memory.py:669`,
-  `sqlite.py:1073`), the `Bus` wrappers (`bus.py:553-579`),
+  `sqlite.py:1073`), the `Bus` wrappers (`bus.py:617-645`: `check_access`, `check_access_many`, `get_acl`),
   `operations/acl.py:get_acl` (listing for the admin route), and
   **`authz.broadcast_write_allowed`** (`authz.py:206`), which today calls
   `bus.get_acl` and matches `entry.user_id == user_id` directly, bypassing
@@ -192,7 +192,7 @@ deprovision operation, ownership transfer/archive.
 - Re-running deprovision is a no-op.
 - Roster groups by account; ungrouped output unchanged.
 
-**Phase 3 — full account layer.** `accounts` table, groups, quota, audit.
+**Phase 3 — full account layer.** `accounts` table, groups, quota, audit. Detailed design: `design/ACCOUNT_PHASE3.md`.
 - `ACLGroup` grant yields the same `access_allowed` result as the equivalent
   per-user entries.
 - **Group-granted broadcast:** a user who holds `publish` only through a
