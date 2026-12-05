@@ -94,6 +94,39 @@ if TYPE_CHECKING:
             required: bool,
         ) -> str | None: ...
 
+        def resource_manager(self) -> ResourceManager: ...
+
+        def resource_request(
+            self,
+            channel: str,
+            *,
+            job_id: object,
+            resource: object,
+            params: dict | None = ...,
+            params_ref: object | None = ...,
+            hub: object | None = ...,
+            session_id: str | None = ...,
+            reply_to: object | None = ...,
+            status: object = ...,
+            correlation: object | None = ...,
+            content: str | None = ...,
+        ) -> str: ...
+
+        def resource_request_dm(
+            self,
+            to_user: str,
+            *,
+            job_id: object,
+            resource: object,
+            params: dict | None = ...,
+            params_ref: object | None = ...,
+            session_id: str | None = ...,
+            reply_to: object | None = ...,
+            status: object = ...,
+            correlation: object | None = ...,
+            content: str | None = ...,
+        ) -> str: ...
+
         def channel_read(
             self,
             channel: str,
