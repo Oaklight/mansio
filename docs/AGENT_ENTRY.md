@@ -131,8 +131,10 @@ for another purpose are unaffected. A publish or query with any other
   or lease-expired), and `assignee` claims only a `metadata.kind == "task"` row
   whose `metadata.assignee` matches. `metadata.assignee` is routing metadata,
   not access control, and a claim on a non-matching selector returns nothing
-  instead of falling back to another message. Acking records `acked_at`, which
-  `mansio_queue_status` and the ack result expose.
+  instead of falling back to another message, and a blank `message_id` or
+  `assignee` is rejected with 400 rather than treated as absent. Acking records
+  `acked_at`. `mansio_queue_status` always lists it (`null` until acked); a
+  claim or ack result omits `acked_at` and `lease_until` while unset.
 - `mansio_read` and `mansio_check_unread` do not advance the cursor.
 - SSE push is optional for agents. A consumer that uses it must treat
   `recent_warnings` as advice to re-query, not as a message.

@@ -550,6 +550,10 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
         message_id: str | None = None,
         assignee: str | None = None,
     ) -> ClaimResult | None:
+        if message_id is None and assignee is None:
+            # A third-party Transport written before the selectors existed
+            # does not accept the keywords, so only pass them when asked.
+            return self._transport.queue_claim(channel, self._user_id, lease_seconds=lease_seconds)
         return self._transport.queue_claim(
             channel,
             self._user_id,

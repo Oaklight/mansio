@@ -426,7 +426,12 @@ def parse_queue_claim(body: Any) -> QueueClaimRequest:
         if value is not None:
             if not isinstance(value, str):
                 raise ContractError(f"'{field}' must be a string", field=field)
-            value = value.strip() or None
+            # A blank selector is a caller bug (an unset variable, say), not
+            # "no selector": falling back to an oldest-first claim could hand
+            # back another assignee's task.
+            value = value.strip()
+            if not value:
+                raise ContractError(f"'{field}' must not be blank", field=field)
         selectors[field] = value
 
     return QueueClaimRequest(

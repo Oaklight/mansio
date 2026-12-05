@@ -62,7 +62,13 @@ class QueueStatusRequest:
 
 @dataclass(frozen=True, slots=True)
 class QueueStatusResult(WireResult):
-    """Response of ``GET /v1/queue/status``."""
+    """Response of ``GET /v1/queue/status``.
+
+    ``status`` always carries every key (``claimed_by``, ``claimed_at``,
+    ``lease_until``, ``acked_at``), with ``null`` for a value that is not set
+    yet. A claim or ack result (``ClaimResult``) instead omits ``lease_until``
+    and ``acked_at`` while they are unset.
+    """
 
     found: bool
     status: dict[str, Any] | None = None

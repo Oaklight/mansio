@@ -14,6 +14,7 @@ Or with nats-server directly::
 
 from __future__ import annotations
 
+import json
 import os
 import socket
 import time
@@ -390,13 +391,78 @@ class TestNATSBackendQueue:
         status = backend.queue_status("s1")
         assert status is not None
         assert status["status"] == "unclaimed"
-        assert set(status.keys()) == {"status", "claimed_by", "claimed_at", "lease_until"}
+        assert set(status.keys()) == {
+            "status",
+            "claimed_by",
+            "claimed_at",
+            "lease_until",
+            "acked_at",
+        }
 
         backend.queue_claim("tasks", "worker-1")
         status = backend.queue_status("s1")
         assert status is not None
         assert status["status"] == "claimed"
         assert status["claimed_by"] == "worker-1"
+
+    def test_assignee_claim_skips_a_kv_row_whose_stream_message_is_gone(self, backend: NATSBackend):
+        def _task(msg_id: str, assignee: str) -> Message:
+            return _make_msg(
+                channel="tasks",
+                msg_id=msg_id,
+                msg_type="task",
+                metadata={
+                    "kind": "task",
+                    "project": "mansio",
+                    "task": msg_id,
+                    "assignee": assignee,
+                    "schema_version": 1,
+                },
+            )
+
+        backend.store_queue(_task("stale", "b"))
+        backend.store_queue(_task("live", "b"))
+
+        async def _drop_stream_message() -> None:
+            assert backend._kv is not None and backend._js is not None
+            entry = await backend._kv.get("stale")
+            seq = json.loads(entry.value)["seq"]
+            await backend._js.delete_msg(backend._stream_name, seq)
+
+        backend._run_async(_drop_stream_message())
+
+        result = backend.queue_claim("tasks", "b", assignee="b")
+
+        assert result is not None
+        assert result.message.id == "live"
+
+    def test_claim_by_id_and_assignee_selectors(self, backend: NATSBackend):
+        for msg_id, who in (("n1", "a"), ("n2", "b")):
+            backend.store_queue(
+                _make_msg(
+                    channel="tasks",
+                    msg_id=msg_id,
+                    msg_type="task",
+                    metadata={
+                        "kind": "task",
+                        "project": "mansio",
+                        "task": msg_id,
+                        "assignee": who,
+                        "schema_version": 1,
+                    },
+                )
+            )
+        assert backend.queue_claim("tasks", "b", assignee="c") is None
+        assert backend.queue_claim("other", "b", message_id="n2") is None
+        by_assignee = backend.queue_claim("tasks", "b", assignee="b")
+        assert by_assignee is not None and by_assignee.message.id == "n2"
+        by_id = backend.queue_claim("tasks", "a", message_id="n1")
+        assert by_id is not None and by_id.message.id == "n1"
+        acked = backend.queue_ack("n1", "a")
+        assert acked is not None and acked.acked_at is not None
+        status = backend.queue_status("n1")
+        assert status is not None
+        assert status["acked_at"] == acked.acked_at
 
     def test_queue_status_nonexistent(self, backend: NATSBackend):
         assert backend.queue_status("nonexistent") is None
