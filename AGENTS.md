@@ -81,7 +81,7 @@ use `session_id` for the target.
 ### Operations
 
 `mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
-`presence`, `streams`, `admin`) is the use-case layer: every function takes
+`presence`, `cursors`, `streams`, `admin`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
 `allow_unauthenticated`, `session_id`), a `Principal`, and a request DTO,
 and returns a result DTO or raises `OperationError(kind, message)`. A route
@@ -135,7 +135,7 @@ user-level row and falls back to that user's newest session row.
 | Rule | Content | Check |
 | --- | --- | --- |
 | R1–R3 | `mansio_core` imports neither `mansio` nor `mansio_client`; `mansio` imports `mansio_core`, never `mansio_client`; `mansio_client` imports `mansio_core`, never `mansio` | `scripts/check_import_boundaries.py` (CI `boundaries` job) |
-| R7 | A wire adapter (`adapters/`, `admin/`) reaches messages, channels, ACL, queue, and presence only through Operations; the allowed-violations list is empty | `packages/mansio/tests/test_boundary_bus_access.py` |
+| R7 | A wire adapter (`adapters/`, `admin/`) reaches messages, channels, ACL, queue, presence, and cursors only through Operations; the allowed-violations list is empty | `packages/mansio/tests/test_boundary_bus_access.py` |
 | R9 | Every wire adapter produces a `Principal` explicitly; no bare string or sentinel stands in for identity | Adapter auth-middleware tests (`test_http_auth_matrix.py`, `test_auth_backend_independence.py`) |
 
 ## Repository layout

@@ -189,8 +189,8 @@ Coexistence rule (chosen: merge both stores per channel, max on read):
 | Phase | Server | Client |
 |---|---|---|
 | 0 (today) | message-based only | message-based |
-| 1 | `CursorStore` + endpoint; per-channel max-on-read across both stores; dual write of the post-merge map | new client uses the endpoint; on 404/501 uses the legacy path |
-| 2 | dual write behind a flag, off by default; legacy still merged on read | old clients still work until upgraded |
+| 1 (implemented, #478/#480) | `CursorStore` + endpoint; per-channel max-on-read across both stores; unconditional dual write of the post-merge map (no flag yet) | new client uses the endpoint; on 404/405/501 uses the legacy path |
+| 2 (not implemented) | add a switch that stops the legacy mirror and turn it off by default; legacy still merged on read | old clients still work until upgraded, but miss advances made by new clients |
 | 3 | one-shot import of the legacy snapshot into `user_cursors` (per-channel max, idempotent); stop reading legacy; reject new `_system:cursors:*` creation; existing channels and messages stay | legacy path removed |
 
 Atomic cutover (drop coexistence entirely) is the alternative if a one-release

@@ -233,14 +233,18 @@ class _CursorHandler(BaseHTTPRequestHandler):
             # The legacy snapshot read: an empty channel.
             return self._reply(200, {"messages": [], "count": 0})
         if not self.server.enabled or urlparse(self.path).path != "/v1/cursors":  # type: ignore[attr-defined]
-            return self._reply(404, {"error": "Not Found", "message": "no route"})
+            return self._reply(
+                self.server.missing_status, {"error": "Missing", "message": "no route"}
+            )  # type: ignore[attr-defined]
         self._reply(200, {"cursors": self.server.stored})  # type: ignore[attr-defined]
 
     def do_PUT(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         self._record("PUT", body)
         if not self.server.enabled:  # type: ignore[attr-defined]
-            return self._reply(404, {"error": "Not Found", "message": "no route"})
+            return self._reply(
+                self.server.missing_status, {"error": "Missing", "message": "no route"}
+            )  # type: ignore[attr-defined]
         if self.server.fail:  # type: ignore[attr-defined]
             return self._reply(500, {"error": "Internal", "message": "boom"})
         self.server.stored = _merge(self.server.stored, body["cursors"])  # type: ignore[attr-defined]
@@ -255,6 +259,7 @@ def cursor_stub() -> Iterator[ThreadingHTTPServer]:
     server = ThreadingHTTPServer(("127.0.0.1", 0), _CursorHandler)
     server.enabled = True  # type: ignore[attr-defined]
     server.fail = False  # type: ignore[attr-defined]
+    server.missing_status = 404  # type: ignore[attr-defined]
     server.stored = {}  # type: ignore[attr-defined]
     server.seen = []  # type: ignore[attr-defined]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -293,8 +298,10 @@ class TestHttpTransport:
             ("PUT", "/v1/cursors", "s1", {"user_id": "alice", "cursors": {"general": A2}})
         ]
 
-    def test_a_server_without_the_route_means_none(self, cursor_stub) -> None:
+    @pytest.mark.parametrize("status", [404, 405, 501])
+    def test_a_server_without_the_route_means_none(self, cursor_stub, status) -> None:
         cursor_stub.enabled = False
+        cursor_stub.missing_status = status
         transport = _transport(cursor_stub)
         try:
             assert transport.cursors_get("alice") is None
@@ -325,8 +332,10 @@ class TestHttpTransport:
             client._transport.close()
         assert cursor_stub.stored == {"general": A3}
 
-    def test_client_falls_back_when_the_route_is_missing(self, cursor_stub) -> None:
+    @pytest.mark.parametrize("status", [404, 501])
+    def test_client_falls_back_when_the_route_is_missing(self, cursor_stub, status) -> None:
         cursor_stub.enabled = False
+        cursor_stub.missing_status = status
         transport = _transport(cursor_stub)
         client = _client(transport)
         try:

@@ -369,8 +369,9 @@ class HttpTransport:
 
     def _cursor_map(self, resp) -> dict[str, str] | None:
         # A server without the endpoint answers 404 (or 405 for the wrong
-        # verb); that is the capability signal, not an error.
-        if resp.status_code in (404, 405):
+        # verb, 501 where the route is declared unsupported); that is the
+        # capability signal, not an error.
+        if resp.status_code in (404, 405, 501):
             return None
         self._check_response(resp)
         data = resp.json().get("cursors", {})
