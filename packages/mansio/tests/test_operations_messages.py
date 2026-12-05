@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, cast
 
 import pytest
@@ -16,6 +17,7 @@ from mansio.operations.messages import (
     query,
     require_privileged,
 )
+from mansio.operations.validation import RESOURCE_JSON_MAX_BYTES
 from mansio.principal import Principal
 from mansio_core.contracts import (
     AdminCleanupRequest,
@@ -153,12 +155,12 @@ def _publish_dto(**overrides) -> PublishRequest:
     return PublishRequest(**values)
 
 
-_CONTROL_KIND_FIELDS: dict[str, dict[str, str]] = {
+_CONTROL_KIND_FIELDS: dict[str, dict[str, object]] = {
     "task": {},
     "status": {},
     "review": {"reviewer": "bob", "verdict": "changes"},
     "decision": {"verdict": "accept"},
-    "resource.request": {"job_id": "job-1", "status": "submitted"},
+    "resource.request": {"job_id": "job-1", "status": "requested"},
     "resource.result": {"job_id": "job-1", "status": "succeeded", "result": {"ok": True}},
 }
 
@@ -439,6 +441,112 @@ class TestResourceMetadataRules:
 
         assert exc.value.kind == "bad_request"
         assert "metadata.result" in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize(
+        ("kind", "status"),
+        [
+            ("resource.request", "running"),
+            ("resource.request", "succeeded"),
+            ("resource.request", "failed"),
+            ("resource.request", "cancelled"),
+            ("resource.result", "requested"),
+            ("resource.result", "cancel"),
+        ],
+    )
+    def test_cross_kind_status_is_rejected(self, ctx, bus, kind: str, status: str) -> None:
+        metadata = _control_metadata(kind)
+        metadata["status"] = status
+        metadata.pop("result", None)
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.status" in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize("status", ["requested", "cancel"])
+    def test_request_accepts_its_statuses(self, ctx, bus, status: str) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata["status"] = status
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+        assert bus.published["metadata"]["status"] == status
+
+    @pytest.mark.parametrize("status", ["running", "failed", "cancelled"])
+    def test_result_accepts_non_succeeded_statuses(self, ctx, bus, status: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = status
+        metadata.pop("result")
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+        assert bus.published["metadata"]["status"] == status
+
+    @pytest.mark.parametrize("value", ["text", [], 1, True])
+    def test_result_must_be_an_object(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["result"] = value
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.result" in exc.value.message
+        assert bus.published is None
+
+    def test_result_bytes_are_capped(self, ctx, bus) -> None:
+        overhead = len(json.dumps({"data": ""}, ensure_ascii=False).encode())
+        exact = {"data": "x" * (RESOURCE_JSON_MAX_BYTES - overhead)}
+        assert len(json.dumps(exact, ensure_ascii=False).encode()) == RESOURCE_JSON_MAX_BYTES
+
+        metadata = _control_metadata("resource.result")
+        metadata["result"] = exact
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+        assert bus.published is not None
+
+        metadata["result"] = {"data": exact["data"] + "x"}
+        bus.published = None
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.result" in exc.value.message
+        assert str(RESOURCE_JSON_MAX_BYTES) in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize("value", [1, "", "   ", []])
+    def test_result_ref_must_be_a_non_empty_string(self, ctx, bus, value: object) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata.pop("result")
+        metadata["result_ref"] = value
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.result_ref" in exc.value.message
+        assert bus.published is None
+
+    def test_result_ref_bytes_are_capped(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata.pop("result")
+        metadata["result_ref"] = "x" * RESOURCE_JSON_MAX_BYTES
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+        assert bus.published is not None
+
+        metadata["result_ref"] = "x" * (RESOURCE_JSON_MAX_BYTES + 1)
+        bus.published = None
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.result_ref" in exc.value.message
+        assert str(RESOURCE_JSON_MAX_BYTES) in exc.value.message
         assert bus.published is None
 
 
