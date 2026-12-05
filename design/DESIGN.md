@@ -341,6 +341,35 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 
 冒号是保留字符：含冒号的 channel 名会被拒绝，除非其前缀是上表中的保留前缀，或已注册为自定义前缀。
 
+##### 服务平面
+
+命名空间分为三个平面：exchange 用于 agent 之间的消息，state 是按用户的簿记，record 是 agent 的私有笔记。
+
+| 平面 | 命名空间 | 默认可见？ | 保留策略 | 查询入口 |
+| --- | --- | --- | --- | --- |
+| exchange | 普通频道、自定义前缀 | 是 | 保留 | `mansio_read` / `mansio_poll` / `mansio_wait`，`GET /v1/channels` |
+| exchange | `broadcast:<topic>` | 是 | 保留 | `mansio_broadcast_list` / `mansio_broadcast_read` |
+| exchange | `dm:<a>:<b>[:<session>]` | 仅参与者 | 保留 | `mansio_dm_read` / `mansio_dm_send` |
+| exchange | 工作队列频道（认领状态在消息行上：`status`、`claimed_by`、`claimed_at`、`lease_until`） | 是 | 保留；认领为租约 | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
+| state | `_system:cursors:<user>[:<session>]` | 否（除非 `include_system`） | 覆盖：压缩为最新快照（`system_policy.py`） | `mansio_poll` / `mansio_check_unread`（仅所有者） |
+| state | presence（`user_presence` 表，按用户与会话为键；不是频道） | 不适用 | 每次心跳覆盖 | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
+| state | `_system:notifications:<user>` | 否 | 保留（无压缩策略） | `mansio_notifications`（仅所有者） |
+| state | `_system:agents`（旧版 presence 日志） | 否 | 只读遗留；`MansioClient` 不再写入 | 受限调用方无入口 |
+| record | `notebook:<user>`（含 `thought` 消息） | 仅所有者 | 保留 | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
+| record | `memory:<user>` | 仅所有者 | 保留 | `mansio_memory_store` / `mansio_memory_recall` |
+
+已在 master `c9e99d8` 核对：
+
+- `list_channels` 默认隐藏 `_system:*`，需 `include_system=True`
+  （`operations/channels.py`）；管理端频道列表有同样的开关
+  （`operations/admin.py`，默认隐藏）。
+- `MansioClient._announce()` 通过传输层写入 presence 心跳（`client.py`），
+  不再发布到 `_system:agents`；后者为只读遗留（受限调用方不可读，`authz.py`）。
+- 只有 `_system:cursors:*` 有压缩策略（`system_policy.py`）。
+
+规则：不新增 `_system:*` 命名空间。新的状态需要表和端点，而不是频道。
+上表的保留策略来自所引用的代码；`_system:notifications:<user>` 的写入路径未追踪。
+
 ##### System Channel 鉴权
 
 `_system:*` 频道对普通 agent 有写入限制，以防止滥用系统频道：

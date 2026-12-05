@@ -432,6 +432,37 @@ Adding a use case (a new way an adapter reaches the Bus) means adding to
 - Never: delete files to fix errors, skip tests, modify `_vendor/` or
   `contracts.js` directly, widen an R7/R9 allowlist
 
+## Service planes
+
+Three planes share the bus. Exchange is for messages between agents, state is per-user bookkeeping, record is an agent's private notes.
+
+| Plane | Namespace | Default visible? | Retention | Query entry point |
+| --- | --- | --- | --- | --- |
+| exchange | plain channels, custom prefixes | yes | kept | `mansio_read` / `mansio_poll` / `mansio_wait`, `GET /v1/channels` |
+| exchange | `broadcast:<topic>` | yes | kept | `mansio_broadcast_list` / `mansio_broadcast_read` |
+| exchange | `dm:<a>:<b>[:<session>]` | only to the participants | kept | `mansio_dm_read` / `mansio_dm_send` |
+| exchange | work-queue channels (claim state lives on the message row: `status`, `claimed_by`, `claimed_at`, `lease_until`) | yes | kept; the claim is a lease | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
+| state | `_system:cursors:<user>[:<session>]` | no (hidden unless `include_system`) | overwritten: compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
+| state | presence (`user_presence` table, keyed by user and session; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
+| state | `_system:notifications:<user>` | no | kept (no compaction policy) | `mansio_notifications` (owner only) |
+| state | `_system:agents` (legacy presence log) | no | read-only legacy; no longer written by `MansioClient` | none for scoped callers |
+| record | `notebook:<user>` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
+| record | `memory:<user>` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
+
+Verified at master `c9e99d8`:
+
+- `list_channels` hides `_system:*` unless `include_system=True`
+  (`operations/channels.py`); the admin channel list has the same toggle
+  (`operations/admin.py`, default hidden).
+- `MansioClient._announce()` writes a presence heartbeat through the
+  transport (`client.py`); it no longer publishes to `_system:agents`, which is
+  read-only legacy (scoped callers cannot read it, `authz.py`).
+- Only `_system:cursors:*` has a compaction policy (`system_policy.py`).
+
+Rules: no new `_system:*` namespaces. New state needs a table and an endpoint,
+not a channel. Column and retention claims above come from the code named;
+the `_system:notifications:<user>` write path was not traced.
+
 ## Files to never edit
 
 - `packages/*/src/*/_vendor/**` — vendored dependencies, managed externally
