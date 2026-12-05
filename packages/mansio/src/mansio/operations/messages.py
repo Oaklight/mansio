@@ -115,6 +115,8 @@ _PUBLISH_WINDOWS: weakref.WeakKeyDictionary[TokenStore, dict[str, tuple[int, int
     weakref.WeakKeyDictionary()
 )
 MAX_PUBLISH_WINDOWS = 1024
+PUBLISH_WINDOW_PRUNE_INTERVAL = 60.0
+_next_publish_prune = 0.0
 
 
 def _publish_limit(ctx: OperationContext, principal: Principal, channel: str) -> int | None:
@@ -157,10 +159,14 @@ def _reserve_publish_slot(
     ctx: OperationContext, principal: Principal, limit: int, now: float
 ) -> tuple[bool, int]:
     """Reserve one slot in the current fixed window, or return retry seconds."""
+    global _next_publish_prune
     store, account_id = _publish_window_key(ctx, principal)
     minute = int(now // 60)
     with _PUBLISH_LOCK:
-        _prune_publish_windows_locked(minute)
+        monotonic = time.monotonic()
+        if monotonic >= _next_publish_prune:
+            _prune_publish_windows_locked(minute)
+            _next_publish_prune = monotonic + PUBLISH_WINDOW_PRUNE_INTERVAL
         windows = _PUBLISH_WINDOWS.setdefault(store, {})
         window, count = windows.get(account_id, (minute, 0))
         if window != minute:

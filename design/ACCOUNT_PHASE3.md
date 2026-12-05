@@ -430,8 +430,8 @@ Rules:
 
 **As built (review follow-up).** The publish window is keyed by the token-store
 object and account, not by `id()`, so a reused id cannot inherit stale state.
-Dead stores are collected through a weak key, and entries from an older minute
-or beyond `MAX_PUBLISH_WINDOWS` are pruned on access. A failed publish
+Dead stores are collected through a weak key; stale minutes are cleaned
+periodically (and the map is size-capped), not on every publish. A failed publish
 releases its reserved slot for any exception, not just `ValueError`. IRC
 publishes through a nick map with no token, so it has no `account_id`: account
 quotas and disabled-account checks are **bypassed** there (open question 4).
@@ -481,11 +481,16 @@ design: **`_system:audit` until the record plane exists**.
   the events folded into it. Without this a blocked client in a retry loop
   floods the audit channel and the re-run scan cost grows.
 - **As built:** quota denials are debounced for `AUDIT_FLUSH_DELAY` seconds
-  and flushed outside the state lock. One timer per `(bus, account, quota)`
-  serves the whole burst. Pending state keys the bus weakly and stores only
-  the actor and bus reference, not an `OperationContext` or `Principal`;
-  entries expire after `QUOTA_AUDIT_TTL` or when the map passes
-  `MAX_PENDING_QUOTA_AUDITS`. `account_login_denied` is still unimplemented.
+  after the *last* denial in a burst: each denial re-arms one shared
+  deadline, and one lazy daemon worker publishes due bursts outside the
+  state lock. No timer or thread is created per denial. A state records both
+  `count` and `reported`, so a denial arriving during an in-flight publish
+  is carried into the next minute instead of being lost; a failed publish
+  restores `reported` and retries. Pending state keys the bus weakly and
+  stores only the actor and bus reference, not an `OperationContext` or
+  `Principal`; published entries expire after `QUOTA_AUDIT_TTL` or when the
+  map passes `MAX_PENDING_QUOTA_AUDITS`. `account_login_denied` is still
+  unimplemented.
 - **Ordering.** State change first, audit second (the existing deprovision
   order). If the audit publish fails, the operation returns an error that
   names the change as applied, and `accounts.updated_at/updated_by/state_*`

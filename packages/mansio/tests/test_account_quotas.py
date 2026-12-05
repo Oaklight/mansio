@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import gc
 import json
+import threading
+import time
 import urllib.error
 import urllib.request
 import weakref
@@ -302,6 +304,68 @@ class TestDenialAudit:
         }
         assert "schema_version" not in event.metadata
 
+    def test_spread_burst_waits_for_the_last_denial(self, ctx, store, monkeypatch):
+        monkeypatch.setattr(account_ops, "AUDIT_FLUSH_DELAY", 0.02)
+        store.create_token(USER, account_id=ACCOUNT)
+        _set_quota(store, max_tokens=0)
+        principal = Principal.user(USER, account_id=ACCOUNT)
+
+        for _ in range(100):
+            denial = QuotaExceeded(ACCOUNT, "max_tokens", 0, 0)
+            account_ops.audit_quota_denial(
+                ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+            )
+            time.sleep(0.001)
+
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and not _audit(ctx.bus):
+            time.sleep(0.005)
+        events = _audit(ctx.bus)
+        assert len(events) == 1
+        assert json.loads(events[0].payload)["detail"]["suppressed"] == 99
+
+    def test_denial_during_in_flight_flush_is_carried(self, ctx, store, monkeypatch):
+        store.create_token(USER, account_id=ACCOUNT)
+        _set_quota(store, max_tokens=0)
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        now = [time.time()]
+        monkeypatch.setattr(account_ops.time, "time", lambda: now[0])
+        monkeypatch.setattr(account_ops, "AUDIT_FLUSH_DELAY", 0.01)
+        started = threading.Event()
+        release = threading.Event()
+        real_write = account_ops._write_audit
+
+        def slow_write(*args, **kwargs):
+            started.set()
+            assert release.wait(2.0)
+            return real_write(*args, **kwargs)
+
+        monkeypatch.setattr(account_ops, "_write_audit", slow_write)
+        denial = QuotaExceeded(ACCOUNT, "max_tokens", 0, 0)
+        account_ops.audit_quota_denial(
+            ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+        )
+        assert started.wait(2.0)
+        for _ in range(2):
+            account_ops.audit_quota_denial(
+                ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+            )
+        release.set()
+
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and not _audit(ctx.bus):
+            time.sleep(0.005)
+        assert len(_audit(ctx.bus)) == 1
+
+        now[0] += 61
+        account_ops.audit_quota_denial(
+            ctx, principal, ACCOUNT, denial.quota, denial.detail("create_token")
+        )
+        account_ops.flush_quota_audits()
+        events = _audit(ctx.bus)
+        assert len(events) == 2
+        assert json.loads(events[1].payload)["detail"]["suppressed"] == 2
+
     def test_next_minute_flushes_pending_and_starts_a_new_window(self, ctx, store, monkeypatch):
         store.create_token(USER, account_id=ACCOUNT)
         _set_quota(store, max_tokens=0)
@@ -327,12 +391,25 @@ class TestDenialAudit:
 
     def test_pending_states_are_bounded_and_expire(self, ctx, store, monkeypatch):
         principal = Principal.user(USER, account_id=ACCOUNT)
-        monkeypatch.setattr(account_ops, "MAX_PENDING_QUOTA_AUDITS", 3)
+        monkeypatch.setattr(account_ops, "AUDIT_FLUSH_DELAY", 0.01)
         for index in range(10):
             account_ops.audit_quota_denial(
                 ctx, principal, f"acct-{index:03d}", "max_tokens", {"quota": "max_tokens"}
             )
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and any(
+            state.in_flight or state.count > state.reported
+            for states in account_ops._QUOTA_AUDITS.values()
+            for state in states.values()
+        ):
+            time.sleep(0.005)
+
+        monkeypatch.setattr(account_ops, "MAX_PENDING_QUOTA_AUDITS", 3)
+        account_ops.audit_quota_denial(
+            ctx, principal, "trigger-acct", "max_tokens", {"quota": "max_tokens"}
+        )
         assert sum(len(states) for states in account_ops._QUOTA_AUDITS.values()) <= 3
+        account_ops.flush_quota_audits()
 
         for states in account_ops._QUOTA_AUDITS.values():
             for state in states.values():
