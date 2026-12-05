@@ -110,6 +110,15 @@ preserved but are not added to the six query filters in this version.
 `project`/`task`/`assignee`/`reviewer` remain non-empty strings.
 Free-text `chat` messages without control metadata are unaffected.
 
+The `mansio_client` SDK mirrors this envelope in `mansio_client.resource`:
+`build_request`/`build_result` construct the metadata mapping and
+`ResourceManager` builds and publishes results. On a client, use
+`resource_request` for a channel, `resource_request_dm` for a direct message,
+and `resource_manager()` for the manager side. Requests go through
+`channel_send`/`dm_send`; a manager publishes at most one terminal result per
+`(requester, job_id)` in the process and replies to the request's directed
+`reply_to` DM. This adds no MCP tool; the 14-tool surface is unchanged.
+
 ## A3 Addressing
 
 - One-to-one messages use `dm:<a>:<b>` through `mansio_dm_send` and

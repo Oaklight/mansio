@@ -43,20 +43,27 @@ class SemanticMixin:
         return f"dm:{sender}:{recipient}:{session_id}"
 
     def dm_send(
-        self: ClientState, to_user: str, content: str, *, session_id: str | None = None
+        self: ClientState,
+        to_user: str,
+        content: str,
+        *,
+        session_id: str | None = None,
+        msg_type: str = "chat",
+        metadata: dict | None = None,
     ) -> str:
         """Send a DM.
 
         Without *session_id* this is the usual user-level DM, readable by
         every session of both users.  With it, the message is directed at
         that session of *to_user*: other sessions of the recipient do not
-        receive it.
+        receive it.  *msg_type* and *metadata* are passed through to the DM
+        channel, so callers can publish structured control messages.
         """
         if session_id is None:
             channel = self._dm_channel(self._user_id, to_user)
         else:
             channel = self._directed_dm_channel(self._user_id, to_user, session_id)
-        return self.channel_send(channel, content, msg_type="chat")
+        return self.channel_send(channel, content, msg_type=msg_type, metadata=metadata)
 
     def dm_read(
         self: ClientState, with_user: str, limit: int = 10, *, directed: bool = False

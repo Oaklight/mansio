@@ -1,0 +1,607 @@
+"""Unit tests for the client-side resource envelope helper."""
+
+from __future__ import annotations
+
+import pytest
+from mansio_client.resource import (
+    RESOURCE_JSON_MAX_BYTES,
+    ResourceEnvelopeError,
+    ResourceMixin,
+    build_request,
+    build_result,
+)
+from mansio_client.semantic import SemanticMixin
+
+_REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
+_HUB_REPLY = "dm:hub-1:requester-1:requester-sess"
+
+
+class _RecordingClient(ResourceMixin):
+    def __init__(self, user_id: str = "requester-1", session_id: str | None = "requester-sess"):
+        self._user_id = user_id
+        self._session_id = session_id
+        self.calls: list[dict] = []
+        self.fail_next_send = False
+
+    def channel_send(
+        self,
+        channel: str,
+        content: str,
+        msg_type: str = "chat",
+        metadata: dict | None = None,
+        parent_id: str | None = None,
+        intent: str | None = None,
+    ) -> str:
+        if self.fail_next_send:
+            self.fail_next_send = False
+            raise RuntimeError("send failed")
+        self.calls.append(
+            {
+                "channel": channel,
+                "content": content,
+                "msg_type": msg_type,
+                "metadata": metadata,
+            }
+        )
+        return f"msg-{len(self.calls)}"
+
+    def dm_send(
+        self,
+        to_user: str,
+        content: str,
+        *,
+        session_id: str | None = None,
+        msg_type: str = "chat",
+        metadata: dict | None = None,
+    ) -> str:
+        self.calls.append(
+            {
+                "to_user": to_user,
+                "session_id": session_id,
+                "content": content,
+                "msg_type": msg_type,
+                "metadata": metadata,
+            }
+        )
+        return f"msg-{len(self.calls)}"
+
+
+def _valid_request(**overrides) -> dict:
+    values = {
+        "job_id": "job-1",
+        "requester": "requester-1",
+        "resource": "tool",
+        "reply_to": _HUB_REPLY,
+        "params": {"x": 1},
+    }
+    values.update(overrides)
+    return build_request(**values)
+
+
+def _valid_result(**overrides) -> dict:
+    values = {
+        "job_id": "job-1",
+        "requester": "requester-1",
+        "resource": "tool",
+        "request_msg_id": _REQUEST_ID,
+        "status": "succeeded",
+        "result": {"ok": True},
+    }
+    values.update(overrides)
+    return build_result(**values)
+
+
+class TestBuildRequest:
+    def test_requested_request_builds_the_envelope(self) -> None:
+        metadata = _valid_request()
+
+        assert metadata == {
+            "kind": "resource.request",
+            "schema_version": 1,
+            "job_id": "job-1",
+            "requester": "requester-1",
+            "resource": "tool",
+            "status": "requested",
+            "params": {"x": 1},
+            "reply_to": _HUB_REPLY,
+        }
+
+    def test_cancel_may_omit_reply_to_and_params(self) -> None:
+        metadata = build_request(
+            job_id="job-1",
+            requester="requester-1",
+            resource="board",
+            status="cancel",
+        )
+
+        assert metadata["status"] == "cancel"
+        assert "reply_to" not in metadata
+        assert "params" not in metadata
+
+    def test_params_ref_is_an_alternative_to_params(self) -> None:
+        metadata = _valid_request(params=None, params_ref="artifact:params")
+
+        assert metadata["params_ref"] == "artifact:params"
+        assert "params" not in metadata
+
+    @pytest.mark.parametrize("value", ["", "Bad Id", "agent_1", 1, None])
+    def test_requester_must_be_a_valid_user_id(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="requester"):
+            _valid_request(requester=value)
+
+    @pytest.mark.parametrize("value", ["", "gpu", 1, None])
+    def test_resource_enum_is_enforced(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="resource"):
+            _valid_request(resource=value)
+
+    @pytest.mark.parametrize("value", ["running", "succeeded", "", None])
+    def test_request_status_is_per_kind(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="status"):
+            _valid_request(status=value)
+
+    @pytest.mark.parametrize("value", ["", "   ", 1, None])
+    def test_job_id_must_be_non_empty(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="job_id"):
+            _valid_request(job_id=value)
+
+    def test_requested_request_requires_reply_to(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="reply_to"):
+            _valid_request(reply_to=None)
+
+    @pytest.mark.parametrize(
+        "reply_to",
+        ["dm:hub-1:requester-1", "jobs", "dm:hub-1:requester-1:bad session"],
+    )
+    def test_reply_to_must_be_a_directed_dm(self, reply_to: str) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="reply_to"):
+            _valid_request(reply_to=reply_to)
+
+    def test_reply_to_must_target_the_sender(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="target the sender"):
+            _valid_request(reply_to="dm:hub-1:other-1:requester-sess")
+
+    def test_requested_request_needs_exactly_one_params_field(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="exactly one"):
+            _valid_request(params=None)
+        with pytest.raises(ResourceEnvelopeError, match="exactly one"):
+            _valid_request(params={"x": 1}, params_ref="artifact:params")
+
+    @pytest.mark.parametrize("value", ["text", [], 1, True])
+    def test_params_must_be_an_object(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="params"):
+            _valid_request(params=value)
+
+    def test_params_are_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(RESOURCE_JSON_MAX_BYTES)):
+            _valid_request(params={"data": "x" * RESOURCE_JSON_MAX_BYTES})
+
+    @pytest.mark.parametrize("value", ["", "   ", 1, None])
+    def test_params_ref_must_be_a_non_empty_string(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="params_ref"):
+            _valid_request(params=None, params_ref=value)
+
+    def test_params_ref_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(RESOURCE_JSON_MAX_BYTES)):
+            _valid_request(params=None, params_ref="x" * (RESOURCE_JSON_MAX_BYTES + 1))
+
+    @pytest.mark.parametrize("field", ["params", "params_ref"])
+    def test_cancel_forbids_params(self, field: str) -> None:
+        values = {"params": {"x": 1}} if field == "params" else {"params_ref": "ref"}
+        with pytest.raises(ResourceEnvelopeError, match="cancel"):
+            build_request(
+                job_id="job-1",
+                requester="requester-1",
+                resource="tool",
+                status="cancel",
+                **values,
+            )
+
+    def test_correlation_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="correlation"):
+            _valid_request(correlation="x" * 129)
+        assert _valid_request(correlation="flow-1")["correlation"] == "flow-1"
+
+
+class TestBuildResult:
+    def test_succeeded_result_builds_the_envelope(self) -> None:
+        metadata = _valid_result()
+
+        assert metadata == {
+            "kind": "resource.result",
+            "schema_version": 1,
+            "job_id": "job-1",
+            "requester": "requester-1",
+            "resource": "tool",
+            "status": "succeeded",
+            "request_msg_id": _REQUEST_ID,
+            "result": {"ok": True},
+        }
+
+    def test_running_result_accepts_progress_and_attempt(self) -> None:
+        metadata = build_result(
+            job_id="job-1",
+            requester="requester-1",
+            resource="hpc",
+            request_msg_id=_REQUEST_ID,
+            status="running",
+            attempt=1,
+            manager_job_id="mjob-1",
+            progress_done=3,
+            progress_total=10,
+            progress_unit="bytes",
+        )
+
+        assert metadata["attempt"] == 1
+        assert metadata["manager_job_id"] == "mjob-1"
+        assert metadata["progress_done"] == 3
+
+    def test_failed_result_may_carry_error(self) -> None:
+        metadata = _valid_result(status="failed", result=None, error="boom")
+
+        assert metadata["error"] == "boom"
+        assert "result" not in metadata
+
+    @pytest.mark.parametrize("value", ["requested", "cancel", "", None])
+    def test_result_status_is_per_kind(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="status"):
+            _valid_result(status=value)
+
+    @pytest.mark.parametrize("value", ["msg-1", "01a00000-0000-7000-8000", "", 1, None])
+    def test_request_msg_id_must_be_uuid_shaped(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="request_msg_id"):
+            _valid_result(request_msg_id=value)
+
+    @pytest.mark.parametrize("field", ["attempt", "manager_job_id"])
+    def test_attempt_and_manager_must_pair(self, field: str) -> None:
+        values = {"attempt": 1} if field == "attempt" else {"manager_job_id": "mjob-1"}
+        with pytest.raises(ResourceEnvelopeError, match="travel together"):
+            _valid_result(**values)
+
+    @pytest.mark.parametrize("value", [True, False, -1, 1.5, "1"])
+    def test_attempt_must_be_a_non_negative_int(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="attempt"):
+            _valid_result(attempt=value, manager_job_id="mjob-1")
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_manager_job_id_must_be_non_empty(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="manager_job_id"):
+            _valid_result(attempt=1, manager_job_id=value)
+
+    def test_running_result_requires_attempt(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="running"):
+            _valid_result(status="running", result=None)
+
+    def test_hpc_result_requires_attempt(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="hpc"):
+            _valid_result(resource="hpc")
+
+    def test_hpc_result_accepts_attempt(self) -> None:
+        metadata = _valid_result(resource="hpc", attempt=1, manager_job_id="mjob-1")
+        assert metadata["attempt"] == 1
+
+    def test_result_and_result_ref_are_exclusive(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="mutually exclusive"):
+            _valid_result(result={"ok": True}, result_ref="artifact:out")
+
+    def test_succeeded_requires_a_result(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="succeeded"):
+            _valid_result(result=None)
+
+    def test_running_forbids_result(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="running"):
+            _valid_result(
+                status="running",
+                result={"ok": True},
+                attempt=1,
+                manager_job_id="mjob-1",
+            )
+
+    @pytest.mark.parametrize("value", ["text", [], 1, True])
+    def test_result_must_be_an_object(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="result"):
+            _valid_result(result=value)
+
+    def test_result_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(RESOURCE_JSON_MAX_BYTES)):
+            _valid_result(result={"data": "x" * RESOURCE_JSON_MAX_BYTES})
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_result_ref_must_be_non_empty(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="result_ref"):
+            _valid_result(result=None, result_ref=value)
+
+    def test_result_ref_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(RESOURCE_JSON_MAX_BYTES)):
+            _valid_result(
+                result=None,
+                result_ref="x" * (RESOURCE_JSON_MAX_BYTES + 1),
+            )
+
+    def test_progress_is_only_allowed_on_running(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="progress"):
+            _valid_result(progress_done=1)
+
+    @pytest.mark.parametrize("value", [True, -1, 1.5, "1"])
+    def test_progress_counters_are_non_negative_ints(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="progress_done"):
+            build_result(
+                job_id="job-1",
+                requester="requester-1",
+                resource="tool",
+                request_msg_id=_REQUEST_ID,
+                status="running",
+                attempt=1,
+                manager_job_id="mjob-1",
+                progress_done=value,
+            )
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_progress_unit_must_be_non_empty(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="progress_unit"):
+            build_result(
+                job_id="job-1",
+                requester="requester-1",
+                resource="tool",
+                request_msg_id=_REQUEST_ID,
+                status="running",
+                attempt=1,
+                manager_job_id="mjob-1",
+                progress_unit=value,
+            )
+
+    def test_progress_unit_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(RESOURCE_JSON_MAX_BYTES)):
+            build_result(
+                job_id="job-1",
+                requester="requester-1",
+                resource="tool",
+                request_msg_id=_REQUEST_ID,
+                status="running",
+                attempt=1,
+                manager_job_id="mjob-1",
+                progress_unit="x" * (RESOURCE_JSON_MAX_BYTES + 1),
+            )
+
+    def test_error_is_only_allowed_on_failed(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="error"):
+            _valid_result(error="boom")
+
+    @pytest.mark.parametrize("value", ["", "   ", 1])
+    def test_error_must_be_non_empty(self, value: object) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="error"):
+            _valid_result(status="failed", result=None, error=value)
+
+    def test_error_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(RESOURCE_JSON_MAX_BYTES)):
+            _valid_result(
+                status="failed",
+                result=None,
+                error="x" * (RESOURCE_JSON_MAX_BYTES + 1),
+            )
+
+    def test_reply_to_echo_must_match_sender_and_requester(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="hub-to-requester"):
+            _valid_result(
+                sender="hub-1",
+                reply_to="dm:other-1:requester-1:requester-sess",
+            )
+        with pytest.raises(ResourceEnvelopeError, match="hub-to-requester"):
+            _valid_result(
+                sender="hub-1",
+                reply_to="dm:hub-1:other-1:requester-sess",
+            )
+
+    def test_reply_to_echo_is_accepted(self) -> None:
+        metadata = _valid_result(sender="hub-1", reply_to=_HUB_REPLY)
+        assert metadata["reply_to"] == _HUB_REPLY
+
+    def test_reply_to_requires_a_sender(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="sender"):
+            _valid_result(reply_to=_HUB_REPLY)
+
+    def test_correlation_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="correlation"):
+            _valid_result(correlation="x" * 129)
+
+
+class TestResourceManager:
+    def _manager(self, **kwargs):
+        client = _RecordingClient(user_id="hub-1", session_id="hub-sess", **kwargs)
+        return client, client.resource_manager()
+
+    def test_publish_terminal_sends_to_the_reply_to_dm(self) -> None:
+        client, manager = self._manager()
+        metadata = manager.build_result(
+            job_id="job-1",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=_REQUEST_ID,
+            status="succeeded",
+            result={"ok": True},
+            reply_to=_HUB_REPLY,
+        )
+
+        assert manager.publish_terminal(metadata) == "msg-1"
+        assert client.calls == [
+            {
+                "channel": _HUB_REPLY,
+                "content": "resource result succeeded",
+                "msg_type": "resource",
+                "metadata": metadata,
+            }
+        ]
+
+    def test_publish_terminal_sends_exactly_once(self) -> None:
+        client, manager = self._manager()
+        metadata = manager.build_result(
+            job_id="job-1",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=_REQUEST_ID,
+            status="failed",
+            error="boom",
+            reply_to=_HUB_REPLY,
+        )
+
+        assert manager.publish_terminal(metadata) == "msg-1"
+        assert manager.publish_terminal(metadata) is None
+        assert len(client.calls) == 1
+
+    def test_publish_terminal_requires_a_terminal_status(self) -> None:
+        _client, manager = self._manager()
+        metadata = manager.build_result(
+            job_id="job-1",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=_REQUEST_ID,
+            status="running",
+            attempt=1,
+            manager_job_id="mjob-1",
+        )
+
+        with pytest.raises(ResourceEnvelopeError, match="terminal"):
+            manager.publish_terminal(metadata)
+
+    def test_publish_without_reply_to_needs_a_channel(self) -> None:
+        client, manager = self._manager()
+        metadata = manager.build_result(
+            job_id="job-1",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=_REQUEST_ID,
+            status="succeeded",
+            result={"ok": True},
+        )
+
+        with pytest.raises(ResourceEnvelopeError, match="channel"):
+            manager.publish_terminal(metadata)
+        assert manager.publish_terminal(metadata, channel="fallback") == "msg-1"
+        assert client.calls[0]["channel"] == "fallback"
+
+    def test_publish_rejects_a_non_directed_reply_to(self) -> None:
+        _client, manager = self._manager()
+        metadata = _valid_result(sender="hub-1", reply_to=_HUB_REPLY)
+        metadata["reply_to"] = "dm:hub-1:requester-1"
+
+        with pytest.raises(ResourceEnvelopeError, match="directed DM"):
+            manager.publish(metadata)
+
+    def test_failed_send_does_not_mark_the_terminal_sent(self) -> None:
+        client, manager = self._manager()
+        metadata = manager.build_result(
+            job_id="job-1",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=_REQUEST_ID,
+            status="succeeded",
+            result={"ok": True},
+            reply_to=_HUB_REPLY,
+        )
+        client.fail_next_send = True
+
+        with pytest.raises(RuntimeError):
+            manager.publish_terminal(metadata)
+        assert manager.publish_terminal(metadata) == "msg-1"
+
+    def test_the_manager_is_cached_per_client(self) -> None:
+        client = _RecordingClient()
+        assert client.resource_manager() is client.resource_manager()
+
+
+class TestResourceMixin:
+    def test_resource_request_uses_channel_send(self) -> None:
+        client = _RecordingClient()
+        message_id = client.resource_request(
+            "jobs",
+            job_id="job-1",
+            resource="tool",
+            hub="hub-1",
+            params={"x": 1},
+        )
+
+        assert message_id == "msg-1"
+        call = client.calls[0]
+        assert call["channel"] == "jobs"
+        assert call["msg_type"] == "resource"
+        assert call["metadata"]["requester"] == "requester-1"
+        assert call["metadata"]["reply_to"] == _HUB_REPLY
+
+    def test_resource_request_accepts_an_explicit_reply_to(self) -> None:
+        client = _RecordingClient()
+        reply_to = "dm:hub-1:requester-1:other-sess"
+
+        client.resource_request(
+            "jobs", job_id="job-1", resource="tool", reply_to=reply_to, params={}
+        )
+
+        assert client.calls[0]["metadata"]["reply_to"] == reply_to
+
+    def test_cancel_request_may_omit_reply_to(self) -> None:
+        client = _RecordingClient()
+        client.resource_request("jobs", job_id="job-1", resource="tool", status="cancel")
+
+        assert "reply_to" not in client.calls[0]["metadata"]
+
+    def test_requested_resource_needs_reply_context(self) -> None:
+        client = _RecordingClient(session_id=None)
+        with pytest.raises(ResourceEnvelopeError, match="reply_to"):
+            client.resource_request("jobs", job_id="job-1", resource="tool")
+
+    def test_resource_request_dm_uses_dm_send(self) -> None:
+        client = _RecordingClient()
+        message_id = client.resource_request_dm(
+            "hub-1", job_id="job-1", resource="board", params={"x": 1}
+        )
+
+        assert message_id == "msg-1"
+        call = client.calls[0]
+        assert call["to_user"] == "hub-1"
+        assert call["msg_type"] == "resource"
+        assert call["metadata"]["reply_to"] == _HUB_REPLY
+
+    def test_resource_request_dm_targets_a_hub_session(self) -> None:
+        client = _RecordingClient()
+        client.resource_request_dm("hub-1", job_id="job-1", resource="tool", session_id="hub-sess")
+
+        assert client.calls[0]["session_id"] == "hub-sess"
+
+    def test_dm_request_without_a_session_needs_reply_to(self) -> None:
+        client = _RecordingClient(session_id=None)
+        with pytest.raises(ResourceEnvelopeError, match="reply_to"):
+            client.resource_request_dm("hub-1", job_id="job-1", resource="tool")
+
+        client.resource_request_dm("hub-1", job_id="job-1", resource="tool", reply_to=_HUB_REPLY)
+        assert client.calls[0]["metadata"]["reply_to"] == _HUB_REPLY
+
+
+class TestDMSendPassThrough:
+    def test_dm_send_passes_msg_type_and_metadata(self) -> None:
+        class _Client(SemanticMixin):
+            def __init__(self) -> None:
+                self._user_id = "requester-1"
+                self.seen: dict = {}
+
+            def channel_send(
+                self,
+                channel: str,
+                content: str,
+                msg_type: str = "chat",
+                metadata: dict | None = None,
+                parent_id: str | None = None,
+                intent: str | None = None,
+            ) -> str:
+                self.seen = {
+                    "channel": channel,
+                    "content": content,
+                    "msg_type": msg_type,
+                    "metadata": metadata,
+                }
+                return "msg-1"
+
+        client = _Client()
+        metadata = _valid_request()
+
+        assert client.dm_send("hub-1", "body", msg_type="resource", metadata=metadata) == "msg-1"
+        assert client.seen["channel"] == "dm:hub-1:requester-1"
+        assert client.seen["msg_type"] == "resource"
+        assert client.seen["metadata"] == metadata
