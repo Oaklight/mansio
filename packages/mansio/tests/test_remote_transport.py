@@ -717,23 +717,20 @@ class TestSystemChannelAuth:
         assert msg_id
         transport.close()
 
-    def test_sdk_announce_still_works(self, auth_server) -> None:
-        """SDK _announce uses _system:agents — must still work for the agent's own announce."""
+    def test_sdk_announce_writes_presence_not_system_channel(self, auth_server) -> None:
+        """Connect writes a presence row via heartbeat, not a _system:agents message."""
         url, store = auth_server
         token = store.create_token("announcer", "Announcer's token")["token"]
+        super_token = store.create_token(user_id=None, label="admin")["token"]
+        admin = HttpTransport(url, user_id="admin", token=super_token)
 
-        # MansioClient.__init__ calls _announce() which publishes to _system:agents.
-        # With _system: blocked for regular agents, we need to verify the announce
-        # code path still works (it should go through the internal SDK path).
-        # If this raises, the _system block is too aggressive.
+        client = MansioClient(url, "announcer", token=token)
         try:
-            client = MansioClient(url, "announcer", token=token)
-            # If we get here, announce worked
+            assert client.user_status("announcer").status == "online"
+            assert "_system:agents" not in admin.channels(include_system=True)
+        finally:
             client.close()
-        except Exception:
-            # _announce blocked — this means the _system: block breaks SDK init.
-            # The fix should either exempt _announce or use a different mechanism.
-            pytest.skip("SDK _announce blocked by _system: restriction — needs exemption")
+            admin.close()
 
 
 class TestChannelOwnership:

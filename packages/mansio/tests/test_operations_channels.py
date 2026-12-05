@@ -114,6 +114,20 @@ def ctx(bus: _FakeBus, authz: _FakeAuthz) -> OperationContext:
 
 
 class TestListChannels:
+    def test_system_channels_hidden_by_default(self, ctx, bus) -> None:
+        bus.names = ["open-room", "_system:agents"]
+        bus.details = [{"name": "open-room"}, {"name": "_system:agents"}]
+        principal = Principal.supertoken()
+        assert list_channels(ctx, principal, detail=False) == ["open-room"]
+        assert list_channels(ctx, principal, detail=True) == [{"name": "open-room"}]
+
+    def test_include_system_opts_in(self, ctx, bus) -> None:
+        bus.names = ["open-room", "_system:agents"]
+        bus.details = [{"name": "open-room"}, {"name": "_system:agents"}]
+        principal = Principal.supertoken()
+        assert list_channels(ctx, principal, detail=False, include_system=True) == bus.names
+        assert list_channels(ctx, principal, detail=True, include_system=True) == bus.details
+
     def test_privileged_names_are_unfiltered(self, ctx, bus, authz) -> None:
         assert list_channels(ctx, Principal.supertoken(), detail=False) == bus.names
         assert authz.calls == []

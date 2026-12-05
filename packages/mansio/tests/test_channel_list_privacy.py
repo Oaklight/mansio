@@ -152,7 +152,7 @@ class TestChannelListPrivacy:
             server.shutdown()
 
     def test_public_channels_visible_to_all(self, tmp_path) -> None:
-        """Public and _system channels should be visible to all agents."""
+        """Public channels are visible to all agents; _system channels need include_system."""
         from mansio._vendor.httpclient import Client as HttpClient
 
         url, store, server, bus = _make_auth_server(tmp_path)
@@ -169,8 +169,10 @@ class TestChannelListPrivacy:
                 resp = http.get(f"{url}/v1/channels")
                 channels = resp.json()["channels"]
                 assert "dev-mansio" in channels
-                assert "_system:agents" in channels
+                assert "_system:agents" not in channels
                 assert "broadcast:news" in channels
+                opted_in = http.get(f"{url}/v1/channels?include_system=true").json()["channels"]
+                assert "_system:agents" in opted_in
                 http.close()
         finally:
             server.shutdown()
