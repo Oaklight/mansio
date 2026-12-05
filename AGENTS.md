@@ -95,12 +95,19 @@ never imports an adapter's types.
 
 Account quotas are enforced in `TokenStore.create_token` (`max_tokens`),
 `operations/channels.create_channel` (`max_owned_channels`) and
-`operations/messages.publish` (`max_publish_per_minute`). The last two are
-**per process**: N server processes allow N times the configured publish
-Their counters and denial audits use weak keys, expire and are size-capped,
-so they never retain an `OperationContext`, `Principal` or `Bus`. One lazy
-worker flushes audits after a quiet period that every denial re-arms; a
-denial arriving during an in-flight audit is carried forward, not dropped.
+`operations/messages.publish` (`max_publish_per_minute`). `max_tokens` is
+checked and inserted under one `BEGIN IMMEDIATE`, so it holds exactly across
+server processes. `max_owned_channels` counts owned channels on the bus
+backend and the limit comes from the token store (two stores, no shared
+transaction), so concurrent creates can overshoot slightly; on a backend
+without channel metadata (NATS, Maildir) it is not enforced.
+Only `max_publish_per_minute` is **per process**: N server processes allow N
+times the configured rate. The publish counter and the denial audits use weak
+keys, expire and are size-capped, so they never retain an `OperationContext`,
+`Principal` or `Bus`. One lazy worker flushes audits after a quiet period
+that every denial re-arms; a denial arriving during an in-flight audit is
+carried forward, and flushed at the next minute boundary even if no further
+denial comes, not dropped.
 IRC has no token to resolve an `account_id`, so it bypasses account quotas and
 disabled-account checks; see `adapters/irc.py` and
 `design/ACCOUNT_PHASE3.md`.
