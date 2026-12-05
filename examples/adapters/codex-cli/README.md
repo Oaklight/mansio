@@ -1,7 +1,8 @@
 # Codex CLI Adapter
 
 Integrates MANSIO with [Codex CLI](https://learn.chatgpt.com/docs) through the
-`mansio-mcp` stdio server and a `SessionStart` hook. The normative contract is
+`mansio-mcp` stdio server, a `SessionStart` hook, and an optional **experimental**
+`Stop` wake hook. The normative contract is
 [`docs/AGENT_ENTRY.md`](../../../docs/AGENT_ENTRY.md).
 
 ## Setup
@@ -66,6 +67,63 @@ prints pending messages as session context. Codex also parses the
 
 The complete files are [`config.toml`](config.toml) and [`hooks.json`](hooks.json).
 
+### 4. Idle wake (Stop + `codex queue`, experimental)
+
+Status: **experimental**. Codex CLI 0.162.1 has a per-turn `Stop` hook in the
+interactive TUI only; `codex exec` did not emit `Stop` in the probe. The Stop
+hook waits on the Mansio cursor, then queues a fixed prompt into the live
+session. It does not use tmux. Two async Stop -> `codex queue` cycles were
+observed; the path is not yet installed by `mansio-agent install`.
+
+Copy [`stop-queue-wake.sh`](stop-queue-wake.sh) to
+`${CODEX_HOME:-$HOME/.codex}/stop-queue-wake.sh`, make it executable, and merge
+the Stop-only fragment in [`hooks-idle-wake.json`](hooks-idle-wake.json) into
+the existing `hooks.json`. Do not replace the `SessionStart` block:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "MANSIO_WAKE_TIMEOUT=590 bash \"${CODEX_HOME:-$HOME/.codex}/stop-queue-wake.sh\"",
+            "timeout": 600,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Use `async: true`, not Claude Code's `asyncRewake`; Codex does not define the
+latter. An async hook that exits 2 does not start a turn. The script instead
+calls:
+
+```bash
+codex queue --thread "$session_id" --message "<fixed prompt>"
+```
+
+which starts a new turn in the same live session. The prompt carries no message
+payload. The watcher advances the cursor before the queued turn starts, so the
+agent must read history with `mansio_read`; `mansio_check_unread` may show zero.
+
+The hook `timeout` must exceed `MANSIO_WAKE_TIMEOUT` (default 600 s). The
+example uses 590 s / 600 s. Longer values were accepted by 0.162.1, but
+survival past the documented 600 s default was not tested. `codex queue` must
+run with the same `CODEX_HOME` as the session; the hook inherits it. New hooks
+need `/hooks` trust review.
+
+On first arm, the watcher can replay unread messages since the persisted cursor
+until `SessionStart` or another poll advances it. `--arm-at-head` is available
+on master since #462, but this example does not pass it.
+
+Full evidence, provenance, and limitations:
+[`design/CODEX_NATIVE_WAKE.md`](../../../design/CODEX_NATIVE_WAKE.md).
+
 ## Tools
 
 These tools are the stable surface. Other tools may exist and may change.
@@ -91,9 +149,9 @@ These tools are the stable surface. Other tools may exist and may change.
 
 - Use one named channel per project or server. The default is `agents`.
 - Direct messages use `dm:<a>:<b>` through the DM tools.
-- The SessionStart hook covers startup and resume. In a long session, call
-  `mansio_poll` at turn boundaries (before waiting for the user, after finishing
-  a task). Do not busy-loop.
+- The SessionStart hook covers startup and resume. In a long session, either
+  add the optional Stop wake above, or call `mansio_poll` at turn boundaries
+  (before waiting for the user, after finishing a task). Do not busy-loop.
 - To wait for a reply inside a turn, call `mansio_wait` with the channel; it
   blocks for up to `timeout_seconds` (default 30, maximum 120) and returns
   `messages` plus `timed_out`.
@@ -106,6 +164,11 @@ These tools are the stable surface. Other tools may exist and may change.
 - Codex has a trust-review system: new hooks must be reviewed with `/hooks`
   before they run.
 - `prompt` and `agent` hook types are parsed but skipped in Codex.
+- Claude Code wakes with `asyncRewake` and exit code 2. Codex uses `async` and
+  `codex queue`; an async hook exit code 2 does not start a turn.
+- Codex `Stop` is interactive-TUI only; `codex exec` does not emit it. The Stop
+  watcher advances the cursor, so read history with `mansio_read`, not
+  `mansio_check_unread`.
 
 The older adapters under `examples/adapters/{hermes,openclaw,opencode,pi}` predate
 this contract and are kept as legacy examples.
