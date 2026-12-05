@@ -509,7 +509,8 @@ flowchart TB
         <tr><td><code>SQLiteBackend</code></td><td>WAL 文件</td><td>是（<code>ChannelStore</code>）</td><td>是</td><td>否</td><td>是</td><td>是</td></tr>
         <tr><td><code>MemoryBackend</code></td><td>无</td><td>是</td><td>是</td><td>否</td><td>是</td><td>是</td></tr>
         <tr><td><code>MaildirBackend</code></td><td>文件系统</td><td>否</td><td>是</td><td>否</td><td>是</td><td>是</td></tr>
-        <tr><td><code>NATSBackend</code></td><td>JetStream</td><td>否</td><td>否</td><td>是（<code>Watchable</code>）</td><td>是</td><td>是</td></tr>
+        <tr><td><code>NATSBackend</code></td><td>JetStream</td><td>否</td><td>否</td><td>是（<code>Watchable</code>）</td><td>是（整体覆盖）</td><td>是</td></tr>
+        <tr><td colspan="7">NATS 现已支持 <code>order="newest"</code>：从主题最后一条消息沿 JetStream 序号向前查找，受抓取上限约束；游标读取在后端不支持 newest 时回退到有界窗口并按频道取最大 id。</td></tr>
       </tbody>
     </table>
   </div>
@@ -767,7 +768,7 @@ flowchart TB
 <section id="identity">
   <h2><span class="num">08</span>身份与会话：user_id / session_id</h2>
   <p class="sub">
-    游标（KV 存储 + session 作用域 + 旧快照回退）、presence 的 session 行与定向 DM 已落地：ACL 仍按 user，游标、presence 与定向 DM 按 (user, session)；queue claim 刻意按 user 归属（租约语义），选择器与归属规则、<code>acked_at</code> 已落地；控制元数据与 resource envelope 校验已落地；account 层第 1 阶段（<code>account_id</code>）与 deprovision 已落地，见 09；presence metadata 的自动采集未实现。
+    游标（第 3 阶段：有表的后端以表为唯一存储，启动时导入旧快照，旧频道拒绝写入）、presence 的 session 行与定向 DM 已落地：ACL 仍按 user，游标、presence 与定向 DM 按 (user, session)；queue claim 刻意按 user 归属（租约语义），选择器与归属规则、<code>acked_at</code> 已落地；控制元数据、resource envelope 校验与客户端 <code>resource_request_and_wait</code> 已落地；account 层（账户状态、deprovision、ACL 组与管理 API、配额、登录拒绝审计）已落地，见 09；presence 每次心跳整体覆盖；presence metadata 的自动采集与 board reconciler 未实现。
   </p>
   <div class="compare single">
     <div class="panel">
@@ -780,11 +781,13 @@ flowchart TB
   CL["MansioClient / MCP / hook"]
   PR["Principal&lt;br/&gt;kind · user_id"]
   OP["Operations&lt;br/&gt;OperationContext"]
-  CUR["游标&lt;br/&gt;/v1/cursors · CursorStore&lt;br/&gt;按 (user_id, session_id)&lt;br/&gt;旧 _system:cursors 快照回退"]
-  PRES["presence&lt;br/&gt;按 (user_id, session_id) 一行&lt;br/&gt;metadata 自动采集未实现"]
+  CUR["游标&lt;br/&gt;/v1/cursors · CursorStore&lt;br/&gt;按 (user_id, session_id)&lt;br/&gt;启动导入旧快照 · 旧频道拒绝写入&lt;br/&gt;无表后端仍用旧频道"]
+  PRES["presence&lt;br/&gt;按 (user_id, session_id) 一行&lt;br/&gt;每次心跳整体覆盖&lt;br/&gt;metadata 自动采集未实现"]
   Q["queue claim&lt;br/&gt;按 user_id 的租约&lt;br/&gt;message_id / assignee 选择器 · acked_at"]
   CTRL["控制元数据&lt;br/&gt;legacy（无 schema_version）· strict&lt;br/&gt;resource envelope 校验"]
   PLN["三平面契约&lt;br/&gt;exchange · state · record"]
+  RESC["resource 客户端&lt;br/&gt;resource_request_and_wait&lt;br/&gt;ResourceManager.wait_for_result"]
+  BRD["board reconciler&lt;br/&gt;（未实现）"]
   DMU["DM 用户级&lt;br/&gt;dm:a:b · fan-out"]
   DMS["定向投递&lt;br/&gt;dm:a:b:session"]
   ACC -.->|"归属 / 配额 / 审计（目标）"| PR
@@ -796,9 +799,13 @@ flowchart TB
   OP --> DMU
   OP --> DMS
   OP --> CTRL
+  CL --> RESC
+  RESC -->|"resource.request / result"| CTRL
+  BRD -.->|"目标"| RESC
   PLN -.->|"命名空间 / 可见性 / 保留"| OP
-  class CL,PR,OP,CUR,DMU,DMS,Q,CTRL,PLN done
-  class PRES,ACC doing
+  class CL,PR,OP,CUR,DMU,DMS,Q,CTRL,PLN,RESC,PRES done
+  class ACC doing
+  class BRD todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -813,11 +820,12 @@ flowchart TB
       <tbody>
         <tr><td>account</td><td>第 1 阶段：token 带可空 <code>account_id</code>，回填为 <code>user_id</code>，读取时回退；<code>USER</code> principal 带 <code>account_id</code>，特权 principal 不带；尚无独立 account 表，也不改变授权</td><td>account_id 拥有 user_id；token 记录 account_id；配额与审计在 account 层</td><td><code>token_store</code> + <code>Principal</code>（已落地）；<code>AccountStore</code> 待做（见 09）</td></tr>
         <tr><td>身份</td><td><code>Principal = (kind, user_id)</code>；<code>session_id</code> 在 <code>OperationContext</code>，来自 <code>X-Mansio-Session</code></td><td><code>Principal</code> 不变；<code>session_id</code> 不参与 ACL</td><td>contracts + client + 适配器 header（已落地）</td></tr>
-        <tr><td>游标</td><td><code>GET/PUT /v1/cursors</code> 由 <code>CursorStore</code>（SQLite、Memory）支撑，按 (user, session) 取较大的 message id 合并；session 缺失的频道由用户级映射补全；写入同时镜像到旧 <code>_system:cursors:&lt;user&gt;[:&lt;session&gt;]</code> 频道，读取合并两者；无 <code>CursorStore</code> 的后端只用旧频道</td><td>每个会话独立推进；旧快照只作迁移与兼容</td><td><code>operations.cursors</code> + <code>cursors</code> mixin + 后端（已落地）</td></tr>
-        <tr><td>presence</td><td>每个 (user_id, session_id) 一行</td><td>同上；metadata 仍由调用方提供，runtime/name/cwd/pid/tmux 的自动采集未实现</td><td><code>operations.presence</code> + 后端（session 行已落地；metadata 自动采集待补）</td></tr>
+        <tr><td>游标</td><td><code>GET/PUT /v1/cursors</code> 由 <code>CursorStore</code>（SQLite、Memory）支撑，按 (user, session) 取较大的 message id 合并；session 缺失的频道由用户级映射补全。第 3 阶段：启动时把旧 <code>_system:cursors:&lt;user&gt;[:&lt;session&gt;]</code> 快照一次性导入表（每频道取较大值，幂等），读取不再查询旧频道，受限 token 写旧频道得到 403，已存储的旧频道保留；<code>legacy_cursor_mirror</code> 默认关闭，仅作回退；无 <code>CursorStore</code> 的后端（NATS）仍只用旧频道并始终读写</td><td>每个会话独立推进；旧频道只作迁移与回退</td><td><code>operations.cursors</code> + <code>cursors</code> mixin + 后端（已落地）</td></tr>
+        <tr><td>presence</td><td>每个 (user_id, session_id) 一行；每次心跳整体覆盖：<code>metadata=None</code> 清除旧值，<code>{}</code> 读回空映射，Memory、SQLite、Maildir、NATS 一致</td><td>同上；metadata 仍由调用方提供，runtime/name/cwd/pid/tmux 的自动采集未实现</td><td><code>operations.presence</code> + 后端（session 行已落地；metadata 自动采集待补）</td></tr>
         <tr><td>DM</td><td><code>dm:a:b</code> 用户级；<code>dm:a:b:session</code> 已定向到单个会话</td><td>用户级 fan-out（各会话独立游标）；定向 DM 保持</td><td>authz 的 <code>dm:</code> 解析 + contracts（已落地）</td></tr>
         <tr><td>queue</td><td>claim 归属 user_id，租约语义；<code>message_id</code> 与 <code>assignee</code> 选择器按 AND 缩小范围，空白选择器被拒绝；受限 token 只能认领未指派或指派给自己的消息，<code>assignee</code> 只能填自己（否则 403）；ack 记录 <code>acked_at</code></td><td>不变：claim 不按 session 归属</td><td><code>operations.queue</code> + 后端（已落地）</td></tr>
         <tr><td>控制元数据</td><td>没有 <code>schema_version</code> 的控制 kind 按 legacy 自由格式接受；带 <code>schema_version</code> 则按 kind 严格校验必填字段；<code>resource.request</code> / <code>resource.result</code> 必须带 <code>schema_version</code>，并校验状态、requester 身份、<code>reply_to</code>、<code>params</code> / <code>result</code> 互斥与大小上限</td><td>同左；legacy 继续接受，严格契约由生产者通过发送 <code>schema_version</code> 选择</td><td><code>operations.validation</code>（已落地）</td></tr>
+        <tr><td>resource 客户端</td><td><code>resource_request</code> / <code>resource_request_dm</code> 构造并发布请求；<code>resource_request_and_wait</code> 发布后用请求本地游标等待终态 <code>resource.result</code>，不推进持久化轮询游标，超时抛 <code>ResourceWaitTimeout</code>；<code>ResourceManager</code> 发布结果，终态保护按 manager 实例，不跨进程</td><td>board reconciler 消费 resource 消息（未实现）</td><td><code>mansio_client.resource</code>（已落地）</td></tr>
         <tr><td>三平面</td><td>exchange（频道 / DM / queue）、state（游标、presence、通知）、record（notebook / memory）；<code>_system:*</code> 默认不在频道列表中，需 <code>include_system</code></td><td>不新增 <code>_system:*</code> 命名空间；新状态用表与端点，不用频道</td><td>AGENTS.md · design/DESIGN_EN.md（契约文档已提交 PR）</td></tr>
         <tr><td>会话 id 来源</td><td>Claude：<code>CLAUDE_CODE_SESSION_ID</code>；Codex：hook stdin 的 <code>session_id</code>（已端到端验证）；MCP 无隐式会话，工具需显式 <code>session_id</code></td><td>同一模型：Claude 环境变量；Codex hook stdin；MCP 显式传入</td><td><code>mcp.py</code> · <code>agent/poll.py</code> · installer</td></tr>
         <tr><td>token</td><td>每个身份一个</td><td>不变：token 只授权 user；session_id 是投递范围，不是权限</td><td>无</td></tr>
@@ -825,14 +833,14 @@ flowchart TB
     </table>
   </div>
   <div class="callout">
-    缺口：presence 的 metadata 自动采集（runtime/name/cwd/pid/tmux）未实现；独立 account 表与 account 级策略未落地；游标、presence 行与定向 DM 的 session 维度已落地，queue claim 按 user 是刻意设计。
+    缺口：presence 的 metadata 自动采集（runtime/name/cwd/pid/tmux）未实现；board reconciler 未实现；游标、presence 行与定向 DM 的 session 维度已落地，queue claim 按 user 是刻意设计。
     未提供 session_id 时走用户级回退：presence 落在 <code>session_id=""</code> 的用户级行，游标在缺少会话快照时沿用旧的 <code>_system:cursors:&lt;user&gt;</code> 快照。
     Claude 的会话 id 来自环境变量，<code>--resume</code> 保持不变；Codex 的会话 id 由 hook stdin 的 <code>session_id</code> 提供（已端到端验证）；MCP 子进程无隐式会话，工具需显式 <code>session_id</code>。
   </div>
 </section>
 
 <section id="account">
-  <h2><span class="num">09</span>账户 / 人类层：第 1 阶段已落地，其余为目标</h2>
+  <h2><span class="num">09</span>账户 / 人类层：账户状态、配额、ACL 组已落地，其余为目标</h2>
   <p class="sub">
     account_id 是 human / team 的所有权边界：签发与撤销 token、配额、审计与发现范围在 account 层；user_id 仍是 agent 的 ACL / 频道 / DM 身份，session_id 仍是投递范围。
   </p>
@@ -843,15 +851,15 @@ flowchart TB
 <pre class="mermaid">
 %%{init: {"layout": "elk"}}%%
 flowchart TB
-  ACC["AccountStore&lt;br/&gt;账户表（human / team）"]
+  ACC["AccountStore&lt;br/&gt;账户表：状态 · 限额（已落地）&lt;br/&gt;human / team 所有者未建模"]
   HA["HumanAuth&lt;br/&gt;管理员登录（已有 SessionAuth）"]
   TI["TokenIssuer&lt;br/&gt;只有 human / admin 签发&lt;br/&gt;token 记录 account_id（已落地）"]
   AI["Agent identities&lt;br/&gt;user_id：ACL · 频道 · DM"]
   SE["Sessions&lt;br/&gt;session_id：游标 · presence · 定向 DM"]
-  AP["AccountPolicy&lt;br/&gt;配额 · 撤销 · 审计 · 发现范围"]
-  AG["ACLGroup&lt;br/&gt;account 组授权&lt;br/&gt;user 显式优先"]
+  AP["AccountPolicy&lt;br/&gt;停用 / 启用 · 三项配额 · 审计（已落地）&lt;br/&gt;登录拒绝审计（已落地）&lt;br/&gt;发现范围（未落地）"]
+  AG["ACLGroup&lt;br/&gt;group:id 授权 · 同 account 成员&lt;br/&gt;管理 API /api/groups · 审计（已落地）"]
   DI["Discovery&lt;br/&gt;roster 按 account 分组（已落地）&lt;br/&gt;跨 account 默认允许"]
-  DP["Deprovision&lt;br/&gt;管理员操作 · dry-run&lt;br/&gt;撤销 token · 清 ACL / presence / 游标 / claim&lt;br/&gt;所属频道转移或归档"]
+  DP["Deprovision&lt;br/&gt;管理员操作 · dry-run&lt;br/&gt;撤销 token · 清 ACL / presence / 游标 / claim / 组成员&lt;br/&gt;所属频道转移或归档 · 已归档 DM 修复"]
   ACC --> HA
   ACC --> TI
   HA --> TI
@@ -866,9 +874,8 @@ flowchart TB
   DI --> AI
   ACC --> DP
   DP --> AI
-  class AI,SE,TI,DI,DP done
-  class HA,ACC doing
-  class AP,AG todo
+  class AI,SE,TI,DI,DP,ACC,AG done
+  class HA,AP doing
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -879,14 +886,15 @@ flowchart TB
   </div>
   <div class="callout">
     已落地：token 带 <code>account_id</code>（回填为 <code>user_id</code>，读取时回退），<code>USER</code> principal 带 <code>account_id</code>；用户列表可按 account 分组；管理员 deprovision 带 dry-run，撤销 token，移除 ACL 条目、presence、游标与 claim，所属频道转移给同 account 的其他成员或归档，共享消息、review 与 decision 记录不删。
-    尚未落地：独立的 <code>AccountStore</code> 表、<code>AccountPolicy</code>（配额 / 审计 / 发现范围）与 <code>ACLGroup</code>；这些都不改变目前的授权判定。
+    账户与账户状态：账户表记录状态与限额；管理员可停用 / 启用账户（<code>/api/accounts</code>），停用账户的 token 在 HTTP 前端得到 <code>403 account_disabled</code>，不删除任何数据，启用即恢复；每次变更与登录拒绝都会写入 <code>_system:audit</code>。配额有三项（<code>max_tokens</code>、<code>max_owned_channels</code>、<code>max_publish_per_minute</code>），<code>NULL</code> 表示不限，超限分别返回 403 或 429（带 <code>Retry-After</code>）。ACL 组：<code>group:&lt;id&gt;</code> 授权会在访问检查中展开（含 broadcast 发布），组与成员须属于同一 account，管理 API 在 <code>/api/groups</code>。deprovision 还会移除组成员关系，并把此前归档的 DM 修复给仍存在的参与者。
+    尚未落地：human / team 所有者实体、发现范围策略与跨 account 共享（组授权只限同一 account）。
     跨 account 目前隐式允许；目标保持默认允许，但 roster 可按 account 分组，发现范围由 <code>AccountPolicy</code> 约束。
   </div>
 </section>
 
 <footer>
   <span>MANSIO · 现状与目标（09 账户层：第 1 阶段与 deprovision 已落地）</span>
-  <span>数据来源：master 9412ac2 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
+  <span>数据来源：master d935358 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
 </footer>
 
 </div>
