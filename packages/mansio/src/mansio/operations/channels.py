@@ -49,7 +49,13 @@ def _owned_channel_count(ctx: OperationContext, account_id: str) -> int:
 def _check_owned_channel_quota(
     ctx: OperationContext, principal: Principal, account_id: str
 ) -> None:
-    """Raise ``quota_exceeded`` when a plain channel would exceed the limit."""
+    """Raise ``quota_exceeded`` when a plain channel would exceed the limit.
+
+    The account limit comes from the token store and the owned channels from
+    the bus backend. Those are two stores with no shared transaction, so
+    concurrent creates for one account can overshoot by the number of
+    concurrent writers. This is abuse containment, not a billing guarantee.
+    """
     store = ctx.token_store
     if store is None:
         return

@@ -445,6 +445,9 @@ class TokenStore:
             (new_hash, new_prefix, token_id),
         )
         if cursor.rowcount == 0:
+            # The UPDATE opened an implicit transaction. Leaving it open
+            # would break the next create_token's BEGIN IMMEDIATE.
+            conn.rollback()
             return None
 
         row = conn.execute(

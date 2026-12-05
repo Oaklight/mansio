@@ -226,6 +226,9 @@ def parse_account_quota(body: Any, account_id: str) -> AccountQuotaRequest:
             "account_id must be 3-64 chars, lowercase alphanumeric + hyphens",
             field="account_id",
         )
+    unknown = set(data) - set(ACCOUNT_QUOTA_KEYS)
+    if unknown:
+        raise ContractError(f"unknown quota keys {sorted(unknown)}", field=sorted(unknown)[0])
     limits: dict[str, int | None] = {}
     for key in ACCOUNT_QUOTA_KEYS:
         if key not in data:

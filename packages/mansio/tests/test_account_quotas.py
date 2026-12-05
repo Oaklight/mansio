@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import urllib.error
 import urllib.request
+import weakref
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -21,7 +23,7 @@ from mansio.principal import Principal
 from mansio.quotas import QuotaExceeded
 from mansio.token_store import TokenStore
 from mansio_core.contracts import ChannelCreateRequest, ContractError, PublishRequest
-from mansio_core.contracts.admin import parse_account_quota
+from mansio_core.contracts.admin import ACCOUNT_QUOTA_KEYS, parse_account_quota
 
 ACCOUNT = "acme"
 USER = "agent-alice"
@@ -89,6 +91,12 @@ class TestTokenQuota:
         assert rotated is not None
         assert rotated["token"] != entry["token"]
 
+    def test_rotate_missing_does_not_block_the_next_create(self, store):
+        store.create_token(USER, account_id=ACCOUNT)
+        assert store.rotate_token("does-not-exist") is None
+        created = store.create_token("agent-bob", account_id=ACCOUNT)
+        assert created["token"]
+
     def test_concurrent_creates_never_exceed_the_limit(self, store):
         store.create_token("agent-seed", account_id=ACCOUNT)
         _set_quota(store, max_tokens=8)
@@ -115,22 +123,13 @@ class TestTokenQuota:
 
 
 class TestOwnedChannelQuota:
-    def test_denial_creates_nothing_and_exempt_namespaces_do_not_count(self, ctx, store):
+    def test_exempt_namespaces_do_not_consume_plain_channel_capacity(self, ctx, store):
         store.create_token(USER, account_id=ACCOUNT)
         store.create_token("agent-bob", account_id=ACCOUNT)
-        _set_quota(store, max_owned_channels=1)
+        _set_quota(store, max_owned_channels=2)
         principal = Principal.user(USER, account_id=ACCOUNT)
 
         channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:one"))
-        with pytest.raises(OperationError) as failure:
-            channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:two"))
-        assert failure.value.kind == "quota_exceeded"
-        assert ctx.bus.get_channel_meta("project:two") is None
-
-        peer = Principal.user("agent-bob", account_id=ACCOUNT)
-        with pytest.raises(OperationError):
-            channel_ops.create_channel(ctx, peer, ChannelCreateRequest(name="project:three"))
-
         for channel in (
             "dm:agent-alice:agent-bob",
             "broadcast:ops",
@@ -138,8 +137,27 @@ class TestOwnedChannelQuota:
             "memory:agent-alice",
         ):
             _publish(ctx, principal, channel)
-        with pytest.raises(OperationError):
-            channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:four"))
+            meta = ctx.bus.get_channel_meta(channel)
+            assert meta is not None and meta.owner == USER
+
+        channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:two"))
+        with pytest.raises(OperationError) as failure:
+            channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:three"))
+        assert failure.value.kind == "quota_exceeded"
+        assert ctx.bus.get_channel_meta("project:three") is None
+
+    def test_lowering_below_usage_keeps_existing_owned_channels(self, ctx, store):
+        store.create_token(USER, account_id=ACCOUNT)
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:one"))
+        channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:two"))
+        _set_quota(store, max_owned_channels=1)
+
+        assert ctx.bus.get_channel_meta("project:one") is not None
+        assert ctx.bus.get_channel_meta("project:two") is not None
+        with pytest.raises(OperationError) as failure:
+            channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:three"))
+        assert failure.value.kind == "quota_exceeded"
 
     def test_supertoken_is_exempt(self, ctx, store):
         store.create_token(USER, account_id=ACCOUNT)
@@ -184,6 +202,45 @@ class TestPublishQuota:
 
         for _ in range(3):
             _publish(ctx, Principal.supertoken(), "general")
+
+    def test_non_value_error_releases_the_reserved_slot(self, ctx, store, monkeypatch):
+        store.create_token(USER, account_id=ACCOUNT)
+        _set_quota(store, max_publish_per_minute=2)
+        monkeypatch.setattr(message_ops.time, "time", lambda: 5_000_000.0)
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        original_publish = ctx.bus.publish
+
+        def fail(**_kwargs):
+            raise RuntimeError("backend write failed")
+
+        monkeypatch.setattr(ctx.bus, "publish", fail)
+        with pytest.raises(RuntimeError):
+            _publish(ctx, principal)
+        assert message_ops._PUBLISH_WINDOWS[store][ACCOUNT][1] == 0
+
+        monkeypatch.setattr(ctx.bus, "publish", original_publish)
+        _publish(ctx, principal)
+        assert message_ops._PUBLISH_WINDOWS[store][ACCOUNT][1] == 1
+
+    def test_publish_windows_drop_dead_stores(self, tmp_path):
+        local_store = TokenStore(str(tmp_path / "window-owners.db"))
+        local_store.create_token(USER, account_id=ACCOUNT)
+        local_store.set_account_quotas(ACCOUNT, {"max_publish_per_minute": 1})
+        bus = Bus(backend=MemoryBackend())
+        context = OperationContext(
+            bus=bus,
+            authz=ChannelAuthorizer(bus),
+            token_store=local_store,
+            allow_unauthenticated=False,
+        )
+        _publish(context, Principal.user(USER, account_id=ACCOUNT))
+        store_ref = weakref.ref(local_store)
+        assert len(message_ops._PUBLISH_WINDOWS) == 1
+
+        del context, bus, local_store
+        gc.collect()
+        assert store_ref() is None
+        assert len(message_ops._PUBLISH_WINDOWS) == 0
 
     def test_http_publish_returns_429_with_retry_after(self, mansio_server, monkeypatch):
         url, token_store, _bus, _server = mansio_server
@@ -268,6 +325,47 @@ class TestDenialAudit:
         account_ops.flush_quota_audits()
         assert len(_audit(ctx.bus)) == 2
 
+    def test_pending_states_are_bounded_and_expire(self, ctx, store, monkeypatch):
+        principal = Principal.user(USER, account_id=ACCOUNT)
+        monkeypatch.setattr(account_ops, "MAX_PENDING_QUOTA_AUDITS", 3)
+        for index in range(10):
+            account_ops.audit_quota_denial(
+                ctx, principal, f"acct-{index:03d}", "max_tokens", {"quota": "max_tokens"}
+            )
+        assert sum(len(states) for states in account_ops._QUOTA_AUDITS.values()) <= 3
+
+        for states in account_ops._QUOTA_AUDITS.values():
+            for state in states.values():
+                state.touched = 0.0
+        monkeypatch.setattr(account_ops, "QUOTA_AUDIT_TTL", 0.0)
+        account_ops.audit_quota_denial(
+            ctx, principal, ACCOUNT, "max_tokens", {"quota": "max_tokens"}
+        )
+        assert set(account_ops._QUOTA_AUDITS.get(ctx.bus, {})) == {(ACCOUNT, "max_tokens")}
+
+    def test_pending_states_drop_dead_buses(self, store):
+        bus = Bus(backend=MemoryBackend())
+        context = OperationContext(
+            bus=bus,
+            authz=ChannelAuthorizer(bus),
+            token_store=store,
+            allow_unauthenticated=False,
+        )
+        account_ops.audit_quota_denial(
+            context,
+            Principal.user(USER, account_id=ACCOUNT),
+            ACCOUNT,
+            "max_tokens",
+            {"quota": "max_tokens"},
+        )
+        bus_ref = weakref.ref(bus)
+        assert len(account_ops._QUOTA_AUDITS) == 1
+
+        del context, bus
+        gc.collect()
+        assert bus_ref() is None
+        assert len(account_ops._QUOTA_AUDITS) == 0
+
 
 @pytest.fixture()
 def admin_api(tmp_path):
@@ -309,6 +407,23 @@ class TestAdminQuotaAPI:
         assert payload["detail"]["after"]["max_tokens"] == 1
         assert events[0].metadata["audit_version"] == 1
 
+    def test_account_list_carries_quota_fields(self, admin_api):
+        url, store, _bus, http = admin_api
+        store.create_token(USER, account_id=ACCOUNT)
+        store.set_account_quotas(ACCOUNT, {"max_tokens": 4})
+        accounts = http.get(f"{url}/api/accounts").json()["accounts"]
+        row = next(account for account in accounts if account["account_id"] == ACCOUNT)
+        assert set(ACCOUNT_QUOTA_KEYS) <= set(row)
+        assert row["max_tokens"] == 4
+
+    def test_rotate_missing_then_create_returns_201(self, admin_api):
+        url, store, _bus, http = admin_api
+        store.create_token(USER, account_id=ACCOUNT)
+        assert http.post(f"{url}/api/tokens/does-not-exist/rotate", json={}).status_code == 404
+        created = http.post(f"{url}/api/tokens", json={"user_id": USER})
+        assert created.status_code == 201
+        assert created.json()["token"]["token"]
+
     def test_validation_and_guards(self, admin_api):
         url, store, _bus, http = admin_api
         store.create_token(USER, account_id=ACCOUNT)
@@ -316,7 +431,9 @@ class TestAdminQuotaAPI:
 
         assert http.post(path, json={"max_tokens": -1}).status_code == 400
         assert http.post(path, json={"max_tokens": "many"}).status_code == 400
-        assert http.post(path, json={"other": 1}).status_code == 200
+        assert http.post(path, json={"max_tokens": True}).status_code == 400
+        assert http.post(path, json={"max_tokens": 1.5}).status_code == 400
+        assert http.post(path, json={"other": 1}).status_code == 400
         assert (
             http.post(path, json={"max_tokens": 1}, headers={"Origin": "http://evil"}).status_code
             == 403
@@ -404,3 +521,8 @@ class TestQuotaContract:
         assert parse_account_quota({"max_tokens": None}, ACCOUNT).limits == {"max_tokens": None}
         with pytest.raises(ContractError):
             parse_account_quota({"max_tokens": -1}, ACCOUNT)
+        for value in (True, 1.5, "3"):
+            with pytest.raises(ContractError):
+                parse_account_quota({"max_tokens": value}, ACCOUNT)
+        with pytest.raises(ContractError):
+            parse_account_quota({"other": 1}, ACCOUNT)

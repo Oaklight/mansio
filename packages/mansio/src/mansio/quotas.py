@@ -1,15 +1,13 @@
-"""Account quota failures shared by the token store and wire adapters.
+"""Account quota failures raised below the operations layer.
 
-``TokenStore`` sits below the operations layer, so it raises this exception
-instead of an :class:`~mansio.operations.OperationError`.  Operations and the
-admin token routes translate it to ``quota_exceeded`` (HTTP 403).  A quota
-denial is never a silent bypass: every caller that can hit a limit must
-either translate it or let the exception surface as a programming error.
+``TokenStore`` sits below operations, so it raises this standalone exception
+instead of an ``OperationError``. Adapters and Operations translate it to
+``quota_exceeded`` (HTTP 403). A quota denial is never a silent bypass:
+every caller that can hit a limit must either translate it or let the
+exception surface as a programming error.
 """
 
 from __future__ import annotations
-
-from mansio.operations import OperationError
 
 
 class QuotaExceeded(Exception):
@@ -37,8 +35,3 @@ class QuotaExceeded(Exception):
             "current": self.current,
             "operation": operation,
         }
-
-
-def quota_operation_error(exc: QuotaExceeded) -> OperationError:
-    """Translate a token-store quota failure into the wire-facing error."""
-    return OperationError("quota_exceeded", str(exc))
