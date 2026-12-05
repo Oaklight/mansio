@@ -166,6 +166,11 @@ CursorStore)` decides, the same capability-check style as `Compactable` in
 
 ### 2.4 Deprecation window and coexistence with `_system:cursors:*`
 
+> **Status:** phases 1-3 are implemented. The coexistence rules below describe
+> phases 1-2; from phase 3 a table backend reads and writes the table only
+> (legacy snapshots are imported once at startup, see the table), and the
+> legacy channels are closed to scoped writers.
+
 Granularity: the key is `(user, session)`; **rows are per channel**, so every
 merge below is per channel, never "table wins for the whole key".
 
@@ -191,16 +196,17 @@ Coexistence rule (chosen: merge both stores per channel, max on read):
 | 0 (today) | message-based only | message-based |
 | 1 (implemented, #478/#480) | `CursorStore` + endpoint; per-channel max-on-read across both stores; unconditional dual write of the post-merge map (superseded by phase 2) | new client uses the endpoint; on 404/405/501 uses the legacy path |
 | 2 (implemented) | `legacy_cursor_mirror` setting (CLI `--legacy-cursor-mirror`, env `MANSIO_LEGACY_CURSOR_MIRROR`, live-editable), **default off**: with a table, writes no longer publish the legacy snapshot; on = rollback mirror for old clients. Backends without a table still write legacy (only store); legacy still merged on read | old clients still work until upgraded, but miss advances made by new clients |
-| 3 | one-shot import of the legacy snapshot into `user_cursors` (per-channel max, idempotent); stop reading legacy; reject new `_system:cursors:*` creation; existing channels and messages stay | legacy path removed |
+| 3 (implemented) | `import_legacy_cursors` folds every `_system:cursors:<user>[:<session>]` snapshot into `user_cursors` once at server start (per-channel max, idempotent, never lowers a position); reads use the table only; scoped writes to the legacy channels are refused (403) on a backend with a table. Existing channels and messages stay; the server's own `legacy_cursor_mirror` publish is unaffected. Backends without a table keep legacy as their only store (read, write, no import) | unchanged: falls back to the legacy path only when the endpoint answers 404/405/501 (a server without the capability) |
 
-Atomic cutover (drop coexistence entirely) is the alternative if a one-release
-window is acceptable; the project does not need back-compat for external
-users, so that is a decision for the maintainers. Under the table above, phase
-1 writes both stores unconditionally; the phase 2 switch is not implemented,
-so there is no config-based rollback yet. Once that switch exists, rolling back
-from phase 2 to phase 1 is a config flip and needs no data migration. Phase 3
-never deletes stored messages; removing old channels is an explicit operator
-action.
+Rollback. Phase 2 -> phase 1 is a config flip (`legacy_cursor_mirror` on).
+Phase 3 is a code change, so rolling back from it means deploying the phase-2
+build: the import never deletes anything and the table keeps every imported
+position, so the older build reads both stores again and nothing is lost.
+Advances an old client tried to write to a legacy channel while phase 3 was
+running were refused, so there is nothing to reconcile. Turn
+`legacy_cursor_mirror` on before the rollback to keep legacy snapshots current
+for clients that read only the channel. Phase 3 never deletes stored messages;
+removing old channels is an explicit operator action.
 
 ### 2.5 Delivery semantics (at-most-once impact)
 
@@ -295,8 +301,10 @@ State plane (server, tests in `packages/mansio/tests/`; client in
 4. Client: save/restore through the endpoint; first session falls back to the
    user-level row; endpoint failure propagates from `_restore_cursors`;
    server without capability uses the legacy message path.
-5. Dual-write phase: legacy `cursor_snapshot` stays consistent; legacy-only
-   state imports once; no channel or message deleted.
+5. Phases 1-3 (superseded where noted): phase 1 dual-writes the legacy
+   snapshot; phase 2 stops it by default behind `legacy_cursor_mirror`; phase 3
+   imports legacy-only state once (idempotent, never lowers a position, no
+   channel or message deleted) and closes the legacy channels.
 6. Visibility: `GET /v1/channels?include_system=true` never lists cursor
    state from the new store (it is not a channel); existing
    `test_visibility_matrix.py`/`test_channel_list_privacy.py` stay green.
@@ -305,10 +313,11 @@ State plane (server, tests in `packages/mansio/tests/`; client in
    the write completes and before the caller handles the messages then restart
    does not redeliver (at-most-once w.r.t. processing); a swallowed save
    failure is retried by the next poll or `close()`.
-7b. Coexistence (pins 2.4): an old client's advance on the legacy channel is
-   visible to a new client when the table already has rows for that key; a
-   channel present only in the legacy snapshot is retained; the dual-written
-   legacy snapshot equals the post-merge map.
+7b. Coexistence (pins 2.4, phases 1-2 only): an old client's advance on the
+   legacy channel is visible to a new client when the table already has rows
+   for that key; a channel present only in the legacy snapshot is retained; the
+   dual-written legacy snapshot equals the post-merge map. Phase 3 replaces the
+   read-time merge with the startup import (`test_cursor_import.py`).
 
 Record plane:
 
@@ -326,7 +335,7 @@ Record plane:
    write (phase 1).
 4. Watcher/other cursor writers move to the endpoint.
 5. Stop dual write, import legacy, reject new `_system:cursors:*` creation
-   (phases 2-3).
+   (phases 2-3; done).
 6. Record plane: owner-scoped search (with #446 tag filters), then TTL.
 
 Steps 1-2 are safe to merge independently; step 3 is the first user-visible
@@ -336,7 +345,8 @@ change; step 5 is the only one that changes what writes are accepted.
 
 - NATS/Maildir storage for cursors, or declare the legacy path their
   permanent behaviour?
-- Keep the coexistence window (2.4) or cut over atomically?
+- ~~Keep the coexistence window (2.4) or cut over atomically?~~ Resolved: the
+  window was kept and has run through phase 3.
 - FTS5 versus `LIKE` for record search: needs a measurement.
 - Capability discovery mechanism for clients.
 - Interaction with the #446 tag filter fields and indexes.

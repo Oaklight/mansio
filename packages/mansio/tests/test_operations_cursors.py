@@ -9,7 +9,7 @@ from mansio.authz import ChannelAuthorizer
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
-from mansio.operations.cursors import get, put
+from mansio.operations.cursors import get, import_legacy_cursors, put
 from mansio.principal import Principal
 from mansio_core.contracts import CursorGetRequest, CursorPutRequest
 
@@ -98,19 +98,23 @@ class TestNoAuthOwner:
         assert get(ctx, Principal.user("alice"), CursorGetRequest()) == {}
 
 
-class TestLegacySnapshotRead:
+class TestLegacySnapshotImport:
+    """Shape tolerance of the legacy snapshot, now seen through the startup import."""
+
     CHANNEL = "_system:cursors:alice"
 
     def test_a_newer_stray_message_does_not_hide_the_snapshot(self) -> None:
         bus = _bus()
         _snapshot(bus, self.CHANNEL, {"general": A2})
         _stray(bus, self.CHANNEL)
+        import_legacy_cursors(bus)
         assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {"general": A2}
 
     def test_an_older_stray_message_does_not_matter(self) -> None:
         bus = _bus()
         _stray(bus, self.CHANNEL)
         _snapshot(bus, self.CHANNEL, {"general": A2})
+        import_legacy_cursors(bus)
         assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {"general": A2}
 
     def test_the_newest_snapshot_wins_among_several(self) -> None:
@@ -118,6 +122,7 @@ class TestLegacySnapshotRead:
         _snapshot(bus, self.CHANNEL, {"general": A1})
         _snapshot(bus, self.CHANNEL, {"general": A3})
         _stray(bus, self.CHANNEL)
+        import_legacy_cursors(bus)
         assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {"general": A3}
 
     def test_a_backend_that_ignores_newest_still_returns_the_max(self) -> None:
@@ -140,17 +145,20 @@ class TestLegacySnapshotRead:
         bus = _bus()
         _snapshot(bus, self.CHANNEL, {"old": A1})
         _stray(bus, self.CHANNEL)
+        import_legacy_cursors(bus)
         merged = put(_ctx(bus), Principal.user("alice"), CursorPutRequest(cursors={"general": A2}))
         assert merged == {"old": A1, "general": A2}
 
     def test_only_strays_read_as_empty(self) -> None:
         bus = _bus()
         _stray(bus, self.CHANNEL)
+        assert import_legacy_cursors(bus) == 0
         assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {}
 
     def test_a_session_channel_is_read_the_same_way(self) -> None:
         bus = _bus()
         _snapshot(bus, f"{self.CHANNEL}:s1", {"general": A2})
         _stray(bus, f"{self.CHANNEL}:s1")
+        import_legacy_cursors(bus)
         ctx = _ctx(bus, session_id="s1")
         assert get(ctx, Principal.user("alice"), CursorGetRequest()) == {"general": A2}

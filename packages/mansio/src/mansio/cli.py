@@ -405,6 +405,27 @@ def _create_bus(args: argparse.Namespace, logger: Any) -> Any:
     return bus
 
 
+def _import_legacy_cursors(bus: Any, logger: Any) -> None:
+    """Fold legacy cursor snapshots into the cursor table at startup (idempotent).
+
+    Failure policy: log and keep serving. The import is idempotent and runs
+    again on the next start, a failure loses no data (legacy channels are never
+    touched), and refusing to start would turn a backend hiccup in a
+    convenience migration into an outage. Until it succeeds, positions that
+    exist only in a legacy snapshot are not visible, so clients replay from
+    their stored table position.
+    """
+    from mansio.operations.cursors import import_legacy_cursors
+
+    try:
+        channels = import_legacy_cursors(bus)
+    except Exception as exc:  # noqa: BLE001 - startup must not die on a migration step
+        logger.error("Legacy cursor import failed; serving without it", error=str(exc))
+        return
+    if channels:
+        logger.info("Imported legacy cursor snapshots", channels=channels)
+
+
 def _is_off_host(host: str) -> bool:
     """Report whether binding to ``host`` makes a listener reachable off-machine.
 
@@ -978,6 +999,7 @@ def _cmd_serve(args: argparse.Namespace) -> None:
     runtime_settings = _create_runtime_settings(args, admin_password)
     runtime_settings.apply()
     bus = _create_bus(args, logger)
+    _import_legacy_cursors(bus, logger)
     token_store = _create_token_store(args, logger)
 
     http_adapter = _start_http_adapter(args, bus, token_store, logger, runtime_settings)

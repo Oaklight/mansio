@@ -507,10 +507,14 @@ def deprovision(
         presence_removed = ctx.bus.delete_presence(dto.user_id)
     except NotImplementedError:
         presence_removed = 0
-    cursors_removed = ctx.bus.delete_cursors(dto.user_id) if ctx.bus.cursors_supported else 0
+    # Legacy channels first: the startup import re-reads them, so a crash between
+    # the two steps must leave the table rows (not a snapshot) as the survivor.
+    cursors_removed = 0
     for name in plan.legacy_cursor_channels:
         with contextlib.suppress(NotImplementedError):
             cursors_removed += ctx.bus.delete_channel(name)
+    if ctx.bus.cursors_supported:
+        cursors_removed += ctx.bus.delete_cursors(dto.user_id)
     claims_released = ctx.bus.release_claims(dto.user_id)
     transferred, archived = _handle_owned(ctx, plan.owned, successor, dry_run=False)
     repaired = _handle_archived_dms(ctx, plan.archived_dm_repairs, dry_run=False)

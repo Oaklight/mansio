@@ -695,16 +695,16 @@ class TestSystemChannelAuth:
         assert resp2.status_code == 403
         http.close()
 
-    def test_own_system_cursors_allowed(self, auth_server) -> None:
-        """Agents can write to their own _system:cursors:{user_id} channel."""
+    def test_own_system_cursors_closed_with_a_cursor_table(self, auth_server) -> None:
+        """Phase 3: positions go through /v1/cursors, not the legacy channel."""
         url, store = auth_server
         token = store.create_token("cursor-agent", "Cursor agent's token")["token"]
 
         transport = HttpTransport(url, user_id="cursor-agent", token=token)
-        msg_id = transport.publish(
-            "_system:cursors:cursor-agent", "cursor-agent", "cursor_snapshot", "{}"
-        )
-        assert msg_id
+        with pytest.raises(Exception, match="closed"):
+            transport.publish(
+                "_system:cursors:cursor-agent", "cursor-agent", "cursor_snapshot", "{}"
+            )
         transport.close()
 
     def test_supertoken_can_write_system(self, auth_server) -> None:

@@ -109,11 +109,28 @@ class TestPublish:
     def test_system_channels(self, authz) -> None:
         assert authz.can_publish("milo", "_system:agents", "presence")
         assert not authz.can_publish("milo", "_system:agents", "chat")
-        assert authz.can_publish("milo", "_system:cursors:milo")
+        # Phase 3: a bus with a cursor table closes the legacy channels.
+        assert not authz.can_publish("milo", "_system:cursors:milo")
+        assert authz.publish_denial("milo", "_system:cursors:milo", "cursor_snapshot") == (
+            "Channel '_system:cursors:milo' is closed; write cursors through /v1/cursors"
+        )
         assert not authz.can_publish("milo", "_system:cursors:other")
         assert authz.publish_denial("milo", "_system:agents", "chat") == (
             "Channel '_system:agents' is reserved for system use"
         )
+
+    def test_tableless_backend_keeps_its_own_cursor_channels_writable(self, tmp_path) -> None:
+        from mansio.backends import MaildirBackend
+
+        maildir = Bus(MaildirBackend(str(tmp_path / "maildir")))
+        try:
+            assert not maildir.cursors_supported
+            policy = ChannelAuthorizer(maildir)
+            assert policy.can_publish("milo", "_system:cursors:milo")
+            assert policy.can_publish("milo", "_system:cursors:milo:s1", session_id="s1")
+            assert not policy.can_publish("milo", "_system:cursors:other")
+        finally:
+            maildir.close()
 
     def test_broadcast_owner_and_acl(self, bus, authz) -> None:
         bus.ensure_channel("broadcast:news", owner="alice")
