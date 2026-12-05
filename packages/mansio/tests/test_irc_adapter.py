@@ -699,6 +699,36 @@ class TestAccountEnforcement:
             "beta" in r.getMessage() and "disabled" in r.getMessage() for r in caplog.records
         )
 
+    def test_disabled_account_stays_blocked_after_its_tokens_are_revoked(self, tmp_path) -> None:
+        import mansio.operations.accounts as account_ops
+
+        adapter, store, bus = self._world(tmp_path)
+        self._say(adapter, "solo", "before")
+        store.set_account_state("solo-agent-3", "disabled", actor="admin")
+        assert store.delete_user("solo-agent-3") == 1  # tokens revoked; the account row stays
+        self._say(adapter, "solo", "after revoke")
+        account_ops.flush_login_denials()
+        assert [m.payload for m in bus.query("tasks")] == ["before"]
+        events = bus.query("_system:audit", msg_type="account_login_denied", limit=10)
+        assert [e.metadata["nick"] for e in events] == ["solo"]
+
+    def test_reenabled_account_publishes_again_after_revoke(self, tmp_path) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        store.set_account_state("solo-agent-3", "disabled", actor="admin")
+        store.delete_user("solo-agent-3")
+        self._say(adapter, "solo", "blocked")
+        store.set_account_state("solo-agent-3", "active", actor="admin")
+        self._say(adapter, "solo", "back")
+        assert [m.payload for m in bus.query("tasks")] == ["back"]
+
+    def test_quota_of_the_users_own_account_survives_revoke(self, tmp_path) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        assert store.set_account_quotas("solo-agent-3", {"max_publish_per_minute": 1}) is not None
+        store.delete_user("solo-agent-3")
+        self._say(adapter, "solo", "one")
+        self._say(adapter, "solo", "two")
+        assert [m.payload for m in bus.query("tasks")] == ["one"]
+
     def test_user_without_tokens_is_unchanged(self, tmp_path) -> None:
         store = TokenStore(str(tmp_path / "tokens.db"))
         store.create_token("other-agent-9")

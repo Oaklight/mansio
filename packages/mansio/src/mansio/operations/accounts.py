@@ -579,8 +579,15 @@ def user_principal(ctx: OperationContext, user_id: str) -> Principal:
     token; one that maps an external identity to a user (the IRC nick map)
     has none, so it resolves the account here, per call:
 
-    - no token store, or the user has no tokens: ``Principal.user(user_id)``
-      (the account defaults to the user id, as before);
+    - no token store: ``Principal.user(user_id)`` (the account defaults to the
+      user id, as before);
+    - the user has no tokens (never had any, or they were revoked): the
+      account defaults to the user id, so that account is looked up and a
+      ``disabled`` one is refused. Revoking tokens does not delete the account
+      row, so a disabled account stays blocked. **Limit:** if the user's real
+      account has another id (tokens were in ``acme``) and the tokens are
+      gone, nothing links the user to it any more; such a user publishes under
+      its own id's account until its nick is unmapped;
     - the user's tokens name one account: that account, so quotas count under
       it, not under the user id;
     - any of those accounts is ``disabled``: :class:`AccountDisabledError`;
@@ -593,6 +600,9 @@ def user_principal(ctx: OperationContext, user_id: str) -> Principal:
         return Principal.user(user_id)
     accounts = sorted({token["account_id"] for token in store.list_user_tokens(user_id)})
     if not accounts:
+        own = store.get_account(user_id)
+        if own is not None and own["state"] == "disabled":
+            raise AccountDisabledError(user_id, user_id)
         return Principal.user(user_id)
     for account_id in accounts:
         account = store.get_account(account_id)

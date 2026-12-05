@@ -111,9 +111,11 @@ keys, expire and are size-capped, so they never retain an `OperationContext`,
 that every denial re-arms; a denial arriving during an in-flight audit is
 carried forward, and flushed at the next minute boundary even if no further
 denial comes, not dropped.
-IRC has no token to resolve an `account_id`, so it bypasses account quotas and
-disabled-account checks; see `adapters/irc.py` and
-`design/ACCOUNT_PHASE3.md`.
+IRC has no token, so it resolves the mapped user's account from the token
+store on every message (`operations/accounts.py:user_principal`): a disabled
+account's messages are dropped and audited, and quotas count under the real
+account; see `adapters/irc.py` and `design/ACCOUNT_PHASE3.md` (open question
+4, including the limit for users whose tokens were revoked).
 
 ### ServerAdapter
 
