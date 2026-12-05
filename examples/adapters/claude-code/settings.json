@@ -21,6 +21,27 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mansio-agent",
+            "args": [
+              "watch",
+              "--format",
+              "claude",
+              "--channels",
+              "coordination,tasks,reviews",
+              "--timeout",
+              "590"
+            ],
+            "asyncRewake": true,
+            "timeout": 600
+          }
+        ]
+      }
     ]
   }
 }
