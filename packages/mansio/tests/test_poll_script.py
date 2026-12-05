@@ -19,6 +19,14 @@ from mansio.bus import Bus
 SCRIPT_PATH = Path(__file__).resolve().parents[3] / "examples" / "adapters" / "poll-mansio.sh"
 
 
+@pytest.fixture(autouse=True)
+def _clear_mansio_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep ambient Mansio settings out of the poll-script subprocesses."""
+    for name in tuple(os.environ):
+        if name.startswith("MANSIO_"):
+            monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture()
 def http_server_url():
     bus = Bus(backend=MemoryBackend())
