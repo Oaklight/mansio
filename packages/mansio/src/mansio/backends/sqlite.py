@@ -15,6 +15,7 @@ from typing import Literal
 
 from mansio_core.types import (
     ACLEntry,
+    ACLGroup,
     ChannelMeta,
     ClaimResult,
     Message,
@@ -30,6 +31,7 @@ from mansio.backend_ports import (
     Compactable,
     CursorStore,
     Deletable,
+    GroupStore,
     Presenceable,
 )
 
@@ -70,6 +72,34 @@ CREATE TABLE IF NOT EXISTS user_cursors (
 );
 """
 
+# Group tables are create-only and idempotent. ``SCHEMA_VERSION`` is not bumped
+# for them: a bump would make an older binary refuse the database after a
+# rollback (``SchemaVersionError``), whereas an older binary simply ignores
+# tables it does not know. ``_SCHEMA`` runs on every start, so existing
+# databases at the current version get them too.
+_GROUPS_DDL = """\
+CREATE TABLE IF NOT EXISTS acl_groups (
+    group_id TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    name TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    created_by TEXT
+);
+CREATE TABLE IF NOT EXISTS acl_group_members (
+    group_id TEXT NOT NULL REFERENCES acl_groups(group_id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (group_id, user_id)
+);
+"""
+
+# Stored permissions of one user on channels: the user's own entry plus every
+# entry granted to a group the user belongs to. Parameters: user, user.
+_EFFECTIVE_ACL_MATCH = (
+    "(user_id = ? OR user_id IN "
+    "(SELECT 'group:' || group_id FROM acl_group_members WHERE user_id = ?))"
+)
+
 _SCHEMA = (
     """\
 CREATE TABLE IF NOT EXISTS messages (
@@ -107,6 +137,7 @@ CREATE TABLE IF NOT EXISTS channel_acl (
     PRIMARY KEY (channel, user_id)
 );
 """
+    + _GROUPS_DDL
 )
 
 _META_TABLE = """\
@@ -115,6 +146,24 @@ CREATE TABLE IF NOT EXISTS _meta (
     value TEXT NOT NULL
 );
 """
+
+
+def _any_allowed(
+    owner: str | None,
+    visibility: str | None,
+    permissions: list[str],
+    user_id: str,
+    required: str,
+) -> bool:
+    """Decide with ``access_allowed`` over every applicable stored permission.
+
+    ``access_allowed`` takes one permission and its signature is pinned, so a
+    user with several (own entry plus group entries) is allowed when any one
+    of them allows. With none, the owner/visibility rules alone decide.
+    """
+    if not permissions:
+        return access_allowed(owner, visibility, None, user_id, required)
+    return any(access_allowed(owner, visibility, p, user_id, required) for p in permissions)
 
 
 class SchemaVersionError(Exception):
@@ -357,7 +406,9 @@ _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
 }
 
 
-class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore):
+class SQLiteBackend(
+    Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore, GroupStore
+):
     """SQLite-backed message backend.
 
     Supports cross-process sharing via WAL mode.
@@ -1193,17 +1244,15 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
                 # Owner, unregistered, or public read/publish: no ACL row can
                 # change the answer, so skip the second query.
                 return True
-            acl_row = self._conn.execute(
-                "SELECT permission FROM channel_acl WHERE channel = ? AND user_id = ?",
-                (channel, user_id),
-            ).fetchone()
-        return access_allowed(
-            owner,
-            visibility,
-            acl_row[0] if acl_row is not None else None,
-            user_id,
-            required,
-        )
+            perms = [
+                row[0]
+                for row in self._conn.execute(
+                    "SELECT permission FROM channel_acl "
+                    f"WHERE channel = ? AND {_EFFECTIVE_ACL_MATCH}",
+                    (channel, user_id, user_id),
+                ).fetchall()
+            ]
+        return _any_allowed(owner, visibility, perms, user_id, required)
 
     def check_access_many(
         self, channels: Sequence[str], user_id: str, required: str = "read"
@@ -1222,17 +1271,125 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
                 ).fetchall()
                 acl_rows = self._conn.execute(
                     "SELECT channel, permission FROM channel_acl "
-                    f"WHERE user_id = ? AND channel IN ({placeholders})",
-                    [user_id, *chunk],
+                    f"WHERE {_EFFECTIVE_ACL_MATCH} AND channel IN ({placeholders})",
+                    [user_id, user_id, *chunk],
                 ).fetchall()
                 meta = {row[0]: (row[1], row[2]) for row in rows}
-                perms = {row[0]: row[1] for row in acl_rows}
+                perms: dict[str, list[str]] = {}
+                for row in acl_rows:
+                    perms.setdefault(row[0], []).append(row[1])
                 for name in chunk:
                     owner, visibility = meta.get(name, (None, None))
-                    result[name] = access_allowed(
-                        owner, visibility, perms.get(name), user_id, required
+                    result[name] = _any_allowed(
+                        owner, visibility, perms.get(name, []), user_id, required
                     )
         return result
+
+    # ── Groups ────────────────────────────────────────────────
+
+    def create_group(self, group: ACLGroup) -> None:
+        with self._lock:
+            try:
+                self._conn.execute(
+                    "INSERT INTO acl_groups (group_id, account_id, name, created_at, created_by) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        group.group_id,
+                        group.account_id,
+                        group.name,
+                        group.created_at,
+                        group.created_by,
+                    ),
+                )
+                self._conn.commit()
+            except sqlite3.IntegrityError as exc:
+                self._conn.rollback()
+                raise ValueError(f"group '{group.group_id}' already exists") from exc
+
+    def get_group(self, group_id: str) -> ACLGroup | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT group_id, account_id, name, created_at, created_by "
+                "FROM acl_groups WHERE group_id = ?",
+                (group_id,),
+            ).fetchone()
+        return ACLGroup(*row) if row is not None else None
+
+    def list_groups(self, account_id: str | None = None) -> list[ACLGroup]:
+        sql = "SELECT group_id, account_id, name, created_at, created_by FROM acl_groups"
+        params: tuple[str, ...] = ()
+        if account_id is not None:
+            sql += " WHERE account_id = ?"
+            params = (account_id,)
+        with self._lock:
+            rows = self._conn.execute(sql + " ORDER BY group_id", params).fetchall()
+        return [ACLGroup(*row) for row in rows]
+
+    def delete_group(self, group_id: str) -> bool:
+        with self._lock:
+            self._conn.execute("DELETE FROM channel_acl WHERE user_id = ?", (f"group:{group_id}",))
+            self._conn.execute("DELETE FROM acl_group_members WHERE group_id = ?", (group_id,))
+            cursor = self._conn.execute("DELETE FROM acl_groups WHERE group_id = ?", (group_id,))
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def add_group_member(self, group_id: str, user_id: str) -> bool:
+        with self._lock:
+            if (
+                self._conn.execute(
+                    "SELECT 1 FROM acl_groups WHERE group_id = ?", (group_id,)
+                ).fetchone()
+                is None
+            ):
+                raise ValueError(f"group '{group_id}' not found")
+            cursor = self._conn.execute(
+                "INSERT OR IGNORE INTO acl_group_members (group_id, user_id, added_at) "
+                "VALUES (?, ?, ?)",
+                (group_id, user_id, datetime.now(timezone.utc).isoformat()),
+            )
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def remove_group_member(self, group_id: str, user_id: str) -> bool:
+        with self._lock:
+            cursor = self._conn.execute(
+                "DELETE FROM acl_group_members WHERE group_id = ? AND user_id = ?",
+                (group_id, user_id),
+            )
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def list_group_members(self, group_id: str) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT user_id FROM acl_group_members WHERE group_id = ? ORDER BY user_id",
+                (group_id,),
+            ).fetchall()
+        return [row[0] for row in rows]
+
+    def list_user_groups(self, user_id: str) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT group_id FROM acl_group_members WHERE user_id = ? ORDER BY group_id",
+                (user_id,),
+            ).fetchall()
+        return [row[0] for row in rows]
+
+    def remove_user_from_groups(self, user_id: str) -> int:
+        with self._lock:
+            cursor = self._conn.execute(
+                "DELETE FROM acl_group_members WHERE user_id = ?", (user_id,)
+            )
+            self._conn.commit()
+            return cursor.rowcount
+
+    def get_effective_permissions(self, channel: str, user_id: str) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT permission FROM channel_acl WHERE channel = ? AND {_EFFECTIVE_ACL_MATCH}",
+                (channel, user_id, user_id),
+            ).fetchall()
+        return [row[0] for row in rows]
 
     # ── Cursors ───────────────────────────────────────────────
 

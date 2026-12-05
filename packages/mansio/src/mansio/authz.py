@@ -223,15 +223,18 @@ def broadcast_write_allowed(bus: Bus | None, channel: str, user_id: str) -> bool
         return False
     try:
         meta = bus.ensure_channel(channel, owner=user_id)
-        acl = bus.get_acl(channel)
     except NotImplementedError:
         return False
     if meta.owner == ARCHIVE_OWNER:
         return False
     if meta.owner == user_id:
         return True
+    # Group-expanded ACL scan, never ``access_allowed``/``check_access``:
+    # broadcast channels are public, and the public shortcut would grant
+    # ``publish`` to every user.
     return any(
-        entry.user_id == user_id and permission_allows(entry.permission, "publish") for entry in acl
+        permission_allows(permission, "publish")
+        for permission in bus.get_effective_permissions(channel, user_id)
     )
 
 

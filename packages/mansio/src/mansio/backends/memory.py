@@ -11,6 +11,7 @@ from typing import Literal
 
 from mansio_core.types import (
     ACLEntry,
+    ACLGroup,
     ChannelMeta,
     ClaimResult,
     Message,
@@ -25,6 +26,7 @@ from mansio.backend_ports import (
     Compactable,
     CursorStore,
     Deletable,
+    GroupStore,
     Presenceable,
     claim_selector_matches,
 )
@@ -46,7 +48,9 @@ def _infer_channel_type(name: str) -> str:
     return "user"
 
 
-class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore):
+class MemoryBackend(
+    Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore, GroupStore
+):
     """In-memory message backend for testing.
 
     Messages are stored in plain Python lists, protected by a lock for
@@ -63,6 +67,8 @@ class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
         self._cursor_rows: dict[tuple[str, str], dict[str, str]] = {}
         self._channels: dict[str, ChannelMeta] = {}
         self._acl: dict[str, dict[str, ACLEntry]] = defaultdict(dict)  # channel → {agent → entry}
+        self._groups: dict[str, ACLGroup] = {}
+        self._group_members: dict[str, set[str]] = defaultdict(set)  # group → {user}
 
     def store(self, message: Message) -> None:
         """Store a regular message in memory.
@@ -770,14 +776,7 @@ class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
     def check_access(self, channel: str, user_id: str, required: str = "read") -> bool:
         with self._lock:
             meta = self._channels.get(channel)
-            entry = self._acl.get(channel, {}).get(user_id)
-            return access_allowed(
-                meta.owner if meta is not None else None,
-                meta.visibility if meta is not None else None,
-                entry.permission if entry is not None else None,
-                user_id,
-                required,
-            )
+            return self._decide(meta, self._effective(channel, user_id), user_id, required)
 
     def check_access_many(
         self, channels: Sequence[str], user_id: str, required: str = "read"
@@ -786,15 +785,96 @@ class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
             result: dict[str, bool] = {}
             for name in dict.fromkeys(channels):
                 meta = self._channels.get(name)
-                entry = self._acl.get(name, {}).get(user_id)
-                result[name] = access_allowed(
-                    meta.owner if meta is not None else None,
-                    meta.visibility if meta is not None else None,
-                    entry.permission if entry is not None else None,
-                    user_id,
-                    required,
-                )
+                result[name] = self._decide(meta, self._effective(name, user_id), user_id, required)
             return result
+
+    @staticmethod
+    def _decide(
+        meta: ChannelMeta | None, permissions: list[str], user_id: str, required: str
+    ) -> bool:
+        """Allow when ``access_allowed`` allows for any applicable permission."""
+        owner = meta.owner if meta is not None else None
+        visibility = meta.visibility if meta is not None else None
+        if not permissions:
+            return access_allowed(owner, visibility, None, user_id, required)
+        return any(access_allowed(owner, visibility, p, user_id, required) for p in permissions)
+
+    def _effective(self, channel: str, user_id: str) -> list[str]:
+        """Stored permissions for *user_id* on *channel*; caller holds the lock."""
+        entries = self._acl.get(channel, {})
+        grantees = [user_id]
+        grantees += [
+            f"group:{group_id}"
+            for group_id, members in self._group_members.items()
+            if user_id in members
+        ]
+        return [entries[g].permission for g in grantees if g in entries]
+
+    # ── Groups ────────────────────────────────────────────────
+
+    def create_group(self, group: ACLGroup) -> None:
+        with self._lock:
+            if group.group_id in self._groups:
+                raise ValueError(f"group '{group.group_id}' already exists")
+            self._groups[group.group_id] = group
+
+    def get_group(self, group_id: str) -> ACLGroup | None:
+        with self._lock:
+            return self._groups.get(group_id)
+
+    def list_groups(self, account_id: str | None = None) -> list[ACLGroup]:
+        with self._lock:
+            return sorted(
+                (g for g in self._groups.values() if account_id in (None, g.account_id)),
+                key=lambda g: g.group_id,
+            )
+
+    def delete_group(self, group_id: str) -> bool:
+        with self._lock:
+            grantee = f"group:{group_id}"
+            for entries in self._acl.values():
+                entries.pop(grantee, None)
+            self._group_members.pop(group_id, None)
+            return self._groups.pop(group_id, None) is not None
+
+    def add_group_member(self, group_id: str, user_id: str) -> bool:
+        with self._lock:
+            if group_id not in self._groups:
+                raise ValueError(f"group '{group_id}' not found")
+            members = self._group_members[group_id]
+            if user_id in members:
+                return False
+            members.add(user_id)
+            return True
+
+    def remove_group_member(self, group_id: str, user_id: str) -> bool:
+        with self._lock:
+            members = self._group_members.get(group_id, set())
+            if user_id not in members:
+                return False
+            members.discard(user_id)
+            return True
+
+    def list_group_members(self, group_id: str) -> list[str]:
+        with self._lock:
+            return sorted(self._group_members.get(group_id, set()))
+
+    def list_user_groups(self, user_id: str) -> list[str]:
+        with self._lock:
+            return sorted(g for g, members in self._group_members.items() if user_id in members)
+
+    def remove_user_from_groups(self, user_id: str) -> int:
+        with self._lock:
+            removed = 0
+            for members in self._group_members.values():
+                if user_id in members:
+                    members.discard(user_id)
+                    removed += 1
+            return removed
+
+    def get_effective_permissions(self, channel: str, user_id: str) -> list[str]:
+        with self._lock:
+            return self._effective(channel, user_id)
 
     def close(self) -> None:
         """Clear all stored messages."""
