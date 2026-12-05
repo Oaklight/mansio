@@ -122,6 +122,7 @@ nav:
       - CLI Usage: usage/cli.md
       - Admin Panel: usage/admin.md
       - Remote Transport: usage/remote.md
+      - Resource Client: usage/resources.md
       - IRC Frontend: usage/irc.md
   - API Reference:
       - Overview: api/index.md

@@ -35,6 +35,12 @@ mansio serve --admin-port 8741
 | `POST` | `/api/accounts/{account_id}/disable` | Disable an account |
 | `POST` | `/api/accounts/{account_id}/enable` | Enable an account |
 | `POST` | `/api/accounts/{account_id}/quota` | Set account quotas |
+| `GET` | `/api/groups` | List ACL groups |
+| `POST` | `/api/groups` | Create a group |
+| `GET` | `/api/groups/{group_id}` | Group details and members |
+| `DELETE` | `/api/groups/{group_id}` | Delete a group |
+| `POST` | `/api/groups/{group_id}/members` | Add a member |
+| `DELETE` | `/api/groups/{group_id}/members/{user_id}` | Remove a member |
 
 ## Deprovisioning an agent
 
@@ -51,7 +57,10 @@ archived. An archived channel keeps its existing read access, but nobody can pub
 `dm:*` channels owned by the user are never transferred or archived. A DM that
 an earlier deprovision archived is repaired: ownership goes to the surviving
 participant if that user still exists, and the channel is listed in
-`channels_repaired` (a dry run lists it too). The user's ACL group memberships
+`channels_repaired` (a dry run lists it too). A DM with oneself (the surviving
+participant would be the departing user) stays archived. The legacy
+`_system:cursors:*` channels are deleted only on a backend that can delete
+channels; elsewhere they are left in place. The user's ACL group memberships
 are removed as well. Shared messages, review verdicts and decision records are
 not touched.
 
@@ -79,6 +88,17 @@ from a bad token (`401`). Nothing else is removed, so enabling the account
 restores access with no other change. Repeating a change is a no-op that keeps
 the first reason, and a dry run reports how many tokens would be affected.
 
+A refused request leaves no trace on the token or the agent: the token's
+`last_used_at` is not refreshed and no presence row is written. Supertokens
+carry no account and are never disabled.
+
+Every refused request is audited, but the events are coalesced: one
+`account_login_denied` event per account and token per minute, whose
+`detail.suppressed` counts the further attempts in that window. Only a token
+that matched is audited; an unknown token is not. The audit write is best
+effort: if it fails, the failure is logged, the answer stays `403`, and the
+denial is carried to a later event instead of being lost.
+
 Each change writes an audit event to `_system:audit` (`msg_type` is the event
 name, the payload holds the account, the actor and the reason). If the audit
 write fails the state change stays applied and the response carries
@@ -93,7 +113,7 @@ rejected with `400`.
 | Limit | Enforced when | Over the limit |
 |---|---|---|
 | `max_tokens` | a token is created for the account | `403` `quota_exceeded` |
-| `max_owned_channels` | the account creates a channel | `403` `quota_exceeded` |
+| `max_owned_channels` | the account creates a channel (counts plain channels only; `dm:`, `notebook:`, `memory:`, `broadcast:` and `_system:` channels are exempt) | `403` `quota_exceeded` |
 | `max_publish_per_minute` | a message is published (not to `_system:*` channels) | `429` with `Retry-After` set to the seconds until the next minute |
 
 The publish limit is a fixed one-minute window per account, counted by each
@@ -106,7 +126,11 @@ are written to `_system:audit`.
 
 An ACL entry can name a group as its grantee with `group:<id>` instead of a user
 id. Access checks expand the groups a user belongs to, including the check that
-lets someone publish to a `broadcast:*` channel. Setting such an entry needs the
+lets someone publish to a `broadcast:*` channel. Groups are managed with the
+`/api/groups` routes above: creating one takes `group_id`, `account_id` and an
+optional `name` (the account must exist), and a member must belong to the
+group's account. Every change is same-origin only, needs an admin session, and
+writes an audit event to `_system:audit`. Setting such an entry needs the
 group to exist (`404` otherwise) and to belong to the same account as the
 channel's owner (`403` otherwise). The check runs when the entry is set: moving
 the channel to an owner in another account later does not revoke the grant.
