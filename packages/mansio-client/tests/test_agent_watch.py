@@ -231,7 +231,9 @@ def test_discovered_channels_skip_system(monkeypatch: pytest.MonkeyPatch) -> Non
     assert "general" in made[0].polled
 
 
-def test_one_live_watcher_per_session(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_one_live_watcher_per_session(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     _connection(monkeypatch)
     monkeypatch.setenv("MANSIO_SESSION_ID", "session-1")
     made = _fake_client(monkeypatch, {"general": []})
@@ -246,8 +248,9 @@ def test_one_live_watcher_per_session(monkeypatch: pytest.MonkeyPatch) -> None:
             stdin=_TtyStream(),
         )
 
-    assert code == 0
+    assert code == watch.WATCHER_BUSY_EXIT_CODE
     assert made == []
+    assert "another watcher already owns" in capsys.readouterr().err
 
 
 def test_explicit_session_wins_without_reading_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
