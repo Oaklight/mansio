@@ -362,18 +362,24 @@ class TokenStore:
         now = _now_iso()
 
         conn = self._conn()
-        conn.execute(
-            "INSERT INTO tokens (id, token_hash, token_prefix, user_id, account_id, label, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (token_id, token_hash, token_prefix, user_id, account_id, label, now),
-        )
-        if account_id is not None:
+        try:
             conn.execute(
-                "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) "
-                "VALUES (?, ?, ?)",
-                (account_id, now, now),
+                "INSERT INTO tokens (id, token_hash, token_prefix, user_id, account_id, label, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (token_id, token_hash, token_prefix, user_id, account_id, label, now),
             )
-        conn.commit()
+            if account_id is not None:
+                conn.execute(
+                    "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) "
+                    "VALUES (?, ?, ?)",
+                    (account_id, now, now),
+                )
+            conn.commit()
+        except BaseException:
+            # The token and its account row are one unit: a failure must not
+            # leave the token pending for the next commit on this connection.
+            conn.rollback()
+            raise
 
         return {
             "id": token_id,
@@ -656,11 +662,15 @@ class TokenStore:
         """Set an account's state, creating its row if it has none.
 
         Setting the state it already has changes nothing (the first reason
-        and timestamp stay). Disabling takes effect on the next validation.
+        and timestamp stay). The update is conditional in SQL
+        (``WHERE state != ?``), so of several concurrent callers exactly one
+        reports ``changed`` and only that one writes its reason. Disabling
+        takes effect on the next validation.
 
         Returns:
             ``(account, changed)``, or ``None`` if the account is unknown
-            (no row and no tokens).
+            (no row and no tokens). ``changed`` is true only for the call
+            that actually changed the state.
         """
         if state not in ("active", "disabled"):
             raise ValueError(f"invalid account state {state!r}")
@@ -671,19 +681,26 @@ class TokenStore:
             return current, False
         now = _now_iso()
         conn = self._conn()
-        conn.execute(
-            "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) VALUES (?, ?, ?)",
-            (account_id, current["created_at"], now),
-        )
-        conn.execute(
-            "UPDATE accounts SET state = ?, state_reason = ?, state_changed_at = ?, "
-            "state_changed_by = ?, updated_at = ?, updated_by = ? WHERE account_id = ?",
-            (state, reason, now, actor, now, actor, account_id),
-        )
-        conn.commit()
+        try:
+            conn.execute(
+                "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) "
+                "VALUES (?, ?, ?)",
+                (account_id, current["created_at"], now),
+            )
+            cursor = conn.execute(
+                "UPDATE accounts SET state = ?, state_reason = ?, state_changed_at = ?, "
+                "state_changed_by = ?, updated_at = ?, updated_by = ? "
+                "WHERE account_id = ? AND state != ?",
+                (state, reason, now, actor, now, actor, account_id, state),
+            )
+            changed = cursor.rowcount > 0
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
         updated = self.get_account(account_id)
         assert updated is not None
-        return updated, True
+        return updated, changed
 
     # ── Channel Prefix Management ─────────────────────────────────
 

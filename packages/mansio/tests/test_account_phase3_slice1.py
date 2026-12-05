@@ -99,6 +99,54 @@ class TestAccountsTable:
             assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
 
 
+class TestAtomicity:
+    def _block_accounts(self, store):
+        with sqlite3.connect(_db(store)) as conn:
+            conn.execute(
+                "CREATE TRIGGER block_accounts BEFORE INSERT ON accounts "
+                "BEGIN SELECT RAISE(ABORT, 'no accounts'); END"
+            )
+
+    def test_failed_account_upsert_leaves_no_token(self, store):
+        self._block_accounts(store)
+        with pytest.raises(sqlite3.Error):
+            store.create_token("agent-alice")
+        with sqlite3.connect(_db(store)) as conn:
+            conn.execute("DROP TRIGGER block_accounts")
+        store.create_token("agent-bob")  # commits on the same thread connection
+        assert [t["user_id"] for t in store.list_tokens()] == ["agent-bob"]
+
+    def test_failed_account_upsert_does_not_leak_into_a_later_commit(self, store):
+        good = store.create_token("agent-bob")["token"]
+        self._block_accounts(store)
+        with pytest.raises(sqlite3.Error):
+            store.create_token("agent-alice")
+        assert store.validate(good) == "agent-bob"  # commits last_used_at
+        assert [t["user_id"] for t in store.list_tokens()] == ["agent-bob"]
+
+    def test_concurrent_disable_changes_once_and_keeps_first_reason(self, store):
+        store.create_token("agent-alice", account_id="acme")
+        results: list[tuple] = []
+        barrier = threading.Barrier(8)
+
+        def worker(n: int) -> None:
+            barrier.wait()
+            outcome = store.set_account_state("acme", "disabled", reason=f"r{n}", actor=f"a{n}")
+            assert outcome is not None
+            results.append(outcome)
+
+        threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert [changed for _, changed in results].count(True) == 1
+        winner = next(account for account, changed in results if changed)
+        final = _account(store, "acme")
+        assert final["state_reason"] == winner["state_reason"]
+        assert final["state_changed_by"] == winner["state_changed_by"]
+
+
 class TestDisabledValidation:
     def _tokens(self, store):
         user = store.create_token("agent-alice", account_id="acme")
@@ -304,6 +352,29 @@ class TestOperations:
         assert _account(store, "acme")["state"] == "disabled"
         assert _account(store, "acme")["state_changed_at"] is not None
 
+    def test_lost_race_reports_unchanged_and_writes_no_second_audit(self, world, monkeypatch):
+        """Another writer applies the state between this call's read and write."""
+        ctx, store, bus = world
+        admin = Principal.admin()
+        account_ops.account_disable(ctx, admin, AccountStateRequest("acme", reason="first"))
+        stale = dict(_account(store, "acme"), state="active")
+        real = store.get_account
+        calls = {"n": 0}
+
+        def get_account(account_id):
+            calls["n"] += 1
+            return stale if calls["n"] == 1 else real(account_id)
+
+        monkeypatch.setattr(store, "get_account", get_account)
+        report = account_ops.account_disable(
+            ctx, admin, AccountStateRequest("acme", reason="second")
+        )
+        assert report.changed is False
+        assert report.previous_state == "disabled"
+        assert report.audit_event_id is None
+        assert report.account["state_reason"] == "first"
+        assert [e.msg_type for e in _audit(bus)] == ["account_disabled"]
+
     def test_no_token_store(self, world):
         ctx, _, bus = world
         bare = OperationContext(
@@ -446,8 +517,12 @@ class TestAdminRoutes:
             bus.close()
 
 
-def _request(url, path, token):
-    req = urllib.request.Request(url + path, headers={"Authorization": f"Bearer {token}"})
+def _request(url, path, token, method="GET", body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    headers = {"Authorization": f"Bearer {token}"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url + path, headers=headers, method=method, data=data)
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read() or b"{}")
@@ -468,7 +543,7 @@ def http_server(tmp_path):
     time.sleep(0.3)
     host, port = adapter.address
     try:
-        yield f"http://{host}:{port}", store, user, sup
+        yield f"http://{host}:{port}", store, user, sup, bus
     finally:
         server.shutdown()
         bus.close()
@@ -476,21 +551,51 @@ def http_server(tmp_path):
 
 class TestHttpDisabled:
     def test_disabled_token_gets_403_and_no_principal(self, http_server):
-        url, store, user, sup = http_server
+        url, store, user, sup, bus = http_server
         assert _request(url, "/v1/channels", user)[0] == 200
         store.set_account_state("acme", "disabled", actor="admin")
         status, body = _request(url, "/v1/channels", user)
         assert status == 403
         assert body["error"] == "account_disabled"
 
+    def test_disabled_token_reaches_no_operation_and_no_principal(self, http_server, monkeypatch):
+        url, store, user, _, bus = http_server
+        store.set_account_state("acme", "disabled", actor="admin")
+        calls: list[object] = []
+        monkeypatch.setattr(
+            "mansio.adapters.http._principal_from_validation",
+            lambda result: calls.append(result),
+        )
+        status, _ = _request(
+            url,
+            "/v1/publish",
+            user,
+            method="POST",
+            body={"channel": "agents", "sender": "agent-alice", "payload": "hi"},
+        )
+        assert status == 403
+        assert calls == []
+        assert bus.query("agents", limit=10) == []
+
+    def test_disabled_token_does_not_refresh_presence(self, http_server):
+        url, store, user, _, bus = http_server
+        store.set_account_state("acme", "disabled", actor="admin")
+        assert _request(url, "/v1/channels", user)[0] == 403
+        time.sleep(0.4)  # presence writes run in a background task
+        assert [u.user_id for u in bus.users()] == []
+        store.set_account_state("acme", "active", actor="admin")
+        assert _request(url, "/v1/channels", user)[0] == 200
+        time.sleep(0.4)
+        assert [u.user_id for u in bus.users()] == ["agent-alice"]
+
     def test_unknown_token_stays_401_and_supertoken_still_works(self, http_server):
-        url, store, user, sup = http_server
+        url, store, user, sup, bus = http_server
         store.set_account_state("acme", "disabled", actor="admin")
         assert _request(url, "/v1/channels", "mst-" + "0" * 48)[0] == 401
         assert _request(url, "/v1/channels", sup)[0] == 200
 
     def test_reenable_restores_access(self, http_server):
-        url, store, user, _ = http_server
+        url, store, user, _, bus = http_server
         store.set_account_state("acme", "disabled", actor="admin")
         assert _request(url, "/v1/channels", user)[0] == 403
         store.set_account_state("acme", "active", actor="admin")

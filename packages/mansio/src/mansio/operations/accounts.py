@@ -128,7 +128,16 @@ def _set_state(
     )
     if outcome is None:  # the account vanished between the read and the write
         raise OperationError("not_found", f"Account '{dto.account_id}' not found")
-    account, _ = outcome
+    account, applied = outcome
+    if not applied:
+        # Another writer already set this state between our read and write;
+        # its reason stays and it wrote the audit event.
+        return AccountStateReport(
+            account=account,
+            previous_state=account["state"],
+            changed=False,
+            tokens_affected=account["token_count"],
+        )
     report = AccountStateReport(
         account=account,
         previous_state=previous,
