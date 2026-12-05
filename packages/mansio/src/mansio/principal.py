@@ -33,7 +33,9 @@ class Principal:
     """The authenticated caller.
 
     Invariant: ``kind is PrincipalKind.USER`` if and only if ``user_id``
-    holds a valid id. Every other kind carries no id.
+    holds a valid id. Every other kind carries no id. A ``USER`` gets an
+    ``account_id`` defaulting to its ``user_id``; privileged kinds carry
+    neither.
 
     Provenance is kept on purpose: ``NO_AUTH`` is not the same caller as a
     supertoken. It acts without channel restrictions only when the
@@ -42,14 +44,17 @@ class Principal:
     Attributes:
         kind: Identity kind.
         user_id: The scoped user id; ``None`` for every privileged kind.
+        account_id: Owning account id for a ``USER``; defaults to
+            ``user_id``. ``None`` for every privileged kind.
 
     Raises:
-        ValueError: If the kind and ``user_id`` disagree, or the id is
+        ValueError: If the kind and ids disagree, or an id is
             empty or invalid.
     """
 
     kind: PrincipalKind
     user_id: str | None
+    account_id: str | None = None
 
     def __post_init__(self) -> None:
         if self.kind is PrincipalKind.USER:
@@ -57,13 +62,19 @@ class Principal:
                 raise ValueError("a user principal requires a non-empty user_id")
             if not is_valid_user_id(self.user_id):
                 raise ValueError(f"invalid user id {self.user_id!r}")
+            if self.account_id is None:
+                object.__setattr__(self, "account_id", self.user_id)
+            elif not is_valid_user_id(self.account_id):
+                raise ValueError(f"invalid account id {self.account_id!r}")
         elif self.user_id is not None:
             raise ValueError(f"a {self.kind.value} principal carries no user_id")
+        elif self.account_id is not None:
+            raise ValueError(f"a {self.kind.value} principal carries no account_id")
 
     @classmethod
-    def user(cls, user_id: str) -> Principal:
-        """Return a scoped user principal."""
-        return cls(kind=PrincipalKind.USER, user_id=user_id)
+    def user(cls, user_id: str, account_id: str | None = None) -> Principal:
+        """Return a scoped user principal, defaulting its account to *user_id*."""
+        return cls(kind=PrincipalKind.USER, user_id=user_id, account_id=account_id)
 
     @classmethod
     def supertoken(cls) -> Principal:
