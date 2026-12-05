@@ -17,8 +17,9 @@ continuation reason, not with a live Mansio watcher.
 
 | Path | Verdict | Evidence |
 | --- | --- | --- |
-| opencode plugin `session.idle` -> `client.session.prompt` | **Verified** | Idle session replied `READY-8f4242`, then `WAKE-OK`; plugin logged `inject ok ... parts=4`. |
-| opencode idle -> `mansio-agent watch` -> prompt (full chain) | **Verified** | A second identity sent `PEER-WAKE-f32347`; watcher exited `2`; plugin injected the wake block; model handled that exact message. |
+| opencode plugin `session.idle` -> `client.session.prompt` | **Verified** | Idle session replied `READY-8f4242`, then `WAKE-OK`; the injection-only probe plugin logged `inject ok ... parts=4`. |
+| opencode idle -> `mansio-agent watch` -> prompt (full chain) | **Verified** | A second identity sent `PEER-WAKE-f32347`; watcher exited `2`; the committed watch plugin logged `wake prompt ok`; model handled that exact message. |
+| opencode ACP `session/prompt` on an idle session | **Verified** | `READY-bb9595` then `WAKE-bb9595`, both `stopReason: end_turn`. |
 | opencode ACP `session/new` with a client-supplied stdio MCP server | **Rejected** | `-32602 Invalid params`: `type` expected `"http"` or `"sse"`; `mcpCapabilities` is `{http, sse}`. |
 | agy `Stop` hook `{"decision":"continue","reason":...}` | **Verified** | Response contained `READY-KEYS2` and `WAKE-HOOK`; the hook fired twice (`executionNum` 0 then 1). |
 | agy ACP `session/prompt` on an idle session | **Verified** | `READY-4a64c8` then `WAKE-4a64c8`, `stopReason: end_turn`. |
@@ -62,9 +63,15 @@ Probe plugins lived in `/tmp/wake-opencode`; the headless server was
    message as the same identity as the watcher. `mansio-agent watch` pulls
    with `include_own=False`, so a self-sent message can never wake its own
    watcher. That is expected behaviour, not a delivery bug.
+   The `inject ok ... parts=4` line in the injection-only test came from the
+   separate probe plugin; the watch plugin used for this chain logs
+   `wake prompt ok`.
 
 3. **ACP.** `opencode acp` advertises `mcpCapabilities: {http: true,
-   sse: true}`. `session/new` with a stdio entry whose fields are
+   sse: true}`. With `mcpServers: []`, two sequential `session/prompt`
+   requests produced `READY-bb9595` then `WAKE-bb9595`, both with
+   `stopReason: end_turn`; the second request starts a new turn in the idle
+   session. `session/new` with a stdio entry whose fields are
    `name`/`command`/`args`/`env` returns `-32602` with errors for `type`,
    `url`, and `env`. Use the normal config (`mcp.<name>`) for stdio; ACP
    cannot carry it.
@@ -103,7 +110,7 @@ Probe plugins lived in `/tmp/wake-opencode`; the headless server was
 | Requirement | opencode plugin + watcher | agy `Stop` hook |
 | --- | --- | --- |
 | Session-scoped | Yes. The opencode `sessionID` is passed as the watcher's explicit session and as the prompt target. | Yes for the hook's own poll, via `conversationId`. Later model-issued reads still need the explicit `session_id` argument. |
-| One wake per message | One wake per consumed batch in the tested path. The watcher's cursor advances on the first unfiltered pull; one exit-2 produces one prompt. The plugin keeps one watcher per session (`active` set). Avoid arming the next watcher until the injected prompt resolves. | Yes if the hook continues only when `executionNum == 0`; a wake block must also be consumed once. Not yet tested with a live watcher. |
+| One wake per message | One wake per consumed batch in the tested path. The watcher's cursor advances on the first unfiltered pull; one exit-2 produces one prompt. The plugin keeps one watcher per session (`armed` set). | Yes if the hook continues only when `executionNum == 0`; a wake block must also be consumed once. Not yet tested with a live watcher. |
 | Backlog policy | A message arriving during a busy turn is read by the watcher armed at the next `session.idle`. It is delivered once, at the next idle boundary. | `Stop` runs at the turn boundary; a message that arrived during the turn can be delivered by the watcher before the hook returns `continue`. |
 | No secrets in `argv` | Yes. The plugin passes no token on the command line; `mansio-agent` resolves `MANSIO_TOKEN` from the environment. Do not put a token in the plugin config or `--token`. | Same; the hook must inherit the token from the host environment or a secret store. |
 | No stable claim | Correct. Both paths are prototypes with the limits below. | Correct. |
@@ -149,21 +156,25 @@ Implementation notes:
 
 ### agy
 
-Use `SessionStart` for initial context and `Stop` for turn-boundary wake:
+Use `SessionStart` for initial context and `Stop` for a short turn-boundary
+backlog check:
 
 ```
 Stop (executionNum == 0)
   -> mansio-agent watch --format plain --channels <channels>
-       --timeout <N> --interval 1 --session-id <conversationId>
+       --timeout 10 --interval 1 --session-id <conversationId>
   -> exit 2 (stderr = normalized wake block)
   -> print {"decision":"continue","reason":"<wake block>"}
   -> one more model turn in the same conversation
 ```
 
-This is a synchronous hook: it holds the turn open for as long as the watcher
-runs, so the hook timeout must cover the watcher timeout. The tested evidence
-covers the fixed-reason continuation, not this watcher wrapper. Treat the
-wrapper as the next experiment, not as proven.
+agy hooks are synchronous and default to a 30 s timeout. A 600-3600 s idle
+watcher here would block the agent loop for that whole time (or be killed at
+the hook timeout), so do not reuse the opencode idle-wake timeout here. Use a
+short bounded wait for turn-boundary backlog only. True long-idle wake needs
+an ACP client or an external supervisor, not a `Stop` hook. The tested
+evidence covers the fixed-reason continuation, not this watcher wrapper.
+Treat the wrapper as the next experiment, not as proven.
 
 `Stop` does not provide a true idle wake: it runs when a turn ends. If the
 session is already idle, there is no `Stop` event to trigger the hook. ACP
@@ -195,6 +206,8 @@ explicitly.
 - `mansio-agent watch` has no `agy` format and no `agy-stop` helper. The
   prototype uses `--format plain`; a dedicated format would need a new
   implementation.
+- The example plugin `wake-plugin.js` has no automated test; its evidence is
+  the manual probe above.
 
 ## Evidence hygiene
 

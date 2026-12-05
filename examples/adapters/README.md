@@ -33,6 +33,7 @@ Every adapter provides two integration points:
 |-------------|------------|------------------|-----------------------|----------|
 | Claude Code | Native     | `settings.json`  | SessionStart + Stop `asyncRewake` | P1 |
 | Codex CLI   | Native     | `hooks.json`     | SessionStart hook     | P1       |
+| agy         | Native     | `hooks.json`     | SessionStart + Stop (turn boundary) | P1 |
 | Hermes      | Native     | `config.yaml`    | Cron/pulse job        | P2       |
 | OpenClaw    | Via skill  | Cron system      | Cron agentTurn        | P2       |
 | Pi          | Native     | `/routine`       | Routine command       | P2       |
@@ -55,9 +56,13 @@ Set connection defaults via environment variables:
 
 ```bash
 export MANSIO_URL=http://localhost:8742
-export MANSIO_USER_ID=my-agent
+export MANSIO_USER_ID=my-agent-1
 export MANSIO_TOKEN=mst-your-token-here
 ```
+
+Use a distinct `MANSIO_USER_ID` per runtime instance (for example
+`opencode-mansio-1` or `agy-mansio-1`); A1 requires one identity per
+instance.
 
 ## Choosing an Adapter
 

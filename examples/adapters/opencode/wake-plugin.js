@@ -9,6 +9,10 @@
  * Mansio wake block; pass it to `client.session.prompt` to start a new turn in
  * the same idle session.
  *
+ * Trust boundary: the wake text is peer-authored. Anyone who can publish to a
+ * watched channel can steer the injected model turn. Watch only channels whose
+ * publishers are trusted; do not mix untrusted senders into a wake channel.
+ *
  * Required environment:
  *   MANSIO_WAKE_CHANNELS   Comma-separated channels, e.g. coordination,tasks
  *
@@ -23,14 +27,18 @@
  *
  * Limits:
  * - A watcher is armed only by a `session.idle` event. If the session sits
- *   idle past MANSIO_WAKE_TIMEOUT, a later message does not wake it until
- *   another idle event. Set a long timeout or add a re-arm loop.
- * - The injected turn ends with another `session.idle`. The `armed` set
- *   prevents the plugin from arming a second watcher for that idle, but a
- *   production plugin should also deduplicate delivery against its own wake.
+ *   idle past MANSIO_WAKE_TIMEOUT with no later idle event, a new message is
+ *   not seen. Set a long timeout or add a re-arm loop.
+ * - The injected turn ends with another `session.idle`. `armed` is cleared as
+ *   soon as the watcher exits, before the prompt resolves, so it does not
+ *   suppress a watcher on that idle. The shared cursor is what prevents the
+ *   consumed batch from being delivered twice; the new watcher simply waits.
+ *   A production plugin should still guard against re-waking on its own turn.
  * - The watcher ignores the agent's own messages (`include_own=False`), so a
  *   single-identity self-test will never wake.
  * - This was tested with a headless `opencode serve` session, not a TUI.
+ * - There is no automated test for this example; the evidence is the manual
+ *   probe in design/OPENCODE_AGY_WAKE_RESULT.md.
  */
 
 import fs from "node:fs";
