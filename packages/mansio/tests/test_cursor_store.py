@@ -56,10 +56,24 @@ class TestCapability:
             backend.close()
 
     def test_nats_does_not_advertise_the_capability(self) -> None:
-        from mansio.backends.nats import NATSBackend
+        # Read the source instead of importing it: the NATS module needs the
+        # optional nats-py package, which is not installed everywhere.
+        import ast
 
-        for name in ("get_cursors", "put_cursors", "delete_cursors"):
-            assert not hasattr(NATSBackend, name)
+        import mansio.backends
+
+        source = (Path(mansio.backends.__file__).parent / "nats.py").read_text()
+        (cls,) = [
+            node
+            for node in ast.parse(source).body
+            if isinstance(node, ast.ClassDef) and node.name == "NATSBackend"
+        ]
+        methods = {
+            n.name for n in cls.body if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)
+        }
+        bases = {b.id for b in cls.bases if isinstance(b, ast.Name)}
+        assert not methods & {"get_cursors", "put_cursors", "delete_cursors"}
+        assert "CursorStore" not in bases
 
 
 class TestMerge:
