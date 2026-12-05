@@ -70,6 +70,14 @@ class TokenCreateRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class DeprovisionRequest:
+    """Body of ``POST /api/users/<user_id>/deprovision``."""
+
+    user_id: str
+    dry_run: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class AdminConfigUpdate:
     """Body of ``PATCH /api/config``: allowlisted key/value pairs."""
 
@@ -148,6 +156,42 @@ def parse_token_create(body: Any) -> TokenCreateRequest:
             field="user_id",
         )
     return TokenCreateRequest(user_id=user_id, label=_label(data, ""), supertoken=False)
+
+
+def parse_deprovision(body: Any, user_id: str) -> DeprovisionRequest:
+    """Parse ``POST /api/users/<user_id>/deprovision``."""
+    data = _object(body)
+    if not is_valid_user_id(user_id):
+        raise ContractError(
+            "user_id must be 3-64 chars, lowercase alphanumeric + hyphens",
+            field="user_id",
+        )
+    dry_run = data.get("dry_run", False)
+    if not isinstance(dry_run, bool):
+        raise ContractError("dry_run must be a boolean", field="dry_run")
+    return DeprovisionRequest(user_id=user_id, dry_run=dry_run)
+
+
+def parse_roster_group(params: Mapping[str, Any]) -> bool:
+    """Return whether ``GET /api/users`` asked for account grouping."""
+    values = params.get("group") or []
+    return bool(values) and str(values[0]) == "account"
+
+
+def parse_token_filter(params: Mapping[str, Any]) -> str | None:
+    """Return the optional ``account_id`` filter of ``GET /api/tokens``."""
+    values = params.get("account_id") or []
+    if not values:
+        return None
+    account_id = str(values[0]).strip()
+    if not account_id:
+        return None
+    if not is_valid_user_id(account_id):
+        raise ContractError(
+            "account_id must be 3-64 chars, lowercase alphanumeric + hyphens",
+            field="account_id",
+        )
+    return account_id
 
 
 def parse_user_token_create(body: Any) -> str:
@@ -332,10 +376,14 @@ class AdminUsersResult(WireResult):
 
     ``enabled`` is always present: ``False`` when no token store is
     configured, ``True`` otherwise.  Key order is ``users``, ``enabled``.
+    ``groups`` appears only when account grouping was requested.
     """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"groups"})
 
     users: list = field(default_factory=list)
     enabled: bool = False
+    groups: list | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -406,3 +454,28 @@ class AdminTokenRotatedResult(WireResult):
 
     ok: bool = True
     token: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class DeprovisionResult(WireResult):
+    """Response of ``POST /api/users/<user_id>/deprovision``.
+
+    Counts describe the plan: in a dry-run they say what would be touched,
+    and no record changes. ``audit_event_id`` is omitted for a dry-run and
+    for a repeat call with nothing left to do.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id"})
+
+    ok: bool = True
+    user_id: str = ""
+    dry_run: bool = False
+    tokens_revoked: int = 0
+    acl_entries_removed: int = 0
+    presence_rows_removed: int = 0
+    cursor_rows_removed: int = 0
+    claims_released: int = 0
+    channels_transferred: list = field(default_factory=list)
+    channels_archived: list = field(default_factory=list)
+    audit_event_id: str | None = None
+    already_deprovisioned: bool = False

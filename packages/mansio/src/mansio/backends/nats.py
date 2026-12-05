@@ -1160,6 +1160,31 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
 
         return self._run_async(_status())
 
+    def release_claims(self, claimed_by: str) -> int:
+        """Reset every unacknowledged claim held by *claimed_by* via KV CAS."""
+        self._ensure_connected()
+
+        async def _release() -> int:
+            released = 0
+            for key, entry, state in await self._kv_scan(None):
+                if state.get("status") != "claimed" or state.get("claimed_by") != claimed_by:
+                    continue
+                new_state = {
+                    **state,
+                    "status": "unclaimed",
+                    "claimed_by": None,
+                    "claimed_at": None,
+                    "lease_until": None,
+                }
+                try:
+                    await self._kv.update(key, json.dumps(new_state).encode(), last=entry.revision)
+                except KeyWrongLastSequenceError:
+                    continue
+                released += 1
+            return released
+
+        return self._run_async(_release())
+
     def queue_stats(self, channel: str | None = None) -> dict:
         """Return queue status counts by scanning KV entries."""
         self._ensure_connected()
@@ -1283,6 +1308,14 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
                 metadata=rec["metadata"],
                 session_id=row_session,
             )
+
+    def delete_presence(self, user_id: str) -> int:
+        """Delete all presence rows of *user_id*, including sessions."""
+        with self._presence_lock:
+            keys = [key for key in self._presence if key[0] == user_id]
+            for key in keys:
+                self._presence.pop(key)
+            return len(keys)
 
     # ── Compaction ─────────────────────────────────────────────
 

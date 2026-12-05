@@ -30,8 +30,11 @@ from mansio_core.contracts.admin import (
     AdminUserTokensResult,
     parse_admin_messages,
     parse_config_update,
+    parse_deprovision,
     parse_prefix_create,
+    parse_roster_group,
     parse_token_create,
+    parse_token_filter,
     parse_user_create,
     parse_user_token_create,
 )
@@ -303,3 +306,24 @@ class TestConfigUpdate:
     def test_rejects_invalid_body(self, body) -> None:
         with pytest.raises(ContractError):
             parse_config_update(body)
+
+
+class TestDeprovisionAndAccountQueries:
+    def test_parse_deprovision(self) -> None:
+        assert parse_deprovision({}, "agent-alice").dry_run is False
+        assert parse_deprovision({"dry_run": True}, "agent-alice").dry_run is True
+        with pytest.raises(ContractError, match="boolean"):
+            parse_deprovision({"dry_run": "yes"}, "agent-alice")
+        with pytest.raises(ContractError, match="user_id"):
+            parse_deprovision({}, "Bad ID")
+
+    def test_parse_roster_group(self) -> None:
+        assert parse_roster_group({}) is False
+        assert parse_roster_group({"group": ["account"]}) is True
+        assert parse_roster_group({"group": ["user"]}) is False
+
+    def test_parse_token_filter(self) -> None:
+        assert parse_token_filter({}) is None
+        assert parse_token_filter({"account_id": [" account-a "]}) == "account-a"
+        with pytest.raises(ContractError, match="account_id"):
+            parse_token_filter({"account_id": ["Bad ID"]})

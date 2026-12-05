@@ -797,6 +797,43 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
                 self._count_queue_channel(ch_name, result)
         return result
 
+    def release_claims(self, claimed_by: str) -> int:
+        """Reset every unacknowledged queue claim held by *claimed_by*.
+
+        The claim sidecar is removed and the flagged message becomes
+        claimable again without waiting for the lease to expire.
+        Already completed claims are left untouched.
+
+        Returns:
+            Number of released claims.
+        """
+        released = 0
+        with self._lock:
+            self._load_channel_map()
+            for dirname, channel in self._channel_map.items():
+                for path in sorted((self._root / dirname).glob(".claim.*.json")):
+                    try:
+                        claim = json.loads(path.read_text())
+                    except (json.JSONDecodeError, OSError):
+                        continue
+                    if claim.get("status") != "claimed" or claim.get("claimed_by") != claimed_by:
+                        continue
+                    key = path.name[len(".claim.") : -len(".json")]
+                    md = self._get_maildir(channel)
+                    try:
+                        msg_obj = md[key]
+                    except KeyError:
+                        path.unlink(missing_ok=True)
+                        continue
+                    msg_obj.set_flags("")
+                    md[key] = msg_obj
+                    path.unlink(missing_ok=True)
+                    released += 1
+            if released:
+                for md in self._maildirs.values():
+                    md.flush()
+        return released
+
     def _collect_retirable_keys(
         self, ch_name: str, md: mailbox.Maildir, cutoff: str, max_per_channel: int
     ) -> list[str]:
@@ -1090,6 +1127,22 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             metadata=entry.get("metadata"),
             session_id=row_session,
         )
+
+    def delete_presence(self, user_id: str) -> int:
+        """Delete the user-level and every session presence row of *user_id*.
+
+        Returns:
+            Number of removed presence rows.
+        """
+        with self._lock:
+            data = self._load_presence()
+            prefix = f"{user_id}:"
+            keys = [key for key in data if key == user_id or key.startswith(prefix)]
+            for key in keys:
+                del data[key]
+            if keys:
+                self._save_presence(data)
+            return len(keys)
 
     # ── Compaction ────────────────────────────────────────────────
 

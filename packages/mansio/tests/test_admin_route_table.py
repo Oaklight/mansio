@@ -30,6 +30,7 @@ SERVE_UI = [
     (("POST",), r"^/api/users$"),
     (("GET",), r"^/api/users/([^/]+)$"),
     (("DELETE",), r"^/api/users/([^/]+)$"),
+    (("POST",), r"^/api/users/([^/]+)/deprovision$"),
     (("GET",), r"^/api/users/([^/]+)/tokens$"),
     (("POST",), r"^/api/users/([^/]+)/tokens$"),
     (("GET",), r"^/api/tokens$"),

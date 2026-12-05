@@ -37,6 +37,8 @@ from mansio_core.contracts.admin import (
     AdminUserRegisteredResult,
     AdminUsersResult,
     AdminUserTokensResult,
+    DeprovisionRequest,
+    DeprovisionResult,
 )
 
 from mansio.operations import OperationContext
@@ -149,7 +151,7 @@ class AdminView:
 
     # ── Users ────────────────────────────────────────────────────
 
-    def users(self, principal: Principal) -> AdminUsersResult:
+    def users(self, principal: Principal, group_by_account: bool = False) -> AdminUsersResult:
         if self._token_store is None:
             return AdminUsersResult(users=[], enabled=False)
         users = self._token_store.list_users()
@@ -158,7 +160,12 @@ class AdminView:
             entry = presence.get(user["user_id"])
             user["status"] = entry.status if entry else "unknown"
             user["last_seen"] = entry.last_seen if entry else None
-        return AdminUsersResult(users=users, enabled=True)
+        groups = (
+            admin_operations.roster_groups(self._operations, principal)
+            if group_by_account
+            else None
+        )
+        return AdminUsersResult(users=users, enabled=True, groups=groups)
 
     def user_registered(self, user_id: str, entry: dict) -> AdminUserRegisteredResult:
         return AdminUserRegisteredResult(user_id=user_id, token=entry)
@@ -190,10 +197,10 @@ class AdminView:
 
     # ── Tokens ───────────────────────────────────────────────────
 
-    def tokens(self) -> AdminTokensResult:
+    def tokens(self, account_id: str | None = None) -> AdminTokensResult:
         if self._token_store is None:
             return AdminTokensResult(tokens=[], enabled=False)
-        return AdminTokensResult(tokens=self._token_store.list_tokens(), enabled=True)
+        return AdminTokensResult(tokens=self._token_store.list_tokens(account_id), enabled=True)
 
     def token_created(
         self, entry: dict, *, supertoken: bool | None = None
@@ -205,6 +212,22 @@ class AdminView:
 
     def token_rotated(self, entry: dict) -> AdminTokenRotatedResult:
         return AdminTokenRotatedResult(token=entry)
+
+    def deprovision(self, principal: Principal, dto: DeprovisionRequest) -> DeprovisionResult:
+        report = admin_operations.deprovision(self._operations, principal, dto)
+        return DeprovisionResult(
+            user_id=report.user_id,
+            dry_run=report.dry_run,
+            tokens_revoked=report.tokens_revoked,
+            acl_entries_removed=report.acl_entries_removed,
+            presence_rows_removed=report.presence_rows_removed,
+            cursor_rows_removed=report.cursor_rows_removed,
+            claims_released=report.claims_released,
+            channels_transferred=report.channels_transferred,
+            channels_archived=report.channels_archived,
+            audit_event_id=report.audit_event_id,
+            already_deprovisioned=report.already_deprovisioned,
+        )
 
 
 def _config_result(snapshot: Any) -> AdminConfigResult:

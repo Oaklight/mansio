@@ -406,6 +406,18 @@ class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
             qs = self._queue_status_map.get(message_id)
             return dict(qs) if qs else None
 
+    def release_claims(self, claimed_by: str) -> int:
+        """Reset every claim held by *claimed_by* to unclaimed."""
+        with self._lock:
+            released = 0
+            for state in self._queue_status_map.values():
+                if state.get("status") == "claimed" and state.get("claimed_by") == claimed_by:
+                    state.update(
+                        status="unclaimed", claimed_by=None, claimed_at=None, lease_until=None
+                    )
+                    released += 1
+            return released
+
     def queue_stats(self, channel: str | None = None) -> dict:
         result = {"unclaimed": 0, "claimed": 0, "completed": 0}
         with self._lock:
@@ -681,6 +693,14 @@ class MemoryBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
                 metadata=rec["metadata"],
                 session_id=row_session,
             )
+
+    def delete_presence(self, user_id: str) -> int:
+        """Delete all presence rows of *user_id*, including sessions."""
+        with self._lock:
+            keys = [key for key in self._presence if key[0] == user_id]
+            for key in keys:
+                self._presence.pop(key)
+            return len(keys)
 
     # ── Channel metadata & ACL ─────────────────────────────────
 
