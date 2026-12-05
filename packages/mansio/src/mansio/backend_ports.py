@@ -64,6 +64,12 @@ class Backend(ABC):
         thread_id: str | None = None,
         intent: str | None = None,
         offset: int = 0,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         """Retrieve messages from a channel.
 
@@ -79,6 +85,13 @@ class Backend(ABC):
             thread_id: If provided, only return messages in this thread.
             intent: If provided, only return messages with this intent.
             offset: Number of messages to skip before returning results.
+            kind: If provided, match ``metadata.kind`` exactly.
+            project: If provided, match ``metadata.project`` exactly.
+            task: If provided, match ``metadata.task`` exactly.
+            assignee: If provided, match ``metadata.assignee`` exactly.
+            reviewer: If provided, match ``metadata.reviewer`` exactly.
+            schema_version: If provided, match ``metadata.schema_version``
+                exactly.
 
         Returns:
             Messages in chronological order (oldest first).

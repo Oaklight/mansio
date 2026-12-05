@@ -121,7 +121,7 @@ _TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "mansio_read",
-        "description": "Read messages from a channel.",
+        "description": "Read messages from a channel, optionally filtering metadata tags.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -154,6 +154,33 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "Include messages this agent sent (default: false).",
                     "default": False,
                 },
+                "kind": {
+                    "type": "string",
+                    "description": (
+                        "Filter to metadata.kind (task, status, review, decision, "
+                        "resource.request, resource.result)."
+                    ),
+                },
+                "project": {
+                    "type": "string",
+                    "description": "Filter to metadata.project.",
+                },
+                "task": {
+                    "type": "string",
+                    "description": "Filter to metadata.task.",
+                },
+                "assignee": {
+                    "type": "string",
+                    "description": "Filter to metadata.assignee.",
+                },
+                "reviewer": {
+                    "type": "string",
+                    "description": "Filter to metadata.reviewer.",
+                },
+                "schema_version": {
+                    "type": "integer",
+                    "description": "Filter to metadata.schema_version.",
+                },
                 "session_id": _CALLER_SESSION_ARG,
             },
             "required": ["channel"],
@@ -161,7 +188,10 @@ _TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "mansio_poll",
-        "description": "Poll for new messages since last read (cursor-based).",
+        "description": (
+            "Poll for new messages since last read (cursor-based). Poll is "
+            "unfiltered in phase 1; use mansio_read for metadata tag filters."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -180,9 +210,10 @@ _TOOLS: list[dict[str, Any]] = [
         "name": "mansio_wait",
         "description": (
             "Wait for new messages on a channel until they arrive or the timeout "
-            "expires. Uses the same cursor as mansio_poll. Blocks the MCP server "
-            "for up to timeout_seconds (default: 30; maximum: 120); a larger "
-            "request is rejected."
+            "expires. Uses the same cursor as mansio_poll and is unfiltered in "
+            "phase 1; use mansio_read for metadata tag filters. Blocks the MCP "
+            "server for up to timeout_seconds (default: 30; maximum: 120); a "
+            "larger request is rejected."
         ),
         "inputSchema": {
             "type": "object",
@@ -743,6 +774,12 @@ def _tool_read(client: MansioClient, args: dict[str, Any]) -> Any:
         thread_id=args.get("thread_id"),
         intent=args.get("intent"),
         include_own=args.get("include_own", False),
+        kind=args.get("kind"),
+        project=args.get("project"),
+        task=args.get("task"),
+        assignee=args.get("assignee"),
+        reviewer=args.get("reviewer"),
+        schema_version=args.get("schema_version"),
     )
     return [_msg_to_dict(m) for m in msgs]
 

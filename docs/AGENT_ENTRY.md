@@ -66,6 +66,21 @@ part of the required-argument contract. `mansio_dm_send` and
 `mansio_user_status` use their own `session_id` for the *target*, not the
 caller.
 
+`mansio_read` also accepts optional metadata tag filters (`kind`, `project`,
+`task`, `assignee`, `reviewer`, `schema_version`). `mansio_poll` and
+`mansio_wait` are deliberately unfiltered in phase 1: they advance one
+shared per-channel cursor, and a filtered page cannot move it without
+skipping non-matching messages. Per-filter cursors are a follow-up; use
+`mansio_read` for tag queries.
+
+Tag metadata is opt-in. A publish whose `metadata` contains
+`schema_version` must use version 1 and obeys the vocabulary in
+`mansio_core.types` (`kind` is reserved; `project`/`task`/`assignee`/
+`reviewer` are non-empty strings). Metadata without `schema_version` keeps
+the legacy free-form behavior, so older clients that used `metadata.kind`
+for another purpose are unaffected. A publish or query with any other
+`schema_version` returns 400.
+
 ## A3 Addressing
 
 - One-to-one messages use `dm:<a>:<b>` through `mansio_dm_send` and

@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
-from mansio_core.types import ClaimResult, Message, UserPresence
+from mansio_core.types import ClaimResult, Message, UserPresence, metadata_matches
 
 from mansio.backend_ports import Backend, Compactable, Deletable, Presenceable
 
@@ -323,6 +323,12 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
         thread_id: str | None = None,
         intent: str | None = None,
         offset: int = 0,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         """Retrieve messages from a channel.
 
@@ -336,6 +342,13 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             thread_id: If provided, only return messages in this thread.
             intent: If provided, only return messages with this intent.
             offset: Number of messages to skip before returning results.
+            kind: If provided, match ``metadata.kind`` exactly.
+            project: If provided, match ``metadata.project`` exactly.
+            task: If provided, match ``metadata.task`` exactly.
+            assignee: If provided, match ``metadata.assignee`` exactly.
+            reviewer: If provided, match ``metadata.reviewer`` exactly.
+            schema_version: If provided, match ``metadata.schema_version``
+                exactly.
 
         Returns:
             Messages in chronological order.
@@ -350,6 +363,28 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             messages = [m for m in messages if m.thread_id == thread_id]
         if intent is not None:
             messages = [m for m in messages if m.intent == intent]
+        tag_filters = {
+            "kind": kind,
+            "project": project,
+            "task": task,
+            "assignee": assignee,
+            "reviewer": reviewer,
+            "schema_version": schema_version,
+        }
+        if any(value is not None for value in tag_filters.values()):
+            messages = [
+                m
+                for m in messages
+                if metadata_matches(
+                    m.metadata,
+                    kind=kind,
+                    project=project,
+                    task=task,
+                    assignee=assignee,
+                    reviewer=reviewer,
+                    schema_version=schema_version,
+                )
+            ]
         if order == "newest":
             if offset:
                 messages = messages[: len(messages) - offset] if offset < len(messages) else []

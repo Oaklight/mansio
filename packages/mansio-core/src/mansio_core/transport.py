@@ -48,8 +48,14 @@ class Transport(Protocol):
         thread_id: str | None = None,
         intent: str | None = None,
         offset: int = 0,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
-        """Query messages from a channel."""
+        """Query messages from a channel, optionally filtering routing tags."""
         ...
 
     def message_delete(self, message_id: str) -> bool:
