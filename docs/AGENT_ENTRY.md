@@ -122,8 +122,13 @@ and `resource_manager()` for the manager side. Requests go through
 `(requester, job_id)` and stores the highest published `attempt` per manager
 instance — a higher attempt wins and an equal or lower attempt is ignored — and
 replies to the request's directed `reply_to` DM. The guard is per-instance, not
-process-wide or durable. This adds no MCP tool; the 14-tool surface is
-unchanged.
+process-wide or durable. `resource_request_and_wait` and
+`resource_request_dm_and_wait` publish a request and then call
+`ResourceManager.wait_for_result`, which reads with a request-local cursor
+(without advancing the persisted poll cursor), matches `request_msg_id` plus
+`requester`, ignores non-terminal and unrelated results, validates the result
+envelope, and raises `ResourceWaitTimeout` on timeout. This adds no MCP tool;
+the 14-tool surface is unchanged.
 
 ## A3 Addressing
 

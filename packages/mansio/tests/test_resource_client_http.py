@@ -7,9 +7,12 @@ rejects the same edge cases when a caller bypasses the builder.
 
 from __future__ import annotations
 
+import threading
+import time
+
 import pytest
 from mansio_client import MansioAPIError, MansioClient, build_request, build_result
-from mansio_client.resource import RESOURCE_JSON_MAX_BYTES
+from mansio_client.resource import RESOURCE_JSON_MAX_BYTES, ResourceWaitTimeout
 
 _REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
 _HUB_REPLY = "dm:hub-1:requester-1:requester-sess"
@@ -67,6 +70,61 @@ def _rejected(client: MansioClient, metadata: dict, fragment: str, status_code: 
         client.channel_send("jobs", "bad envelope", msg_type="resource", metadata=metadata)
     assert exc.value.status_code == status_code
     assert fragment in str(exc.value)
+
+
+def _find_request(
+    client: MansioClient,
+    job_id: str,
+    *,
+    channel: str = "jobs",
+    directed: bool = False,
+    timeout: float = 5.0,
+):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        messages = (
+            client.dm_read("requester-1", limit=50, directed=True)
+            if directed
+            else client.channel_read(channel, limit=50, order="oldest")
+        )
+        for message in messages:
+            metadata = message.metadata or {}
+            if metadata.get("kind") == "resource.request" and metadata.get("job_id") == job_id:
+                return message
+        time.sleep(0.02)
+    raise AssertionError(f"resource request {job_id!r} did not arrive")
+
+
+def _start_responder(
+    client: MansioClient,
+    job_id: str,
+    *,
+    channel: str = "jobs",
+    directed: bool = False,
+    resource: str = "tool",
+) -> tuple[threading.Thread, list[BaseException]]:
+    errors: list[BaseException] = []
+
+    def respond() -> None:
+        try:
+            request = _find_request(client, job_id, channel=channel, directed=directed)
+            manager = client.resource_manager()
+            metadata = manager.build_result(
+                job_id=job_id,
+                requester="requester-1",
+                resource=resource,
+                request_msg_id=request.id,
+                status="succeeded",
+                result={"ok": True},
+                reply_to=_HUB_REPLY,
+            )
+            assert manager.publish_terminal(metadata) is not None
+        except BaseException as exc:  # pragma: no cover - surfaced by the test
+            errors.append(exc)
+
+    thread = threading.Thread(target=respond, daemon=True)
+    thread.start()
+    return thread, errors
 
 
 class TestResourceClientAccepted:
@@ -143,6 +201,83 @@ class TestResourceClientAccepted:
         )
 
         assert manager.publish_terminal(result, channel="jobs") is not None
+
+
+class TestResourceRequestAndWait:
+    def test_channel_request_waits_without_consuming_unrelated_messages(
+        self, mansio_server
+    ) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        hub.channel_send(_HUB_REPLY, "unrelated message")
+
+        thread, errors = _start_responder(hub, "wait-1")
+        result = requester.resource_request_and_wait(
+            "jobs",
+            job_id="wait-1",
+            resource="tool",
+            hub="hub-1",
+            params={"x": 1},
+            expected_sender="hub-1",
+            timeout=5,
+            poll_interval=0.02,
+        )
+        thread.join(5)
+
+        assert not thread.is_alive()
+        assert errors == []
+        assert result["kind"] == "resource.result"
+        assert result["request_msg_id"]
+        assert result["result"] == {"ok": True}
+
+        polled = requester.channel_poll(_HUB_REPLY)
+        assert [message.payload for message in polled] == [
+            "unrelated message",
+            "resource result succeeded",
+        ]
+
+    def test_request_and_wait_times_out(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+
+        with pytest.raises(ResourceWaitTimeout) as exc:
+            requester.resource_request_and_wait(
+                "jobs",
+                job_id="wait-timeout",
+                resource="tool",
+                hub="hub-1",
+                params={},
+                timeout=0.1,
+                poll_interval=0.01,
+            )
+
+        assert exc.value.requester == "requester-1"
+        assert exc.value.job_id == "wait-timeout"
+
+    def test_directed_dm_request_waits_for_the_dm_reply(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+
+        thread, errors = _start_responder(hub, "wait-dm", directed=True, resource="board")
+        result = requester.resource_request_dm_and_wait(
+            "hub-1",
+            job_id="wait-dm",
+            resource="board",
+            params={"y": 2},
+            session_id="hub-sess",
+            expected_sender="hub-1",
+            timeout=5,
+            poll_interval=0.02,
+        )
+        thread.join(5)
+
+        assert not thread.is_alive()
+        assert errors == []
+        assert result["kind"] == "resource.result"
+        assert result["resource"] == "board"
+        assert result["result"] == {"ok": True}
 
 
 class TestResourceClientRejected:

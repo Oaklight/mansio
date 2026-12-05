@@ -16,8 +16,10 @@ from mansio_client.injectors import (
 from mansio_client.resource import (
     ResourceEnvelopeError,
     ResourceManager,
+    ResourceWaitTimeout,
     build_request,
     build_result,
+    validate_result,
 )
 from mansio_client.transport import HttpTransport, MansioAPIError
 
@@ -37,7 +39,9 @@ __all__ = [
     "OpenClawInjector",
     "ResourceEnvelopeError",
     "ResourceManager",
+    "ResourceWaitTimeout",
     "WebhookInjector",
     "build_request",
     "build_result",
+    "validate_result",
 ]
