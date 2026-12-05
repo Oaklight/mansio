@@ -12,6 +12,11 @@ lacks, so the first session after an upgrade resumes the old position. A
 write updates the table atomically and mirrors the post-merge map to the legacy
 channel so a client that still reads only the channel sees every advance.
 Backends without a table keep the legacy channel as the only store.
+
+The ``disable_legacy_cursor_mirror`` setting (default off) stops that mirror
+once clients have upgraded. Reads still merge the legacy snapshot, so nothing
+already written is lost. It applies only where a table exists: without one the
+legacy channel is the only store, so skipping it would drop every write.
 """
 
 from __future__ import annotations
@@ -123,7 +128,12 @@ def put(ctx: OperationContext, principal: Principal, dto: CursorPutRequest) -> d
     else:
         merged = _merge(_view(ctx, user_id, session_id), dto.cursors)
 
-    if merged != _read_legacy(ctx, user_id, session_id):
+    mirror_off = (
+        ctx.bus.cursors_supported
+        and ctx.settings is not None
+        and ctx.settings.disable_legacy_cursor_mirror
+    )
+    if not mirror_off and merged != _read_legacy(ctx, user_id, session_id):
         ctx.bus.publish(
             _legacy_channel(user_id, session_id), user_id, _SNAPSHOT_TYPE, json.dumps(merged)
         )

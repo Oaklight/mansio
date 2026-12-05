@@ -42,6 +42,16 @@ def _cast_log_level(raw: str) -> str:
     return level
 
 
+def _cast_switch(raw: str) -> bool:
+    """Parse a boolean environment value; anything else is rejected."""
+    value = raw.strip().lower()
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    raise ValueError(raw)
+
+
 # Environment fallbacks used by the effective-configuration panel. An
 # explicit CLI flag always wins over these values.
 _ENV_DEFAULTS = {
@@ -49,6 +59,11 @@ _ENV_DEFAULTS = {
     "host": ("MANSIO_HOST", str, None),
     "db": ("MANSIO_DB", str, None),
     "log_level": ("MANSIO_LOG_LEVEL", _cast_log_level, "INFO"),
+    "disable_legacy_cursor_mirror": (
+        "MANSIO_DISABLE_LEGACY_CURSOR_MIRROR",
+        _cast_switch,
+        False,
+    ),
 }
 
 
@@ -242,6 +257,15 @@ def _build_parser() -> argparse.ArgumentParser:
         default=argparse.SUPPRESS,
         metavar="SECONDS",
         help="Presence roster TTL, 30-3600 (default: 120; live-editable through admin)",
+    )
+    serve.add_argument(
+        "--disable-legacy-cursor-mirror",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help=(
+            "Stop mirroring cursor writes to the legacy _system:cursors:* channels "
+            "(default: mirror; env MANSIO_DISABLE_LEGACY_CURSOR_MIRROR; live-editable)"
+        ),
     )
     serve.add_argument(
         "--irc",
@@ -913,6 +937,9 @@ def _create_runtime_settings(args: argparse.Namespace, admin_password: str | Non
         cli_values["presence_timeout_seconds"] = validate_setting_value(
             "presence_timeout_seconds", args.presence_timeout_seconds
         )
+
+    if sources.get("disable_legacy_cursor_mirror") == "cli":
+        cli_values["disable_legacy_cursor_mirror"] = True
 
     settings_file = (
         args.settings_file or os.environ.get("MANSIO_SETTINGS_FILE") or "mansio-settings.json"
