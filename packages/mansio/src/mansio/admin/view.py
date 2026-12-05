@@ -24,6 +24,8 @@ from mansio_core.contracts.admin import (
     AdminConfigField,
     AdminConfigResult,
     AdminConfigUpdate,
+    AdminGroupResult,
+    AdminGroupsResult,
     AdminMessagesQuery,
     AdminMessagesResult,
     AdminPrefixCreatedResult,
@@ -45,11 +47,18 @@ from mansio_core.contracts.admin import (
     AdminUserTokensResult,
     DeprovisionRequest,
     DeprovisionResult,
+    GroupCreatedResult,
+    GroupCreateRequest,
+    GroupDeletedResult,
+    GroupMemberAddedResult,
+    GroupMemberRemovedResult,
+    GroupMemberRequest,
 )
 
 from mansio.operations import OperationContext
 from mansio.operations import accounts as account_operations
 from mansio.operations import admin as admin_operations
+from mansio.operations import groups as group_operations
 
 if TYPE_CHECKING:
     from mansio.principal import Principal
@@ -219,6 +228,62 @@ class AdminView:
 
     def token_rotated(self, entry: dict) -> AdminTokenRotatedResult:
         return AdminTokenRotatedResult(token=entry)
+
+    # ── Groups ───────────────────────────────────────────────────
+
+    def groups(self, principal: Principal, account_id: str | None = None) -> AdminGroupsResult:
+        return AdminGroupsResult(
+            groups=group_operations.group_list(self._operations, principal, account_id)
+        )
+
+    def group(self, principal: Principal, group_id: str) -> AdminGroupResult:
+        return AdminGroupResult(
+            group=group_operations.group_get(self._operations, principal, group_id)
+        )
+
+    def group_created(self, principal: Principal, dto: GroupCreateRequest) -> GroupCreatedResult:
+        report = group_operations.group_create(self._operations, principal, dto)
+        return GroupCreatedResult(
+            group=report.group or {},
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
+    def group_deleted(self, principal: Principal, group_id: str) -> GroupDeletedResult:
+        report = group_operations.group_delete(self._operations, principal, group_id)
+        return GroupDeletedResult(
+            group_id=group_id,
+            members_removed=report.members_removed,
+            acl_entries_removed=report.acl_entries_removed,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
+    def group_member_added(
+        self, principal: Principal, dto: GroupMemberRequest
+    ) -> GroupMemberAddedResult:
+        report = group_operations.group_add_member(self._operations, principal, dto)
+        return GroupMemberAddedResult(
+            group_id=dto.group_id,
+            user_id=dto.user_id,
+            changed=report.changed,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
+    def group_member_removed(
+        self, principal: Principal, group_id: str, user_id: str
+    ) -> GroupMemberRemovedResult:
+        report = group_operations.group_remove_member(
+            self._operations, principal, group_id, user_id
+        )
+        return GroupMemberRemovedResult(
+            group_id=group_id,
+            user_id=user_id,
+            changed=report.changed,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
 
     # ── Accounts ─────────────────────────────────────────────────
 
