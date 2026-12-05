@@ -30,7 +30,12 @@ from mansio_core.contracts.queue import (
     QueueClaimRequest,
     QueueStatusRequest,
 )
-from mansio_core.types import ALLOWED_PERMISSIONS, TAG_KINDS
+from mansio_core.types import (
+    ALLOWED_PERMISSIONS,
+    TAG_FIELDS,
+    TAG_KINDS,
+    TAG_SCHEMA_VERSION,
+)
 
 PUBLISH_REQUIRED = ("channel", "sender", "msg_type", "payload")
 MAX_PAYLOAD_BYTES = 256 * 1024
@@ -104,15 +109,28 @@ def _metadata(metadata: Any) -> dict | None:
 
 
 def _message_tags(metadata: dict | None) -> dict | None:
-    """Validate and normalize the optional routing tags in *metadata*.
+    """Validate and normalize an opt-in v1 tag block in *metadata*.
 
-    The tags are optional, but when present their values must fit the
-    message tag schema. Unknown metadata keys are left untouched.
+    A metadata mapping opts into the tag schema by including
+    ``schema_version``. Without it, metadata keeps the legacy free-form
+    behavior so older clients can still use keys such as ``kind`` for their
+    own purposes. When the version is present it must equal
+    :data:`TAG_SCHEMA_VERSION`, and the remaining tags must fit the v1
+    schema. Unknown metadata keys are left untouched.
     """
     if metadata is None:
         return None
 
     normalized = dict(metadata)
+    version = normalized.get("schema_version")
+    if version is None:
+        return normalized
+    if isinstance(version, bool) or not isinstance(version, int) or version != TAG_SCHEMA_VERSION:
+        raise ContractError(
+            f"'metadata.schema_version' must be {TAG_SCHEMA_VERSION}",
+            field="metadata.schema_version",
+        )
+
     kind = normalized.get("kind")
     if kind is not None:
         if not isinstance(kind, str):
@@ -123,7 +141,9 @@ def _message_tags(metadata: dict | None) -> dict | None:
             raise ContractError(f"'metadata.kind' must be one of: {allowed}", field="metadata.kind")
         normalized["kind"] = kind
 
-    for field in ("project", "task", "assignee", "reviewer"):
+    for field in TAG_FIELDS:
+        if field in ("kind", "schema_version"):
+            continue
         value = normalized.get(field)
         if value is None:
             continue
@@ -137,15 +157,6 @@ def _message_tags(metadata: dict | None) -> dict | None:
                 f"'metadata.{field}' must be a non-empty string", field=f"metadata.{field}"
             )
         normalized[field] = value
-
-    version = normalized.get("schema_version")
-    if version is not None and (
-        isinstance(version, bool) or not isinstance(version, int) or version < 1
-    ):
-        raise ContractError(
-            "'metadata.schema_version' must be a positive integer",
-            field="metadata.schema_version",
-        )
 
     return normalized
 
@@ -288,11 +299,11 @@ def parse_query(
             schema_version = int(raw_schema_version)
         except ValueError as exc:
             raise ContractError(
-                "'schema_version' must be a positive integer", field="schema_version"
+                f"'schema_version' must be {TAG_SCHEMA_VERSION}", field="schema_version"
             ) from exc
-        if schema_version < 1:
+        if schema_version != TAG_SCHEMA_VERSION:
             raise ContractError(
-                "'schema_version' must be a positive integer", field="schema_version"
+                f"'schema_version' must be {TAG_SCHEMA_VERSION}", field="schema_version"
             )
 
     return QueryRequest(

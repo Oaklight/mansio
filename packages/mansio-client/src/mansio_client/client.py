@@ -475,30 +475,24 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
         ``include_own=True`` to receive them. The cursor advances past
         every new message, including the user's own.
 
-        The optional ``kind``, ``project``, ``task``, ``assignee``,
-        ``reviewer`` and ``schema_version`` arguments are equality
-        filters over the routing tags in ``Message.metadata``.
+        Tag filters are deliberately rejected on poll in phase 1. A filtered
+        page cannot advance the shared per-channel cursor without skipping
+        non-matching messages that fall between the old cursor and the last
+        match. Use :meth:`channel_read` for tag queries; per-filter cursors
+        are a follow-up.
 
         The new position is written to the server before returning, so
         it survives a client that never gets to call :meth:`close`.
         """
-        cursor = self._cursors.get(channel)
-        has_tag_filter = any(
+        if any(
             value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
-        )
-        if has_tag_filter:
-            msgs = self._transport.query(
-                channel,
-                after=cursor,
-                kind=kind,
-                project=project,
-                task=task,
-                assignee=assignee,
-                reviewer=reviewer,
-                schema_version=schema_version,
+        ):
+            raise ValueError(
+                "tag filters are not supported on channel_poll in phase 1; "
+                "use channel_read for tag queries (per-filter cursors are a follow-up)"
             )
-        else:
-            msgs = self._transport.query(channel, after=cursor)
+        cursor = self._cursors.get(channel)
+        msgs = self._transport.query(channel, after=cursor)
         self._remember_messages(msgs)
         if msgs:
             self._cursors[channel] = msgs[-1].id

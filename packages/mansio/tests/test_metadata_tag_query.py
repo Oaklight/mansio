@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import sqlite3
 import urllib.parse
+from typing import cast
 
 import pytest
 from mansio.backends import MaildirBackend, MemoryBackend, SQLiteBackend
@@ -37,7 +39,6 @@ class _TagQueryChecks:
                 "task": "01a3",
                 "assignee": "carol",
                 "reviewer": "dave",
-                "schema_version": 2,
             },
         )
         bus.publish("ch", "alice", "chat", "untagged")
@@ -116,6 +117,29 @@ class TestMetadataTagQuerySQLite(_TagQueryChecks):
             "idx_channel_meta_task",
         } <= names
 
+    def test_kind_filter_uses_expression_index(self) -> None:
+        backend = SQLiteBackend(":memory:")
+        bus = Bus(backend=backend)
+        self._seed(bus)
+        plan = backend._conn.execute(
+            "EXPLAIN QUERY PLAN SELECT * FROM messages "
+            "WHERE channel = ? AND json_extract(metadata, '$.kind') = ? ORDER BY id",
+            ("ch", "task"),
+        ).fetchall()
+        detail = " ".join(row["detail"] for row in plan)
+        assert "idx_channel_meta_kind" in detail
+
+
+class _NoJson1:
+    def execute(self, *args, **kwargs) -> None:
+        raise sqlite3.OperationalError("no such function: json_extract")
+
+
+class TestSQLiteJSON1Guard:
+    def test_missing_json1_fails_fast(self) -> None:
+        with pytest.raises(RuntimeError, match="JSON1"):
+            SQLiteBackend._require_json1(cast(sqlite3.Connection, _NoJson1()))
+
 
 class TestMetadataTagQueryMaildir(_TagQueryChecks):
     def _make_bus(self) -> Bus:
@@ -165,6 +189,7 @@ class TestMetadataTagQueryHTTP:
         [
             {"kind": "incident"},
             {"schema_version": "0"},
+            {"schema_version": "2"},
             {"schema_version": "x"},
         ],
     )

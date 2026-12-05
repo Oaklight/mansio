@@ -345,6 +345,7 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(self._db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._require_json1(self._conn)
         # Set busy_timeout BEFORE any other PRAGMA so subsequent
         # statements wait for locks instead of failing immediately.
         self._conn.execute("PRAGMA busy_timeout=5000")
@@ -369,6 +370,23 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         if result == "fresh":
             _set_schema_version(self._conn, SCHEMA_VERSION)
         self._conn.commit()
+
+    @staticmethod
+    def _require_json1(conn: sqlite3.Connection) -> None:
+        """Fail fast when the sqlite3 build lacks JSON1.
+
+        Tag queries use ``json_extract`` on the metadata column. SQLite has
+        JSON1 built in since 3.38; older builds may omit the extension. A
+        clear startup error is better than a first-query ``OperationalError``.
+        """
+        try:
+            conn.execute("SELECT json_extract('{\"tag\": 1}', '$.tag')").fetchone()
+        except sqlite3.OperationalError as exc:
+            raise RuntimeError(
+                "SQLiteBackend requires SQLite JSON1 support (json_extract); "
+                "use a Python build linked against SQLite with JSON1 enabled "
+                "(built in since SQLite 3.38)"
+            ) from exc
 
     @retry(
         max_retries=50,

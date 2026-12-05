@@ -40,7 +40,9 @@ class QueryRequest:
     The ``kind``, ``project``, ``task``, ``assignee``, ``reviewer`` and
     ``schema_version`` fields are optional equality filters over the routing
     tags in ``Message.metadata``. They compose with the existing
-    ``msg_type``, ``thread_id`` and ``intent`` filters.
+    ``msg_type``, ``thread_id`` and ``intent`` filters. A supplied
+    ``schema_version`` must equal the server's supported tag schema version
+    (currently 1).
     """
 
     channel: str
