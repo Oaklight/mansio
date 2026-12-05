@@ -22,6 +22,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from mansio_core.types import is_valid_user_id
+
 _TOKEN_PREFIX = "mst-"
 _LEGACY_TOKEN_PREFIX = "pzt-"
 _TOKEN_HEX_LEN = 48  # 24 bytes = 48 hex chars
@@ -33,6 +35,7 @@ CREATE TABLE IF NOT EXISTS tokens (
     token_hash   TEXT NOT NULL UNIQUE,
     token_prefix TEXT NOT NULL,
     user_id      TEXT,
+    account_id   TEXT,
     label        TEXT NOT NULL DEFAULT '',
     created_at   TEXT NOT NULL,
     last_used_at TEXT
@@ -96,10 +99,12 @@ class TokenStore:
         return conn
 
     def _ensure_table(self) -> None:
-        """Create the tokens table if it does not exist."""
+        """Create or migrate the tokens table and backfill account ids."""
         conn = self._conn()
         conn.executescript(_CREATE_TABLE)
         self._ensure_user_id_column(conn)
+        self._ensure_account_id_column(conn)
+        self.backfill_account_ids()
 
     @staticmethod
     def _ensure_user_id_column(conn: sqlite3.Connection) -> None:
@@ -108,6 +113,31 @@ class TokenStore:
         if "agent_id" in cols and "user_id" not in cols:
             conn.execute("ALTER TABLE tokens RENAME COLUMN agent_id TO user_id")
             conn.commit()
+
+    @staticmethod
+    def _ensure_account_id_column(conn: sqlite3.Connection) -> None:
+        """Add the nullable account_id column to an existing table."""
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(tokens)").fetchall()}
+        if "account_id" not in cols:
+            conn.execute("ALTER TABLE tokens ADD COLUMN account_id TEXT")
+            conn.commit()
+
+    def backfill_account_ids(self) -> int:
+        """Fill NULL account ids from user ids; safe to re-run.
+
+        Readers already fall back to ``user_id``, so re-running this after
+        old writers are gone closes the race where such a writer inserted a
+        row after the startup backfill. Supertoken rows stay NULL.
+
+        Returns:
+            Number of rows updated by this call.
+        """
+        cursor = self._conn().execute(
+            "UPDATE tokens SET account_id = user_id "
+            "WHERE account_id IS NULL AND user_id IS NOT NULL"
+        )
+        self._conn().commit()
+        return cursor.rowcount
 
     def list_tokens(self) -> list[dict[str, Any]]:
         """List all tokens with metadata (no secret values).
@@ -119,7 +149,7 @@ class TokenStore:
         rows = (
             self._conn()
             .execute(
-                "SELECT id, token_prefix, user_id, label, created_at, last_used_at "
+                "SELECT id, token_prefix, user_id, account_id, label, created_at, last_used_at "
                 "FROM tokens ORDER BY created_at DESC"
             )
             .fetchall()
@@ -163,7 +193,7 @@ class TokenStore:
         rows = (
             self._conn()
             .execute(
-                "SELECT id, token_prefix, user_id, label, created_at, last_used_at "
+                "SELECT id, token_prefix, user_id, account_id, label, created_at, last_used_at "
                 "FROM tokens WHERE user_id = ? ORDER BY created_at DESC",
                 (user_id,),
             )
@@ -201,6 +231,8 @@ class TokenStore:
         self,
         user_id: str | None = None,
         label: str = "",
+        *,
+        account_id: str | None = None,
     ) -> dict[str, Any]:
         """Create a new agent token.
 
@@ -208,6 +240,8 @@ class TokenStore:
             user_id: User ID this token authenticates as.
                 None creates a supertoken (wildcard).
             label: Human-readable description.
+            account_id: Owning account id. Omitted means ``user_id``;
+                supertokens always have no account.
 
         Returns:
             Dict with all fields including the plaintext ``token``
@@ -215,10 +249,18 @@ class TokenStore:
 
         Raises:
             ValueError: If *user_id* is an empty string (use ``None``
-                explicitly for supertokens).
+                explicitly for supertokens), or *account_id* is empty.
         """
         if isinstance(user_id, str) and not user_id.strip():
             raise ValueError("user_id must be a non-empty string or None")
+        if isinstance(account_id, str) and not account_id.strip():
+            raise ValueError("account_id must be a non-empty string or None")
+        if account_id is not None and not is_valid_user_id(account_id):
+            raise ValueError(f"invalid account id {account_id!r}")
+        if user_id is None:
+            account_id = None
+        elif account_id is None:
+            account_id = user_id
         token = _generate_token()
         token_hash = _hash_token(token)
         token_prefix = token[:_DISPLAY_PREFIX_LEN]
@@ -227,9 +269,9 @@ class TokenStore:
 
         conn = self._conn()
         conn.execute(
-            "INSERT INTO tokens (id, token_hash, token_prefix, user_id, label, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (token_id, token_hash, token_prefix, user_id, label, now),
+            "INSERT INTO tokens (id, token_hash, token_prefix, user_id, account_id, label, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (token_id, token_hash, token_prefix, user_id, account_id, label, now),
         )
         conn.commit()
 
@@ -238,6 +280,7 @@ class TokenStore:
             "token": token,
             "token_prefix": token_prefix,
             "user_id": user_id,
+            "account_id": account_id,
             "label": label,
             "created_at": now,
             "last_used_at": None,
@@ -280,7 +323,7 @@ class TokenStore:
             return None
 
         row = conn.execute(
-            "SELECT id, token_prefix, user_id, label, created_at, last_used_at "
+            "SELECT id, token_prefix, user_id, account_id, label, created_at, last_used_at "
             "FROM tokens WHERE id = ?",
             (token_id,),
         ).fetchone()
@@ -293,8 +336,9 @@ class TokenStore:
     def validate(self, token_str: str) -> str | None | bool:
         """Validate a token and return the associated user_id.
 
-        Uses constant-time comparison to prevent timing attacks.
-        Updates ``last_used_at`` in the same connection (no extra open).
+        This keeps the original wire contract: callers that only need the
+        user id do not have to change. New callers should use
+        :meth:`validate_identity` to receive the account as well.
 
         Args:
             token_str: The plaintext token from the request.
@@ -302,6 +346,27 @@ class TokenStore:
         Returns:
             - ``str``: the user_id bound to this token
             - ``None``: valid supertoken (wildcard, any agent)
+            - ``False``: invalid token
+        """
+        result = self.validate_identity(token_str)
+        if isinstance(result, tuple):
+            return result[0]
+        return result
+
+    def validate_identity(self, token_str: str) -> tuple[str, str] | None | bool:
+        """Validate a token and return both its user and owning account.
+
+        Uses constant-time comparison to prevent timing attacks. Rows with
+        a NULL ``account_id`` (written by an old binary) resolve to their
+        ``user_id``, so readers stay compatible during migration.
+        Supertokens carry neither id and return ``None`` when valid.
+
+        Args:
+            token_str: The plaintext token from the request.
+
+        Returns:
+            - ``(user_id, account_id)``: a scoped user token
+            - ``None``: valid supertoken
             - ``False``: invalid token
         """
         if not token_str or not (
@@ -322,17 +387,19 @@ class TokenStore:
         provided_hash = _hash_token(token_str)
         conn = self._conn()
 
-        # Fetch all token hashes for constant-time scan.
-        # For typical deployments (< 1000 tokens) this is fine.
-        rows = conn.execute("SELECT id, token_hash, user_id FROM tokens").fetchall()
+        # Explicit column lists keep readers compatible with databases
+        # written before account_id existed.
+        rows = conn.execute("SELECT id, token_hash, user_id, account_id FROM tokens").fetchall()
 
         matched_id: str | None = None
-        matched_user: str | None | bool = False
+        matched_user: str | None = None
+        matched_account: str | None = None
 
         for row in rows:
             if secrets.compare_digest(provided_hash, row["token_hash"]):
                 matched_id = row["id"]
-                matched_user = row["user_id"]  # None for supertoken
+                matched_user = row["user_id"]
+                matched_account = row["account_id"]
                 break
 
         if matched_id is None:
@@ -348,7 +415,9 @@ class TokenStore:
         except sqlite3.Error:
             pass
 
-        return matched_user
+        if matched_user is None:
+            return None
+        return (matched_user, matched_account or matched_user)
 
     # ── Channel Prefix Management ─────────────────────────────────
 
