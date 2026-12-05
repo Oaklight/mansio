@@ -1,6 +1,21 @@
 // Pure formatting helpers. No DOM access beyond what is passed in.
 
-const SENDER_TONE_COUNT = 8;
+export const SENDER_TONE_COUNT = 12;
+
+/**
+ * Hash a sender name into a palette slot.
+ * @param {string|null|undefined} sender
+ * @returns {number} Zero-based slot.
+ */
+function toneSlot(sender) {
+    const value = String(sender || '');
+    let hash = 2166136261;
+    for (let index = 0; index < value.length; index += 1) {
+        hash ^= value.charCodeAt(index);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0) % SENDER_TONE_COUNT;
+}
 
 /**
  * Map a sender to a stable palette slot.
@@ -12,13 +27,31 @@ const SENDER_TONE_COUNT = 8;
  * @returns {number} Palette slot from 1 to SENDER_TONE_COUNT.
  */
 export function senderTone(sender) {
-    const value = String(sender || '');
-    let hash = 2166136261;
-    for (let index = 0; index < value.length; index += 1) {
-        hash ^= value.charCodeAt(index);
-        hash = Math.imul(hash, 16777619);
+    return toneSlot(sender) + 1;
+}
+
+/**
+ * Assign distinct palette slots to the senders visible in a view.
+ *
+ * Names are sorted before assignment, so the mapping does not depend on the
+ * order in which senders were seen. A hash collision takes the next free slot.
+ *
+ * @param {Iterable<string|null|undefined>} senders
+ * @returns {Object<string, number>} Sender name to palette slot.
+ */
+export function senderTones(senders) {
+    const names = [...new Set([...senders].map((sender) => String(sender || 'unknown')))].sort();
+    const used = new Set();
+    const tones = {};
+    for (const name of names) {
+        let slot = toneSlot(name);
+        for (let attempt = 0; attempt < SENDER_TONE_COUNT && used.has(slot); attempt += 1) {
+            slot = (slot + 1) % SENDER_TONE_COUNT;
+        }
+        used.add(slot);
+        tones[name] = slot + 1;
     }
-    return (hash >>> 0) % SENDER_TONE_COUNT + 1;
+    return tones;
 }
 
 export function formatTime(iso) {

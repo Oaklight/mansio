@@ -307,7 +307,13 @@ function updateChrome(route) {
     document.title = `${route.id || title} · Mansio Admin`;
 }
 
+function routeKey(route) {
+    return `${route.name}|${route.query ? route.query.toString() : ''}`;
+}
+
 async function renderRoute(route) {
+    const previousRoute = state.route;
+    const sameView = Boolean(previousRoute) && routeKey(previousRoute) === routeKey(route);
     updateChrome(route);
     if (state.auth.required && !state.auth.authenticated) {
         showLoginOverlay();
@@ -321,7 +327,7 @@ async function renderRoute(route) {
         currentCleanup();
         currentCleanup = null;
     }
-    main.replaceChildren(loadingState('Loading…'));
+    if (!sameView || !main.hasChildNodes()) main.replaceChildren(loadingState('Loading…'));
     if (!route.id) hideDetail();
 
     const view = VIEWS[route.name] || VIEWS.overview;
@@ -332,17 +338,44 @@ async function renderRoute(route) {
     try {
         const result = await view.render({ ...route }, ctx);
         if (state.route !== route) return;
+        const scrollTop = main.scrollTop;
         main.replaceChildren(result.main || errorState('Empty view'));
+        if (sameView) main.scrollTop = scrollTop;
         if (result.detail) showDetail(result.detail);
         else hideDetail();
         currentCleanup = result.cleanup || null;
         updateConnection('online');
     } catch (error) {
-        main.replaceChildren(errorState(error, () => refresh()));
+        if (sameView && main.hasChildNodes()) {
+            toast(error.message || 'Failed to load the view', 'error');
+        } else {
+            main.replaceChildren(errorState(error, () => refresh()));
+        }
         hideDetail();
         updateConnection('offline');
     }
     renderSidebar();
+}
+
+function closeDetail() {
+    const route = state.route;
+    if (!route || !route.id) return;
+    const options = {};
+    if (route.query && [...route.query.keys()].length) options.query = route.query;
+    navigate(route.name, options);
+}
+
+function wireOutsideDetailClick() {
+    document.addEventListener('click', (event) => {
+        const shell = document.getElementById('appShell');
+        const detail = document.getElementById('detailPane');
+        if (!shell || !detail || !shell.classList.contains('has-detail')) return;
+        if (detail.contains(event.target)) return;
+        if (event.target.closest('button, a, input, select, textarea, label, summary, [role="row"], tr, .list-row, .message')) {
+            return;
+        }
+        closeDetail();
+    });
 }
 
 function start() {
@@ -360,6 +393,7 @@ async function init() {
     renderTopbar();
     wireTheme();
     wireGlobalSearch();
+    wireOutsideDetailClick();
     updateThemeSwitcher();
     api.onUnauthorized = () => {
         state.auth.authenticated = false;

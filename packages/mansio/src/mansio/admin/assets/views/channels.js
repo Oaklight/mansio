@@ -1,7 +1,7 @@
 // Channels: filterable list (flat or grouped) with a detail pane.
 
 import { api } from '../api.js';
-import { formatCount, formatDateTime, formatTime } from '../format.js';
+import { formatCount, formatDateTime, senderTones } from '../format.js';
 import { navigate } from '../router.js';
 import { state } from '../state.js';
 import {
@@ -13,6 +13,7 @@ import {
     emptyState,
     errorState,
     listRow,
+    messageEntry,
     pageHeader,
     replacement,
     searchField,
@@ -121,28 +122,14 @@ async function channelDetail(name, ctx) {
             api.getChannel(name),
             api.getMessages({ channel: name, limit: 20 }),
         ]);
+        const tones = senderTones([
+            ...detail.senders,
+            ...recent.messages.map((message) => message.sender),
+        ]);
         const messages = recent.messages
             .slice()
             .reverse()
-            .map((message) =>
-                el(
-                    'div',
-                    { className: 'message' },
-                    el(
-                        'div',
-                        { className: 'message-head' },
-                        senderChip(message.sender),
-                        badge(message.msg_type),
-                        el('span', { className: 'message-time', text: formatTime(message.timestamp) }),
-                    ),
-                    el(
-                        'details',
-                        {},
-                        el('summary', { className: 'message-payload', text: message.payload.slice(0, 160) }),
-                        el('pre', { className: 'message-payload', text: message.payload }),
-                    ),
-                ),
-            );
+            .map((message) => messageEntry(message, tones[message.sender]));
         return detailPane({
             title: detail.name,
             subtitle: `${formatCount(detail.message_count)} messages · last ${formatDateTime(detail.last_message_time)}`,
@@ -156,7 +143,7 @@ async function channelDetail(name, ctx) {
                         'div',
                         { className: 'chip-row' },
                         detail.senders.length
-                            ? detail.senders.map((sender) => senderChip(sender))
+                            ? detail.senders.map((sender) => senderChip(sender, tones[sender]))
                             : el('span', { className: 'muted', text: 'None' }),
                     ),
                 ),
