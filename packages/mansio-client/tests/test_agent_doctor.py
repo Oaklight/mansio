@@ -258,6 +258,99 @@ def test_doctor_fails_when_nothing_supplies_the_connection(
     assert "export MANSIO_USER_ID" in out
 
 
+def test_doctor_reports_codex_idle_wake_experimental(server: _StubServer) -> None:
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="codex",
+        out=lines.append,
+    )
+
+    assert code == 1
+    text = "\n".join(lines)
+    assert "[FAIL] wake codex: experimental" in text
+    assert "codex queue" in text
+    assert "no conformance run" in text
+
+
+def test_doctor_accepts_declared_runtime_without_an_installer(
+    server: _StubServer,
+) -> None:
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="opencode",
+        out=lines.append,
+    )
+
+    assert code == 1
+    text = "\n".join(lines)
+    assert "[FAIL] wake opencode: experimental" in text
+    assert "session.idle" in text
+
+
+def test_cli_doctor_accepts_the_opencode_target(
+    server: _StubServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["doctor", "opencode", "--url", _url(server), "--id", "agent-1"])
+
+    assert exc.value.code == 1
+    out = capsys.readouterr().out
+    assert "unknown doctor target" not in out
+    assert "[FAIL] wake opencode: experimental" in out
+
+
+def test_doctor_reports_the_verified_claude_wake_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    cli.main(["install", "claude-code", "--url", _url(server), "--id", "agent-1"])
+
+    lines: list[str] = []
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="claude-code",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 0
+    text = "\n".join(lines)
+    assert "[ok] wake claude-code: verified" in text
+    assert "[ok] wake claude-code hook: managed Stop hook installed" in text
+
+
+def test_doctor_reports_a_missing_claude_wake_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="claude-code",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 1
+    text = "\n".join(lines)
+    assert "[FAIL] wake claude-code hook: managed Stop hook is not installed" in text
+    assert "mansio-agent install claude-code" in text
+
+
 def test_doctor_reads_the_token_from_the_installed_config(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from mansio_client.transport import HttpTransport, MansioAPIError
 
-from . import config, runtimes
+from . import config, runtimes, wake
 
 
 @dataclass
@@ -160,6 +160,53 @@ def _network_checks(url: str, user_id: str | None, token: str | None) -> list[Ch
     return checks
 
 
+def _wake_checks(runtime: str, cwd: Path | None) -> list[Check]:
+    """Check the declared idle-wake capability and its installed hook."""
+    capability = wake.capability(runtime)
+    if capability is None:
+        return [
+            Check(
+                f"wake {runtime}",
+                False,
+                "no declared idle-wake capability",
+                "add an evidence-backed host adapter before claiming support",
+            )
+        ]
+
+    verified = capability.status == "verified"
+    fix: str | None = None
+    if capability.status == "unsupported":
+        fix = "use SessionStart polling or a PTY/tmux supervisor for an idle turn"
+    elif capability.status == "experimental":
+        fix = "run a real idle-wake conformance test before claiming stable support"
+    checks = [
+        Check(
+            f"wake {runtime}",
+            verified,
+            capability.summary(),
+            fix,
+        )
+    ]
+
+    spec = runtimes.RUNTIMES.get(runtime)
+    if spec is not None:
+        installed = any(
+            runtimes.has_wake_hook(spec, scope, cwd=cwd) for scope in ("project", "user")
+        )
+        if verified and not installed:
+            checks.append(
+                Check(
+                    f"wake {runtime} hook",
+                    False,
+                    "managed Stop hook is not installed",
+                    f"run: mansio-agent install {runtime}",
+                )
+            )
+        elif installed:
+            checks.append(Check(f"wake {runtime} hook", True, "managed Stop hook installed"))
+    return checks
+
+
 def _codex_notes(cwd: Path | None) -> list[str]:
     spec = runtimes.RUNTIMES["codex"]
     for scope in ("project", "user"):
@@ -176,14 +223,22 @@ def run(
     url: str | None,
     user_id: str | None,
     token: str | None,
+    runtime: str | None = None,
     out=print,
     cwd: Path | None = None,
 ) -> int:
-    """Run all checks and print one line per check."""
+    """Run all checks and print one line per check.
+
+    When *runtime* is given, also report its declared idle-wake capability
+    and whether the managed wake hook is installed.  An ``experimental`` or
+    ``unsupported`` capability fails the check so it is visible.
+    """
     checks: list[Check] = [
         _binary_check("mansio-mcp"),
         _binary_check("mansio-agent"),
     ]
+    if runtime is not None:
+        checks.extend(_wake_checks(runtime, cwd))
     notes = _codex_notes(cwd)
 
     agent = checks[1]

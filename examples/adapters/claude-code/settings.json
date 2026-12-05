@@ -35,10 +35,11 @@
               "--channels",
               "coordination,tasks,reviews",
               "--timeout",
-              "590"
+              "86390",
+              "--arm-at-head"
             ],
             "asyncRewake": true,
-            "timeout": 600
+            "timeout": 86400
           }
         ]
       }
