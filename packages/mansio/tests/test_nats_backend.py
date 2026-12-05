@@ -464,6 +464,39 @@ class TestNATSBackendQueue:
         assert status is not None
         assert status["acked_at"] == acked.acked_at
 
+    def test_owner_restricts_claims_to_unassigned_or_self_assigned(self, backend: NATSBackend):
+        def _store(msg_id: str, assignee: str | None) -> None:
+            metadata = (
+                {
+                    "kind": "task",
+                    "project": "mansio",
+                    "task": msg_id,
+                    "assignee": assignee,
+                    "schema_version": 1,
+                }
+                if assignee
+                else None
+            )
+            backend.store_queue(
+                _make_msg(channel="tasks", msg_id=msg_id, msg_type="task", metadata=metadata)
+            )
+
+        _store("o-a", "a")
+        _store("o-free", None)
+        _store("o-b", "b")
+
+        assert backend.queue_claim("tasks", "b", message_id="o-a", owner="b") is None
+        first = backend.queue_claim("tasks", "b", owner="b")
+        assert first is not None and first.message.id == "o-free"
+        second = backend.queue_claim("tasks", "b", owner="b")
+        assert second is not None and second.message.id == "o-b"
+        assert backend.queue_claim("tasks", "b", owner="b") is None
+        still = backend.queue_status("o-a")
+        assert still is not None and still["status"] == "unclaimed"
+        # No owner (privileged) is unrestricted.
+        dispatched = backend.queue_claim("tasks", "dispatcher", message_id="o-a")
+        assert dispatched is not None and dispatched.message.id == "o-a"
+
     def test_queue_status_nonexistent(self, backend: NATSBackend):
         assert backend.queue_status("nonexistent") is None
 

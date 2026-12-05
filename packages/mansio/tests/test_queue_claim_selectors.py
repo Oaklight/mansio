@@ -168,6 +168,74 @@ class TestClaimByAssignee:
         assert result.message.id == b
 
 
+class TestOwnerRestriction:
+    """``owner`` limits a claim to unassigned or self-assigned messages."""
+
+    def _lane(self, bus):
+        a = bus.publish("tasks", "admin", "task", "for-a", metadata=_task("a"), queue=True)
+        free = bus.publish("tasks", "admin", "task", "free", queue=True)
+        b = bus.publish("tasks", "admin", "task", "for-b", metadata=_task("b"), queue=True)
+        return a, free, b
+
+    def test_default_claim_skips_a_foreign_task_and_takes_unassigned(self, bus):
+        a, free, _b = self._lane(bus)
+
+        result = bus.queue_claim("tasks", "b", owner="b")
+
+        assert result is not None
+        assert result.message.id == free
+        assert bus.queue_status(a)["status"] == "unclaimed"
+
+    def test_default_claim_takes_a_self_assigned_task_in_order(self, bus):
+        a, free, b = self._lane(bus)
+
+        ids = []
+        while (result := bus.queue_claim("tasks", "b", owner="b")) is not None:
+            ids.append(result.message.id)
+
+        assert ids == [free, b]
+        assert bus.queue_status(a)["status"] == "unclaimed"
+
+    def test_message_id_of_a_foreign_task_is_refused_without_a_claim(self, bus):
+        a, _free, _b = self._lane(bus)
+
+        assert bus.queue_claim("tasks", "b", message_id=a, owner="b") is None
+        assert bus.queue_status(a)["status"] == "unclaimed"
+        # Same answer as a message that does not exist.
+        assert bus.queue_claim("tasks", "b", message_id="nope", owner="b") is None
+
+    def test_message_id_of_own_and_unassigned_tasks_works(self, bus):
+        _a, free, b = self._lane(bus)
+
+        assert bus.queue_claim("tasks", "b", message_id=b, owner="b").message.id == b
+        assert bus.queue_claim("tasks", "b", message_id=free, owner="b").message.id == free
+
+    def test_privileged_claim_is_unrestricted(self, bus):
+        a, _free, _b = self._lane(bus)
+
+        assert bus.queue_claim("tasks", "dispatcher", message_id=a).message.id == a
+
+    def test_any_assignee_value_counts_as_assigned_even_without_kind(self, bus):
+        other = bus.publish(
+            "tasks", "admin", "task", "routed", metadata={"assignee": "someone"}, queue=True
+        )
+        assert bus.queue_claim("tasks", "b", owner="b") is None
+        assert bus.queue_claim("tasks", "b", message_id=other, owner="b") is None
+        assert bus.queue_claim("tasks", "someone", owner="someone").message.id == other
+
+    def test_null_assignee_is_unassigned(self, bus):
+        free = bus.publish(
+            "tasks", "admin", "task", "free", metadata={"assignee": None}, queue=True
+        )
+        assert bus.queue_claim("tasks", "b", owner="b").message.id == free
+
+    def test_owner_combines_with_the_assignee_selector(self, bus):
+        a, _free, b = self._lane(bus)
+        assert bus.queue_claim("tasks", "b", assignee="a", owner="b") is None
+        assert bus.queue_claim("tasks", "b", assignee="b", owner="b").message.id == b
+        assert bus.queue_status(a)["status"] == "unclaimed"
+
+
 class TestBlankSelectorMatchesNothing:
     def test_blank_selectors_never_fall_back_to_the_default_claim(self, bus):
         bus.publish("tasks", "admin", "task", "for-a", metadata=_task("a"), queue=True)

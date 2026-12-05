@@ -350,6 +350,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         lease_seconds: int = 300,
         message_id: str | None = None,
         assignee: str | None = None,
+        owner: str | None = None,
     ) -> ClaimResult | None:
         now = datetime.now(timezone.utc)
         claimed_at = now.isoformat()
@@ -359,7 +360,9 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                 qs = self._queue_status_map.get(msg.id)
                 if not qs:
                     continue
-                if not claim_selector_matches(msg, message_id=message_id, assignee=assignee):
+                if not claim_selector_matches(
+                    msg, message_id=message_id, assignee=assignee, owner=owner
+                ):
                     continue
                 claimable = qs["status"] == "unclaimed" or (
                     qs["status"] == "claimed" and qs.get("lease_until", "") < claimed_at

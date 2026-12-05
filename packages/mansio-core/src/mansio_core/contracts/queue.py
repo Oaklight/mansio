@@ -16,6 +16,12 @@ class QueueClaimRequest:
     ``message_id`` claims only that message; ``assignee`` restricts the claim
     to ``metadata.kind == "task"`` rows whose ``metadata.assignee`` matches.
     Both narrow the default oldest-first claim and combine with AND.
+
+    Ownership: a scoped token may only claim messages that are unassigned or
+    assigned to itself. It may name only itself as ``assignee`` (403 for
+    anyone else), and the default and ``message_id`` claims skip or refuse a
+    message assigned to another user as if it did not exist. A privileged
+    token may dispatch for any assignee and claim any message.
     """
 
     channel: str
