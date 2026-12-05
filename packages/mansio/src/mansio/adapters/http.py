@@ -196,7 +196,21 @@ async def _authenticate_request(
             headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
         )
 
-    result = await asyncio.to_thread(token_store.validate_identity, parts[1])
+    validation = await asyncio.to_thread(token_store.validate_detailed, parts[1])
+    if validation.kind == "disabled":
+        # A valid token whose account is disabled: 403 so the holder can tell
+        # it from a bad token. No Principal is created.
+        return JSONResponse(
+            _error_body("account_disabled", "This account is disabled"),
+            status_code=403,
+        )
+    result: tuple[str, str] | None | bool
+    if validation.kind == "user":
+        result = (str(validation.user_id), str(validation.account_id))
+    elif validation.kind == "supertoken":
+        result = None
+    else:
+        result = False
     if result is False:
         return JSONResponse(
             _error_body("Unauthorized", "Invalid or expired token"),

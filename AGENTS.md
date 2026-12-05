@@ -81,7 +81,7 @@ use `session_id` for the target.
 ### Operations
 
 `mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
-`presence`, `cursors`, `streams`, `admin`) is the use-case layer: every function takes
+`presence`, `cursors`, `streams`, `admin`, `accounts`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
 `allow_unauthenticated`, `session_id`), a `Principal`, and a request DTO,
 and returns a result DTO or raises `OperationError(kind, message)`. A route

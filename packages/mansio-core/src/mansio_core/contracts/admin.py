@@ -69,6 +69,18 @@ class TokenCreateRequest:
     supertoken: bool = False
 
 
+MAX_ACCOUNT_REASON = 500
+
+
+@dataclass(frozen=True, slots=True)
+class AccountStateRequest:
+    """Body of ``POST /api/accounts/<account_id>/disable`` and ``.../enable``."""
+
+    account_id: str
+    reason: str = ""
+    dry_run: bool = False
+
+
 @dataclass(frozen=True, slots=True)
 class DeprovisionRequest:
     """Body of ``POST /api/users/<user_id>/deprovision``."""
@@ -170,6 +182,27 @@ def parse_deprovision(body: Any, user_id: str) -> DeprovisionRequest:
     if not isinstance(dry_run, bool):
         raise ContractError("dry_run must be a boolean", field="dry_run")
     return DeprovisionRequest(user_id=user_id, dry_run=dry_run)
+
+
+def parse_account_state(body: Any, account_id: str) -> AccountStateRequest:
+    """Parse the body of an account disable or enable request."""
+    data = _object(body)
+    if not is_valid_user_id(account_id):
+        raise ContractError(
+            "account_id must be 3-64 chars, lowercase alphanumeric + hyphens",
+            field="account_id",
+        )
+    reason = data.get("reason", "")
+    if not isinstance(reason, str):
+        raise ContractError("reason must be a string", field="reason")
+    if len(reason) > MAX_ACCOUNT_REASON:
+        raise ContractError(
+            f"reason must be at most {MAX_ACCOUNT_REASON} characters", field="reason"
+        )
+    dry_run = data.get("dry_run", False)
+    if not isinstance(dry_run, bool):
+        raise ContractError("dry_run must be a boolean", field="dry_run")
+    return AccountStateRequest(account_id=account_id, reason=reason, dry_run=dry_run)
 
 
 def parse_roster_group(params: Mapping[str, Any]) -> bool:
@@ -479,3 +512,44 @@ class DeprovisionResult(WireResult):
     channels_archived: list = field(default_factory=list)
     audit_event_id: str | None = None
     already_deprovisioned: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class AdminAccountsResult(WireResult):
+    """Response of ``GET /api/accounts``."""
+
+    accounts: list = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class AdminAccountResult(WireResult):
+    """Response of ``GET /api/accounts/<account_id>``."""
+
+    account: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class AccountStateResult(WireResult):
+    """Response of ``POST /api/accounts/<account_id>/disable`` and ``.../enable``.
+
+    ``changed`` is false when the account already had the requested state (the
+    first reason and timestamp stay). In a dry-run nothing changes and
+    ``changed`` says whether the call would change something.
+    ``tokens_affected`` counts the account's tokens, which stop (or resume)
+    validating. ``audit_event_id`` is omitted for a dry-run and an unchanged
+    call. ``audit_error`` is set only when the state change was applied but
+    its audit event could not be written.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    account_id: str = ""
+    state: str = ""
+    previous_state: str = ""
+    changed: bool = False
+    dry_run: bool = False
+    tokens_affected: int = 0
+    account: dict = field(default_factory=dict)
+    audit_event_id: str | None = None
+    audit_error: str | None = None
