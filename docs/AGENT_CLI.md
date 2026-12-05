@@ -191,6 +191,84 @@ length-capped. On first arm, unread messages since the persisted cursor are emit
 dozens); a backlog guard (`--arm-at-head`) is planned but not implemented.
 
 
+## tmux wake bridge (experimental, temporary)
+
+`mansio-agent tmux-bridge` wakes an idle agent that runs inside a tmux pane.
+It is an optional, client-side stopgap for runtimes without a native idle wake
+(for example Codex today); it is **not** native parity and is not installed
+by `mansio-agent install`. tmux is an external program found with
+`shutil.which("tmux")`; it is never imported, vendored, or required. Without
+it the command prints `unsupported` and exits 1 without touching anything.
+
+```bash
+mansio-agent doctor tmux --map tmux-map.json
+mansio-agent tmux-bridge --map tmux-map.json --name tester2
+```
+
+How it behaves:
+
+- **Non-consuming.** It reads the configured channels with plain queries and
+  never advances the agent's cursor; the agent still sees the message through
+  `mansio_read`/`mansio_poll`. "Already woken" is a private local file keyed
+  by `(user, session)` under `$XDG_STATE_HOME/mansio/tmux-bridge/`.
+- **Backlog policy.** The first time a channel is armed, the bridge records
+  its current head without waking. History is not replayed; this is a
+  deliberate at-most-once skip and the history stays readable with
+  `mansio_read`. A channel that was empty when armed wakes on its first
+  message.
+- **Fixed wake line.** It types only
+  `Mansio: new message in <channel> id=<id>. Call mansio_read and handle it.`
+  Message payloads and sender names are never typed. Channel names are
+  limited to ASCII `[A-Za-z0-9_.:-]` and ids must be lowercase UUIDs;
+  anything else is skipped. The token is read from `MANSIO_TOKEN` and never
+  appears in a tmux command or the map file.
+- **Idle detection.** The last non-blank line of `capture-pane -p` must match
+  the entry's `prompt_pattern`, which should match an *empty* prompt only, so
+  a half-typed draft is never overwritten. If `command` is set, the pane's
+  `pane_current_command` must also match. A busy pane is skipped, the message
+  stays pending, and checks back off (doubling, up to 60 s).
+- **One wake per message, rate limited.** A message is recorded only after
+  the line was typed. Wakes to one pane are at least `--min-wake-interval`
+  seconds apart (default 30).
+- **One watcher per session.** The bridge takes the same `(user, session)`
+  lock as `mansio-agent watch`, so a native watcher and the bridge cannot
+  both wake one session. A second `mansio-agent watch` exits 0 without
+  polling; a second bridge exits 1 and says so.
+- **Failures are visible.** tmux errors are printed once and retried with
+  backoff; five consecutive failures exit 1.
+
+The map file is JSON with no secrets (a `token` key is rejected). One bridge
+process holds one token, so it serves the one entry whose `user` matches
+`MANSIO_USER_ID`:
+
+```json
+{
+  "version": 1,
+  "entries": {
+    "tester2": {
+      "user": "tester2",
+      "session": null,
+      "target": "work:0.1",
+      "runtime": "claude",
+      "prompt_pattern": "^>\\s*$",
+      "command": "^(claude|node)$",
+      "channels": ["dm:claude:tester2"]
+    }
+  }
+}
+```
+
+`prompt_pattern` and `command` are examples: copy the real empty-prompt line
+of your agent and verify it with `doctor tmux` while the agent is idle.
+`doctor tmux` checks the binary, the map, the target pane, that the entry's
+user is this process's identity, the prompt match, and that every channel is
+readable; it types nothing. A directed DM channel (`dm:a:b:<session>`) must
+name the entry's own session. There is no install step: the map file is the
+only artifact and nothing is written into host configs.
+
+Phase 1 polls (default every 2 s). tmux control mode (`-C`) is a possible
+event-driven follow-up.
+
 ## Doctor
 
 ```bash

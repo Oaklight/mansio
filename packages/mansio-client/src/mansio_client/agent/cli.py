@@ -10,7 +10,7 @@ from mansio_client import __version__
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
-from . import config, doctor, poll, runtimes, watch
+from . import config, doctor, poll, runtimes, tmux_bridge, watch
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -71,7 +71,43 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     watch_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
 
+    bridge_parser = sub.add_parser(
+        "tmux-bridge",
+        help="Experimental: wake an idle agent in a tmux pane (no hooks, non-consuming)",
+    )
+    bridge_parser.add_argument("--map", required=True, help="Path to the tmux map file (JSON)")
+    bridge_parser.add_argument(
+        "--name", default=None, help="Map entry to serve (required if the map has several)"
+    )
+    bridge_parser.add_argument(
+        "--interval",
+        type=float,
+        default=tmux_bridge.DEFAULT_INTERVAL_SECONDS,
+        help=f"Seconds between polls (default: {tmux_bridge.DEFAULT_INTERVAL_SECONDS:g})",
+    )
+    bridge_parser.add_argument(
+        "--min-wake-interval",
+        type=float,
+        default=tmux_bridge.DEFAULT_MIN_WAKE_INTERVAL_SECONDS,
+        help="Minimum seconds between wakes of one pane "
+        f"(default: {tmux_bridge.DEFAULT_MIN_WAKE_INTERVAL_SECONDS:g})",
+    )
+    bridge_parser.add_argument(
+        "--timeout", type=float, default=0.0, help="Seconds to run, or 0 until canceled (default)"
+    )
+    bridge_parser.add_argument("--once", action="store_true", help="Run one poll cycle and exit")
+    bridge_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
+
     doctor_parser = sub.add_parser("doctor", help="Check the installation and connection")
+    doctor_parser.add_argument(
+        "target",
+        nargs="?",
+        choices=["tmux"],
+        default=None,
+        help="Check an optional host adapter instead of the installation",
+    )
+    doctor_parser.add_argument("--map", default=None, help="tmux map file (doctor tmux)")
+    doctor_parser.add_argument("--name", default=None, help="tmux map entry (doctor tmux)")
     doctor_parser.add_argument("--url", default=None, help="Server URL (or MANSIO_URL)")
     doctor_parser.add_argument(
         "--id", dest="user_id", default=None, help="User id (or MANSIO_USER_ID)"
@@ -92,6 +128,7 @@ def main(argv: list[str] | None = None) -> None:
         "install": _install,
         "poll": _poll,
         "watch": _watch,
+        "tmux-bridge": _tmux_bridge,
         "doctor": _doctor,
         "uninstall": _uninstall,
     }
@@ -240,7 +277,29 @@ def _watch(args: argparse.Namespace) -> int:
     )
 
 
+def _tmux_bridge(args: argparse.Namespace) -> int:
+    return tmux_bridge.run(
+        map_path=Path(args.map),
+        name=args.name,
+        token=args.token,
+        interval=args.interval,
+        min_wake_interval=args.min_wake_interval,
+        timeout=args.timeout,
+        once=args.once,
+    )
+
+
 def _doctor(args: argparse.Namespace) -> int:
+    if args.target == "tmux":
+        if not args.map:
+            return _error("doctor tmux requires --map")
+        return tmux_bridge.doctor(
+            map_path=Path(args.map),
+            name=args.name,
+            token=runtimes.resolve_token("plain", token=args.token),
+        )
+    if args.map or args.name:
+        return _error("--map/--name apply only to 'doctor tmux'")
     url, user_id = runtimes.resolve_connection("plain", url=args.url, user_id=args.user_id)
     return doctor.run(
         url=url,
