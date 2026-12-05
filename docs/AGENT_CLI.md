@@ -232,7 +232,8 @@ How it behaves:
   seconds apart (default 30).
 - **One watcher per session.** The bridge takes the same `(user, session)`
   lock as `mansio-agent watch`, so a native watcher and the bridge cannot
-  both wake one session; the second one exits 1 and says so.
+  both wake one session. A second `mansio-agent watch` exits 0 without
+  polling; a second bridge exits 1 and says so.
 - **Failures are visible.** tmux errors are printed once and retried with
   backoff; five consecutive failures exit 1.
 
