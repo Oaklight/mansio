@@ -71,8 +71,9 @@ def validate_control_metadata(metadata: dict | None) -> None:
         metadata: The publish metadata mapping, or ``None``.
 
     Raises:
-        OperationError: If a known control kind lacks a v1 schema declaration
-            or a required non-empty string field.
+        OperationError: If metadata is not an object, a present
+            ``schema_version`` is invalid, or an opted-in control kind lacks a
+            required non-empty string field.
     """
     if metadata is None:
         return
