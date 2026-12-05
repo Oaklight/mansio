@@ -69,6 +69,13 @@ class TokenCreateRequest:
     supertoken: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class AdminConfigUpdate:
+    """Body of ``PATCH /api/config``: allowlisted key/value pairs."""
+
+    values: dict[str, Any]
+
+
 def parse_admin_messages(params: Mapping[str, Any]) -> AdminMessagesQuery:
     """Parse ``GET /api/messages`` query parameters."""
     channel = (params.get("channel") or [None])[0]
@@ -140,6 +147,29 @@ def parse_token_create(body: Any) -> TokenCreateRequest:
 def parse_user_token_create(body: Any) -> str:
     """Parse the label of ``POST /api/users/<user_id>/tokens``."""
     return _label(_object(body), "")
+
+
+def parse_config_update(body: Any) -> AdminConfigUpdate:
+    """Parse ``PATCH /api/config``; key and value validation is server-side.
+
+    The wire body is ``{"values": {...}}``. A flat key/value object is also
+    accepted for callers that send the settings map directly.
+    """
+    data = _object(body)
+    raw = data.get("values", data)
+    if "values" in data and set(data) != {"values"}:
+        raise ContractError("config update body must contain only 'values'")
+    raw_values = _object(raw)
+    values: dict[str, Any] = {}
+    for key, value in raw_values.items():
+        if not isinstance(key, str) or not key:
+            raise ContractError("setting keys must be non-empty strings")
+        if value is None:
+            raise ContractError(f"'{key}' must not be null", field=key)
+        values[key] = value
+    if not values:
+        raise ContractError("at least one setting is required")
+    return AdminConfigUpdate(values=values)
 
 
 # ── Read-route response documents ────────────────────────────────
@@ -227,6 +257,43 @@ class AdminSystemResult(WireResult):
     version: str = ""
     backend: dict = field(default_factory=dict)
     tokens: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class AdminConfigField(WireResult):
+    """One effective configuration field returned by ``GET /api/config``."""
+
+    key: str
+    label: str
+    value: str
+    source: str
+    secret: bool
+    restart_required: bool
+    editable: bool
+    group: str
+    value_type: str = "string"
+    cli_hint: str = ""
+    note: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class AdminConfigAudit(WireResult):
+    """One recent live-settings change."""
+
+    key: str
+    user: str
+    timestamp: str
+    old: str
+    new: str
+
+
+@dataclass(frozen=True, slots=True)
+class AdminConfigResult(WireResult):
+    """Response of ``GET /api/config`` and ``PATCH /api/config``."""
+
+    fields: list = field(default_factory=list)
+    audit: list = field(default_factory=list)
+    settings_file: str = ""
 
 
 @dataclass(frozen=True, slots=True)

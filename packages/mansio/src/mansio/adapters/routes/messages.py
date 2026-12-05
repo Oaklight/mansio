@@ -41,6 +41,7 @@ def _register_delete_routes(app: App, ctx: RouteContext) -> None:
         authz=ctx.authz,
         token_store=ctx.token_store,
         allow_unauthenticated=ctx.allow_unauthenticated,
+        settings=ctx.settings,
     )
 
     @app.delete("/v1/channels/<channel_name>")
@@ -90,6 +91,7 @@ def _register_admin_cleanup(app: App, ctx: RouteContext) -> None:
         authz=ctx.authz,
         token_store=ctx.token_store,
         allow_unauthenticated=ctx.allow_unauthenticated,
+        settings=ctx.settings,
     )
 
     @app.post("/v1/admin/channels/cleanup")
@@ -123,6 +125,7 @@ def _register_admin_compact(app: App, ctx: RouteContext) -> None:
         authz=ctx.authz,
         token_store=ctx.token_store,
         allow_unauthenticated=ctx.allow_unauthenticated,
+        settings=ctx.settings,
     )
 
     @app.post("/v1/admin/compact")

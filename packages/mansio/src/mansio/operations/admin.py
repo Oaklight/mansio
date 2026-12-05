@@ -14,11 +14,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from mansio_core.contracts.admin import AdminMessagesQuery
+from mansio_core.contracts.admin import AdminConfigUpdate, AdminMessagesQuery
 from mansio_core.types import Message, UserPresence
 
 from mansio.operations import OperationContext, OperationError
 from mansio.principal import Principal, PrincipalKind
+from mansio.settings import ConfigSnapshot, SettingsUpdateError
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,13 +135,50 @@ def backend_info(ctx: OperationContext, principal: Principal) -> dict:
     return ctx.bus.info()
 
 
+def config_snapshot(ctx: OperationContext, principal: Principal) -> ConfigSnapshot:
+    """Return the effective configuration assembled at the composition root.
+
+    A composition root without live settings still has an empty snapshot, so
+    the admin UI can render the card without special-casing the response.
+    """
+    require_admin(ctx, principal)
+    if ctx.settings is None:
+        return ConfigSnapshot(fields=[], audit=[], settings_file="")
+    return ctx.settings.snapshot()
+
+
+def update_config(
+    ctx: OperationContext, principal: Principal, dto: AdminConfigUpdate
+) -> ConfigSnapshot:
+    """Apply an allowlisted live settings patch and return the refreshed view.
+
+    Principal gate: admin session only (or ``NO_AUTH`` when the composition
+    root allows it). Unknown and CLI-locked keys are rejected here, not in
+    the route.
+    """
+    require_admin(ctx, principal)
+    if ctx.settings is None:
+        raise OperationError("not_found", "Live settings are not configured")
+    try:
+        return ctx.settings.update(dto.values, ctx.session_id or "admin-session")
+    except SettingsUpdateError as err:
+        raise OperationError(err.kind, err.message) from err
+
+
 def _presence_rank(presence: UserPresence) -> tuple[bool, str]:
     """Rank one presence row: online first, then the newest ``last_seen``."""
     return presence.status == "online", presence.last_seen
 
 
+def _effective_timeout(ctx: OperationContext, timeout: int | None) -> int:
+    """Resolve an omitted timeout through runtime settings."""
+    if timeout is not None:
+        return timeout
+    return ctx.settings.presence_timeout if ctx.settings is not None else 120
+
+
 def presence_map(
-    ctx: OperationContext, principal: Principal, timeout_seconds: int = 120
+    ctx: OperationContext, principal: Principal, timeout_seconds: int | None = None
 ) -> dict[str, UserPresence]:
     """Return presence by user id; backends without presence report none.
 
@@ -149,7 +187,7 @@ def presence_map(
     """
     require_admin(ctx, principal)
     try:
-        users = ctx.bus.users(timeout_seconds=timeout_seconds)
+        users = ctx.bus.users(timeout_seconds=_effective_timeout(ctx, timeout_seconds))
     except NotImplementedError:
         return {}
     best: dict[str, UserPresence] = {}

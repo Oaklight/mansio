@@ -26,9 +26,13 @@ class PresenceHeartbeatResult(WireResult):
 
 @dataclass(frozen=True, slots=True)
 class PresenceListRequest:
-    """Query parameters of ``GET /v1/presence`` and ``/v1/presence/<user>``."""
+    """Query parameters of ``GET /v1/presence`` and ``/v1/presence/<user>``.
 
-    timeout: int = 120
+    ``timeout`` is optional: when omitted, the server resolves the runtime
+    settings value instead of applying a fixed wire default.
+    """
+
+    timeout: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
