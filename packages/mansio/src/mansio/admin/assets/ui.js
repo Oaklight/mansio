@@ -3,6 +3,8 @@
 // Everything is built with DOM APIs: data goes through textContent or
 // setAttribute, never innerHTML.
 
+import { senderTone } from './format.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const ICONS = {
@@ -251,6 +253,25 @@ export function textArea({ label, value = '', placeholder = '', rows = 4, id }) 
 
 export function badge(text, variant = '') {
     return el('span', { className: `badge ${variant ? `badge-${variant}` : ''}`.trim(), text });
+}
+
+/**
+ * Compact identity marker for a message sender.
+ * @param {string|null|undefined} sender
+ */
+export function senderChip(sender) {
+    const name = String(sender || 'unknown');
+    const initial = name.trim().charAt(0).toUpperCase() || '?';
+    return el(
+        'span',
+        {
+            className: `sender-chip sender-chip-${senderTone(name)}`,
+            title: name,
+            'aria-label': `Sender ${name}`,
+        },
+        el('span', { className: 'sender-chip-mark', text: initial, 'aria-hidden': 'true' }),
+        el('span', { className: 'sender-chip-name', text: name }),
+    );
 }
 
 export function statusPill(status) {

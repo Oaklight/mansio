@@ -43,6 +43,14 @@
     --tag-info: #0062d7;
     --overlay: rgba(0, 0, 0, 0.45);
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+    --sender-1: #2563eb;
+    --sender-2: #0f766e;
+    --sender-3: #b45309;
+    --sender-4: #7c3aed;
+    --sender-5: #be185d;
+    --sender-6: #15803d;
+    --sender-7: #c2410c;
+    --sender-8: #475569;
 
     /* Names the views and the chart already read. */
     --bg-primary: var(--bg);
@@ -93,10 +101,18 @@
     --tag-info: #60a5fa;
     --overlay: rgba(0, 0, 0, 0.7);
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+    --sender-1: #60a5fa;
+    --sender-2: #2dd4bf;
+    --sender-3: #fbbf24;
+    --sender-4: #a78bfa;
+    --sender-5: #f472b6;
+    --sender-6: #4ade80;
+    --sender-7: #fb923c;
+    --sender-8: #94a3b8;
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; padding: 0; }
+html, body { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
 body {
     font-family: var(--font);
     font-size: var(--fs-base);
@@ -129,12 +145,20 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
         "sidebar main";
     height: 100vh;
 }
-.app-shell.has-detail {
-    grid-template-columns: var(--side-w) minmax(0, 1fr) var(--detail-w);
-    grid-template-areas:
-        "sidebar topbar topbar"
-        "sidebar main detail";
+.app-shell::after {
+    content: '';
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1400;
+    background: var(--overlay);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition);
 }
+.app-shell.has-detail::after { opacity: 1; }
 
 .topbar {
     grid-area: topbar;
@@ -217,14 +241,27 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
 
 .main-pane { grid-area: main; min-width: 0; min-height: 0; overflow: auto; padding: 20px 24px 40px; }
 .detail-pane-slot {
-    grid-area: detail;
-    min-width: 0;
-    min-height: 0;
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    z-index: 1500;
+    width: min(var(--detail-w), 100%);
     overflow: auto;
     background: var(--surface);
     border-left: 1px solid var(--hairline);
+    box-shadow: var(--shadow);
+    transform: translateX(100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 180ms ease, visibility 0s linear 180ms;
 }
-.detail-pane-slot:empty { display: none; }
+.app-shell.has-detail .detail-pane-slot {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 180ms ease, visibility 0s;
+}
 
 /* ── Page header ─────────────────────────────────────────────── */
 
@@ -389,6 +426,43 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
 .badge-accent { background: var(--accent-subtle); color: var(--text); }
 .badge-warning { color: var(--tag-warn); }
 .badge-danger { color: var(--tag-neg); }
+.sender-chip {
+    --sender-tone: var(--sender-8);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 1px 7px 1px 2px;
+    border: 1px solid color-mix(in srgb, var(--sender-tone) 35%, transparent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--sender-tone) 10%, var(--bg));
+    color: var(--sender-tone);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.sender-chip-1 { --sender-tone: var(--sender-1); }
+.sender-chip-2 { --sender-tone: var(--sender-2); }
+.sender-chip-3 { --sender-tone: var(--sender-3); }
+.sender-chip-4 { --sender-tone: var(--sender-4); }
+.sender-chip-5 { --sender-tone: var(--sender-5); }
+.sender-chip-6 { --sender-tone: var(--sender-6); }
+.sender-chip-7 { --sender-tone: var(--sender-7); }
+.sender-chip-8 { --sender-tone: var(--sender-8); }
+.sender-chip-mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--radius);
+    background: var(--sender-tone);
+    color: var(--bg);
+    font-size: 10px;
+    line-height: 1;
+}
+.sender-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .status-pill {
     display: inline-flex;
     align-items: center;
@@ -441,7 +515,6 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
 .message-list { display: flex; flex-direction: column; gap: 8px; }
 .message { padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--bg); }
 .message-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
-.message-sender { font-weight: 600; }
 .message-time { color: var(--text-muted); font-size: var(--fs-xs); }
 .message-payload { white-space: pre-wrap; word-break: break-word; font-size: var(--fs-sm); }
 .message-payload pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: var(--fs-xs); }
@@ -559,23 +632,11 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
 
 @media (max-width: 1100px) {
     :root { --side-w: 208px; --detail-w: 340px; }
-    .app-shell.has-detail {
-        grid-template-columns: var(--side-w) minmax(0, 1fr);
-        grid-template-areas: "sidebar topbar" "sidebar main";
-    }
-    .app-shell.has-detail .detail-pane-slot {
-        position: fixed;
-        top: var(--topbar-h);
-        right: 0;
-        bottom: 0;
-        z-index: 1500;
-        width: min(420px, 100%);
-        box-shadow: var(--shadow);
-    }
 }
 
 @media (max-width: 760px) {
-    .app-shell, .app-shell.has-detail {
+    :root { --detail-w: 100%; }
+    .app-shell {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: var(--topbar-h) auto minmax(0, 1fr);
         grid-template-areas: "topbar" "sidebar" "main";
@@ -593,7 +654,7 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
     .nav-link.active { border-left-color: transparent; border-bottom-color: var(--accent); }
     .nav-badge { display: none; }
     .main-pane { padding: 16px 14px 32px; }
-    .app-shell.has-detail .detail-pane-slot { top: 0; width: 100%; }
+    .detail-pane-slot { top: 0; }
     .composer-fields { grid-template-columns: 1fr; }
 }
 
