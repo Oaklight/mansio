@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from mansio_core.contracts import ContractError
-from mansio_core.contracts.admin import parse_token_create
+from mansio_core.contracts.admin import parse_token_create, parse_token_filter
 
 from mansio._vendor.httpserver import App
 
@@ -18,8 +18,12 @@ def register(app: App, ctx: RouteContext) -> None:
     view = ctx.view
 
     @app.get("/api/tokens")
-    def list_tokens(request: Any) -> dict:
-        return view.tokens().to_dict()
+    def list_tokens(request: Any) -> dict | tuple:
+        try:
+            account_id = parse_token_filter(request.query_params)
+        except ContractError as err:
+            return err.as_error(), 400
+        return view.tokens(account_id).to_dict()
 
     @app.post("/api/tokens")
     def create_token(request: Any) -> dict | tuple:

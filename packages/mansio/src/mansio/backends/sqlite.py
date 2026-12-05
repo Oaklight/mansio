@@ -929,6 +929,18 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
                 "acked_at": row["acked_at"],
             }
 
+    def release_claims(self, claimed_by: str) -> int:
+        """Reset every unacknowledged claim held by *claimed_by*."""
+        with self._lock:
+            cursor = self._conn.execute(
+                "UPDATE messages SET status = 'unclaimed', claimed_by = NULL, "
+                "claimed_at = NULL, lease_until = NULL "
+                "WHERE status = 'claimed' AND claimed_by = ?",
+                (claimed_by,),
+            )
+            self._conn.commit()
+            return cursor.rowcount
+
     def queue_stats(self, channel: str | None = None) -> dict:
         with self._lock:
             if channel:
@@ -1340,6 +1352,13 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
             metadata=meta,
             session_id=row["session_id"],
         )
+
+    def delete_presence(self, user_id: str) -> int:
+        """Delete every presence row of *user_id*, including sessions."""
+        with self._lock:
+            cursor = self._conn.execute("DELETE FROM user_presence WHERE user_id = ?", (user_id,))
+            self._conn.commit()
+            return cursor.rowcount
 
     def compact(
         self,

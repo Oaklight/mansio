@@ -149,43 +149,53 @@ class TokenStore:
         self._conn().commit()
         return cursor.rowcount
 
-    def list_tokens(self) -> list[dict[str, Any]]:
+    def list_tokens(self, account_id: str | None = None) -> list[dict[str, Any]]:
         """List all tokens with metadata (no secret values).
+
+        Args:
+            account_id: When set, only tokens of this account (including
+                old rows whose account falls back to ``user_id``).
 
         Returns:
             List of token entries with id, token_prefix, user_id,
             account_id (falling back to user_id for old rows), label,
             created_at, and last_used_at.
         """
-        rows = (
-            self._conn()
-            .execute(
-                "SELECT id, token_prefix, user_id, "
-                "COALESCE(account_id, user_id) AS account_id, "
-                "label, created_at, last_used_at "
-                "FROM tokens ORDER BY created_at DESC"
-            )
-            .fetchall()
+        sql = (
+            "SELECT id, token_prefix, user_id, "
+            "COALESCE(account_id, user_id) AS account_id, "
+            "label, created_at, last_used_at FROM tokens"
         )
+        params: tuple[str, ...] = ()
+        if account_id is not None:
+            sql += " WHERE COALESCE(account_id, user_id) = ?"
+            params = (account_id,)
+        rows = self._conn().execute(sql + " ORDER BY created_at DESC", params).fetchall()
         return [dict(row) for row in rows]
 
-    def list_users(self) -> list[dict[str, Any]]:
+    def list_users(self, *, account_key: bool = False) -> list[dict[str, Any]]:
         """List distinct users with token counts.
 
+        Args:
+            account_key: Include each user's account id for account-grouped
+                rosters. The default keeps the existing response shape.
+
         Returns:
-            List of dicts with user_id, token_count, last_active.
+            List of dicts with user_id, token_count, last_active and, when
+            requested, account_id.
         """
         rows = (
             self._conn()
             .execute(
-                "SELECT user_id, COUNT(*) as token_count, "
+                "SELECT user_id, COALESCE(account_id, user_id) AS account_id, "
+                "COUNT(*) as token_count, "
                 "MAX(COALESCE(last_used_at, created_at)) as last_active "
                 "FROM tokens WHERE user_id IS NOT NULL "
                 "GROUP BY user_id ORDER BY user_id"
             )
             .fetchall()
         )
-        return [
+        result = [
             {
                 "user_id": row["user_id"],
                 "token_count": row["token_count"],
@@ -193,6 +203,10 @@ class TokenStore:
             }
             for row in rows
         ]
+        if account_key:
+            for entry, row in zip(result, rows, strict=True):
+                entry["account_id"] = row["account_id"]
+        return result
 
     def list_user_tokens(self, user_id: str) -> list[dict[str, Any]]:
         """List tokens belonging to a specific user.
