@@ -72,8 +72,24 @@ class TestCapability:
             n.name for n in cls.body if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)
         }
         bases = {b.id for b in cls.bases if isinstance(b, ast.Name)}
-        assert not methods & {"get_cursors", "put_cursors", "delete_cursors"}
+        assert not methods & {"get_cursors", "put_cursors", "cursor_sessions", "delete_cursors"}
         assert "CursorStore" not in bases
+
+
+class TestSessionEnumeration:
+    def test_cursor_sessions_lists_only_nonempty_rows(self, store) -> None:
+        assert store.cursor_sessions("alice") == []
+
+        store.put_cursors("alice", "", {"general": A1})
+        store.put_cursors("alice", "s2", {"general": A2})
+        store.put_cursors("alice", "s1", {"dev": A1})
+        store.put_cursors("bob", "s3", {"general": A1})
+
+        assert store.cursor_sessions("alice") == ["s1", "s2"]
+        assert store.cursor_sessions("ghost") == []
+
+        store.delete_cursors("alice", "s1")
+        assert store.cursor_sessions("alice") == ["s2"]
 
 
 class TestMerge:

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field, replace
 from mansio_core.contracts.admin import AdminConfigUpdate, AdminMessagesQuery, DeprovisionRequest
 from mansio_core.types import ChannelMeta, Message, UserPresence, is_valid_user_id
 
+from mansio.authz import ARCHIVE_OWNER, DM_PREFIX
 from mansio.operations import OperationContext, OperationError
 from mansio.principal import Principal, PrincipalKind
 from mansio.settings import ConfigSnapshot, SettingsUpdateError
@@ -283,12 +284,15 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
         ]
     except NotImplementedError:
         presence_rows = []
-    sessions = sorted({row.session_id for row in presence_rows if row.session_id})
+    sessions = {row.session_id for row in presence_rows if row.session_id}
 
     cursor_rows = 0
     if ctx.bus.cursors_supported:
+        sessions.update(ctx.bus.cursor_sessions(user_id))
         cursor_rows = len(ctx.bus.get_cursors(user_id, ""))
-        cursor_rows += sum(len(ctx.bus.get_cursors(user_id, session)) for session in sessions)
+        cursor_rows += sum(
+            len(ctx.bus.get_cursors(user_id, session)) for session in sorted(sessions)
+        )
     legacy_prefix = f"_system:cursors:{user_id}"
     legacy_channels = [
         name
@@ -304,7 +308,11 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
                 claims.append(message.id)
 
     try:
-        owned = [meta for meta in ctx.bus.list_channels_meta() if meta.owner == user_id]
+        owned = [
+            meta
+            for meta in ctx.bus.list_channels_meta()
+            if meta.owner == user_id and not meta.name.startswith(DM_PREFIX)
+        ]
     except NotImplementedError:
         owned = []
 
@@ -348,7 +356,7 @@ def _handle_owned(
             transferred.append(meta.name)
         else:
             if not dry_run:
-                ctx.bus.update_channel(meta.name, owner="_system:archive")
+                ctx.bus.update_channel(meta.name, owner=ARCHIVE_OWNER)
             archived.append(meta.name)
     return transferred, archived
 
@@ -382,7 +390,10 @@ def _write_audit(
 
 
 def _was_deprovisioned(ctx: OperationContext, user_id: str) -> bool:
-    """Return whether an audit event records an earlier deprovision of *user_id*."""
+    """Return whether an audit event records an earlier deprovision.
+
+    Scans at most 100,000 audit events.
+    """
     for event in ctx.bus.query("_system:audit", msg_type="account_deprovision", limit=100_000):
         metadata = event.metadata if isinstance(event.metadata, dict) else {}
         if metadata.get("user_id") == user_id:

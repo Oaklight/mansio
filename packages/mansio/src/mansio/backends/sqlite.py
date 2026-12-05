@@ -1265,6 +1265,15 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
                 self._conn.commit()
             return self._select_cursors(user_id, session_id)
 
+    def cursor_sessions(self, user_id: str) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT DISTINCT session_id FROM user_cursors "
+                "WHERE user_id = ? AND session_id != '' ORDER BY session_id",
+                (user_id,),
+            ).fetchall()
+            return [row[0] for row in rows]
+
     def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
         with self._lock:
             if session_id is None:

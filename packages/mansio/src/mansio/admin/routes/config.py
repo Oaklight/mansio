@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import urlsplit
 
 from mansio_core.contracts import ContractError
 from mansio_core.contracts.admin import parse_config_update
@@ -11,19 +10,10 @@ from mansio_core.contracts.admin import parse_config_update
 from mansio._vendor.httpserver import App
 from mansio.operations import OperationError
 
-from ._shared import RouteContext, json_body, operation_error
+from ._shared import RouteContext, json_body, operation_error, same_origin
 
 ADMIN_ACTION_HEADER = "x-mansio-admin-action"
 ADMIN_ACTION_VALUE = "config"
-
-
-def _same_origin(request: Any) -> bool:
-    """Reject a cross-origin PATCH when the browser sends an Origin header."""
-    origin = request.headers.get("origin")
-    if not origin:
-        return True
-    parts = urlsplit(origin)
-    return parts.scheme in ("http", "https") and parts.netloc == request.headers.get("host", "")
 
 
 def _forbidden(message: str) -> tuple[dict[str, str], int]:
@@ -46,7 +36,7 @@ def register(app: App, ctx: RouteContext) -> None:
     def patch_config(request: Any) -> dict | tuple:
         if request.headers.get(ADMIN_ACTION_HEADER) != ADMIN_ACTION_VALUE:
             return _forbidden(f"Missing {ADMIN_ACTION_HEADER.upper()} header")
-        if not _same_origin(request):
+        if not same_origin(request):
             return _forbidden("Cross-origin configuration changes are not allowed")
         try:
             dto = parse_config_update(json_body(request))
