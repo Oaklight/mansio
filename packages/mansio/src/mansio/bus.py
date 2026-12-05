@@ -719,6 +719,11 @@ class Bus:
         """Whether the backend persists poll cursors in a table."""
         return isinstance(self._backend, CursorStore)
 
+    @property
+    def supports_newest_order(self) -> bool:
+        """Whether the backend honors ``query(order="newest")``."""
+        return getattr(self._backend, "supports_newest_order", True)
+
     def _require_cursors(self) -> CursorStore:
         if not isinstance(self._backend, CursorStore):
             raise NotImplementedError(
