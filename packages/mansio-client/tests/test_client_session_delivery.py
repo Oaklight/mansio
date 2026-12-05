@@ -332,6 +332,45 @@ def _built_client(monkeypatch: pytest.MonkeyPatch, **kwargs: Any) -> MansioClien
     return MansioClient("http://example.invalid", "alice", **kwargs)
 
 
+class _LegacyTransport(_StubTransport):
+    """A third-party Transport written before the claim selectors existed."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.claims: list[tuple] = []
+
+    def queue_claim(self, channel: str, claimed_by: str, *, lease_seconds: int = 300):
+        self.claims.append((channel, claimed_by, lease_seconds))
+        return None
+
+
+class TestQueueClaimLegacyTransport:
+    def test_plain_claim_does_not_pass_selector_keywords(self, monkeypatch) -> None:
+        transport = _LegacyTransport()
+        monkeypatch.setattr(client_module, "create_transport", lambda *a, **kw: transport)
+        monkeypatch.setattr(MansioClient, "_announce", lambda self: None)
+        monkeypatch.setattr(MansioClient, "_restore_cursors", _restore_without_network)
+        client = MansioClient("http://example.invalid", "alice")
+
+        assert client.queue_claim("work", lease_seconds=45) is None
+        assert transport.claims == [("work", "alice", 45)]
+
+    def test_selectors_are_forwarded_when_given(self, monkeypatch) -> None:
+        seen: dict = {}
+
+        class _Transport(_StubTransport):
+            def queue_claim(self, channel, claimed_by, **kwargs):
+                seen.update(kwargs)
+
+        monkeypatch.setattr(client_module, "create_transport", lambda *a, **kw: _Transport())
+        monkeypatch.setattr(MansioClient, "_announce", lambda self: None)
+        monkeypatch.setattr(MansioClient, "_restore_cursors", _restore_without_network)
+        client = MansioClient("http://example.invalid", "alice")
+
+        client.queue_claim("work", message_id="m-1", assignee="bob")
+        assert seen == {"lease_seconds": 300, "message_id": "m-1", "assignee": "bob"}
+
+
 class TestDeriveSession:
     def test_default_reads_the_environment(self, monkeypatch) -> None:
         monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "claude-session")

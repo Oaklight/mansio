@@ -62,6 +62,7 @@ try:
         KeyNotFoundError,
         KeyWrongLastSequenceError,
         NoKeysError,
+        NotFoundError,
     )
 except ImportError as exc:
     raise ImportError("NATS backend requires 'nats-py'. Install with: pip install nats-py") from exc
@@ -1059,10 +1060,16 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             for key, entry, state in candidates:
                 if message_id is not None and key != message_id:
                     continue
-                if assignee is not None and not claim_selector_matches(
-                    await self._fetch_msg_by_seq(state["seq"]), assignee=assignee
-                ):
-                    continue
+                msg: Message | None = None
+                if assignee is not None:
+                    try:
+                        msg = await self._fetch_msg_by_seq(state["seq"])
+                    except NotFoundError:
+                        # The KV row outlived its stream message (retention
+                        # or a purge); there is nothing to claim here.
+                        continue
+                    if not claim_selector_matches(msg, assignee=assignee):
+                        continue
                 new_state = {
                     **state,
                     "status": "claimed",
@@ -1074,7 +1081,8 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
                     await self._kv.update(key, json.dumps(new_state).encode(), last=entry.revision)
                 except KeyWrongLastSequenceError:
                     continue
-                msg = await self._fetch_msg_by_seq(state["seq"])
+                if msg is None:
+                    msg = await self._fetch_msg_by_seq(state["seq"])
                 return ClaimResult(
                     message=msg,
                     status="claimed",
