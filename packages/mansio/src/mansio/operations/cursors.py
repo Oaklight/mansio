@@ -30,6 +30,11 @@ from mansio.operations import OperationContext, OperationError
 from mansio.principal import Principal, PrincipalKind
 
 _SNAPSHOT_TYPE = "cursor_snapshot"
+# Cursor snapshots are cumulative and normally compacted. Read a bounded
+# window and merge per channel so a backend that cannot honor
+# ``order="newest"`` still returns the latest positions instead of the
+# oldest snapshot.
+_SNAPSHOT_SCAN_LIMIT = 100
 
 
 def _owner(ctx: OperationContext, principal: Principal, requested: str | None) -> str:
@@ -71,23 +76,38 @@ def _merge(a: dict[str, str], b: dict[str, str]) -> dict[str, str]:
 
 
 def _read_legacy(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:
-    """Return the newest legacy snapshot, ignoring entries of the wrong shape.
+    """Return the merged legacy snapshot map, ignoring entries of the wrong shape.
 
-    The query filters on the snapshot type, so a stray message of another type
-    on the cursor channel cannot hide the valid snapshot.
+    A backend that honors ``order="newest"`` needs only the latest snapshot.
+    Otherwise reads a bounded window and takes the larger id per channel, so
+    the result does not depend on ordering. The query also filters on the
+    snapshot type, so a stray message of another type on the cursor channel
+    cannot hide the valid snapshots.
     """
+    # A backend that honors newest only needs the latest snapshot. The
+    # bounded window exists solely for backends that return oldest-first.
+    supports_newest = getattr(ctx.bus, "supports_newest_order", True)
     messages = ctx.bus.query(
-        _legacy_channel(user_id, session_id), limit=1, order="newest", msg_type=_SNAPSHOT_TYPE
+        _legacy_channel(user_id, session_id),
+        limit=1 if supports_newest else _SNAPSHOT_SCAN_LIMIT,
+        order="newest",
+        msg_type=_SNAPSHOT_TYPE,
     )
+    merged: dict[str, str] = {}
     for message in messages:
         try:
             data = json.loads(message.payload)
         except json.JSONDecodeError:
-            return {}
+            continue
         if not isinstance(data, dict):
-            return {}
-        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}
-    return {}
+            continue
+        for key, value in data.items():
+            if not isinstance(key, str) or not isinstance(value, str):
+                continue
+            current = merged.get(key)
+            if current is None or value > current:
+                merged[key] = value
+    return merged
 
 
 def _stored(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:

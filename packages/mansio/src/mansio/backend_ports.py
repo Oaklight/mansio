@@ -75,6 +75,11 @@ class Backend(ABC):
         queue_retire, recent_timestamps, info, list_channels_detail
     """
 
+    #: Whether ``query(order="newest")`` returns the newest messages rather
+    #: than silently falling back to oldest-first. Callers that need the
+    #: latest state should scan a bounded window when this is ``False``.
+    supports_newest_order: bool = True
+
     # === Abstract (must implement) ===
 
     @abstractmethod
