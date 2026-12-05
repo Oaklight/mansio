@@ -130,8 +130,9 @@ and new hooks need `/hooks` trust review. See
 - A local exclusive lock on `(user_id, session_id)` prevents overlapping
   watchers (two `Stop` hooks, or a manual watcher) from keeping stale
   in-memory cursor snapshots and re-delivering the same messages. A second
-  watcher exits 0 without polling. The lock does not cover in-turn
-  `mansio_poll`/`mansio_wait` calls, which use the same cursor channel.
+  watcher exits 3 with a visible message instead of polling. The lock does
+  not cover in-turn `mansio_poll`/`mansio_wait` calls, which use the same
+  cursor channel.
 - `pull` is at-most-once. Exiting 2 is the handoff to the host; the host does
   not return an acknowledgement. If the host kills the process after the pull
   but before it displays stderr, those messages are consumed but not shown.
@@ -171,7 +172,7 @@ and new hooks need `/hooks` trust review. See
 | No message before timeout | `watch` exits 0; the idle session remains asleep. | Set `timeout` near the expected idle window; the next `Stop` re-arms. |
 | Host does not support `asyncRewake` | Claude Code exit 2 does not wake; Codex's `async` hook also ignores exit 2. | Use the verified `Stop` form for that host, or the `SessionStart`/`UserPromptSubmit` poll hooks. |
 | `-p` session exits | Claude Code cancels background hooks. | Use an interactive or long-lived session, or the channel path when available. |
-| Two hooks overlap | The second watcher cannot acquire the lock and exits 0. | One active watcher; no duplicate between watchers. |
+| Two hooks overlap | The second watcher cannot acquire the lock and exits 3 with a visible message. | One active watcher; no duplicate between watchers. |
 | In-turn poll races the watcher | Both read the same cursor and can show one message twice. With `--arm-at-head`, a concurrent poll can consume a message the drain would otherwise wake on, and a message that arrives during the drain is skipped by the drain's cursor advance. | Accept for phase 1; use the queue when loss matters and the consumer is idempotent. |
 | Channel is deleted or unreadable | Watcher warns once and continues with other channels. | Fix ACL/channel names; missing one channel does not stop the loop. |
 | Message consumed but stderr not delivered | At-most-once loss. | Use a queue for durable work; the watcher cannot prove host display. |

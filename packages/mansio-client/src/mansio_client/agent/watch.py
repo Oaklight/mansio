@@ -25,6 +25,7 @@ from mansio_client.env import validate_session_id
 from . import poll, runtimes, wake
 
 WAKE_EXIT_CODE = wake.WAKE_EXIT_CODE
+WATCHER_BUSY_EXIT_CODE = 3
 DEFAULT_TIMEOUT_SECONDS = 600.0
 DEFAULT_INTERVAL_SECONDS = 1.0
 CHANNEL_REFRESH_SECONDS = 30.0
@@ -397,8 +398,9 @@ def run(
 
     Exit code ``2`` means messages were emitted to stderr and the host
     should wake the agent.  Exit code ``0`` means no messages arrived before
-    the timeout, another watcher already owns the session, or the host
-    canceled the process.  Exit code ``1`` is a configuration or connection
+    the timeout or the host canceled the process.  Exit code ``3`` means
+    another watcher already owns the session cursor; the conflict is visible
+    instead of silent.  Exit code ``1`` is a configuration or connection
     error.
 
     Args:
@@ -462,6 +464,12 @@ def run(
         print(f"mansio-agent watch: {type(exc).__name__}: {exc}", file=stream)
         return 1
 
+    if messages is None:
+        print(
+            "mansio-agent watch: another watcher already owns this session cursor; not starting",
+            file=stream,
+        )
+        return WATCHER_BUSY_EXIT_CODE
     if not messages:
         return 0
     return host.inject(messages, resolved_session, stream=stream)
