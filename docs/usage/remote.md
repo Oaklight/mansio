@@ -132,10 +132,18 @@ The map is scoped to the caller's session (the `X-Mansio-Session` header). A
 session's map is filled from the user-level map for channels it lacks, so the
 first session after an upgrade resumes the old position.
 
-For compatibility the server also mirrors each write to the legacy
-`_system:cursors:<user>[:<session>]` snapshot channel and merges that channel on
-read. `MansioClient` uses `/v1/cursors` when the server has it and falls back to
-the legacy channel when it does not.
+**Legacy channel (phase 2).** Reads always merge the legacy
+`_system:cursors:<user>[:<session>]` snapshot channel with the table, so a
+position written earlier is never lost. Writes no longer mirror to that channel
+by default. Backends without a cursor table (such as NATS) are unchanged: the
+legacy channel is their only store and is always written.
+
+If old clients that read only the channel must keep working, turn the mirror
+back on as a rollback: `mansio serve --legacy-cursor-mirror`, the environment
+variable `MANSIO_LEGACY_CURSOR_MIRROR`, or the live-editable
+`legacy_cursor_mirror` setting in the admin config (`PATCH /api/config`). It
+defaults to off. `MansioClient` uses `/v1/cursors` when the server has it and
+falls back to the legacy channel when it does not.
 
 ## Accounts (phase 1)
 
