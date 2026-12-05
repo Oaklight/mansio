@@ -69,6 +69,51 @@ starts or resumes:
 prints pending messages as session context. The complete file is
 [`settings.json`](settings.json).
 
+### 4. Idle wake-up (Stop hook)
+
+A long session can go idle before the next `SessionStart`. Claude Code's
+`asyncRewake` hook runs a command after the turn and wakes an idle session
+when that command exits 2. Add a `Stop` hook in exec form so message content
+never passes through a shell:
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mansio-agent",
+            "args": [
+              "watch",
+              "--format",
+              "claude",
+              "--channels",
+              "coordination,tasks,reviews",
+              "--timeout",
+              "590"
+            ],
+            "asyncRewake": true,
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`mansio-agent watch` polls the selected channels without tag filters, takes a
+local lock for the current `(user, session)` cursor, prints new messages to
+stderr, and exits 2. A second watcher for the same session exits silently, so
+overlapping `Stop` events cannot double-deliver. If no message arrives before
+the timeout, the watcher exits 0 and the next `Stop` re-arms it.
+
+Design and failure modes: [`design/COORDINATOR_WAKEUP.md`](../../../design/COORDINATOR_WAKEUP.md).
+Claude Code 2.1.299 was used for the prototype. Older hosts without
+`asyncRewake` can keep using the `SessionStart`/`UserPromptSubmit` poll.
+
 ## Tools
 
 These tools are the stable surface. Other tools may exist and may change.
@@ -94,7 +139,8 @@ These tools are the stable surface. Other tools may exist and may change.
 
 - Use one named channel per project or server. The default is `agents`.
 - Direct messages use `dm:<a>:<b>` through the DM tools.
-- The SessionStart hook covers startup and resume. In a long session, call
+- The SessionStart hook covers startup and resume. The optional Stop
+  `asyncRewake` hook covers idle periods. In a long session, call
   `mansio_poll` at turn boundaries (before waiting for the user, after finishing
   a task). Do not busy-loop.
 - To wait for a reply inside a turn, call `mansio_wait` with the channel; it
