@@ -69,6 +69,31 @@ import { ContractMismatch } from './contracts.js';
  * @property {string} status
  * @property {string|null} last_seen
  *
+ * @typedef {Object} Account
+ * @property {string} account_id
+ * @property {string} display_name
+ * @property {string} state
+ * @property {string} state_reason
+ * @property {string|null} state_changed_at
+ * @property {string|null} state_changed_by
+ * @property {number|null} max_tokens
+ * @property {number|null} max_owned_channels
+ * @property {number|null} max_publish_per_minute
+ * @property {string} created_at
+ * @property {string} updated_at
+ * @property {string|null} updated_by
+ * @property {number} user_count
+ * @property {number} token_count
+ *
+ * @typedef {Object} Group
+ * @property {string} group_id
+ * @property {string} account_id
+ * @property {string} name
+ * @property {string} created_at
+ * @property {string|null} created_by
+ * @property {number} member_count
+ * @property {Array<string>|null} members
+ *
  * @typedef {Object} Prefix
  * @property {string} prefix
  * @property {string} label
@@ -139,6 +164,15 @@ function optionalString(raw, name, document) {
     const value = raw[name];
     if (value === undefined || value === null) return null;
     if (typeof value !== 'string') fail(document, `${name} must be a string or null`);
+    return value;
+}
+
+function optionalNumber(raw, name, document) {
+    const value = raw[name];
+    if (value === undefined || value === null) return null;
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+        fail(document, `${name} must be a number or null`);
+    }
     return value;
 }
 
@@ -292,6 +326,62 @@ export function toUser(raw) {
         last_active: optionalString(raw, 'last_active', document),
         status: typeof raw.status === 'string' ? raw.status : 'unknown',
         last_seen: optionalString(raw, 'last_seen', document),
+    });
+}
+
+/** @returns {Account} */
+export function toAccount(raw) {
+    const document = 'account entry';
+    checkObject(raw, document);
+    return Object.freeze({
+        account_id: stringOf(raw, 'account_id', document),
+        display_name: stringOf(raw, 'display_name', document),
+        state: stringOf(raw, 'state', document),
+        state_reason: stringOf(raw, 'state_reason', document),
+        state_changed_at: optionalString(raw, 'state_changed_at', document),
+        state_changed_by: optionalString(raw, 'state_changed_by', document),
+        max_tokens: optionalNumber(raw, 'max_tokens', document),
+        max_owned_channels: optionalNumber(raw, 'max_owned_channels', document),
+        max_publish_per_minute: optionalNumber(raw, 'max_publish_per_minute', document),
+        created_at: stringOf(raw, 'created_at', document),
+        updated_at: stringOf(raw, 'updated_at', document),
+        updated_by: optionalString(raw, 'updated_by', document),
+        user_count: numberField(raw, 'user_count', document),
+        token_count: numberField(raw, 'token_count', document),
+    });
+}
+
+/** @returns {{max_tokens: number|null, max_owned_channels: number|null, max_publish_per_minute: number|null}} */
+export function toQuotaSnapshot(raw) {
+    const document = 'account quota snapshot';
+    checkObject(raw, document);
+    return Object.freeze({
+        max_tokens: optionalNumber(raw, 'max_tokens', document),
+        max_owned_channels: optionalNumber(raw, 'max_owned_channels', document),
+        max_publish_per_minute: optionalNumber(raw, 'max_publish_per_minute', document),
+    });
+}
+
+/** @returns {Group} */
+export function toGroup(raw) {
+    const document = 'group entry';
+    checkObject(raw, document);
+    const members = raw.members;
+    if (
+        members !== undefined &&
+        members !== null &&
+        (!Array.isArray(members) || members.some((item) => typeof item !== 'string'))
+    ) {
+        fail(document, 'members must be an array of strings or null');
+    }
+    return Object.freeze({
+        group_id: stringOf(raw, 'group_id', document),
+        account_id: stringOf(raw, 'account_id', document),
+        name: stringOf(raw, 'name', document),
+        created_at: stringOf(raw, 'created_at', document),
+        created_by: optionalString(raw, 'created_by', document),
+        member_count: numberField(raw, 'member_count', document),
+        members: members === undefined || members === null ? null : Object.freeze(members.slice()),
     });
 }
 
