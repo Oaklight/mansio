@@ -41,7 +41,7 @@ set -a; . ~/.config/mansio/claude-code-mansio-1.env; set +a
 ## 3. Install the runtime wiring
 
 ```bash
-mansio-agent install --runtime claude   # MCP server, SessionStart poll, wake hook
+mansio-agent install --runtime claude-code   # MCP server, SessionStart poll, wake hook
 ```
 
 See AGENT_ENTRY.md A5/A6 for what it writes and the Codex/opencode status.
