@@ -172,6 +172,7 @@ class ClaimResult:
     claimed_by: str
     claimed_at: str
     lease_until: str | None = None
+    acked_at: str | None = None
 
     @property
     def id(self) -> str:

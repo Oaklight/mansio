@@ -52,13 +52,22 @@ class _FakeBus:
         self.status_result: dict | None = {"status": "claimed"}
         self.message: Message | None = _message()
         self.claim_calls: list[tuple] = []
+        self.claim_selectors: list[tuple] = []
         self.ack_calls: list[tuple] = []
 
     def get_message(self, message_id: str) -> Message | None:
         return self.message
 
-    def queue_claim(self, channel: str, claimed_by: str, lease_seconds: int = 300):
+    def queue_claim(
+        self,
+        channel: str,
+        claimed_by: str,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
+    ):
         self.claim_calls.append((channel, claimed_by, lease_seconds))
+        self.claim_selectors.append((message_id, assignee))
         return self.claim_result
 
     def queue_ack(self, message_id: str, claimed_by: str):
@@ -118,6 +127,29 @@ class TestClaim:
     def test_no_available_message_returns_none(self, ctx, bus) -> None:
         bus.claim_result = None
         assert claim(ctx, Principal.user("alice"), QueueClaimRequest(channel="queue-lane")) is None
+
+    def test_selectors_are_forwarded_to_the_bus(self, ctx, bus) -> None:
+        claim(
+            ctx,
+            Principal.user("alice"),
+            QueueClaimRequest(channel="queue-lane", message_id="msg-9", assignee="alice"),
+        )
+        assert bus.claim_selectors == [("msg-9", "alice")]
+
+    def test_no_selectors_by_default(self, ctx, bus) -> None:
+        claim(ctx, Principal.user("alice"), QueueClaimRequest(channel="queue-lane"))
+        assert bus.claim_selectors == [(None, None)]
+
+    def test_claim_denial_applies_before_a_selector_is_consulted(self, ctx, bus, authz) -> None:
+        authz.claim_denial_result = "denied"
+        with pytest.raises(OperationError) as exc:
+            claim(
+                ctx,
+                Principal.user("alice"),
+                QueueClaimRequest(channel="private-lane", message_id="msg-9"),
+            )
+        assert exc.value.kind == "forbidden"
+        assert bus.claim_selectors == []
 
 
 class TestAck:

@@ -420,7 +420,22 @@ def parse_queue_claim(body: Any) -> QueueClaimRequest:
     except (TypeError, ValueError) as exc:
         raise ContractError("'lease_seconds' must be an integer", field="lease_seconds") from exc
 
-    return QueueClaimRequest(channel=channel, claimed_by=claimed_by, lease_seconds=lease)
+    selectors: dict[str, str | None] = {}
+    for field in ("message_id", "assignee"):
+        value = data.get(field)
+        if value is not None:
+            if not isinstance(value, str):
+                raise ContractError(f"'{field}' must be a string", field=field)
+            value = value.strip() or None
+        selectors[field] = value
+
+    return QueueClaimRequest(
+        channel=channel,
+        claimed_by=claimed_by,
+        lease_seconds=lease,
+        message_id=selectors["message_id"],
+        assignee=selectors["assignee"],
+    )
 
 
 def parse_queue_ack(body: Any) -> QueueAckRequest:

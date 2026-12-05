@@ -19,7 +19,14 @@ from mansio_core.types import (
 )
 
 from mansio.authz import access_allowed
-from mansio.backend_ports import Backend, ChannelStore, Compactable, Deletable, Presenceable
+from mansio.backend_ports import (
+    Backend,
+    ChannelStore,
+    Compactable,
+    Deletable,
+    Presenceable,
+    claim_selector_matches,
+)
 
 _CHANNEL_TYPE_PREFIXES: list[tuple[str, str]] = [
     ("dm:", "dm"),
@@ -78,6 +85,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                 "status": "unclaimed",
                 "claimed_by": None,
                 "claimed_at": None,
+                "acked_at": None,
             }
 
     def get_message(self, message_id: str) -> Message | None:
@@ -335,7 +343,13 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         return result
 
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
         now = datetime.now(timezone.utc)
         claimed_at = now.isoformat()
@@ -344,6 +358,8 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             for msg in self._messages.get(channel, []):
                 qs = self._queue_status_map.get(msg.id)
                 if not qs:
+                    continue
+                if not claim_selector_matches(msg, message_id=message_id, assignee=assignee):
                     continue
                 claimable = qs["status"] == "unclaimed" or (
                     qs["status"] == "claimed" and qs.get("lease_until", "") < claimed_at
@@ -368,6 +384,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             if not qs or qs["status"] != "claimed" or qs["claimed_by"] != claimed_by:
                 return None
             qs["status"] = "completed"
+            qs["acked_at"] = datetime.now(timezone.utc).isoformat()
             msg = self._messages_by_id.get(message_id)
             if msg is None:
                 return None
@@ -376,6 +393,7 @@ class MemoryBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                 status="completed",
                 claimed_by=qs["claimed_by"],
                 claimed_at=qs["claimed_at"],
+                acked_at=qs["acked_at"],
             )
 
     def queue_status(self, message_id: str) -> dict | None:

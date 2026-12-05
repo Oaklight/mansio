@@ -193,9 +193,24 @@ class AgentDelivery:
         """Publish a task that can be claimed with a lease."""
         return self._client.queue_publish(channel, content, msg_type=msg_type, metadata=metadata)
 
-    def queue_claim(self, channel: str, *, lease_seconds: int = 300) -> ClaimResult | None:
-        """Claim the oldest available task for *lease_seconds*."""
-        return self._client.queue_claim(channel, lease_seconds=lease_seconds)
+    def queue_claim(
+        self,
+        channel: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
+    ) -> ClaimResult | None:
+        """Claim the oldest available task for *lease_seconds*.
+
+        ``message_id`` claims only that task; ``assignee`` only a task whose
+        ``metadata.assignee`` matches.
+        """
+        if message_id is None and assignee is None:
+            return self._client.queue_claim(channel, lease_seconds=lease_seconds)
+        return self._client.queue_claim(
+            channel, lease_seconds=lease_seconds, message_id=message_id, assignee=assignee
+        )
 
     def queue_ack(self, message_id: str) -> ClaimResult | None:
         """Complete a claimed task."""

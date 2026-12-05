@@ -542,8 +542,21 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
             channel, self._user_id, msg_type, content, metadata, queue=True
         )
 
-    def queue_claim(self, channel: str, *, lease_seconds: int = 300) -> ClaimResult | None:
-        return self._transport.queue_claim(channel, self._user_id, lease_seconds=lease_seconds)
+    def queue_claim(
+        self,
+        channel: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
+    ) -> ClaimResult | None:
+        return self._transport.queue_claim(
+            channel,
+            self._user_id,
+            lease_seconds=lease_seconds,
+            message_id=message_id,
+            assignee=assignee,
+        )
 
     def queue_ack(self, message_id: str) -> ClaimResult | None:
         return self._transport.queue_ack(message_id, self._user_id)
