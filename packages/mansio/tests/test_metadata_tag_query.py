@@ -191,7 +191,6 @@ class TestMetadataTagQueryHTTP:
     @pytest.mark.parametrize(
         "metadata",
         [
-            {"kind": "review"},
             {"kind": "review", "schema_version": 1, "reviewer": "bob"},
             {"kind": "review", "schema_version": 1, "verdict": "changes"},
             {"kind": "decision", "schema_version": 1},

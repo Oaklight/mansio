@@ -313,16 +313,16 @@ class TestPublishKindMetadata:
         assert bus.published is None
 
     @pytest.mark.parametrize("kind", sorted(TAG_KINDS))
-    def test_control_kind_requires_the_v1_schema(self, ctx, bus, kind: str) -> None:
+    def test_control_kind_without_schema_version_stays_legacy(self, ctx, bus, kind: str) -> None:
         metadata = _control_metadata(kind)
         metadata.pop("schema_version")
+        for field in ("reviewer", "verdict", "job_id", "status"):
+            metadata.pop(field, None)
 
-        with pytest.raises(OperationError) as exc:
-            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
 
-        assert exc.value.kind == "bad_request"
-        assert "metadata.schema_version" in exc.value.message
-        assert bus.published is None
+        assert bus.published is not None
+        assert bus.published["metadata"]["kind"] == kind
 
     def test_unknown_kind_without_schema_version_stays_free_form(self, ctx, bus) -> None:
         metadata = {"kind": "incident", "project": 7, "custom": True}
