@@ -173,7 +173,11 @@ def test_runtime_apply_and_snapshot(tmp_path):
     assert snapshot.settings_file == os.fspath(tmp_path / "settings.json")
     assert snapshot.audit[0].new == "ERROR"
     editable = {field.key: field for field in snapshot.fields if field.editable}
-    assert set(editable) == {"presence_timeout_seconds", "log_level"}
+    assert set(editable) == {
+        "presence_timeout_seconds",
+        "log_level",
+        "legacy_cursor_mirror",
+    }
 
 
 def test_failed_write_leaves_the_live_values_unchanged(tmp_path, monkeypatch):

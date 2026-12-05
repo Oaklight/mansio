@@ -9,9 +9,14 @@ Two stores can hold a map while clients upgrade: the ``CursorStore`` table
 snapshot channel. Reads merge both per channel (the larger message id wins,
 ids are time-ordered), then let the user-level map fill channels a session map
 lacks, so the first session after an upgrade resumes the old position. A
-write updates the table atomically and mirrors the post-merge map to the legacy
-channel so a client that still reads only the channel sees every advance.
-Backends without a table keep the legacy channel as the only store.
+write updates the table atomically. Backends without a table keep the legacy
+channel as the only store and always write it.
+
+Phase 2 of the deprecation window: with a table, the post-merge map is
+mirrored to the legacy channel only when the ``legacy_cursor_mirror`` setting
+is on (default off, a rollback switch for clients that still read only the
+channel). Reads always merge the legacy snapshot, so nothing already written
+is lost.
 """
 
 from __future__ import annotations
@@ -123,7 +128,10 @@ def put(ctx: OperationContext, principal: Principal, dto: CursorPutRequest) -> d
     else:
         merged = _merge(_view(ctx, user_id, session_id), dto.cursors)
 
-    if merged != _read_legacy(ctx, user_id, session_id):
+    mirror = not ctx.bus.cursors_supported or (
+        ctx.settings is not None and ctx.settings.legacy_cursor_mirror
+    )
+    if mirror and merged != _read_legacy(ctx, user_id, session_id):
         ctx.bus.publish(
             _legacy_channel(user_id, session_id), user_id, _SNAPSHOT_TYPE, json.dumps(merged)
         )
