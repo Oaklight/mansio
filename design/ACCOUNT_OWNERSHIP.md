@@ -104,7 +104,7 @@ Ordered, each step idempotent and individually reportable:
    archived (read-only, owner = an `_system` placeholder **[unverified: needs a
    schema choice]**). Never delete a channel that still holds messages.
    This includes **owned `broadcast:*` channels**: `broadcast_write_allowed`
-   (`authz.py:206`) grants publish to `meta.owner`, and `ensure_channel`
+   (`authz.py:209`) grants publish to `meta.owner`, and `ensure_channel`
    makes the first publisher the owner, so a deprovisioned user's broadcast
    channels must be transferred or archived or they stay writable by a
    nonexistent owner or become orphaned.
@@ -130,23 +130,36 @@ Deprovision is an operator (`require_admin`) action in
 ## 4. Project channel ACL
 
 - Now: per-user `ACLEntry` rows with presets/verbs (`read`, `publish`,
-  `delete`, `manage`). Project channels use a naming prefix registered via
-  `channel_prefixes` (`token_store.py`).
+  `delete`, `manage`). Project channels are plain user-named channels, including those under a
+  naming prefix registered via `channel_prefixes` (`token_store.py`). They are
+  not auto-created; auto-created namespaces (`dm:`, `notebook:`, `memory:`,
+  `broadcast:`, `_system:`) are separate and are exempt from the
+  owned-channel quota (`design/ACCOUNT_PHASE3.md` §4; `_system:` channels are
+  owned by `_system`, never by an account).
 - Later: `ACLGroup` (account groups) — an entry's grantee becomes
-  `user:<id>` or `group:<id>`. Group expansion happens **inside the ACL
+  a plain user id (as today) or `group:<id>`; `:` is outside the user-id
+  grammar, so the two cannot collide. Group expansion happens **inside the ACL
   lookup**, below `access_allowed()`.
 - **Every ACL read path must expand groups.** Group expansion cannot live in
-  one place unless all of these route through it:
-  `ChannelStore.get_acl` (`backend_ports.py:361`; `memory.py:644`,
-  `sqlite.py:1006`), `check_access` (`:377`; `memory.py:657`,
-  `sqlite.py:1049`), `check_access_many` (`:397`; `memory.py:669`,
-  `sqlite.py:1073`), the `Bus` wrappers (`bus.py:617-645`: `check_access`, `check_access_many`, `get_acl`),
-  `operations/acl.py:get_acl` (listing for the admin route), and
-  **`authz.broadcast_write_allowed`** (`authz.py:206`), which today calls
-  `bus.get_acl` and matches `entry.user_id == user_id` directly, bypassing
-  `check_access`. That last path must be changed to use
-  `check_access(channel, user_id, "publish")` (or expand groups itself) or
-  group-granted publishers on `broadcast:*` will be denied.
+  one place unless all of these route through it (line numbers on master
+  11b851a): `ChannelStore.get_acl` (`backend_ports.py:441`; `memory.py:749`,
+  `sqlite.py:1141`), `check_access` (`backend_ports.py:457`; `memory.py:762`,
+  `sqlite.py:1184`), `check_access_many` (`backend_ports.py:477`;
+  `memory.py:774`, `sqlite.py:1208`), the `Bus` wrappers (`bus.py:617-645`:
+  `check_access`, `check_access_many`, `get_acl`), `operations/acl.py:get_acl`
+  (listing for the admin route), and **`authz.broadcast_write_allowed`**
+  (`authz.py:209`). Only the memory and sqlite backends implement these.
+- **`broadcast_write_allowed` must NOT be routed through `check_access` or
+  `access_allowed`.** It reads `bus.get_acl` and matches `entry.user_id`
+  itself, and that is deliberate: `broadcast:*` channels are created
+  `visibility="public"` (`bus.py:514`), and `access_allowed` grants `publish`
+  on a public channel to every user, so `check_access(channel, user_id,
+  "publish")` would let anyone publish. Keep the explicit scan: the owner
+  may publish; otherwise a user may publish only if an ACL entry whose grantee
+  is the user **or a `group:<id>` the user belongs to** grants `publish`,
+  evaluated with `permission_allows` and never through the public-publish
+  shortcut. Without group expansion in this scan, group-granted publishers on
+  `broadcast:*` are denied. Details: `design/ACCOUNT_PHASE3.md` §3.
 - **Stable interface:** `access_allowed(owner, visibility, permission, user_id,
   required)` and `permission_allows` do not change; callers still pass a
   resolved `permission`. `Principal` only gains optional fields. This is
