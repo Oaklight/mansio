@@ -17,6 +17,8 @@ SERVE_UI = [
     (("GET",), r"^/api/stats/throughput$"),
     (("GET",), r"^/api/channels$"),
     (("GET",), r"^/api/channels/([^/]+)$"),
+    (("GET",), r"^/api/config$"),
+    (("PATCH",), r"^/api/config$"),
     (("GET",), r"^/api/messages$"),
     (("POST",), r"^/api/messages$"),
     (("GET",), r"^/api/subscriptions$"),

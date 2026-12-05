@@ -83,6 +83,31 @@ import { ContractMismatch } from './contracts.js';
  * @property {string} version
  * @property {Object<string, unknown>} backend
  * @property {{configured: number}} tokens
+ *
+ * @typedef {Object} ConfigField
+ * @property {string} key
+ * @property {string} label
+ * @property {string} value
+ * @property {string} source
+ * @property {boolean} secret
+ * @property {boolean} restart_required
+ * @property {boolean} editable
+ * @property {string} group
+ * @property {string} value_type
+ * @property {string} cli_hint
+ * @property {string} note
+ *
+ * @typedef {Object} ConfigAudit
+ * @property {string} key
+ * @property {string} user
+ * @property {string} timestamp
+ * @property {string} old
+ * @property {string} new
+ *
+ * @typedef {Object} ConfigSnapshot
+ * @property {Array<ConfigField>} fields
+ * @property {Array<ConfigAudit>} audit
+ * @property {string} settings_file
  */
 
 function fail(document, detail) {
@@ -114,6 +139,12 @@ function optionalString(raw, name, document) {
     const value = raw[name];
     if (value === undefined || value === null) return null;
     if (typeof value !== 'string') fail(document, `${name} must be a string or null`);
+    return value;
+}
+
+function boolField(raw, name, document) {
+    const value = raw[name];
+    if (typeof value !== 'boolean') fail(document, `${name} must be a boolean`);
     return value;
 }
 
@@ -283,6 +314,54 @@ export function toSubscription(raw) {
         channel: stringOf(raw, 'channel', document),
         subscription_ids: stringArray(raw, 'subscription_ids', document),
         count: numberField(raw, 'count', document),
+    });
+}
+
+/** @returns {ConfigSnapshot} */
+export function toConfig(raw) {
+    const document = 'GET /api/config';
+    checkObject(raw, document);
+    const fields = raw.fields;
+    const audit = raw.audit;
+    if (!Array.isArray(fields) || !Array.isArray(audit)) {
+        fail(document, 'fields and audit must be arrays');
+    }
+    return Object.freeze({
+        fields: Object.freeze(fields.map((item) => toConfigField(item))),
+        audit: Object.freeze(audit.map((item) => toConfigAudit(item))),
+        settings_file: stringOf(raw, 'settings_file', document),
+    });
+}
+
+/** @returns {ConfigField} */
+export function toConfigField(raw) {
+    const document = 'GET /api/config field';
+    checkObject(raw, document);
+    return Object.freeze({
+        key: stringOf(raw, 'key', document),
+        label: stringOf(raw, 'label', document),
+        value: stringOf(raw, 'value', document),
+        source: stringOf(raw, 'source', document),
+        secret: boolField(raw, 'secret', document),
+        restart_required: boolField(raw, 'restart_required', document),
+        editable: boolField(raw, 'editable', document),
+        group: stringOf(raw, 'group', document),
+        value_type: stringOf(raw, 'value_type', document),
+        cli_hint: stringOf(raw, 'cli_hint', document),
+        note: stringOf(raw, 'note', document),
+    });
+}
+
+/** @returns {ConfigAudit} */
+export function toConfigAudit(raw) {
+    const document = 'GET /api/config audit';
+    checkObject(raw, document);
+    return Object.freeze({
+        key: stringOf(raw, 'key', document),
+        user: stringOf(raw, 'user', document),
+        timestamp: stringOf(raw, 'timestamp', document),
+        old: stringOf(raw, 'old', document),
+        new: stringOf(raw, 'new', document),
     });
 }
 

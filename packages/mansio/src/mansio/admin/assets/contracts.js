@@ -116,6 +116,99 @@ export function parseAdminChannelsResult(raw) {
     return Object.freeze({ ...obj });
 }
 
+// AdminConfigAudit
+
+/**
+ * @typedef {Object} AdminConfigAudit
+ * @property {string} key
+ * @property {string} user
+ * @property {string} timestamp
+ * @property {string} old
+ * @property {string} new
+ */
+
+export function parseAdminConfigAudit(raw) {
+    const document = 'AdminConfigAudit';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'key', document);
+    expectType(obj.key, 'string', `${document}: key must be string`);
+    requireField(obj, 'user', document);
+    expectType(obj.user, 'string', `${document}: user must be string`);
+    requireField(obj, 'timestamp', document);
+    expectType(obj.timestamp, 'string', `${document}: timestamp must be string`);
+    requireField(obj, 'old', document);
+    expectType(obj.old, 'string', `${document}: old must be string`);
+    requireField(obj, 'new', document);
+    expectType(obj.new, 'string', `${document}: new must be string`);
+    return Object.freeze({ ...obj });
+}
+
+// AdminConfigField
+
+/**
+ * @typedef {Object} AdminConfigField
+ * @property {string} key
+ * @property {string} label
+ * @property {string} value
+ * @property {string} source
+ * @property {boolean} secret
+ * @property {boolean} restart_required
+ * @property {boolean} editable
+ * @property {string} group
+ * @property {string} value_type
+ * @property {string} cli_hint
+ * @property {string} note
+ */
+
+export function parseAdminConfigField(raw) {
+    const document = 'AdminConfigField';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'key', document);
+    expectType(obj.key, 'string', `${document}: key must be string`);
+    requireField(obj, 'label', document);
+    expectType(obj.label, 'string', `${document}: label must be string`);
+    requireField(obj, 'value', document);
+    expectType(obj.value, 'string', `${document}: value must be string`);
+    requireField(obj, 'source', document);
+    expectType(obj.source, 'string', `${document}: source must be string`);
+    requireField(obj, 'secret', document);
+    expectType(obj.secret, 'boolean', `${document}: secret must be boolean`);
+    requireField(obj, 'restart_required', document);
+    expectType(obj.restart_required, 'boolean', `${document}: restart_required must be boolean`);
+    requireField(obj, 'editable', document);
+    expectType(obj.editable, 'boolean', `${document}: editable must be boolean`);
+    requireField(obj, 'group', document);
+    expectType(obj.group, 'string', `${document}: group must be string`);
+    requireField(obj, 'value_type', document);
+    expectType(obj.value_type, 'string', `${document}: value_type must be string`);
+    requireField(obj, 'cli_hint', document);
+    expectType(obj.cli_hint, 'string', `${document}: cli_hint must be string`);
+    requireField(obj, 'note', document);
+    expectType(obj.note, 'string', `${document}: note must be string`);
+    return Object.freeze({ ...obj });
+}
+
+// GET /api/config
+
+/**
+ * @typedef {Object} AdminConfigResult
+ * @property {Array<Object>} fields
+ * @property {Array<Object>} audit
+ * @property {string} settings_file
+ */
+
+export function parseAdminConfigResult(raw) {
+    const document = 'GET /api/config';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'fields', document);
+    expectType(obj.fields, 'array', `${document}: fields must be array`);
+    requireField(obj, 'audit', document);
+    expectType(obj.audit, 'array', `${document}: audit must be array`);
+    requireField(obj, 'settings_file', document);
+    expectType(obj.settings_file, 'string', `${document}: settings_file must be string`);
+    return Object.freeze({ ...obj });
+}
+
 // GET /api/messages
 
 /**

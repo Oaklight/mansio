@@ -16,6 +16,13 @@ from mansio.operations import OperationContext, OperationError
 from mansio.principal import Principal
 
 
+def _effective_timeout(ctx: OperationContext, dto: PresenceListRequest) -> int:
+    """Resolve an omitted request timeout through runtime settings."""
+    if dto.timeout is not None:
+        return dto.timeout
+    return ctx.settings.presence_timeout if ctx.settings is not None else 120
+
+
 def touch(ctx: OperationContext, principal: Principal, dto: PresenceHeartbeatRequest) -> None:
     """Record a heartbeat for *dto.user_id*."""
     bound_user = principal.user_id
@@ -31,7 +38,7 @@ def list_presence(
     ctx: OperationContext, principal: Principal, dto: PresenceListRequest
 ) -> list[UserPresence]:
     """Return every known agent with its computed status."""
-    return ctx.bus.users(dto.timeout)
+    return ctx.bus.users(_effective_timeout(ctx, dto))
 
 
 def get(
@@ -44,7 +51,7 @@ def get(
     bystander lookup keeps the user-level/newest-row fallback.
     """
     session_id = ctx.session_id if principal.user_id == user_id else None
-    result = ctx.bus.user_status(user_id, dto.timeout, session_id=session_id)
+    result = ctx.bus.user_status(user_id, _effective_timeout(ctx, dto), session_id=session_id)
     if result is None:
         raise OperationError("not_found", "agent not found")
     return result

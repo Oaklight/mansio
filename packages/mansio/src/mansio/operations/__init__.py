@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from mansio.authz import ChannelAuthorizer
     from mansio.bus import Bus
+    from mansio.settings import RuntimeSettings
     from mansio.token_store import TokenStore
 
 OperationErrorKind = Literal["bad_request", "unauthorized", "forbidden", "not_found", "conflict"]
@@ -61,6 +62,9 @@ class OperationContext:
             or ``None`` when the request carries no session.  Routes rebuild
             the context per request when a session is present; the default
             keeps every existing composition root unchanged.
+        settings: Runtime live settings, or ``None`` for composition roots
+            that do not configure a settings file. Operations resolve
+            optional request timeouts through it.
     """
 
     bus: Bus
@@ -68,3 +72,4 @@ class OperationContext:
     token_store: TokenStore | None
     allow_unauthenticated: bool
     session_id: str | None = None
+    settings: RuntimeSettings | None = None

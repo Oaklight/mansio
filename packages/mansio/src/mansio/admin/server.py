@@ -22,6 +22,7 @@ from mansio.principal import Principal
 from .auth import SessionAuth
 from .routes import auth as auth_routes
 from .routes import channels as channel_routes
+from .routes import config as config_routes
 from .routes import messages as message_routes
 from .routes import prefixes as prefix_routes
 from .routes import stats as stats_routes
@@ -35,6 +36,7 @@ from .view import AdminView
 
 if TYPE_CHECKING:
     from mansio.bus import Bus
+    from mansio.settings import RuntimeSettings
     from mansio.token_store import TokenStore
 
 logger = get_logger(__name__)
@@ -76,6 +78,8 @@ class AdminServer:
         remote: Whether to allow remote connections (binds to 0.0.0.0).
         auth_password: Optional admin password. Auto-generated if remote=True.
         token_store: Optional TokenStore for agent token management.
+        auth_token: Deprecated alias for ``auth_password``.
+        settings: Runtime settings exposed by the configuration routes.
     """
 
     def __init__(
@@ -88,6 +92,7 @@ class AdminServer:
         auth_password: str | None = None,
         token_store: TokenStore | None = None,
         auth_token: str | None = None,
+        settings: RuntimeSettings | None = None,
     ) -> None:
         self._bus: Bus | None = None
         self._operations: OperationContext | None = None
@@ -96,6 +101,7 @@ class AdminServer:
         self._port = port
         self._serve_ui = serve_ui
         self._token_store = token_store
+        self._settings = settings
 
         password = auth_password or auth_token
         if password is not None:
@@ -137,6 +143,7 @@ class AdminServer:
             authz=ChannelAuthorizer(bus),
             token_store=self._token_store,
             allow_unauthenticated=self._auth is None,
+            settings=self._settings,
         )
         self._view = AdminView(self._operations, self._token_store)
         self._setup_routes()
@@ -275,8 +282,8 @@ class AdminServer:
         auth = self._auth
         cors_headers = {
             "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization",
+            "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+            "Access-Control-Allow-Headers": ("Content-Type, Authorization, X-Mansio-Admin-Action"),
         }
 
         @self._app.before_request
@@ -334,6 +341,7 @@ class AdminServer:
             auth_routes,
             stats_routes,
             channel_routes,
+            config_routes,
             message_routes,
             subscription_routes,
             system_routes,
