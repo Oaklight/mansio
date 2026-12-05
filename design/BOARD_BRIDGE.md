@@ -30,6 +30,8 @@ task entries. Mansio carries only a *reference* to an entry and
 | Soft delete; `get_entry` still returns a deleted entry; `update_*` on a deleted entry and a second delete raise `BoardNotFound`. | `store.py`: `get_entry` (`include_deleted=True` default), `update_entry`, `delete_entry`. | A stale reference resolves to a clear answer (§7). |
 | Archived project refuses create/update; reads and entry delete still work. | `store.py`: `_find_project(writable=True)`, `archive_project`; `delete_entry` does not call it. | Notifications for archived projects are still deliverable. |
 | Tools (all deferred): `create_project, list_projects, archive_project, create_entry, get_entry, update_entry, update_status, delete_entry, list_entries, view`. | `tools.py`: `BoardTools`; `board.md` Tools table. | These are the only operations a bridge can call. |
+| **Structured vs rendered output.** `create_entry`, `get_entry`, `update_entry`, `update_status`, `delete_entry`, `create_project`, `archive_project` return structured dicts (`EntryResult`: includes `updated_at`, `closed_at`, `deleted_at`). `list_entries`, `list_projects` and `view` return **markdown tables only**: `list_entries` columns are `id, project, status, priority, title, due, assignee, labels`; `list_projects` columns are `key, name` plus per-status counts. | `tools.py`: `_render_entries`, `BoardTools.list_projects`, `ProjectArchived`/`EntryResult` TypedDicts. | Writers (A) get revision timestamps from their own call results; a list-based reconciler cannot see `updated_at`, `deleted_at` or `archived_at` through the tool surface (§5.1.1). |
+| `BoardStore` exposes the structured reads: `list_entries(project, status, include_deleted)` returns `updated_at`/`deleted_at`; `list_projects(include_archived)` returns `key, name, archived_at, created_at, counts`; `get_project(key)` returns `key, name, archived_at, created_at, updated_at`. `archive_project(force=True)` returns `{key, archived, deleted_entries}`; the retired time is stored in `retired_projects.retired_at` but no store method returns it. | `store.py`: `BoardStore.list_entries`, `list_projects`, `get_project`, `archive_project`; schema `retired_projects`. | The reconciler reads through `BoardStore` (§5.1.1). |
 | `update_entry` has **no `status` argument**; moving a card is `update_status`. | `tools.py`: `BoardTools.update_entry` signature (the store method does accept `status`). | "move" is its own call. |
 
 What the hub does **not** provide (all verified by reading the sources above):
@@ -187,7 +189,7 @@ Three options:
 | Publisher | Catches | Misses | Needs hub change |
 | --- | --- | --- | --- |
 | **A. Writer-side helper**: the agent's board helper does the hub call, then publishes. | every agent write made through the helper | admin-panel edits, direct `BoardStore` users, an agent that calls the hub tool directly | no |
-| **B. Reconciler**: a service identity (e.g. `board-bridge`) periodically takes a snapshot of entries `(id, updated_at, deleted_at)` and of projects `(key, name, state)` and diffs it against the previous one (§5.1.1). | every writer, including the browser | latency = poll interval; full scan because there is no `since` filter; cannot tell who acted; a project rename that is undone between two scans | no (an `updated_since` filter would help) |
+| **B. Reconciler**: a service identity (e.g. `board-bridge`) periodically reads entries `(id, updated_at, deleted_at)` and projects `(key, name, archived_at)` **through `BoardStore`** (not the tools) and diffs them against the previous snapshot (§5.1.1). | every writer, including the browser | latency = poll interval; full scan because there is no `since` filter; cannot tell who acted; a project rename that is undone between two scans | no, but it must run on the host that holds the board SQLite file and import `toolregistry_hub.BoardStore` (exported from `toolregistry_hub/__init__.py`); a remote-only hub has no structured read path (§10) |
 | **C. Hub-side hook**: the store emits an event after commit. | everything, immediately | n/a | **yes** (new hub feature) |
 
 Recommendation: **A first, B as the safety net, C as the clean end state if the
@@ -197,39 +199,59 @@ covers the browser for entry and project changes that survive until the next
 scan (coalescing and the limits in §5.1.1 apply). Both produce the same
 `board_event` key, so they cannot double-announce.
 
-#### 5.1.1 Reconciler snapshot and project events
+#### 5.1.1 Reconciler data source, snapshot and project events
 
-Entries: `BoardTools.list_entries(include_deleted=True)` (all projects) gives
-`id`, `updated_at`, `deleted_at`. Projects need separate handling because
-`BoardTools.list_projects` calls `store.list_projects()` with the default
-`include_archived=False`: **an archived project disappears from that tool's
-output**, and `archive_project` changes only `projects.archived_at` and
-`projects.updated_at` (no entry row changes). `projects.updated_at` is also
-bumped by every `update_entry`, so it is not a project-only revision marker.
-The reconciler therefore keeps a project snapshot `(key, name, state)` where
-`state` is `active`, `archived` or `gone`, and classifies a project that has
-left `list_projects` by probing `list_entries(project=KEY)`:
+**Data source.** The MCP list tools cannot feed a reconciler: they render
+markdown without `updated_at`, `deleted_at` or `archived_at` (§1), and
+`BoardTools.list_projects` drops archived projects. The reconciler therefore
+reads through `BoardStore` directly, the same shared SQLite file the MCP
+daemon and the admin panel already use (`paths.resolve_db_path`,
+`TOOLREGISTRY_HUB_BOARD_DB`):
 
-- the call succeeds -> the project exists but is archived -> `project_archived`;
-- it raises `BoardNotFound` (`_find_project`) -> force-deleted ->
-  `project_deleted`;
-- a project still listed with a different `name` -> `project_renamed`.
+- entries: `BoardStore.list_entries(include_deleted=True)` -> `id`,
+  `updated_at`, `deleted_at`;
+- projects: `BoardStore.list_projects(include_archived=True)` -> `key`,
+  `name`, `archived_at`.
 
-Seeding: on the first run there is no baseline, and treating an empty snapshot
-as "everything is new" would announce every entry. The first scan therefore
-**records the snapshot without publishing**, persisted locally, a deliberate
-at-most-once skip like `mansio-agent watch --arm-at-head`. A later run whose
-snapshot file is missing or unreadable repeats the seed and says so on stderr
+It opens the database read-only in practice (it calls only these two read
+methods) and writes nothing. This couples the bridge *service* to the hub
+package and to being on the same host as the file; Mansio's own packages take
+no hub dependency, so the reconciler lives outside them. If the hub is remote,
+there is no structured read path and the reconciler cannot run until the hub
+adds one (§10).
+
+**Classification** (no probing needed once archived projects are listed):
+
+- a key present with `archived_at` newly set -> `project_archived`;
+- a key absent from the list -> `project_deleted` (force-delete);
+- a key present with a different `name` -> `project_renamed`, **including for
+  an already archived project**, because `include_archived=True` lists it;
+- an entry whose `deleted_at` newly became non-null -> `deleted`; any other
+  changed `updated_at` -> `edit`/`status`/`assignee` (best-effort from the
+  changed fields).
+
+`archive_project` changes only `projects.archived_at`/`updated_at` (no entry
+row), and `projects.updated_at` is bumped by every `update_entry`, so it is
+never used as a project revision marker.
+
+**Seeding.** On the first run there is no baseline, and treating an empty
+snapshot as "everything is new" would announce every entry. The first scan
+therefore **records the snapshot without publishing**, persisted locally. This
+is a deliberate at-most-once skip; its implemented analog in this repository is
+the tmux bridge's silent first arm (`_arm` in
+`packages/mansio-client/src/mansio_client/agent/tmux_bridge.py`), not
+`mansio-agent watch`, which has no arm-at-head option on this base. A later run
+whose snapshot file is missing or unreadable reseeds and says so on stderr
 rather than flooding the channel. Entries and projects created after seeding
 are announced as `created`.
 
-Limits (stated, not hidden): an archive/rename that is reverted between two
-scans, or an entry created and deleted between two scans, produces no event;
-there is no actor; a force-delete followed by a same-key recreate between two
-scans looks like the project still being listed, and is reported only if its
-name changed. Archived and force-deleted are terminal in the tools exposed
-(`BoardStore` has no unarchive), which is what makes the project keys in §5.2
-safe.
+**Limits** (stated, not hidden): an archive/rename that is reverted between
+two scans, or an entry created and deleted between two scans, produces no
+event; there is no actor; a force-delete followed by a same-key recreate
+between two scans looks like the project still being listed and is reported
+only if its name changed. Archived and force-deleted are terminal in
+`BoardStore` (no unarchive method), which is what makes the project event keys
+in §5.2 stable.
 
 Ordering rule (both A and B): **write the board first, publish second.** If
 publishing fails the board is still correct and B repairs the gap; the reverse
@@ -244,17 +266,29 @@ code is the per-sender compaction option). So idempotency is the bridge's job:
 1. Entry events: `board_event = "<board_ref>@<updated_at>"`. The hub's
    microsecond `updated_at` advances on every change, so each revision has a
    distinct key, and one revision always has the same key.
-   Project events (no entry, and `projects.updated_at` is not a usable marker,
-   §5.1.1):
-   - archived: `board:<KEY>#archived` (terminal; the tools have no unarchive);
-   - force-deleted: `board:<KEY>#deleted@<retired_at>` when the hub exposes it,
-     else `board:<KEY>#deleted@<detected_at>` (UTC time of the scan that saw it);
-     a same-key recreate-and-delete later gets a different time;
-   - renamed: `board:<KEY>#renamed@<new_name>`. A rename back to an earlier
-     name reuses that key and is suppressed; this is accepted and listed as a
-     limit.
-2. Before publishing, A and B check `mansio_read(channel, task=<entry>, limit=N)`
-   (project events: `project=<KEY>`) for an existing `metadata.board_event`
+   Project events have no entry and no usable revision marker (§5.1.1), so
+   their event keys are defined here and are the same for every publisher:
+   - archived: `board:<KEY>#archived`;
+   - force-deleted: `board:<KEY>#deleted`;
+   - renamed: `board:<KEY>#renamed@<new_name>`.
+
+   These are **event keys** (the value of `board_event`), not references: a
+   reference is `board:<KEY>` or `board:<KEY>/<KEY>-<n>` (§3.1) and never
+   contains `#` or `@`. Grammar of a project event key:
+   `^board:[A-Z][A-Z0-9]{0,9}#(archived|deleted|renamed@.+)$`.
+
+   Why no timestamp in the delete key: `archive_project(force=True)` returns
+   only `{key, archived, deleted_entries}` (no `retired_at`), so a writer
+   helper (time of its call) and the reconciler (time of its scan) would derive
+   different keys and both publish. A fixed key makes A and B agree. The cost,
+   accepted and listed as a limit: a project deleted, recreated under the same
+   key and deleted again produces one `project_deleted` event, not two; the
+   second is suppressed by the dedupe check. Exposing `retired_at` (§10) would
+   allow `board:<KEY>#deleted@<retired_at>` and remove the limit. A rename back
+   to an earlier name is suppressed the same way.
+2. Before publishing, A and B check `mansio_read(channel, task=<entry>, limit=N,
+   include_own=True)` (project events: `project=<KEY>`; client form
+   `channel_read(..., include_own=True)`) for an existing `metadata.board_event`
    equal to the key and skip if found. The check covers **every channel the
    event will be published to**: the project channel and, for an assignment,
    the computed DM channel, so a helper rerun cannot re-send the DM.
@@ -290,12 +324,16 @@ that way:
    writes is tagged with the hub-provided origin; and the `board_event` key is
    checked before publishing so the echo is recognised.
 5. The helper never publishes for a revision whose `board_event` it has already
-   seen in the channel (§5.2), including its own earlier publish.
+   seen in the channel (§5.2), including its own earlier publish. `mansio_read`
+   defaults to `include_own=False`, which would hide that earlier publish, so
+   the check must pass `include_own=True` (MCP) or `channel_read(...,
+   include_own=True)` (client).
 
 ## 6. Query path
 
 Agents **ask the board, never scan channels**. A notification is a pointer; the
-answer comes from `board-get_entry`, `board-list_entries` or `board-view`.
+answer comes from `board-get_entry` (structured), or `board-list_entries` /
+`board-view` (markdown for reading, not for machine diffing: see §1).
 Reading the `tasks` channel to reconstruct task state is out of contract.
 
 Helper surface (names and signatures only; **no implementation in this PR**).
@@ -358,8 +396,11 @@ message is claimable when it was written as a queue item
 (`store_queue()` writes `status='unclaimed'`, whatever its `msg_type`, e.g. a
 `queue_publish` with `msg_type=chat`); a message published normally gets
 `status=NULL` and is not claimable even if its `msg_type` is `task`. The
-2026-12-05 report of an unclaimable task row is explained by the second case,
-not by `chat`.
+2026-12-05 report of an unclaimable task row (a peer's STATUS said the row was
+`msg_type=chat` with `metadata.kind=task`) is **unconfirmed (未确认)**: the
+status-based rule makes a normally published row unclaimable whatever its
+`msg_type`, which is consistent with the report, but the actual row's `status`
+was not inspected.
 
 Compatibility note: today `metadata.task` holds a free-form task name; in the
 envelope it holds an entry id (`KAN-12`). A filter such as
@@ -424,11 +465,16 @@ returns to free-form messages. Nothing was deleted from either side.
 9. Reconciler seeding: the first run against a populated board publishes
    nothing and persists the snapshot; a lost snapshot file reseeds with a
    stderr notice instead of announcing every entry.
-10. Project events against a real temp `BoardStore`: archive (project leaves
-    `list_projects`, `list_entries(project=KEY)` still works) yields one
+10. Project events against a real temp `BoardStore` read with
+    `list_projects(include_archived=True)`: archive yields one
     `project_archived`; force-delete yields one `project_deleted`; a rename
-    yields one `project_renamed`; each carries a `board:<KEY>` reference and
-    its §5.2 key, and a second scan publishes nothing.
+    (including of an archived project) yields one `project_renamed`; each
+    carries a `board:<KEY>` reference and its §5.2 event key, and a second
+    scan publishes nothing.
+10a. A writer helper and the reconciler observing the same force-delete compute
+    the identical `board_event` key, and only one message is published.
+10b. The reconciler reads only `BoardStore.list_entries` and `list_projects`
+    and issues no write (assert with a read-only DB file).
 11. The back-direction loop guard is absent: no code path ingests Mansio
     messages into the board (asserted until the hub provides an origin field).
 12. Legacy `task="agent-tmux-bridge"` filters keep returning legacy messages;
@@ -440,7 +486,8 @@ returns to free-form messages. Nothing was deleted from either side.
 2. `list_entries(updated_since=...)` so the reconciler need not scan.
 3. An actor/origin field (or a documented way to pass one) on writes. Required before the back-direction loop guard (§5.3 rule 4) can exist.
 4. Optionally, a post-commit event hook that names the caller (option C); also satisfies item 3 for rule 4.
-5. Expose `rename_project` and `include_archived` (or a `get_project`) through `BoardTools` so the reconciler sees project state without probing (§5.1.1).
+5. Structured reads on the tool surface: add `updated_at`/`deleted_at` to the list output (or a JSON-returning list), expose `BoardStore.list_projects(include_archived=True)` and `BoardStore.get_project` (both already exist in the store), and expose `rename_project`. Without this the reconciler must import `BoardStore` on the hub host (§5.1.1).
+5a. Return `retired_at` from `archive_project(force=True)` (it is already stored in `retired_projects`) so the delete event key can carry it (§5.2).
 6. A statement of the MCP daemon's authentication and of per-project access.
 
 ## Not verified
