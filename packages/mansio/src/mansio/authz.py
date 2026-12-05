@@ -247,12 +247,15 @@ def _system_channel_denial(
 def _system_read_allowed(user_id: str, channel: str) -> bool:
     """Return True if *user_id* may read system channel *channel*.
 
-    Cursor snapshots are user state, so a scoped caller may read only its
-    own ``_system:cursors:<user>`` channels, including the
-    session-suffixed form.  The legacy presence log ``_system:agents`` and
-    every other system channel stay closed to scoped callers; privileged
-    principals bypass authorization entirely and never reach this helper.
+    Two system namespaces are user state: a scoped caller may read only its
+    own ``_system:cursors:<user>`` channels (including the session-suffixed
+    form) and its own ``_system:notifications:<user>`` channel.  The legacy
+    presence log ``_system:agents`` and every other system channel stay
+    closed to scoped callers; privileged principals bypass authorization
+    entirely and never reach this helper.
     """
+    if channel == f"_system:notifications:{user_id}":
+        return True
     if channel == "_system:agents":
         return False
     own_cursors = f"_system:cursors:{user_id}"
@@ -402,7 +405,8 @@ class ChannelAuthorizer:
         """True if *user_id* may read *channel* (public or a member).
 
         ``_system:`` names are user state and never fall through to the
-        channel store: only the caller's own cursor channels are readable.
+        channel store: only the caller's own cursor and notification
+        channels are readable.
         Private-prefix and ``dm:`` channels are decided by name.  In a
         directed DM the target participant needs the matching *session_id*;
         every other reader is decided as before.  Plain and

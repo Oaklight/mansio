@@ -117,9 +117,10 @@ for another purpose are unaffected. A publish or query with any other
   position.
 - A session is a delivery scope, not an isolation boundary. Sibling sessions
   of one user share that user's authority (presence, channel writes, channel
-  deletion), `_system:cursors:*` channels are readable only by their owning
-  user, the legacy `_system:agents` log is not readable by scoped tokens, and
-  queue claim plus channel-metadata threading remain per user until phase 2.
+  deletion). A scoped token may read only its own `_system:cursors:*` and
+  `_system:notifications:<user>` channels; the legacy `_system:agents` log is
+  not readable by scoped tokens. Queue claim plus channel-metadata threading
+  remain per user until phase 2.
 - Reliable work uses the queue tools. `mansio_queue_publish` creates a task,
   `mansio_queue_claim` takes a lease, and `mansio_queue_ack` completes it. This
   path is at-least-once: an unacknowledged lease expires and the task can be

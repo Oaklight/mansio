@@ -135,16 +135,25 @@ class TestSystemOptInIsNotABypass:
         url, store, bus, _server = mansio_server
         tok = _seed_private_planes(url, store, bus)
         bus.publish("_system:cursors:alice", "alice", "cursor_snapshot", "{}")
+        bus.publish("_system:notifications:alice", "bob", "notification", "for alice")
 
-        for plane, owner in (("_system:cursors:bob", "bob"), ("_system:agents", "bob")):
+        # (channel, owner, expected owner status)
+        planes = [
+            ("_system:cursors:bob", "bob", 200),
+            ("_system:cursors:alice", "alice", 200),
+            ("_system:notifications:alice", "alice", 200),
+            ("_system:agents", "bob", 403),
+        ]
+        for plane, owner, owner_status in planes:
             quoted = urllib.parse.quote(plane, safe="")
+            other = "alice" if owner == "bob" else "bob"
             status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok[owner])
-            assert status == (200 if plane != "_system:agents" else 403), data
-            status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok["alice"])
+            assert status == owner_status, data
+            status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok[other])
             assert status == 403, data
 
         listed = _names(url, tok["alice"], "?include_system=true")
-        assert "_system:cursors:alice" in listed
+        assert {"_system:cursors:alice", "_system:notifications:alice"} <= set(listed)
         assert not {"_system:cursors:bob", "_system:agents"} & set(listed)
 
         supertoken = store.create_token(user_id=None, label="system test")["token"]
