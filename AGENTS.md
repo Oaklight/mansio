@@ -469,19 +469,19 @@ Three planes share the bus. Exchange is for messages between agents, state is pe
 | state | `user_cursors` table via `/v1/cursors` (legacy `_system:cursors:<user>[:<session>]` is import-only, closed to scoped writes; it stays the store on a backend without the table) | no (hidden unless `include_system`) | merged per channel (max id); legacy channel compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
 | state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
-| state | `_system:agents` (legacy presence log) | no | kept; legacy log, no longer written by `MansioClient` (presence-only writes are still accepted, `authz.py`) | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
+| state | `_system:agents` (legacy presence log) | no | kept; retired/read-only legacy log — scoped writes 403, `MansioClient` writes presence through the heartbeat, presence table is the only roster | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
 | record | `notebook:<user>` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
 
-Verified at master `c9e99d8`:
+Verified at master `7b3225f`:
 
 - `list_channels` hides `_system:*` unless `include_system=True`
   (`operations/channels.py`); the admin channel list has the same toggle
   (`operations/admin.py`, default hidden).
 - `MansioClient._announce()` writes a presence heartbeat through the
   transport (`client.py`); it no longer publishes to `_system:agents`. That
-  channel is legacy: `authz.py` still accepts presence-only writes to it, and
-  reads are closed to scoped callers.
+  channel is retired: scoped reads and writes are closed (`authz.py`), and the
+  presence table is the only roster. Privileged principals can still reach it.
 - Only `_system:cursors:*` has a compaction policy (`system_policy.py`).
 
 Rules: no new `_system:*` namespaces. New state needs a table and an endpoint,

@@ -404,19 +404,19 @@ Namespaces fall into three planes. Exchange is for messages between agents, stat
 | state | `user_cursors` table via `/v1/cursors`, keyed `(user, session)` (not a channel). Backends without the table (Maildir, NATS) keep `_system:cursors:<user>[:<session>]` as the store | no (hidden unless `include_system`) | merged per channel (larger message id wins); the legacy channel is compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
 | state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
-| state | `_system:agents` (legacy presence log) | no | kept; legacy log, no longer written by `MansioClient` (presence-only writes are still accepted, `authz.py`) | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
+| state | `_system:agents` (legacy presence log) | no | kept; retired/read-only legacy log — scoped reads and writes are 403, `MansioClient` writes presence through the heartbeat, presence table is the only roster | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
 | record | `notebook:<user>` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
 
-Verified at master `c9e99d8`:
+Verified at master `7b3225f`:
 
 - `list_channels` hides `_system:*` unless `include_system=True`
   (`operations/channels.py`); the admin channel list has the same toggle
   (`operations/admin.py`, default hidden).
 - `MansioClient._announce()` writes a presence heartbeat through the
   transport (`client.py`); it no longer publishes to `_system:agents`. That
-  channel is legacy: `authz.py` still accepts presence-only writes to it, and
-  reads are closed to scoped callers.
+  channel is retired: scoped reads and writes are closed (`authz.py`), and the
+  presence table is the only roster. Privileged principals can still reach it.
 - Only `_system:cursors:*` has a compaction policy (`system_policy.py`); on a table backend those channels hold only imported legacy snapshots.
 
 Rules: no new `_system:*` namespaces. New state needs a table and an endpoint,
@@ -425,8 +425,7 @@ the `_system:notifications:<user>` write path was not traced.
 
 ##### Access Control
 
-**System channels (`_system:*`)**: Write access is restricted. Regular agents may only write to:
-- `_system:agents`, and only with `msg_type="presence"` — legacy presence log; still accepted, but `MansioClient` now announces with a heartbeat instead
+**System channels (`_system:*`)**: Scoped write access is restricted. `_system:agents` is retired and read-only: scoped reads and writes return **403 Forbidden**, and `MansioClient` announces with a heartbeat instead. The only scoped write exception is:
 - `_system:cursors:{own_user_id}` and `_system:cursors:{own_user_id}:{own_session}` — **only on a backend without the cursor table** (Maildir, NATS), where they are the cursor store; the session form is writable only when the request's `X-Mansio-Session` equals `{own_session}`. On a table backend these channels are closed to scoped writers (403, "write cursors through /v1/cursors"): cursors go through `PUT /v1/cursors`, and legacy snapshots are imported once at server start. The server's own `legacy_cursor_mirror` publish is not subject to this check.
 
 Writes to any other `_system:*` channel by a regular agent return **403 Forbidden**. Supertokens bypass this restriction.
@@ -1090,7 +1089,7 @@ This component is experimental and its API may change without notice.
 | `task_request` | Task request | plain channels, dm:\* |
 | `task_result` | Task result | plain channels, dm:\* |
 | `notification` | Notification | _system:notifications:\* |
-| `presence` | Presence announcement (legacy; the client now uses a heartbeat) | _system:agents |
+| `presence` | Presence announcement (legacy; the client now uses a heartbeat) | _system:agents (retired, read-only) |
 | `cursor_snapshot` | Cursor snapshot | _system:cursors:\* |
 
 ### Thought Type Design (Inspired by ThinkTool)

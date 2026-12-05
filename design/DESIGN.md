@@ -354,17 +354,18 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 | state | `user_cursors` 表，经 `/v1/cursors` 访问，键为 `(user, session)`（不是频道）。没有该表的后端（Maildir、NATS）仍以 `_system:cursors:<user>[:<session>]` 作为存储 | 否（除非 `include_system`） | 按频道合并（较大的消息 id 胜出）；遗留频道压缩为最新快照（`system_policy.py`） | `mansio_poll` / `mansio_check_unread`（仅所有者） |
 | state | presence 存储（每个用户与 session 一行；SQLite：`user_presence`；不是频道） | 不适用 | 每次心跳覆盖 | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | 否（除非 `include_system`） | 保留（无压缩策略） | `mansio_notifications`（仅所有者） |
-| state | `_system:agents`（旧版 presence 日志） | 否 | 保留；遗留日志，`MansioClient` 不再写入（仍接受仅 presence 类型的写入，`authz.py`） | 受限调用方不可读；仅特权主体（supertoken/admin；允许时的 no-auth） |
+| state | `_system:agents`（旧版 presence 日志） | 否 | 保留；已退役的只读日志：受限调用方读写均为 403，`MansioClient` 通过心跳写 presence，presence 表是唯一 roster | 受限调用方不可读写；仅特权主体（supertoken/admin；允许时的 no-auth） |
 | record | `notebook:<user>`（含 `thought` 消息） | 仅所有者 | 保留 | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
 | record | `memory:<user>` | 仅所有者 | 保留 | `mansio_memory_store` / `mansio_memory_recall` |
 
-已在 master `c9e99d8` 核对：
+已在 master `7b3225f` 核对：
 
 - `list_channels` 默认隐藏 `_system:*`，需 `include_system=True`
   （`operations/channels.py`）；管理端频道列表有同样的开关
   （`operations/admin.py`，默认隐藏）。
 - `MansioClient._announce()` 通过传输层写入 presence 心跳（`client.py`），
-  不再发布到 `_system:agents`。该频道为遗留：`authz.py` 仍接受仅 presence 类型的写入，受限调用方不可读。
+  不再发布到 `_system:agents`。该频道已退役：受限调用方的读写均被 `authz.py`
+  拒绝（403），presence 表是唯一 roster。特权主体仍可访问。
 - 只有 `_system:cursors:*` 有压缩策略（`system_policy.py`）；在有表的后端上，这些频道只保存导入的遗留快照。
 
 规则：不新增 `_system:*` 命名空间。新的状态需要表和端点，而不是频道。
@@ -374,9 +375,9 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 
 `_system:*` 频道对普通 agent 有写入限制，以防止滥用系统频道：
 
-| 允许的 System Channel | 写入者 | 用途 |
-|----------------------|--------|------|
-| `_system:agents`（仅限 `msg_type="presence"`） | 任意 agent | 旧版 presence 日志；仍可写，但 `MansioClient` 现改用心跳 |
+| System Channel | 写入者 | 用途 |
+|----------------|--------|------|
+| `_system:agents`（已退役） | 无 | 旧版 presence 日志；受限调用方读写均为 **403 Forbidden**，`MansioClient` 改用心跳 |
 | `_system:cursors:{自己的 user_id}` 与 `_system:cursors:{自己的 user_id}:{自己的 session}` | 对应 agent（session 形式仅当请求的 `X-Mansio-Session` 等于 `{自己的 session}` 时可写） | **仅在没有 cursor 表的后端**（Maildir、NATS）上可写，它们是该后端的 cursor 存储。有表的后端上这些频道对普通写入方关闭（403，"write cursors through /v1/cursors"）：cursor 通过 `PUT /v1/cursors` 写入，遗留快照在服务启动时一次性导入。服务端自己的 `legacy_cursor_mirror` 发布不受此检查约束 |
 
 - 其他 `_system:*` 频道的写入请求返回 **403 Forbidden**
@@ -873,7 +874,7 @@ Agent 和编排器可以用它来减少这些问题。
 | `task_request` | 任务请求 | 普通频道, dm:\* |
 | `task_result` | 任务结果 | 普通频道, dm:\* |
 | `notification` | 通知 | _system:notifications:\* |
-| `presence` | 在线状态通告（遗留；客户端现使用心跳） | _system:agents |
+| `presence` | 在线状态通告（遗留；客户端现使用心跳） | _system:agents（已退役，只读） |
 | `cursor_snapshot` | Cursor 快照 | _system:cursors:\* |
 
 ### Thought 类型设计（借鉴 ThinkTool）
