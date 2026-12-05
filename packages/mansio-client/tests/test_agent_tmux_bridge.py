@@ -109,9 +109,10 @@ class _Source:
 class _Tmux:
     """Scriptable tmux that records every argv."""
 
-    def __init__(self, screen: str = "> ", command: str = "claude") -> None:
+    def __init__(self, screen: str = "> ", command: str = "claude", dead: bool = False) -> None:
         self.screen = screen
         self.command = command
+        self.dead = dead
         self.argv: list[list[str]] = []
         self.fail = False
 
@@ -123,6 +124,8 @@ class _Tmux:
             return tmux_bridge.TmuxResult(0, self.screen)
         if args[0] == "display-message":
             return tmux_bridge.TmuxResult(0, self.command + "\n")
+        if args[0] == "list-panes":
+            return tmux_bridge.TmuxResult(0, f"%3 {1 if self.dead else 0}\n")
         return tmux_bridge.TmuxResult(0)
 
     @property
@@ -457,9 +460,21 @@ def _fake_tmux_dir(tmp_path: Path, screen: str) -> tuple[Path, Path]:
 
 
 class _FakeClient:
-    def __init__(self, url: str, user_id: str, token: str | None = None, session_id: Any = None):
+    constructed: list[dict[str, Any]] = []
+
+    def __init__(
+        self,
+        url: str,
+        user_id: str,
+        token: str | None = None,
+        session_id: Any = None,
+        **kwargs: Any,
+    ):
         self.token = token
         self.sent = False
+        _FakeClient.constructed.append(
+            {"session_id": session_id, **kwargs},
+        )
 
     def __enter__(self) -> _FakeClient:
         return self
@@ -498,6 +513,30 @@ def test_run_drives_a_fake_tmux_executable(monkeypatch: pytest.MonkeyPatch, tmp_
     flat = log.read_text()
     assert "super-secret-token" not in flat
     assert "TOP-SECRET" not in flat
+
+
+def test_run_pins_the_mapped_session_instead_of_the_environment(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A null map session must not fall back to the runtime's session env."""
+    bindir, _ = _fake_tmux_dir(tmp_path, "> \n")
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("MANSIO_URL", "http://localhost:8742")
+    monkeypatch.setenv("MANSIO_USER_ID", "tester2")
+    monkeypatch.setenv("MANSIO_SESSION_ID", "env-session")
+    monkeypatch.setattr(tmux_bridge, "MansioClient", _FakeClient)
+    _FakeClient.constructed.clear()
+
+    code = tmux_bridge.run(
+        map_path=_write_map(tmp_path / "map.json"),
+        name=None,
+        token=None,
+        once=True,
+        min_wake_interval=0,
+    )
+
+    assert code == 0
+    assert _FakeClient.constructed == [{"session_id": None, "derive_session_id": False}]
 
 
 def test_missing_tmux_is_unsupported_and_touches_nothing(
@@ -550,6 +589,14 @@ def _doctor(tmp_path: Path, tmux: _Tmux, **kwargs: Any) -> tuple[int, list[str]]
 def _connected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MANSIO_URL", "http://localhost:8742")
     monkeypatch.setenv("MANSIO_USER_ID", "tester2")
+
+
+def test_doctor_fails_for_a_dead_pane(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _connected(monkeypatch)
+    code, lines = _doctor(tmp_path, _Tmux(dead=True), source_factory=lambda e, u, t: _Source())
+
+    assert code == 1
+    assert any("dead" in line for line in lines)
 
 
 def test_doctor_passes_for_an_idle_mapped_pane(

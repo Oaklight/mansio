@@ -581,7 +581,13 @@ def run(
                     file=stream,
                 )
                 return 1
-            with MansioClient(url, entry.user, token=token, session_id=entry.session) as client:
+            with MansioClient(
+                url,
+                entry.user,
+                token=token,
+                session_id=entry.session,
+                derive_session_id=False,
+            ) as client:
                 return run_loop(
                     entry,
                     ClientSource(client),
@@ -596,7 +602,8 @@ def run(
                     monotonic=monotonic,
                 )
     except Exception as exc:
-        print(f"mansio-agent tmux-bridge: {type(exc).__name__}: {exc}", file=stream)
+        detail = config.redact(str(exc), (token,) if token else ())
+        print(f"mansio-agent tmux-bridge: {type(exc).__name__}: {detail}", file=stream)
         return 1
 
 
@@ -655,6 +662,9 @@ def doctor(
     if listed.returncode != 0:
         record("target", False, f"tmux cannot find {entry.target}: {listed.stderr.strip()}")
         return _emit(results, out, token)
+    if any(line.split()[-1:] == ["1"] for line in listed.stdout.splitlines()):
+        record("target", False, f"{entry.target} pane is dead")
+        return _emit(results, out, token)
     record("target", True, entry.target)
 
     try:
@@ -686,7 +696,13 @@ def doctor(
 
 
 def _default_source(entry: MapEntry, url: str, token: str | None) -> MessageSource:
-    client = MansioClient(url, entry.user, token=token, session_id=entry.session)
+    client = MansioClient(
+        url,
+        entry.user,
+        token=token,
+        session_id=entry.session,
+        derive_session_id=False,
+    )
     return ClientSource(client)
 
 
