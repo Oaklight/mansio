@@ -90,7 +90,28 @@ board:<project>                e.g. board:KAN
 ```
 
 Grammar: `^board:([A-Z][A-Z0-9]{0,9})$`. Project events have no entry, so the
-tag block carries `project` and omits `task`.
+tag block carries `project` and omits `task`. The rest of the project-event
+envelope:
+
+| Field | Value |
+| --- | --- |
+| `kind` | `status` (one of the six `TAG_KINDS`; project events are state changes, never a request for work) |
+| `intent` | `FYI_ONLY` |
+| `board_ref` | `board:<KEY>` |
+| `board_event` | the §5.2 project event key |
+| `board_change` | `project_archived`, `project_deleted` or `project_renamed` |
+| `board_rev` | omitted (no entry revision) |
+| `board_hint` | `project_renamed`: `{"from": "<old name>", "to": "<new name>"}`; the other two: omitted |
+| `origin` | `board` |
+| payload | e.g. `board:KAN renamed: "Kanban" -> "Kanban Board"` |
+
+The new name appears in `board_hint.to` and, for the key, in
+`board_event` (`board:<KEY>#renamed@<new_name>`). `from` is taken from the
+reconciler's previous snapshot, so it is absent when the writer helper is the
+only source (the helper has no rename tool anyway, §4). Names are board data,
+not authority; the §7 rule that notifications carry no titles applies to entry
+titles and content, and a project name is the one deliberate exception (it is
+the whole content of a rename event).
 
 ### 3.2 Placement in the message
 
@@ -213,12 +234,41 @@ daemon and the admin panel already use (`paths.resolve_db_path`,
 - projects: `BoardStore.list_projects(include_archived=True)` -> `key`,
   `name`, `archived_at`.
 
-It opens the database read-only in practice (it calls only these two read
-methods) and writes nothing. This couples the bridge *service* to the hub
-package and to being on the same host as the file; Mansio's own packages take
-no hub dependency, so the reconciler lives outside them. If the hub is remote,
-there is no structured read path and the reconciler cannot run until the hub
-adds one (§10).
+**The reconciler needs write access to the board database.** It calls only the
+two read methods and issues no board mutation, but `BoardStore` has no
+read-only mode: every operation goes through `_connect()`, which calls
+`_ensure_ready()` first (`store.py`). That method creates the parent directory
+(`0o700`) if missing, opens the file read-write, switches it to WAL
+(`_enable_wal`), runs `executescript(_SCHEMA)` and `PRAGMA user_version=2`, and
+`_harden()` chmods the database and its `-wal`/`-shm` sidecars to `0o600`. A
+database opened `chmod 0444` therefore fails with `BoardStorageError`
+(reproduced by the reviewer; I have not re-run it). Consequences, all part of
+the design:
+
+- Run the reconciler as the **same OS user** as the hub daemon, with write
+  access to the database, its directory and the WAL sidecars. A different user
+  cannot pass `_harden()`.
+- **Version skew:** the schema statements are `CREATE ... IF NOT EXISTS`, but
+  `PRAGMA user_version` is set unconditionally. A reconciler built against a
+  different `toolregistry-hub` than the daemon would rewrite `user_version`;
+  pin both to one version.
+- **Wrong path hazard:** pointed at a path that does not exist, `_ensure_ready`
+  *creates* an empty board there, and the reconciler would then seed an empty
+  snapshot. The reconciler must check that the file exists before constructing
+  the store and refuse to start otherwise.
+
+Alternatives considered: (1) open SQLite itself with `file:<path>?mode=ro`,
+bypassing `_ensure_ready`. That avoids the write requirement but re-implements
+`list_entries`/`list_projects` SQL and `_row_to_entry` against schema version 2
+(`SCHEMA_VERSION`), duplicating hub-owned logic, and SQLite WAL readers
+normally still need access to the `-shm` file **[unverified here]**. Not
+chosen for phase 1. (2) Ask the hub for a read-only store mode (§10, item 5b);
+this is the clean fix and replaces the write requirement when it lands.
+
+This couples the bridge *service* to the hub package and to being on the same
+host as the file; Mansio's own packages take no hub dependency, so the
+reconciler lives outside them. If the hub is remote, there is no structured
+read path and the reconciler cannot run until the hub adds one (§10).
 
 **Classification** (no probing needed once archived projects are listed):
 
@@ -473,8 +523,14 @@ returns to free-form messages. Nothing was deleted from either side.
     scan publishes nothing.
 10a. A writer helper and the reconciler observing the same force-delete compute
     the identical `board_event` key, and only one message is published.
-10b. The reconciler reads only `BoardStore.list_entries` and `list_projects`
-    and issues no write (assert with a read-only DB file).
+10b. The reconciler calls only `BoardStore.list_entries` and
+    `list_projects` and performs no board mutation: dump `projects`,
+    `retired_projects` and `entries` before and after a run and assert the
+    dumps are equal, and assert no `BoardStore` method other than those two
+    (and `path`) is called. A read-only database file is **not** used as the
+    test double: `BoardStore` cannot open one (§5.1.1).
+10c. The reconciler refuses to start, and creates nothing, when the database
+    path does not exist.
 11. The back-direction loop guard is absent: no code path ingests Mansio
     messages into the board (asserted until the hub provides an origin field).
 12. Legacy `task="agent-tmux-bridge"` filters keep returning legacy messages;
@@ -487,6 +543,7 @@ returns to free-form messages. Nothing was deleted from either side.
 3. An actor/origin field (or a documented way to pass one) on writes. Required before the back-direction loop guard (§5.3 rule 4) can exist.
 4. Optionally, a post-commit event hook that names the caller (option C); also satisfies item 3 for rule 4.
 5. Structured reads on the tool surface: add `updated_at`/`deleted_at` to the list output (or a JSON-returning list), expose `BoardStore.list_projects(include_archived=True)` and `BoardStore.get_project` (both already exist in the store), and expose `rename_project`. Without this the reconciler must import `BoardStore` on the hub host (§5.1.1).
+5b. A read-only store mode (for example `BoardStore(db, read_only=True)` that skips `_ensure_ready`'s schema/WAL/chmod and opens `mode=ro`), so a reconciler needs no write access (§5.1.1).
 5a. Return `retired_at` from `archive_project(force=True)` (it is already stored in `retired_projects`) so the delete event key can carry it (§5.2).
 6. A statement of the MCP daemon's authentication and of per-project access.
 
