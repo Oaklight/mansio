@@ -159,6 +159,9 @@ class TestNATSBackendQuery:
         results = backend.query("nonexistent")
         assert results == []
 
+    def test_query_newest_empty_channel(self, backend: NATSBackend):
+        assert backend.query("nonexistent", order="newest") == []
+
     def test_query_with_after_cursor(self, backend: NATSBackend):
         msg1 = _make_msg(msg_id="00001")
         msg2 = _make_msg(msg_id="00002")
@@ -221,6 +224,30 @@ class TestNATSBackendQuery:
 
         results = backend.query("test-channel", limit=2, order="newest")
         assert [m.id for m in results] == ["m2", "m3"]
+
+    def test_query_newest_sparse_stream_fewer_matches_than_limit(
+        self, backend: NATSBackend, monkeypatch
+    ):
+        get_msg_calls = 0
+        real_get_msg = backend._js.get_msg
+
+        async def counting_get_msg(*args, **kwargs):
+            nonlocal get_msg_calls
+            get_msg_calls += 1
+            return await real_get_msg(*args, **kwargs)
+
+        monkeypatch.setattr(backend._js, "get_msg", counting_get_msg)
+
+        backend.store(_make_msg("test-channel", msg_id="target-1"))
+        for index in range(300):
+            backend.store(_make_msg("other-channel", msg_id=f"filler-{index:04d}"))
+        backend.store(_make_msg("test-channel", msg_id="target-2"))
+
+        results = backend.query("test-channel", limit=50, order="newest")
+
+        assert [m.id for m in results] == ["target-1", "target-2"]
+        # Linear sequence walking would need ~300 get_msg calls for this gap.
+        assert get_msg_calls < 50
 
 
 class TestNATSBackendListChannels:

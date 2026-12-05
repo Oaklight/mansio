@@ -78,14 +78,18 @@ def _merge(a: dict[str, str], b: dict[str, str]) -> dict[str, str]:
 def _read_legacy(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:
     """Return the merged legacy snapshot map, ignoring entries of the wrong shape.
 
-    Reads a bounded window of snapshots and takes the larger id per channel,
-    so the result does not depend on the backend honoring ``order="newest"``.
-    The query also filters on the snapshot type, so a stray message of another
-    type on the cursor channel cannot hide the valid snapshots.
+    A backend that honors ``order="newest"`` needs only the latest snapshot.
+    Otherwise reads a bounded window and takes the larger id per channel, so
+    the result does not depend on ordering. The query also filters on the
+    snapshot type, so a stray message of another type on the cursor channel
+    cannot hide the valid snapshots.
     """
+    # A backend that honors newest only needs the latest snapshot. The
+    # bounded window exists solely for backends that return oldest-first.
+    supports_newest = getattr(ctx.bus, "supports_newest_order", True)
     messages = ctx.bus.query(
         _legacy_channel(user_id, session_id),
-        limit=_SNAPSHOT_SCAN_LIMIT,
+        limit=1 if supports_newest else _SNAPSHOT_SCAN_LIMIT,
         order="newest",
         msg_type=_SNAPSHOT_TYPE,
     )
