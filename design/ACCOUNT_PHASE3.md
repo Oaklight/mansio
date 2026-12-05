@@ -1,6 +1,42 @@
 # Account Layer, Phase 3 Design
 
-Status: proposal (docs-only; no code). Task T16, follows
+Status: **slice 1 implemented** (T31): the `accounts` table and seed,
+`validate_detailed` with disabled rejection, `operations/accounts.py`
+(get/list/disable/enable with audit), the `/api/accounts` admin routes and the
+HTTP `403 account_disabled` answer. **Not implemented yet:** groups/`ACLGroup`,
+quota enforcement and quota-denial auditing, the `account_login_denied` audit
+event, the admin UI page, account merge and SSE termination (open questions 2
+and 3). Differences from this proposal, as built:
+
+- **Mixed-fleet caveat (migration step 5).** The design says not to ship
+  `account_disable` until every instance enforces it. Slice 1 ships the
+  operation together with the enforcement in the same binary, but an
+  instance still running a pre-slice-1 binary against the same token
+  database ignores the `accounts` table: a disabled account keeps
+  authenticating there, and a rollback re-enables it. Do not rely on
+  `disabled` until every instance runs slice 1 or later; use `deprovision`
+  (token revoke) for an emergency block on a mixed fleet.
+- Concurrent disable/enable calls are resolved in SQL (`UPDATE ... WHERE
+  state != ?`): exactly one caller reports `changed` and writes the audit
+  event; the others return unchanged with the first reason kept.
+- Missing token store: the routes answer 503 before the operation runs; the
+  operations layer still raises `not_found` for it. Aligning that with an
+  `unavailable` kind waits for the deprovision hardening PR (#495), which
+  adds the kind to both closed error tables.
+
+- A failed audit write does not raise: the change stays applied and the
+  response carries `audit_error` (`audit_event_id` is then absent). The
+  account row's `state_changed_at/by` is the durable fallback record.
+- Disabled over HTTP answers `403` with `{"error": "account_disabled"}`
+  (open question 1 resolved for the HTTP adapter; the auth matrix already
+  answers 403 for other authenticated denials). IRC is unchanged (open
+  question 4).
+- Account routes require an admin principal and `same_origin`; they do not
+  require the `x-mansio-admin-action` header that deprovision uses.
+- `validate_detailed` is the only place the state is read; the wrappers map
+  `disabled` to `False`.
+
+Original proposal below. Task T16, follows
 `design/ACCOUNT_OWNERSHIP.md` §5–§6. Implementation is a separate phase-3
 implementation task (not T14b).
 

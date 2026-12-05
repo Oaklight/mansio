@@ -20,6 +20,7 @@ from mansio.operations import OperationContext
 from mansio.principal import Principal
 
 from .auth import SessionAuth
+from .routes import accounts as account_routes
 from .routes import auth as auth_routes
 from .routes import channels as channel_routes
 from .routes import config as config_routes
@@ -348,5 +349,6 @@ class AdminServer:
             prefix_routes,
             user_routes,
             token_routes,
+            account_routes,
         ):
             module.register(self._app, ctx)
