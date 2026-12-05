@@ -443,12 +443,12 @@ The body is a human summary. The requester verifies:
 
 The hub's initial `status=running` acknowledgement is not terminal and does not
 compete with the worker. The client helper mirrors this rule locally:
-`ResourceManager.publish_terminal` tracks the highest `attempt` per
-`(requester, job_id)` under a per-instance lock, publishes only a strictly
-higher attempt (an omitted sync attempt is 0), and ignores an equal or lower
-attempt. That guard is per-manager-instance, not process-wide or durable, so
-callers must still keep one terminal publisher per job; a second instance,
-another process, or a restart is outside it.
+`ResourceManager.publish_terminal` keys its guard by `(requester, job_id)` and
+stores the highest published `attempt` under a per-instance lock; it publishes
+only a strictly higher attempt (an omitted sync attempt is 0) and ignores an
+equal or lower attempt. That guard is per-manager-instance, not process-wide or
+durable, so callers must still keep one terminal publisher per job; a second
+instance, another process, or a restart is outside it.
 
 The worker publishes only after `JobStore.finish(...)`
 returns `True`; `False` means the lease moved, so the worker publishes nothing.
@@ -593,7 +593,7 @@ do not validate.
 | --- | --- |
 | `kind` is `resource.request` or `resource.result` | `bad_request` (the tag parser rejects unknown kinds when `schema_version` is present, `parsers.py:134-141`) |
 | `schema_version == 1` for every `resource.*` message | `bad_request`; this resource validator deliberately overrides `validate_control_metadata`'s legacy acceptance, so a `resource.*` message without `schema_version` is rejected rather than treated as legacy free metadata |
-| `job_id` present, string, 1–128 chars `[A-Za-z0-9._-]`; uniqueness is per `requester`; both the client builder and the server validator enforce the grammar | `bad_request` |
+| `job_id` present, string, 1–128 chars `[A-Za-z0-9._-]` (the whole string must match, so a trailing newline is rejected); uniqueness is per `requester`; both the client builder and the server validator enforce the grammar | `bad_request` |
 | `requester` present, a valid user id; a USER caller must name itself (`forbidden` otherwise); on a request and on a cancel it equals `sender` | `bad_request` / `forbidden` |
 | `resource` in `{tool, board, hpc}` | `bad_request` |
 | `status` in the enum for the kind | `bad_request` |

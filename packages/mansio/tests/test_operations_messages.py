@@ -663,7 +663,7 @@ class TestResourceEnvelopePhase2:
         publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=accepted))
         assert bus.published is not None
 
-        for value in ("x" * 129, "job id", "job/1", "job:1"):
+        for value in ("x" * 129, "A" * 128 + "\n", "job-1\n", "job id", "job/1", "job:1"):
             bus.published = None
             metadata = _control_metadata(kind)
             metadata["job_id"] = value
@@ -692,6 +692,7 @@ class TestResourceEnvelopePhase2:
             "msg-1",
             "01a00000-0000-7000-8000",
             "01a00000-0000-7000-8000-00000000000g",
+            "01a00000-0000-7000-8000-000000000000\n",
             "",
             1,
         ],

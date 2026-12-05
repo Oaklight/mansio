@@ -9,9 +9,9 @@ types are used.
 A request is published through :meth:`MansioClient.resource_request` (channel)
 or :meth:`MansioClient.resource_request_dm` (direct message).  A manager builds
 and publishes a result through :meth:`MansioClient.resource_manager`; the
-terminal publisher sends at most one terminal result per ``(requester,
-job_id, attempt)`` per manager instance and replies to the request's directed
-DM when it carried a ``reply_to`` echo.  The request methods default an omitted
+terminal publisher stores the highest published attempt per ``(requester,
+job_id)`` per manager instance and replies to the request's directed DM when it
+carried a ``reply_to`` echo.  The request methods default an omitted
 ``params``/``params_ref`` to ``params={}``.
 
 The guard is deliberately per-manager-instance, not process-wide or durable:
@@ -81,7 +81,7 @@ def _bounded_string(field: str, value: object) -> str:
 
 def _job_id(value: object) -> str:
     text = _non_empty_string("job_id", value)
-    if RESOURCE_JOB_ID_RE.match(text) is None:
+    if RESOURCE_JOB_ID_RE.fullmatch(text) is None:
         raise ResourceEnvelopeError(
             f"job_id must be 1-{RESOURCE_JOB_ID_MAX_CHARS} characters of [A-Za-z0-9._-]"
         )
@@ -150,7 +150,7 @@ def _non_negative_int(field: str, value: object) -> int:
 
 def _request_msg_id(value: object) -> str:
     text = _non_empty_string("request_msg_id", value)
-    if _REQUEST_MSG_ID_RE.match(text) is None:
+    if _REQUEST_MSG_ID_RE.fullmatch(text) is None:
         raise ResourceEnvelopeError("request_msg_id must be a message UUID")
     return text
 
@@ -432,13 +432,13 @@ def build_result(
 class ResourceManager:
     """Manager-side result builder and single-publisher guard.
 
-    One manager instance sends at most one terminal result per
-    ``(requester, job_id, attempt)``: the highest attempt seen for a job wins,
-    and an equal or lower attempt is ignored.  The guard is per-manager
-    instance (and thread-safe within it), not process-wide or durable; a
-    second manager instance, another process, or a restart is outside it.
-    Callers must keep a single terminal publisher per job; the hub remains the
-    authority for cross-process ownership.
+    One manager instance keeps ``(requester, job_id)`` with the highest attempt
+    it has published: a higher attempt wins, and an equal or lower attempt is
+    ignored, so each attempt produces at most one terminal.  The guard is
+    per-manager instance (and thread-safe within it), not process-wide or
+    durable; a second manager instance, another process, or a restart is
+    outside it.  Callers must keep a single terminal publisher per job; the hub
+    remains the authority for cross-process ownership.
     """
 
     def __init__(self, client: ClientState) -> None:
@@ -548,6 +548,7 @@ class ResourceMixin:
     """``MansioClient`` methods for resource requests and managers."""
 
     _resource_manager: ResourceManager | None = None
+    _resource_manager_lock = threading.Lock()
 
     @staticmethod
     def _request_params(status: str, params: dict | None, params_ref: object | None) -> dict | None:
@@ -576,7 +577,9 @@ class ResourceMixin:
     def resource_manager(self: ClientState) -> ResourceManager:
         """Return this client's cached resource manager (one per instance)."""
         if self._resource_manager is None:
-            self._resource_manager = ResourceManager(self)
+            with self._resource_manager_lock:
+                if self._resource_manager is None:
+                    self._resource_manager = ResourceManager(self)
         return self._resource_manager
 
     def resource_request(

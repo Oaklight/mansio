@@ -12,6 +12,7 @@ import re
 from typing import TYPE_CHECKING
 
 from mansio_core.contracts import (
+    RESOURCE_JOB_ID_MAX_CHARS,
     RESOURCE_JOB_ID_RE,
     RESOURCE_JSON_MAX_BYTES,
     RESOURCE_KINDS,
@@ -108,10 +109,10 @@ def _validate_non_negative_int(field: str, value: object) -> None:
 def _validate_job_id(metadata: dict) -> None:
     """Validate the ``metadata.job_id`` charset and length."""
     job_id = metadata.get("job_id")
-    if not isinstance(job_id, str) or RESOURCE_JOB_ID_RE.match(job_id) is None:
+    if not isinstance(job_id, str) or RESOURCE_JOB_ID_RE.fullmatch(job_id) is None:
         raise OperationError(
             "bad_request",
-            "'metadata.job_id' must be 1-128 characters of [A-Za-z0-9._-]",
+            f"'metadata.job_id' must be 1-{RESOURCE_JOB_ID_MAX_CHARS} characters of [A-Za-z0-9._-]",
         )
 
 
@@ -208,7 +209,7 @@ def _validate_request_msg_id(kind: str, metadata: dict) -> None:
         return
     if (
         not isinstance(request_msg_id, str)
-        or RESOURCE_REQUEST_MSG_ID_RE.match(request_msg_id) is None
+        or RESOURCE_REQUEST_MSG_ID_RE.fullmatch(request_msg_id) is None
     ):
         raise OperationError(
             "bad_request",
