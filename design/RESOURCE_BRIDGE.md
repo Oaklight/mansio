@@ -1,7 +1,7 @@
 # Resource Bridge Design
 
 Status: proposal (docs-only; no code). Task T5
-(`01a24676-0f36-7000-0867-db5255c52cc6`). Base: `origin/master` `c9e99d8`.
+(`01a24676-0f36-7000-0867-db5255c52cc6`). Base: `origin/master` `44b79ae`.
 
 This document defines the `resource.request` / `resource.result` envelope that
 carries a tool, board, or HPC job through Mansio without re-implementing job
@@ -48,7 +48,7 @@ of the contract).
 | `requester` | string | metadata | required | required | The requesting user id. On a request/cancel it equals `sender`; on a result the hub supplies the original requester (Operations can only check it is a non-empty string). |
 | `resource` | enum | metadata | required | required | `tool` \| `board` \| `hpc`. |
 | `status` | enum | metadata | required | required | Request: `requested` \| `cancel`. Result: `running` \| `succeeded` \| `failed` \| `cancelled`. |
-| `attempt` | int | metadata | forbidden | optional | The `Job.attempts` of the run that produced the row; `0` or omitted for a sync tool result. Higher attempt wins (§5.6). |
+| `attempt` | int | metadata | forbidden | required for job-backed; omitted for sync (= 0) | `Job.attempts` of the run that produced the row. `manager_job_id` and `attempt` are both present or both absent. Higher attempt wins; equal-attempt terminals use the message-id tie-break (§5.6). |
 | `reply_to` | string | metadata | required (`requested`); optional (`cancel`) | optional echo | Directed DM `dm:<hub>:<requester>:<session>`; see §2.3. |
 | `params` | JSON object | metadata | exactly one of `params`/`params_ref` when `status=requested`; forbidden when `status=cancel` | forbidden | Inline only when ≤ 8 KiB serialized. |
 | `params_ref` | string | metadata | exactly one of `params`/`params_ref` when `status=requested`; forbidden when `status=cancel` | forbidden | Opaque reference the hub resolves; for large params. |
@@ -59,7 +59,7 @@ of the contract).
 | `progress_total` | int | metadata | forbidden | `status=running` | Mirrors `Job.progress_total`. |
 | `progress_unit` | string | metadata | forbidden | `status=running` | Mirrors `Job.progress_unit`. |
 | `error` | string | metadata | forbidden | `failed` | Human-readable failure. |
-| `manager_job_id` | string | metadata | forbidden | optional | The `Job.id` assigned by the job store; informational (`model.py:86`). |
+| `manager_job_id` | string | metadata | forbidden | required for job-backed; forbidden for sync | The `Job.id` assigned by the job store (`model.py:86`). Present on `status=running` and every job-backed terminal; absent on sync results. |
 | `request_msg_id` | string | metadata | forbidden | required | The `resource.request` message id, for client-side linkage. Do not use `parent_id` for this (see below). |
 | `project` | string | metadata | optional | optional | Existing v1 tag; non-empty string when present. |
 | `task` | string | metadata | optional | optional | Provisional `board:<project>/<entry>` (convention `01a24677-8553`). |
@@ -329,14 +329,21 @@ protocols. On a request:
      board entry follows the provisional `board:<project>/<entry>` convention.
    - `resource=hpc`: enqueue on the `network` lane (`LANE_NETWORK`,
      `model.py` lane constants) with a handler registered in `JobRegistry`.
-3. Fast path (sync tool): the hub is the sole publisher. It publishes the
-   terminal `resource.result` immediately after the tool call.
+3. Fast path (sync tool): the hub is the sole publisher. It first checks a
+   short-lived result cache keyed by `(requester, job_id)`. A hit republishes
+   the cached terminal result without calling the tool. A miss runs the tool,
+   stores the terminal result with a TTL/deadline (for example 10 minutes),
+   then publishes. The cache is best-effort: after a hub restart or TTL expiry
+   a queued retry re-executes, so a sync tool MUST be idempotent or the caller
+   MUST use a new `job_id` for a deliberate retry. Sync results have no
+   `manager_job_id` or `attempt`; an omitted `attempt` means 0.
 4. Long path (job): `JobManager.enqueue(...)`; the hub publishes only the
-   initial `status=running` acknowledgement with `manager_job_id`. The worker
-   owns progress and terminal publication from that point (§5.3, §5.4).
+   initial `status=running` acknowledgement with `manager_job_id` and
+   `attempt`. The worker owns progress and the terminal for a running job; the
+   hub owns the terminal for a row that `recover()` settles (§5.4, §5.5).
 
 Handlers are registered by kind in `JobRegistry`; an unknown kind fails
-cleanly through `UnknownJobKind` (`registry.py:20,39`), and
+cleanly through `UnknownJobKind` (`registry.py:20,28`), and
 `default_handlers()` is empty today (`registry.py:51`). The resource hub must
 register `resource.*` handlers; no Mansio change is needed.
 
@@ -383,7 +390,9 @@ The hub resolves the envelope key to the store row (§4.2) and calls
   `status=cancelled` result.
 
 Cancel is idempotent: a second cancel returns the current status. The hub must
-not publish a second terminal for a running job after the worker owns it.
+not publish a second terminal for a running job after a live worker owns it.
+If that worker dies before finishing, recovery settles the row `cancelled` and
+the hub publishes through `on_recover` (§5.4, §5.5).
 
 ### 5.4 Result → directed DM
 
@@ -392,8 +401,10 @@ The lane that owns the terminal transition publishes the result to
 
 - `kind=resource.result`, `schema_version=1`, `requester`, `job_id`,
   `correlation`, `resource`, `status`;
-- `attempt` = the run's `Job.attempts`;
-- `manager_job_id` when known;
+- `attempt` = the stored run's `Job.attempts` (required for job-backed; absent
+  for sync, meaning 0);
+- `manager_job_id` = `Job.id` for job-backed results (required; absent for
+  sync);
 - `result` or `result_ref` for terminal states;
 - `request_msg_id` = the request message id (required on a result), for
   client-side linkage. Do NOT use `parent_id`: the result is in a different
@@ -405,22 +416,43 @@ The body is a human summary. The requester verifies:
 1. the DM sender is the configured hub identity;
 2. `requester` is its own user id and `job_id` / `correlation` match a pending
    local request;
-3. `attempt` is not older than the last attempt it saw; higher attempt wins
-   (§5.6);
+3. `attempt` is not older than the last attempt it saw; higher attempt wins,
+   and equal-attempt terminals use the message-id tie-break (§5.6);
 4. the `status` transition is legal (`running` → terminal; no terminal →
    `running` within the same attempt).
 
 **Terminal result ownership.** Every terminal result has exactly one publisher:
-the hub for the sync-tool lane and for a queued cancel; the worker for a
-running job. The hub's initial `status=running` acknowledgement is not a
-terminal and does not compete with the worker. The worker publishes the
-terminal result only after `JobStore.finish(...)` returns `True`; a `False`
-return means the lease moved, so the worker publishes no terminal. Progress
-messages are independent and may already have been sent. Because
-`JobManager._run` owns the `finish` call (`worker.py:441-498`), the job lane
-needs a small `on_finish(job, status, wrote)` hook (or an equivalent wrapper)
-that receives `wrote`; the hub must not poll-and-publish, which would race
-recovery.
+
+- the **hub** for the sync-tool lane, a queued cancel, and any job that
+  `JobStore.recover` settles (a running cancel whose worker is gone, a lease
+  whose attempts are exhausted, or a dead worker);
+- the **worker** for a running job that reaches a terminal transition through
+  `JobStore.finish`.
+
+The hub's initial `status=running` acknowledgement is not terminal and does not
+compete with the worker. The worker publishes only after `JobStore.finish(...)`
+returns `True`; `False` means the lease moved, so the worker publishes nothing.
+`finish` can downgrade `succeeded` to `failed` when hidden rows remain, so
+after `True` the worker re-reads `JobStore.get(job.id)` and publishes the
+**stored** `status`, `error`, and `result`, not the handler's intended status.
+A single `_finish_and_notify(job, status)` wrapper must cover every `finish`
+call in `JobManager._run` (unknown kind, cancel, handler exception, success),
+not just the success branch. The wrapper calls `finish`, and only on `True`
+re-reads the row and invokes `on_finish(job, wrote)`.
+
+For recovery, `JobStore.recover` currently settles terminal rows without
+calling `finish` and returns only a count. Change it to return
+`RecoveryOutcome(requeued: int, settled: list[Job])`, then add
+`on_recover(settled)` to `JobManager`; `start()` and `_recovery_loop` invoke it
+after every sweep. The hub is the recovery publisher: it publishes each
+settled row from the stored `payload`, final `status`, `result`, and
+`attempts`; copy `error` only when the status is `failed`, because the
+envelope does not allow `error` on `cancelled`. The resource hub must construct
+`JobManager` with `on_recover`; a manager without it must not settle terminal
+rows, because that would drop them with no publisher. Publication is
+at-least-once: the hub writes the settled set to a durable notification outbox
+before publishing, replays the outbox after a restart, and consumers dedupe
+(§5.6). The hub must not poll-and-publish; that would race recovery.
 
 A result is stored even if the target session is gone. `dm_reader_allowed`
 still requires the **matching** session for the second participant
@@ -435,15 +467,24 @@ Two independent clocks:
 
 1. **Lease.** `DEFAULT_LEASE_SECONDS=60` (`model.py:54`). A worker that stops
    heartbeating loses the lease; `JobManager` recovery calls
-   `JobStore.recover(...)` (`store.py:543`), which requeues an interrupted run
-   until `max_attempts` is exhausted, then marks it failed.
+   `JobStore.recover(...)` (`store.py:543`). `recover` returns a
+   `RecoveryOutcome`: an interrupted row with attempts left is requeued; a row
+   with `cancel_requested=1` is settled `cancelled`; a row at `max_attempts`
+   is settled `failed`. `JobManager` invokes `on_recover(settled)` after
+   startup recovery (`worker.py:282`) and after each recovery sweep
+   (`worker.py:406-431`); the hub publishes exactly one terminal for each
+   settled row from its stored payload, status, result, and attempts, copying
+   `error` only for `failed`. A worker that loses its lease publishes nothing;
+   if it later calls `finish`, `finish` returns `False` and recovery owns the
+   result.
 2. **Envelope deadline.** Optional `params.deadline_at` (ISO 8601, stored in
    the job payload). A hub sweeper resolves the envelope key to the store row
    (§4.2) and calls `JobManager.cancel(job.id)` when the deadline passes.
    For a queued job, `request_cancel` returns `cancelled` and the hub publishes
    `status=cancelled` (or `failed` with `error="timeout"` if the policy is to
-   fail rather than cancel). For a running job the worker owns the terminal
-   message; the hub must not publish a second one.
+   fail rather than cancel). For a running job with a live worker, the worker
+   owns the terminal message; if that worker is dead, recovery settles the row
+   and the hub publishes the terminal via `on_recover` (§5.4).
    Cancellation is cooperative; a handler stuck in a blocking call may not
    stop, in which case the lease/recover path eventually fails it. The deadline
    is not a Mansio TTL: messages persist until normal channel cleanup.
@@ -454,25 +495,37 @@ Mansio has no message TTL or scheduler; do not pretend the envelope has one.
 
 **Lost worker.** A worker that loses its lease raises `LeaseLost` from
 `JobContext.heartbeat` / `checkpoint` (`worker.py:168,190`). `JobManager._run`
-leaves the row to recovery instead of finishing it (`worker.py:441-500`). A
-stale worker's `JobStore.finish` returns `False` because the `lease_owner` or
-status no longer matches (`store.py:256-316`), so its result is discarded and
-the worker publishes nothing.
+leaves the row to recovery instead of finishing it (`worker.py:441-500`), so
+that worker publishes nothing. Recovery either requeues the row or settles it
+as `cancelled`/`failed`; when settled, the hub's `on_recover` publishes the
+terminal (§5.4). A stale worker's later `JobStore.finish` returns `False`
+because the `lease_owner` or status no longer matches (`store.py:256-316`), so
+its result is discarded and it still publishes nothing.
 
 Consumers must still dedupe result messages: Mansio's `Bus.publish` has no
-idempotency key (`bus.py:127`), and a retry can publish a second terminal
-result. Dedupe on `(requester, job_id, attempt, status)`. A higher `attempt`
-wins; within one attempt, terminal beats `running`; a lower or equal attempt
-never overrides a later terminal. The message id is a tie-breaker for exact
-duplicates.
+idempotency key (`bus.py:127`), and a retry or outbox replay can publish a
+second terminal. Dedupe on `(requester, job_id)` with an omitted `attempt`
+read as `0`:
+
+1. a higher `attempt` wins;
+2. within one attempt, terminal beats `running`;
+3. between two terminals at the same attempt, the higher message id (UUIDv7)
+   wins as a defensive tie-break; a correct publisher re-reads the stored final
+   status, so a `finish` downgrade to `failed` is the status emitted;
+4. an exact duplicate message id is ignored.
 
 **Lost requester.** `_dm_unregistered_warning` already warns when a DM targets
 an unregistered agent or session (`operations/messages.py:69`). The directed
 result is still stored, but only the original matching session can read it
 (`authz.py:136-153`); a new session cannot. If the hub is configured with a
 user-level fallback, it may additionally publish a **separate** message to
-`dm:<hub>:<requester>` so a new session can read it. The fallback is optional,
-explicitly configured, and never silently widens the directed result.
+`dm:<hub>:<requester>` so a new session can read it. That fallback carries the
+same `requester`, `job_id`, `attempt`, `request_msg_id`, and final `status` (and
+the same result/error), but **omits the `reply_to` echo**: it is a user-level
+channel, not the directed DM, so the echo does not apply. The fallback is
+optional, explicitly configured, and never silently widens the directed
+result. Consumer dedupe by `(requester, job_id)` and attempt still applies
+across both messages.
 
 ## 6. Validation in Operations
 
@@ -504,7 +557,8 @@ do not validate.
 | `requester` present, string; on a request and on a cancel it equals `sender`; on a result it is a non-empty string (the hub supplies the original requester) | `bad_request` |
 | `resource` in `{tool, board, hpc}` | `bad_request` |
 | `status` in the enum for the kind | `bad_request` |
-| `attempt` if present: integer ≥ 0; forbidden on a request | `bad_request` |
+| `attempt` if present: integer ≥ 0; forbidden on a request; `attempt` and `manager_job_id` are both present or both absent; an omitted result `attempt` means 0 (sync) | `bad_request` |
+| `status=running` and every `resource=hpc` result require both `manager_job_id` and `attempt` | `bad_request` |
 | `reply_to` on a `status=requested` request: required, a directed DM, second participant equals the publishing `sender`, fourth segment a valid session; on a `status=cancel` request: optional but validated the same when present | `bad_request` |
 | `reply_to` echo on a result: if present, a directed DM, first participant equals the publishing `sender` (the hub), second participant equals `requester`, fourth segment a valid session | `bad_request` |
 | `request_msg_id` required on a result, forbidden on a request | `bad_request` |
@@ -549,6 +603,15 @@ def validate_publish(principal, dto) -> None:
         raise OperationError("bad_request", "resource.* requires schema_version=1")
     meta = parse_resource_metadata(kind, dto.metadata)  # ContractError
 
+    if (meta.attempt is None) != (meta.manager_job_id is None):
+        raise OperationError(
+            "bad_request", "attempt and manager_job_id must travel together"
+        )
+    if kind == "resource.result" and meta.status == "running" and meta.attempt is None:
+        raise OperationError("bad_request", "a running result requires attempt")
+    if kind == "resource.result" and meta.resource == "hpc" and meta.attempt is None:
+        raise OperationError("bad_request", "an hpc result requires attempt")
+
     if kind == "resource.request" and meta.requester != dto.sender:
         raise OperationError("bad_request", "requester must equal sender")
     if kind == "resource.result" and dto.parent_id is not None:
@@ -587,7 +650,7 @@ to `OperationError("bad_request", ...)`. No HTTP status appears in Operations
 - Requests are published to a normal resource channel (a project channel or a
   dedicated `resources` channel). Use `queue=True` and the queue tools for
   at-least-once handling: `QueueClaimRequest` (`contracts/queue.py:13`),
-  `operations.queue.claim/ack/status` (`operations/queue.py:27,42,57`), and
+  `operations.queue.claim/ack/status` (`operations/queue.py:27,53,68`), and
   `Bus.queue_claim` (`bus.py:435`). A claim is a lease, not a lock; an
   unacknowledged request is re-claimable.
 - **ACL limitation.** A plain channel's publish ACL is enforced only by a
@@ -620,14 +683,16 @@ to `OperationError("bad_request", ...)`. No HTTP status appears in Operations
 | `JobStore.enqueue(..., dedupe_key=...)` (`store.py:92`) | Idempotent submission; returns the active job for a duplicate. |
 | `JobStore.claim` (`store.py:178`) | Leased execution; never claim-resolve manually. |
 | `JobStore.heartbeat` / `set_progress` (`store.py:208,224`) | Lease and progress. |
-| `JobStore.finish` (`store.py:256`) | Terminal transition with lease-owner check; a stale finish is discarded. |
-| `JobStore.request_cancel` / `retry` / `recover` (`store.py:348,379,543`) | Cancel (by `Job.id`), retry, and interrupted-job recovery. |
+| `JobStore.finish` (`store.py:256`) | Terminal transition with lease-owner check; returns `False` for a stale worker and may downgrade `succeeded` to `failed`; re-read `get()` for the final status. |
+| `JobStore.request_cancel` / `retry` (`store.py:348,379`) | Cancel (by `Job.id`) and retry. |
+| `JobStore.recover` (`store.py:543`) | Interrupted-job sweep; change it to return `RecoveryOutcome(requeued, settled)`, including the full settled `Job` rows. |
 | `JobStore.get` / `list_jobs` / `active_count` / `prune` (`store.py:635,658,697,834`) | Status queries and retention; the hub's source of truth. |
 | `JobContext.progress/heartbeat/checkpoint` (`worker.py:153,168,190`) | Handler-side progress, lease, and cancellation gates. |
 | `JobManager.enqueue/cancel/run_once` (`worker.py:317,345,353`) | Hub entry points; `cancel` takes `Job.id`, not the envelope `job_id`; `LeaseLost` handling is already correct. |
-| `JobRegistry` / `Handler` / `UnknownJobKind` (`registry.py:20,39,51`) | Register `resource.*` handlers; unknown kinds fail cleanly. |
+| `JobRegistry` / `Handler` / `UnknownJobKind` (`registry.py:17,20,28,51`) | Register `resource.*` handlers; unknown kinds fail cleanly. |
 | `JobManager` lanes (`worker.py:233,372-404`) | Defaults to `LANE_SQLITE`; an HPC hub must add `LANE_NETWORK` and run the lane loop. |
-| `JobManager._run` (`worker.py:441-498`) | Calls `finish`; add an `on_finish(job, status, wrote)` hook so the worker publishes the terminal result only when `wrote` is True. |
+| `JobManager.start` / `_recovery_loop` (`worker.py:282,406-431`) | Call `on_recover(settled)` after startup recovery and each sweep; the hub publishes settled terminals. |
+| `JobManager._run` (`worker.py:441-498`) | Calls `finish` on four paths; add one `_finish_and_notify` wrapper and `on_finish(job, wrote)`, then re-read the stored final status. |
 | `enqueue.py` helpers and `dedupe_key` conventions (`enqueue.py:1-40`) | Precedent for a per-operation key; follow `resource:{requester}:{job_id}`. |
 
 ### 7.2 toolregistry deferred tools
@@ -651,7 +716,7 @@ to `OperationError("bad_request", ...)`. No HTTP status appears in Operations
 | `QueryRequest` / `parse_query` (`messages.py:37`, `parsers.py:265`) | The only equality filter surface; unchanged (§3). |
 | `operations.messages.publish` (`messages.py:101`) | The single place to call the resource validator. |
 | `Bus.publish` (`bus.py:127`) | No idempotency; the envelope must carry `job_id`, and consumers dedupe. |
-| `operations.queue.claim/ack/status` (`operations/queue.py:27,42,57`) | At-least-once request handling. |
+| `operations.queue.claim/ack/status` (`operations/queue.py:27,53,68`) | At-least-once request handling. |
 | `dm_participants` / `dm_target_session` / `dm_reader_allowed` (`authz.py:52,76,136`) | `reply_to` validation and directed delivery. |
 | `_directed_dm_channel` (`semantic.py:32`) | Client-side construction of `dm:<sender>:<recipient>:<session>`. |
 | `_RESERVED_PREFIXES` (`operations/validation.py:27`) | `dm:` is reserved; a resource channel must use a normal name. |
@@ -661,21 +726,25 @@ to `OperationError("bad_request", ...)`. No HTTP status appears in Operations
 | Scenario | Outcome | Mitigation |
 | --- | --- | --- |
 | Duplicate request with the same `(requester, job_id)` while active | One job; the second enqueue returns it (`_active_for_key`, `store.py:166`) | `dedupe_key=f"resource:{requester}:{job_id}"` |
+| Duplicate sync request while its cache entry is live | Cached terminal is republished; the tool is not called again | Hub cache keyed `(requester, job_id)` with a TTL; after TTL/restart a sync tool must be idempotent or the caller uses a new `job_id` |
 | Duplicate request after the first job is terminal | A new job is created (dedupe is active-only) | The hub checks for a terminal job or the caller uses a new `job_id`; document the active-only window |
 | Same `job_id` from two different requesters | Two independent jobs | The requester namespace in the dedupe key |
 | Non-requester cancel | Rejected | `requester == sender` at publish; hub checks `Job.payload["requester"]` |
 | Hub crashes after enqueue, before ack/publish | The request is re-delivered (queue lease) | Re-enqueue is a no-op while the first job is active; after terminal, use a new `job_id` |
-| Worker crashes / lease expires | `recover()` requeues; attempts increment | `max_attempts` → failed; `LeaseLost` prevents a stale finish |
-| Stale worker finishes after recovery | `finish` returns `False`; result discarded and not published (`store.py:256`) | Consumer dedupe on `(requester, job_id, attempt, status)` |
-| Terminal publisher after losing the lease | Publishes nothing | Worker publishes only after `finish` returns `True`; hub publishes only the sync lane or a queued cancel |
+| Worker crashes / lease expires with attempts left | `recover()` requeues; attempts increment | `LeaseLost` prevents a stale finish; worker publishes nothing |
+| Recovery settles a running job (cancel requested or attempts exhausted) | Terminal row is written without `finish`; hub `on_recover` publishes `cancelled`/`failed` | `RecoveryOutcome.settled` + `on_recover` + notification-outbox replay |
+| Stale worker finishes after recovery | `finish` returns `False`; result discarded and not published (`store.py:256`) | Consumer dedupe on `(requester, job_id)`; missing attempt = 0 |
+| `finish` would report `succeeded` but hidden rows remain | Stored status is downgraded to `failed` | Publisher re-reads `JobStore.get(job.id)` and emits the stored status |
+| Terminal publisher after losing the lease | Publishes nothing | Worker publishes only after `finish` returns `True`; hub publishes sync, queued cancel, and recovery-settled terminals |
+| Two terminals at the same attempt | Higher message id wins; the stored final status is authoritative | Defensive message-id tie-break; publishers re-read status after a `finish` downgrade |
 | Cancel queued | Immediate `cancelled`; hub publishes the terminal | `request_cancel` (`store.py:348`) |
-| Cancel running | Cooperative; stops at `checkpoint`; worker publishes the terminal | `cancel_requested` + `JobContext.cancelled`; deadline sweeper as a backstop |
-| Result DM to an offline session | Stored, not pushed; only the original matching session can read it | `_dm_unregistered_warning`; optional separate user-level fallback |
+| Cancel running | Cooperative; live worker publishes at `checkpoint`; dead worker is settled by recovery and hub publishes | `cancel_requested` + `JobContext.cancelled`; `on_recover` after lease expiry |
+| Result DM to an offline session | Stored, not pushed; only the original matching session can read it | `_dm_unregistered_warning`; optional separate user-level fallback that omits the `reply_to` echo |
 | Malicious result DM | Only participants can publish (`authz.py:297`); requester checks sender/requester/job_id/attempt | Never trust a result without a matching pending request |
 | Oversized `params`/`result` | Rejected at publish | Use `params_ref`/`result_ref`; body summary ≤ 256 KiB |
 | Unknown `resource`/`status` | Rejected at publish | Enums are closed; extend via a new schema version |
 | Plain resource channel on NATS/Maildir | Publish/claim ACL is not enforced (`authz.py:282-293`) | Use SQLite/Memory or document the open channel |
-| Deadline passes | Queued: hub publishes `failed`/`timeout`; running: worker publishes terminal | Hub sweeper; cooperative cancel may lag |
+| Deadline passes | Queued: hub publishes `failed`/`timeout`; running with live worker: worker publishes terminal; running with dead worker: recovery settles and hub publishes | Hub sweeper plus `on_recover`; cooperative cancel may lag |
 
 ## 9. Phased test plan
 
@@ -686,9 +755,10 @@ decision, and the ownership split.
 
 - `parse_resource_metadata` accepts a valid request and a valid terminal
   result; rejects missing `job_id`/`requester`, unknown `resource`, wrong
-  `status` for the kind, `attempt` on a request or negative, `params` on a
-  result, `result` on a request, both `result` and `result_ref`, oversized
-  inline JSON, and malformed `correlation`.
+  `status` for the kind, `attempt` on a request or negative, `manager_job_id`
+  without `attempt` (or the reverse), `params` on a result, `result` on a
+  request, both `result` and `result_ref`, oversized inline JSON, and malformed
+  `correlation`.
 - `validate_publish` rejects `resource.*` without `schema_version=1`;
   `requester != sender` on a request/cancel; `request_msg_id` on a request;
   `parent_id` on a result; a request `reply_to` whose second participant is not
@@ -704,12 +774,16 @@ decision, and the ownership split.
 - Two identities: requester publishes a `tool` request, the hub calls
   `call_deferred`, and the result arrives only in the requester's directed
   session; a sibling session cannot read it (`dm_reader_allowed`).
-- The result carries `request_msg_id` and no `parent_id`; linking the result
-  to its request works across the resource-channel/DM boundary.
+- The result carries `request_msg_id` and no `parent_id`, and omits
+  `manager_job_id`/`attempt` because it is sync; linking the result to its
+  request works across the resource-channel/DM boundary.
 - A result `reply_to` echo validates as hub-first, requester-second; a swapped
   echo is rejected.
 - `call_deferred` receives the exact `params` object; an unknown tool produces
   `status=failed` with a safe error, not a crash.
+- A retried sync request with the same `(requester, job_id)` while its cache
+  entry is live replays the terminal result and does not call the tool twice;
+  after cache expiry or a new `job_id`, re-execution is explicit.
 - A spoofed result from a third identity is rejected by DM authorization and
   by the requester's sender check.
 
@@ -725,11 +799,17 @@ decision, and the ownership split.
   the hub (`Job.payload["requester"]`).
 - Cancel queued → `cancelled`, hub publishes; cancel running → flag →
   `cancelled` at checkpoint, worker publishes; `partial_result` is carried.
-- Lease expiry → `recover()` requeues; a stale `finish` is discarded and the
-  worker publishes nothing.
+- Lease expiry with attempts left → `recover()` requeues; a stale `finish` is
+  discarded and the worker publishes nothing.
+- Worker killed and attempts exhausted → recovery settles `failed`;
+  `on_recover(settled)` publishes one `failed` result to the requester.
+- Running cancel with a dead worker → recovery settles `cancelled`;
+  `on_recover(settled)` publishes one `cancelled` result.
+- `finish` downgrade: a handler returns success while hidden rows remain; the
+  stored status is `failed` and the published result says `failed`.
 - `attempt` dedupe: a terminal at attempt 2 is not overridden by a late
-  attempt 1; a higher attempt wins.
-- `max_attempts` exhaustion → `failed`.
+  attempt 1; a higher attempt wins. Two terminals at the same attempt use the
+  higher message id, and missing attempt is 0.
 - A hub restart rebuilds the `(requester, job_id)` → job map and can cancel by
   `Job.id`.
 
@@ -742,7 +822,7 @@ decision, and the ownership split.
   cooperative running handler → `cancelled` from the worker.
 - A lost requester session produces the warning; the directed result stays
   readable only by the original session, and a separate user-level fallback is
-  a different message.
+  a different message that omits the `reply_to` echo.
 - A plain resource channel on NATS/Maildir is open to any authenticated
   publisher; on SQLite/Memory the ACL is enforced.
 
@@ -784,13 +864,20 @@ decision, and the ownership split.
    channel cleanup.
 10. **`status=requested` vs `pending`.** Pick one before T7 freezes the
     registry. This design uses `requested` and `cancel` for requests.
-11. **Terminal publication hook.** `JobManager._run` calls `finish` but exposes
-    no post-finish result. Add an `on_finish(job, status, wrote)` hook so the
-    worker publishes the terminal result only when `wrote` is True; otherwise
-    the hub must poll and race recovery.
+11. **Terminal publication hooks.** `JobManager._run` calls `finish` but
+    exposes no post-finish result, and `recover` settles terminal rows without
+    `finish`. Add `on_finish(job, wrote)` around every `finish` path plus
+    `on_recover(settled)` for recovery. After `finish`, re-read the stored row
+    because `finish` can downgrade `succeeded` to `failed`.
 12. **ACL backend.** Require a `ChannelStore` backend for resource channels, or
     document that NATS/Maildir resource channels are open to any authenticated
     token.
+13. **Sync result cache TTL.** How long should the hub replay a terminal sync
+    result before it treats the same `(requester, job_id)` as a new call? The
+    design suggests 10 minutes; the tool's own idempotency is the backstop.
+14. **Recovery notification durability.** The hub's notification outbox is the
+    proposed replay mechanism for `on_recover`; its storage and retention are
+    hub-owned, not Mansio message state.
 
 ## 11. Unverified and not implemented
 
@@ -801,10 +888,16 @@ decision, and the ownership split.
   `resource:<requester>:<job_id>` is a design proposal.
 - `JobStore.enqueue` does not accept a caller-chosen id, and `JobStore` does
   not enforce `Job.payload["requester"]`; the hub must.
-- `JobManager._run` does not expose an `on_finish(job, status, wrote)` hook, so
-  the worker-side terminal publication trigger is proposed, not implemented.
-- `attempt` is `Job.attempts`; capturing it at result-publication time and
-  enforcing the higher-attempt-wins rule is consumer/hub code, not implemented.
+- `JobStore.recover` returns an `int` today and does not return the settled
+  `Job` rows; `RecoveryOutcome` is a proposal.
+- `JobManager._run` does not expose an `on_finish(job, wrote)` hook, and
+  `start()`/`_recovery_loop` do not expose `on_recover(settled)`. The
+  `_finish_and_notify` wrapper, final-status re-read after a `finish`
+  downgrade, and recovery notification outbox are proposed, not implemented.
+- The sync result cache and its TTL are proposed; no hub cache exists today.
+- `attempt` is `Job.attempts`; requiring it for job-backed results, reading a
+  missing attempt as 0, the equal-attempt message-id tie-break, and
+  higher-attempt-wins are consumer/hub code, not implemented.
 - `toolregistry` hub deployment, transport, authentication, and per-project
   access were not inspected. The deferred-tool path is a source reading.
 - The HPC backend and scheduler were not inspected; `resource=hpc` is an
@@ -823,7 +916,7 @@ decision, and the ownership split.
 
 ## Sources
 
-Mansio (base `c9e99d8`):
+Mansio (base `44b79ae`):
 
 - `packages/mansio-core/src/mansio_core/types.py` — `TAG_SCHEMA_VERSION`,
   `TAG_KINDS`, `TAG_FIELDS`, `metadata_matches`.
