@@ -25,7 +25,13 @@ class _CursorTransport:
         self._snapshots = snapshots
         self.queried: list[str] = []
 
-    def query(self, channel: str, limit: int = 1, order: str = "newest") -> list:
+    def query(
+        self,
+        channel: str,
+        limit: int = 1,
+        order: str = "newest",
+        msg_type: str | None = None,
+    ) -> list:
         self.queried.append(channel)
         payload = self._snapshots.get(channel)
         if payload is None:
