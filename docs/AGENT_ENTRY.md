@@ -140,13 +140,35 @@ for another purpose are unaffected. A publish or query with any other
   the host runtime's format. Codex non-interactive runs must allow hook
   execution; `codex exec --json` does not show hook lines, so verify with
   presence or message delivery instead.
-- Claude Code can add a `Stop` hook with `asyncRewake` that runs
-  `mansio-agent watch --format claude`. The watcher polls unfiltered, takes a
-  local one-watcher lock for `(user, session)`, prints sanitized messages to
-  stderr, and exits 2 to wake an idle session. Use exec form (`command` plus
-  `args`) and a host `timeout` larger than the watcher `--timeout`. The
-  installer writes only the `SessionStart` hook; the optional `Stop` block is
-  documented in
+- **Wake contract.** A runtime that declares idle wake must produce the same
+  observable effect even when the mechanism differs:
+  - session-scoped delivery: a directed DM wakes only the matching session;
+  - one idle turn starts within a declared bound, and the wake context exposes
+    the message id, channel, sender, and payload;
+  - first arm skips pre-existing history when the installer requests it. This
+    is an explicit at-most-once skip; the skipped history stays readable
+    through `mansio_read`;
+  - exactly one wake per message on that host. Overlapping watchers are
+    excluded by the one-watcher lock; an in-turn poll race is documented;
+  - install/uninstall are idempotent and reversible, no secret enters argv,
+    `install` warns for an unsupported host, and `doctor <runtime>` fails
+    visibly;
+  - an unsupported capability is declared, never emulated silently.
+- **Runtime matrix** (evidence date 2026-12-05):
+
+  | Runtime | Status | Mechanism and evidence |
+  | --- | --- | --- |
+  | Claude Code | `verified` | `Stop` hook with `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. The installer writes it by default; `--no-wake` opts out. |
+  | Codex | `unsupported` | No per-turn `Stop` event. `SessionStart`/`SessionEnd`/`SubagentStart`/`SubagentStop`/`Interrupt` cannot inject an idle turn (CLI 0.162.1). Use `SessionStart` polling or a PTY/tmux supervisor. |
+  | opencode | `experimental` | A plugin on `session.idle` or an ACP turn injection is unverified (#447); no conformance run. |
+  | agy | `experimental` | An ACP session or hook turn injection is unverified (#447); no conformance run. |
+  | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
+
+- Claude Code's installer writes both the `SessionStart` poll and the managed
+  `Stop` wake hook, using exec form (`command` plus `args`) and a host
+  `timeout` larger than the watcher `--timeout`. The watcher polls unfiltered,
+  takes a local one-watcher lock for `(user, session)`, prints sanitized
+  messages to stderr, and exits 2. The `Stop` block is shown in
   [`examples/adapters/claude-code/settings.json`](../examples/adapters/claude-code/settings.json)
   and [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md).
 - Under Codex the MCP child has no session, so the hook prints
@@ -203,10 +225,33 @@ Claude Code `.claude/settings.json`:
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mansio-agent",
+            "args": [
+              "watch",
+              "--format",
+              "claude",
+              "--timeout",
+              "86390",
+              "--arm-at-head"
+            ],
+            "asyncRewake": true,
+            "timeout": 86400
+          }
+        ]
+      }
     ]
   }
 }
 ```
+
+The installer omits the `Stop` block when `--no-wake` is passed. A custom
+`--wake-channels comma,list` adds `--channels` to the watcher argv.
 
 Codex `.codex/config.toml` (MCP server only):
 
@@ -256,6 +301,13 @@ or a token does not conform.
 
 The acceptance test is
 [`test_agent_entry_conformance`](../packages/mansio/tests/test_agent_entry_conformance.py).
+
+Idle wake has a separate conformance suite:
+[`test_wake_conformance`](../packages/mansio-client/tests/test_wake_conformance.py).
+It proves install → publish → idle wake → one cursor advance → uninstall
+against a fake host, plus the first-arm backlog skip. A runtime moves from
+`experimental` to `verified` only after an equivalent test passes on that
+host, not because a hook name exists.
 
 ## Legacy examples
 

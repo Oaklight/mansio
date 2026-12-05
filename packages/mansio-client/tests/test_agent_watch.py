@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -336,3 +337,144 @@ def test_wait_for_messages_uses_agent_delivery_cursor() -> None:
 
     assert [message.id for _, message in found] == ["m1"]
     assert client.polled == ["general", "general"]
+
+
+class _CursorState:
+    def __init__(self, messages: dict[str, list[SimpleNamespace]]) -> None:
+        self.messages = messages
+        self.cursors: dict[str, str] = {}
+        self.saves = 0
+
+
+class _CursorClient:
+    """A fake client that persists cursors across watcher invocations."""
+
+    def __init__(
+        self,
+        url: str,
+        user_id: str,
+        token: str | None = None,
+        session_id: str | None = None,
+        *,
+        state: _CursorState,
+    ) -> None:
+        self.url = url
+        self.user_id = user_id
+        self.token = token
+        self.session_id = session_id
+        self.state = state
+
+    def __enter__(self) -> _CursorClient:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        pass
+
+    def channel_list(self, *, detail: bool = False, include_system: bool = False) -> list[str]:
+        return sorted(self.state.messages)
+
+    def channel_poll(self, channel: str, *, include_own: bool = False) -> list[SimpleNamespace]:
+        cursor = self.state.cursors.get(channel)
+        messages = [
+            message
+            for message in self.state.messages.get(channel, [])
+            if cursor is None or message.id > cursor
+        ]
+        if messages:
+            self.state.cursors[channel] = messages[-1].id
+            self.state.saves += 1
+        if include_own:
+            return messages
+        return [message for message in messages if message.sender != self.user_id]
+
+
+def _cursor_client(monkeypatch: pytest.MonkeyPatch, state: _CursorState) -> None:
+    def factory(
+        url: str,
+        user_id: str,
+        token: str | None = None,
+        session_id: str | None = None,
+    ) -> _CursorClient:
+        return _CursorClient(url, user_id, token, session_id, state=state)
+
+    monkeypatch.setattr(watch, "MansioClient", factory)
+
+
+def test_arm_at_head_skips_backlog_and_wakes_on_a_new_message(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _connection(monkeypatch)
+    state = _CursorState({"general": [_message("m1"), _message("m2")]})
+    _cursor_client(monkeypatch, state)
+    clock = _Clock()
+
+    first = watch.run(
+        poll_format="plain",
+        channels=["general"],
+        token=None,
+        timeout=1,
+        interval=1,
+        session_id="session-arm",
+        arm_at_head=True,
+        stdin=_TtyStream(),
+        sleep=clock.sleep,
+        monotonic=clock.monotonic,
+    )
+
+    assert first == 0
+    assert capsys.readouterr().err == ""
+    assert state.cursors == {"general": "m2"}
+    assert watch._arm_marker_path("watch-agent", "session-arm").exists()
+
+    state.messages["general"].append(_message("m3", payload="new"))
+    clock.now = 0
+
+    second = watch.run(
+        poll_format="plain",
+        channels=["general"],
+        token=None,
+        timeout=5,
+        interval=1,
+        session_id="session-arm",
+        arm_at_head=True,
+        stdin=_TtyStream(),
+        sleep=clock.sleep,
+        monotonic=clock.monotonic,
+    )
+
+    assert second == watch.WAKE_EXIT_CODE
+    text = capsys.readouterr().err
+    assert "id=m3" in text
+    assert "m1" not in text
+    assert "m2" not in text
+    assert state.cursors == {"general": "m3"}
+
+
+def test_arm_at_head_marker_is_written_only_after_a_clean_skip(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _connection(monkeypatch)
+    state = _CursorState({"general": [_message("m1")]})
+    _cursor_client(monkeypatch, state)
+    marker = watch._arm_marker_path("watch-agent", "session-fail")
+    marker.parent.mkdir(parents=True, exist_ok=True)
+
+    def failing_poll(channel: str, *, include_own: bool = False) -> list[SimpleNamespace]:
+        raise RuntimeError("backend down")
+
+    client = _CursorClient("http://x", "watch-agent", state=state)
+    client.channel_poll = failing_poll  # type: ignore[method-assign]
+
+    assert not watch.skip_backlog(AgentDelivery(client), ["general"], stderr=io.StringIO())
+    assert not marker.exists()
+
+
+def test_skip_backlog_reports_a_channel_error_once(capsys: pytest.CaptureFixture[str]) -> None:
+    class _Broken:
+        def channel_poll(self, channel: str, *, include_own: bool = False) -> list[SimpleNamespace]:
+            raise RuntimeError("backend down")
+
+    assert not watch.skip_backlog(AgentDelivery(_Broken()), ["general", "general"])
+    err = capsys.readouterr().err
+    assert err.count("cannot arm general") == 1
+    assert "backend down" in err

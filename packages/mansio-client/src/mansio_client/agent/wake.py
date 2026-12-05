@@ -1,0 +1,150 @@
+"""Runtime-neutral idle-wake capability declarations.
+
+The wake *effect* is the same across runtimes: a directed message starts a
+turn in an idle session within a declared bound.  The *mechanism* differs and
+must be evidence-backed.  A runtime is ``verified`` only after a real idle
+wake passed conformance; ``experimental`` means a path exists but is not yet
+proven; ``unsupported`` means no native path is known and the limitation must
+be visible rather than emulated silently.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Literal, Protocol
+
+WakeStatus = Literal["verified", "experimental", "unsupported"]
+WAKE_EXIT_CODE = 2
+
+
+@dataclass(frozen=True)
+class WakeCapability:
+    """One runtime's declared idle-wake status and evidence."""
+
+    runtime: str
+    status: WakeStatus
+    mechanism: str
+    evidence: str
+    evidence_date: str
+
+    def summary(self) -> str:
+        """Return a one-line status suitable for ``doctor`` output."""
+        return f"{self.status}: {self.mechanism} (evidence: {self.evidence}, {self.evidence_date})"
+
+
+CAPABILITIES: dict[str, WakeCapability] = {
+    "claude-code": WakeCapability(
+        runtime="claude-code",
+        status="verified",
+        mechanism="managed Stop hook with asyncRewake running `mansio-agent watch`",
+        evidence="manual idle wake observed on tester1/tester2",
+        evidence_date="2026-12-05",
+    ),
+    "codex": WakeCapability(
+        runtime="codex",
+        status="unsupported",
+        mechanism=(
+            "no per-turn Stop event; SessionStart/SessionEnd/SubagentStart/"
+            "SubagentStop/Interrupt cannot inject an idle turn"
+        ),
+        evidence="Codex CLI 0.162.1 hook event list; tmux/PTY wake only",
+        evidence_date="2026-12-05",
+    ),
+    "opencode": WakeCapability(
+        runtime="opencode",
+        status="experimental",
+        mechanism="plugin on `session.idle` or an ACP turn injection",
+        evidence="#447 path is unverified; no conformance run",
+        evidence_date="2026-12-05",
+    ),
+    "agy": WakeCapability(
+        runtime="agy",
+        status="experimental",
+        mechanism="ACP session or hook turn injection",
+        evidence="#447 path is unverified; no conformance run",
+        evidence_date="2026-12-05",
+    ),
+    "generic": WakeCapability(
+        runtime="generic",
+        status="experimental",
+        mechanism="`mansio-agent watch` plus a PTY/tmux supervisor; no host injection",
+        evidence="design/COORDINATOR_WAKEUP.md; no conformance run",
+        evidence_date="2026-12-05",
+    ),
+}
+
+
+def capability(runtime: str) -> WakeCapability | None:
+    """Return the declared capability for *runtime*, if any."""
+    return CAPABILITIES.get(runtime)
+
+
+class WakeHost(Protocol):
+    """The two host-specific pieces: resolve a session and inject a turn."""
+
+    name: str
+
+    def resolve_session(self, *, explicit: str | None, stdin: Any | None) -> str | None: ...
+
+    def inject(
+        self,
+        messages: list[tuple[str, Any]],
+        session_id: str | None,
+        *,
+        stream: Any,
+    ) -> int: ...
+
+
+class _StopHookWakeHost:
+    """Shared implementation for hosts that wake through a command exit code."""
+
+    name = ""
+
+    def resolve_session(self, *, explicit: str | None, stdin: Any | None) -> str | None:
+        from .watch import resolve_watch_session
+
+        return resolve_watch_session(self.name or None, explicit=explicit, stdin=stdin)
+
+    def inject(
+        self,
+        messages: list[tuple[str, Any]],
+        session_id: str | None,
+        *,
+        stream: Any,
+    ) -> int:
+        from .watch import format_wakeup
+
+        print(format_wakeup(messages, session_id), file=stream)
+        return WAKE_EXIT_CODE
+
+
+class ClaudeCodeWakeHost(_StopHookWakeHost):
+    """Claude Code: ``Stop`` + ``asyncRewake``; exit code 2 starts the turn."""
+
+    name = "claude"
+
+
+class CodexWakeHost(_StopHookWakeHost):
+    """Codex: the watcher can run, but native idle wake is declared unsupported."""
+
+    name = "codex"
+
+
+class PlainWakeHost(_StopHookWakeHost):
+    """Generic wrapper target: emit the payload and let the wrapper inject it."""
+
+    name = "plain"
+
+
+def host_for(poll_format: str) -> WakeHost:
+    """Return the host adapter for *poll_format*.
+
+    The adapter owns only session resolution and turn injection.  Polling,
+    cursor handling, locking, sanitization, and payload rendering stay in the
+    shared watcher core.
+    """
+    if poll_format == "claude":
+        return ClaudeCodeWakeHost()
+    if poll_format == "codex":
+        return CodexWakeHost()
+    return PlainWakeHost()

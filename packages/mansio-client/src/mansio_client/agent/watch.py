@@ -22,9 +22,9 @@ from mansio_client.client import MansioClient
 from mansio_client.delivery import AgentDelivery
 from mansio_client.env import validate_session_id
 
-from . import poll, runtimes
+from . import poll, runtimes, wake
 
-WAKE_EXIT_CODE = 2
+WAKE_EXIT_CODE = wake.WAKE_EXIT_CODE
 DEFAULT_TIMEOUT_SECONDS = 600.0
 DEFAULT_INTERVAL_SECONDS = 1.0
 CHANNEL_REFRESH_SECONDS = 30.0
@@ -79,6 +79,27 @@ def _lock_path(user_id: str, session_id: str | None) -> Path:
     identity = f"{user_id}\0{session_id or ''}".encode()
     digest = hashlib.sha256(identity).hexdigest()[:32]
     return _lock_dir() / f"{digest}.lock"
+
+
+def _arm_marker_path(user_id: str, session_id: str | None) -> Path:
+    """Return the marker that records the one-shot backlog arm for a session."""
+    identity = f"{user_id}\0{session_id or ''}".encode()
+    digest = hashlib.sha256(identity).hexdigest()[:32]
+    return _lock_dir() / f"{digest}.armed"
+
+
+def _arm_marker_exists(user_id: str, session_id: str | None) -> bool:
+    return _arm_marker_path(user_id, session_id).exists()
+
+
+def _write_arm_marker(user_id: str, session_id: str | None) -> None:
+    """Record that this session already armed at head."""
+    path = _arm_marker_path(user_id, session_id)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if os.name == "posix":
+        os.chmod(path.parent, 0o700)
+    fd = os.open(path, os.O_CREAT | os.O_WRONLY, 0o600)
+    os.close(fd)
 
 
 def _try_lock(fd: int) -> bool:
@@ -187,6 +208,36 @@ def _poll_once(
     return found
 
 
+def skip_backlog(
+    delivery: AgentDelivery,
+    channels: list[str],
+    *,
+    stderr: Any | None = None,
+) -> bool:
+    """Advance each channel cursor to its newest message without emitting.
+
+    This is a deliberate at-most-once skip: the messages are consumed and
+    remain readable through a cursor-free read such as ``mansio_read``.
+    Returns ``True`` only when every channel was drained, so a transient
+    error leaves the first-arm marker unset and the next watcher retries.
+    """
+    stream = sys.stderr if stderr is None else stderr
+    ok = True
+    warned: set[str] = set()
+    for channel in channels:
+        try:
+            while delivery.pull(channel, include_own=True):
+                pass
+        except Exception as exc:
+            ok = False
+            if channel not in warned:
+                print(f"mansio-agent watch: cannot arm {channel}: {exc}", file=stream)
+                warned.add(channel)
+        else:
+            warned.discard(channel)
+    return ok
+
+
 def wait_for_messages(
     delivery: AgentDelivery,
     channels: list[str] | None,
@@ -279,6 +330,48 @@ def format_wakeup(messages: list[tuple[str, Any]], session_id: str | None = None
     return "\n".join(lines)
 
 
+def _watch_session(
+    *,
+    url: str,
+    user_id: str,
+    token: str | None,
+    session_id: str | None,
+    channels: list[str] | None,
+    timeout: float,
+    interval: float,
+    arm_at_head: bool,
+    stream: Any,
+    sleep: Sleep,
+    monotonic: Monotonic,
+) -> list[tuple[str, Any]] | None:
+    """Run one locked watcher session; ``None`` means another owner holds it."""
+    with watcher_lock(user_id, session_id) as acquired:
+        if not acquired:
+            return None
+        with MansioClient(
+            url,
+            user_id,
+            token=token,
+            session_id=session_id,
+        ) as client:
+            delivery = AgentDelivery(client)
+            if arm_at_head and not _arm_marker_exists(user_id, session_id):
+                arm_channels = channels
+                if arm_channels is None:
+                    arm_channels = _user_channels(delivery)
+                if skip_backlog(delivery, arm_channels, stderr=stream):
+                    _write_arm_marker(user_id, session_id)
+            return wait_for_messages(
+                delivery,
+                channels,
+                timeout=timeout,
+                interval=interval,
+                stderr=stream,
+                sleep=sleep,
+                monotonic=monotonic,
+            )
+
+
 def run(
     *,
     poll_format: str,
@@ -287,6 +380,7 @@ def run(
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     interval: float = DEFAULT_INTERVAL_SECONDS,
     session_id: str | None = None,
+    arm_at_head: bool = False,
     cwd: Path | None = None,
     stdin: Any | None = None,
     stderr: Any | None = None,
@@ -308,6 +402,10 @@ def run(
         timeout: Seconds to watch; ``0`` waits until the host cancels.
         interval: Seconds between pull cycles.
         session_id: Optional explicit runtime session.
+        arm_at_head: On the first watcher for this session, advance every
+            channel cursor to its newest message without emitting.  This is
+            a deliberate at-most-once backlog skip; history stays readable
+            through ``mansio_read``.
         cwd: Directory used for installed-config lookup.
         stdin: Hook stdin stream for the runtime session id.
         stderr: Stream for wake context and errors.
@@ -332,37 +430,31 @@ def run(
         )
         return 1
 
-    runtime = poll_format if poll_format in ("claude", "codex") else None
+    host = wake.host_for(poll_format)
     try:
-        resolved_session = resolve_watch_session(runtime, explicit=session_id, stdin=stdin)
+        resolved_session = host.resolve_session(explicit=session_id, stdin=stdin)
     except ValueError as exc:
         print(f"mansio-agent watch: {exc}", file=stream)
         return 1
 
     try:
-        with watcher_lock(user_id, resolved_session) as acquired:
-            if not acquired:
-                return 0
-            with MansioClient(
-                url,
-                user_id,
-                token=token,
-                session_id=resolved_session,
-            ) as client:
-                messages = wait_for_messages(
-                    AgentDelivery(client),
-                    channels,
-                    timeout=timeout,
-                    interval=interval,
-                    stderr=stream,
-                    sleep=sleep,
-                    monotonic=monotonic,
-                )
+        messages = _watch_session(
+            url=url,
+            user_id=user_id,
+            token=token,
+            session_id=resolved_session,
+            channels=channels,
+            timeout=timeout,
+            interval=interval,
+            arm_at_head=arm_at_head,
+            stream=stream,
+            sleep=sleep,
+            monotonic=monotonic,
+        )
     except Exception as exc:
         print(f"mansio-agent watch: {type(exc).__name__}: {exc}", file=stream)
         return 1
 
     if not messages:
         return 0
-    print(format_wakeup(messages, resolved_session), file=stream)
-    return WAKE_EXIT_CODE
+    return host.inject(messages, resolved_session, stream=stream)

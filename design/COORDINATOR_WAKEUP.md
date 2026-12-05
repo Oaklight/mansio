@@ -1,8 +1,9 @@
 # Coordinator Wakeup
 
-Status: prototype. Verified against Claude Code 2.1.299 and Codex CLI 0.162.1
-on 2026-12-05. This document describes the gap, the host options, and the
-phase-1 implementation in `mansio-agent watch`.
+Status: Claude Code is verified; the installer now writes the `Stop` hook by
+default. Verified against Claude Code 2.1.299 and Codex CLI 0.162.1 on
+2026-12-05. This document describes the gap, the host options, the
+runtime-neutral contract, and the implementation in `mansio-agent watch`.
 
 ## Problem
 
@@ -21,6 +22,25 @@ The prototype must meet three constraints:
   cursor; if it consumes a message at the same time as the watcher, both can
   show it. Duplicate delivery is possible and listed under *Failure modes and
   latency*.
+
+## Runtime-neutral contract and matrix
+
+The wake *effect* is the same for every runtime: a message starts one turn in
+an idle session within a declared bound, with the message id, channel, sender,
+and payload reachable. The mechanism differs and must be evidence-backed.
+
+| Runtime | Status | Mechanism and evidence (2026-12-05) |
+| --- | --- | --- |
+| Claude Code | `verified` | Managed `Stop` + `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. Installer writes it unless `--no-wake` is passed. |
+| Codex | `unsupported` | No per-turn `Stop` event; `SessionEnd`/`SubagentStop` do not fire at idle. `SessionStart` polling only; a PTY/tmux supervisor is required for idle turns. |
+| opencode | `experimental` | Plugin `session.idle` / ACP path from #447 is unverified; no conformance run. |
+| agy | `experimental` | ACP session or hook path from #447 is unverified; no conformance run. |
+| generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
+
+A runtime is `verified` only after its wake path passes conformance:
+install/uninstall idempotence, normalized payload, session-scoped delivery,
+one wake per message, first-arm backlog skip, and a visible failure for an
+unsupported host. `mansio-agent doctor <runtime>` reports the declared status.
 
 ## Host options
 
@@ -49,8 +69,11 @@ hook with `asyncRewake` that runs:
 mansio-agent watch --format claude --channels coordination,tasks,reviews
 ```
 
-The executable should be configured in exec form so message content never
-passes through a shell. A complete Claude Code settings fragment is shown in
+`mansio-agent install claude-code` now writes that hook by default with a
+86390 s watcher timeout, a 86400 s host timeout, and `--arm-at-head`. Pass
+`--no-wake` to omit it, or `--wake-channels`/`--wake-timeout` to override.
+The executable is configured in exec form so message content never passes
+through a shell. A complete Claude Code settings fragment is shown in
 [`examples/adapters/claude-code/settings.json`](../examples/adapters/claude-code/settings.json).
 
 Lifecycle:
@@ -107,6 +130,12 @@ bridge or native spike lands. No Codex wake support is claimed.
 - `--channels`/`MANSIO_CHANNELS` limits the watcher to named channels. Without
   it, the watcher discovers every non-`_system:` channel and refreshes the
   list periodically. System channels are never polled.
+- `--arm-at-head` drains each selected channel to its newest message before the
+  watch loop starts and emits nothing. It is one-shot per `(user, session)`:
+  a marker in the private watcher state directory prevents later `Stop` events
+  from skipping messages that arrive during a turn. The drained messages are
+  consumed but remain readable through `mansio_read`; this is an explicit
+  at-most-once skip, not a replay guard.
 
 ## Security
 
