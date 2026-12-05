@@ -255,6 +255,20 @@ class TestQueueClaimSelectors:
             assert field in resp.text
         http.close()
 
+    def test_blank_selector_is_rejected_and_claims_nothing(self, server_url: str) -> None:
+        http = HttpClient()
+        a = self._publish_task(http, server_url, "a")
+        for field in ("message_id", "assignee"):
+            resp = http.post(
+                f"{server_url}/v1/queue/claim",
+                json={"channel": "jobs", "claimed_by": "b", field: ""},
+            )
+            assert resp.status_code == 400
+            assert "must not be blank" in resp.text
+        status = http.get(f"{server_url}/v1/queue/status?message_id={a}").json()
+        assert status["status"]["status"] == "unclaimed"
+        http.close()
+
     def test_ack_and_status_expose_acked_at(self, server_url: str) -> None:
         http = HttpClient()
         msg_id = _publish_queue_msg(http, server_url)
