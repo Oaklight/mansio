@@ -42,8 +42,8 @@ TAG_SCHEMA_VERSION = 1
 A metadata mapping opts into tagged-message semantics by including
 ``schema_version``. When present it must equal this value; publishing or
 querying a different version is a contract error. Metadata without a
-``schema_version`` is left untouched by the parser for backward compatibility;
-the publish operation requires it for known control kinds.
+``schema_version`` keeps the legacy free-form behavior. Strict per-kind
+validation applies when ``schema_version`` equals this value.
 """
 
 TAG_KINDS: frozenset[str] = frozenset(
@@ -58,10 +58,10 @@ TAG_KINDS: frozenset[str] = frozenset(
 )
 """Allowed values for ``metadata.kind`` in the v1 tag schema.
 
-``metadata.kind`` is reserved for these routing tags once a message declares
-``schema_version``. A publish that names one of these kinds must declare
-``schema_version``; a non-control, free-form kind without it remains legacy
-metadata.
+``metadata.kind`` is reserved for these routing tags when a message declares
+``schema_version``. Without it, ``kind`` keeps the legacy free-form behavior,
+including for these control values; strict per-kind field requirements apply
+only when ``schema_version`` equals :data:`TAG_SCHEMA_VERSION`.
 """
 
 TAG_FIELDS: tuple[str, ...] = (
@@ -79,9 +79,11 @@ contains ``schema_version``. In that case ``kind`` is one of
 :data:`TAG_KINDS`; ``project``, ``task``, ``assignee`` and ``reviewer`` are
 non-empty strings; and ``schema_version`` must equal
 :data:`TAG_SCHEMA_VERSION`. Metadata without ``schema_version`` keeps the
-legacy free-form behavior unless ``kind`` is a known control kind, which the
-publish operation requires to opt in. All six fields are available as equality
-filters on :class:`~mansio_core.contracts.messages.QueryRequest`.
+legacy free-form behavior, including a known control ``kind``. Strict per-kind
+validation applies only when ``schema_version`` is
+:data:`TAG_SCHEMA_VERSION`; any other present version is rejected. All six
+fields are available as equality filters on
+:class:`~mansio_core.contracts.messages.QueryRequest`.
 """
 
 
