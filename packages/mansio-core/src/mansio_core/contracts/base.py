@@ -47,6 +47,8 @@ def _wire_value(value: Any) -> Any:
         }
         if value.lease_until is not None:
             data["lease_until"] = value.lease_until
+        if value.acked_at is not None:
+            data["acked_at"] = value.acked_at
         return data
     if isinstance(value, ChannelMeta):
         return {

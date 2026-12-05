@@ -496,6 +496,29 @@ class TestCallTool(unittest.TestCase):
         assert "lease_until" not in result
         self.client.queue_claim.assert_called_once_with("work", lease_seconds=45)
 
+    def test_queue_claim_forwards_selectors_and_acked_at(self) -> None:
+        self.client.queue_claim.return_value = ClaimResult(
+            message=_make_msg(id="msg-q2", channel="work"),
+            status="completed",
+            claimed_by="user-a",
+            claimed_at="2026-01-01T00:00:00Z",
+            acked_at="2026-01-01T00:05:00Z",
+        )
+        result = _call_tool(
+            self.client,
+            "mansio_queue_claim",
+            {"channel": "work", "message_id": "msg-q2", "assignee": "user-a"},
+        )
+        assert result["acked_at"] == "2026-01-01T00:05:00Z"
+        self.client.queue_claim.assert_called_once_with(
+            "work", lease_seconds=300, message_id="msg-q2", assignee="user-a"
+        )
+
+    def test_queue_claim_selectors_are_optional_in_the_schema(self) -> None:
+        schema = next(t for t in _TOOLS if t["name"] == "mansio_queue_claim")["inputSchema"]
+        assert schema["required"] == ["channel"]
+        assert {"message_id", "assignee"} <= set(schema["properties"])
+
     def test_queue_claim_empty(self) -> None:
         self.client.queue_claim.return_value = None
         result = _call_tool(self.client, "mansio_queue_claim", {"channel": "work"})

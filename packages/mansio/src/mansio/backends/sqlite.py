@@ -24,7 +24,13 @@ from mansio_core.types import (
 from mansio._vendor.retry import retry
 from mansio._vendor.structlog import get_logger
 from mansio.authz import access_allowed
-from mansio.backend_ports import Backend, ChannelStore, Compactable, Deletable, Presenceable
+from mansio.backend_ports import (
+    Backend,
+    ChannelStore,
+    Compactable,
+    Deletable,
+    Presenceable,
+)
 
 # ``check_access_many`` splits its IN lists so a large listing stays under
 # SQLite's bound-variable limit while keeping the query count fixed.
@@ -411,6 +417,7 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             ("claimed_by", "TEXT"),
             ("claimed_at", "TEXT"),
             ("lease_until", "TEXT"),
+            ("acked_at", "TEXT"),
         ]:
             if col not in existing:
                 with contextlib.suppress(sqlite3.OperationalError):
@@ -798,22 +805,39 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         )
 
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
         now = datetime.now(timezone.utc)
         claimed_at = now.isoformat()
         lease_until = (now + timedelta(seconds=lease_seconds)).isoformat()
         with self._lock:
+            # Candidates are read and the winner updated under one lock hold,
+            # so the selector (which inspects metadata) stays atomic.
+            where = (
+                "channel = ? AND (status = 'unclaimed' OR (status = 'claimed' AND lease_until < ?))"
+            )
+            params: list[str] = [channel, claimed_at]
+            if message_id is not None:
+                where += " AND id = ?"
+                params.append(message_id)
+            if assignee is not None:
+                where += (
+                    " AND json_extract(metadata, '$.kind') = 'task'"
+                    " AND json_extract(metadata, '$.assignee') = ?"
+                )
+                params.append(assignee)
             cursor = self._conn.execute(
                 "UPDATE messages "
                 "SET status = 'claimed', claimed_by = ?, claimed_at = ?, lease_until = ? "
-                "WHERE id = ("
-                "  SELECT id FROM messages "
-                "  WHERE channel = ? AND "
-                "    (status = 'unclaimed' OR (status = 'claimed' AND lease_until < ?)) "
-                "  ORDER BY id ASC LIMIT 1"
-                ") RETURNING *",
-                (claimed_by, claimed_at, lease_until, channel, claimed_at),
+                f"WHERE id = (SELECT id FROM messages WHERE {where} ORDER BY id ASC LIMIT 1) "
+                "RETURNING *",
+                (claimed_by, claimed_at, lease_until, *params),
             )
             row = cursor.fetchone()
             self._conn.commit()
@@ -828,12 +852,13 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             )
 
     def queue_ack(self, message_id: str, claimed_by: str) -> ClaimResult | None:
+        acked_at = datetime.now(timezone.utc).isoformat()
         with self._lock:
             cursor = self._conn.execute(
-                "UPDATE messages SET status = 'completed' "
+                "UPDATE messages SET status = 'completed', acked_at = ? "
                 "WHERE id = ? AND claimed_by = ? AND status = 'claimed' "
                 "RETURNING *",
-                (message_id, claimed_by),
+                (acked_at, message_id, claimed_by),
             )
             row = cursor.fetchone()
             self._conn.commit()
@@ -844,12 +869,13 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                 status="completed",
                 claimed_by=row["claimed_by"],
                 claimed_at=row["claimed_at"],
+                acked_at=acked_at,
             )
 
     def queue_status(self, message_id: str) -> dict | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT status, claimed_by, claimed_at, lease_until "
+                "SELECT status, claimed_by, claimed_at, lease_until, acked_at "
                 "FROM messages WHERE id = ? AND status IS NOT NULL",
                 (message_id,),
             ).fetchone()
@@ -860,6 +886,7 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
                 "claimed_by": row["claimed_by"],
                 "claimed_at": row["claimed_at"],
                 "lease_until": row["lease_until"],
+                "acked_at": row["acked_at"],
             }
 
     def queue_stats(self, channel: str | None = None) -> dict:

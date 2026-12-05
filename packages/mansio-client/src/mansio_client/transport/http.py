@@ -181,12 +181,25 @@ class HttpTransport:
         return resp.json()["message_id"]
 
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
-        """Claim the oldest unclaimed/lease-expired message."""
+        """Claim the oldest unclaimed/lease-expired message.
+
+        ``message_id`` / ``assignee`` narrow which message is eligible.
+        """
         body: dict = {"channel": channel, "claimed_by": claimed_by}
         if lease_seconds != 300:
             body["lease_seconds"] = lease_seconds
+        if message_id is not None:
+            body["message_id"] = message_id
+        if assignee is not None:
+            body["assignee"] = assignee
         resp = self._http.post(f"{self._base_url}/v1/queue/claim", json=body)
         self._check_response(resp)
         data = resp.json()
@@ -199,6 +212,7 @@ class HttpTransport:
             claimed_by=r["claimed_by"],
             claimed_at=r["claimed_at"],
             lease_until=r.get("lease_until"),
+            acked_at=r.get("acked_at"),
         )
 
     def queue_ack(self, message_id: str, claimed_by: str) -> ClaimResult | None:
@@ -218,6 +232,7 @@ class HttpTransport:
             claimed_by=r["claimed_by"],
             claimed_at=r["claimed_at"],
             lease_until=r.get("lease_until"),
+            acked_at=r.get("acked_at"),
         )
 
     def queue_status(self, message_id: str) -> dict | None:

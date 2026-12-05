@@ -258,7 +258,7 @@ _TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "mansio_queue_claim",
-        "description": "Claim the oldest unclaimed or lease-expired message from a work-queue channel; the claim is lease-based.",
+        "description": "Claim the oldest unclaimed or lease-expired message from a work-queue channel; the claim is lease-based. Optionally claim one message by id or only tasks assigned to a user.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -267,6 +267,14 @@ _TOOLS: list[dict[str, Any]] = [
                     "type": "integer",
                     "description": "Lease duration for the claim (default: 300).",
                     "default": 300,
+                },
+                "message_id": {
+                    "type": "string",
+                    "description": "Claim only this message (must be in the channel and claimable).",
+                },
+                "assignee": {
+                    "type": "string",
+                    "description": "Claim only a task whose metadata.assignee equals this value.",
                 },
             },
             "required": ["channel"],
@@ -808,6 +816,8 @@ def _claim_result_to_dict(result: ClaimResult) -> dict[str, Any]:
     }
     if result.lease_until is not None:
         d["lease_until"] = result.lease_until
+    if result.acked_at is not None:
+        d["acked_at"] = result.acked_at
     return d
 
 
@@ -823,7 +833,10 @@ def _tool_queue_publish(client: MansioClient, args: dict[str, Any]) -> Any:
 
 def _tool_queue_claim(client: MansioClient, args: dict[str, Any]) -> Any:
     result = AgentDelivery(client).queue_claim(
-        args["channel"], lease_seconds=args.get("lease_seconds", 300)
+        args["channel"],
+        lease_seconds=args.get("lease_seconds", 300),
+        message_id=args.get("message_id"),
+        assignee=args.get("assignee"),
     )
     if result is None:
         return None
