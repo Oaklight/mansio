@@ -119,9 +119,14 @@ client.close()
 映射按调用方的 session（`X-Mansio-Session` 头）划分。session 的映射缺少的频道由用户级
 映射补全，因此升级后的第一个 session 会接续旧位置。
 
-为保持兼容，服务器还会把每次写入镜像到旧版 `_system:cursors:<user>[:<session>]`
-快照频道，读取时也会合并该频道。服务器支持 `/v1/cursors` 时 `MansioClient` 使用它，
-不支持时回退到旧版频道。
+**旧版频道（第 2 阶段）。** 读取时始终把旧版 `_system:cursors:<user>[:<session>]`
+快照频道与表合并，因此此前写入的位置不会丢失。写入默认不再镜像到该频道。没有 cursor
+表的后端（如 NATS）不变：旧版频道是它们唯一的存储，并且始终写入。
+
+如果仍有只读该频道的旧客户端，可以把镜像作为回退重新打开：
+`mansio serve --legacy-cursor-mirror`、环境变量 `MANSIO_LEGACY_CURSOR_MIRROR`，或管理端
+配置中可实时修改的 `legacy_cursor_mirror` 设置（`PATCH /api/config`）。默认关闭。
+服务器支持 `/v1/cursors` 时 `MansioClient` 使用它，不支持时回退到旧版频道。
 
 ## 账户（第 1 阶段）
 

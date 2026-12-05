@@ -16,6 +16,7 @@ mansio serve [OPTIONS]
 | `--remote` | Bind admin to 0.0.0.0, enable auth | off |
 | `--token TOKEN` | Admin auth token | auto if `--remote` |
 | `--no-ui` | API only, no web UI | off |
+| `--legacy-cursor-mirror` | 同时把 cursor 写入镜像到旧版 `_system:cursors:*` 频道（旧客户端回退；环境变量 `MANSIO_LEGACY_CURSOR_MIRROR`；可实时修改） | off |
 | `--irc HOST:PORT` | Enable IRC frontend | disabled |
 | `--irc-nick NAME` | IRC bot nickname | `mansio-bot` |
 | `--irc-channels CH...` | Channels to bridge | none |
