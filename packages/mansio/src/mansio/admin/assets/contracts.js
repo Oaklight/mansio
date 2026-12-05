@@ -318,6 +318,36 @@ export function parseAdminConfigResult(raw) {
     return Object.freeze({ ...obj });
 }
 
+// GET /api/groups/<group_id>
+
+/**
+ * @typedef {Object} AdminGroupResult
+ * @property {Object} group
+ */
+
+export function parseAdminGroupResult(raw) {
+    const document = 'GET /api/groups/<group_id>';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'group', document);
+    expectType(obj.group, 'object', `${document}: group must be object`);
+    return Object.freeze({ ...obj });
+}
+
+// GET /api/groups
+
+/**
+ * @typedef {Object} AdminGroupsResult
+ * @property {Array<Object>} groups
+ */
+
+export function parseAdminGroupsResult(raw) {
+    const document = 'GET /api/groups';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'groups', document);
+    expectType(obj.groups, 'array', `${document}: groups must be array`);
+    return Object.freeze({ ...obj });
+}
+
 // GET /api/messages
 
 /**
@@ -705,5 +735,127 @@ export function parseDeprovisionResult(raw) {
     }
     requireField(obj, 'already_deprovisioned', document);
     expectType(obj.already_deprovisioned, 'boolean', `${document}: already_deprovisioned must be boolean`);
+    return Object.freeze({ ...obj });
+}
+
+// POST /api/groups
+
+/**
+ * @typedef {Object} GroupCreatedResult
+ * @property {boolean} ok
+ * @property {Object} group
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseGroupCreatedResult(raw) {
+    const document = 'POST /api/groups';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'group', document);
+    expectType(obj.group, 'object', `${document}: group must be object`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// DELETE /api/groups/<group_id>
+
+/**
+ * @typedef {Object} GroupDeletedResult
+ * @property {boolean} ok
+ * @property {string} group_id
+ * @property {number} members_removed
+ * @property {number} acl_entries_removed
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseGroupDeletedResult(raw) {
+    const document = 'DELETE /api/groups/<group_id>';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'group_id', document);
+    expectType(obj.group_id, 'string', `${document}: group_id must be string`);
+    requireField(obj, 'members_removed', document);
+    expectType(obj.members_removed, 'number', `${document}: members_removed must be number`);
+    requireField(obj, 'acl_entries_removed', document);
+    expectType(obj.acl_entries_removed, 'number', `${document}: acl_entries_removed must be number`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// POST /api/groups/<group_id>/members
+
+/**
+ * @typedef {Object} GroupMemberAddedResult
+ * @property {boolean} ok
+ * @property {string} group_id
+ * @property {string} user_id
+ * @property {boolean} changed
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseGroupMemberAddedResult(raw) {
+    const document = 'POST /api/groups/<group_id>/members';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'group_id', document);
+    expectType(obj.group_id, 'string', `${document}: group_id must be string`);
+    requireField(obj, 'user_id', document);
+    expectType(obj.user_id, 'string', `${document}: user_id must be string`);
+    requireField(obj, 'changed', document);
+    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// DELETE /api/groups/<group_id>/members/<user_id>
+
+/**
+ * @typedef {Object} GroupMemberRemovedResult
+ * @property {boolean} ok
+ * @property {string} group_id
+ * @property {string} user_id
+ * @property {boolean} changed
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseGroupMemberRemovedResult(raw) {
+    const document = 'DELETE /api/groups/<group_id>/members/<user_id>';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'group_id', document);
+    expectType(obj.group_id, 'string', `${document}: group_id must be string`);
+    requireField(obj, 'user_id', document);
+    expectType(obj.user_id, 'string', `${document}: user_id must be string`);
+    requireField(obj, 'changed', document);
+    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
     return Object.freeze({ ...obj });
 }
