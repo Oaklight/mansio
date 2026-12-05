@@ -225,6 +225,44 @@ class ACLEntry:
     granted_by: str | None = field(default=None)
 
 
+GROUP_PREFIX = "group:"
+"""Prefix of an ACL grantee that names a group.
+
+``:`` is outside the user-id grammar, so a ``group:<id>`` grantee can never
+equal a user id.
+"""
+
+
+def group_grantee(group_id: str) -> str:
+    """Return the ACL grantee string for *group_id*."""
+    return f"{GROUP_PREFIX}{group_id}"
+
+
+def grantee_group_id(grantee: str) -> str | None:
+    """Return the group id of a ``group:<id>`` grantee, else ``None``."""
+    return grantee[len(GROUP_PREFIX) :] if grantee.startswith(GROUP_PREFIX) else None
+
+
+@dataclass(frozen=True, slots=True)
+class ACLGroup:
+    """A named set of users that can be granted channel access together.
+
+    Attributes:
+        group_id: Unique id, same grammar as a user id.
+        account_id: The owning account. A group grant is accepted only on a
+            channel whose owner belongs to the same account.
+        name: Human-readable label.
+        created_at: ISO 8601 timestamp.
+        created_by: Who created the group (optional).
+    """
+
+    group_id: str
+    account_id: str
+    name: str = field(default="")
+    created_at: str = field(default="")
+    created_by: str | None = field(default=None)
+
+
 VERBS: frozenset[str] = frozenset({"read", "publish", "delete", "manage"})
 """Authorization verbs. ``manage`` controls a channel's ACL and visibility."""
 

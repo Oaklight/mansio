@@ -221,6 +221,7 @@ class DeprovisionReport:
     presence_rows_removed: int = 0
     cursor_rows_removed: int = 0
     claims_released: int = 0
+    group_memberships_removed: int = 0
     channels_transferred: list[str] = field(default_factory=list)
     channels_archived: list[str] = field(default_factory=list)
     channels_repaired: list[str] = field(default_factory=list)
@@ -240,6 +241,7 @@ class _Plan:
     claims: list[str]
     owned: list[ChannelMeta]
     archived_dm_repairs: list[tuple[str, str]]
+    group_ids: list[str] = field(default_factory=list)
 
     @property
     def has_work(self) -> bool:
@@ -252,6 +254,7 @@ class _Plan:
             or self.claims
             or self.owned
             or self.archived_dm_repairs
+            or self.group_ids
         )
 
 
@@ -285,6 +288,14 @@ def _archived_dm_repairs(ctx: OperationContext, user_id: str) -> list[tuple[str,
         if store.user_exists(survivor):
             repairs.append((meta.name, survivor))
     return sorted(repairs)
+
+
+def _user_groups(ctx: OperationContext, user_id: str) -> list[str]:
+    """Groups *user_id* belongs to; empty on a backend without groups."""
+    try:
+        return ctx.bus.list_user_groups(user_id)
+    except NotImplementedError:
+        return []
 
 
 def _plan(ctx: OperationContext, user_id: str) -> _Plan:
@@ -354,6 +365,7 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
         claims=claims,
         owned=owned,
         archived_dm_repairs=_archived_dm_repairs(ctx, user_id),
+        group_ids=_user_groups(ctx, user_id),
     )
 
 
@@ -419,6 +431,7 @@ def _write_audit(
             "presence_rows_removed": report.presence_rows_removed,
             "cursor_rows_removed": report.cursor_rows_removed,
             "claims_released": report.claims_released,
+            "group_memberships_removed": report.group_memberships_removed,
             "channels_transferred": report.channels_transferred,
             "channels_archived": report.channels_archived,
             "channels_repaired": report.channels_repaired,
@@ -494,6 +507,7 @@ def deprovision(
             presence_rows_removed=plan.presence_rows,
             cursor_rows_removed=plan.cursor_rows + len(plan.legacy_cursor_channels),
             claims_released=len(plan.claims),
+            group_memberships_removed=len(plan.group_ids),
             channels_transferred=transferred,
             channels_archived=archived,
             channels_repaired=repaired,
@@ -516,6 +530,10 @@ def deprovision(
     if ctx.bus.cursors_supported:
         cursors_removed += ctx.bus.delete_cursors(dto.user_id)
     claims_released = ctx.bus.release_claims(dto.user_id)
+    memberships_removed = 0
+    if plan.group_ids:
+        with contextlib.suppress(NotImplementedError):
+            memberships_removed = ctx.bus.remove_user_from_groups(dto.user_id)
     transferred, archived = _handle_owned(ctx, plan.owned, successor, dry_run=False)
     repaired = _handle_archived_dms(ctx, plan.archived_dm_repairs, dry_run=False)
 
@@ -526,6 +544,7 @@ def deprovision(
         presence_rows_removed=presence_removed,
         cursor_rows_removed=cursors_removed,
         claims_released=claims_released,
+        group_memberships_removed=memberships_removed,
         channels_transferred=transferred,
         channels_archived=archived,
         channels_repaired=repaired,
