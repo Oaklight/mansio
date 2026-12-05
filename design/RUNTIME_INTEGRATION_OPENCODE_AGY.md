@@ -211,9 +211,11 @@ returned:
 `mcpCapabilities.http`/`sse` are the only client-supplied MCP transports that
 opencode accepts in `session/new`. A stdio entry is rejected with `-32602`
 (`type` must be `"http"` or `"sse"`); verified on opencode 1.19.0. ACP can
-still inject a prompt into an idle session, but it cannot carry a per-session
-stdio `mansio` server today. The stdio MCP path is the normal config
-(`mcp.<name>`), which is user-level, not per-session.
+also wake an idle session: with `mcpServers: []`, two sequential
+`session/prompt` requests produced `READY-bb9595` then `WAKE-bb9595`, both
+`end_turn`. It cannot carry a per-session stdio `mansio` server today. The
+stdio MCP path is the normal config (`mcp.<name>`), which is user-level, not
+per-session.
 
 `opencode serve` starts a headless HTTP server; `opencode run --attach <url>`
 and `opencode attach <url>` connect to it. This can be used by an external
@@ -325,8 +327,11 @@ The two events that matter for Mansio:
   and return them as injected steps.
 - **`Stop`** can return `{"decision":"continue","reason":"…"}` to re-enter the
   loop. A Mansio hook can poll on stop and force one more turn when messages
-  exist. `continuationActive` is `true` for hook-requested work, so the hook
-  must check it; otherwise it can loop.
+  exist. The vendor `hooks.md` says `continuationActive` is true for
+  hook-requested work (when `executionNum > 0`), but the 1.5.25 probe observed
+  `false` on both the first `Stop` (`executionNum: 0`) and the continuation
+  (`executionNum: 1`). Treat the field as unreliable and use
+  `executionNum == 0` for the one-continuation guard; see the wake result note.
 - **`PreInvocation`** can inject a `userMessage`, which is a second place to
   deliver pending messages before the model runs.
 
@@ -343,7 +348,8 @@ user-level hook only after the global hook path is verified.
 - Conversation state lives in `~/.gemini/antigravity-cli/conversations/<uuid>.db`.
 - Hook stdin carries `conversationId` on every event.
 - `--output-format json|stream-json` exists for print mode. The `result`
-  event carries `conversation_id`; verified with a live `-p` turn.
+  event carries `conversation_id` (observed:
+  `6e4ec5fe-f199-43b0-bc05-b4901eef14a9`); verified with a live `-p` turn.
 
 ### 4.5 ACP
 
@@ -397,7 +403,7 @@ conversation history.
 | Option | Effort | Wake-up latency | Session scoping | Main failure modes |
 | --- | --- | --- | --- | --- |
 | **MCP stdio + instructions / custom command** | S | None (manual poll only) | User-level unless `session_id` is passed | Agent forgets to poll; no mid-turn delivery; shared cursor across sessions |
-| **MCP stdio + native hook/plugin** | M | 0 at turn boundary; opencode can also wake from idle | Hook's own poll only; later model-issued reads still need `session_id` | opencode plugin code has full process access; agy hooks are executable project code; synchronous hook can add up to 30 s |
+| **MCP stdio + native hook/plugin** | M | 0 at turn boundary; opencode can also wake from idle | Hook's own poll only; later model-issued reads still need `session_id` | opencode plugin code has full process access; agy hooks are executable project code; a synchronous hook blocks the loop for the hook timeout (default 30 s) |
 | **ACP proxy** | L | ~1 message round trip (target, unmeasured); can wake an idle session | Proxy owns the session; per-session MCP `env` only where stdio MCP is accepted | opencode rejects client-supplied stdio MCP in `session/new`; new process to supervise; duplicate delivery if proxy and hook both poll |
 | **Wrapper / external poll** | S | Poll interval (seconds to minutes) | Weak, unless the wrapper pins `--session` | Duplicate turns from cron; races with an active TUI; token handling in the wrapper |
 
@@ -439,8 +445,14 @@ when messages arrived during the turn. A `Stop` hook that runs
 `mansio-agent watch` and returns its block as the `reason` is the natural
 wrapper, but only a fixed-reason continuation has been tested. Continue only
 when the payload's `executionNum` is `0`; otherwise return
-`{"decision":"stop"}`. That prevents an endless continuation loop. Add ACP
-later only if true idle wake-up is required.
+`{"decision":"stop"}`. That prevents an endless continuation loop.
+
+agy hooks are synchronous, default to a 30 s timeout, and block the agent
+loop while they run. Do not use the 600-3600 s idle watcher from a `Stop`
+hook: that would freeze the session or be killed at the hook timeout. Use a
+short bounded wait (for example 10 s with a 15 s hook timeout) for
+turn-boundary backlog, and use an ACP client or an external supervisor for
+true idle wake. Add ACP later only if true idle wake-up is required.
 
 Do not write `.agents/hooks.json` into a repository automatically: project
 hooks execute shell commands and there is no review gate. Require an explicit
@@ -476,7 +488,11 @@ Exit: reviewer accepts the A1–A7 mapping and the two recommendations.
 
 ### P1 — agy native path
 
-- `mansio-agent install --runtime agy` writes `mcpServers.mansio` to
+The current installer and uninstaller take a positional runtime and accept
+only `claude-code` and `codex`; adding `agy` means extending those positional
+choices, not adding an `--runtime` flag.
+
+- `mansio-agent install agy` writes `mcpServers.mansio` to
   `~/.gemini/config/mcp_config.json`; never writes a token to disk unless
   `--write-token` is passed. A user-level hook is written only to a verified
   global hook path (see §10); otherwise the installer prints the hook block for
@@ -491,7 +507,7 @@ Exit: reviewer accepts the A1–A7 mapping and the two recommendations.
   hook payload's `executionNum` (`0` for the first `Stop`, `1` after a
   continuation); `continuationActive` was `false` on both observed
   invocations and is not a usable guard.
-- `mansio-agent uninstall --runtime agy` removes only Mansio keys.
+- `mansio-agent uninstall agy` removes only Mansio keys.
 
 Exit: two identities exchange in both directions; restart/resume keeps the
 cursor; a stop hook with no messages returns no continuation.
@@ -527,8 +543,8 @@ startup.
 
 Exit: not met for per-session stdio MCP. If P3 continues, scope it to
 `session/prompt` wake with a user-level MCP config; opencode and agy both
-wake an idle session with `session/prompt`, but neither loads the injected
-stdio MCP server.
+wake an idle session with `session/prompt` (verified), but neither loads the
+injected stdio MCP server.
 
 ### P4 — Conformance and hardening
 
@@ -686,8 +702,10 @@ design targets, not implemented. `cli.py` currently accepts only `claude`,
 
 The `agy-stop` formatter must emit
 `{"decision":"continue","reason":"<injected system message>"}` only when the
-payload's `continuationActive` is false and unread messages exist, and
-`{"decision":"stop"}` otherwise.
+payload's `executionNum` is `0` and unread messages exist, and
+`{"decision":"stop"}` otherwise. Do not use `continuationActive` as the guard:
+the 1.5.25 probe saw `false` on both invocations, while the vendor `hooks.md`
+says it should be true for `executionNum > 0`.
 
 ### Install / uninstall summary
 

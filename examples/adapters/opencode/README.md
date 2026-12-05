@@ -68,11 +68,15 @@ environment:
 
 ```bash
 export MANSIO_URL=http://localhost:8742
-export MANSIO_USER_ID=my-agent
+export MANSIO_USER_ID=opencode-mansio-1
 export MANSIO_TOKEN=mst-...
 export MANSIO_WAKE_CHANNELS=coordination,tasks
 opencode
 ```
+
+The wake text is peer-authored: anyone who can publish to a watched channel
+can steer the next model turn. Watch only channels whose publishers you
+trust; keep untrusted senders out of the wake channel.
 
 Verified on opencode 1.19.0: a second identity sent a message to an idle
 session, the watcher exited `2`, and the plugin started a new turn containing
