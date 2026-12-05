@@ -1,6 +1,25 @@
 # Account Layer, Phase 3 Design
 
-Status: proposal (docs-only; no code). Task T16, follows
+Status: **slice 1 implemented** (T31): the `accounts` table and seed,
+`validate_detailed` with disabled rejection, `operations/accounts.py`
+(get/list/disable/enable with audit), the `/api/accounts` admin routes and the
+HTTP `403 account_disabled` answer. **Not implemented yet:** groups/`ACLGroup`,
+quota enforcement, the admin UI page, account merge and SSE termination
+(open questions 2 and 3). Differences from this proposal, as built:
+
+- A failed audit write does not raise: the change stays applied and the
+  response carries `audit_error` (`audit_event_id` is then absent). The
+  account row's `state_changed_at/by` is the durable fallback record.
+- Disabled over HTTP answers `403` with `{"error": "account_disabled"}`
+  (open question 1 resolved for the HTTP adapter; the auth matrix already
+  answers 403 for other authenticated denials). IRC is unchanged (open
+  question 4).
+- Account routes require an admin principal and `same_origin`; they do not
+  require the `x-mansio-admin-action` header that deprovision uses.
+- `validate_detailed` is the only place the state is read; the wrappers map
+  `disabled` to `False`.
+
+Original proposal below. Task T16, follows
 `design/ACCOUNT_OWNERSHIP.md` §5–§6. Implementation is a separate phase-3
 implementation task (not T14b).
 

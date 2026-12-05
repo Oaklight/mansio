@@ -5,6 +5,7 @@ Manages agent tokens (create, validate, rotate, delete) with:
 - Constant-time comparison — prevents timing attacks
 - Supertoken support — user_id=NULL grants wildcard access
 - last_used_at tracking — updated on every validated request
+- Account state — a token of a ``disabled`` account never validates
 - Thread-local connection pool — one SQLite connection per thread,
   reused across calls to avoid per-request connection overhead
 
@@ -19,8 +20,9 @@ import secrets
 import sqlite3
 import threading
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
 from mansio_core.types import is_valid_user_id
 
@@ -39,6 +41,21 @@ CREATE TABLE IF NOT EXISTS tokens (
     label        TEXT NOT NULL DEFAULT '',
     created_at   TEXT NOT NULL,
     last_used_at TEXT
+);
+CREATE TABLE IF NOT EXISTS accounts (
+    account_id             TEXT PRIMARY KEY,
+    display_name           TEXT NOT NULL DEFAULT '',
+    state                  TEXT NOT NULL DEFAULT 'active'
+                           CHECK (state IN ('active', 'disabled')),
+    state_reason           TEXT NOT NULL DEFAULT '',
+    state_changed_at       TEXT,
+    state_changed_by       TEXT,
+    max_tokens             INTEGER,
+    max_owned_channels     INTEGER,
+    max_publish_per_minute INTEGER,
+    created_at             TEXT NOT NULL,
+    updated_at             TEXT NOT NULL,
+    updated_by             TEXT
 );
 CREATE TABLE IF NOT EXISTS channel_prefixes (
     prefix      TEXT PRIMARY KEY,
@@ -61,6 +78,26 @@ def _hash_token(token: str) -> str:
 def _generate_token() -> str:
     """Generate a new token with ``mst-`` prefix."""
     return f"{_TOKEN_PREFIX}{secrets.token_hex(_TOKEN_HEX_LEN // 2)}"
+
+
+@dataclass(frozen=True, slots=True)
+class TokenValidation:
+    """Outcome of :meth:`TokenStore.validate_detailed`.
+
+    Attributes:
+        kind: ``user`` (scoped token), ``supertoken``, ``invalid`` (unknown
+            or malformed token) or ``disabled`` (valid token whose account
+            is disabled).
+        token_id: The matched token's id, ``None`` for ``invalid``.
+        user_id: The token's user, ``None`` for supertoken and ``invalid``.
+        account_id: The owning account, ``None`` for supertoken and
+            ``invalid``.
+    """
+
+    kind: Literal["user", "supertoken", "invalid", "disabled"]
+    token_id: str | None = None
+    user_id: str | None = None
+    account_id: str | None = None
 
 
 class TokenStore:
@@ -105,6 +142,7 @@ class TokenStore:
         self._ensure_user_id_column(conn)
         self._ensure_account_id_column(conn)
         self.backfill_account_ids()
+        self.seed_accounts()
 
     @staticmethod
     def _ensure_user_id_column(conn: sqlite3.Connection) -> None:
@@ -147,6 +185,29 @@ class TokenStore:
             "WHERE account_id IS NULL AND user_id IS NOT NULL"
         )
         self._conn().commit()
+        return cursor.rowcount
+
+    def seed_accounts(self) -> int:
+        """Create an ``accounts`` row for every account that has a user token.
+
+        Create-only and safe to re-run: existing rows (and their state and
+        quotas) are never touched, and supertoken rows produce no account.
+        A missing row reads as an active, unlimited account, so this only
+        makes accounts visible; re-running it after old writers are gone
+        absorbs accounts they created.
+
+        Returns:
+            Number of rows inserted by this call.
+        """
+        now = _now_iso()
+        conn = self._conn()
+        cursor = conn.execute(
+            "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) "
+            "SELECT DISTINCT COALESCE(account_id, user_id), ?, ? "
+            "FROM tokens WHERE user_id IS NOT NULL",
+            (now, now),
+        )
+        conn.commit()
         return cursor.rowcount
 
     def list_tokens(self, account_id: str | None = None) -> list[dict[str, Any]]:
@@ -306,6 +367,12 @@ class TokenStore:
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (token_id, token_hash, token_prefix, user_id, account_id, label, now),
         )
+        if account_id is not None:
+            conn.execute(
+                "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) "
+                "VALUES (?, ?, ?)",
+                (account_id, now, now),
+            )
         conn.commit()
 
         return {
@@ -373,7 +440,8 @@ class TokenStore:
 
         This keeps the original wire contract: callers that only need the
         user id do not have to change. New callers should use
-        :meth:`validate_identity` to receive the account as well.
+        :meth:`validate_identity` or :meth:`validate_detailed`. A token of a
+        disabled account is invalid here.
 
         Args:
             token_str: The plaintext token from the request.
@@ -391,10 +459,10 @@ class TokenStore:
     def validate_identity(self, token_str: str) -> tuple[str, str] | None | bool:
         """Validate a token and return both its user and owning account.
 
-        Uses constant-time comparison to prevent timing attacks. Rows with
-        a NULL ``account_id`` (written by an old binary) resolve to their
-        ``user_id``, so readers stay compatible during migration.
-        Supertokens carry neither id and return ``None`` when valid.
+        A thin wrapper over :meth:`validate_detailed` that keeps the
+        original return shape. ``disabled`` maps to ``False``, so a caller
+        that only understands this contract can never treat a disabled
+        account as valid.
 
         Args:
             token_str: The plaintext token from the request.
@@ -402,12 +470,39 @@ class TokenStore:
         Returns:
             - ``(user_id, account_id)``: a scoped user token
             - ``None``: valid supertoken
-            - ``False``: invalid token
+            - ``False``: invalid token or disabled account
+        """
+        result = self.validate_detailed(token_str)
+        if result.kind == "user":
+            assert result.user_id is not None and result.account_id is not None
+            return (result.user_id, result.account_id)
+        if result.kind == "supertoken":
+            return None
+        return False
+
+    def validate_detailed(self, token_str: str) -> TokenValidation:
+        """Validate a token and say why it was rejected.
+
+        Uses constant-time comparison to prevent timing attacks; the hash
+        match is the only authentication decision and the account state is
+        read after it. Rows with a NULL ``account_id`` (written by an old
+        binary) resolve to their ``user_id``, and an account without an
+        ``accounts`` row is active. Supertokens carry no account, so they
+        are never disabled.
+
+        ``last_used_at`` is written only after the state check: an invalid
+        or disabled token leaves no trace.
+
+        Args:
+            token_str: The plaintext token from the request.
+
+        Returns:
+            A :class:`TokenValidation`.
         """
         if not token_str or not (
             token_str.startswith(_TOKEN_PREFIX) or token_str.startswith(_LEGACY_TOKEN_PREFIX)
         ):
-            return False
+            return TokenValidation("invalid")
 
         if token_str.startswith(_LEGACY_TOKEN_PREFIX):
             import warnings
@@ -416,7 +511,7 @@ class TokenStore:
                 "Token prefix 'pzt-' is deprecated, rotate to a new 'mst-' token. "
                 "Support for 'pzt-' tokens will be removed in mansio 1.0.",
                 DeprecationWarning,
-                stacklevel=2,
+                stacklevel=3,
             )
 
         provided_hash = _hash_token(token_str)
@@ -424,35 +519,171 @@ class TokenStore:
 
         # Explicit column lists keep readers compatible with databases
         # written before account_id existed.
-        rows = conn.execute("SELECT id, token_hash, user_id, account_id FROM tokens").fetchall()
+        rows = conn.execute(
+            "SELECT t.id, t.token_hash, t.user_id, "
+            "COALESCE(t.account_id, t.user_id) AS account_id, "
+            "COALESCE(a.state, 'active') AS state "
+            "FROM tokens t LEFT JOIN accounts a "
+            "ON a.account_id = COALESCE(t.account_id, t.user_id)"
+        ).fetchall()
 
-        matched_id: str | None = None
-        matched_user: str | None = None
-        matched_account: str | None = None
-
+        matched = None
         for row in rows:
             if secrets.compare_digest(provided_hash, row["token_hash"]):
-                matched_id = row["id"]
-                matched_user = row["user_id"]
-                matched_account = row["account_id"]
+                matched = row
                 break
 
-        if matched_id is None:
-            return False
+        if matched is None:
+            return TokenValidation("invalid")
+
+        if matched["user_id"] is not None and matched["state"] == "disabled":
+            return TokenValidation(
+                "disabled",
+                token_id=matched["id"],
+                user_id=matched["user_id"],
+                account_id=matched["account_id"],
+            )
 
         # Update last_used_at in the same connection (best-effort)
         try:
             conn.execute(
                 "UPDATE tokens SET last_used_at = ? WHERE id = ?",
-                (_now_iso(), matched_id),
+                (_now_iso(), matched["id"]),
             )
             conn.commit()
         except sqlite3.Error:
             pass
 
-        if matched_user is None:
+        if matched["user_id"] is None:
+            return TokenValidation("supertoken", token_id=matched["id"])
+        return TokenValidation(
+            "user",
+            token_id=matched["id"],
+            user_id=matched["user_id"],
+            account_id=matched["account_id"],
+        )
+
+    # ── Accounts ──────────────────────────────────────────────────
+
+    _ACCOUNT_COLUMNS = (
+        "account_id, display_name, state, state_reason, state_changed_at, "
+        "state_changed_by, max_tokens, max_owned_channels, max_publish_per_minute, "
+        "created_at, updated_at, updated_by"
+    )
+
+    def _account_dict(self, row: sqlite3.Row) -> dict[str, Any]:
+        return self._with_counts(dict(row))
+
+    def _with_counts(self, entry: dict[str, Any]) -> dict[str, Any]:
+        counts = (
+            self._conn()
+            .execute(
+                "SELECT COUNT(DISTINCT user_id) AS users, COUNT(*) AS tokens FROM tokens "
+                "WHERE user_id IS NOT NULL AND COALESCE(account_id, user_id) = ?",
+                (entry["account_id"],),
+            )
+            .fetchone()
+        )
+        entry["user_count"] = counts["users"]
+        entry["token_count"] = counts["tokens"]
+        return entry
+
+    def get_account(self, account_id: str) -> dict[str, Any] | None:
+        """Return one account, or ``None`` if it has no row and no tokens.
+
+        An account that tokens reference but that has no row yet (written
+        by an old binary) is reported as the active, unlimited default.
+        """
+        conn = self._conn()
+        row = conn.execute(
+            f"SELECT {self._ACCOUNT_COLUMNS} FROM accounts WHERE account_id = ?",
+            (account_id,),
+        ).fetchone()
+        if row is not None:
+            return self._account_dict(row)
+        first = conn.execute(
+            "SELECT MIN(created_at) AS created_at FROM tokens "
+            "WHERE user_id IS NOT NULL AND COALESCE(account_id, user_id) = ?",
+            (account_id,),
+        ).fetchone()
+        if first is None or first["created_at"] is None:
             return None
-        return (matched_user, matched_account or matched_user)
+        return self._implicit_account(account_id, first["created_at"])
+
+    def _implicit_account(self, account_id: str, created_at: str) -> dict[str, Any]:
+        entry: dict[str, Any] = {
+            "account_id": account_id,
+            "display_name": "",
+            "state": "active",
+            "state_reason": "",
+            "state_changed_at": None,
+            "state_changed_by": None,
+            "max_tokens": None,
+            "max_owned_channels": None,
+            "max_publish_per_minute": None,
+            "created_at": created_at,
+            "updated_at": created_at,
+            "updated_by": None,
+        }
+        return self._with_counts(entry)
+
+    def list_accounts(self) -> list[dict[str, Any]]:
+        """List every account, including ones that only tokens reference."""
+        conn = self._conn()
+        rows = conn.execute(
+            f"SELECT {self._ACCOUNT_COLUMNS} FROM accounts ORDER BY account_id"
+        ).fetchall()
+        result = {row["account_id"]: self._account_dict(row) for row in rows}
+        implicit = conn.execute(
+            "SELECT COALESCE(account_id, user_id) AS account_id, MIN(created_at) AS created_at "
+            "FROM tokens WHERE user_id IS NOT NULL GROUP BY COALESCE(account_id, user_id)"
+        ).fetchall()
+        for row in implicit:
+            if row["account_id"] not in result:
+                result[row["account_id"]] = self._implicit_account(
+                    row["account_id"], row["created_at"]
+                )
+        return [result[key] for key in sorted(result)]
+
+    def set_account_state(
+        self,
+        account_id: str,
+        state: Literal["active", "disabled"],
+        *,
+        reason: str = "",
+        actor: str | None = None,
+    ) -> tuple[dict[str, Any], bool] | None:
+        """Set an account's state, creating its row if it has none.
+
+        Setting the state it already has changes nothing (the first reason
+        and timestamp stay). Disabling takes effect on the next validation.
+
+        Returns:
+            ``(account, changed)``, or ``None`` if the account is unknown
+            (no row and no tokens).
+        """
+        if state not in ("active", "disabled"):
+            raise ValueError(f"invalid account state {state!r}")
+        current = self.get_account(account_id)
+        if current is None:
+            return None
+        if current["state"] == state:
+            return current, False
+        now = _now_iso()
+        conn = self._conn()
+        conn.execute(
+            "INSERT OR IGNORE INTO accounts (account_id, created_at, updated_at) VALUES (?, ?, ?)",
+            (account_id, current["created_at"], now),
+        )
+        conn.execute(
+            "UPDATE accounts SET state = ?, state_reason = ?, state_changed_at = ?, "
+            "state_changed_by = ?, updated_at = ?, updated_by = ? WHERE account_id = ?",
+            (state, reason, now, actor, now, actor, account_id),
+        )
+        conn.commit()
+        updated = self.get_account(account_id)
+        assert updated is not None
+        return updated, True
 
     # ── Channel Prefix Management ─────────────────────────────────
 
