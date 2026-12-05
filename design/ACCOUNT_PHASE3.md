@@ -1,7 +1,8 @@
 # Account Layer, Phase 3 Design
 
 Status: proposal (docs-only; no code). Task T16, follows
-`design/ACCOUNT_OWNERSHIP.md` §5–§6. Implementation is a later task (T14b).
+`design/ACCOUNT_OWNERSHIP.md` §5–§6. Implementation is a separate phase-3
+implementation task (not T14b).
 
 **Verification legend.** Statements about current code cite files read on
 `master` at 11b851a (after #486). Anything marked **[unverified]** is an
@@ -18,8 +19,10 @@ assumption or a thing I did not open. No command was run against a live server.
   for **every** token row and compares hashes in constant time; `validate()`
   wraps it. The HTTP adapter authenticates each request through
   `validate_identity` (`adapters/http.py:199`) and builds the `Principal`
-  from the result. Only `adapters/http.py` calls it **[the IRC adapter and any
-  other auth path were not opened]**.
+  from the result. **The IRC adapter never calls `TokenStore`**: it maps a
+  nick to a user through a static map and builds `Principal.user(mapped_user)`
+  (`adapters/irc.py:165-178`). Whether an MCP path authenticates separately
+  was not opened.
 - `access_allowed(owner, visibility, permission, user_id, required)` takes
   **one** resolved `permission`. `SqliteBackend.check_access` fetches at most
   one `channel_acl` row, keyed `(channel, user_id)` (PK), and passes it in
@@ -28,6 +31,32 @@ assumption or a thing I did not open. No command was run against a live server.
   contain `:`.
 - `authz.broadcast_write_allowed` reads `bus.get_acl` and matches
   `entry.user_id == user_id` itself (`authz.py:209`), bypassing `check_access`.
+  This is **deliberate and must stay**: `broadcast:*` channels are created
+  `visibility="public"` (`bus.py:514`), and `access_allowed` grants `publish`
+  on a public channel to every user, so `check_access(..., "publish")` would
+  let anyone publish to a broadcast channel.
+- Only the **memory and sqlite** backends implement `ChannelStore` (ACLs).
+  `maildir` and `nats` do not, and `Bus.check_access` returns `True` for a
+  backend that is not a `ChannelStore` (`bus.py:617-625`).
+- `SQLiteBackend` startup runs `check_schema`, which raises
+  `SchemaVersionError` when the stored `_meta.schema_version` is greater than
+  `SCHEMA_VERSION` (currently 5, `backends/sqlite.py:60,222`), and then runs
+  `executescript(_SCHEMA)` on **every** start (`:399`), so
+  `CREATE TABLE IF NOT EXISTS` statements added to `_SCHEMA` also reach
+  existing databases.
+- Channel creation points (`bus.py`, `operations/channels.py`):
+  `operations/channels.py:create_channel` (plain user channels, owner = the
+  scoped caller), `Bus._ensure_sugar_channel` (auto-creates `dm:` owner =
+  sender, `notebook:`/`memory:` owner = the user, `broadcast:` owner =
+  sender, `_system:` owner = `_system`, on first publish) and
+  `Bus.ensure_channel` (used by `broadcast_write_allowed`). Plain channels are
+  not auto-created.
+- Admin routes create tokens by calling `TokenStore.create_token` directly
+  (`admin/routes/tokens.py:40-42`, `admin/routes/users.py:68,136`), outside
+  `operations/`. Operation errors map through two closed tables:
+  `_OPERATION_STATUS`/`_OPERATION_LABEL` in `adapters/routes/_common.py:18`
+  (`bad_request, unauthorized, forbidden, not_found, conflict`) and the admin
+  app's `operation_error` helper **[not opened]**.
 - Audit today: `deprovision` appends one message to `_system:audit`
   (sender `_system`, `msg_type=account_deprovision`, JSON payload with sorted
   keys, `metadata={user_id, account_id}`) and re-run detection scans that
@@ -124,9 +153,11 @@ def validate_detailed(self, token_str: str) -> TokenValidation: ...
 and map `disabled` to `False`. Fail-closed by construction: a legacy caller
 that only understands `False` can never treat a disabled account as valid,
 and the existing return types (pinned by tests **[unverified]**) do not
-change. A new adapter path may call `validate_detailed` to answer `403
-account_disabled` and to audit; the default and the wrappers answer `401`.
-Open question 4 asks which the HTTP adapter should use.
+change. Only a caller that uses `validate_detailed` can answer `403
+account_disabled` and write the `account_login_denied` audit event (test 23
+depends on it); the wrappers answer `401` and audit nothing. The HTTP adapter
+(`adapters/http.py:199`) is the one caller that is switched; open question 1
+is its status code and open question 4 covers the other callers.
 
 **Query.** One statement replaces the current token scan:
 
@@ -140,10 +171,20 @@ FROM tokens t LEFT JOIN accounts a
 The hash comparison stays constant-time and stays the only authentication
 decision; `state` is read after a hash match. Consequences:
 
-- `last_used_at` is **not** updated for a disabled token (no activity trace
-  from a blocked account).
+- `last_used_at` is **not** updated for a disabled token. Today
+  `validate_identity` writes `last_used_at` right after a hash match
+  (supertokens included), before anything else is known; the update moves
+  **after** the state check, so a disabled or invalid token leaves no trace
+  and supertokens keep updating it.
 - A supertoken row has no account, so it is **never** subject to `disabled`
   or to quotas. An account cannot lock out the operator.
+- **IRC is not covered.** The IRC adapter never validates a token (it maps a
+  nick to a user, `adapters/irc.py:165-178`), so disabling an account does
+  **not** stop its mapped IRC nicks from publishing. This is an accepted
+  limitation of phase 3, stated so nobody relies on `disabled` for IRC
+  users; closing it needs an explicit state lookup in the IRC publish path
+  (`TokenStore.account_state(user)`), listed as open question 4. Deprovision
+  does not cover it either (it deletes tokens, not the nick map).
 - Disabling takes effect on the **next request** (validation is per request).
   What it does **not** do is end an already-open SSE stream or long poll that
   was authenticated earlier **[unverified: I did not read
@@ -157,11 +198,31 @@ decision; `state` is read after a hash match. Consequences:
 
 ## 3. Groups and `ACLGroup`
 
-**Where groups live.** ACL lookups happen in the `ChannelStore` backends
-(`memory`, `sqlite`, `maildir`, `nats` exist under `backends/`; the memory
-backend has no token store). Group expansion must be part of the same read as
-the ACL row, so **groups live in the `ChannelStore` port next to the ACL**,
-not in `TokenStore`. Accounts and quotas stay in `TokenStore`.
+**Where groups live.** ACL lookups happen in the `ChannelStore` backends, and
+only `memory` and `sqlite` implement that port. Group expansion must be part
+of the same read as the ACL row, so **groups live in the `ChannelStore` port
+next to the ACL**, not in `TokenStore`. Accounts and quotas stay in
+`TokenStore`.
+
+**Two stores, no join.** `accounts` is created by `TokenStore` (token DB);
+`acl_groups`/`acl_group_members` are created by `SQLiteBackend` (backend DB).
+`TokenStore` documents that it uses the same file as the message bus, but the
+design must not depend on that: a group stores its `account_id` as a plain
+string and **no query joins the two**. Anything that needs both (the
+cross-account grant check, deprovision's group removal) runs in the
+operations layer, which holds `ctx.token_store` and `ctx.bus`. If the two
+databases are separate files, consistency across them is best effort, like
+channel ownership already is.
+
+**Schema versioning (rollback-safe).** The group tables are added to
+`SQLiteBackend._SCHEMA` as `CREATE TABLE IF NOT EXISTS`, which runs on every
+start and so also reaches existing v5 databases. **`SCHEMA_VERSION` is not
+bumped and no `_MIGRATIONS` entry is added.** Bumping it would make an old
+binary refuse the database with `SchemaVersionError` after a rollback; with no
+bump an old binary starts and ignores the extra tables. Phase 3 therefore
+introduces **no version-gated change** in the backend. The cost: a future
+real migration cannot assume the group tables' presence is tied to a version
+number. The memory backend keeps groups in memory, like its ACLs.
 
 ```sql
 CREATE TABLE IF NOT EXISTS acl_groups (
@@ -200,20 +261,31 @@ WHERE channel = ? AND (user_id = ?
    OR user_id IN (SELECT 'group:' || group_id FROM acl_group_members WHERE user_id = ?))
 ```
 
-**Every read path** named in `ACCOUNT_OWNERSHIP.md` §4 changes together:
+**Every ACL read path** named in `ACCOUNT_OWNERSHIP.md` §4 changes together:
 `get_acl` (raw entries, includes `group:` grantees), `check_access`,
-`check_access_many`, the `Bus` wrappers, `operations/acl.py:get_acl`, and
-`authz.broadcast_write_allowed`, which switches to
-`check_access(channel, user_id, "publish")` after the ownership shortcut. A
-new `Bus.get_effective_permissions(channel, user_id)` (list of permission
-strings) backs the agreement test below. Implementations must be added to
-**all four backends**; `maildir` and `nats` need a decision on whether they
-support groups or raise `NotImplementedError` like other `ChannelStore`
-gaps **[unverified: their ACL support was not read]** (open question 5).
+`check_access_many`, the `Bus` wrappers (`Bus.check_access`,
+`check_access_many`, `get_acl` in `bus.py`), `operations/acl.py:get_acl`, and
+`authz.broadcast_write_allowed`. A new
+`Bus.get_effective_permissions(channel, user_id)` (list of permission
+strings, group-expanded) backs the agreement test below. Only the **memory
+and sqlite** backends implement it; `maildir`/`nats` have no ACLs
+(`Bus.check_access` returns `True` there), so groups add nothing for them.
+
+**Broadcast keeps an ACL-only scan.** `broadcast_write_allowed` must **not**
+call `check_access(channel, user_id, "publish")`: broadcast channels are
+`public`, and `access_allowed` grants `publish` on a public channel to every
+user, so that would let anyone write. It keeps its structure: the owner may
+publish; otherwise the user may publish only if a **group-expanded ACL entry**
+grants `publish`, evaluated with `permission_allows` on the entries returned
+by `get_effective_permissions` and **never** through `access_allowed`'s
+public-visibility shortcut. Test 13 covers a non-member being denied.
 
 **Account boundary.** Cross-account sharing is out of scope, so a group grant
 is accepted only when the channel owner's account equals the group's account.
-The check is at **grant time** (`set_acl`). It is not re-evaluated at lookup;
+The check is at **grant time**, in `operations/acl.py` `set_acl` and
+`add_acl_entry` (they already hold `ctx.token_store` and
+`ctx.bus.get_channel_meta`; the backend `set_acl` must not do it because it
+has neither the token store nor account knowledge). It is not re-evaluated at lookup;
 after an ownership transfer to another account the grant keeps working until
 an operator edits it. That is a stated limit, not an oversight.
 
@@ -234,18 +306,51 @@ through them get the same answer **[unverified: whether MCP and IRC go through
 | Quota | Counted as | Enforced in | Race |
 | --- | --- | --- | --- |
 | `max_tokens` | rows with that effective account | `TokenStore.create_token` and `rotate_token` is exempt (replaces, not adds) | `BEGIN IMMEDIATE`: count then insert in one transaction, so no overshoot on one DB |
-| `max_owned_channels` | channels whose `owner` is a current member of the account | channel create in `operations/channels.py` | best effort: the count spans two stores, concurrent creates can overshoot by the concurrency |
+| `max_owned_channels` | **plain channels**: channels owned by a current member of the account whose name does not start with `dm:`, `notebook:`, `memory:`, `broadcast:` or `_system:` | `operations/channels.py:create_channel`, the only creation point for plain channels | best effort: the count spans two stores, concurrent creates can overshoot by the concurrency |
 | `max_publish_per_minute` | publishes by account members, fixed 60 s window | `operations/messages.py` publish | **per process**: with N server processes the effective ceiling is N times the limit (stated limit) |
+
+**Domain of `max_owned_channels`, stated, not silent.** The quota covers
+**plain user-named channels**, which are created only through
+`operations/channels.py:create_channel` (they are not auto-created). The
+auto-created namespaces are **exempt and not counted** (the count query
+filters them out by prefix, otherwise a `dm:` channel, whose owner is its first
+sender, would count against the sender):
+
+- `dm:`, `notebook:`, `memory:` are created by `Bus._ensure_sugar_channel` on
+  the first publish and cannot be refused without breaking the messaging
+  contract (a DM or a user's own notebook failing to exist). `notebook:` and
+  `memory:` are one per user; `dm:` is one per counterparty and unbounded by
+  this quota.
+- `broadcast:` is created on first publish with the publisher as owner.
+- `_system:` is owned by `_system`, never by an account.
+
+All of these are created **only as a side effect of a publish**, so their
+creation rate is bounded by `max_publish_per_minute` and not by this quota.
+That is the reason for the exemption, and its gap is explicit: a user can still
+create many `dm:` or `broadcast:` channels within the publish rate. Counting
+them would instead need enforcement inside `Bus.ensure_channel` and
+`_ensure_sugar_channel`, which sit below the operations layer and have no
+principal or account (open question 9).
 
 Rules:
 
 - **Exempt:** supertoken/admin/service principals (no account), `_system:*`
   writes (presence, cursors, heartbeats must not consume quota), and
   queue/ack traffic that is not a publish. DMs **count** (they are a publish).
-- **Denial** raises `QuotaExceeded(account_id, quota, limit, current)`. Count
-  quotas answer HTTP `403` with error code `quota_exceeded`; the rate quota
-  answers `429` with `Retry-After`. The exact `_error_body` shape follows
-  existing adapter conventions **[unverified]**.
+- **Denial and error mapping.** `TokenStore.create_token` is below the
+  operations layer and cannot raise an `OperationError`, so it raises
+  `QuotaExceeded(account_id, quota, limit, current)` (its own exception, not
+  an `OperationError`). Two closed tables must change: `OperationError` gains
+  kinds `quota_exceeded` (HTTP `403`) and `rate_limited` (HTTP `429`, with
+  `Retry-After`), added to `_OPERATION_STATUS`/`_OPERATION_LABEL`
+  (`adapters/routes/_common.py:18`) and to the admin app's equivalent
+  **[not opened]**. Operations that hit a quota translate it to those kinds.
+  The admin token-create routes call `TokenStore.create_token` directly
+  (`admin/routes/tokens.py:40-42`, `admin/routes/users.py:68,136`) and today
+  catch only `ContractError`; each must catch `QuotaExceeded` and answer `403
+  quota_exceeded`, or an admin creating the N+1th token gets a 500. A test
+  covers each of those three call sites. The `_error_body` shape follows
+  existing adapter conventions.
 - A quota change applies to later operations only. Lowering a limit below the
   current usage denies new creates and never deletes anything.
 - A per-process counter resets on restart. Accepted: this is abuse
@@ -284,7 +389,13 @@ design: **`_system:audit` until the record plane exists**.
   limit, current, operation), `account_login_denied` (a disabled account's
   token was presented; `detail`: `token_id`), `account_group_created`,
   `account_group_deleted`, `account_group_member_added`,
-  `account_group_member_removed`. `account_deprovision` is unchanged.
+  `account_group_member_removed`. `account_deprovision` is **migrated
+  to the envelope**: its existing payload keys stay top-level and it gains
+  `event` and `at`; its metadata gains `audit_version: 1` and `event`. Until
+  that lands, a reader tells the two shapes apart by the absence of
+  `audit_version` (today's deprovision payload and metadata carry none,
+  `operations/admin.py:359-376`). `_was_deprovisioned` keeps reading
+  `metadata.user_id`, which both shapes carry.
 - **Denial events are rate-limited:** at most one `account_quota_denied` per
   `(account, quota)` per minute and one `account_login_denied` per
   `(account, token_id)` per minute, each carrying a `suppressed` count of
@@ -352,9 +463,17 @@ failing against a plausible wrong implementation.
 14. `get_acl`, `check_access`, `check_access_many`, the `Bus` wrappers and
     `broadcast_write_allowed` agree for the same `(channel, user)` over a
     fixture of mixed user and group entries (one parametrized agreement test,
-    run on every backend that supports groups).
+    run on the **memory and sqlite** backends, the only ones with ACLs).
+    A separate case pins that, on a public `broadcast:*` channel, a user with
+    no entry and no group is denied by `broadcast_write_allowed` even though
+    `access_allowed` would grant public publish.
+14a. Schema: opening a database stamped with the current `SCHEMA_VERSION` (5)
+    creates the group tables, leaves `_meta.schema_version` at 5, and a
+    binary built without the group tables then opens that database without
+    `SchemaVersionError`.
 15. A `group:<id>` grantee cannot collide with a user id (grammar test);
-    granting a group of another account is refused.
+    granting a group of another account is refused by `set_acl` **and**
+    `add_acl_entry` in `operations/acl.py` (not by the backend).
 16. Deleting a group removes its ACL entries; deprovision removes the user
     from all groups.
 17. Guard: `inspect.signature` of `access_allowed` and `permission_allows`
@@ -364,7 +483,13 @@ failing against a plausible wrong implementation.
 18. `max_tokens`: N+1th `create_token` raises `QuotaExceeded`; concurrent
     creates from threads never exceed N (transaction test); `rotate_token`
     is allowed at the limit.
-19. `max_owned_channels` denial leaves no channel created.
+19. `max_owned_channels` denial leaves no channel created. The count includes
+    plain channels only: creating `dm:`, `notebook:`, `memory:` and
+    `broadcast:` channels does not change it and is never denied by it
+    (pins the stated exemption).
+19a. `QuotaExceeded` from `create_token` maps to `403 quota_exceeded` at the
+    operations path and at each of the three admin token-create call sites
+    (no 500).
 20. `max_publish_per_minute`: the N+1th publish inside the window is denied
     with `429`; supertoken and `_system:*` writes are never counted.
 21. NULL quota means unlimited; lowering a limit below usage deletes nothing.
@@ -373,12 +498,17 @@ failing against a plausible wrong implementation.
 22. Each admin operation writes exactly one event with the envelope above;
     payload parses and `metadata.audit_version == 1`; **no** `schema_version`
     key (parser test: the event is accepted by the publish path).
-23. A quota denial and a disabled-token attempt each produce an audit event,
+23. A quota denial and a disabled-token attempt (through `validate_detailed`,
+    the HTTP path) each produce an audit event,
     and a burst of 100 identical denials produces one event with
     `suppressed == 99` (not 100 events).
 24. If the audit publish raises, the operation reports the change as applied
     and `accounts.updated_by` holds the actor.
 25. Scoped users cannot read `_system:audit`.
+26. A rejected disabled token leaves `last_used_at` unchanged while a valid
+    supertoken still updates it (the update moved after the state check).
+27. IRC: a mapped nick of a disabled account **still publishes** (test pins the
+    accepted limitation; it must flip if open question 4 is resolved).
 
 ## 8. Open questions
 
@@ -391,21 +521,27 @@ failing against a plausible wrong implementation.
    add a merge operation? Merge touches ownership of channels and groups.
 3. **Open streams.** Must disable terminate in-flight SSE/long-poll
    connections? Requires reading `routes/sse.py` for per-event revalidation.
-4. **Which adapter calls `validate_detailed`.** HTTP only, or also IRC and any
-   MCP path **[not opened]**.
-5. **Groups on `maildir` and `nats`.** Implement, or raise
-   `NotImplementedError` and document HTTP+sqlite+memory as the supported set?
+4. **IRC and disabled accounts.** IRC does not validate tokens, so `disabled`
+   does not apply to it. Accept the limitation (this design) or add an
+   `account_state` lookup in the IRC publish path. Whether any MCP path
+   authenticates outside `adapters/http.py` was not opened.
+5. **Retired.** (Groups on `maildir`/`nats`: neither backend has ACLs, so
+   there is nothing to implement.)
 6. **Rate quota across processes.** Accept per-process limits, or add a shared
    counter now?
 7. **Audit retention.** Phase 3 adds many events to a channel nothing
    compacts; set a retention rule or an archive export before enforcement?
 8. **Account closure.** Should deprovisioning the last member close the
    account (new state) or leave it `active` and empty?
+9. **Auto-created channels and `max_owned_channels`.** Accept the exemption
+   (bounded only by the publish rate) or enforce inside
+   `Bus.ensure_channel`/`_ensure_sugar_channel`, which needs an account lookup
+   below the operations layer.
 
 ## Not verified
 
-The `adapters/routes/sse.py` revalidation behaviour; the IRC and MCP
-authentication paths; the ACL support of the `maildir` and `nats` backends; any
-ACL cache; the error-body shape for quota denials; whether other limits exist
+The `adapters/routes/sse.py` revalidation behaviour; any MCP authentication
+path; the admin app's `operation_error` table; whether the token DB and the
+backend DB can be separate files; any ACL cache; the error-body shape for quota denials; whether other limits exist
 outside the files named above; existing tests pinning `validate()`'s return
 type.
