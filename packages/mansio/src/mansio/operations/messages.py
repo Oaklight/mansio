@@ -26,7 +26,11 @@ from mansio.authz import DM_NAME_EXPECTED, dm_participants, dm_target_session
 from mansio.authz import user_involved as _user_involved
 from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
-from mansio.operations.validation import invalid_dm_name, validate_channel_name
+from mansio.operations.validation import (
+    invalid_dm_name,
+    validate_channel_name,
+    validate_control_metadata,
+)
 from mansio.principal import Principal
 
 
@@ -99,8 +103,9 @@ def _match_channels(channels: list[str], pattern: str) -> list[str]:
 
 
 def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) -> PublishOutcome:
-    """Validate the channel and sender, publish, and compute the DM warning."""
+    """Validate the channel, metadata, and sender, publish, and compute the DM warning."""
     validate_channel_name(dto.channel, token_store=ctx.token_store)
+    validate_control_metadata(dto.metadata)
 
     user_id = principal.user_id
     if user_id is not None:
