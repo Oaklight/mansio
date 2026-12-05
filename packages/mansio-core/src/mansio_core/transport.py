@@ -121,7 +121,8 @@ class Transport(Protocol):
         """Claim the oldest unclaimed/lease-expired message.
 
         ``message_id`` claims only that message; ``assignee`` only a task
-        whose ``metadata.assignee`` matches.
+        whose ``metadata.assignee`` matches. The server only lets a scoped
+        caller claim messages that are unassigned or assigned to itself.
         """
         ...
 

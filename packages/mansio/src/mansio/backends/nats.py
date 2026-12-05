@@ -1028,6 +1028,25 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             results.append((key, entry, state))
         return results
 
+    async def _passes_metadata_selectors(
+        self, state: dict, assignee: str | None, owner: str | None
+    ) -> tuple[bool, Message | None]:
+        """Check ``assignee`` / ``owner`` against the stream message.
+
+        The KV state carries no metadata, so the stream message is fetched
+        only when a selector needs it. Returns ``(eligible, message)`` where
+        *message* is the fetched one (reused for the result) or ``None``.
+        """
+        if assignee is None and owner is None:
+            return True, None
+        try:
+            msg = await self._fetch_msg_by_seq(state["seq"])
+        except NotFoundError:
+            # The KV row outlived its stream message (retention or a purge);
+            # there is nothing to claim here.
+            return False, None
+        return claim_selector_matches(msg, assignee=assignee, owner=owner), msg
+
     def queue_claim(
         self,
         channel: str,
@@ -1036,6 +1055,7 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         lease_seconds: int = 300,
         message_id: str | None = None,
         assignee: str | None = None,
+        owner: str | None = None,
     ) -> ClaimResult | None:
         """Claim the oldest unclaimed queue message via KV CAS."""
         self._ensure_connected()
@@ -1060,16 +1080,9 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             for key, entry, state in candidates:
                 if message_id is not None and key != message_id:
                     continue
-                msg: Message | None = None
-                if assignee is not None:
-                    try:
-                        msg = await self._fetch_msg_by_seq(state["seq"])
-                    except NotFoundError:
-                        # The KV row outlived its stream message (retention
-                        # or a purge); there is nothing to claim here.
-                        continue
-                    if not claim_selector_matches(msg, assignee=assignee):
-                        continue
+                eligible, msg = await self._passes_metadata_selectors(state, assignee, owner)
+                if not eligible:
+                    continue
                 new_state = {
                     **state,
                     "status": "claimed",

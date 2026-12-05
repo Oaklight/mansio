@@ -12,7 +12,5 @@ backends, authorization, token store and Operations live in `mansio`. Install
 ```python
 from mansio_core.contracts import PublishRequest
 
-request = PublishRequest(
-    channel="tasks", sender="agent-1", msg_type="text", payload="hello"
-)
+request = PublishRequest(channel="tasks", sender="agent-1", msg_type="text", payload="hello")
 ```

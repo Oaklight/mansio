@@ -24,16 +24,35 @@ from mansio._vendor.structlog import get_logger
 logger = get_logger(__name__)
 
 
+def assigned_to_other(message: Message, owner: str) -> bool:
+    """Return True when *message* names an assignee other than *owner*.
+
+    A message with no ``metadata.assignee`` (or a null one) is unassigned and
+    open to anyone. The SQLite backend expresses the same rule in SQL; keep
+    the two in step.
+    """
+    assigned = (message.metadata or {}).get("assignee")
+    return assigned is not None and assigned != owner
+
+
 def claim_selector_matches(
-    message: Message, *, message_id: str | None = None, assignee: str | None = None
+    message: Message,
+    *,
+    message_id: str | None = None,
+    assignee: str | None = None,
+    owner: str | None = None,
 ) -> bool:
     """Return True when *message* satisfies an optional claim selector.
 
     ``message_id`` must equal the message id. ``assignee`` requires a task
-    (``metadata.kind == "task"``) whose ``metadata.assignee`` matches. With no
-    selector every message matches, which is the default oldest-first claim.
+    (``metadata.kind == "task"``) whose ``metadata.assignee`` matches. ``owner``
+    is the scoped claimant: a message assigned to anyone else is not eligible,
+    whichever way it was selected. With no selector every message matches,
+    which is the default oldest-first claim.
     """
     if message_id is not None and message.id != message_id:
+        return False
+    if owner is not None and assigned_to_other(message, owner):
         return False
     if assignee is not None:
         return metadata_matches(message.metadata, kind="task", assignee=assignee)
@@ -160,13 +179,17 @@ class Backend(ABC):
         lease_seconds: int = 300,
         message_id: str | None = None,
         assignee: str | None = None,
+        owner: str | None = None,
     ) -> ClaimResult | None:
         """Atomically claim the oldest unclaimed/lease-expired message.
 
         ``message_id`` restricts the claim to that one message, which must
         sit in *channel*. ``assignee`` restricts it to ``metadata.kind ==
         "task"`` rows with that ``metadata.assignee``. Both still honour the
-        unclaimed-or-lease-expired rule and oldest-first order.
+        unclaimed-or-lease-expired rule and oldest-first order. ``owner`` is
+        the scoped claimant: a message whose ``metadata.assignee`` names anyone
+        else is skipped (default claim) or refused (``message_id``), as if it
+        did not exist. ``None`` means a privileged caller with no restriction.
         """
         ...
 

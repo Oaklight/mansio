@@ -258,7 +258,7 @@ _TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "mansio_queue_claim",
-        "description": "Claim the oldest unclaimed or lease-expired message from a work-queue channel; the claim is lease-based. Optionally claim one message by id or only tasks assigned to a user.",
+        "description": "Claim the oldest unclaimed or lease-expired message from a work-queue channel; the claim is lease-based. Optionally claim one message by id or only tasks assigned to you. You only ever receive tasks that are unassigned or assigned to you.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -270,11 +270,11 @@ _TOOLS: list[dict[str, Any]] = [
                 },
                 "message_id": {
                     "type": "string",
-                    "description": "Claim only this message (must be in the channel and claimable).",
+                    "description": "Claim only this message (must be in the channel and claimable). A message assigned to another user is refused.",
                 },
                 "assignee": {
                     "type": "string",
-                    "description": "Claim only a task whose metadata.assignee equals this value.",
+                    "description": "Claim only a task whose metadata.assignee equals this value. Must be your own user id, or the call is rejected.",
                 },
             },
             "required": ["channel"],
