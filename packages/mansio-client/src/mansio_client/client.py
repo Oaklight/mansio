@@ -41,6 +41,7 @@ from mansio_client.loop import (
     LoopSuspected,
     _LoopGuard,
 )
+from mansio_client.resource import ResourceMixin
 from mansio_client.semantic import SemanticMixin
 from mansio_client.transport import create_transport
 
@@ -73,7 +74,7 @@ class BurstSendError(RuntimeError):
         self.failed_index = failed_index
 
 
-class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
+class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, ResourceMixin):
     """Stateful agent client for a remote mansio server.
 
     Args:
