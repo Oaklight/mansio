@@ -7,10 +7,10 @@ import { card, chartCanvas, dataTable, emptyState, el, errorState, pageHeader, s
 function chartColors() {
     const styles = getComputedStyle(document.documentElement);
     return {
-        grid: styles.getPropertyValue('--border').trim() || '#E8E5E0',
-        label: styles.getPropertyValue('--text-secondary').trim() || '#81807C',
-        line: styles.getPropertyValue('--accent').trim() || '#2B8A7E',
-        fill: styles.getPropertyValue('--accent-light').trim() || 'rgba(43,138,126,0.08)',
+        grid: styles.getPropertyValue('--border').trim() || '#eaeaea',
+        label: styles.getPropertyValue('--text-secondary').trim() || '#6b6b6b',
+        line: styles.getPropertyValue('--accent').trim() || '#171717',
+        fill: styles.getPropertyValue('--accent-light').trim() || 'rgba(0,0,0,0.04)',
     };
 }
 
