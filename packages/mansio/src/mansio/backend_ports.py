@@ -208,6 +208,15 @@ class Backend(ABC):
         """
         ...
 
+    def release_claims(self, claimed_by: str) -> int:
+        """Reset every unacknowledged claim held by *claimed_by*.
+
+        Messages return to ``unclaimed`` immediately instead of waiting for
+        the lease to expire. Backends without a bulk claim index leave this
+        unsupported; the Bus reports zero releases for them.
+        """
+        raise NotImplementedError(f"{type(self).__name__} does not support bulk claim release")
+
     # === Template methods (have default implementations) ===
 
     def close(self) -> None:  # noqa: B027
@@ -589,6 +598,14 @@ class Presenceable(Protocol):
         the fallback.
         """
         ...
+
+    def delete_presence(self, user_id: str) -> int:
+        """Delete every presence row of *user_id* and return the row count.
+
+        Raises:
+            NotImplementedError: If the backend has no bulk presence delete.
+        """
+        raise NotImplementedError(f"{type(self).__name__} does not support bulk presence deletion")
 
 
 @runtime_checkable

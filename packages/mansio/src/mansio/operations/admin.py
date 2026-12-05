@@ -12,10 +12,12 @@ assembly stays in the admin view; this module does not import
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import contextlib
+import json
+from dataclasses import dataclass, field, replace
 
-from mansio_core.contracts.admin import AdminConfigUpdate, AdminMessagesQuery
-from mansio_core.types import Message, UserPresence
+from mansio_core.contracts.admin import AdminConfigUpdate, AdminMessagesQuery, DeprovisionRequest
+from mansio_core.types import ChannelMeta, Message, UserPresence, is_valid_user_id
 
 from mansio.operations import OperationContext, OperationError
 from mansio.principal import Principal, PrincipalKind
@@ -205,3 +207,288 @@ def user_status(ctx: OperationContext, principal: Principal, user_id: str) -> Us
         return ctx.bus.user_status(user_id)
     except NotImplementedError:
         return None
+
+
+@dataclass(frozen=True, slots=True)
+class DeprovisionReport:
+    """Outcome (or dry-run plan) of :func:`deprovision`."""
+
+    user_id: str
+    dry_run: bool = False
+    tokens_revoked: int = 0
+    acl_entries_removed: int = 0
+    presence_rows_removed: int = 0
+    cursor_rows_removed: int = 0
+    claims_released: int = 0
+    channels_transferred: list[str] = field(default_factory=list)
+    channels_archived: list[str] = field(default_factory=list)
+    audit_event_id: str | None = None
+    already_deprovisioned: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _Plan:
+    """Read-only inventory of everything that belongs to one user."""
+
+    acl_channels: list[str]
+    acl_entries: int
+    presence_rows: int
+    cursor_rows: int
+    legacy_cursor_channels: list[str]
+    claims: list[str]
+    owned: list[ChannelMeta]
+
+    @property
+    def has_work(self) -> bool:
+        """Whether any record would be touched."""
+        return bool(
+            self.acl_entries
+            or self.presence_rows
+            or self.cursor_rows
+            or self.legacy_cursor_channels
+            or self.claims
+            or self.owned
+        )
+
+
+def _channel_names(ctx: OperationContext) -> list[str]:
+    """Return metadata-backed and message-backed channel names."""
+    names = set(ctx.bus.channels())
+    with contextlib.suppress(NotImplementedError):
+        names.update(meta.name for meta in ctx.bus.list_channels_meta())
+    return sorted(names)
+
+
+def _plan(ctx: OperationContext, user_id: str) -> _Plan:
+    """Inventory the user's records without changing anything.
+
+    Claim planning scans at most 100,000 messages per channel.
+    """
+    names = _channel_names(ctx)
+    acl_channels: list[str] = []
+    acl_entries = 0
+    for name in names:
+        try:
+            entries = ctx.bus.get_acl(name)
+        except NotImplementedError:
+            continue
+        matched = sum(1 for entry in entries if entry.user_id == user_id)
+        if matched:
+            acl_channels.append(name)
+            acl_entries += matched
+
+    try:
+        presence_rows = [
+            row for row in ctx.bus.users(timeout_seconds=10**9) if row.user_id == user_id
+        ]
+    except NotImplementedError:
+        presence_rows = []
+    sessions = sorted({row.session_id for row in presence_rows if row.session_id})
+
+    cursor_rows = 0
+    if ctx.bus.cursors_supported:
+        cursor_rows = len(ctx.bus.get_cursors(user_id, ""))
+        cursor_rows += sum(len(ctx.bus.get_cursors(user_id, session)) for session in sessions)
+    legacy_prefix = f"_system:cursors:{user_id}"
+    legacy_channels = [
+        name
+        for name in ctx.bus.channels()
+        if name == legacy_prefix or name.startswith(f"{legacy_prefix}:")
+    ]
+
+    claims: list[str] = []
+    for name in ctx.bus.channels():
+        for message in ctx.bus.query(name, limit=100_000):
+            state = ctx.bus.queue_status(message.id)
+            if state and state.get("status") == "claimed" and state.get("claimed_by") == user_id:
+                claims.append(message.id)
+
+    try:
+        owned = [meta for meta in ctx.bus.list_channels_meta() if meta.owner == user_id]
+    except NotImplementedError:
+        owned = []
+
+    return _Plan(
+        acl_channels=acl_channels,
+        acl_entries=acl_entries,
+        presence_rows=len(presence_rows),
+        cursor_rows=cursor_rows,
+        legacy_cursor_channels=legacy_channels,
+        claims=claims,
+        owned=owned,
+    )
+
+
+def _account_and_successor(ctx: OperationContext, user_id: str) -> tuple[str, str | None]:
+    """Resolve the user's account and another member who can inherit channels."""
+    store = ctx.token_store
+    assert store is not None
+    tokens = store.list_user_tokens(user_id)
+    account_id = tokens[0]["account_id"] if tokens else user_id
+    candidates = sorted(
+        {
+            row["user_id"]
+            for row in store.list_users(account_key=True)
+            if row.get("account_id") == account_id and row["user_id"] != user_id
+        }
+    )
+    return account_id, candidates[0] if candidates else None
+
+
+def _handle_owned(
+    ctx: OperationContext, owned: list[ChannelMeta], successor: str | None, dry_run: bool
+) -> tuple[list[str], list[str]]:
+    """Transfer owned channels to a successor, or archive them without deletion."""
+    transferred: list[str] = []
+    archived: list[str] = []
+    for meta in owned:
+        if successor:
+            if not dry_run:
+                ctx.bus.update_channel(meta.name, owner=successor)
+            transferred.append(meta.name)
+        else:
+            if not dry_run:
+                ctx.bus.update_channel(meta.name, owner="_system:archive")
+            archived.append(meta.name)
+    return transferred, archived
+
+
+def _write_audit(
+    ctx: OperationContext, principal: Principal, report: DeprovisionReport, account_id: str
+) -> str:
+    """Append an immutable deprovision event to the system audit channel."""
+    payload = json.dumps(
+        {
+            "user_id": report.user_id,
+            "account_id": account_id,
+            "actor": principal.user_id,
+            "tokens_revoked": report.tokens_revoked,
+            "acl_entries_removed": report.acl_entries_removed,
+            "presence_rows_removed": report.presence_rows_removed,
+            "cursor_rows_removed": report.cursor_rows_removed,
+            "claims_released": report.claims_released,
+            "channels_transferred": report.channels_transferred,
+            "channels_archived": report.channels_archived,
+        },
+        sort_keys=True,
+    )
+    return ctx.bus.publish(
+        "_system:audit",
+        "_system",
+        "account_deprovision",
+        payload,
+        metadata={"user_id": report.user_id, "account_id": account_id},
+    )
+
+
+def _was_deprovisioned(ctx: OperationContext, user_id: str) -> bool:
+    """Return whether an audit event records an earlier deprovision of *user_id*."""
+    for event in ctx.bus.query("_system:audit", msg_type="account_deprovision", limit=100_000):
+        metadata = event.metadata if isinstance(event.metadata, dict) else {}
+        if metadata.get("user_id") == user_id:
+            return True
+        try:
+            payload = json.loads(event.payload)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(payload, dict) and payload.get("user_id") == user_id:
+            return True
+    return False
+
+
+def deprovision(
+    ctx: OperationContext, principal: Principal, dto: DeprovisionRequest
+) -> DeprovisionReport:
+    """Remove every record owned by one agent, or report the plan in a dry-run.
+
+    Principal gate: admin session only (or ``NO_AUTH`` when the composition
+    root allows it). Shared messages, verdicts, decision records and DMs are
+    never touched. A user with an earlier deprovision audit event and nothing
+    left to remove is a no-op; a never-existing user raises ``not_found``.
+    Backends without a bulk claim index or presence table report zero rows for
+    those steps.
+    """
+    require_admin(ctx, principal)
+    store = ctx.token_store
+    if store is None:
+        raise OperationError("not_found", "Token store is not configured")
+    if not is_valid_user_id(dto.user_id):
+        raise OperationError(
+            "bad_request",
+            "user_id must be 3-64 chars, lowercase alphanumeric + hyphens",
+        )
+
+    plan = _plan(ctx, dto.user_id)
+    account_id, successor = _account_and_successor(ctx, dto.user_id)
+    if not plan.has_work and not store.list_user_tokens(dto.user_id):
+        if not _was_deprovisioned(ctx, dto.user_id):
+            raise OperationError("not_found", f"User '{dto.user_id}' not found")
+        return DeprovisionReport(
+            user_id=dto.user_id, dry_run=dto.dry_run, already_deprovisioned=True
+        )
+
+    if dto.dry_run:
+        transferred, archived = _handle_owned(ctx, plan.owned, successor, dry_run=True)
+        return DeprovisionReport(
+            user_id=dto.user_id,
+            dry_run=True,
+            tokens_revoked=len(store.list_user_tokens(dto.user_id)),
+            acl_entries_removed=plan.acl_entries,
+            presence_rows_removed=plan.presence_rows,
+            cursor_rows_removed=plan.cursor_rows + len(plan.legacy_cursor_channels),
+            claims_released=len(plan.claims),
+            channels_transferred=transferred,
+            channels_archived=archived,
+        )
+
+    tokens_revoked = store.delete_user(dto.user_id)
+    acl_removed = sum(
+        1 for name in plan.acl_channels if ctx.bus.remove_acl_entry(name, dto.user_id)
+    )
+    try:
+        presence_removed = ctx.bus.delete_presence(dto.user_id)
+    except NotImplementedError:
+        presence_removed = 0
+    cursors_removed = ctx.bus.delete_cursors(dto.user_id) if ctx.bus.cursors_supported else 0
+    for name in plan.legacy_cursor_channels:
+        with contextlib.suppress(NotImplementedError):
+            cursors_removed += ctx.bus.delete_channel(name)
+    claims_released = ctx.bus.release_claims(dto.user_id)
+    transferred, archived = _handle_owned(ctx, plan.owned, successor, dry_run=False)
+
+    report = DeprovisionReport(
+        user_id=dto.user_id,
+        tokens_revoked=tokens_revoked,
+        acl_entries_removed=acl_removed,
+        presence_rows_removed=presence_removed,
+        cursor_rows_removed=cursors_removed,
+        claims_released=claims_released,
+        channels_transferred=transferred,
+        channels_archived=archived,
+    )
+    return replace(report, audit_event_id=_write_audit(ctx, principal, report, account_id))
+
+
+def roster_groups(
+    ctx: OperationContext, principal: Principal, timeout_seconds: int | None = None
+) -> list[dict]:
+    """Return the token roster grouped by owning account.
+
+    Presence is attached to each user row; users without tokens stay
+    outside the roster, as in the ungrouped listing.
+    """
+    require_admin(ctx, principal)
+    store = ctx.token_store
+    if store is None:
+        return []
+    presence = presence_map(ctx, principal, timeout_seconds)
+    grouped: dict[str, list[dict]] = {}
+    for user in store.list_users(account_key=True):
+        entry = dict(user)
+        status = presence.get(user["user_id"])
+        entry["status"] = status.status if status else "unknown"
+        entry["last_seen"] = status.last_seen if status else None
+        grouped.setdefault(user["account_id"], []).append(entry)
+    return [
+        {"account_id": account_id, "users": grouped[account_id]} for account_id in sorted(grouped)
+    ]
