@@ -16,6 +16,7 @@ from mansio_core.types import (
     ROLE_PRESETS,
     VERBS,
     ACLEntry,
+    ACLGroup,
     ChannelMeta,
     ClaimResult,
     Message,
@@ -26,6 +27,7 @@ from mansio_core.types import (
 __all__ = [
     "ALLOWED_PERMISSIONS",
     "ACLEntry",
+    "ACLGroup",
     "PERMISSION_LEVELS",
     "ROLE_PRESETS",
     "UserPresence",
