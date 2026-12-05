@@ -250,9 +250,11 @@ def _query_offset(raw: str | None) -> int:
     return offset
 
 
-def _query_timeout(raw: str | None, default: int = 120) -> int:
+def _query_timeout(raw: str | None, default: int | None = None) -> int | None:
+    if raw is None or raw == "":
+        return default
     try:
-        timeout = int(raw or str(default))
+        timeout = int(raw)
     except ValueError as exc:
         raise ContractError("'timeout' must be an integer", field="timeout") from exc
     if timeout < 1:

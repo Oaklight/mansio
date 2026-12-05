@@ -8,6 +8,7 @@ from mansio_core.contracts.admin import (
     AdminChannelDetail,
     AdminChannelsResult,
     AdminChannelSummary,
+    AdminConfigUpdate,
     AdminMessagesQuery,
     AdminMessagesResult,
     AdminPrefixCreatedResult,
@@ -28,6 +29,7 @@ from mansio_core.contracts.admin import (
     AdminUsersResult,
     AdminUserTokensResult,
     parse_admin_messages,
+    parse_config_update,
     parse_prefix_create,
     parse_token_create,
     parse_user_create,
@@ -273,3 +275,28 @@ class TestAdminResponseDocuments:
             "ok": True,
             "token": {"token": "mst-y"},
         }
+
+
+class TestConfigUpdate:
+    def test_envelope_and_flat_body(self) -> None:
+        assert parse_config_update({"values": {"log_level": "DEBUG"}}) == AdminConfigUpdate(
+            values={"log_level": "DEBUG"}
+        )
+        assert parse_config_update({"log_level": "INFO"}) == AdminConfigUpdate(
+            values={"log_level": "INFO"}
+        )
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {},
+            {"values": {}},
+            {"values": {"log_level": None}},
+            {"values": {"log_level": "INFO"}, "extra": 1},
+            {"values": []},
+            [],
+        ],
+    )
+    def test_rejects_invalid_body(self, body) -> None:
+        with pytest.raises(ContractError):
+            parse_config_update(body)

@@ -34,6 +34,24 @@ _LOCALHOST_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 _UNAUTH_OVERRIDE_FLAG = "--insecure-allow-unauthenticated-network-api"
 
 
+def _cast_log_level(raw: str) -> str:
+    """Parse an environment log level, rejecting values argparse would reject."""
+    level = raw.strip().upper()
+    if level not in ("DEBUG", "INFO", "WARNING", "ERROR"):
+        raise ValueError(level)
+    return level
+
+
+# Environment fallbacks used by the effective-configuration panel. An
+# explicit CLI flag always wins over these values.
+_ENV_DEFAULTS = {
+    "admin_port": ("MANSIO_ADMIN_PORT", int),
+    "host": ("MANSIO_HOST", str),
+    "db": ("MANSIO_DB", str),
+    "log_level": ("MANSIO_LOG_LEVEL", _cast_log_level),
+}
+
+
 def _redact_token(token: str, head: int = 8, tail: int = 4) -> str:
     """Redact a token for safe logging, showing only head and tail.
 
@@ -48,6 +66,18 @@ def _redact_token(token: str, head: int = 8, tail: int = 4) -> str:
     if len(token) <= head + tail:
         return token
     return f"{token[:head]}...{token[-tail:]}"
+
+
+def _redact_url(value: str) -> tuple[str, bool]:
+    """Return a display form of *value* with any URL credentials removed."""
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(value)
+    if not parts.netloc or "@" not in parts.netloc:
+        return value, False
+    host = parts.netloc.rsplit("@", 1)[1]
+    redacted = parts._replace(netloc=f"<redacted>@{host}").geturl()
+    return redacted, True
 
 
 def _parse_host_port(value: str, default_host: str = "127.0.0.1") -> tuple[str, int]:
@@ -153,6 +183,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Admin panel password (auto-generated when --remote is used)",
     )
     serve.add_argument(
+        "--settings-file",
+        default=None,
+        metavar="PATH",
+        help="JSON file for live settings (default: mansio-settings.json)",
+    )
+    serve.add_argument(
         "--remote",
         action="store_true",
         help=(
@@ -186,9 +222,16 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     serve.add_argument(
         "--log-level",
-        default="INFO",
+        default=argparse.SUPPRESS,
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
-        help="Logging level (default: INFO)",
+        help="Logging level (default: INFO; live-editable through admin)",
+    )
+    serve.add_argument(
+        "--presence-timeout-seconds",
+        type=int,
+        default=argparse.SUPPRESS,
+        metavar="SECONDS",
+        help="Presence roster TTL, 30-3600 (default: 120; live-editable through admin)",
     )
     serve.add_argument(
         "--irc",
@@ -238,12 +281,39 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         Parsed arguments namespace.
     """
     parser = _build_parser()
-    args = parser.parse_args(argv)
-
-    # Default to serve when no subcommand given
+    argv_list = list(argv if argv is not None else sys.argv[1:])
+    args = parser.parse_args(argv_list)
     if args.command is None:
-        return parser.parse_args(["serve"] + (argv if argv is not None else []))
+        argv_list = ["serve", *argv_list]
+        args = parser.parse_args(argv_list)
 
+    explicit = {token.split("=", 1)[0] for token in argv_list if token.startswith("--")}
+    sources: dict[str, str] = {}
+    for name, default in (("log_level", "INFO"), ("presence_timeout_seconds", 120)):
+        flag = f"--{name.replace('_', '-')}"
+        if flag in explicit:
+            sources[name] = "cli"
+        else:
+            setattr(args, name, default)
+            sources[name] = "default"
+
+    for name, (env_name, cast) in _ENV_DEFAULTS.items():
+        flag = f"--{name.replace('_', '-')}"
+        if flag in explicit:
+            sources[name] = "cli"
+            continue
+        raw = os.environ.get(env_name)
+        if raw is None:
+            sources.setdefault(name, "default")
+            continue
+        try:
+            setattr(args, name, cast(raw))
+        except (TypeError, ValueError):
+            sources.setdefault(name, "default")
+        else:
+            sources[name] = "env"
+
+    args.config_sources = sources
     return args
 
 
@@ -389,9 +459,10 @@ def _check_network_exposure(args: argparse.Namespace, logger: Any) -> None:
 
 
 def _resolve_admin_auth(args: argparse.Namespace, logger: Any) -> tuple[str, str | None]:
-    """Resolve admin host and password from CLI flags.
+    """Resolve admin host and password from CLI flags and the environment.
 
-    Handles --host, --remote, --admin-password and --token (deprecated).
+    Handles --host, --remote, --admin-password, --token (deprecated) and
+    MANSIO_ADMIN_PASSWORD. An explicit flag wins over the environment.
 
     Args:
         args: Parsed arguments namespace.
@@ -416,6 +487,17 @@ def _resolve_admin_auth(args: argparse.Namespace, logger: Any) -> tuple[str, str
             stacklevel=2,
         )
         admin_password = args.token
+
+    sources = getattr(args, "config_sources", {})
+    if admin_password:
+        sources["admin_password"] = "cli"
+    else:
+        env_password = os.environ.get("MANSIO_ADMIN_PASSWORD")
+        if env_password:
+            admin_password = env_password
+            sources["admin_password"] = "env"
+        else:
+            sources["admin_password"] = "default"
 
     admin_host = _admin_bind_host(args)
 
@@ -512,7 +594,9 @@ def _create_token_store(args: argparse.Namespace, logger: Any) -> Any:
     return token_store
 
 
-def _start_http_adapter(args: argparse.Namespace, bus: Any, token_store: Any, logger: Any) -> Any:
+def _start_http_adapter(
+    args: argparse.Namespace, bus: Any, token_store: Any, logger: Any, settings: Any = None
+) -> Any:
     """Start HttpAdapter if --http is set.
 
     Args:
@@ -520,6 +604,7 @@ def _start_http_adapter(args: argparse.Namespace, bus: Any, token_store: Any, lo
         bus: Message bus instance.
         token_store: Token store or None.
         logger: Structured logger.
+        settings: Runtime settings for presence timeout resolution.
 
     Returns:
         HttpAdapter instance or None.
@@ -535,6 +620,7 @@ def _start_http_adapter(args: argparse.Namespace, bus: Any, token_store: Any, lo
         port=port,
         token_store=token_store,
         allow_unauthenticated=(token_store is None),
+        settings=settings,
     )
     http_adapter.attach(bus)
     http_thread = threading.Thread(
@@ -642,6 +728,186 @@ def _start_irc_adapter(args: argparse.Namespace, bus: Any, token_store: Any, log
     return irc_adapter
 
 
+def _build_startup_fields(args: argparse.Namespace, admin_password: str | None) -> list[Any]:
+    """Build the immutable, source-tagged startup fields for /api/config."""
+    from mansio import __version__
+    from mansio.settings import ConfigField
+
+    sources = getattr(args, "config_sources", {})
+    if args.nats:
+        backend_type = "nats"
+        backend_path, backend_secret = _redact_url(args.nats)
+        backend_source = "cli"
+    elif args.maildir:
+        backend_type = "maildir"
+        backend_path, backend_secret = args.maildir, False
+        backend_source = "cli"
+    else:
+        backend_type = "sqlite"
+        backend_path = args.db or _DEFAULT_DB
+        backend_secret = False
+        backend_source = sources.get("db", "default")
+
+    http_host, http_port = _parse_host_port(args.http) if args.http else (None, None)
+    admin_host = _admin_bind_host(args)
+    listen_sources = {sources.get("admin_port", "default"), sources.get("host", "default")}
+    listen_source = (
+        "cli" if "cli" in listen_sources else "env" if "env" in listen_sources else "default"
+    )
+    allow_unauthenticated = bool(args.no_auth and not admin_password)
+    password_source = sources.get("admin_password", "default")
+
+    def field(
+        key: str,
+        label: str,
+        value: object,
+        source: str,
+        group: str,
+        hint: str,
+        *,
+        secret: bool = False,
+        note: str = "",
+    ) -> Any:
+        return ConfigField(
+            key=key,
+            label=label,
+            value=str(value),
+            source=source,
+            secret=secret,
+            restart_required=True,
+            editable=False,
+            group=group,
+            cli_hint=hint,
+            note=note,
+        )
+
+    fields = [
+        field(
+            "admin.listen",
+            "Admin listen",
+            f"{admin_host}:{args.admin_port}",
+            listen_source,
+            "Network",
+            f"mansio serve --host {admin_host} --admin-port {args.admin_port}",
+        ),
+        field(
+            "http.listen",
+            "HTTP listen",
+            f"{http_host}:{http_port}" if args.http else "disabled",
+            "cli" if args.http else "default",
+            "Network",
+            "mansio serve --http <host:port>",
+        ),
+        field(
+            "backend.type",
+            "Backend type",
+            backend_type,
+            backend_source,
+            "Backend",
+            f"mansio serve --{'nats' if backend_type == 'nats' else 'maildir' if backend_type == 'maildir' else 'db'} <value>",
+        ),
+        field(
+            "backend.path",
+            "Backend path",
+            backend_path,
+            backend_source,
+            "Backend",
+            "mansio serve --db <path>",
+            secret=backend_secret,
+            note="Credentials redacted" if backend_secret else "",
+        ),
+        field("version", "Package version", __version__, "default", "Backend", ""),
+    ]
+    fields.extend(
+        [
+            field(
+                "auth.enabled",
+                "Authentication",
+                "disabled" if args.no_auth else "enabled",
+                "cli" if args.no_auth else "default",
+                "Auth",
+                "mansio serve --no-auth" if args.no_auth else "Remove --no-auth to enable",
+            ),
+            field(
+                "auth.allow_unauthenticated",
+                "Allow unauthenticated",
+                str(allow_unauthenticated).lower(),
+                "cli" if args.no_auth else "default",
+                "Auth",
+                "mansio serve --no-auth",
+            ),
+            field(
+                "auth.admin_password",
+                "Admin password",
+                "<redacted>" if admin_password else "<unset>",
+                password_source,
+                "Auth",
+                "mansio serve --admin-password <redacted>",
+                secret=True,
+                note="Never shown; use a secret manager or MANSIO_ADMIN_PASSWORD",
+            ),
+            field(
+                "irc.enabled",
+                "IRC bridge",
+                "enabled" if args.irc else "disabled",
+                "cli" if args.irc else "default",
+                "IRC",
+                "mansio serve --irc <host:port>",
+            ),
+            field(
+                "irc.server",
+                "IRC server",
+                args.irc or "<unset>",
+                "cli" if args.irc else "default",
+                "IRC",
+                "mansio serve --irc <host:port>",
+            ),
+            field(
+                "irc.nick",
+                "IRC nick",
+                args.irc_nick,
+                "cli" if args.irc_nick != "mansio-bot" else "default",
+                "IRC",
+                "mansio serve --irc-nick <nick>",
+            ),
+            field(
+                "irc.channels",
+                "IRC channels",
+                ", ".join(args.irc_channels or []) or "<none>",
+                "cli" if args.irc_channels else "default",
+                "IRC",
+                "mansio serve --irc-channels <channels>",
+            ),
+        ]
+    )
+    return fields
+
+
+def _create_runtime_settings(args: argparse.Namespace, admin_password: str | None) -> Any:
+    """Build the settings store and runtime view at the composition root."""
+    from mansio.settings import RuntimeSettings, SettingsStore, validate_setting_value
+
+    sources = getattr(args, "config_sources", {})
+    cli_values: dict[str, object] = {}
+    if sources.get("log_level") == "cli":
+        cli_values["log_level"] = validate_setting_value("log_level", args.log_level)
+    if sources.get("presence_timeout_seconds") == "cli":
+        cli_values["presence_timeout_seconds"] = validate_setting_value(
+            "presence_timeout_seconds", args.presence_timeout_seconds
+        )
+
+    settings_file = (
+        args.settings_file or os.environ.get("MANSIO_SETTINGS_FILE") or "mansio-settings.json"
+    )
+    store = SettingsStore(settings_file)
+    runtime = RuntimeSettings(
+        store,
+        startup_fields=_build_startup_fields(args, admin_password),
+        cli_values=cli_values,
+    )
+    return runtime
+
+
 def _cmd_serve(args: argparse.Namespace) -> None:
     """Handle the ``serve`` subcommand.
 
@@ -661,10 +927,12 @@ def _cmd_serve(args: argparse.Namespace) -> None:
 
     _check_network_exposure(args, logger)
     admin_host, admin_password = _resolve_admin_auth(args, logger)
+    runtime_settings = _create_runtime_settings(args, admin_password)
+    runtime_settings.apply()
     bus = _create_bus(args, logger)
     token_store = _create_token_store(args, logger)
 
-    http_adapter = _start_http_adapter(args, bus, token_store, logger)
+    http_adapter = _start_http_adapter(args, bus, token_store, logger, runtime_settings)
     irc_adapter = _start_irc_adapter(args, bus, token_store, logger)
 
     # Start AdminServer as an Adapter
@@ -676,6 +944,7 @@ def _cmd_serve(args: argparse.Namespace) -> None:
         "serve_ui": not args.no_ui,
         "remote": args.remote,
         "token_store": token_store,
+        "settings": runtime_settings,
     }
     if admin_password:
         admin_kwargs["auth_password"] = admin_password

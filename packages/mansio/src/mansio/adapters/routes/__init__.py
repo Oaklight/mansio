@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
     from mansio.authz import ChannelAuthorizer
     from mansio.bus import Bus
+    from mansio.settings import RuntimeSettings
     from mansio.token_store import TokenStore
 
 
@@ -30,6 +31,7 @@ class RouteContext:
     max_query_limit: int
     cors_origin: str
     note_activity: Callable[[str, str | None], None]
+    settings: RuntimeSettings | None = None
 
 
 __all__ = ["RouteContext"]

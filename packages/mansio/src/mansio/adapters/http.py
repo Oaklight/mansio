@@ -86,6 +86,7 @@ if TYPE_CHECKING:
 
     from mansio._vendor.httpserver import Request
     from mansio.bus import Bus
+    from mansio.settings import RuntimeSettings
     from mansio.token_store import TokenStore
 
 logger = get_logger(__name__)
@@ -219,6 +220,8 @@ class HttpAdapter:
             treating every caller as a supertoken that may act as any sender.
             For local development and tests only. Warns on startup. Cannot be
             combined with token_store.
+        settings: Runtime live settings used to resolve optional presence
+            timeouts.
 
     Raises:
         ValueError: If allow_unauthenticated is set alongside a token_store.
@@ -233,6 +236,7 @@ class HttpAdapter:
         max_query_limit: int = 10_000,
         token_store: TokenStore | None = None,
         allow_unauthenticated: bool = False,
+        settings: RuntimeSettings | None = None,
     ) -> None:
         if allow_unauthenticated and token_store is not None:
             raise ValueError(
@@ -245,6 +249,7 @@ class HttpAdapter:
         self._max_query_limit = max_query_limit
         self._token_store = token_store
         self._allow_unauthenticated = allow_unauthenticated
+        self._settings = settings
         self._bus: Bus | None = None
         self._authz: ChannelAuthorizer | None = None
         self._app = App(max_body_size=max_body_bytes)
@@ -295,6 +300,7 @@ class HttpAdapter:
                     token_store=self._token_store,
                     allow_unauthenticated=self._allow_unauthenticated,
                     session_id=session_id,
+                    settings=self._settings,
                 ),
                 Principal.user(user_id),
                 PresenceHeartbeatRequest(user_id=user_id),
@@ -342,6 +348,7 @@ class HttpAdapter:
             max_query_limit=self._max_query_limit,
             cors_origin=self._cors_origin,
             note_activity=self._note_activity,
+            settings=self._settings,
         )
         for module in (
             health_routes,
