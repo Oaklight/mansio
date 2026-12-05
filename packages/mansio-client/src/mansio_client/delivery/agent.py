@@ -204,7 +204,10 @@ class AgentDelivery:
         """Claim the oldest available task for *lease_seconds*.
 
         ``message_id`` claims only that task; ``assignee`` only a task whose
-        ``metadata.assignee`` matches.
+        ``metadata.assignee`` matches, and may only name the caller itself
+        (the server answers 403 otherwise). Whatever the selector, the server
+        only gives a task that is unassigned or assigned to the caller: a task
+        assigned to someone else is skipped, or refused when asked for by id.
         """
         if message_id is None and assignee is None:
             return self._client.queue_claim(channel, lease_seconds=lease_seconds)

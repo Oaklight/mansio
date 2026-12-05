@@ -53,6 +53,7 @@ class _FakeBus:
         self.message: Message | None = _message()
         self.claim_calls: list[tuple] = []
         self.claim_selectors: list[tuple] = []
+        self.claim_owners: list[str | None] = []
         self.ack_calls: list[tuple] = []
 
     def get_message(self, message_id: str) -> Message | None:
@@ -65,9 +66,11 @@ class _FakeBus:
         lease_seconds: int = 300,
         message_id: str | None = None,
         assignee: str | None = None,
+        owner: str | None = None,
     ):
         self.claim_calls.append((channel, claimed_by, lease_seconds))
         self.claim_selectors.append((message_id, assignee))
+        self.claim_owners.append(owner)
         return self.claim_result
 
     def queue_ack(self, message_id: str, claimed_by: str):
@@ -163,6 +166,23 @@ class TestClaim:
         )
         assert bus.claim_calls == [("queue-lane", "dispatcher", 300)]
         assert bus.claim_selectors == [(None, "worker-a")]
+
+    def test_scoped_caller_restricts_the_claim_to_its_own_ownership(self, ctx, bus) -> None:
+        claim(ctx, Principal.user("alice"), QueueClaimRequest(channel="queue-lane"))
+        claim(
+            ctx,
+            Principal.user("alice"),
+            QueueClaimRequest(channel="queue-lane", message_id="msg-9"),
+        )
+        assert bus.claim_owners == ["alice", "alice"]
+
+    def test_privileged_caller_is_not_restricted(self, ctx, bus) -> None:
+        claim(
+            ctx,
+            Principal.supertoken(),
+            QueueClaimRequest(channel="queue-lane", claimed_by="dispatcher", message_id="msg-9"),
+        )
+        assert bus.claim_owners == [None]
 
     def test_no_selectors_by_default(self, ctx, bus) -> None:
         claim(ctx, Principal.user("alice"), QueueClaimRequest(channel="queue-lane"))

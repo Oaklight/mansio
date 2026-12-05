@@ -33,9 +33,13 @@ def claim(
     The channel check runs first, and a message in another channel is never
     matched, so a selector cannot reach into a channel the caller cannot claim.
 
-    ``assignee`` is bound to identity for a scoped caller: it may only name
-    itself, so one user cannot claim a task routed to another by naming that
-    assignee. A privileged caller may dispatch for any assignee.
+    A task routed to a user is claimed only by that user. For a scoped caller:
+    ``assignee`` may only name itself (403 otherwise), and every claim, the
+    default oldest-first one and ``message_id`` alike, skips or refuses a
+    message whose ``metadata.assignee`` is someone else's, as if it did not
+    exist (nothing about it is revealed). Unassigned messages stay open to
+    everyone. A privileged caller may dispatch for any assignee and may claim
+    any message.
     """
     claimed_by = _claimed_by(principal, dto.claimed_by)
 
@@ -55,6 +59,7 @@ def claim(
         lease_seconds=dto.lease_seconds,
         message_id=dto.message_id,
         assignee=dto.assignee,
+        owner=user_id,
     )
 
 
