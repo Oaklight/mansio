@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import threading
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from typing import Any, Literal, cast
 
@@ -338,3 +341,61 @@ class TestDeriveSession:
         monkeypatch.setenv("CODEX_SESSION_ID", "codex-session")
         client = _built_client(monkeypatch, session_id="s1", derive_session_id=False)
         assert client.session_id == "s1"
+
+
+class _HeartbeatRecorder(BaseHTTPRequestHandler):
+    """Record heartbeat POSTs; answer every other request with an empty body."""
+
+    def _reply(self, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:
+        self._reply({"messages": [], "channels": []})
+
+    def do_POST(self) -> None:
+        length = int(self.headers.get("Content-Length", 0))
+        body = json.loads(self.rfile.read(length) or b"{}")
+        if self.path == "/v1/presence/heartbeat":
+            self.server.heartbeats.append(  # type: ignore[attr-defined]
+                (self.headers.get("X-Mansio-Session"), body)
+            )
+        self._reply({})
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+@pytest.fixture()
+def heartbeat_server() -> Iterator[ThreadingHTTPServer]:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _HeartbeatRecorder)
+    server.heartbeats = []  # type: ignore[attr-defined]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+class TestAnnounceSessionScope:
+    def _connect(self, server: ThreadingHTTPServer, session_id: str | None) -> None:
+        host, port = server.server_address[:2]
+        client = MansioClient(f"http://{host}:{port}", "alice", session_id=session_id)
+        client.close()
+
+    def test_announce_heartbeat_is_scoped_to_the_session(self, heartbeat_server) -> None:
+        self._connect(heartbeat_server, "s1")
+        assert heartbeat_server.heartbeats == [
+            ("s1", {"user_id": "alice", "metadata": {"display_name": "alice"}})
+        ]
+
+    def test_announce_without_session_sends_no_session_header(self, heartbeat_server) -> None:
+        self._connect(heartbeat_server, None)
+        assert [session for session, _ in heartbeat_server.heartbeats] == [None]
