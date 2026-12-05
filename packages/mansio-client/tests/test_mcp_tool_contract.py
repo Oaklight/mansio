@@ -25,6 +25,9 @@ STABLE_REQUIRED: dict[str, tuple[str, ...]] = {
 }
 
 
+TAG_FILTERS = {"kind", "project", "task", "assignee", "reviewer", "schema_version"}
+
+
 def _tools_by_name() -> dict[str, dict]:
     names = [tool["name"] for tool in _TOOLS]
     assert len(names) == len(set(names)), f"duplicate tool names: {names}"
@@ -47,3 +50,14 @@ def test_required_arguments_match_the_contract(name: str, required: tuple[str, .
     assert set(required) <= set(schema.get("properties", {})), (
         f"{name}: a required argument has no schema property"
     )
+
+
+def test_read_exposes_all_tag_filters() -> None:
+    schema = _tools_by_name()["mansio_read"]["inputSchema"]
+    assert set(schema.get("properties", {})) >= TAG_FILTERS
+
+
+@pytest.mark.parametrize("name", ["mansio_poll", "mansio_wait"])
+def test_cursor_tools_do_not_expose_tag_filters(name: str) -> None:
+    schema = _tools_by_name()[name]["inputSchema"]
+    assert TAG_FILTERS.isdisjoint(schema.get("properties", {}))

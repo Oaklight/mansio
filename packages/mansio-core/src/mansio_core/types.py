@@ -37,7 +37,13 @@ def is_valid_session_id(session_id: str) -> bool:
 
 
 TAG_SCHEMA_VERSION = 1
-"""Current version of the optional routing tags in ``Message.metadata``."""
+"""The only tag schema version this server accepts.
+
+A metadata mapping opts into tagged-message semantics by including
+``schema_version``. When present it must equal this value; publishing or
+querying a different version is a contract error. Metadata without a
+``schema_version`` is left untouched for backward compatibility.
+"""
 
 TAG_KINDS: frozenset[str] = frozenset(
     {
@@ -49,7 +55,12 @@ TAG_KINDS: frozenset[str] = frozenset(
         "resource.result",
     }
 )
-"""Allowed values for ``metadata.kind``."""
+"""Allowed values for ``metadata.kind`` in the v1 tag schema.
+
+``metadata.kind`` is reserved for these routing tags once a message declares
+``schema_version``. Without ``schema_version`` the key remains free-form for
+backward compatibility.
+"""
 
 TAG_FIELDS: tuple[str, ...] = (
     "kind",
@@ -61,11 +72,13 @@ TAG_FIELDS: tuple[str, ...] = (
 )
 """Optional routing tags stored under ``Message.metadata``.
 
-All fields are optional. ``kind`` is one of :data:`TAG_KINDS` when present;
-``project``, ``task``, ``assignee`` and ``reviewer`` are non-empty strings;
-``schema_version`` is a positive integer, currently
-:data:`TAG_SCHEMA_VERSION`. The same fields are available as equality
-filters on :class:`~mansio_core.contracts.messages.QueryRequest`.
+A metadata mapping is validated and normalized as a v1 tag block only when it
+contains ``schema_version``. In that case ``kind`` is one of
+:data:`TAG_KINDS`; ``project``, ``task``, ``assignee`` and ``reviewer`` are
+non-empty strings; and ``schema_version`` must equal
+:data:`TAG_SCHEMA_VERSION`. Metadata without ``schema_version`` keeps the
+legacy free-form behavior. All six fields are available as equality filters
+on :class:`~mansio_core.contracts.messages.QueryRequest`.
 """
 
 

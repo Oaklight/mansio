@@ -449,30 +449,6 @@ class TestCallTool(unittest.TestCase):
             schema_version=1,
         )
 
-    def test_poll_forwards_tag_filters(self) -> None:
-        self.client.channel_poll.return_value = []
-        _call_tool(
-            self.client,
-            "mansio_poll",
-            {
-                "channel": "general",
-                "kind": "task",
-                "project": "mansio",
-                "task": "01a2",
-                "assignee": "alice",
-            },
-        )
-        self.client.channel_poll.assert_called_once_with(
-            "general",
-            include_own=False,
-            kind="task",
-            project="mansio",
-            task="01a2",
-            assignee="alice",
-            reviewer=None,
-            schema_version=None,
-        )
-
     def test_queue_publish(self) -> None:
         self.client.queue_publish.return_value = "msg-q1"
         result = _call_tool(

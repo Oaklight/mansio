@@ -165,25 +165,36 @@ class TestPublishContract:
 
     @pytest.mark.parametrize("kind", sorted(TAG_KINDS))
     def test_every_declared_kind_is_accepted(self, kind: str) -> None:
-        request = parse_publish(_publish(metadata={"kind": kind}))
-        assert request.metadata == {"kind": kind}
+        request = parse_publish(
+            _publish(metadata={"kind": kind, "schema_version": TAG_SCHEMA_VERSION})
+        )
+        assert request.metadata == {"kind": kind, "schema_version": TAG_SCHEMA_VERSION}
 
-    def test_unknown_kind_is_rejected(self) -> None:
+    def test_metadata_without_schema_version_is_free_form(self) -> None:
+        """Legacy metadata keeps its old shape until schema_version opts in."""
+        request = parse_publish(
+            _publish(metadata={"kind": "incident", "project": 7, "custom": True})
+        )
+        assert request.metadata == {"kind": "incident", "project": 7, "custom": True}
+
+    def test_unknown_kind_is_rejected_in_a_v1_block(self) -> None:
         with pytest.raises(ContractError, match="'metadata.kind' must be one of"):
-            parse_publish(_publish(metadata={"kind": "incident"}))
+            parse_publish(
+                _publish(metadata={"kind": "incident", "schema_version": TAG_SCHEMA_VERSION})
+            )
 
     @pytest.mark.parametrize("field", ["kind", "project", "task", "assignee", "reviewer"])
     def test_tag_fields_reject_non_strings(self, field: str) -> None:
         with pytest.raises(ContractError, match=f"'metadata.{field}' must be"):
-            parse_publish(_publish(metadata={field: 1}))
+            parse_publish(_publish(metadata={field: 1, "schema_version": TAG_SCHEMA_VERSION}))
 
     @pytest.mark.parametrize("field", ["project", "task", "assignee", "reviewer"])
     def test_tag_fields_reject_empty_strings(self, field: str) -> None:
         with pytest.raises(ContractError, match=f"'metadata.{field}' must be"):
-            parse_publish(_publish(metadata={field: "   "}))
+            parse_publish(_publish(metadata={field: "   ", "schema_version": TAG_SCHEMA_VERSION}))
 
-    @pytest.mark.parametrize("version", [0, -1, True, "1", 1.0])
-    def test_schema_version_must_be_a_positive_integer(self, version: object) -> None:
+    @pytest.mark.parametrize("version", [0, -1, 2, True, "1", 1.0])
+    def test_schema_version_must_be_the_supported_version(self, version: object) -> None:
         with pytest.raises(ContractError, match="'metadata.schema_version' must be"):
             parse_publish(_publish(metadata={"schema_version": version}))
 
@@ -248,6 +259,8 @@ class TestQueryContract:
             parse_query({"channel": "general", "schema_version": "x"}, max_limit=100)
         with pytest.raises(ContractError, match="'schema_version' must be"):
             parse_query({"channel": "general", "schema_version": "0"}, max_limit=100)
+        with pytest.raises(ContractError, match="'schema_version' must be"):
+            parse_query({"channel": "general", "schema_version": "2"}, max_limit=100)
 
     def test_limit_is_capped(self) -> None:
         assert parse_query({"channel": "general", "limit": "9999"}, max_limit=100).limit == 100
