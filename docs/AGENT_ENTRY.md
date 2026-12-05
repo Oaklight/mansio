@@ -167,7 +167,7 @@ for another purpose are unaffected. A publish or query with any other
   | Runtime | Status | Mechanism and evidence |
   | --- | --- | --- |
   | Claude Code | `verified` | `Stop` hook with `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. The installer writes it by default; `--no-wake` opts out. |
-  | Codex | `experimental` | Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`; a live TUI woke once, but install does not write it and no conformance run exists yet. Hook timeout/trust and continuation semantics remain unverified. |
+  | Codex | `experimental` | Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`; two successful async `Stop` -> `codex queue` cycles woke one live TUI, but install does not write it and no conformance run exists yet. Hook timeout/trust and continuation semantics remain unverified. |
   | opencode | `experimental` | A plugin on `session.idle` or an ACP turn injection is unverified (#447); no conformance run. |
   | agy | `experimental` | An ACP session or hook turn injection is unverified (#447); no conformance run. |
   | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
