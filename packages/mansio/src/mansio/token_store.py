@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS quota_windows (
     count      INTEGER NOT NULL,
     PRIMARY KEY (account_id, quota, window)
 );
+CREATE INDEX IF NOT EXISTS idx_quota_windows_window ON quota_windows (quota, window);
 CREATE TABLE IF NOT EXISTS channel_prefixes (
     prefix      TEXT PRIMARY KEY,
     label       TEXT NOT NULL DEFAULT '',
@@ -226,11 +227,19 @@ class TokenStore:
             conn.rollback()
             raise
 
-    def prune_quota_windows(self, current_window: int) -> int:
-        """Delete counters of windows before *current_window*; returns rows removed."""
+    def prune_quota_windows(self, quota: str, current_window: int) -> int:
+        """Delete *quota*'s counters of windows before *current_window*.
+
+        Keyed by quota because window numbers mean different things per quota
+        (a minute index for the publish rate); another quota's counters are
+        never touched. Returns the number of rows removed.
+        """
         conn = self._conn()
         try:
-            cursor = conn.execute("DELETE FROM quota_windows WHERE window < ?", (current_window,))
+            cursor = conn.execute(
+                "DELETE FROM quota_windows WHERE quota = ? AND window < ?",
+                (quota, current_window),
+            )
             conn.commit()
         except BaseException:
             conn.rollback()

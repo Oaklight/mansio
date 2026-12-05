@@ -395,7 +395,7 @@ through them get the same answer **[unverified: whether MCP and IRC go through
 | --- | --- | --- | --- |
 | `max_tokens` | rows with that effective account | `TokenStore.create_token` and `rotate_token` is exempt (replaces, not adds) | `BEGIN IMMEDIATE`: count then insert in one transaction, so no overshoot on one DB |
 | `max_owned_channels` | **plain channels**: channels owned by a current member of the account whose name does not start with `dm:`, `notebook:`, `memory:`, `broadcast:` or `_system:` | `operations/channels.py:create_channel`, the only creation point for plain channels | best effort: the count spans two stores, concurrent creates can overshoot by the concurrency |
-| `max_publish_per_minute` | publishes by account members, fixed 60 s window | `operations/messages.py` publish | shared: one conditional `INSERT ... ON CONFLICT DO UPDATE ... WHERE count < limit` on the token DB table `quota_windows` (`account_id, quota, window, count`), so processes sharing the DB cannot exceed the limit. Falls back to a per-process counter on a database error or a store without the table (then N processes allow N times the limit) |
+| `max_publish_per_minute` | publishes by account members, fixed 60 s window | `operations/messages.py` publish | shared: one conditional `INSERT ... ON CONFLICT DO UPDATE ... WHERE count < limit` on the token DB table `quota_windows` (`account_id, quota, window, count`), so processes sharing the DB cannot exceed the limit. Falls back to a per-process counter on a database error or a token store without the full capability (reserve, release and prune together); then N processes allow N times the limit |
 
 **Domain of `max_owned_channels`, stated, not silent.** The quota covers
 **plain user-named channels**, which are created only through
@@ -644,10 +644,11 @@ failing against a plausible wrong implementation.
    publish window lives in `quota_windows` in the token store's database and
    is taken with one atomic conditional upsert, so every process using that
    database enforces one limit; a failed publish releases its slot; old
-   windows are pruned about once a minute. If the database errors, or the
-   token store lacks the table, publish falls back to the per-process counter
-   (effective ceiling N times the limit) and logs a warning instead of
-   failing the publish. Processes on different token databases do not share a
+   windows of that quota are pruned about once a minute (best effort, indexed
+   by `(quota, window)`). If the database errors, or the token store lacks
+   the full reserve/release/prune capability, publish falls back to the
+   per-process counter (effective ceiling N times the limit) and logs a
+   rate-limited warning instead of failing the publish. Processes on different token databases do not share a
    limit; denial audits remain per process.
 7. **Audit retention.** **As built:** denial counters for a `(bus, event,
    account, discriminator)` expire after `DENIAL_AUDIT_TTL` and the map is
