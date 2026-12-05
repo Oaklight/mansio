@@ -4,19 +4,18 @@ A cursor map is ``channel -> message id`` for the caller's ``(user, session)``.
 A scoped caller reads and writes only its own map; a privileged caller names
 the owner. The session comes from the request context.
 
-Two stores can hold a map while clients upgrade: the ``CursorStore`` table
-(when the backend has one) and the legacy ``_system:cursors:<user>[:<session>]``
-snapshot channel. Reads merge both per channel (the larger message id wins,
-ids are time-ordered), then let the user-level map fill channels a session map
-lacks, so the first session after an upgrade resumes the old position. A
-write updates the table atomically. Backends without a table keep the legacy
-channel as the only store and always write it.
+Phase 3 of the deprecation window. On a backend with a ``CursorStore`` table
+the table is the only store: ``import_legacy_cursors`` folds every legacy
+``_system:cursors:<user>[:<session>]`` snapshot into it once at startup
+(per-channel max, so it is idempotent and never lowers a position), reads no
+longer consult the legacy channels, and authorization refuses new scoped
+writes to them. Stored legacy channels and messages are left in place.
+Backends without a table keep the legacy channel as the only store and
+always read and write it.
 
-Phase 2 of the deprecation window: with a table, the post-merge map is
-mirrored to the legacy channel only when the ``legacy_cursor_mirror`` setting
-is on (default off, a rollback switch for clients that still read only the
-channel). Reads always merge the legacy snapshot, so nothing already written
-is lost.
+The ``legacy_cursor_mirror`` setting (default off) still publishes the
+post-merge map to the legacy channel for a rollback to phase 2; reads ignore
+it.
 """
 
 from __future__ import annotations
@@ -24,12 +23,14 @@ from __future__ import annotations
 import json
 
 from mansio_core.contracts import CursorGetRequest, CursorPutRequest
-from mansio_core.types import is_valid_user_id
+from mansio_core.types import is_valid_session_id, is_valid_user_id
 
+from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
 from mansio.principal import Principal, PrincipalKind
 
 _SNAPSHOT_TYPE = "cursor_snapshot"
+_LEGACY_PREFIX = "_system:cursors:"
 
 
 def _owner(ctx: OperationContext, principal: Principal, requested: str | None) -> str:
@@ -71,14 +72,17 @@ def _merge(a: dict[str, str], b: dict[str, str]) -> dict[str, str]:
 
 
 def _read_legacy(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:
-    """Return the newest legacy snapshot, ignoring entries of the wrong shape.
+    """Return the newest legacy snapshot, ignoring entries of the wrong shape."""
+    return _snapshot_of(ctx.bus, _legacy_channel(user_id, session_id))
+
+
+def _snapshot_of(bus: Bus, channel: str) -> dict[str, str]:
+    """Return the newest snapshot on *channel*, ignoring entries of the wrong shape.
 
     The query filters on the snapshot type, so a stray message of another type
     on the cursor channel cannot hide the valid snapshot.
     """
-    messages = ctx.bus.query(
-        _legacy_channel(user_id, session_id), limit=1, order="newest", msg_type=_SNAPSHOT_TYPE
-    )
+    messages = bus.query(channel, limit=1, order="newest", msg_type=_SNAPSHOT_TYPE)
     for message in messages:
         try:
             data = json.loads(message.payload)
@@ -90,12 +94,36 @@ def _read_legacy(ctx: OperationContext, user_id: str, session_id: str) -> dict[s
     return {}
 
 
+def import_legacy_cursors(bus: Bus) -> int:
+    """Fold every legacy cursor snapshot into the table; return rows touched.
+
+    Per-channel max through ``put_cursors``, so running it again, or after new
+    advances, never lowers a stored position. Channels whose name does not
+    parse as ``_system:cursors:<user>[:<session>]`` and unreadable snapshots are
+    skipped. Does nothing on a backend without a table. Legacy channels and
+    messages are not touched.
+    """
+    if not bus.cursors_supported:
+        return 0
+    imported = 0
+    for channel in bus.channels():
+        if not channel.startswith(_LEGACY_PREFIX):
+            continue
+        user_id, _, session_id = channel.removeprefix(_LEGACY_PREFIX).partition(":")
+        if not is_valid_user_id(user_id) or (session_id and not is_valid_session_id(session_id)):
+            continue
+        snapshot = _snapshot_of(bus, channel)
+        if snapshot:
+            bus.put_cursors(user_id, session_id, snapshot)
+            imported += 1
+    return imported
+
+
 def _stored(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:
-    """One row's map: the table (when present) merged with the legacy snapshot."""
-    legacy = _read_legacy(ctx, user_id, session_id)
+    """One row's map: the table, or the legacy snapshot on a backend without one."""
     if ctx.bus.cursors_supported:
-        return _merge(ctx.bus.get_cursors(user_id, session_id), legacy)
-    return legacy
+        return ctx.bus.get_cursors(user_id, session_id)
+    return _read_legacy(ctx, user_id, session_id)
 
 
 def _view(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:

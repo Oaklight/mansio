@@ -231,15 +231,29 @@ def broadcast_write_allowed(bus: Bus | None, channel: str, user_id: str) -> bool
 
 
 def _system_channel_denial(
-    user_id: str, channel: str, msg_type: str, session_id: str | None
+    user_id: str,
+    channel: str,
+    msg_type: str,
+    session_id: str | None,
+    *,
+    cursor_table: bool = False,
 ) -> str | None:
-    """Decide a scoped write to the ``_system:`` namespace."""
+    """Decide a scoped write to the ``_system:`` namespace.
+
+    With a cursor table (phase 3) the legacy ``_system:cursors:*`` channels are
+    closed to scoped writers: positions go through ``PUT /v1/cursors``. The
+    server's own rollback mirror publishes without this check. Backends
+    without a table keep the legacy channel as their only store.
+    """
     own_cursors = f"_system:cursors:{user_id}"
     if channel == "_system:agents" and msg_type == "presence":
         return None
-    if channel == own_cursors:
-        return None
-    if session_id is not None and channel == f"{own_cursors}:{session_id}":
+    is_own = channel == own_cursors or (
+        session_id is not None and channel == f"{own_cursors}:{session_id}"
+    )
+    if is_own and cursor_table:
+        return f"Channel '{channel}' is closed; write cursors through /v1/cursors"
+    if is_own:
         return None
     return f"Channel '{channel}' is reserved for system use"
 
@@ -308,7 +322,13 @@ class ChannelAuthorizer:
         channel and enforces the target-session rule of a directed DM.
         """
         if channel.startswith("_system:"):
-            return _system_channel_denial(user_id, channel, msg_type, session_id)
+            return _system_channel_denial(
+                user_id,
+                channel,
+                msg_type,
+                session_id,
+                cursor_table=self._bus.cursors_supported,
+            )
 
         if channel.startswith("broadcast:"):
             if broadcast_write_allowed(self._bus, channel, user_id):
