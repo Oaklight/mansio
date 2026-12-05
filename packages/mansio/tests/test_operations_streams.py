@@ -100,10 +100,10 @@ def ctx(bus: _FakeBus, authz: _FakeAuthz) -> OperationContext:
 class _FakeTokenStore:
     def __init__(self, result: TokenValidation) -> None:
         self.result = result
-        self.calls: list[str] = []
+        self.calls: list[tuple[str, str | None]] = []
 
-    def validate_token_id(self, token_id: str) -> TokenValidation:
-        self.calls.append(token_id)
+    def validate_token_id(self, token_id: str, token_hash: str | None) -> TokenValidation:
+        self.calls.append((token_id, token_hash))
         return self.result
 
 
@@ -121,10 +121,10 @@ class TestRevalidate:
     """Live-stream revalidation by token id."""
 
     def test_no_token_store_is_a_noop(self, ctx) -> None:
-        revalidate(ctx, Principal.user("agent-1"), "tok-1")
+        revalidate(ctx, Principal.user("agent-1"), "tok-1", "hash-1")
 
     def test_no_token_id_is_a_noop(self, ctx) -> None:
-        revalidate(ctx, Principal.user("agent-1"), None)
+        revalidate(ctx, Principal.user("agent-1"), None, None)
 
     def test_active_identity_passes(self, bus, authz) -> None:
         token_ctx, store = _ctx_with_token_store(
@@ -132,8 +132,8 @@ class TestRevalidate:
             authz,
             TokenValidation("user", token_id="tok-1", user_id="agent-1", account_id="acme"),
         )
-        revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1")
-        assert store.calls == ["tok-1"]
+        revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1", "hash-1")
+        assert store.calls == [("tok-1", "hash-1")]
 
     def test_disabled_account_is_forbidden(self, bus, authz) -> None:
         token_ctx, _ = _ctx_with_token_store(
@@ -142,14 +142,14 @@ class TestRevalidate:
             TokenValidation("disabled", token_id="tok-1", user_id="agent-1", account_id="acme"),
         )
         with pytest.raises(OperationError) as exc:
-            revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1")
+            revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1", "hash-1")
         assert exc.value.kind == "forbidden"
         assert exc.value.message == "This account is disabled"
 
     def test_revoked_token_is_unauthorized(self, bus, authz) -> None:
         token_ctx, _ = _ctx_with_token_store(bus, authz, TokenValidation("invalid"))
         with pytest.raises(OperationError) as exc:
-            revalidate(token_ctx, Principal.user("agent-1"), "tok-1")
+            revalidate(token_ctx, Principal.user("agent-1"), "tok-1", "hash-1")
         assert exc.value.kind == "unauthorized"
         assert exc.value.message == "Token is no longer valid"
 
@@ -164,7 +164,7 @@ class TestRevalidate:
     def test_changed_identity_is_unauthorized(self, bus, authz, result) -> None:
         token_ctx, _ = _ctx_with_token_store(bus, authz, result)
         with pytest.raises(OperationError) as exc:
-            revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1")
+            revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1", "hash-1")
         assert exc.value.kind == "unauthorized"
         assert exc.value.message == "Token identity changed"
 

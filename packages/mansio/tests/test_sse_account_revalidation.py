@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import contextlib
+import http.client
 import json
+import sqlite3
 import threading
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 from mansio import MansioServer
@@ -106,6 +109,25 @@ def _subscribe(url: str, token: str, bus: Bus) -> _Collector:
     return collector
 
 
+def _subscribe_status(url: str, token: str, timeout: float = 3.0) -> int:
+    """Open a fresh subscription and return the auth status, never streaming.
+
+    Only used after the live connection should be refused, so the server
+    answers with a complete 401/403 document instead of an SSE body.
+    """
+    parts = urlsplit(url)
+    connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=timeout)
+    try:
+        connection.request(
+            "GET",
+            "/v1/subscribe?channel=revalidate",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        return connection.getresponse().status
+    finally:
+        connection.close()
+
+
 def test_open_stream_does_not_deliver_after_account_disable(tmp_path: Path) -> None:
     with _authenticated_server(tmp_path) as (url, store, entry, bus):
         collector = _subscribe(url, entry["token"], bus)
@@ -118,6 +140,43 @@ def test_open_stream_does_not_deliver_after_account_disable(tmp_path: Path) -> N
 
             assert collector.wait_closed(), "disabled SSE stream stayed open"
             assert collector.snapshot() == ["before-disable"]
+            assert _subscribe_status(url, entry["token"]) == 403
+        finally:
+            collector.stop()
+
+
+def test_open_stream_does_not_deliver_after_token_rotate(tmp_path: Path) -> None:
+    with _authenticated_server(tmp_path) as (url, store, entry, bus):
+        collector = _subscribe(url, entry["token"], bus)
+        try:
+            bus.publish("revalidate", "other", "chat", "before-rotate")
+            assert collector.wait_for_payload("before-rotate")
+
+            rotated = store.rotate_token(entry["id"])
+            assert rotated is not None
+            old_token = entry["token"]
+            bus.publish("revalidate", "other", "chat", "after-rotate")
+
+            assert collector.wait_closed(), "rotated SSE stream stayed open"
+            assert collector.snapshot() == ["before-rotate"]
+            assert _subscribe_status(url, old_token) == 401
+        finally:
+            collector.stop()
+
+
+def test_non_operation_token_store_error_closes_stream(tmp_path: Path, monkeypatch) -> None:
+    with _authenticated_server(tmp_path) as (url, store, entry, bus):
+        collector = _subscribe(url, entry["token"], bus)
+        try:
+
+            def _fail(*_args: Any, **_kwargs: Any) -> None:
+                raise sqlite3.OperationalError("database is locked")
+
+            monkeypatch.setattr(store, "validate_token_id", _fail)
+            bus.publish("revalidate", "other", "chat", "after-store-error")
+
+            assert collector.wait_closed(), "token-store failure left the stream open"
+            assert collector.snapshot() == []
         finally:
             collector.stop()
 
@@ -134,6 +193,7 @@ def test_open_stream_does_not_deliver_after_token_revoke(tmp_path: Path) -> None
 
             assert collector.wait_closed(), "revoked SSE stream stayed open"
             assert collector.snapshot() == ["before-revoke"]
+            assert _subscribe_status(url, entry["token"]) in (401, 403)
         finally:
             collector.stop()
 

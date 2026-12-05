@@ -166,12 +166,15 @@ class TestDisabledValidation:
 
     def test_valid_kinds(self, store):
         user, _, sup = self._tokens(store)
-        assert store.validate_detailed(user) == TokenValidation(
+        validation = store.validate_detailed(user)
+        assert validation == TokenValidation(
             "user",
-            token_id=store.validate_detailed(user).token_id,
+            token_id=validation.token_id,
             user_id="agent-alice",
             account_id="acme",
+            token_hash=validation.token_hash,
         )
+        assert validation.token_hash is not None
         assert store.validate_detailed(sup).kind == "supertoken"
         assert store.validate_detailed("mst-nope").kind == "invalid"
         assert store.validate_detailed("").kind == "invalid"

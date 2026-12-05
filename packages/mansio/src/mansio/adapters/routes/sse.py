@@ -19,6 +19,7 @@ from mansio_core.contracts import (
 )
 
 from mansio._vendor.httpserver import App, StreamingResponse
+from mansio._vendor.structlog import get_logger
 from mansio.operations import OperationContext, OperationError, streams
 from mansio.operations.streams import StreamRequest
 from mansio.principal import Principal
@@ -34,6 +35,8 @@ if TYPE_CHECKING:
 
     from . import RouteContext
 
+logger = get_logger(__name__)
+
 
 @dataclass
 class _SSESession:
@@ -45,6 +48,7 @@ class _SSESession:
     channels: list[str]
     principal: Principal
     token_id: str | None = None
+    token_hash: str | None = None
     last_event_id: str | None = None
     drop_lock: threading.Lock | None = None
     drop_counter: list[int] | None = None
@@ -145,8 +149,23 @@ def _format_live_sse_event(data: str) -> str:
 
 
 def _ensure_current_subscription(session: _SSESession) -> None:
-    """Raise when the connection's token was revoked or its account disabled."""
-    streams.revalidate(session.operations, session.principal, session.token_id)
+    """Raise when the connection's token was revoked, rotated or disabled.
+
+    A token-store failure that is not an ``OperationError`` must not keep the
+    stream open on stale authorization: log it and close fail-closed.
+    """
+    try:
+        streams.revalidate(
+            session.operations, session.principal, session.token_id, session.token_hash
+        )
+    except OperationError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - any store failure closes the stream
+        logger.warning(
+            "SSE token revalidation failed; closing stream",
+            error=f"{type(exc).__name__}: {exc}",
+        )
+        raise OperationError("unavailable", "Token state could not be checked") from exc
 
 
 def _note_stream_activity(session: _SSESession) -> None:
@@ -195,6 +214,12 @@ async def _replay_missed_events(session: _SSESession) -> Any:
     client should re-query; the warning can be a false positive when
     exactly the limit is waiting. Unlike ``dropped``, this warning names
     one channel.
+
+    Token and account state are checked once before the replay query and
+    once again after it returns, before the first event is yielded, rather
+    than once per replayed message. A disable or rotation that lands during
+    the replay may therefore deliver the rest of that one batch; the
+    generator rechecks before every later live event.
     """
     _ensure_current_subscription(session)
     replayed = await asyncio.to_thread(
@@ -205,14 +230,13 @@ async def _replay_missed_events(session: _SSESession) -> Any:
         session.last_event_id or "",
         _SSE_REPLAY_LIMIT,
     )
+    _ensure_current_subscription(session)
     for channel, missed, truncated in replayed:
-        _ensure_current_subscription(session)
         if truncated:
             yield _format_sse_warning(
                 WarningEvent(kind="truncated", count=_SSE_REPLAY_LIMIT, channel=channel)
             )
         for message in missed:
-            _ensure_current_subscription(session)
             yield _format_sse_event(
                 stream_event_to_json(StreamEvent(channel=channel, message=message)), message.id
             )
@@ -232,10 +256,10 @@ async def _sse_event_generator(session: _SSESession) -> Any:
     ``_SSE_REPLAY_LIMIT`` is flagged as ``truncated`` for that channel.
     ``: connected`` and ``: keepalive`` remain comments.
 
-    The token and account state are rechecked before every delivered/replayed
-    event and at each keepalive interval. Once the token is revoked or its
-    account disabled the generator ends; the client's reconnect is then
-    refused by the normal authentication middleware.
+    The token and account state are rechecked before every delivered event,
+    once per replay batch, and at each keepalive interval. Once the token is
+    revoked/rotated or its account disabled the generator ends; the client's
+    reconnect is then refused by the normal authentication middleware.
     """
     try:
         yield ": connected\n\n"
@@ -328,6 +352,7 @@ def register(app: App, ctx: RouteContext) -> None:
                     channels=ch_list,
                     principal=principal,
                     token_id=getattr(request.state, "token_id", None),
+                    token_hash=getattr(request.state, "token_hash", None),
                     last_event_id=last_event_id,
                     drop_lock=drop_lock,
                     drop_counter=drop_counter,

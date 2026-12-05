@@ -233,6 +233,7 @@ class TokenValidation:
     token_id: str | None
     user_id: str | None
     account_id: str | None
+    token_hash: str | None
 
 def validate_detailed(self, token_str: str) -> TokenValidation: ...
 ```
@@ -275,17 +276,22 @@ decision; `state` is read after a hash match. Consequences:
   does not cover it either (it deletes tokens, not the nick map).
 - Disabling takes effect on the **next request** (validation is per request).
   An already-open SSE stream is also revalidated (T56): the HTTP adapter
-  records the token id at authentication, and `routes/sse.py` rechecks the
-  token row plus its current account state before every delivered or replayed
-  event and on every keepalive tick. The generator then closes; the client's
+  records the token id **and the matched stored hash** at authentication, and
+  `routes/sse.py` rechecks the token row, its hash, and its current account
+  state before every delivered event, once per replay batch, and on every
+  keepalive tick. A hash mismatch catches rotation, which keeps the row id but
+  replaces the token value; the generator then closes, and the client's
   reconnect is refused with the normal `403 account_disabled` or `401`.
   Deprovision removes the token row, so the same gate closes that stream.
-  The check is a primary-key SQLite lookup (`TokenStore.validate_token_id`),
-  not a full token scan: measured on this host (Python 3.10.20, Linux 7.3.6)
-  at 8-11 µs mean per check for databases with 1, 100 or 1000 tokens; the
-  cost is independent of token count. It does not update `last_used_at`, and
-  presence is touched only after the check passes. An idle stream therefore
-  closes within one keepalive interval (15 s). The client's
+  The check is a primary-key SQLite lookup (`TokenStore.validate_token_id`)
+  that compares the captured hash in the same query, not a full token scan:
+  measured on this host (Python 3.10.20, Linux 7.3.6) at 8-11 µs mean per
+  check for databases with 1, 100 or 1000 tokens; the cost is independent of
+  token count. It does not update `last_used_at`, and presence is touched
+  only after the check passes. An idle stream therefore closes within one
+  keepalive interval (15 s). A token-store error other than an
+  `OperationError` is logged and closes the stream (fail-closed) rather than
+  continuing on stale authorization. The client's
   `AgentDelivery.wait` is not a server-held long poll: it reissues
   `GET /v1/query` once per second, so each tick is authenticated again and a
   disable or deprovision is observed on the next tick.
@@ -641,8 +647,9 @@ failing against a plausible wrong implementation.
    event; needs your call.
 2. **Account merge.** Keep `account_id` immutable on a token (this design) or
    add a merge operation? Merge touches ownership of channels and groups.
-3. **Open streams — resolved (T56).** SSE is revalidated per event and per
-   keepalive, then closed; deprovision is covered by the same token-id check.
+3. **Open streams — resolved (T56/T65).** SSE is revalidated per event and
+   per keepalive, then closed; the captured token hash makes rotation close
+   the stream too, and deprovision is covered by the same token-id check.
    There is no server-held long-poll endpoint: `AgentDelivery.wait` polls
    `/v1/query` once per second, so its next request gets the normal `403`.
    Per-check cost and implementation details are in §2.

@@ -32,6 +32,7 @@ from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio.operations import OperationContext
 from mansio.principal import Principal
+from mansio.token_store import TokenValidation
 
 
 def _operations(bus: Bus) -> OperationContext:
@@ -305,6 +306,52 @@ class TestQuietStreamDropWarning(unittest.TestCase):
         text = "".join(events)
         self.assertIn(": keepalive", text)
         self.assertNotIn("warning", text)
+
+
+class TestReplayRevalidationCount(unittest.TestCase):
+    """A replay batch revalidates once before and once after the query."""
+
+    def test_replay_batch_revalidates_twice_not_per_message(self):
+        class _CountingStore:
+            def __init__(self) -> None:
+                self.calls: list[tuple[str, str | None]] = []
+
+            def validate_token_id(self, token_id: str, token_hash: str | None) -> TokenValidation:
+                self.calls.append((token_id, token_hash))
+                return TokenValidation(
+                    "user", token_id=token_id, user_id="agent-a", account_id="agent-a"
+                )
+
+        bus = Bus(MemoryBackend())
+        store = _CountingStore()
+        first = bus.publish("batch-ch", "agent-b", "chat", "m0")
+        for index in range(1, 6):
+            bus.publish("batch-ch", "agent-b", "chat", f"m{index}")
+
+        session = _SSESession(
+            queue=asyncio.Queue(),
+            sub_ids=[],
+            operations=OperationContext(
+                bus=bus,
+                authz=ChannelAuthorizer(bus),
+                token_store=store,
+                allow_unauthenticated=False,
+            ),
+            channels=["batch-ch"],
+            principal=Principal.user("agent-a", "agent-a"),
+            token_id="tok-1",
+            token_hash="hash-1",
+            last_event_id=first,
+        )
+
+        loop = asyncio.new_event_loop()
+        try:
+            events = loop.run_until_complete(_collect_replay(session))
+        finally:
+            loop.close()
+
+        self.assertEqual(len(events), 5)
+        self.assertEqual(store.calls, [("tok-1", "hash-1"), ("tok-1", "hash-1")])
 
 
 class TestReplayTruncationWarning(unittest.TestCase):

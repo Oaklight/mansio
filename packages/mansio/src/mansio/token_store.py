@@ -101,12 +101,16 @@ class TokenValidation:
         user_id: The token's user, ``None`` for supertoken and ``invalid``.
         account_id: The owning account, ``None`` for supertoken and
             ``invalid``.
+        token_hash: The matched row's stored hash, ``None`` for ``invalid``.
+            A stream captures this at authentication so a later rotation
+            (same row id, new value) is detectable.
     """
 
     kind: Literal["user", "supertoken", "invalid", "disabled"]
     token_id: str | None = None
     user_id: str | None = None
     account_id: str | None = None
+    token_hash: str | None = None
 
 
 class TokenStore:
@@ -635,6 +639,7 @@ class TokenStore:
                 token_id=matched["id"],
                 user_id=matched["user_id"],
                 account_id=matched["account_id"],
+                token_hash=matched["token_hash"],
             )
 
         # Update last_used_at in the same connection (best-effort)
@@ -648,15 +653,18 @@ class TokenStore:
             pass
 
         if matched["user_id"] is None:
-            return TokenValidation("supertoken", token_id=matched["id"])
+            return TokenValidation(
+                "supertoken", token_id=matched["id"], token_hash=matched["token_hash"]
+            )
         return TokenValidation(
             "user",
             token_id=matched["id"],
             user_id=matched["user_id"],
             account_id=matched["account_id"],
+            token_hash=matched["token_hash"],
         )
 
-    def validate_token_id(self, token_id: str) -> TokenValidation:
+    def validate_token_id(self, token_id: str, token_hash: str | None) -> TokenValidation:
         """Recheck an authenticated connection without the plaintext token.
 
         This is the per-event/keepalive check for an already-open stream. It
@@ -665,8 +673,17 @@ class TokenStore:
         A missing row means the token was revoked (including deprovision); a
         present row still applies the owning account's current state.
 
+        ``token_hash`` is the stored hash captured when the request
+        authenticated. Rotation keeps the row id and replaces the hash, so a
+        mismatch means this connection's token value is no longer current and
+        the row is reported as ``invalid``. The comparison uses the same
+        primary-key query, not a second round trip.
+
         Args:
             token_id: The token id captured when the request authenticated.
+            token_hash: The stored hash captured at the same time. ``None``
+                is only for a connection that authenticated before this
+                field existed; such a connection cannot detect rotation.
 
         Returns:
             The current :class:`TokenValidation` for that token.
@@ -677,7 +694,8 @@ class TokenStore:
         row = (
             self._conn()
             .execute(
-                "SELECT t.id, t.user_id, COALESCE(t.account_id, t.user_id) AS account_id, "
+                "SELECT t.id, t.token_hash, t.user_id, "
+                "COALESCE(t.account_id, t.user_id) AS account_id, "
                 "COALESCE(a.state, 'active') AS state "
                 "FROM tokens t LEFT JOIN accounts a "
                 "ON a.account_id = COALESCE(t.account_id, t.user_id) "
@@ -688,20 +706,24 @@ class TokenStore:
         )
         if row is None:
             return TokenValidation("invalid")
+        if token_hash is not None and not secrets.compare_digest(token_hash, row["token_hash"]):
+            return TokenValidation("invalid")
         if row["user_id"] is not None and row["state"] == "disabled":
             return TokenValidation(
                 "disabled",
                 token_id=row["id"],
                 user_id=row["user_id"],
                 account_id=row["account_id"],
+                token_hash=row["token_hash"],
             )
         if row["user_id"] is None:
-            return TokenValidation("supertoken", token_id=row["id"])
+            return TokenValidation("supertoken", token_id=row["id"], token_hash=row["token_hash"])
         return TokenValidation(
             "user",
             token_id=row["id"],
             user_id=row["user_id"],
             account_id=row["account_id"],
+            token_hash=row["token_hash"],
         )
 
     # ── Accounts ──────────────────────────────────────────────────
