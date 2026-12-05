@@ -201,3 +201,18 @@ def test_environment_seed_is_overridden_by_the_settings_file(tmp_path):
     fresh = SettingsStore(tmp_path / "fresh.json", env_values={"log_level": "DEBUG"})
     assert fresh.current("log_level") == "DEBUG"
     assert fresh.source("log_level") == "env"
+
+
+def test_write_persists_only_explicit_values(tmp_path):
+    path = tmp_path / "settings.json"
+    store = SettingsStore(path, env_values={"log_level": "DEBUG"})
+    store.update_many({"presence_timeout_seconds": 180}, "admin")
+
+    document = json.loads(path.read_text())
+    assert document["values"] == {"presence_timeout_seconds": 180}
+
+    restarted = SettingsStore(path, env_values={"log_level": "ERROR"})
+    assert restarted.current("log_level") == "ERROR"
+    assert restarted.source("log_level") == "env"
+    assert restarted.current("presence_timeout_seconds") == 180
+    assert restarted.source("presence_timeout_seconds") == "settings"

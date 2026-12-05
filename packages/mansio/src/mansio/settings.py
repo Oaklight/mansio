@@ -264,7 +264,11 @@ class SettingsStore:
                 json.dump(
                     {
                         "version": SETTINGS_VERSION,
-                        "values": self._values,
+                        # Persist only values an operator set. Writing the
+                        # whole map would freeze env seeds and defaults into
+                        # the file, and the next start would then report them
+                        # as explicit "settings" values.
+                        "values": {key: self._values[key] for key in self._explicit},
                         "audit": self._audit,
                     },
                     handle,
