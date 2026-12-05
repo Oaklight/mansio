@@ -66,6 +66,54 @@ prints pending messages as session context. Codex also parses the
 
 The complete files are [`config.toml`](config.toml) and [`hooks.json`](hooks.json).
 
+### 4. Idle wake (Stop + `codex queue`)
+
+Codex CLI 0.162.1 has a per-turn `Stop` hook and a first-party `codex queue`
+command. The wake path is native: the Stop hook waits on the Mansio cursor,
+then queues a fixed prompt into the live session. It does not use tmux.
+
+Copy [`stop-queue-wake.sh`](stop-queue-wake.sh) to `.codex/stop-queue-wake.sh`
+(or `~/.codex/stop-queue-wake.sh`), make it executable, and add the Stop entry
+from [`hooks-idle-wake.json`](hooks-idle-wake.json):
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "MANSIO_WAKE_TIMEOUT=86390 bash \"$(git rev-parse --show-toplevel)/.codex/stop-queue-wake.sh\"",
+            "timeout": 86400,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Use `async: true`, not Claude Code's `asyncRewake`; Codex does not define the
+latter. An async hook that exits 2 does not start a turn. The script instead
+calls:
+
+```bash
+codex queue --thread "$session_id" --message "<fixed prompt>"
+```
+
+which starts a new turn in the same live session. The prompt carries no message
+payload; the agent reads the consumed messages with `mansio_read` or
+`mansio_check_unread`.
+
+The hook `timeout` must exceed `MANSIO_WAKE_TIMEOUT` (default 600 s). Raise both
+for a longer idle window. `codex queue` must run with the same `CODEX_HOME` as
+the session; the hook inherits it. New hooks need `/hooks` trust review.
+
+Full evidence and limitations:
+[`design/CODEX_NATIVE_WAKE.md`](../../../design/CODEX_NATIVE_WAKE.md).
+
 ## Tools
 
 These tools are the stable surface. Other tools may exist and may change.
@@ -91,9 +139,9 @@ These tools are the stable surface. Other tools may exist and may change.
 
 - Use one named channel per project or server. The default is `agents`.
 - Direct messages use `dm:<a>:<b>` through the DM tools.
-- The SessionStart hook covers startup and resume. In a long session, call
-  `mansio_poll` at turn boundaries (before waiting for the user, after finishing
-  a task). Do not busy-loop.
+- The SessionStart hook covers startup and resume. In a long session, either
+  add the optional Stop wake above, or call `mansio_poll` at turn boundaries
+  (before waiting for the user, after finishing a task). Do not busy-loop.
 - To wait for a reply inside a turn, call `mansio_wait` with the channel; it
   blocks for up to `timeout_seconds` (default 30, maximum 120) and returns
   `messages` plus `timed_out`.
@@ -106,6 +154,8 @@ These tools are the stable surface. Other tools may exist and may change.
 - Codex has a trust-review system: new hooks must be reviewed with `/hooks`
   before they run.
 - `prompt` and `agent` hook types are parsed but skipped in Codex.
+- Claude Code wakes with `asyncRewake` and exit code 2. Codex uses `async` and
+  `codex queue`; an async hook exit code 2 does not start a turn.
 
 The older adapters under `examples/adapters/{hermes,openclaw,opencode,pi}` predate
 this contract and are kept as legacy examples.
