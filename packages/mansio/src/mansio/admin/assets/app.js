@@ -246,6 +246,41 @@ function refresh() {
     renderRoute(state.route || parseHash());
 }
 
+let detailCloseTimer = null;
+
+function clearDetailCloseTimer() {
+    if (detailCloseTimer === null) return;
+    window.clearTimeout(detailCloseTimer);
+    detailCloseTimer = null;
+}
+
+function showDetail(node) {
+    clearDetailCloseTimer();
+    const detailSlot = document.getElementById('detailPane');
+    const shell = document.getElementById('appShell');
+    if (!detailSlot || !shell) return;
+    detailSlot.replaceChildren(node);
+    void detailSlot.offsetWidth;
+    shell.classList.add('has-detail');
+}
+
+function hideDetail(immediate = false) {
+    clearDetailCloseTimer();
+    const detailSlot = document.getElementById('detailPane');
+    const shell = document.getElementById('appShell');
+    if (!detailSlot || !shell) return;
+    if (immediate || !shell.classList.contains('has-detail')) {
+        shell.classList.remove('has-detail');
+        detailSlot.replaceChildren();
+        return;
+    }
+    shell.classList.remove('has-detail');
+    detailCloseTimer = window.setTimeout(() => {
+        detailCloseTimer = null;
+        if (!shell.classList.contains('has-detail')) detailSlot.replaceChildren();
+    }, 200);
+}
+
 function updateChrome(route) {
     state.route = route;
     setActiveNav(route.name);
@@ -259,20 +294,18 @@ async function renderRoute(route) {
     updateChrome(route);
     if (state.auth.required && !state.auth.authenticated) {
         showLoginOverlay();
+        hideDetail(true);
         return;
     }
     const main = document.getElementById('mainPane');
-    const detailSlot = document.getElementById('detailPane');
-    const shell = document.getElementById('appShell');
-    if (!main || !detailSlot || !shell) return;
+    if (!main) return;
 
     if (currentCleanup) {
         currentCleanup();
         currentCleanup = null;
     }
     main.replaceChildren(loadingState('Loading…'));
-    detailSlot.replaceChildren();
-    shell.classList.remove('has-detail');
+    if (!route.id) hideDetail();
 
     const view = VIEWS[route.name] || VIEWS.overview;
     const ctx = {
@@ -283,14 +316,13 @@ async function renderRoute(route) {
         const result = await view.render({ ...route }, ctx);
         if (state.route !== route) return;
         main.replaceChildren(result.main || errorState('Empty view'));
-        if (result.detail) {
-            detailSlot.replaceChildren(result.detail);
-            shell.classList.add('has-detail');
-        }
+        if (result.detail) showDetail(result.detail);
+        else hideDetail();
         currentCleanup = result.cleanup || null;
         updateConnection('online');
     } catch (error) {
         main.replaceChildren(errorState(error, () => refresh()));
+        hideDetail();
         updateConnection('offline');
     }
     renderSidebar();
