@@ -141,7 +141,13 @@ def parse_token_create(body: Any) -> TokenCreateRequest:
         return TokenCreateRequest(label=_label(data, ""), supertoken=True)
     if not isinstance(user_id, str) or not user_id.strip():
         raise ContractError("user_id must be a non-empty string", field="user_id")
-    return TokenCreateRequest(user_id=user_id.strip(), label=_label(data, ""), supertoken=False)
+    user_id = user_id.strip()
+    if not is_valid_user_id(user_id):
+        raise ContractError(
+            "user_id must be 3-64 chars, lowercase alphanumeric + hyphens",
+            field="user_id",
+        )
+    return TokenCreateRequest(user_id=user_id, label=_label(data, ""), supertoken=False)
 
 
 def parse_user_token_create(body: Any) -> str:
