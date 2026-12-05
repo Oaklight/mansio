@@ -345,6 +345,7 @@ def _watch_session(
     monotonic: Monotonic,
 ) -> list[tuple[str, Any]] | None:
     """Run one locked watcher session; ``None`` means another owner holds it."""
+    started = monotonic()
     with watcher_lock(user_id, session_id) as acquired:
         if not acquired:
             return None
@@ -361,10 +362,15 @@ def _watch_session(
                     arm_channels = _user_channels(delivery)
                 if skip_backlog(delivery, arm_channels, stderr=stream):
                     _write_arm_marker(user_id, session_id)
+            remaining = timeout
+            if timeout != 0:
+                remaining = timeout - (monotonic() - started)
+                if remaining <= 0:
+                    return []
             return wait_for_messages(
                 delivery,
                 channels,
-                timeout=timeout,
+                timeout=remaining,
                 interval=interval,
                 stderr=stream,
                 sleep=sleep,
@@ -399,7 +405,8 @@ def run(
         poll_format: ``claude``, ``codex``, or ``plain`` for env resolution.
         channels: Explicit channels, or ``None`` to discover non-system ones.
         token: Optional token override; environment resolution is preferred.
-        timeout: Seconds to watch; ``0`` waits until the host cancels.
+        timeout: Seconds to watch, including the first-arm backlog drain;
+            ``0`` waits until the host cancels.
         interval: Seconds between pull cycles.
         session_id: Optional explicit runtime session.
         arm_at_head: On the first watcher for this session, advance every

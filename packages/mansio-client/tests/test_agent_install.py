@@ -502,12 +502,14 @@ def test_install_rejects_a_wake_host_timeout_not_larger_than_the_watcher(
     assert "larger" in capsys.readouterr().err
 
 
-def test_install_codex_warns_that_idle_wake_is_unsupported(
+def test_install_codex_warns_that_idle_wake_is_experimental(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _run(tmp_path, monkeypatch, "install", "codex", "--url", "http://x", "--id", "id-demo-1")
 
-    assert "idle wake is unsupported for codex" in capsys.readouterr().err
+    error = capsys.readouterr().err
+    assert "idle wake for codex is experimental" in error
+    assert "codex queue" in error
     hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     assert "Stop" not in hooks.get("hooks", {})
     assert hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"] == (

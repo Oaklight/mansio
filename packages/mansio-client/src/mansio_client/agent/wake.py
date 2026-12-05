@@ -42,12 +42,17 @@ CAPABILITIES: dict[str, WakeCapability] = {
     ),
     "codex": WakeCapability(
         runtime="codex",
-        status="unsupported",
+        status="experimental",
         mechanism=(
-            "no per-turn Stop event; SessionStart/SessionEnd/SubagentStart/"
-            "SubagentStop/Interrupt cannot inject an idle turn"
+            "async `Stop` hook -> `mansio-agent watch` -> "
+            "`codex queue --thread <session_id> --message <fixed prompt>`; "
+            "the handler field is `async`, and exit 2 alone does not start a turn"
         ),
-        evidence="Codex CLI 0.162.1 hook event list; tmux/PTY wake only",
+        evidence=(
+            "PR #461 live probe: Stop fired at turn end and codex queue woke "
+            "an idle TUI; no conformance run; hook timeout/trust and "
+            "continuation semantics unverified"
+        ),
         evidence_date="2026-12-05",
     ),
     "opencode": WakeCapability(
@@ -125,7 +130,13 @@ class ClaudeCodeWakeHost(_StopHookWakeHost):
 
 
 class CodexWakeHost(_StopHookWakeHost):
-    """Codex: the watcher can run, but native idle wake is declared unsupported."""
+    """Codex: emit the payload and exit 2; an async ``Stop`` wrapper queues it.
+
+    Codex has a per-turn ``Stop`` hook, but its handler field is ``async``
+    (not ``asyncRewake``), and exit code 2 alone does not start a turn.  The
+    wrapper must run ``codex queue --thread <session_id>`` to inject the
+    turn.  This path is ``experimental`` until it passes conformance (#461).
+    """
 
     name = "codex"
 

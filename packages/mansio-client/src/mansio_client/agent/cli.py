@@ -10,7 +10,7 @@ from mansio_client import __version__
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
-from . import config, doctor, poll, runtimes, tmux_bridge, watch
+from . import config, doctor, poll, runtimes, tmux_bridge, wake, watch
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -170,11 +170,19 @@ def _wake_config(
     if args.no_wake:
         return None
     if spec.name != "claude-code":
-        print(
-            f"warning: idle wake is unsupported for {spec.name}; "
-            "installing SessionStart polling only",
-            file=sys.stderr,
-        )
+        if spec.name == "codex":
+            print(
+                "warning: idle wake for codex is experimental "
+                "(async Stop -> `codex queue`; no conformance run); "
+                "installing SessionStart polling only",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"warning: no managed idle-wake installer for {spec.name}; "
+                "installing SessionStart polling only",
+                file=sys.stderr,
+            )
         return None
     host_timeout = args.wake_host_timeout
     if host_timeout is None:
@@ -356,8 +364,10 @@ def _doctor(args: argparse.Namespace) -> int:
         )
     if args.map or args.name:
         return _error("--map/--name apply only to 'doctor tmux'")
-    if args.target is not None and args.target not in runtimes.RUNTIMES:
-        choices = ", ".join(["tmux", *sorted(runtimes.RUNTIMES)])
+    if args.target is not None and (
+        args.target not in runtimes.RUNTIMES and wake.capability(args.target) is None
+    ):
+        choices = ", ".join(["tmux", *sorted({*runtimes.RUNTIMES, *wake.CAPABILITIES})])
         return _error(f"unknown doctor target {args.target!r}; expected one of: {choices}")
     url, user_id = runtimes.resolve_connection("plain", url=args.url, user_id=args.user_id)
     return doctor.run(

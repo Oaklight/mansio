@@ -450,6 +450,37 @@ def test_arm_at_head_skips_backlog_and_wakes_on_a_new_message(
     assert state.cursors == {"general": "m3"}
 
 
+def test_arm_at_head_drain_counts_against_the_watch_timeout(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _connection(monkeypatch)
+    clock = _Clock()
+    made = _fake_client(monkeypatch, {"general": []})
+
+    def slow_skip(delivery, channels, *, stderr=None) -> bool:
+        clock.now += 5
+        return True
+
+    monkeypatch.setattr(watch, "skip_backlog", slow_skip)
+
+    code = watch.run(
+        poll_format="plain",
+        channels=["general"],
+        token=None,
+        timeout=5,
+        interval=1,
+        session_id="session-budget",
+        arm_at_head=True,
+        stdin=_TtyStream(),
+        sleep=clock.sleep,
+        monotonic=clock.monotonic,
+    )
+
+    assert code == 0
+    assert capsys.readouterr().err == ""
+    assert made[0].polled == []
+
+
 def test_arm_at_head_marker_is_written_only_after_a_clean_skip(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
