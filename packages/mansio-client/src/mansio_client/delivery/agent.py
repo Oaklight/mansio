@@ -62,8 +62,32 @@ class AgentDelivery:
 
     # ── Pull (at-most-once) ───────────────────────────────────────
 
-    def pull(self, channel: str, *, include_own: bool = False) -> list[Message]:
-        """Return messages since the last pull and advance the cursor."""
+    def pull(
+        self,
+        channel: str,
+        *,
+        include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
+    ) -> list[Message]:
+        """Return messages since the last pull and advance the cursor.
+
+        Tag filters are rejected in phase 1 for the same reason as
+        :meth:`MansioClient.channel_poll`: a filtered page cannot advance the
+        shared per-channel cursor without dropping non-matching messages.
+        Use :meth:`read` for tag queries; per-filter cursors are a follow-up.
+        """
+        if any(
+            value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
+        ):
+            raise ValueError(
+                "tag filters are not supported on pull in phase 1; "
+                "use read for tag queries (per-filter cursors are a follow-up)"
+            )
         return self._client.channel_poll(channel, include_own=include_own)
 
     def read(
@@ -76,8 +100,26 @@ class AgentDelivery:
         thread_id: str | None = None,
         intent: str | None = None,
         include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         """Read messages without advancing the cursor."""
+        if not any(
+            value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
+        ):
+            return self._client.channel_read(
+                channel,
+                limit=limit,
+                after=after,
+                order=order,
+                thread_id=thread_id,
+                intent=intent,
+                include_own=include_own,
+            )
         return self._client.channel_read(
             channel,
             limit=limit,
@@ -86,6 +128,12 @@ class AgentDelivery:
             thread_id=thread_id,
             intent=intent,
             include_own=include_own,
+            kind=kind,
+            project=project,
+            task=task,
+            assignee=assignee,
+            reviewer=reviewer,
+            schema_version=schema_version,
         )
 
     def channels(
@@ -106,6 +154,10 @@ class AgentDelivery:
         include_own: bool = False,
     ) -> WaitResult:
         """Block until a pull returns messages or *timeout_seconds* elapses.
+
+        Wait is unfiltered in phase 1 because it advances the same shared
+        per-channel cursor as :meth:`pull`; tag filters are read-only through
+        :meth:`read` until per-filter cursors exist.
 
         Raises:
             ValueError: if *timeout_seconds* is not a number, is negative,

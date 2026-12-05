@@ -669,3 +669,39 @@ class TestNATSCrossServerDelivery:
         assert watch_id in backend._watchers
         backend.close()
         assert backend._watchers == {}
+
+
+class TestNATSBackendTagFilters:
+    """Metadata tag filters are applied client-side after JetStream fetch."""
+
+    def test_query_tag_filters(self, backend: NATSBackend):
+        backend.store(
+            _make_msg(
+                channel="tag-nats",
+                payload="tagged",
+                metadata={
+                    "kind": "task",
+                    "project": "mansio",
+                    "task": "01a2",
+                    "assignee": "alice",
+                    "reviewer": "bob",
+                    "schema_version": 1,
+                },
+            )
+        )
+        backend.store(
+            _make_msg(
+                channel="tag-nats",
+                payload="other",
+                metadata={"kind": "status", "project": "other", "task": "01a3"},
+            )
+        )
+        backend.store(_make_msg(channel="tag-nats", payload="untagged"))
+
+        assert [m.payload for m in backend.query("tag-nats", kind="task", project="mansio")] == [
+            "tagged"
+        ]
+        assert [m.payload for m in backend.query("tag-nats", schema_version=1)] == ["tagged"]
+        assert [m.payload for m in backend.query("tag-nats", assignee="alice")] == ["tagged"]
+        assert backend.query("tag-nats", project="missing") == []
+        assert backend.query("tag-nats", kind="task", msg_type="status") == []

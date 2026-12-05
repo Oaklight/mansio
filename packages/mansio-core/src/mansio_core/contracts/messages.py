@@ -35,7 +35,15 @@ class PublishResult(WireResult):
 
 @dataclass(frozen=True, slots=True)
 class QueryRequest:
-    """Query parameters of ``GET /v1/query``."""
+    """Query parameters of ``GET /v1/query``.
+
+    The ``kind``, ``project``, ``task``, ``assignee``, ``reviewer`` and
+    ``schema_version`` fields are optional equality filters over the routing
+    tags in ``Message.metadata``. They compose with the existing
+    ``msg_type``, ``thread_id`` and ``intent`` filters. A supplied
+    ``schema_version`` must equal the server's supported tag schema version
+    (currently 1).
+    """
 
     channel: str
     after: str | None = None
@@ -45,6 +53,12 @@ class QueryRequest:
     msg_type: str | None = None
     thread_id: str | None = None
     intent: str | None = None
+    kind: str | None = None
+    project: str | None = None
+    task: str | None = None
+    assignee: str | None = None
+    reviewer: str | None = None
+    schema_version: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

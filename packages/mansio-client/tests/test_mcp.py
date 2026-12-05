@@ -418,6 +418,37 @@ class TestCallTool(unittest.TestCase):
         )
         self.client.channel_poll.assert_called_once_with("general", include_own=True)
 
+    def test_read_forwards_tag_filters(self) -> None:
+        self.client.channel_read.return_value = []
+        _call_tool(
+            self.client,
+            "mansio_read",
+            {
+                "channel": "general",
+                "kind": "task",
+                "project": "mansio",
+                "task": "01a2",
+                "assignee": "alice",
+                "reviewer": "bob",
+                "schema_version": 1,
+            },
+        )
+        self.client.channel_read.assert_called_once_with(
+            "general",
+            limit=10,
+            after=None,
+            order="newest",
+            thread_id=None,
+            intent=None,
+            include_own=False,
+            kind="task",
+            project="mansio",
+            task="01a2",
+            assignee="alice",
+            reviewer="bob",
+            schema_version=1,
+        )
+
     def test_queue_publish(self) -> None:
         self.client.queue_publish.return_value = "msg-q1"
         result = _call_tool(
@@ -1286,13 +1317,24 @@ class TestCallerSession(unittest.TestCase):
             def __init__(self) -> None:
                 self.delivered = False
 
-            def channel_poll(self, channel: str, *, include_own: bool = False) -> list:
+            def channel_poll(
+                self,
+                channel: str,
+                *,
+                include_own: bool = False,
+                kind: str | None = None,
+                project: str | None = None,
+                task: str | None = None,
+                assignee: str | None = None,
+                reviewer: str | None = None,
+                schema_version: int | None = None,
+            ) -> list:
                 if self.delivered:
                     return []
                 self.delivered = True
                 return [_make_msg()]
 
-        pool = _SessionClients(base, lambda session_id: _StatefulClient())
+        pool = _SessionClients(base, lambda session_id: cast(MansioClient, _StatefulClient()))
         first = _call_tool(
             base,
             "mansio_poll",

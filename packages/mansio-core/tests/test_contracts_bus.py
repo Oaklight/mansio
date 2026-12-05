@@ -34,6 +34,7 @@ from mansio_core.contracts import (
     parse_queue_status,
     parse_registry_lookup,
 )
+from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION, metadata_matches
 
 
 def _publish(**overrides):
@@ -138,6 +139,65 @@ class TestPublishContract:
         with pytest.raises(ContractError, match="'intent' must be a string or null"):
             parse_publish(_publish(intent=123))
 
+    def test_valid_tag_metadata_is_normalized(self) -> None:
+        request = parse_publish(
+            _publish(
+                metadata={
+                    "kind": " task ",
+                    "project": " mansio ",
+                    "task": " 01a2 ",
+                    "assignee": " alice ",
+                    "reviewer": " bob ",
+                    "schema_version": TAG_SCHEMA_VERSION,
+                    "custom": "kept",
+                }
+            )
+        )
+        assert request.metadata == {
+            "kind": "task",
+            "project": "mansio",
+            "task": "01a2",
+            "assignee": "alice",
+            "reviewer": "bob",
+            "schema_version": TAG_SCHEMA_VERSION,
+            "custom": "kept",
+        }
+
+    @pytest.mark.parametrize("kind", sorted(TAG_KINDS))
+    def test_every_declared_kind_is_accepted(self, kind: str) -> None:
+        request = parse_publish(
+            _publish(metadata={"kind": kind, "schema_version": TAG_SCHEMA_VERSION})
+        )
+        assert request.metadata == {"kind": kind, "schema_version": TAG_SCHEMA_VERSION}
+
+    def test_metadata_without_schema_version_is_free_form(self) -> None:
+        """Legacy metadata keeps its old shape until schema_version opts in."""
+        request = parse_publish(
+            _publish(metadata={"kind": "incident", "project": 7, "custom": True})
+        )
+        assert request.metadata == {"kind": "incident", "project": 7, "custom": True}
+
+    def test_unknown_kind_is_rejected_in_a_v1_block(self) -> None:
+        with pytest.raises(ContractError, match="'metadata.kind' must be one of"):
+            parse_publish(
+                _publish(metadata={"kind": "incident", "schema_version": TAG_SCHEMA_VERSION})
+            )
+
+    @pytest.mark.parametrize("field", ["kind", "project", "task", "assignee", "reviewer"])
+    def test_tag_fields_reject_non_strings(self, field: str) -> None:
+        with pytest.raises(ContractError, match=f"'metadata.{field}' must be"):
+            parse_publish(_publish(metadata={field: 1, "schema_version": TAG_SCHEMA_VERSION}))
+
+    @pytest.mark.parametrize("field", ["project", "task", "assignee", "reviewer"])
+    def test_tag_fields_reject_empty_strings(self, field: str) -> None:
+        with pytest.raises(ContractError, match=f"'metadata.{field}' must be"):
+            parse_publish(_publish(metadata={field: "   ", "schema_version": TAG_SCHEMA_VERSION}))
+
+    @pytest.mark.parametrize("version", [0, -1, 2, True, "1", 1.0])
+    def test_schema_version_must_be_the_supported_version(self, version: object) -> None:
+        with pytest.raises(ContractError, match="'metadata.schema_version' must be"):
+            parse_publish(_publish(metadata={"schema_version": version}))
+
 
 class TestQueryContract:
     def test_defaults(self) -> None:
@@ -163,6 +223,45 @@ class TestQueryContract:
         assert request.order == "newest"
         assert request.thread_id == "root"
 
+    def test_tag_filters(self) -> None:
+        request = parse_query(
+            {
+                "channel": "general",
+                "kind": " task ",
+                "project": " mansio ",
+                "task": " 01a2 ",
+                "assignee": " alice ",
+                "reviewer": " bob ",
+                "schema_version": "1",
+            },
+            max_limit=1000,
+        )
+        assert request.kind == "task"
+        assert request.project == "mansio"
+        assert request.task == "01a2"
+        assert request.assignee == "alice"
+        assert request.reviewer == "bob"
+        assert request.schema_version == TAG_SCHEMA_VERSION
+
+    def test_blank_tag_filters_are_absent(self) -> None:
+        request = parse_query(
+            {"channel": "general", "kind": "  ", "project": "", "task": " "},
+            max_limit=100,
+        )
+        assert request.kind is None
+        assert request.project is None
+        assert request.task is None
+
+    def test_tag_filter_errors(self) -> None:
+        with pytest.raises(ContractError, match="'kind' must be one of"):
+            parse_query({"channel": "general", "kind": "incident"}, max_limit=100)
+        with pytest.raises(ContractError, match="'schema_version' must be"):
+            parse_query({"channel": "general", "schema_version": "x"}, max_limit=100)
+        with pytest.raises(ContractError, match="'schema_version' must be"):
+            parse_query({"channel": "general", "schema_version": "0"}, max_limit=100)
+        with pytest.raises(ContractError, match="'schema_version' must be"):
+            parse_query({"channel": "general", "schema_version": "2"}, max_limit=100)
+
     def test_limit_is_capped(self) -> None:
         assert parse_query({"channel": "general", "limit": "9999"}, max_limit=100).limit == 100
 
@@ -186,6 +285,46 @@ class TestQueryContract:
 
         with pytest.raises(ContractError, match="bad channel"):
             parse_query({"channel": "dm:x", "limit": "bad"}, max_limit=100, validate_channel=reject)
+
+
+class TestMetadataMatches:
+    METADATA = {
+        "kind": "task",
+        "project": "mansio",
+        "task": "01a2",
+        "assignee": "alice",
+        "reviewer": "bob",
+        "schema_version": 1,
+    }
+
+    def test_no_filters_matches_any_metadata(self) -> None:
+        assert metadata_matches(self.METADATA)
+        assert metadata_matches(None)
+
+    def test_each_filter_matches_its_field(self) -> None:
+        assert metadata_matches(self.METADATA, kind="task")
+        assert metadata_matches(self.METADATA, project="mansio")
+        assert metadata_matches(self.METADATA, task="01a2")
+        assert metadata_matches(self.METADATA, assignee="alice")
+        assert metadata_matches(self.METADATA, reviewer="bob")
+        assert metadata_matches(self.METADATA, schema_version=1)
+        assert not metadata_matches(self.METADATA, kind="status")
+        assert not metadata_matches(self.METADATA, project="other")
+        assert not metadata_matches(self.METADATA, task="01a3")
+        assert not metadata_matches(self.METADATA, assignee="carol")
+        assert not metadata_matches(self.METADATA, reviewer="dave")
+        assert not metadata_matches(self.METADATA, schema_version=2)
+
+    def test_all_filters_must_match(self) -> None:
+        assert metadata_matches(self.METADATA, kind="task", project="mansio")
+        assert not metadata_matches(self.METADATA, kind="task", project="other")
+
+    def test_absent_field_does_not_match(self) -> None:
+        assert not metadata_matches({"kind": "task"}, project="mansio")
+        assert not metadata_matches(None, kind="task")
+
+    def test_schema_version_type_is_strict(self) -> None:
+        assert not metadata_matches(self.METADATA, schema_version="1")
 
 
 class TestChannelContracts:
