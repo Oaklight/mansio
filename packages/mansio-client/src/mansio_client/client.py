@@ -245,8 +245,9 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
     def _announce(self) -> None:
         """Write the online presence row with a heartbeat.
 
-        The transport's session header scopes the row. Presence is informational only — no message delivery depends on
-        it — so a failure here is logged and the client stays usable.
+        The transport's session header scopes the row. Presence is
+        informational only — no message delivery depends on it — so a
+        failure here is logged and the client stays usable.
         """
         try:
             self._transport.heartbeat(self._user_id, {"display_name": self._display_name})
