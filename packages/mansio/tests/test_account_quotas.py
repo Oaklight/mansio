@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gc
 import json
+import sqlite3
 import threading
 import time
 import urllib.error
@@ -67,6 +68,23 @@ def _set_quota(store: TokenStore, **limits) -> dict:
 
 def _audit(bus: Bus) -> list:
     return bus.query("_system:audit", msg_type="account_quota_denied", limit=1000)
+
+
+def _shared_count(store: TokenStore, account_id: str, now: float) -> int:
+    """The shared window counter for the minute containing *now*."""
+    row = (
+        store._conn()
+        .execute(
+            "SELECT count FROM quota_windows WHERE account_id = ? AND quota = ? AND window = ?",
+            (account_id, "max_publish_per_minute", int(now // 60)),
+        )
+        .fetchone()
+    )
+    return 0 if row is None else row["count"]
+
+
+def _shared_unavailable(*_args, **_kwargs):
+    raise sqlite3.OperationalError("database is locked")
 
 
 def _publish(ctx: OperationContext, principal: Principal, channel: str = "general"):
@@ -218,16 +236,18 @@ class TestPublishQuota:
         monkeypatch.setattr(ctx.bus, "publish", fail)
         with pytest.raises(RuntimeError):
             _publish(ctx, principal)
-        assert message_ops._PUBLISH_WINDOWS[store][ACCOUNT][1] == 0
+        assert _shared_count(store, ACCOUNT, 5_000_000.0) == 0
 
         monkeypatch.setattr(ctx.bus, "publish", original_publish)
         _publish(ctx, principal)
-        assert message_ops._PUBLISH_WINDOWS[store][ACCOUNT][1] == 1
+        assert _shared_count(store, ACCOUNT, 5_000_000.0) == 1
 
-    def test_publish_windows_drop_dead_stores(self, tmp_path):
+    def test_publish_windows_drop_dead_stores(self, tmp_path, monkeypatch):
+        """The per-process fallback counter never keeps a dead store alive."""
         local_store = TokenStore(str(tmp_path / "window-owners.db"))
         local_store.create_token(USER, account_id=ACCOUNT)
         local_store.set_account_quotas(ACCOUNT, {"max_publish_per_minute": 1})
+        monkeypatch.setattr(TokenStore, "reserve_quota_window", _shared_unavailable)
         bus = Bus(backend=MemoryBackend())
         context = OperationContext(
             bus=bus,
