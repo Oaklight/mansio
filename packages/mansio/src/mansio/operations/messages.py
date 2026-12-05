@@ -125,7 +125,7 @@ _next_shared_prune = 0.0
 
 
 def _publish_limit(ctx: OperationContext, principal: Principal, channel: str) -> int | None:
-    """Return this process's per-minute publish limit for *principal*."""
+    """Return the account's per-minute publish limit, or None when none applies."""
     store = ctx.token_store
     if store is None or principal.account_id is None or channel.startswith("_system:"):
         return None
@@ -163,10 +163,36 @@ def _prune_publish_windows_locked(minute: int) -> None:
 _QUOTA = "max_publish_per_minute"
 
 
+_SHARED_WINDOW_METHODS = ("reserve_quota_window", "release_quota_window", "prune_quota_windows")
+SHARED_WARNING_INTERVAL = 60.0
+_next_shared_warning = 0.0
+
+
 def _shared_window_store(ctx: OperationContext) -> TokenStore | None:
-    """Return the token store when it keeps the counter in its shared database."""
+    """Return the token store only when it has the whole shared-window capability.
+
+    Reserve, release and prune are one capability: a store that offers only
+    some of them (an older or partial implementation) uses the per-process
+    counter instead of failing halfway through a publish.
+    """
     store = ctx.token_store
-    return store if hasattr(store, "reserve_quota_window") else None
+    if store is not None and all(hasattr(store, name) for name in _SHARED_WINDOW_METHODS):
+        return store
+    return None
+
+
+def _warn_shared_unavailable(message: str) -> None:
+    """Log a shared-window problem at most once per interval.
+
+    A stuck database would otherwise log on every publish.
+    """
+    global _next_shared_warning
+    now = time.monotonic()
+    with _PUBLISH_LOCK:
+        if now < _next_shared_warning:
+            return
+        _next_shared_warning = now + SHARED_WARNING_INTERVAL
+    logger.warning(message)
 
 
 def _reserve_publish_slot(
@@ -178,20 +204,23 @@ def _reserve_publish_slot(
     holds the slot, so a failed publish releases the same one.
 
     The counter lives in the token store's database (``quota_windows``), so
-    server processes sharing it enforce one limit. A store without that table,
-    or a database error, falls back to this process's own counter: the limit
-    then degrades to per process instead of failing publishes.
+    server processes sharing it enforce one limit. A token store without the
+    full shared-window capability (reserve, release and prune), or a database
+    error, falls back to this process's own counter: the limit then degrades
+    to per process instead of failing publishes.
     """
     minute = int(now // 60)
     shared = _shared_window_store(ctx)
     if shared is not None:
         account_id = principal.account_id
         assert account_id is not None
+        _prune_shared_windows(shared, minute)
         try:
-            _prune_shared_windows(shared, minute)
             allowed = shared.reserve_quota_window(account_id, _QUOTA, minute, limit)
         except sqlite3.Error:
-            logger.warning("shared publish window unavailable; using the per-process counter")
+            _warn_shared_unavailable(
+                "shared publish window unavailable; using the per-process counter"
+            )
         else:
             return allowed, 0 if allowed else max(1, 60 - int(now % 60)), True
     allowed, retry_after = _reserve_local_publish_slot(ctx, principal, limit, now)
@@ -199,14 +228,21 @@ def _reserve_publish_slot(
 
 
 def _prune_shared_windows(store: TokenStore, minute: int) -> None:
-    """Drop old windows from the shared table, at most once per prune interval."""
+    """Drop old windows from the shared table, at most once per prune interval.
+
+    Best effort: a failed prune must not turn into a fallback or an error for
+    the publish that happened to trigger it.
+    """
     global _next_shared_prune
     monotonic = time.monotonic()
     with _PUBLISH_LOCK:
         if monotonic < _next_shared_prune:
             return
         _next_shared_prune = monotonic + PUBLISH_WINDOW_PRUNE_INTERVAL
-    store.prune_quota_windows(minute)
+    try:
+        store.prune_quota_windows(_QUOTA, minute)
+    except sqlite3.Error:
+        _warn_shared_unavailable("shared publish window prune failed")
 
 
 def _reserve_local_publish_slot(
@@ -240,7 +276,7 @@ def _release_publish_slot(
         try:
             store.release_quota_window(principal.account_id, _QUOTA, int(now // 60))
         except sqlite3.Error:
-            logger.warning("shared publish window release failed")
+            _warn_shared_unavailable("shared publish window release failed")
         return
     _release_local_publish_slot(ctx, principal, now)
 

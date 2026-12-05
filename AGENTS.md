@@ -103,9 +103,10 @@ transaction), so concurrent creates can overshoot slightly; on a backend
 without channel metadata (NATS, Maildir) it is not enforced.
 `max_publish_per_minute` is a fixed 60 s window kept in the token store's
 `quota_windows` table (one conditional upsert per publish), so server
-processes sharing that database enforce one limit; a database error or a store
-without the table falls back to a **per-process** counter (N processes then
-allow N times the rate). The fallback counter and the denial audits use weak
+processes sharing that database enforce one limit; a database error, or a token
+store without the full shared-window capability (reserve, release and prune
+together), falls back to a **per-process** counter (N processes then allow N
+times the rate; the warning is rate-limited). The fallback counter and the denial audits use weak
 keys, expire and are size-capped, so they never retain an `OperationContext`,
 `Principal` or `Bus`. One lazy worker flushes audits after a quiet period
 that every denial re-arms; a denial arriving during an in-flight audit is

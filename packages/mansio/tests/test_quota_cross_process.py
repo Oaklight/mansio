@@ -6,7 +6,10 @@ import subprocess
 import sys
 import textwrap
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
+import mansio
+import mansio_core
 import pytest
 from mansio.authz import ChannelAuthorizer
 from mansio.backends import MemoryBackend
@@ -133,7 +136,7 @@ class TestSharedWindow:
         store = TokenStore(db)
         for window in (1, 2, 3):
             store.reserve_quota_window(ACCOUNT, QUOTA, window, 5)
-        assert store.prune_quota_windows(3) == 2
+        assert store.prune_quota_windows(QUOTA, 3) == 2
         assert _count(db, 3) == 1
         assert _count(db, 1) == 0
 
@@ -174,9 +177,16 @@ class TestConcurrency:
 
     def test_separate_processes_never_exceed_the_limit(self, db):
         TokenStore(db).set_account_quotas(ACCOUNT, {QUOTA: 12})
+        # ``-I`` ignores PYTHONPATH and user site, so hand the child the exact
+        # checkout this test imports (a fresh worktree has no editable install).
+        src_dirs = [
+            str(Path(mansio.__file__).resolve().parents[1]),
+            str(Path(mansio_core.__file__).resolve().parents[1]),
+        ]
         script = textwrap.dedent(
             """
             import sys
+            sys.path[:0] = sys.argv[5:]
             from mansio.token_store import TokenStore
             store = TokenStore(sys.argv[1])
             taken = sum(
@@ -186,7 +196,17 @@ class TestConcurrency:
             print(taken)
             """
         )
-        args = [sys.executable, "-I", "-c", script, db, ACCOUNT, QUOTA, str(int(NOW // 60))]
+        args = [
+            sys.executable,
+            "-I",
+            "-c",
+            script,
+            db,
+            ACCOUNT,
+            QUOTA,
+            str(int(NOW // 60)),
+            *src_dirs,
+        ]
         procs = [
             subprocess.Popen(args, stdout=subprocess.PIPE, text=True)  # noqa: S603
             for _ in range(4)
@@ -194,6 +214,77 @@ class TestConcurrency:
         taken = [int(p.communicate(timeout=60)[0]) for p in procs]
         assert sum(taken) == 12
         assert _count(db) == 12
+
+
+class TestPruneAndCapability:
+    def test_prune_leaves_another_quotas_windows_alone(self, db):
+        store = TokenStore(db)
+        store.reserve_quota_window(ACCOUNT, QUOTA, 1, 5)
+        store.reserve_quota_window(ACCOUNT, "other", 1, 5)
+        assert store.prune_quota_windows(QUOTA, 10) == 1
+        assert store.reserve_quota_window(ACCOUNT, "other", 1, 1) is False  # still counted
+
+    def test_the_prune_index_exists(self, db):
+        rows = TokenStore(db)._conn().execute("PRAGMA index_list(quota_windows)").fetchall()
+        assert "idx_quota_windows_window" in {row["name"] for row in rows}
+
+    def test_a_failing_prune_does_not_fail_or_demote_the_publish(self, db, monkeypatch):
+        import sqlite3
+
+        def broken(*_a, **_k):
+            raise sqlite3.OperationalError("database is locked")
+
+        monkeypatch.setattr(TokenStore, "prune_quota_windows", broken)
+        monkeypatch.setattr(message_ops, "_next_shared_prune", 0.0)
+        ctx = _ctx(db, limit=1)
+        assert _try(ctx)
+        assert not _try(ctx)
+        assert _count(db) == 1  # the shared counter, not the fallback, took the slot
+
+    def test_the_stuck_database_warning_is_rate_limited(self, db, monkeypatch):
+        import sqlite3
+
+        def locked(*_a, **_k):
+            raise sqlite3.OperationalError("database is locked")
+
+        warnings: list[str] = []
+        monkeypatch.setattr(
+            message_ops, "logger", type("L", (), {"warning": staticmethod(warnings.append)})()
+        )
+        monkeypatch.setattr(message_ops, "_next_shared_warning", 0.0)
+        monkeypatch.setattr(TokenStore, "reserve_quota_window", locked)
+        ctx = _ctx(db, limit=100)
+        for _ in range(10):
+            _publish(ctx)
+        assert len(warnings) == 1
+
+    def test_a_reserve_only_store_falls_back_instead_of_failing(self, db):
+        """Reserve without release/prune is not the capability: no AttributeError, no 500."""
+        real = _ctx(db, limit=2)
+
+        class ReserveOnly:
+            def __init__(self, inner: TokenStore) -> None:
+                self._inner = inner
+
+            def get_account(self, account_id):
+                return self._inner.get_account(account_id)
+
+            def reserve_quota_window(self, *args):
+                raise AssertionError("must not be used without release and prune")
+
+            def __getattr__(self, name):
+                if name in ("release_quota_window", "prune_quota_windows"):
+                    raise AttributeError(name)
+                return getattr(self._inner, name)
+
+        ctx = OperationContext(
+            bus=real.bus,
+            authz=real.authz,
+            token_store=ReserveOnly(real.token_store),  # type: ignore[arg-type]
+            allow_unauthenticated=False,
+        )
+        assert [_try(ctx), _try(ctx), _try(ctx)] == [True, True, False]
+        assert _count(db) == 0
 
 
 class TestFallback:
