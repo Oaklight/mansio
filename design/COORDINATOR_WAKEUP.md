@@ -70,6 +70,24 @@ example uses 600 seconds at the host and 590 seconds in the watcher. Set a
 longer window when a coordinator may sit idle for longer. An unbounded window
 is not portable because `asyncRewake` still enforces the hook timeout.
 
+**Operating evidence (2026-12-05).** 590 s watchers expired after about ten
+minutes and left idle peers asleep. The manual rollout for the four Claude
+peers uses `--timeout 86390` with a hook `timeout` of 86400, scoped to
+`--channels dm:claude:<peer>`. Re-arm triggers are the next `Stop` event and
+a session restart with `--resume`; nothing re-arms a watcher while the session
+is idle and the watcher has expired. A DM to `dm:claude:<peer>` woke two
+restarted peers in the rollout check; the other two were not re-verified here
+**[unverified]**.
+
+**Scope caveat.** A watcher with `--channels dm:claude:<peer>` wakes only for
+that channel. Other senders and channels do not wake the session, and a
+message there waits for the next prompt or poll.
+
+**Codex.** Codex CLI 0.162.1 has no per-turn `Stop` event and does not route
+inbound MCP notifications into an interactive session, so idle wake is not
+supported natively. The interim operator path is a manual wake (tmux) until the
+bridge or native spike lands. No Codex wake support is claimed.
+
 ## Cursor and delivery guarantees
 
 - The watcher uses the same session-scoped cursor channel as `mansio_poll`
