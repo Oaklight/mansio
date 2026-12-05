@@ -35,7 +35,13 @@ from typing import Literal
 
 from mansio_core.types import ClaimResult, Message, UserPresence, metadata_matches
 
-from mansio.backend_ports import Backend, Compactable, Deletable, Presenceable
+from mansio.backend_ports import (
+    Backend,
+    Compactable,
+    Deletable,
+    Presenceable,
+    claim_selector_matches,
+)
 
 
 def _channel_to_dirname(channel: str) -> str:
@@ -596,7 +602,13 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
         return claim_data.get("lease_until", "") < now_iso
 
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
         """Atomically claim the oldest unclaimed/lease-expired message.
 
@@ -610,7 +622,11 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
 
         with self._lock:
             md = self._get_maildir(channel)
-            candidates = self._collect_claim_candidates(channel, md, claimed_at)
+            candidates = [
+                (key, msg)
+                for key, msg in self._collect_claim_candidates(channel, md, claimed_at)
+                if claim_selector_matches(msg, message_id=message_id, assignee=assignee)
+            ]
             if not candidates:
                 return None
 
@@ -666,6 +682,7 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
 
         # Update claim to completed
         claim_data["status"] = "completed"
+        claim_data["acked_at"] = datetime.now(timezone.utc).isoformat()
         self._write_claim(ch_name, key, claim_data)
 
         # Update flags: add S (seen/completed)
@@ -684,6 +701,7 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             status="completed",
             claimed_by=claim_data["claimed_by"],
             claimed_at=claim_data["claimed_at"],
+            acked_at=claim_data["acked_at"],
         )
 
     def _resolve_msg(self, message_id: str) -> tuple[str | None, str]:
@@ -735,12 +753,14 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
                     "claimed_by": None,
                     "claimed_at": None,
                     "lease_until": None,
+                    "acked_at": None,
                 }
             return {
                 "status": claim_data.get("status", "claimed"),
                 "claimed_by": claim_data.get("claimed_by"),
                 "claimed_at": claim_data.get("claimed_at"),
                 "lease_until": claim_data.get("lease_until"),
+                "acked_at": claim_data.get("acked_at"),
             }
 
     def _count_queue_channel(self, ch_name: str, result: dict) -> None:

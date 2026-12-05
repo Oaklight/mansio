@@ -159,6 +159,51 @@ class TestPrivatePlainChannel:
         assert status == 403, data
         assert "cannot publish" in data["message"]
 
+    def test_claim_by_id_cannot_reach_a_private_message_from_another_channel(
+        self, mansio_server
+    ) -> None:
+        url, store, _bus, _server = mansio_server
+        tok = _tokens(store)
+        _create(url, tok["alice"], "ops", "private")
+        _create(url, tok["eve"], "eve-lane", "public")
+        status, data = _req(
+            f"{url}/v1/publish",
+            "POST",
+            tok["alice"],
+            {
+                "channel": "ops",
+                "sender": "alice",
+                "msg_type": "task",
+                "payload": "private task",
+                "queue": True,
+            },
+        )
+        assert status == 200
+        private_id = data["message_id"]
+
+        # Eve names the private message while claiming on a channel she may use.
+        status, data = _req(
+            f"{url}/v1/queue/claim",
+            "POST",
+            tok["eve"],
+            {"channel": "eve-lane", "message_id": private_id},
+        )
+        assert (status, data) == (200, {"claimed": False})
+
+        # Naming the private channel itself is still refused outright.
+        status, _data = _req(
+            f"{url}/v1/queue/claim",
+            "POST",
+            tok["eve"],
+            {"channel": "ops", "message_id": private_id},
+        )
+        assert status == 403
+
+        # And the message is still unclaimed for its owner.
+        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["alice"], {"channel": "ops"})
+        assert status == 200
+        assert data["result"]["message"]["id"] == private_id
+
 
 class TestPublicPlainChannel:
     def test_unchanged_for_any_token(self, mansio_server) -> None:

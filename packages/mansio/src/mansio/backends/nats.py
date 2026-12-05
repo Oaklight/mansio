@@ -37,7 +37,13 @@ from typing import Any, Literal
 
 from mansio_core.types import ClaimResult, Message, UserPresence, metadata_matches
 
-from mansio.backend_ports import Backend, Compactable, Presenceable, Watchable
+from mansio.backend_ports import (
+    Backend,
+    Compactable,
+    Presenceable,
+    Watchable,
+    claim_selector_matches,
+)
 
 try:
     import nats
@@ -382,6 +388,7 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
                 "claimed_by": None,
                 "claimed_at": None,
                 "lease_until": None,
+                "acked_at": None,
             }
             await self._kv.create(message.id, json.dumps(state).encode())
 
@@ -1021,7 +1028,13 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         return results
 
     def queue_claim(
-        self, channel: str, claimed_by: str, *, lease_seconds: int = 300
+        self,
+        channel: str,
+        claimed_by: str,
+        *,
+        lease_seconds: int = 300,
+        message_id: str | None = None,
+        assignee: str | None = None,
     ) -> ClaimResult | None:
         """Claim the oldest unclaimed queue message via KV CAS."""
         self._ensure_connected()
@@ -1044,6 +1057,12 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             candidates.sort(key=lambda x: x[2]["seq"])
 
             for key, entry, state in candidates:
+                if message_id is not None and key != message_id:
+                    continue
+                if assignee is not None and not claim_selector_matches(
+                    await self._fetch_msg_by_seq(state["seq"]), assignee=assignee
+                ):
+                    continue
                 new_state = {
                     **state,
                     "status": "claimed",
@@ -1080,7 +1099,12 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             state = json.loads(entry.value)
             if state["status"] != "claimed" or state["claimed_by"] != claimed_by:
                 return None
-            new_state = {**state, "status": "completed", "lease_until": None}
+            new_state = {
+                **state,
+                "status": "completed",
+                "lease_until": None,
+                "acked_at": datetime.now(timezone.utc).isoformat(),
+            }
             try:
                 await self._kv.update(
                     message_id, json.dumps(new_state).encode(), last=entry.revision
@@ -1093,11 +1117,12 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
                 status="completed",
                 claimed_by=claimed_by,
                 claimed_at=state["claimed_at"],
+                acked_at=new_state["acked_at"],
             )
 
         return self._run_async(_ack())
 
-    _QUEUE_STATUS_KEYS = ("status", "claimed_by", "claimed_at", "lease_until")
+    _QUEUE_STATUS_KEYS = ("status", "claimed_by", "claimed_at", "lease_until", "acked_at")
 
     def queue_status(self, message_id: str) -> dict | None:
         """Return queue status for a single message from KV."""
