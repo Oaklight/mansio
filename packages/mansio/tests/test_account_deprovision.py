@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from types import SimpleNamespace
 
 import pytest
@@ -26,7 +27,8 @@ SHARED_CHANNELS = (
     "dm:agent-alice:agent-bob",
     "project:alpha",
 )
-OWNED_CHANNELS = {"broadcast:ops", "dm:agent-alice:agent-bob", "project:alpha"}
+OWNED_CHANNELS = {"broadcast:ops", "project:alpha"}
+DM_CHANNEL = "dm:agent-alice:agent-bob"
 
 
 def _seed(bus: Bus, store: TokenStore) -> None:
@@ -141,6 +143,17 @@ class TestDeprovisionPlan:
         assert len(world.store.list_user_tokens("agent-alice")) == 1
         assert _audit_events(world.bus) == []
 
+    def test_dry_run_counts_cursor_only_sessions(self, world) -> None:
+        message_id = world.bus.query("broadcast:ops", limit=1)[0].id
+        world.bus.put_cursors("agent-alice", "cursor-only", {"broadcast:ops": message_id})
+        before = world.bus.get_cursors("agent-alice", "cursor-only")
+
+        report = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert report.cursor_rows_removed == 4
+        assert world.bus.get_cursors("agent-alice", "cursor-only") == before
+
     def test_dry_run_and_apply_report_the_same_counts(self, world) -> None:
         plan = admin_ops.deprovision(
             world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
@@ -215,6 +228,14 @@ class TestDeprovisionApply:
         assert events[0].id == report.audit_event_id
         assert json.loads(events[0].payload)["user_id"] == "agent-alice"
 
+    def test_dm_channel_is_never_transferred(self, world) -> None:
+        report = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert DM_CHANNEL not in report.channels_transferred
+        assert DM_CHANNEL not in report.channels_archived
+        assert world.bus.get_channel_meta(DM_CHANNEL).owner == "agent-alice"
+
     def test_repeat_is_a_noop(self, world) -> None:
         admin_ops.deprovision(world.ctx, Principal.admin(), DeprovisionRequest("agent-alice"))
         repeat = admin_ops.deprovision(
@@ -244,6 +265,50 @@ class TestDeprovisionApply:
         assert bus.get_channel_meta("broadcast:solo").owner == "_system:archive"
         assert bus.query("broadcast:solo") == before
         assert broadcast_write_allowed(bus, "broadcast:solo", "agent-alice") is False
+        assert broadcast_write_allowed(bus, "broadcast:solo", "agent-bob") is False
+        bus.close()
+
+    def test_archived_public_channel_is_read_only(self, tmp_path) -> None:
+        bus = Bus(backend=MemoryBackend())
+        store = TokenStore(str(tmp_path / "solo-plain.db"))
+        ctx = OperationContext(
+            bus=bus,
+            authz=ChannelAuthorizer(bus),
+            token_store=store,
+            allow_unauthenticated=False,
+        )
+        store.create_token("agent-alice", "alice", account_id="account-a")
+        bus.ensure_channel("project:plain", "agent-alice", visibility="public")
+        bus.publish("project:plain", "agent-alice", "chat", "keep this")
+
+        report = admin_ops.deprovision(ctx, Principal.admin(), DeprovisionRequest("agent-alice"))
+        assert report.channels_archived == ["project:plain"]
+        assert bus.get_channel_meta("project:plain").owner == "_system:archive"
+        assert ChannelAuthorizer(bus).publish_denial("agent-bob", "project:plain") is not None
+        assert [message.payload for message in bus.query("project:plain")] == ["keep this"]
+        bus.close()
+
+    def test_sqlite_shared_message_columns_are_unchanged(self, tmp_path) -> None:
+        db_path = tmp_path / "state-raw.db"
+        bus = Bus(backend=SQLiteBackend(str(db_path)))
+        store = TokenStore(str(tmp_path / "tokens-raw.db"))
+        ctx = OperationContext(
+            bus=bus,
+            authz=ChannelAuthorizer(bus),
+            token_store=store,
+            allow_unauthenticated=False,
+        )
+        _seed(bus, store)
+        query = "SELECT * FROM messages WHERE channel IN (?, ?, ?, ?, ?) ORDER BY id"
+
+        with sqlite3.connect(db_path) as conn:
+            before = conn.execute(query, SHARED_CHANNELS).fetchall()
+        assert before
+
+        admin_ops.deprovision(ctx, Principal.admin(), DeprovisionRequest("agent-alice"))
+        with sqlite3.connect(db_path) as conn:
+            after = conn.execute(query, SHARED_CHANNELS).fetchall()
+        assert after == before
         bus.close()
 
     def test_sqlite_backend_cleans_presence_cursors_and_claims(self, tmp_path) -> None:
@@ -385,6 +450,27 @@ class TestDeprovisionRoute:
             response = http.post(path, json=payload, headers=headers)
             assert response.status_code == 404
             assert "ghost-agent" in response.json()["message"]
+
+    def test_deprovision_without_token_store_is_503(self, tmp_path) -> None:
+        bus = Bus(backend=MemoryBackend())
+        server = AdminServer(bus, port=0, auth_password="secret123", token_store=None)
+        info = server.start()
+        http = HttpClient()
+        try:
+            assert (
+                http.post(f"{info.url}/api/login", json={"password": "secret123"}).status_code
+                == 200
+            )
+            response = http.post(
+                f"{info.url}/api/users/ghost-agent/deprovision",
+                json={},
+                headers={"X-Mansio-Admin-Action": "deprovision"},
+            )
+            assert response.status_code == 503
+        finally:
+            http.close()
+            server.stop()
+            bus.close()
 
     def test_invalid_payload_is_bad_request(self, admin_api) -> None:
         url, _store, _bus, http = admin_api
