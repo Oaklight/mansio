@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import sqlite3
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from mansio.adapters import HttpAdapter
@@ -117,6 +118,12 @@ class TestTokenAccount:
         entry = store.create_token(None, "super", account_id="account-a")
         assert entry["account_id"] is None
 
+    def test_supertoken_ignores_invalid_explicit_account(self, tmp_path) -> None:
+        store = TokenStore(str(tmp_path / "tokens.db"))
+        entry = store.create_token(None, "super", account_id="Bad ID")
+        assert entry["account_id"] is None
+        assert store.validate_identity(entry["token"]) is None
+
 
 class TestAccountMigration:
     def test_backfill_is_idempotent_and_repeatable(self, tmp_path) -> None:
@@ -184,3 +191,90 @@ class TestHttpAccountIdentity:
             assert request.state.principal.account_id == "account-a"
         finally:
             bus.close()
+
+
+class TestOldBinaryCompatibility:
+    @staticmethod
+    def _old_store_class():
+        import importlib.util
+        from pathlib import Path
+
+        fixture = Path(__file__).parent / "fixtures" / "token_store_pre_account.py"
+        spec = importlib.util.spec_from_file_location("token_store_pre_account", fixture)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.TokenStore
+
+    def test_old_binary_reads_and_writes_migrated_database(self, tmp_path) -> None:
+        old_store = self._old_store_class()(str(tmp_path / "shared.db"))
+        old_token = old_store.create_token("agent-alice", "old")["token"]
+
+        store = TokenStore(str(tmp_path / "shared.db"))
+        assert store.backfill_account_ids() == 0
+        assert store.validate_identity(old_token) == ("agent-alice", "agent-alice")
+
+        # The old reader still works on rows written by the new one.
+        new_entry = store.create_token("agent-bob", account_id="account-b")
+        assert old_store.validate(new_entry["token"]) == "agent-bob"
+        assert all("account_id" not in row for row in old_store.list_tokens())
+
+        # An old writer that survived the startup backfill inserts a NULL
+        # account_id row; every current reader resolves it to the user id.
+        post_backfill = old_store.create_token("agent-carol", "old-after-backfill")
+        token_id = post_backfill["id"]
+        raw = (
+            store._conn()
+            .execute("SELECT account_id FROM tokens WHERE id = ?", (token_id,))
+            .fetchone()
+        )
+        assert raw[0] is None
+        assert store.validate_identity(post_backfill["token"]) == ("agent-carol", "agent-carol")
+
+        rotated = store.rotate_token(token_id)
+        assert rotated is not None
+        entries = (
+            store.list_tokens(),
+            store.list_user_tokens("agent-carol"),
+            [rotated],
+        )
+        for group in entries:
+            entry = next(entry for entry in group if entry["id"] == token_id)
+            assert entry["account_id"] == "agent-carol"
+
+        assert old_store.validate(rotated["token"]) == "agent-carol"
+        assert store.backfill_account_ids() == 1
+        assert store.backfill_account_ids() == 0
+
+
+class TestConcurrentColumnMigration:
+    def test_duplicate_column_race_is_treated_as_migrated(self) -> None:
+        class RacingConnection:
+            def __init__(self) -> None:
+                self.alter_attempts = 0
+
+            def execute(self, sql: str, *_args: object):
+                if "PRAGMA table_info" in sql:
+                    cols = [(0, "account_id")] if self.alter_attempts else []
+                    return SimpleNamespace(fetchall=lambda: cols)
+                if "ALTER TABLE" in sql:
+                    self.alter_attempts += 1
+                    raise sqlite3.OperationalError("duplicate column name: account_id")
+                raise AssertionError(sql)
+
+            def commit(self) -> None:
+                return None
+
+        conn = RacingConnection()
+        TokenStore._ensure_account_id_column(cast(sqlite3.Connection, conn))
+        assert conn.alter_attempts == 1
+
+    def test_other_alter_errors_propagate(self) -> None:
+        class BrokenConnection:
+            def execute(self, sql: str, *_args: object):
+                if "PRAGMA table_info" in sql:
+                    return SimpleNamespace(fetchall=lambda: [])
+                raise sqlite3.OperationalError("database is locked")
+
+        with pytest.raises(sqlite3.OperationalError, match="database is locked"):
+            TokenStore._ensure_account_id_column(cast(sqlite3.Connection, BrokenConnection()))

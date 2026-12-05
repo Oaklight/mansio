@@ -116,11 +116,21 @@ class TokenStore:
 
     @staticmethod
     def _ensure_account_id_column(conn: sqlite3.Connection) -> None:
-        """Add the nullable account_id column to an existing table."""
+        """Add the nullable account_id column to an existing table (idempotent)."""
         cols = {row[1] for row in conn.execute("PRAGMA table_info(tokens)").fetchall()}
-        if "account_id" not in cols:
+        if "account_id" in cols:
+            return
+        try:
             conn.execute("ALTER TABLE tokens ADD COLUMN account_id TEXT")
             conn.commit()
+        except sqlite3.OperationalError as exc:
+            # Two starters can pass the PRAGMA check before either ALTER
+            # commits; treat a duplicate column as the migration already done.
+            if "duplicate column name" not in str(exc).lower():
+                raise
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(tokens)").fetchall()}
+            if "account_id" not in cols:
+                raise
 
     def backfill_account_ids(self) -> int:
         """Fill NULL account ids from user ids; safe to re-run.
@@ -144,12 +154,15 @@ class TokenStore:
 
         Returns:
             List of token entries with id, token_prefix, user_id,
-            label, created_at, and last_used_at.
+            account_id (falling back to user_id for old rows), label,
+            created_at, and last_used_at.
         """
         rows = (
             self._conn()
             .execute(
-                "SELECT id, token_prefix, user_id, account_id, label, created_at, last_used_at "
+                "SELECT id, token_prefix, user_id, "
+                "COALESCE(account_id, user_id) AS account_id, "
+                "label, created_at, last_used_at "
                 "FROM tokens ORDER BY created_at DESC"
             )
             .fetchall()
@@ -193,7 +206,9 @@ class TokenStore:
         rows = (
             self._conn()
             .execute(
-                "SELECT id, token_prefix, user_id, account_id, label, created_at, last_used_at "
+                "SELECT id, token_prefix, user_id, "
+                "COALESCE(account_id, user_id) AS account_id, "
+                "label, created_at, last_used_at "
                 "FROM tokens WHERE user_id = ? ORDER BY created_at DESC",
                 (user_id,),
             )
@@ -248,19 +263,23 @@ class TokenStore:
             (shown this once only).
 
         Raises:
-            ValueError: If *user_id* is an empty string (use ``None``
-                explicitly for supertokens), or *account_id* is empty.
+            ValueError: If *user_id* is empty or invalid (use ``None``
+                explicitly for supertokens), or if a provided *account_id*
+                is invalid for a user token. Supertokens discard
+                *account_id*, so an ignored value is not validated.
         """
         if isinstance(user_id, str) and not user_id.strip():
             raise ValueError("user_id must be a non-empty string or None")
-        if isinstance(account_id, str) and not account_id.strip():
-            raise ValueError("account_id must be a non-empty string or None")
-        if account_id is not None and not is_valid_user_id(account_id):
-            raise ValueError(f"invalid account id {account_id!r}")
         if user_id is None:
+            # Supertokens carry no account; an ignored value is not an error.
             account_id = None
-        elif account_id is None:
-            account_id = user_id
+        else:
+            if account_id is None:
+                account_id = user_id
+            elif isinstance(account_id, str) and not account_id.strip():
+                raise ValueError("account_id must be a non-empty string or None")
+            if not is_valid_user_id(account_id):
+                raise ValueError(f"invalid account id {account_id!r}")
         token = _generate_token()
         token_hash = _hash_token(token)
         token_prefix = token[:_DISPLAY_PREFIX_LEN]
@@ -323,7 +342,9 @@ class TokenStore:
             return None
 
         row = conn.execute(
-            "SELECT id, token_prefix, user_id, account_id, label, created_at, last_used_at "
+            "SELECT id, token_prefix, user_id, "
+            "COALESCE(account_id, user_id) AS account_id, "
+            "label, created_at, last_used_at "
             "FROM tokens WHERE id = ?",
             (token_id,),
         ).fetchone()
