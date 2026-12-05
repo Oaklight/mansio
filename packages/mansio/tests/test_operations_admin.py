@@ -171,6 +171,13 @@ class TestReadOperations:
         ]
         assert bus.metrics.windows == [30]
 
+    def test_channels_hides_system_unless_requested(self, ctx, bus) -> None:
+        bus.channel_names = ["general", "_system:agents"]
+        hidden = admin.channels(ctx, Principal.admin())
+        assert [summary.name for summary in hidden] == ["general"]
+        shown = admin.channels(ctx, Principal.admin(), include_system=True)
+        assert [summary.name for summary in shown] == ["general", "_system:agents"]
+
     def test_channels_summarizes_each_channel(self, ctx, bus) -> None:
         summaries = admin.channels(ctx, Principal.admin())
         assert [summary.name for summary in summaries] == ["general", "quiet"]

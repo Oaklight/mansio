@@ -66,12 +66,16 @@ def throughput(ctx: OperationContext, principal: Principal, window_seconds: int 
     return ctx.bus.metrics.get_throughput(window_seconds)
 
 
-def channels(ctx: OperationContext, principal: Principal) -> list[ChannelSummary]:
-    """Summarize every channel from its latest 1000 messages."""
+def channels(
+    ctx: OperationContext, principal: Principal, include_system: bool = False
+) -> list[ChannelSummary]:
+    """Summarize channels from their latest 1000 messages; ``_system:*`` only on request."""
     require_admin(ctx, principal)
     subscriptions = ctx.bus.subscription_counts()
     summaries: list[ChannelSummary] = []
     for name in ctx.bus.channels():
+        if not include_system and name.startswith("_system:"):
+            continue
         messages = ctx.bus.query(name, limit=1000)
         summaries.append(
             ChannelSummary(

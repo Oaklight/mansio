@@ -36,7 +36,7 @@ class _FakeClient:
         self.ack_result: Any = None
         self.status_result: Any = None
 
-    def channel_list(self, *, detail: bool = False) -> list[str]:
+    def channel_list(self, *, detail: bool = False, include_system: bool = False) -> list[str]:
         self.list_calls.append(detail)
         return ["general", "_system:cursors:agent-1"]
 
