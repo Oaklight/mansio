@@ -22,13 +22,18 @@ from mansio_core.contracts import CursorGetRequest, CursorPutRequest
 from mansio_core.types import is_valid_user_id
 
 from mansio.operations import OperationContext, OperationError
-from mansio.principal import Principal
+from mansio.principal import Principal, PrincipalKind
 
 _SNAPSHOT_TYPE = "cursor_snapshot"
 
 
-def _owner(principal: Principal, requested: str | None) -> str:
-    """Resolve whose cursors are addressed."""
+def _owner(ctx: OperationContext, principal: Principal, requested: str | None) -> str:
+    """Resolve whose cursors are addressed.
+
+    A scoped caller addresses only itself. A privileged caller names the owner;
+    a ``NO_AUTH`` caller counts as privileged only where the composition root
+    allowed unauthenticated access, as in ``operations.admin.require_admin``.
+    """
     bound = principal.user_id
     if bound is not None:
         if requested is not None and requested != bound:
@@ -36,6 +41,8 @@ def _owner(principal: Principal, requested: str | None) -> str:
                 "forbidden", f"Token bound to '{bound}', cannot address cursors of '{requested}'"
             )
         return bound
+    if principal.kind is PrincipalKind.NO_AUTH and not ctx.allow_unauthenticated:
+        raise OperationError("forbidden", "Cursor endpoints require authentication")
     if not requested:
         raise OperationError("bad_request", "Missing 'user_id'")
     if not is_valid_user_id(requested):
@@ -59,10 +66,15 @@ def _merge(a: dict[str, str], b: dict[str, str]) -> dict[str, str]:
 
 
 def _read_legacy(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str]:
-    """Return the newest legacy snapshot, ignoring entries of the wrong shape."""
-    for message in ctx.bus.query(_legacy_channel(user_id, session_id), limit=1, order="newest"):
-        if message.msg_type != _SNAPSHOT_TYPE:
-            continue
+    """Return the newest legacy snapshot, ignoring entries of the wrong shape.
+
+    The query filters on the snapshot type, so a stray message of another type
+    on the cursor channel cannot hide the valid snapshot.
+    """
+    messages = ctx.bus.query(
+        _legacy_channel(user_id, session_id), limit=1, order="newest", msg_type=_SNAPSHOT_TYPE
+    )
+    for message in messages:
         try:
             data = json.loads(message.payload)
         except json.JSONDecodeError:
@@ -92,7 +104,7 @@ def _view(ctx: OperationContext, user_id: str, session_id: str) -> dict[str, str
 
 def get(ctx: OperationContext, principal: Principal, dto: CursorGetRequest) -> dict[str, str]:
     """Return the caller's effective cursor map."""
-    return _view(ctx, _owner(principal, dto.user_id), ctx.session_id or "")
+    return _view(ctx, _owner(ctx, principal, dto.user_id), ctx.session_id or "")
 
 
 def put(ctx: OperationContext, principal: Principal, dto: CursorPutRequest) -> dict[str, str]:
@@ -102,7 +114,7 @@ def put(ctx: OperationContext, principal: Principal, dto: CursorPutRequest) -> d
     read-modify-write like the clients that still write it, so only the table
     guarantees that two writers cannot lose an advance.
     """
-    user_id = _owner(principal, dto.user_id)
+    user_id = _owner(ctx, principal, dto.user_id)
     session_id = ctx.session_id or ""
 
     if ctx.bus.cursors_supported:
