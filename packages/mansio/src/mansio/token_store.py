@@ -263,8 +263,10 @@ class TokenStore:
             (shown this once only).
 
         Raises:
-            ValueError: If *user_id* is an empty string (use ``None``
-                explicitly for supertokens), or *account_id* is empty.
+            ValueError: If *user_id* is empty or invalid (use ``None``
+                explicitly for supertokens), or if a provided *account_id*
+                is invalid for a user token. Supertokens discard
+                *account_id*, so an ignored value is not validated.
         """
         if isinstance(user_id, str) and not user_id.strip():
             raise ValueError("user_id must be a non-empty string or None")

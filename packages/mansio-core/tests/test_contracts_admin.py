@@ -114,6 +114,9 @@ class TestAdminRequestParsers:
             ),
             ({"user_id": ""}, "user_id must be a non-empty string"),
             ({}, "user_id must be a non-empty string"),
+            ({"user_id": "A"}, "user_id must be 3-64"),
+            ({"user_id": "Bad ID"}, "user_id must be 3-64"),
+            ({"user_id": "ab"}, "user_id must be 3-64"),
         ],
     )
     def test_token_create_errors(self, body: dict, message: str) -> None:
