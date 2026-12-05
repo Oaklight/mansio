@@ -132,18 +132,23 @@ The map is scoped to the caller's session (the `X-Mansio-Session` header). A
 session's map is filled from the user-level map for channels it lacks, so the
 first session after an upgrade resumes the old position.
 
-**Legacy channel (phase 2).** Reads always merge the legacy
-`_system:cursors:<user>[:<session>]` snapshot channel with the table, so a
-position written earlier is never lost. Writes no longer mirror to that channel
-by default. Backends without a cursor table (such as NATS) are unchanged: the
-legacy channel is their only store and is always written.
+**Legacy channel (phase 3).** On a backend with a cursor table, the table is the
+only store. At startup the server imports every legacy
+`_system:cursors:<user>[:<session>]` snapshot into the table once, keeping the
+larger message id per channel, so the import is idempotent and never lowers a
+position. Reads no longer consult the legacy channels, and a scoped token that
+tries to write one is refused with 403. The stored legacy channels and their
+messages are left in place. Backends without a cursor table (such as NATS) are
+unchanged: the legacy channel is their only store and is always read and
+written.
 
-If old clients that read only the channel must keep working, turn the mirror
-back on as a rollback: `mansio serve --legacy-cursor-mirror`, the environment
-variable `MANSIO_LEGACY_CURSOR_MIRROR`, or the live-editable
-`legacy_cursor_mirror` setting in the admin config (`PATCH /api/config`). It
-defaults to off. `MansioClient` uses `/v1/cursors` when the server has it and
-falls back to the legacy channel when it does not.
+Rollback: with `mansio serve --legacy-cursor-mirror`, the environment variable
+`MANSIO_LEGACY_CURSOR_MIRROR` or the live-editable `legacy_cursor_mirror`
+setting (`PATCH /api/config`), the server also publishes each merged map to the
+legacy channel, which lets old clients that read only that channel keep working.
+The setting is off by default, and reads ignore it. `MansioClient` uses
+`/v1/cursors` when the server has it and falls back to the legacy channel when
+it does not.
 
 ## Accounts (phase 1)
 
