@@ -1,24 +1,12 @@
 {
   "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "mansio-agent poll --format codex",
-            "timeout": 15
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "MANSIO_WAKE_TIMEOUT=86390 bash \"$(git rev-parse --show-toplevel)/.codex/stop-queue-wake.sh\"",
-            "timeout": 86400,
+            "command": "MANSIO_WAKE_TIMEOUT=590 bash \"${CODEX_HOME:-$HOME/.codex}/stop-queue-wake.sh\"",
+            "timeout": 600,
             "async": true
           }
         ]
