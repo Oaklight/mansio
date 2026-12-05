@@ -95,6 +95,24 @@ class _PresenceConformance:
         assert row is not None
         assert row.metadata == {"version": 2}
 
+    def test_heartbeat_none_clears_metadata(self, backend: Presenceable) -> None:
+        backend.heartbeat("alice", metadata={"version": 1})
+        backend.heartbeat("alice", metadata=None)
+
+        row = backend.user_status("alice")
+        assert row is not None
+        assert row.metadata is None
+        assert backend.users()[0].metadata is None
+
+    def test_heartbeat_empty_metadata_stays_an_empty_map(self, backend: Presenceable) -> None:
+        backend.heartbeat("alice", metadata={"version": 1})
+        backend.heartbeat("alice", metadata={})
+
+        row = backend.user_status("alice")
+        assert row is not None
+        assert row.metadata == {}
+        assert backend.users()[0].metadata == {}
+
     def test_heartbeat_updates_last_seen(self, backend: Presenceable) -> None:
         backend.heartbeat("alice")
         first = backend.user_status("alice")

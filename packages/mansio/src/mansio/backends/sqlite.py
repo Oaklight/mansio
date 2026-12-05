@@ -1291,9 +1291,13 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
     def heartbeat(
         self, user_id: str, metadata: dict | None = None, *, session_id: str = ""
     ) -> None:
-        """Record a heartbeat for *user_id* (one row per session)."""
+        """Record a heartbeat for *user_id* (one row per session).
+
+        Metadata is stored exactly, replacing the previous value: ``None``
+        clears it and ``{}`` stays an empty map.
+        """
         now = datetime.now(timezone.utc).isoformat()
-        meta_json = json.dumps(metadata) if metadata else None
+        meta_json = json.dumps(metadata) if metadata is not None else None
         with self._lock:
             self._conn.execute(
                 "INSERT INTO user_presence (user_id, session_id, last_seen, metadata) "

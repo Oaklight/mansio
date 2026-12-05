@@ -1038,7 +1038,8 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
     ) -> None:
         """Record a heartbeat for *user_id* (one row per session).
 
-        Upserts ``last_seen`` to now and stores optional *metadata*.
+        Upserts ``last_seen`` to now and stores *metadata* exactly, replacing
+        the previous value (``None`` clears it, ``{}`` stays an empty map).
         Presence is persisted to ``_presence.json`` under the root
         directory so it survives restarts.
         """
@@ -1048,8 +1049,7 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             entry = data.get(key, {})
             entry["session_id"] = session_id
             entry["last_seen"] = datetime.now(timezone.utc).isoformat()
-            if metadata is not None:
-                entry["metadata"] = metadata
+            entry["metadata"] = metadata
             data[key] = entry
             self._save_presence(data)
 

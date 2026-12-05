@@ -577,7 +577,8 @@ class Presenceable(Protocol):
     ) -> None:
         """Record a heartbeat for *user_id*.
 
-        Upserts ``last_seen`` to now and stores optional *metadata*
+        Upserts ``last_seen`` to now and stores *metadata* exactly, replacing
+        the previous value: ``None`` clears it and ``{}`` stays an empty map
         (display_name, capabilities, ...).  *session_id* selects the row: an
         empty string is the user-level row, any other value a session row.
         """
