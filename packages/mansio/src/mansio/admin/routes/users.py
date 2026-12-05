@@ -91,15 +91,15 @@ def _register_deprovision_route(app: App, ctx: RouteContext) -> None:
 
     @app.post("/api/users/<user_id>/deprovision")
     def deprovision_user(request: Any, user_id: str) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin deprovision is not allowed")
+            )
         if token_store is None:
             return service_unavailable()
         if request.headers.get(_ADMIN_ACTION_HEADER) != "deprovision":
             return operation_error(
                 OperationError("forbidden", f"Missing {_ADMIN_ACTION_HEADER.upper()} header")
-            )
-        if not same_origin(request):
-            return operation_error(
-                OperationError("forbidden", "Cross-origin deprovision is not allowed")
             )
         try:
             dto = parse_deprovision(json_body(request) if request.body else {}, user_id)
