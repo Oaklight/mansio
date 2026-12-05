@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from mansio_core.contracts.admin import AdminConfigUpdate, AdminMessagesQuery, DeprovisionRequest
 from mansio_core.types import ChannelMeta, Message, UserPresence, is_valid_user_id
 
-from mansio.authz import ARCHIVE_OWNER, DM_PREFIX
+from mansio.authz import ARCHIVE_OWNER, DM_PREFIX, dm_participants
 from mansio.operations import OperationContext, OperationError
 from mansio.principal import Principal, PrincipalKind
 from mansio.settings import ConfigSnapshot, SettingsUpdateError
@@ -223,6 +223,7 @@ class DeprovisionReport:
     claims_released: int = 0
     channels_transferred: list[str] = field(default_factory=list)
     channels_archived: list[str] = field(default_factory=list)
+    channels_repaired: list[str] = field(default_factory=list)
     audit_event_id: str | None = None
     already_deprovisioned: bool = False
 
@@ -238,6 +239,7 @@ class _Plan:
     legacy_cursor_channels: list[str]
     claims: list[str]
     owned: list[ChannelMeta]
+    archived_dm_repairs: list[tuple[str, str]]
 
     @property
     def has_work(self) -> bool:
@@ -249,6 +251,7 @@ class _Plan:
             or self.legacy_cursor_channels
             or self.claims
             or self.owned
+            or self.archived_dm_repairs
         )
 
 
@@ -258,6 +261,28 @@ def _channel_names(ctx: OperationContext) -> list[str]:
     with contextlib.suppress(NotImplementedError):
         names.update(meta.name for meta in ctx.bus.list_channels_meta())
     return sorted(names)
+
+
+def _archived_dm_repairs(ctx: OperationContext, user_id: str) -> list[tuple[str, str]]:
+    """Find archived DMs of *user_id* whose other participant still exists."""
+    store = ctx.token_store
+    assert store is not None
+    repairs: list[tuple[str, str]] = []
+    try:
+        metas = ctx.bus.list_channels_meta()
+    except NotImplementedError:
+        return repairs
+    for meta in metas:
+        if not meta.name.startswith(DM_PREFIX) or meta.owner != ARCHIVE_OWNER:
+            continue
+        participants = dm_participants(meta.name)
+        if participants is None or user_id not in participants:
+            continue
+        first, second = participants
+        survivor = second if first == user_id else first
+        if store.user_exists(survivor):
+            repairs.append((meta.name, survivor))
+    return sorted(repairs)
 
 
 def _plan(ctx: OperationContext, user_id: str) -> _Plan:
@@ -288,7 +313,8 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
 
     cursor_rows = 0
     if ctx.bus.cursors_supported:
-        sessions.update(ctx.bus.cursor_sessions(user_id))
+        with contextlib.suppress(NotImplementedError):
+            sessions.update(ctx.bus.cursor_sessions(user_id))
         cursor_rows = len(ctx.bus.get_cursors(user_id, ""))
         cursor_rows += sum(
             len(ctx.bus.get_cursors(user_id, session)) for session in sorted(sessions)
@@ -297,7 +323,8 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
     legacy_channels = [
         name
         for name in ctx.bus.channels()
-        if name == legacy_prefix or name.startswith(f"{legacy_prefix}:")
+        if ctx.bus.channel_deletion_supported
+        and (name == legacy_prefix or name.startswith(f"{legacy_prefix}:"))
     ]
 
     claims: list[str] = []
@@ -324,6 +351,7 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
         legacy_cursor_channels=legacy_channels,
         claims=claims,
         owned=owned,
+        archived_dm_repairs=_archived_dm_repairs(ctx, user_id),
     )
 
 
@@ -361,6 +389,18 @@ def _handle_owned(
     return transferred, archived
 
 
+def _handle_archived_dms(
+    ctx: OperationContext, repairs: list[tuple[str, str]], dry_run: bool
+) -> list[str]:
+    """Restore archived DMs to the surviving participant, or just list them."""
+    repaired: list[str] = []
+    for name, survivor in repairs:
+        if not dry_run:
+            ctx.bus.update_channel(name, owner=survivor)
+        repaired.append(name)
+    return repaired
+
+
 def _write_audit(
     ctx: OperationContext, principal: Principal, report: DeprovisionReport, account_id: str
 ) -> str:
@@ -377,6 +417,7 @@ def _write_audit(
             "claims_released": report.claims_released,
             "channels_transferred": report.channels_transferred,
             "channels_archived": report.channels_archived,
+            "channels_repaired": report.channels_repaired,
         },
         sort_keys=True,
     )
@@ -422,7 +463,7 @@ def deprovision(
     require_admin(ctx, principal)
     store = ctx.token_store
     if store is None:
-        raise OperationError("not_found", "Token store is not configured")
+        raise OperationError("unavailable", "Token store is not configured")
     if not is_valid_user_id(dto.user_id):
         raise OperationError(
             "bad_request",
@@ -440,6 +481,7 @@ def deprovision(
 
     if dto.dry_run:
         transferred, archived = _handle_owned(ctx, plan.owned, successor, dry_run=True)
+        repaired = _handle_archived_dms(ctx, plan.archived_dm_repairs, dry_run=True)
         return DeprovisionReport(
             user_id=dto.user_id,
             dry_run=True,
@@ -450,6 +492,7 @@ def deprovision(
             claims_released=len(plan.claims),
             channels_transferred=transferred,
             channels_archived=archived,
+            channels_repaired=repaired,
         )
 
     tokens_revoked = store.delete_user(dto.user_id)
@@ -466,6 +509,7 @@ def deprovision(
             cursors_removed += ctx.bus.delete_channel(name)
     claims_released = ctx.bus.release_claims(dto.user_id)
     transferred, archived = _handle_owned(ctx, plan.owned, successor, dry_run=False)
+    repaired = _handle_archived_dms(ctx, plan.archived_dm_repairs, dry_run=False)
 
     report = DeprovisionReport(
         user_id=dto.user_id,
@@ -476,6 +520,7 @@ def deprovision(
         claims_released=claims_released,
         channels_transferred=transferred,
         channels_archived=archived,
+        channels_repaired=repaired,
     )
     return replace(report, audit_event_id=_write_audit(ctx, principal, report, account_id))
 

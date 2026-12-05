@@ -8,8 +8,9 @@ from mansio_core.contracts import ContractError
 from mansio_core.contracts.admin import parse_token_create, parse_token_filter
 
 from mansio._vendor.httpserver import App
+from mansio.operations import OperationError
 
-from ._shared import RouteContext, json_body
+from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
 
 def register(app: App, ctx: RouteContext) -> None:
@@ -27,11 +28,12 @@ def register(app: App, ctx: RouteContext) -> None:
 
     @app.post("/api/tokens")
     def create_token(request: Any) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin token changes are not allowed")
+            )
         if token_store is None:
-            return {
-                "error": "Service Unavailable",
-                "message": "Token store not configured",
-            }, 503
+            return service_unavailable()
         try:
             payload = parse_token_create(json_body(request) if request.body else {})
         except ContractError as err:
@@ -44,22 +46,24 @@ def register(app: App, ctx: RouteContext) -> None:
 
     @app.delete("/api/tokens/<token_id>")
     def delete_token(request: Any, token_id: str) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin token changes are not allowed")
+            )
         if token_store is None:
-            return {
-                "error": "Service Unavailable",
-                "message": "Token store not configured",
-            }, 503
+            return service_unavailable()
         if token_store.delete_token(token_id):
             return view.token_deleted(token_id).to_dict()
         return {"error": "Not Found", "message": f"Token '{token_id}' not found"}, 404
 
     @app.post("/api/tokens/<token_id>/rotate")
     def rotate_token(request: Any, token_id: str) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin token changes are not allowed")
+            )
         if token_store is None:
-            return {
-                "error": "Service Unavailable",
-                "message": "Token store not configured",
-            }, 503
+            return service_unavailable()
         result = token_store.rotate_token(token_id)
         if result is None:
             return {"error": "Not Found", "message": f"Token '{token_id}' not found"}, 404

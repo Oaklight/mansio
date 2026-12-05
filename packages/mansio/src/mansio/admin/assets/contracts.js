@@ -635,6 +635,7 @@ export function parseAdminUsersResult(raw) {
  * @property {number} claims_released
  * @property {Array<Object>} channels_transferred
  * @property {Array<Object>} channels_archived
+ * @property {Array<Object>} channels_repaired
  * @property {string|null} [audit_event_id]
  * @property {boolean} already_deprovisioned
  */
@@ -662,6 +663,8 @@ export function parseDeprovisionResult(raw) {
     expectType(obj.channels_transferred, 'array', `${document}: channels_transferred must be array`);
     requireField(obj, 'channels_archived', document);
     expectType(obj.channels_archived, 'array', `${document}: channels_archived must be array`);
+    requireField(obj, 'channels_repaired', document);
+    expectType(obj.channels_repaired, 'array', `${document}: channels_repaired must be array`);
     if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
         expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
     }

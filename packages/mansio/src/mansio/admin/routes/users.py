@@ -41,6 +41,10 @@ def _register_user_routes(app: App, ctx: RouteContext) -> None:
 
     @app.post("/api/users")
     def register_user(request: Any) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin user changes are not allowed")
+            )
         if token_store is None:
             return service_unavailable()
         try:
@@ -69,6 +73,10 @@ def _register_user_routes(app: App, ctx: RouteContext) -> None:
 
     @app.delete("/api/users/<user_id>")
     def delete_user(request: Any, user_id: str) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin user changes are not allowed")
+            )
         if token_store is None:
             return service_unavailable()
         count = token_store.delete_user(user_id)
@@ -115,6 +123,10 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
 
     @app.post("/api/users/<user_id>/tokens")
     def create_user_token(request: Any, user_id: str) -> dict | tuple:
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin token changes are not allowed")
+            )
         if token_store is None:
             return service_unavailable()
         if not token_store.user_exists(user_id):
