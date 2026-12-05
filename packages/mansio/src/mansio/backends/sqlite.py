@@ -1333,6 +1333,13 @@ class SQLiteBackend(
             self._conn.commit()
             return cursor.rowcount > 0
 
+    def count_group_acl_entries(self, group_id: str) -> int:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(*) FROM channel_acl WHERE user_id = ?", (f"group:{group_id}",)
+            ).fetchone()
+        return int(row[0])
+
     def add_group_member(self, group_id: str, user_id: str) -> bool:
         with self._lock:
             if (

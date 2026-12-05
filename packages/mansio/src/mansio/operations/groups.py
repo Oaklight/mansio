@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from mansio_core.contracts.admin import GroupCreateRequest, GroupMemberRequest
-from mansio_core.types import ACLGroup, group_grantee, is_valid_user_id
+from mansio_core.types import ACLGroup, is_valid_user_id
 
 from mansio.operations import OperationContext, OperationError
 from mansio.operations.accounts import AUDIT_CHANNEL, AUDIT_VERSION
@@ -128,7 +128,7 @@ def group_create(
         account_id=dto.account_id,
         name=dto.name,
         created_at=_now(),
-        created_by=principal.user_id,
+        created_by=_actor(principal),
     )
     try:
         ctx.bus.create_group(group)
@@ -154,7 +154,7 @@ def group_delete(ctx: OperationContext, principal: Principal, group_id: str) -> 
     _check_id(group_id, "group_id")
     group = _require_group(ctx, group_id)
     members = len(ctx.bus.list_group_members(group_id))
-    acl_entries = _group_acl_entries(ctx, group_id)
+    acl_entries = ctx.bus.count_group_acl_entries(group_id)
     ctx.bus.delete_group(group_id)
     report = GroupReport(
         group_id=group_id, members_removed=members, acl_entries_removed=acl_entries
@@ -181,7 +181,7 @@ def group_add_member(
     tokens = store.list_user_tokens(dto.user_id)
     if not tokens:
         raise OperationError("not_found", f"User '{dto.user_id}' not found")
-    if tokens[0]["account_id"] != group.account_id:
+    if not any(token["account_id"] == group.account_id for token in tokens):
         raise OperationError(
             "forbidden",
             f"User '{dto.user_id}' belongs to another account than group '{dto.group_id}'",
@@ -212,16 +212,15 @@ def group_remove_member(
     return _audited(ctx, principal, report, "account_group_member_removed", group.account_id, {})
 
 
-def _group_acl_entries(ctx: OperationContext, group_id: str) -> int:
-    """Count ``group:<id>`` ACL entries across every channel with metadata."""
-    grantee = group_grantee(group_id)
-    try:
-        metas = ctx.bus.list_channels_meta()
-    except NotImplementedError:
-        return 0
-    return sum(
-        1 for meta in metas for entry in ctx.bus.get_acl(meta.name) if entry.user_id == grantee
-    )
+def _actor(principal: Principal) -> str:
+    """Name the caller: the user id, else the principal kind (``admin`` for a session).
+
+    An admin session carries no user id, so ``created_by`` and the audit
+    ``actor`` record ``admin`` (or ``no_auth`` when auth is off) rather than
+    ``None``. The session itself is not recorded: a ``Principal`` does not
+    carry one.
+    """
+    return principal.user_id or principal.kind.value
 
 
 def _now() -> str:
@@ -249,7 +248,7 @@ def _audited(
         {
             "event": event,
             "account_id": account_id,
-            "actor": principal.user_id,
+            "actor": _actor(principal),
             "at": _now(),
             "detail": {"group_id": report.group_id, **detail}
             | ({"user_id": report.user_id} if report.user_id else {}),

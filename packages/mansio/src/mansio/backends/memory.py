@@ -837,6 +837,11 @@ class MemoryBackend(
             self._group_members.pop(group_id, None)
             return self._groups.pop(group_id, None) is not None
 
+    def count_group_acl_entries(self, group_id: str) -> int:
+        with self._lock:
+            grantee = f"group:{group_id}"
+            return sum(1 for entries in self._acl.values() if grantee in entries)
+
     def add_group_member(self, group_id: str, user_id: str) -> bool:
         with self._lock:
             if group_id not in self._groups:

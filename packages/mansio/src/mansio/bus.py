@@ -683,6 +683,10 @@ class Bus:
         """Delete a group with its memberships and ``group:<id>`` ACL entries."""
         return self._require_group_store().delete_group(group_id)
 
+    def count_group_acl_entries(self, group_id: str) -> int:
+        """Count the ``group:<id>`` ACL entries a group delete would remove."""
+        return self._require_group_store().count_group_acl_entries(group_id)
+
     def add_group_member(self, group_id: str, user_id: str) -> bool:
         """Add a member (``ValueError`` if the group is unknown)."""
         return self._require_group_store().add_group_member(group_id, user_id)
