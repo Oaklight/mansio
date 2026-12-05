@@ -264,7 +264,7 @@ def _channel_names(ctx: OperationContext) -> list[str]:
 
 
 def _archived_dm_repairs(ctx: OperationContext, user_id: str) -> list[tuple[str, str]]:
-    """Find archived DMs of *user_id* whose other participant still exists."""
+    """Find archived DMs of *user_id* whose distinct surviving participant exists."""
     store = ctx.token_store
     assert store is not None
     repairs: list[tuple[str, str]] = []
@@ -280,6 +280,8 @@ def _archived_dm_repairs(ctx: OperationContext, user_id: str) -> list[tuple[str,
             continue
         first, second = participants
         survivor = second if first == user_id else first
+        if survivor == user_id:
+            continue
         if store.user_exists(survivor):
             repairs.append((meta.name, survivor))
     return sorted(repairs)
@@ -319,12 +321,12 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
         cursor_rows += sum(
             len(ctx.bus.get_cursors(user_id, session)) for session in sorted(sessions)
         )
+    can_delete_channels = ctx.bus.channel_deletion_supported
     legacy_prefix = f"_system:cursors:{user_id}"
     legacy_channels = [
         name
         for name in ctx.bus.channels()
-        if ctx.bus.channel_deletion_supported
-        and (name == legacy_prefix or name.startswith(f"{legacy_prefix}:"))
+        if can_delete_channels and (name == legacy_prefix or name.startswith(f"{legacy_prefix}:"))
     ]
 
     claims: list[str] = []
@@ -378,13 +380,12 @@ def _handle_owned(
     transferred: list[str] = []
     archived: list[str] = []
     for meta in owned:
+        owner = successor if successor else ARCHIVE_OWNER
+        if not dry_run and not ctx.bus.update_channel(meta.name, owner=owner):
+            continue
         if successor:
-            if not dry_run:
-                ctx.bus.update_channel(meta.name, owner=successor)
             transferred.append(meta.name)
         else:
-            if not dry_run:
-                ctx.bus.update_channel(meta.name, owner=ARCHIVE_OWNER)
             archived.append(meta.name)
     return transferred, archived
 
@@ -392,11 +393,14 @@ def _handle_owned(
 def _handle_archived_dms(
     ctx: OperationContext, repairs: list[tuple[str, str]], dry_run: bool
 ) -> list[str]:
-    """Restore archived DMs to the surviving participant, or just list them."""
+    """Restore archived DMs to the surviving participant, or just list them.
+
+    A channel deleted concurrently is not reported as repaired.
+    """
     repaired: list[str] = []
     for name, survivor in repairs:
-        if not dry_run:
-            ctx.bus.update_channel(name, owner=survivor)
+        if not dry_run and not ctx.bus.update_channel(name, owner=survivor):
+            continue
         repaired.append(name)
     return repaired
 

@@ -29,6 +29,7 @@ SHARED_CHANNELS = (
 )
 OWNED_CHANNELS = {"broadcast:ops", "project:alpha"}
 DM_CHANNEL = "dm:agent-alice:agent-bob"
+SELF_DM_CHANNEL = "dm:agent-alice:agent-alice"
 
 
 def _seed(bus: Bus, store: TokenStore) -> None:
@@ -283,12 +284,52 @@ class TestDeprovisionApply:
         assert plan.channels_repaired == [DM_CHANNEL]
         assert world.bus.get_channel_meta(DM_CHANNEL).owner == ARCHIVE_OWNER
 
+        repeated_plan = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert repeated_plan.channels_repaired == [DM_CHANNEL]
+        assert world.bus.get_channel_meta(DM_CHANNEL).owner == ARCHIVE_OWNER
+
         applied = admin_ops.deprovision(
             world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
         )
         assert applied.channels_repaired == [DM_CHANNEL]
         assert world.bus.get_channel_meta(DM_CHANNEL).owner == "agent-bob"
         assert json.loads(_audit_events(world.bus)[0].payload)["channels_repaired"] == [DM_CHANNEL]
+
+        repeat = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert repeat.already_deprovisioned is True
+        assert repeat.channels_repaired == []
+        assert world.bus.get_channel_meta(DM_CHANNEL).owner == "agent-bob"
+        assert len(_audit_events(world.bus)) == 1
+
+    def test_archived_self_dm_is_left_archived(self, world) -> None:
+        world.bus.ensure_channel(SELF_DM_CHANNEL, ARCHIVE_OWNER)
+
+        plan = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert plan.channels_repaired == []
+
+        applied = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert applied.channels_repaired == []
+        assert world.bus.get_channel_meta(SELF_DM_CHANNEL).owner == ARCHIVE_OWNER
+        assert json.loads(_audit_events(world.bus)[0].payload)["channels_repaired"] == []
+
+    def test_failed_channel_update_is_not_reported(self, world, monkeypatch) -> None:
+        world.bus.update_channel(DM_CHANNEL, owner=ARCHIVE_OWNER)
+        monkeypatch.setattr(Bus, "update_channel", lambda _self, _name, **_kwargs: False)
+
+        report = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
+        )
+        assert report.channels_transferred == []
+        assert report.channels_archived == []
+        assert report.channels_repaired == []
 
     def test_archived_dm_without_survivor_is_left_archived(self, tmp_path) -> None:
         bus = Bus(backend=MemoryBackend())

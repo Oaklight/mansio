@@ -74,6 +74,7 @@ def test_mutating_routes_reject_cross_origin(admin_api, method, path, payload, h
         kwargs["json"] = payload
     response = getattr(http, method)(f"{url}{path}", **kwargs)
     assert response.status_code == 403, (method, path, response.status_code)
+    assert "Cross-origin" in response.json()["message"], (method, path)
 
 
 @pytest.mark.parametrize(("method", "path", "payload"), STORE_MUTATIONS)

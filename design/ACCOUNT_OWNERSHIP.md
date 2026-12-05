@@ -124,6 +124,12 @@ verdicts, decision records, DMs the user took part in (the counterparty's
 copy), and audit events. Messages keep `sender` as written; the roster simply
 no longer lists the user.
 
+Archived DMs (`owner == _system:archive`) that involve a deprovisioned user
+are repaired when a *different* participant still exists: ownership returns
+to that survivor. Self-DMs (`dm:<u>:<u>[:<s>]`) and DMs whose counterparty
+is gone stay archived. Repairs appear as `channels_repaired` in dry-run,
+apply and the audit event; DM messages are never rewritten.
+
 Deprovision is an operator (`require_admin`) action in
 `operations/admin.py`; a dry-run mode lists what each step would touch.
 
