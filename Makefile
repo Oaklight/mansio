@@ -5,7 +5,7 @@ PACKAGE_NAME := mansio
 CORE_DIR := packages/mansio-core
 PACKAGE_DIR := packages/mansio
 CLIENT_DIR := packages/mansio-client
-ASSETS_DIR := $(PACKAGE_DIR)/src/mansio/admin/assets
+JS_CONFIG := $(PACKAGE_DIR)/jsconfig.json
 DOCKER_IMAGE := oaklight/mansio
 CORE_DIST_DIR := $(CORE_DIR)/dist
 DIST_DIR := $(PACKAGE_DIR)/dist
@@ -61,7 +61,7 @@ test-js:
 
 check-js:
 	@echo "Type-checking admin UI JavaScript assets..."
-	npx --yes -p typescript@5.7.2 tsc -p $(ASSETS_DIR)/jsconfig.json
+	npx --yes -p typescript@5.7.2 tsc -p $(JS_CONFIG)
 
 # ──────────────────────────────────────────────
 # Core package targets

@@ -31,7 +31,7 @@ jobs:
           node-version: 22
 
       - name: Type-check admin UI JavaScript assets
-        run: npx --yes -p typescript@5.7.2 tsc -p packages/mansio/src/mansio/admin/assets/jsconfig.json
+        run: npx --yes -p typescript@5.7.2 tsc -p packages/mansio/jsconfig.json
 
       - name: Run admin UI JavaScript tests
         run: node --test packages/mansio/tests/js/*.test.js

@@ -883,7 +883,7 @@ are attached with `addEventListener` — there are no inline `onclick`
 attributes and no `window` bindings. Modals trap focus and close on Esc, and
 the sidebar is plain anchors, so it is keyboard-navigable.
 
-Assets keep the flat layout; `assets/jsconfig.json` enables
+Assets keep the flat layout; `packages/mansio/jsconfig.json` enables
 `allowJs`/`checkJs`/`noEmit`, and `make check-js` plus CI's `js` job type-check
 them with pinned TypeScript 5.7.2. It emits no build output and introduces no
 bundler.
