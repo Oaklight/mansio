@@ -15,7 +15,7 @@ from mansio_core.contracts.admin import (
 from mansio._vendor.httpserver import App
 from mansio.operations import OperationError
 from mansio.operations import accounts as account_operations
-from mansio.quotas import QuotaExceeded, quota_operation_error
+from mansio.quotas import QuotaExceeded
 
 from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
@@ -129,7 +129,7 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
                 exc.quota,
                 exc.detail("create_token"),
             )
-            return operation_error(quota_operation_error(exc))
+            return operation_error(OperationError("quota_exceeded", str(exc)))
         return view.user_token_created(entry).to_dict(), 201
 
 
@@ -165,5 +165,5 @@ def _register_user_creation_route(app: App, ctx: RouteContext) -> None:
                 exc.quota,
                 exc.detail("create_token"),
             )
-            return operation_error(quota_operation_error(exc))
+            return operation_error(OperationError("quota_exceeded", str(exc)))
         return view.user_registered(payload.user_id, entry).to_dict(), 201

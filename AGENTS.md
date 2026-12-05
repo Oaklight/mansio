@@ -93,6 +93,17 @@ DMs without changing the `Principal`. Adapters own the mapping from
 `OperationError.kind` to a wire status (HTTP code, IRC NOTICE); Operations
 never imports an adapter's types.
 
+Account quotas are enforced in `TokenStore.create_token` (`max_tokens`),
+`operations/channels.create_channel` (`max_owned_channels`) and
+`operations/messages.publish` (`max_publish_per_minute`). The last two are
+**per process**: N server processes allow N times the configured publish
+rate. Their counters and debounced denial audits use weak keys, expire and
+are size-capped, so they never retain an `OperationContext`, `Principal` or
+`Bus`, and an audit publish never runs under the state lock. IRC has no
+token to resolve an `account_id`, so it bypasses account quotas and
+disabled-account checks; see `adapters/irc.py` and
+`design/ACCOUNT_PHASE3.md`.
+
 ### ServerAdapter
 
 `mansio.server_adapter.ServerAdapter` is the server-side port

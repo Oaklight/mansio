@@ -21,9 +21,10 @@ import contextlib
 import json
 import threading
 import time
+import weakref
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts.admin import (
     ACCOUNT_QUOTA_KEYS,
@@ -35,6 +36,9 @@ from mansio_core.types import is_valid_user_id
 from mansio.operations import OperationContext, OperationError
 from mansio.operations.admin import require_admin
 from mansio.principal import Principal
+
+if TYPE_CHECKING:
+    from mansio.bus import Bus
 
 AUDIT_CHANNEL = "_system:audit"
 AUDIT_VERSION = 1
@@ -125,11 +129,14 @@ def account_set_quota(
     if current is None:
         raise OperationError("not_found", f"Account '{dto.account_id}' not found")
     before = {key: current[key] for key in ACCOUNT_QUOTA_KEYS}
-    outcome = store.set_account_quotas(
-        dto.account_id,
-        dto.limits,
-        actor=_actor(principal),  # type: ignore[arg-type]
-    )
+    try:
+        outcome = store.set_account_quotas(
+            dto.account_id,
+            dto.limits,
+            actor=_actor(principal),  # type: ignore[arg-type]
+        )
+    except ValueError as exc:
+        raise OperationError("bad_request", str(exc)) from exc
     if outcome is None:
         raise OperationError("not_found", f"Account '{dto.account_id}' not found")
     account, changed = outcome
@@ -139,8 +146,8 @@ def account_set_quota(
     after = {key: account[key] for key in ACCOUNT_QUOTA_KEYS}
     try:
         event_id = _write_audit(
-            ctx,
-            principal,
+            ctx.bus,
+            principal.user_id,
             "account_quota_set",
             dto.account_id,
             {"before": before, "after": after},
@@ -205,8 +212,8 @@ def _set_state(
     )
     try:
         event_id = _write_audit(
-            ctx,
-            principal,
+            ctx.bus,
+            principal.user_id,
             event,
             dto.account_id,
             {"reason": dto.reason, "previous": previous},
@@ -217,8 +224,8 @@ def _set_state(
 
 
 def _write_audit(
-    ctx: OperationContext,
-    principal: Principal,
+    bus: Bus,
+    actor: str | None,
     event: str,
     account_id: str,
     detail: dict[str, Any],
@@ -228,13 +235,13 @@ def _write_audit(
         {
             "event": event,
             "account_id": account_id,
-            "actor": principal.user_id,
+            "actor": actor,
             "at": datetime.now(timezone.utc).isoformat(),
             "detail": detail,
         },
         sort_keys=True,
     )
-    return ctx.bus.publish(
+    return bus.publish(
         AUDIT_CHANNEL,
         "_system",
         event,
@@ -244,58 +251,125 @@ def _write_audit(
 
 
 AUDIT_FLUSH_DELAY = 0.05
+MAX_PENDING_QUOTA_AUDITS = 1024
+QUOTA_AUDIT_TTL = 300.0
 
 
 @dataclass(slots=True)
 class _QuotaAuditState:
-    """One minute's pending denials for an account and quota."""
+    """One minute's pending denials for an account and quota.
+
+    The bus is held weakly: a state must never keep an OperationContext,
+    Principal or Bus alive. ``in_flight`` prevents two flushes from
+    publishing the same burst.
+    """
 
     minute: int
+    account_id: str
+    actor: str | None
+    bus_ref: weakref.ReferenceType[Bus]
+    touched: float
     count: int = 0
     event_id: str | None = None
-    ctx: OperationContext | None = None
-    principal: Principal | None = None
-    account_id: str = ""
     detail: dict[str, Any] = field(default_factory=dict)
     timer: threading.Timer | None = None
+    in_flight: bool = False
 
 
-_QUOTA_AUDITS: dict[tuple[int, str, str], _QuotaAuditState] = {}
+_QUOTA_AUDITS: weakref.WeakKeyDictionary[Bus, dict[tuple[str, str], _QuotaAuditState]] = (
+    weakref.WeakKeyDictionary()
+)
 _QUOTA_AUDIT_LOCK = threading.Lock()
 
 
-def _quota_audit_key(ctx: OperationContext, account_id: str, quota: str) -> tuple[int, str, str]:
-    """Scope a denial counter to one bus, account and quota."""
-    return id(ctx.bus), account_id, quota
-
-
-def _flush_quota_audit_locked(key: tuple[int, str, str], state: _QuotaAuditState) -> None:
-    """Publish one event for *state*, unless it was already published."""
-    if state.event_id is not None or state.count == 0:
-        return
-    if state.ctx is None or state.principal is None:
-        return
-    detail = {**state.detail, "suppressed": state.count - 1}
-    with contextlib.suppress(Exception):
-        state.event_id = _write_audit(
-            state.ctx,
-            state.principal,
-            "account_quota_denied",
-            state.account_id,
-            detail,
-        )
-    if state.timer is not None:
-        state.timer.cancel()
-        state.timer = None
-
-
-def flush_quota_audits(keys: tuple[tuple[int, str, str], ...] | None = None) -> None:
-    """Flush pending denial events; tests and timers call this explicitly."""
-    with _QUOTA_AUDIT_LOCK:
-        for key, state in tuple(_QUOTA_AUDITS.items()):
-            if keys is not None and key not in keys:
+def _prune_quota_audits_locked(now: float) -> None:
+    """Drop expired or excess states; callers hold ``_QUOTA_AUDIT_LOCK``."""
+    total = 0
+    for bus, states in tuple(_QUOTA_AUDITS.items()):
+        for key, state in tuple(states.items()):
+            if state.in_flight:
+                total += 1
                 continue
-            _flush_quota_audit_locked(key, state)
+            if now - state.touched > QUOTA_AUDIT_TTL:
+                if state.timer is not None:
+                    state.timer.cancel()
+                states.pop(key, None)
+            else:
+                total += 1
+        if not states:
+            _QUOTA_AUDITS.pop(bus, None)
+    while total > MAX_PENDING_QUOTA_AUDITS:
+        candidates = [
+            (state.touched, bus, key)
+            for bus, states in _QUOTA_AUDITS.items()
+            for key, state in states.items()
+            if not state.in_flight
+        ]
+        if not candidates:
+            break
+        _, bus, key = min(candidates, key=lambda candidate: candidate[0])
+        state = _QUOTA_AUDITS[bus].pop(key)
+        if state.timer is not None:
+            state.timer.cancel()
+        total -= 1
+
+
+def _pending_quota_audit_locked(
+    state: _QuotaAuditState,
+) -> tuple[weakref.ReferenceType[Bus], _QuotaAuditState, dict[str, Any]] | None:
+    """Reserve one burst for publishing; callers hold the lock."""
+    if state.in_flight or state.event_id is not None or state.count == 0:
+        return None
+    state.in_flight = True
+    return (
+        state.bus_ref,
+        state,
+        {**state.detail, "suppressed": state.count - 1},
+    )
+
+
+def _publish_quota_audit(
+    pending: tuple[weakref.ReferenceType[Bus], _QuotaAuditState, dict[str, Any]],
+) -> None:
+    """Publish a reserved burst outside the lock, then clear its in-flight flag."""
+    bus_ref, state, detail = pending
+    bus = bus_ref()
+    event_id = None
+    if bus is not None:
+        with contextlib.suppress(Exception):
+            event_id = _write_audit(
+                bus,
+                state.actor,
+                "account_quota_denied",
+                state.account_id,
+                detail,
+            )
+    with _QUOTA_AUDIT_LOCK:
+        state.in_flight = False
+        if state.timer is not None:
+            state.timer.cancel()
+            state.timer = None
+        if event_id is not None:
+            state.event_id = event_id
+            state.count = 0
+            state.detail = {}
+
+
+def flush_quota_audits(
+    target: tuple[weakref.ReferenceType[Bus], tuple[str, str]] | None = None,
+) -> None:
+    """Flush pending denial events; tests and timers call this explicitly."""
+    pending: list[tuple[weakref.ReferenceType[Bus], _QuotaAuditState, dict[str, Any]]] = []
+    with _QUOTA_AUDIT_LOCK:
+        for states in tuple(_QUOTA_AUDITS.values()):
+            for key, state in tuple(states.items()):
+                if target is not None and (state.bus_ref != target[0] or key != target[1]):
+                    continue
+                reserved = _pending_quota_audit_locked(state)
+                if reserved is not None:
+                    pending.append(reserved)
+    for reserved in pending:
+        _publish_quota_audit(reserved)
 
 
 def audit_quota_denial(
@@ -308,29 +382,49 @@ def audit_quota_denial(
     """Count a denial and emit at most one ``account_quota_denied`` per minute.
 
     A burst is coalesced: the first event carries ``suppressed = N - 1`` for
-    the *N* denials in its minute.  A short timer flushes a quiet burst, and
+    the *N* denials in its minute. One short timer flushes a quiet burst, and
     the first denial of the next minute flushes any still-pending one.
     """
-    key = _quota_audit_key(ctx, account_id, quota)
+    key = (account_id, quota)
     minute = int(time.time() // 60)
+    touched = time.monotonic()
+    pending = None
     with _QUOTA_AUDIT_LOCK:
-        state = _QUOTA_AUDITS.get(key)
-        if state is not None and state.minute != minute:
-            _flush_quota_audit_locked(key, state)
-            state.minute = minute
-            state.count = 0
-            state.event_id = None
+        states = _QUOTA_AUDITS.setdefault(ctx.bus, {})
+        state = states.get(key)
         if state is None:
-            state = _QuotaAuditState(minute=minute, account_id=account_id)
-            _QUOTA_AUDITS[key] = state
-        state.count += 1
-        state.ctx = ctx
-        state.principal = principal
-        state.detail = dict(detail)
-        if state.event_id is None:
+            state = _QuotaAuditState(
+                minute=minute,
+                account_id=account_id,
+                actor=principal.user_id,
+                bus_ref=weakref.ref(ctx.bus),
+                touched=touched,
+            )
+            states[key] = state
+        elif state.minute != minute:
+            pending = _pending_quota_audit_locked(state)
             if state.timer is not None:
                 state.timer.cancel()
-            timer = threading.Timer(AUDIT_FLUSH_DELAY, flush_quota_audits, args=((key,),))
+            state = _QuotaAuditState(
+                minute=minute,
+                account_id=account_id,
+                actor=principal.user_id,
+                bus_ref=weakref.ref(ctx.bus),
+                touched=touched,
+            )
+            states[key] = state
+        state.count += 1
+        state.touched = touched
+        state.detail = dict(detail)
+        if state.event_id is None and state.timer is None and not state.in_flight:
+            timer = threading.Timer(
+                AUDIT_FLUSH_DELAY,
+                flush_quota_audits,
+                args=((state.bus_ref, key),),
+            )
             timer.daemon = True
             state.timer = timer
             timer.start()
+        _prune_quota_audits_locked(touched)
+    if pending is not None:
+        _publish_quota_audit(pending)
