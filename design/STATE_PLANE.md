@@ -40,9 +40,9 @@ not from a separate source document **[unverified]**.
   cursor channels stay at one message there; growth is unbounded only on a
   backend that is not `Compactable`. NATS and Maildir were only
   grep-confirmed to define `compact` **[unverified: behaviour]**.
-- `packages/mansio/src/mansio/authz.py:237-261`: a scoped user may reach only
+- `packages/mansio/src/mansio/authz.py:241-273`: a scoped user may reach only
   its own `_system:cursors:<user>` channels, including the session-suffixed
-  ones (read as "own cursor channels" in the helper docstring at line 251).
+  ones (read as "own cursor channels" in the helper docstring).
 - `check_unread` (same client file) skips `_system:` channels and uses the
   in-memory `_cursors`; it never advances them.
 
@@ -61,8 +61,9 @@ Consequences that drive this design:
    meaningful per channel but says nothing across channels. The merge is
    per channel, which is why it is safe.
 4. Presence already has its own table: the client's `_announce` calls
-   `heartbeat` (#443) instead of publishing to `_system:agents`, though
-   `authz.py:238` still permits a `presence` publish there. `Presenceable` in
+   `heartbeat` (#443) instead of publishing to `_system:agents`; that channel
+   is retired (scoped reads and writes are denied in `authz.py`), so the
+   presence table is the only roster. `Presenceable` in
    `backend_ports.py:500` with a `user_presence(user_id, session_id,
    last_seen, metadata)` table keyed `(user_id, session_id)`
    (`backends/sqlite.py:67`). It is the template for a cursor store.

@@ -252,10 +252,17 @@ def _system_channel_denial(
     closed to scoped writers: positions go through ``PUT /v1/cursors``. The
     server's own rollback mirror publishes without this check. Backends
     without a table keep the legacy channel as their only store.
+
+    The legacy presence log ``_system:agents`` is retired and read-only for
+    scoped writers; presence goes through ``/v1/presence/heartbeat``.
+    Privileged principals bypass this helper entirely.
     """
     own_cursors = f"_system:cursors:{user_id}"
-    if channel == "_system:agents" and msg_type == "presence":
-        return None
+    if channel == "_system:agents":
+        return (
+            "Channel '_system:agents' is retired and read-only; "
+            "write presence through /v1/presence/heartbeat"
+        )
     is_own = channel == own_cursors or (
         session_id is not None and channel == f"{own_cursors}:{session_id}"
     )
@@ -330,6 +337,7 @@ class ChannelAuthorizer:
         channel and enforces the target-session rule of a directed DM. On a
         backend with a cursor table the legacy ``_system:cursors:*`` channels
         are closed to scoped writers (phase 3); without one they stay writable.
+        The retired ``_system:agents`` log is always denied.
         """
         if channel.startswith("_system:"):
             return _system_channel_denial(

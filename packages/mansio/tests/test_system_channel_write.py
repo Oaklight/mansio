@@ -1,9 +1,10 @@
 """Tests for _system:agents write restriction — fixes #101.
 
-Verifies that regular scoped agent tokens get 403 when POSTing
-arbitrary message types to ``_system:agents``, while the SDK's
-presence announcement (msg_type="presence") and supertokens are
-still allowed.
+Verifies that regular scoped agent tokens get 403 when POSTing any
+message type to ``_system:agents``, including the legacy
+``msg_type="presence"`` announcement the SDK used to send. Presence is
+now written through ``/v1/presence/heartbeat``; supertokens still bypass
+the scoped authorization check.
 """
 
 from __future__ import annotations
@@ -44,10 +45,10 @@ def auth_server(tmp_path):
 
 
 class TestSystemAgentsChannelWrite:
-    """Regular agent tokens must be denied arbitrary writes to _system:agents (#101)."""
+    """Scoped writes to _system:agents are retired (#101)."""
 
     def test_regular_agent_cannot_publish_arbitrary_to_system_agents(self, auth_server) -> None:
-        """A scoped agent token should get 403 when publishing non-presence to _system:agents."""
+        """A scoped agent token should get 403 when publishing any type to _system:agents."""
         from mansio._vendor.httpclient import Client as HttpClient
 
         url, store = auth_server
@@ -69,8 +70,8 @@ class TestSystemAgentsChannelWrite:
         )
         http.close()
 
-    def test_regular_agent_can_announce_presence(self, auth_server) -> None:
-        """A scoped agent token can publish msg_type=presence to _system:agents (SDK _announce)."""
+    def test_regular_agent_cannot_announce_presence(self, auth_server) -> None:
+        """The legacy msg_type=presence write is retired; presence uses heartbeat."""
         from mansio._vendor.httpclient import Client as HttpClient
 
         url, store = auth_server
@@ -87,9 +88,12 @@ class TestSystemAgentsChannelWrite:
                 "payload": '{"status": "online"}',
             },
         )
-        assert resp.status_code == 200, (
-            f"Expected 200 for presence announce to _system:agents, got {resp.status_code}"
+        assert resp.status_code == 403, (
+            f"Expected 403 for presence announce to _system:agents, got {resp.status_code}"
         )
+        body = resp.json()
+        assert body["error"] == "Forbidden"
+        assert "retired and read-only" in body["message"]
         http.close()
 
     def test_supertoken_can_publish_to_system_agents(self, auth_server) -> None:

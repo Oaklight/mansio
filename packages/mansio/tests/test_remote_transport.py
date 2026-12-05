@@ -668,7 +668,7 @@ class TestSystemChannelAuth:
                 "Authorization": f"Bearer {token}",
             }
         )
-        # _system:agents is allowed (for presence), but _system:cursors:other-agent is not
+        # Only own state channels are writable; another user's cursor channel is forbidden.
         resp = http.post(
             f"{url}/v1/publish",
             json={
