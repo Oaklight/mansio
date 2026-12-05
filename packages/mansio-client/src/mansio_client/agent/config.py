@@ -10,7 +10,7 @@ import re
 import shutil
 import stat
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +18,10 @@ MCP_NAME = "mansio"
 HOOK_TIMEOUT_SECONDS = 15
 HOOK_MATCHER = "startup|resume"
 MANAGED_COMMAND_PREFIX = "mansio-agent poll"
+WAKE_COMMAND = "mansio-agent"
+WAKE_COMMAND_PREFIX = "mansio-agent watch"
+WAKE_TIMEOUT_SECONDS = 86390.0
+WAKE_HOST_TIMEOUT_SECONDS = 86400.0
 
 USER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
 _TOKEN_RE = re.compile(r'(MANSIO_TOKEN"?\s*[=:]\s*)"[^"]*"')
@@ -35,6 +39,29 @@ class WriteResult:
     changed: bool
     diff: str
     backup: Path | None = None
+
+
+@dataclass(frozen=True)
+class WakeHookConfig:
+    """Settings for the managed Claude Code ``Stop`` wake hook.
+
+    ``watch_timeout`` is passed to ``mansio-agent watch``; ``host_timeout``
+    is the host-enforced hook timeout and must be larger so the watcher can
+    exit cleanly.  ``arm_at_head`` makes the first watcher for a session skip
+    the pre-existing backlog instead of replaying it into the model.
+    """
+
+    poll_format: str = "claude"
+    channels: str | None = None
+    watch_timeout: float = WAKE_TIMEOUT_SECONDS
+    host_timeout: float = WAKE_HOST_TIMEOUT_SECONDS
+    arm_at_head: bool = True
+
+    def __post_init__(self) -> None:
+        if self.host_timeout <= self.watch_timeout:
+            raise ConfigError("wake hook timeout must be larger than the watcher timeout")
+        if self.watch_timeout <= 0:
+            raise ConfigError("wake watcher timeout must be positive")
 
 
 def redact(text: str, secrets: Iterable[str] = ()) -> str:
@@ -144,23 +171,62 @@ def is_mansio_poll_hook(hook: object) -> bool:
     return isinstance(command, str) and command.strip().startswith(MANAGED_COMMAND_PREFIX)
 
 
-def merge_session_start_hook(root: dict, command: str) -> None:
-    """Insert or replace the managed SessionStart hook in *root*.
+def is_mansio_wake_hook(hook: object) -> bool:
+    """Whether *hook* is a ``mansio-agent watch`` command hook."""
+    if not isinstance(hook, dict):
+        return False
+    command = hook.get("command")
+    if isinstance(command, str) and command.strip().startswith(WAKE_COMMAND_PREFIX):
+        return True
+    args = hook.get("args")
+    return (
+        isinstance(command, str)
+        and command.strip() == WAKE_COMMAND
+        and isinstance(args, list)
+        and bool(args)
+        and args[0] == "watch"
+    )
 
-    The managed hook is collapsed to exactly one entry across all
-    ``SessionStart`` groups.
-    """
-    hooks = root.setdefault("hooks", {})
-    if not isinstance(hooks, dict):
-        raise ConfigError("'hooks' must be an object")
-    groups = hooks.setdefault("SessionStart", [])
-    if not isinstance(groups, list):
-        raise ConfigError("'hooks.SessionStart' must be an array")
 
-    entry = {"type": "command", "command": command, "timeout": HOOK_TIMEOUT_SECONDS}
+def _format_seconds(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else f"{value:g}"
+
+
+def wake_hook_args(wake: WakeHookConfig) -> list[str]:
+    """Return the ``mansio-agent watch`` argv for a managed Stop hook."""
+    args = ["watch", "--format", wake.poll_format]
+    channels = wake.channels.strip() if isinstance(wake.channels, str) else ""
+    if channels:
+        args.extend(["--channels", channels])
+    args.extend(["--timeout", _format_seconds(wake.watch_timeout)])
+    if wake.arm_at_head:
+        args.append("--arm-at-head")
+    return args
+
+
+def wake_hook_entry(wake: WakeHookConfig) -> dict:
+    """Build the managed Claude Code ``Stop`` hook entry."""
+    timeout: int | float = wake.host_timeout
+    if float(wake.host_timeout).is_integer():
+        timeout = int(wake.host_timeout)
+    return {
+        "type": "command",
+        "command": WAKE_COMMAND,
+        "args": wake_hook_args(wake),
+        "asyncRewake": True,
+        "timeout": timeout,
+    }
+
+
+def _collapse_managed_hooks(
+    groups: list,
+    entry: dict,
+    *,
+    is_managed: Callable[[object], bool],
+) -> bool:
+    """Replace the first managed hook in *groups* and drop duplicate ones."""
     placed = False
     empty_groups: list[int] = []
-
     for group_index, group in enumerate(groups):
         if not isinstance(group, dict):
             continue
@@ -169,9 +235,9 @@ def merge_session_start_hook(root: dict, command: str) -> None:
             continue
         kept: list[object] = []
         for hook in group_hooks:
-            if isinstance(hook, dict) and is_mansio_poll_hook(hook):
+            if is_managed(hook):
                 if placed:
-                    continue  # collapse duplicates
+                    continue
                 merged = dict(hook)
                 merged.update(entry)
                 kept.append(merged)
@@ -185,27 +251,49 @@ def merge_session_start_hook(root: dict, command: str) -> None:
 
     for group_index in reversed(empty_groups):
         del groups[group_index]
+    return placed
 
-    if placed:
+
+def _merge_managed_hook(
+    root: dict,
+    event: str,
+    entry: dict,
+    *,
+    is_managed: Callable[[object], bool],
+    matcher: str | None,
+) -> None:
+    """Insert or replace one managed hook, collapsing duplicates."""
+    hooks = root.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        raise ConfigError("'hooks' must be an object")
+    groups = hooks.setdefault(event, [])
+    if not isinstance(groups, list):
+        raise ConfigError(f"'hooks.{event}' must be an array")
+
+    if _collapse_managed_hooks(groups, entry, is_managed=is_managed):
         return
 
-    for group in groups:
-        if isinstance(group, dict) and group.get("matcher") == HOOK_MATCHER:
-            group_hooks = group.setdefault("hooks", [])
-            if not isinstance(group_hooks, list):
-                raise ConfigError("'hooks.SessionStart[].hooks' must be an array")
-            group_hooks.append(entry)
-            return
+    if matcher is not None:
+        for group in groups:
+            if isinstance(group, dict) and group.get("matcher") == matcher:
+                group_hooks = group.setdefault("hooks", [])
+                if not isinstance(group_hooks, list):
+                    raise ConfigError(f"'hooks.{event}[].hooks' must be an array")
+                group_hooks.append(entry)
+                return
 
-    groups.append({"matcher": HOOK_MATCHER, "hooks": [entry]})
+    group: dict = {"hooks": [entry]}
+    if matcher is not None:
+        group["matcher"] = matcher
+    groups.append(group)
 
 
-def remove_session_start_hooks(root: dict) -> None:
-    """Remove only the hooks whose command is ``mansio-agent poll``."""
+def _remove_managed_hooks(root: dict, event: str, *, is_managed: Callable[[object], bool]) -> None:
+    """Remove managed hooks from one event, preserving unrelated entries."""
     hooks = root.get("hooks")
     if not isinstance(hooks, dict):
         return
-    groups = hooks.get("SessionStart")
+    groups = hooks.get(event)
     if not isinstance(groups, list):
         return
 
@@ -218,21 +306,70 @@ def remove_session_start_hooks(root: dict) -> None:
         if not isinstance(group_hooks, list):
             kept_groups.append(group)
             continue
-        filtered = [hook for hook in group_hooks if not is_mansio_poll_hook(hook)]
+        filtered = [hook for hook in group_hooks if not is_managed(hook)]
         if filtered:
             group["hooks"] = filtered
             kept_groups.append(group)
 
     if kept_groups:
-        hooks["SessionStart"] = kept_groups
+        hooks[event] = kept_groups
     else:
-        hooks.pop("SessionStart", None)
+        hooks.pop(event, None)
     if not hooks:
         root.pop("hooks", None)
 
 
-def merge_claude_settings(root: dict, *, url: str, user_id: str, token: str | None) -> None:
-    """Insert or update the MANSIO MCP entry and SessionStart hook."""
+def merge_session_start_hook(root: dict, command: str) -> None:
+    """Insert or replace the managed SessionStart hook in *root*.
+
+    The managed hook is collapsed to exactly one entry across all
+    ``SessionStart`` groups.
+    """
+    entry = {"type": "command", "command": command, "timeout": HOOK_TIMEOUT_SECONDS}
+    _merge_managed_hook(
+        root,
+        "SessionStart",
+        entry,
+        is_managed=is_mansio_poll_hook,
+        matcher=HOOK_MATCHER,
+    )
+
+
+def remove_session_start_hooks(root: dict) -> None:
+    """Remove only the hooks whose command is ``mansio-agent poll``."""
+    _remove_managed_hooks(root, "SessionStart", is_managed=is_mansio_poll_hook)
+
+
+def merge_stop_wake_hook(root: dict, wake: WakeHookConfig) -> None:
+    """Insert or replace the managed Claude Code ``Stop`` wake hook."""
+    _merge_managed_hook(
+        root,
+        "Stop",
+        wake_hook_entry(wake),
+        is_managed=is_mansio_wake_hook,
+        matcher=None,
+    )
+
+
+def remove_stop_wake_hooks(root: dict) -> None:
+    """Remove only the hooks whose command is ``mansio-agent watch``."""
+    _remove_managed_hooks(root, "Stop", is_managed=is_mansio_wake_hook)
+
+
+def merge_claude_settings(
+    root: dict,
+    *,
+    url: str,
+    user_id: str,
+    token: str | None,
+    wake: WakeHookConfig | None = None,
+) -> None:
+    """Insert or update the MANSIO MCP entry, SessionStart, and wake hook.
+
+    ``wake`` controls the managed ``Stop`` hook.  ``None`` removes any
+    previously installed managed wake hook, so install is idempotent for
+    both the default and ``--no-wake`` paths.
+    """
     servers = root.setdefault("mcpServers", {})
     if not isinstance(servers, dict):
         raise ConfigError("'mcpServers' must be an object")
@@ -255,16 +392,21 @@ def merge_claude_settings(root: dict, *, url: str, user_id: str, token: str | No
     servers[MCP_NAME] = entry
 
     merge_session_start_hook(root, hook_command("claude"))
+    if wake is None:
+        remove_stop_wake_hooks(root)
+    else:
+        merge_stop_wake_hook(root, wake)
 
 
 def remove_claude_settings(root: dict) -> None:
-    """Remove the MANSIO MCP entry and managed hooks."""
+    """Remove the MANSIO MCP entry and managed poll/wake hooks."""
     servers = root.get("mcpServers")
     if isinstance(servers, dict):
         servers.pop(MCP_NAME, None)
         if not servers:
             root.pop("mcpServers", None)
     remove_session_start_hooks(root)
+    remove_stop_wake_hooks(root)
 
 
 def project_slug(directory: Path) -> str:
