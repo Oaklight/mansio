@@ -198,7 +198,7 @@ file sizes or line counts, which go stale as soon as a file changes.
 | `mcp.py` | `mansio-mcp` — MCP stdio server; exposes client operations as tools. 14 tools are the **stable contract** (A2 in `docs/AGENT_ENTRY.md`): their names and required parameters must not change; everything else may. The optional `session_id` argument on `mansio_dm_send` and `directed` on `mansio_dm_read` do not change the A2 contract |
 | `transport/http.py` | The sole `Transport` implementation (HTTP + SSE); `create_transport(url)` selects by scheme |
 | `delivery/agent.py` | `AgentDelivery` — Pull (cursor, at-most-once) / Queue (lease, at-least-once) / Stream (SSE, best-effort) as one surface; MCP tools and `mansio-agent poll` call this, never the wire directly |
-| `agent/` | `mansio-agent` installer: `install`/`poll`/`doctor`/`uninstall` for Claude Code and Codex, including surgical TOML editing (`toml_edit.py`) |
+| `agent/` | `mansio-agent` installer: `install`/`poll`/`watch`/`doctor`/`uninstall` for Claude Code and Codex, including surgical TOML editing (`toml_edit.py`) |
 | `cursors.py`, `coalesce.py`, `semantic.py` | Cursor persistence, message batching, the semantic API (DM/notebook/memory/broadcast) mixins `client.py` composes |
 | `federation.py` | Two-instance bridging between separate Mansio servers — **experimental**, API may change without notice |
 | `injectors.py` | Framework push-integration helpers (see `examples/instructions/`) |

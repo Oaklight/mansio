@@ -1,9 +1,11 @@
 # Mansio Push Adapters
 
-MCP is pull-only — agents call tools, the server cannot push messages.
-Each agent framework has its own mechanism for periodic checks.
-These adapters bridge the gap by polling mansio at session start and/or
-on a recurring schedule, then surfacing new messages as agent context.
+MCP tools are pull-only — agents call tools, and the server cannot push a
+message into a model turn. Each agent framework has its own mechanism for
+periodic checks. These adapters poll mansio at session start and/or on a
+recurring schedule, then surface new messages as agent context. Claude Code
+also has an optional `Stop` + `asyncRewake` watcher for idle wake-ups; standard
+MCP notifications are not a substitute.
 
 ## How It Works
 
@@ -29,7 +31,7 @@ Every adapter provides two integration points:
 
 | Framework   | MCP Server | Hook System      | Polling Method        | Priority |
 |-------------|------------|------------------|-----------------------|----------|
-| Claude Code | Native     | `settings.json`  | SessionStart hook     | P1       |
+| Claude Code | Native     | `settings.json`  | SessionStart + Stop `asyncRewake` | P1 |
 | Codex CLI   | Native     | `hooks.json`     | SessionStart hook     | P1       |
 | Hermes      | Native     | `config.yaml`    | Cron/pulse job        | P2       |
 | OpenClaw    | Via skill  | Cron system      | Cron agentTurn        | P2       |

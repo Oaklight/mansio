@@ -10,7 +10,7 @@ from mansio_client import __version__
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
-from . import config, doctor, poll, runtimes
+from . import config, doctor, poll, runtimes, watch
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -46,6 +46,31 @@ def _build_parser() -> argparse.ArgumentParser:
     poll_parser.add_argument("--format", choices=["claude", "codex", "plain"], default="plain")
     poll_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
 
+    watch_parser = sub.add_parser(
+        "watch",
+        help="Wait for messages and exit 2 to wake an asyncRewake hook",
+    )
+    watch_parser.add_argument(
+        "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
+    )
+    watch_parser.add_argument("--format", choices=["claude", "codex", "plain"], default="plain")
+    watch_parser.add_argument(
+        "--timeout",
+        type=float,
+        default=watch.DEFAULT_TIMEOUT_SECONDS,
+        help=f"Seconds to watch, or 0 until canceled (default: {watch.DEFAULT_TIMEOUT_SECONDS:g})",
+    )
+    watch_parser.add_argument(
+        "--interval",
+        type=float,
+        default=watch.DEFAULT_INTERVAL_SECONDS,
+        help=f"Seconds between polls (default: {watch.DEFAULT_INTERVAL_SECONDS:g})",
+    )
+    watch_parser.add_argument(
+        "--session-id", default=None, help="Explicit caller session id (or hook/env)"
+    )
+    watch_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
+
     doctor_parser = sub.add_parser("doctor", help="Check the installation and connection")
     doctor_parser.add_argument("--url", default=None, help="Server URL (or MANSIO_URL)")
     doctor_parser.add_argument(
@@ -66,6 +91,7 @@ def main(argv: list[str] | None = None) -> None:
     handlers = {
         "install": _install,
         "poll": _poll,
+        "watch": _watch,
         "doctor": _doctor,
         "uninstall": _uninstall,
     }
@@ -200,6 +226,18 @@ def _print_next_steps(
 def _poll(args: argparse.Namespace) -> int:
     channels = poll.parse_channels(args.channels)
     return poll.run(poll_format=args.format, channels=channels, token=args.token)
+
+
+def _watch(args: argparse.Namespace) -> int:
+    channels = poll.parse_channels(args.channels)
+    return watch.run(
+        poll_format=args.format,
+        channels=channels,
+        token=args.token,
+        timeout=args.timeout,
+        interval=args.interval,
+        session_id=args.session_id,
+    )
 
 
 def _doctor(args: argparse.Namespace) -> int:

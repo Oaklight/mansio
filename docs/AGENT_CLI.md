@@ -114,6 +114,28 @@ mansio-agent poll --channels general,inbox --format plain
   format explicitly.
 - Polling advances the persisted cursors, so a hook sees only unread messages.
 
+## Wake watcher
+
+`mansio-agent watch` is the optional long-running command for a Claude Code
+`Stop` hook with `asyncRewake`:
+
+```bash
+mansio-agent watch --format claude --channels coordination,tasks,reviews
+```
+
+It polls the selected channels (or every non-system channel when none are
+given) without tag filters. When a message arrives it prints a sanitized
+context block to stderr and exits 2; Claude Code uses that code to wake an
+idle session. If no message arrives before `--timeout` it exits 0. Use
+`--timeout 0` only when another process will enforce the lifetime.
+
+The watcher takes a local exclusive lock for the current `(user, session)`
+cursor. A second watcher for that session exits 0 without polling, so
+overlapping `Stop` events cannot double-deliver. The hook must use exec form
+(`command` plus `args`) so message content never enters a shell. See
+[`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md) for the
+host comparison and failure modes.
+
 ## Doctor
 
 ```bash
