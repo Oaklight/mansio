@@ -73,13 +73,19 @@ shared per-channel cursor, and a filtered page cannot move it without
 skipping non-matching messages. Per-filter cursors are a follow-up; use
 `mansio_read` for tag queries.
 
-Tag metadata is opt-in. A publish whose `metadata` contains
-`schema_version` must use version 1 and obeys the vocabulary in
-`mansio_core.types` (`kind` is reserved; `project`/`task`/`assignee`/
-`reviewer` are non-empty strings). Metadata without `schema_version` keeps
-the legacy free-form behavior, so older clients that used `metadata.kind`
-for another purpose are unaffected. A publish or query with any other
-`schema_version` returns 400.
+Known control kinds opt in to the tag schema. A publish whose `metadata.kind`
+is one of `TAG_KINDS` must include `metadata.schema_version: 1`; omitting it
+returns 400. Unknown/free-form `kind` values without `schema_version` keep the
+legacy free-form behavior, so older clients that used `metadata.kind` for
+another purpose are unaffected. A `schema_version` present with any other value
+is also 400.
+
+A v1 `review` requires non-empty `metadata.reviewer` and `metadata.verdict`; a
+v1 `decision` requires `metadata.verdict`; `resource.request` and
+`resource.result` require `metadata.job_id` and `metadata.status`. These fields
+are stored and preserved but are not added to the six query filters in this
+version. `project`/`task`/`assignee`/`reviewer` remain non-empty strings.
+Free-text `chat` messages without control metadata are unaffected.
 
 ## A3 Addressing
 

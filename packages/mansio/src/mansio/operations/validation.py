@@ -1,13 +1,16 @@
-"""Channel-name rules shared by every wire adapter.
+"""Validation rules shared by every wire adapter.
 
-The rules live in core because authorization and token-store prefix
-registration already do; an adapter only maps a failure to a status.
+Channel naming and control-message metadata are validated here because
+authorization and token-store prefix registration already do; an adapter only
+maps a failure to a status.
 """
 
 from __future__ import annotations
 
 import re
 from typing import TYPE_CHECKING
+
+from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION
 
 from mansio.authz import DM_NAME_EXPECTED, DM_PREFIX, dm_channel_error
 from mansio.operations import OperationError
@@ -30,6 +33,16 @@ _RESERVED_PREFIXES = ("_system:", "dm:", "notebook:", "memory:", "broadcast:")
 # still.  The generic system limit is therefore 200, not 128.
 _SYSTEM_CHANNEL_RE = re.compile(r"^[\w_][\w:.-]{1,198}[\w]\Z")
 
+# Additional fields required by a known control kind. TAG_KINDS remains the
+# single source for the kind vocabulary; kinds absent here have no extra
+# required field.
+KIND_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
+    "review": ("reviewer", "verdict"),
+    "decision": ("verdict",),
+    "resource.request": ("job_id", "status"),
+    "resource.result": ("job_id", "status"),
+}
+
 
 def invalid_dm_name(channel: str) -> bool:
     """True if *channel* uses the ``dm:`` prefix but is not a valid DM name.
@@ -41,6 +54,51 @@ def invalid_dm_name(channel: str) -> bool:
     return channel.startswith(DM_PREFIX) and (
         dm_channel_error(channel) is not None or not _SYSTEM_CHANNEL_RE.match(channel)
     )
+
+
+def validate_control_metadata(metadata: dict | None) -> None:
+    """Validate schema opt-in and required fields for a known control kind.
+
+    Metadata without ``schema_version`` remains legacy free-form unless it
+    names one of :data:`~mansio_core.types.TAG_KINDS`; a control kind must opt
+    in to the v1 schema. Free-form and unknown ``kind`` values are unaffected.
+    Required values must be non-empty strings. Unknown keys are preserved for
+    forward compatibility; enums owned by a specific kind (for example
+    ``resource.*`` status values) are validated by that kind's contract.
+
+    Args:
+        metadata: The publish metadata mapping, or ``None``.
+
+    Raises:
+        OperationError: If a known control kind lacks a v1 schema declaration
+            or a required non-empty string field.
+    """
+    if metadata is None:
+        return
+    if not isinstance(metadata, dict):
+        raise OperationError("bad_request", "metadata must be a JSON object or null")
+
+    raw_kind = metadata.get("kind")
+    if not isinstance(raw_kind, str):
+        return
+    kind = raw_kind.strip()
+    if kind not in TAG_KINDS:
+        return
+
+    version = metadata.get("schema_version")
+    if isinstance(version, bool) or not isinstance(version, int) or version != TAG_SCHEMA_VERSION:
+        raise OperationError(
+            "bad_request",
+            f"'metadata.schema_version' must be {TAG_SCHEMA_VERSION} for control kind '{kind}'",
+        )
+
+    for field in KIND_REQUIRED_FIELDS.get(kind, ()):
+        value = metadata.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise OperationError(
+                "bad_request",
+                f"metadata.kind='{kind}' requires a non-empty string 'metadata.{field}'",
+            )
 
 
 def validate_channel_name(channel: str, token_store: TokenStore | None = None) -> None:

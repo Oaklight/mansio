@@ -23,7 +23,7 @@ from mansio_core.contracts import (
     PublishRequest,
     QueryRequest,
 )
-from mansio_core.types import Message
+from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION, Message
 
 
 def _message(message_id: str, channel: str, sender: str) -> Message:
@@ -153,6 +153,24 @@ def _publish_dto(**overrides) -> PublishRequest:
     return PublishRequest(**values)
 
 
+_CONTROL_KIND_FIELDS: dict[str, dict[str, str]] = {
+    "task": {},
+    "status": {},
+    "review": {"reviewer": "bob", "verdict": "changes"},
+    "decision": {"verdict": "accept"},
+    "resource.request": {"job_id": "job-1", "status": "requested"},
+    "resource.result": {"job_id": "job-1", "status": "succeeded"},
+}
+
+
+def _control_metadata(kind: str) -> dict:
+    return {
+        "kind": kind,
+        "schema_version": TAG_SCHEMA_VERSION,
+        **_CONTROL_KIND_FIELDS[kind],
+    }
+
+
 class TestPublish:
     def test_rejects_an_invalid_channel(self, ctx, bus) -> None:
         with pytest.raises(OperationError) as exc:
@@ -228,6 +246,101 @@ class TestPublish:
     def test_a_plain_channel_never_warns(self, ctx, bus) -> None:
         outcome = publish(ctx, Principal.user("agent-1"), _publish_dto())
         assert outcome.warning is None
+
+
+class TestPublishKindMetadata:
+    @pytest.mark.parametrize("kind", sorted(TAG_KINDS))
+    def test_valid_control_metadata_is_published(self, ctx, bus, kind: str) -> None:
+        metadata = _control_metadata(kind)
+
+        outcome = publish(
+            ctx,
+            Principal.user("agent-1"),
+            _publish_dto(msg_type=kind, metadata=metadata),
+        )
+
+        assert outcome.message_id == "msg-1"
+        assert bus.published is not None
+        assert bus.published["metadata"] == metadata
+
+    @pytest.mark.parametrize(
+        ("kind", "field"),
+        [
+            ("review", "reviewer"),
+            ("review", "verdict"),
+            ("decision", "verdict"),
+            ("resource.request", "job_id"),
+            ("resource.request", "status"),
+            ("resource.result", "job_id"),
+            ("resource.result", "status"),
+        ],
+    )
+    def test_required_fields_must_be_present(self, ctx, bus, kind: str, field: str) -> None:
+        metadata = _control_metadata(kind)
+        metadata.pop(field)
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert f"metadata.{field}" in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize(
+        ("kind", "field"),
+        [
+            ("review", "reviewer"),
+            ("review", "verdict"),
+            ("decision", "verdict"),
+            ("resource.request", "job_id"),
+            ("resource.request", "status"),
+            ("resource.result", "job_id"),
+            ("resource.result", "status"),
+        ],
+    )
+    @pytest.mark.parametrize("value", [1, "   "])
+    def test_required_fields_must_be_non_empty_strings(
+        self, ctx, bus, kind: str, field: str, value: object
+    ) -> None:
+        metadata = _control_metadata(kind)
+        metadata[field] = value
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert f"metadata.{field}" in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize("kind", sorted(TAG_KINDS))
+    def test_control_kind_requires_the_v1_schema(self, ctx, bus, kind: str) -> None:
+        metadata = _control_metadata(kind)
+        metadata.pop("schema_version")
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.schema_version" in exc.value.message
+        assert bus.published is None
+
+    def test_unknown_kind_without_schema_version_stays_free_form(self, ctx, bus) -> None:
+        metadata = {"kind": "incident", "project": 7, "custom": True}
+
+        publish(
+            ctx,
+            Principal.user("agent-1"),
+            _publish_dto(msg_type="chat", metadata=metadata),
+        )
+
+        assert bus.published is not None
+        assert bus.published["metadata"] == metadata
+
+    def test_free_text_chat_is_unaffected(self, ctx, bus) -> None:
+        publish(ctx, Principal.user("agent-1"), _publish_dto(payload="free text"))
+
+        assert bus.published is not None
+        assert bus.published["metadata"] is None
 
 
 class TestQuery:
