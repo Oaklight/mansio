@@ -3,7 +3,7 @@
 // Everything is built with DOM APIs: data goes through textContent or
 // setAttribute, never innerHTML.
 
-import { senderTone } from './format.js';
+import { formatTime, senderTone } from './format.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -258,19 +258,64 @@ export function badge(text, variant = '') {
 /**
  * Compact identity marker for a message sender.
  * @param {string|null|undefined} sender
+ * @param {number} [tone] Palette slot assigned by the current view.
  */
-export function senderChip(sender) {
+export function senderChip(sender, tone) {
     const name = String(sender || 'unknown');
     const initial = name.trim().charAt(0).toUpperCase() || '?';
+    const slot = Number.isInteger(tone) && tone > 0 ? tone : senderTone(name);
     return el(
         'span',
         {
-            className: `sender-chip sender-chip-${senderTone(name)}`,
+            className: `sender-chip sender-chip-${slot}`,
             title: name,
             'aria-label': `Sender ${name}`,
         },
         el('span', { className: 'sender-chip-mark', text: initial, 'aria-hidden': 'true' }),
         el('span', { className: 'sender-chip-name', text: name }),
+    );
+}
+
+/**
+ * Collapsible message card shared by the channel drawer and the Messages view.
+ * @param {Object} message Wire message DTO.
+ * @param {number} [tone] Palette slot assigned by the current view.
+ */
+export function messageEntry(message, tone) {
+    const payload = String(message.payload || '');
+    let body = payload;
+    try {
+        const parsed = JSON.parse(payload);
+        if (parsed !== null && typeof parsed === 'object') body = JSON.stringify(parsed, null, 2);
+    } catch {
+        // A non-JSON payload is displayed verbatim.
+    }
+    const preview = payload.replace(/\s+/g, ' ').trim();
+    const metadata = message.metadata ? JSON.stringify(message.metadata, null, 2) : null;
+    return el(
+        'details',
+        { className: 'message' },
+        el(
+            'summary',
+            { className: 'message-summary' },
+            el(
+                'div',
+                { className: 'message-head' },
+                senderChip(message.sender, tone),
+                badge(message.msg_type),
+                el('span', { className: 'message-time', text: formatTime(message.timestamp) }),
+            ),
+            el('span', {
+                className: 'message-preview',
+                text: preview ? `${preview.slice(0, 180)}${preview.length > 180 ? '…' : ''}` : '(empty payload)',
+            }),
+        ),
+        el(
+            'div',
+            { className: 'message-body' },
+            el('pre', { className: 'message-payload', text: body || '(empty payload)' }),
+            metadata ? el('pre', { className: 'message-meta', text: metadata }) : null,
+        ),
     );
 }
 

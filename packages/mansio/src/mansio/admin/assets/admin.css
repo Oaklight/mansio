@@ -18,7 +18,7 @@
     --space-5: 24px;
     --side-w: 232px;
     --topbar-h: 48px;
-    --detail-w: 380px;
+    --detail-w: 720px;
     --radius: 2px;
 
     --bg: #fff;
@@ -43,14 +43,18 @@
     --tag-info: #0062d7;
     --overlay: rgba(0, 0, 0, 0.45);
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-    --sender-1: #2563eb;
-    --sender-2: #0f766e;
-    --sender-3: #b45309;
-    --sender-4: #7c3aed;
-    --sender-5: #be185d;
-    --sender-6: #15803d;
-    --sender-7: #c2410c;
-    --sender-8: #475569;
+    --sender-1: #dc2626;
+    --sender-2: #ea580c;
+    --sender-3: #a16207;
+    --sender-4: #65a30d;
+    --sender-5: #15803d;
+    --sender-6: #0f766e;
+    --sender-7: #0891b2;
+    --sender-8: #2563eb;
+    --sender-9: #4f46e5;
+    --sender-10: #7c3aed;
+    --sender-11: #be185d;
+    --sender-12: #64748b;
 
     /* Names the views and the chart already read. */
     --bg-primary: var(--bg);
@@ -101,14 +105,18 @@
     --tag-info: #60a5fa;
     --overlay: rgba(0, 0, 0, 0.7);
     --shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
-    --sender-1: #60a5fa;
-    --sender-2: #2dd4bf;
+    --sender-1: #f87171;
+    --sender-2: #fb923c;
     --sender-3: #fbbf24;
-    --sender-4: #a78bfa;
-    --sender-5: #f472b6;
-    --sender-6: #4ade80;
-    --sender-7: #fb923c;
-    --sender-8: #94a3b8;
+    --sender-4: #a3e635;
+    --sender-5: #4ade80;
+    --sender-6: #2dd4bf;
+    --sender-7: #22d3ee;
+    --sender-8: #60a5fa;
+    --sender-9: #818cf8;
+    --sender-10: #a78bfa;
+    --sender-11: #f472b6;
+    --sender-12: #cbd5e1;
 }
 
 * { box-sizing: border-box; }
@@ -449,6 +457,10 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
 .sender-chip-6 { --sender-tone: var(--sender-6); }
 .sender-chip-7 { --sender-tone: var(--sender-7); }
 .sender-chip-8 { --sender-tone: var(--sender-8); }
+.sender-chip-9 { --sender-tone: var(--sender-9); }
+.sender-chip-10 { --sender-tone: var(--sender-10); }
+.sender-chip-11 { --sender-tone: var(--sender-11); }
+.sender-chip-12 { --sender-tone: var(--sender-12); }
 .sender-chip-mark {
     display: inline-flex;
     flex: none;
@@ -513,12 +525,24 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
 /* ── Messages ────────────────────────────────────────────────── */
 
 .message-list { display: flex; flex-direction: column; gap: 8px; }
-.message { padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--bg); }
+.message { position: relative; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--bg); }
+.message-summary { cursor: pointer; list-style: none; padding-right: 18px; }
+.message-summary::-webkit-details-marker { display: none; }
+.message-summary::after {
+    position: absolute;
+    top: 9px;
+    right: 11px;
+    content: '+';
+    color: var(--text-muted);
+    font-family: var(--mono);
+}
+.message[open] > .message-summary::after { content: '−'; }
 .message-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .message-time { color: var(--text-muted); font-size: var(--fs-xs); }
-.message-payload { white-space: pre-wrap; word-break: break-word; font-size: var(--fs-sm); }
-.message-payload pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: var(--fs-xs); }
-.message-toggle { margin-top: 6px; }
+.message-preview { display: block; overflow: hidden; color: var(--text-dim); text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.message-body { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.message-payload { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: var(--fs-sm); font-family: var(--mono); }
+.message-meta { margin: 6px 0 0; color: var(--text-muted); }
 .composer {
     position: sticky;
     bottom: 0;
@@ -631,7 +655,7 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
 /* ── Responsive ──────────────────────────────────────────────── */
 
 @media (max-width: 1100px) {
-    :root { --side-w: 208px; --detail-w: 340px; }
+    :root { --side-w: 208px; --detail-w: min(620px, 92vw); }
 }
 
 @media (max-width: 760px) {

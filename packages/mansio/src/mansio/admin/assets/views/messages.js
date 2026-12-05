@@ -1,20 +1,19 @@
 // Messages: channel browse with a pinned composer.
 
 import { api } from '../api.js';
-import { formatTime } from '../format.js';
+import { senderTones } from '../format.js';
 import { state } from '../state.js';
 import {
-    badge,
     button,
     card,
     el,
     emptyState,
     errorState,
     loadingState,
+    messageEntry,
     pageHeader,
     searchField,
     selectField,
-    senderChip,
     textArea,
     textField,
     toast,
@@ -28,42 +27,6 @@ function stopLive() {
         window.clearInterval(liveTimer);
         liveTimer = null;
     }
-}
-
-function messageNode(message) {
-    const payload = message.payload || '';
-    const isLong = payload.length > 200;
-    let isJson = false;
-    try {
-        JSON.parse(payload);
-        isJson = true;
-    } catch {
-        isJson = false;
-    }
-    const head = el(
-        'div',
-        { className: 'message-head' },
-        senderChip(message.sender),
-        badge(message.msg_type),
-        el('span', { className: 'message-time', text: formatTime(message.timestamp) }),
-    );
-    const body = isLong || isJson
-        ? el(
-              'details',
-              {},
-              el('summary', { className: 'message-payload', text: `${payload.slice(0, 200)}${isLong ? '…' : ''}` }),
-              el('pre', { className: 'message-payload', text: isJson ? JSON.stringify(JSON.parse(payload), null, 2) : payload }),
-          )
-        : el('div', { className: 'message-payload', text: payload });
-    const meta = message.metadata
-        ? el(
-              'details',
-              { className: 'message-toggle' },
-              el('summary', { className: 'muted', text: '+ metadata' }),
-              el('pre', { className: 'message-payload', text: JSON.stringify(message.metadata, null, 2) }),
-          )
-        : null;
-    return el('article', { className: 'message' }, head, body, meta);
 }
 
 export async function render(route, ctx) {
@@ -110,7 +73,8 @@ export async function render(route, ctx) {
                 listNode.replaceChildren(emptyState('No messages', 'Publish one from the composer below.'));
                 return;
             }
-            listNode.replaceChildren(...data.messages.map((message) => messageNode(message)));
+            const tones = senderTones(data.messages.map((message) => message.sender));
+            listNode.replaceChildren(...data.messages.map((message) => messageEntry(message, tones[message.sender])));
         } catch (error) {
             listNode.replaceChildren(errorState(error, () => load()));
         }
