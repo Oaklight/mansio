@@ -45,11 +45,21 @@ def _cast_log_level(raw: str) -> str:
 # Environment fallbacks used by the effective-configuration panel. An
 # explicit CLI flag always wins over these values.
 _ENV_DEFAULTS = {
-    "admin_port": ("MANSIO_ADMIN_PORT", int),
-    "host": ("MANSIO_HOST", str),
-    "db": ("MANSIO_DB", str),
-    "log_level": ("MANSIO_LOG_LEVEL", _cast_log_level),
+    "admin_port": ("MANSIO_ADMIN_PORT", int, 8741),
+    "host": ("MANSIO_HOST", str, None),
+    "db": ("MANSIO_DB", str, None),
+    "log_level": ("MANSIO_LOG_LEVEL", _cast_log_level, "INFO"),
 }
+
+
+def _cast_presence_timeout(raw: str) -> int:
+    """Validate a ``--presence-timeout-seconds`` value at parse time."""
+    from mansio.settings import SettingsUpdateError, validate_setting_value
+
+    try:
+        return int(validate_setting_value("presence_timeout_seconds", int(raw)))
+    except (TypeError, ValueError, SettingsUpdateError) as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 def _redact_token(token: str, head: int = 8, tail: int = 4) -> str:
@@ -133,7 +143,7 @@ def _build_parser() -> argparse.ArgumentParser:
     backend_group.add_argument(
         "-d",
         "--db",
-        default=None,
+        default=argparse.SUPPRESS,
         help="SQLite database path (default: mansio.db)",
     )
     backend_group.add_argument(
@@ -169,12 +179,12 @@ def _build_parser() -> argparse.ArgumentParser:
     serve.add_argument(
         "--admin-port",
         type=int,
-        default=8741,
+        default=argparse.SUPPRESS,
         help="Admin panel port (default: 8741)",
     )
     serve.add_argument(
         "--host",
-        default=None,
+        default=argparse.SUPPRESS,
         help="Admin panel bind address (default: 127.0.0.1)",
     )
     serve.add_argument(
@@ -228,7 +238,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     serve.add_argument(
         "--presence-timeout-seconds",
-        type=int,
+        type=_cast_presence_timeout,
         default=argparse.SUPPRESS,
         metavar="SECONDS",
         help="Presence roster TTL, 30-3600 (default: 120; live-editable through admin)",
@@ -287,30 +297,33 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         argv_list = ["serve", *argv_list]
         args = parser.parse_args(argv_list)
 
-    explicit = {token.split("=", 1)[0] for token in argv_list if token.startswith("--")}
+    # The tracked flags use argparse.SUPPRESS, so an attribute is present
+    # exactly when the command line set it.  Token matching would miss
+    # ``-d`` and unambiguous abbreviations such as ``--log``.
     sources: dict[str, str] = {}
-    for name, default in (("log_level", "INFO"), ("presence_timeout_seconds", 120)):
-        flag = f"--{name.replace('_', '-')}"
-        if flag in explicit:
+    for name in ("log_level", "presence_timeout_seconds", *_ENV_DEFAULTS):
+        if hasattr(args, name):
             sources[name] = "cli"
-        else:
-            setattr(args, name, default)
-            sources[name] = "default"
 
-    for name, (env_name, cast) in _ENV_DEFAULTS.items():
-        flag = f"--{name.replace('_', '-')}"
-        if flag in explicit:
-            sources[name] = "cli"
+    if "presence_timeout_seconds" not in sources:
+        args.presence_timeout_seconds = 120
+        sources["presence_timeout_seconds"] = "default"
+
+    for name, (env_name, cast, default) in _ENV_DEFAULTS.items():
+        if sources.get(name) == "cli":
             continue
         raw = os.environ.get(env_name)
         if raw is None:
-            sources.setdefault(name, "default")
+            setattr(args, name, default)
+            sources[name] = "default"
             continue
         try:
-            setattr(args, name, cast(raw))
+            value = cast(raw)
         except (TypeError, ValueError):
-            sources.setdefault(name, "default")
+            setattr(args, name, default)
+            sources[name] = "default"
         else:
+            setattr(args, name, value)
             sources[name] = "env"
 
     args.config_sources = sources
@@ -885,7 +898,12 @@ def _build_startup_fields(args: argparse.Namespace, admin_password: str | None) 
 
 def _create_runtime_settings(args: argparse.Namespace, admin_password: str | None) -> Any:
     """Build the settings store and runtime view at the composition root."""
-    from mansio.settings import RuntimeSettings, SettingsStore, validate_setting_value
+    from mansio.settings import (
+        EDITABLE_KEYS,
+        RuntimeSettings,
+        SettingsStore,
+        validate_setting_value,
+    )
 
     sources = getattr(args, "config_sources", {})
     cli_values: dict[str, object] = {}
@@ -899,7 +917,12 @@ def _create_runtime_settings(args: argparse.Namespace, admin_password: str | Non
     settings_file = (
         args.settings_file or os.environ.get("MANSIO_SETTINGS_FILE") or "mansio-settings.json"
     )
-    store = SettingsStore(settings_file)
+    env_values = {
+        name: getattr(args, name)
+        for name in _ENV_DEFAULTS
+        if sources.get(name) == "env" and name in EDITABLE_KEYS
+    }
+    store = SettingsStore(settings_file, env_values=env_values)
     runtime = RuntimeSettings(
         store,
         startup_fields=_build_startup_fields(args, admin_password),
