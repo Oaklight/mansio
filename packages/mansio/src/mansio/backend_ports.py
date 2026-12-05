@@ -12,6 +12,7 @@ from typing import Literal, Protocol, runtime_checkable
 
 from mansio_core.types import (
     ACLEntry,
+    ACLGroup,
     ChannelMeta,
     ClaimResult,
     Message,
@@ -501,6 +502,76 @@ class ChannelStore(Protocol):
         Returns:
             Mapping of channel name to the same answer
             :meth:`check_access` would return for that name.
+        """
+        ...
+
+
+@runtime_checkable
+class GroupStore(Protocol):
+    """Optional capability: ACL groups with group-expanded access checks.
+
+    Kept apart from :class:`ChannelStore` so adding it does not make a backend
+    that implements only ``ChannelStore`` fail ``isinstance`` checks. A
+    backend that implements both must expand ``group:<id>`` grantees inside
+    ``ChannelStore.check_access``/``check_access_many``; the effective
+    permissions of one user on one channel are the union of the user's own
+    entry and every entry granted to a group the user belongs to.
+    """
+
+    def create_group(self, group: ACLGroup) -> None:
+        """Create a group.
+
+        Raises:
+            ValueError: If the group id already exists.
+        """
+        ...
+
+    def get_group(self, group_id: str) -> ACLGroup | None:
+        """Return a group, or ``None``."""
+        ...
+
+    def list_groups(self, account_id: str | None = None) -> list[ACLGroup]:
+        """Return groups ordered by id, optionally only one account's."""
+        ...
+
+    def delete_group(self, group_id: str) -> bool:
+        """Delete a group, its memberships and every ``group:<id>`` ACL entry.
+
+        Returns:
+            True if the group existed.
+        """
+        ...
+
+    def add_group_member(self, group_id: str, user_id: str) -> bool:
+        """Add a member; return False if already a member.
+
+        Raises:
+            ValueError: If the group does not exist.
+        """
+        ...
+
+    def remove_group_member(self, group_id: str, user_id: str) -> bool:
+        """Remove a member; return True if they were one."""
+        ...
+
+    def list_group_members(self, group_id: str) -> list[str]:
+        """Return member user ids, sorted."""
+        ...
+
+    def list_user_groups(self, user_id: str) -> list[str]:
+        """Return the ids of the groups *user_id* belongs to, sorted."""
+        ...
+
+    def remove_user_from_groups(self, user_id: str) -> int:
+        """Remove *user_id* from every group; return how many memberships."""
+        ...
+
+    def get_effective_permissions(self, channel: str, user_id: str) -> list[str]:
+        """Return stored permissions that apply to *user_id* on *channel*.
+
+        The user's own entry plus every entry granted to one of the user's
+        groups, in no particular order. Owner and visibility are not
+        consulted.
         """
         ...
 

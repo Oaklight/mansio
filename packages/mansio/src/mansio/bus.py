@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, overload
 
-from mansio_core.types import ACLEntry, ChannelMeta, ClaimResult, Message, UserPresence
+from mansio_core.types import ACLEntry, ACLGroup, ChannelMeta, ClaimResult, Message, UserPresence
 
 from mansio._vendor.structlog import get_logger
 from mansio.backend_ports import (
@@ -20,6 +20,7 @@ from mansio.backend_ports import (
     Compactable,
     CursorStore,
     Deletable,
+    GroupStore,
     Presenceable,
     Watchable,
 )
@@ -638,9 +639,69 @@ class Bus:
         return self._backend.check_access_many(channels, user_id, required)
 
     def get_acl(self, channel: str) -> list[ACLEntry]:
-        """Return ACL entries for a channel."""
+        """Return the raw ACL entries of a channel (``group:<id>`` grantees included)."""
         cs = self._require_channel_store()
         return cs.get_acl(channel)
+
+    def get_effective_permissions(self, channel: str, user_id: str) -> list[str]:
+        """Return the stored permissions that apply to *user_id* on *channel*.
+
+        The user's own entry plus every entry granted to a group the user
+        belongs to. Owner and visibility are not consulted: this is what
+        ``broadcast_write_allowed`` evaluates, so a public channel's implicit
+        ``publish`` never leaks into it. A ChannelStore without groups
+        returns only the user's own entry.
+
+        Raises:
+            NotImplementedError: If the backend is not a ChannelStore.
+        """
+        cs = self._require_channel_store()
+        if isinstance(self._backend, GroupStore):
+            return self._backend.get_effective_permissions(channel, user_id)
+        return [e.permission for e in cs.get_acl(channel) if e.user_id == user_id]
+
+    # ── Groups (optional: GroupStore backends only) ──────────
+
+    def _require_group_store(self) -> GroupStore:
+        if not isinstance(self._backend, GroupStore):
+            raise NotImplementedError("backend does not support ACL groups")
+        return self._backend
+
+    def create_group(self, group: ACLGroup) -> None:
+        """Create an ACL group (``ValueError`` if the id exists)."""
+        self._require_group_store().create_group(group)
+
+    def get_group(self, group_id: str) -> ACLGroup | None:
+        """Return one group, or ``None``."""
+        return self._require_group_store().get_group(group_id)
+
+    def list_groups(self, account_id: str | None = None) -> list[ACLGroup]:
+        """Return groups, optionally only those of *account_id*."""
+        return self._require_group_store().list_groups(account_id)
+
+    def delete_group(self, group_id: str) -> bool:
+        """Delete a group with its memberships and ``group:<id>`` ACL entries."""
+        return self._require_group_store().delete_group(group_id)
+
+    def add_group_member(self, group_id: str, user_id: str) -> bool:
+        """Add a member (``ValueError`` if the group is unknown)."""
+        return self._require_group_store().add_group_member(group_id, user_id)
+
+    def remove_group_member(self, group_id: str, user_id: str) -> bool:
+        """Remove a member."""
+        return self._require_group_store().remove_group_member(group_id, user_id)
+
+    def list_group_members(self, group_id: str) -> list[str]:
+        """Return a group's members."""
+        return self._require_group_store().list_group_members(group_id)
+
+    def list_user_groups(self, user_id: str) -> list[str]:
+        """Return the groups *user_id* belongs to."""
+        return self._require_group_store().list_user_groups(user_id)
+
+    def remove_user_from_groups(self, user_id: str) -> int:
+        """Remove *user_id* from every group."""
+        return self._require_group_store().remove_user_from_groups(user_id)
 
     def set_acl(self, channel: str, entries: list[ACLEntry]) -> None:
         """Replace ACL for a channel."""

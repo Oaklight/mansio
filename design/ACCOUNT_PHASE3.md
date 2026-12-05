@@ -1,5 +1,31 @@
 # Account Layer, Phase 3 Design
 
+Status update, slice 2a (T36): **groups are implemented at the storage and
+authorization layer**: `acl_groups`/`acl_group_members` (sqlite, created by
+`_SCHEMA` with `CREATE TABLE IF NOT EXISTS`, `SCHEMA_VERSION` still 5; memory
+structures), `group:<id>` grantees, group-expanded `get_effective_permissions`,
+`check_access` and `check_access_many` on the memory and sqlite backends,
+`broadcast_write_allowed` as an ACL-only scan with group expansion, the
+cross-account grant check in `operations/acl.py` (`set_acl`, `add_acl_entry`)
+and group-membership removal in `deprovision`. **Not implemented:** admin
+routes and contracts for creating groups and members (groups can be managed
+through `Bus` only), quota enforcement, the admin UI page. Differences from
+section 3 as built:
+
+- The group methods are a separate optional port, `GroupStore`
+  (`backend_ports.py`), not added to `ChannelStore`: `ChannelStore` is
+  `runtime_checkable`, so new methods would make every existing implementer
+  fail `isinstance`. `Bus` raises `NotImplementedError` for group calls on a
+  backend without it. `check_access` expansion lives inside the two backends
+  that implement both ports.
+- `access_allowed` stays single-permission. A user with several stored
+  permissions (own plus group entries) is allowed when **any** one allows.
+- `get_effective_permissions` is `Bus`/`GroupStore` API; a `ChannelStore`
+  without groups returns only the user's own entry.
+- `deprovision` reports `group_memberships_removed` (report and audit payload;
+  the admin wire result is unchanged) and leaves the groups and their ACL
+  entries in place.
+
 Status: **slice 1 implemented** (T31): the `accounts` table and seed,
 `validate_detailed` with disabled rejection, `operations/accounts.py`
 (get/list/disable/enable with audit), the `/api/accounts` admin routes and the

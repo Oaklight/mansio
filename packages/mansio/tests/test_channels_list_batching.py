@@ -117,7 +117,7 @@ def test_detail_listing_uses_three_statements(listing_server) -> None:
     assert len(statements) == 3, statements
     assert sum("GROUP BY channel" in statement for statement in statements) == 1
     assert sum("FROM channels WHERE name IN" in statement for statement in statements) == 1
-    assert sum("FROM channel_acl WHERE user_id" in statement for statement in statements) == 1
+    assert sum("FROM channel_acl WHERE (user_id" in statement for statement in statements) == 1
     # The single-channel lookup must not run per channel.
     assert not any("WHERE name = ?" in statement for statement in statements), statements
 
@@ -139,7 +139,7 @@ def test_plain_listing_uses_three_statements(listing_server) -> None:
     assert len(statements) == 3, statements
     assert sum("SELECT DISTINCT channel" in statement for statement in statements) == 1
     assert sum("FROM channels WHERE name IN" in statement for statement in statements) == 1
-    assert sum("FROM channel_acl WHERE user_id" in statement for statement in statements) == 1
+    assert sum("FROM channel_acl WHERE (user_id" in statement for statement in statements) == 1
     assert not any("WHERE name = ?" in statement for statement in statements), statements
     assert set(json.loads(seen["body"])["channels"]) == set(VISIBLE)
 
