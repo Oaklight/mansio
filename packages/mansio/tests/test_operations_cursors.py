@@ -99,6 +99,28 @@ class TestLegacySnapshotRead:
         _stray(bus, self.CHANNEL)
         assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {"general": A3}
 
+    def test_a_backend_that_ignores_newest_still_returns_the_max(self) -> None:
+        class _OldestFirstBus:
+            cursors_supported = False
+
+            def __init__(self) -> None:
+                self.inner = _bus()
+
+            def publish(self, *args, **kwargs):
+                return self.inner.publish(*args, **kwargs)
+
+            def query(self, channel, **kwargs):
+                kwargs["order"] = "oldest"
+                return self.inner.query(channel, **kwargs)
+
+        bus = _OldestFirstBus()
+        _snapshot(bus, self.CHANNEL, {"general": A1, "dev": A2})
+        _snapshot(bus, self.CHANNEL, {"general": A3})
+        assert get(_ctx(bus), Principal.user("alice"), CursorGetRequest()) == {
+            "general": A3,
+            "dev": A2,
+        }
+
     def test_put_is_not_confused_by_a_stray_message(self) -> None:
         bus = _bus()
         _snapshot(bus, self.CHANNEL, {"old": A1})

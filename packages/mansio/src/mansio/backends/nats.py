@@ -551,6 +551,47 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         finally:
             await sub.unsubscribe()
 
+    async def _fetch_newest(
+        self,
+        subject: str,
+        *,
+        limit: int,
+        after: str | None = None,
+        msg_type: str | None = None,
+    ) -> list[Message]:
+        """Fetch the newest matching messages for *subject*, oldest-first.
+
+        Locates the subject's last message with ``get_last_msg`` and walks
+        JetStream sequence numbers backwards, skipping sequences that belong
+        to other subjects. The scan is bounded by ``_DEFAULT_FETCH_CAP`` so a
+        sparse subject cannot turn one query into an unbounded stream walk.
+        """
+        assert self._js is not None
+        messages: list[Message] = []
+        scanned = 0
+        try:
+            raw = await self._js.get_last_msg(self._stream_name, subject)
+        except NotFoundError:
+            return []
+        seq = raw.seq or 0
+        first = True
+        while seq >= 1 and len(messages) < limit and scanned < _DEFAULT_FETCH_CAP:
+            scanned += 1
+            if not first:
+                try:
+                    raw = await self._js.get_msg(self._stream_name, seq)
+                except NotFoundError:
+                    seq -= 1
+                    continue
+            first = False
+            if raw.subject == subject and raw.data is not None:
+                message = self._nats_payload_to_msg(raw.data)
+                if self._matches(message, after=after, msg_type=msg_type):
+                    messages.append(message)
+            seq -= 1
+        messages.reverse()
+        return messages
+
     @staticmethod
     def _matches(
         msg: Message,
@@ -675,7 +716,8 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             limit: Maximum number of messages to return.
             msg_type: If provided, only return messages of this type.
             order: ``"oldest"`` (default) or ``"newest"``.
-                Currently only ``"oldest"`` is implemented.
+                Both return results in chronological (oldest-first) order;
+                ``"newest"`` selects the last *limit* messages.
             thread_id: If provided, only return messages in this thread.
             intent: If provided, only return messages with this intent.
             offset: Number of messages to skip before returning results.
@@ -693,10 +735,8 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         Raises:
             Exception: On NATS connection or fetch failure.
         """
-        if order != "oldest":
-            logger.warning(
-                "NATSBackend.query() does not support order=%r yet; returning oldest-first", order
-            )
+        if order not in ("oldest", "newest"):
+            raise ValueError(f"order must be 'oldest' or 'newest', not {order!r}")
         self._ensure_connected()
         subject = self._subject(channel)
         tag_filters = {
@@ -712,9 +752,19 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         # or metadata filtering, so we fetch more and filter client-side.
         needs_client_filter = thread_id is not None or intent is not None or has_tag_filter
         fetch_limit = limit + offset if not needs_client_filter else (limit + offset) * 5
-        msgs = self._run_async(
-            self._fetch_all(subject, limit=fetch_limit, after=after, msg_type=msg_type)
-        )
+        if order == "newest":
+            msgs = self._run_async(
+                self._fetch_newest(
+                    subject,
+                    limit=max(fetch_limit, 1),
+                    after=after,
+                    msg_type=msg_type,
+                )
+            )
+        else:
+            msgs = self._run_async(
+                self._fetch_all(subject, limit=fetch_limit, after=after, msg_type=msg_type)
+            )
         if thread_id is not None:
             msgs = [m for m in msgs if m.thread_id == thread_id]
         if intent is not None:
@@ -733,6 +783,10 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
                     schema_version=schema_version,
                 )
             ]
+        if order == "newest":
+            if offset:
+                msgs = msgs[: len(msgs) - offset] if offset < len(msgs) else []
+            return msgs[-limit:]
         if offset:
             msgs = msgs[offset:]
         return msgs[:limit]
