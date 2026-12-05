@@ -73,17 +73,23 @@ shared per-channel cursor, and a filtered page cannot move it without
 skipping non-matching messages. Per-filter cursors are a follow-up; use
 `mansio_read` for tag queries.
 
-Known control kinds may appear in legacy metadata without `schema_version`;
-absence keeps the legacy free-form behavior, including for
-`metadata.kind`. Strict per-kind validation applies when
-`metadata.schema_version: 1` is present. A different present `schema_version`
-returns 400. Unknown/free-form `kind` values without `schema_version` are also
-unaffected.
+Known control kinds other than the resource envelope may appear in legacy
+metadata without `schema_version`; absence keeps the legacy behavior, including
+for `metadata.kind`. The `resource.request` and `resource.result` envelope
+kinds are the exception: they always require `schema_version: 1`, and a
+resource message without it returns 400 with a `metadata.schema_version` field
+tag. Strict per-kind validation applies when `metadata.schema_version: 1` is
+present. A different present `schema_version` returns 400. Unknown/free-form
+`kind` values without `schema_version` are also unaffected.
 
 A v1 `review` requires non-empty `metadata.reviewer` and `metadata.verdict`; a
 v1 `decision` requires `metadata.verdict`; `resource.request` and
-`resource.result` require `metadata.job_id` and `metadata.status`. These fields
-are stored and preserved but are not added to the six query filters in this
+`resource.result` require `schema_version: 1`, `metadata.job_id`, and
+`metadata.status`. `metadata.status` is one of
+`submitted`/`running`/`succeeded`/`failed`/`cancelled`; a `succeeded` result
+requires exactly one of `metadata.result`/`metadata.result_ref`, `failed` and
+`cancelled` may omit both, and a request carries neither. These fields are
+stored and preserved but are not added to the six query filters in this
 version. `project`/`task`/`assignee`/`reviewer` remain non-empty strings.
 Free-text `chat` messages without control metadata are unaffected.
 

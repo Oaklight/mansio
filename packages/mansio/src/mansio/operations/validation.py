@@ -43,6 +43,70 @@ KIND_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
     "resource.result": ("job_id", "status"),
 }
 
+# Resource messages are an envelope, not free-form metadata: unlike the other
+# control kinds they cannot opt out of the v1 schema by omitting
+# ``schema_version``.
+_RESOURCE_KINDS = frozenset({"resource.request", "resource.result"})
+_RESOURCE_STATUSES = frozenset({"submitted", "running", "succeeded", "failed", "cancelled"})
+_RESOURCE_TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
+
+
+def _validate_resource_fields(kind: str, metadata: dict) -> None:
+    """Validate the resource-specific status and result fields.
+
+    ``validate_control_metadata`` has already checked ``schema_version``,
+    ``job_id``, and ``status``. This function owns the status vocabulary and
+    the result rule that the generic control layer deliberately leaves to the
+    owning kind.
+
+    Args:
+        kind: ``resource.request`` or ``resource.result``.
+        metadata: The validated control metadata mapping.
+
+    Raises:
+        OperationError: If ``status`` is not a resource status, or the result
+            fields violate the rule for the kind's status.
+    """
+    status = metadata.get("status")
+    if status not in _RESOURCE_STATUSES:
+        allowed = ", ".join(sorted(_RESOURCE_STATUSES))
+        raise OperationError(
+            "bad_request",
+            f"metadata.kind='{kind}' requires 'metadata.status' to be one of: {allowed}",
+        )
+
+    has_result = metadata.get("result") is not None
+    has_result_ref = metadata.get("result_ref") is not None
+    if has_result and has_result_ref:
+        raise OperationError(
+            "bad_request",
+            "'metadata.result' and 'metadata.result_ref' are mutually exclusive",
+        )
+
+    if kind == "resource.request":
+        if has_result or has_result_ref:
+            raise OperationError(
+                "bad_request",
+                "metadata.kind='resource.request' forbids "
+                "'metadata.result' and 'metadata.result_ref'",
+            )
+        return
+
+    if status not in _RESOURCE_TERMINAL_STATUSES:
+        if has_result or has_result_ref:
+            raise OperationError(
+                "bad_request",
+                f"metadata.status='{status}' forbids 'metadata.result' and 'metadata.result_ref'",
+            )
+        return
+
+    if status == "succeeded" and not (has_result or has_result_ref):
+        raise OperationError(
+            "bad_request",
+            "metadata.status='succeeded' requires exactly one of "
+            "'metadata.result' or 'metadata.result_ref'",
+        )
+
 
 def invalid_dm_name(channel: str) -> bool:
     """True if *channel* uses the ``dm:`` prefix but is not a valid DM name.
@@ -59,21 +123,23 @@ def invalid_dm_name(channel: str) -> bool:
 def validate_control_metadata(metadata: dict | None) -> None:
     """Validate schema opt-in and required fields for a known control kind.
 
-    Metadata without ``schema_version`` stays accepted as legacy free-form,
-    including a known control ``kind``; a producer opts in to the strict
-    per-kind contract by setting ``schema_version``.  Unknown ``kind`` values
-    and free-form metadata are unaffected.
+    Metadata without ``schema_version`` stays accepted as legacy free-form for
+    ordinary control kinds; the ``resource.request`` and ``resource.result``
+    envelope kinds are the exception and always require ``schema_version``.
+    Unknown ``kind`` values and free-form metadata are unaffected.
     Required values must be non-empty strings. Unknown keys are preserved for
-    forward compatibility; enums owned by a specific kind (for example
-    ``resource.*`` status values) are validated by that kind's contract.
+    forward compatibility; the resource status vocabulary and result rule are
+    validated by :func:`_validate_resource_fields`.
 
     Args:
         metadata: The publish metadata mapping, or ``None``.
 
     Raises:
         OperationError: If metadata is not an object, a present
-            ``schema_version`` is invalid, or an opted-in control kind lacks a
-            required non-empty string field.
+            ``schema_version`` is invalid, a resource kind omits
+            ``schema_version``, an opted-in control kind lacks a required
+            non-empty string field, or a resource envelope violates its
+            status/result rule.
     """
     if metadata is None:
         return
@@ -89,6 +155,11 @@ def validate_control_metadata(metadata: dict | None) -> None:
 
     version = metadata.get("schema_version")
     if version is None:
+        if kind in _RESOURCE_KINDS:
+            raise OperationError(
+                "bad_request",
+                f"metadata.kind='{kind}' requires 'metadata.schema_version'={TAG_SCHEMA_VERSION}",
+            )
         # Legacy control messages predate the tag schema.  They stay accepted
         # so older clients and existing producers keep working; a producer
         # opts in to the strict per-kind contract by sending schema_version.
@@ -106,6 +177,9 @@ def validate_control_metadata(metadata: dict | None) -> None:
                 "bad_request",
                 f"metadata.kind='{kind}' requires a non-empty string 'metadata.{field}'",
             )
+
+    if kind in _RESOURCE_KINDS:
+        _validate_resource_fields(kind, metadata)
 
 
 def validate_channel_name(channel: str, token_store: TokenStore | None = None) -> None:
