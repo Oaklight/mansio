@@ -10,6 +10,7 @@ error to a status; it performs no policy itself.
 from __future__ import annotations
 
 import fnmatch
+import sqlite3
 import threading
 import time
 import weakref
@@ -26,6 +27,7 @@ from mansio_core.contracts import (
 )
 from mansio_core.types import Message
 
+from mansio._vendor.structlog import get_logger
 from mansio.authz import DM_NAME_EXPECTED, dm_participants, dm_target_session
 from mansio.authz import user_involved as _user_involved
 from mansio.bus import Bus
@@ -110,6 +112,8 @@ def _match_channels(channels: list[str], pattern: str) -> list[str]:
     return [channel for channel in channels if fnmatch.fnmatch(channel, pattern)]
 
 
+logger = get_logger(__name__)
+
 _PUBLISH_LOCK = threading.Lock()
 _PUBLISH_WINDOWS: weakref.WeakKeyDictionary[TokenStore, dict[str, tuple[int, int]]] = (
     weakref.WeakKeyDictionary()
@@ -117,6 +121,7 @@ _PUBLISH_WINDOWS: weakref.WeakKeyDictionary[TokenStore, dict[str, tuple[int, int
 MAX_PUBLISH_WINDOWS = 1024
 PUBLISH_WINDOW_PRUNE_INTERVAL = 60.0
 _next_publish_prune = 0.0
+_next_shared_prune = 0.0
 
 
 def _publish_limit(ctx: OperationContext, principal: Principal, channel: str) -> int | None:
@@ -155,10 +160,59 @@ def _prune_publish_windows_locked(minute: int) -> None:
             break
 
 
+_QUOTA = "max_publish_per_minute"
+
+
+def _shared_window_store(ctx: OperationContext) -> TokenStore | None:
+    """Return the token store when it keeps the counter in its shared database."""
+    store = ctx.token_store
+    return store if hasattr(store, "reserve_quota_window") else None
+
+
 def _reserve_publish_slot(
     ctx: OperationContext, principal: Principal, limit: int, now: float
+) -> tuple[bool, int, bool]:
+    """Reserve one slot in the current fixed window, or return retry seconds.
+
+    Returns ``(allowed, retry_after, shared)``; ``shared`` says which counter
+    holds the slot, so a failed publish releases the same one.
+
+    The counter lives in the token store's database (``quota_windows``), so
+    server processes sharing it enforce one limit. A store without that table,
+    or a database error, falls back to this process's own counter: the limit
+    then degrades to per process instead of failing publishes.
+    """
+    minute = int(now // 60)
+    shared = _shared_window_store(ctx)
+    if shared is not None:
+        account_id = principal.account_id
+        assert account_id is not None
+        try:
+            _prune_shared_windows(shared, minute)
+            allowed = shared.reserve_quota_window(account_id, _QUOTA, minute, limit)
+        except sqlite3.Error:
+            logger.warning("shared publish window unavailable; using the per-process counter")
+        else:
+            return allowed, 0 if allowed else max(1, 60 - int(now % 60)), True
+    allowed, retry_after = _reserve_local_publish_slot(ctx, principal, limit, now)
+    return allowed, retry_after, False
+
+
+def _prune_shared_windows(store: TokenStore, minute: int) -> None:
+    """Drop old windows from the shared table, at most once per prune interval."""
+    global _next_shared_prune
+    monotonic = time.monotonic()
+    with _PUBLISH_LOCK:
+        if monotonic < _next_shared_prune:
+            return
+        _next_shared_prune = monotonic + PUBLISH_WINDOW_PRUNE_INTERVAL
+    store.prune_quota_windows(minute)
+
+
+def _reserve_local_publish_slot(
+    ctx: OperationContext, principal: Principal, limit: int, now: float
 ) -> tuple[bool, int]:
-    """Reserve one slot in the current fixed window, or return retry seconds."""
+    """Reserve a slot in this process's fixed window."""
     global _next_publish_prune
     store, account_id = _publish_window_key(ctx, principal)
     minute = int(now // 60)
@@ -177,8 +231,22 @@ def _reserve_publish_slot(
         return True, 0
 
 
-def _release_publish_slot(ctx: OperationContext, principal: Principal, now: float) -> None:
+def _release_publish_slot(
+    ctx: OperationContext, principal: Principal, now: float, *, shared: bool
+) -> None:
     """Release a reservation when the publish itself fails."""
+    store = _shared_window_store(ctx)
+    if shared and store is not None and principal.account_id is not None:
+        try:
+            store.release_quota_window(principal.account_id, _QUOTA, int(now // 60))
+        except sqlite3.Error:
+            logger.warning("shared publish window release failed")
+        return
+    _release_local_publish_slot(ctx, principal, now)
+
+
+def _release_local_publish_slot(ctx: OperationContext, principal: Principal, now: float) -> None:
+    """Release this process's counter slot, if one was taken."""
     store, account_id = _publish_window_key(ctx, principal)
     minute = int(now // 60)
     with _PUBLISH_LOCK:
@@ -209,9 +277,10 @@ def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) ->
 
     limit = _publish_limit(ctx, principal, dto.channel)
     reserved = False
+    shared_slot = False
     now = time.time()
     if limit is not None:
-        allowed, retry_after = _reserve_publish_slot(ctx, principal, limit, now)
+        allowed, retry_after, shared_slot = _reserve_publish_slot(ctx, principal, limit, now)
         if not allowed:
             account_id = principal.account_id
             assert account_id is not None
@@ -248,7 +317,7 @@ def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) ->
         )
     except BaseException as exc:
         if reserved:
-            _release_publish_slot(ctx, principal, now)
+            _release_publish_slot(ctx, principal, now, shared=shared_slot)
         if not isinstance(exc, ValueError):
             raise
         message = str(exc)

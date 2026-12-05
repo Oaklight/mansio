@@ -59,6 +59,13 @@ CREATE TABLE IF NOT EXISTS accounts (
     updated_at             TEXT NOT NULL,
     updated_by             TEXT
 );
+CREATE TABLE IF NOT EXISTS quota_windows (
+    account_id TEXT NOT NULL,
+    quota      TEXT NOT NULL,
+    window     INTEGER NOT NULL,
+    count      INTEGER NOT NULL,
+    PRIMARY KEY (account_id, quota, window)
+);
 CREATE TABLE IF NOT EXISTS channel_prefixes (
     prefix      TEXT PRIMARY KEY,
     label       TEXT NOT NULL DEFAULT '',
@@ -171,6 +178,64 @@ class TokenStore:
             cols = {row[1] for row in conn.execute("PRAGMA table_info(tokens)").fetchall()}
             if "account_id" not in cols:
                 raise
+
+    def reserve_quota_window(self, account_id: str, quota: str, window: int, limit: int) -> bool:
+        """Atomically take one slot of a fixed-window counter shared by processes.
+
+        One conditional ``INSERT ... ON CONFLICT DO UPDATE ... WHERE count <
+        limit`` statement, so concurrent callers (threads, or server processes
+        sharing this database file) can never push the count past *limit*.
+
+        Args:
+            account_id: Account the counter belongs to.
+            quota: Quota name, e.g. ``max_publish_per_minute``.
+            window: Window number (the caller's minute index).
+            limit: Slots per window.
+
+        Returns:
+            True when a slot was taken, False when the window is full.
+        """
+        if limit < 1:
+            return False
+        conn = self._conn()
+        try:
+            row = conn.execute(
+                "INSERT INTO quota_windows (account_id, quota, window, count) "
+                "VALUES (?, ?, ?, 1) "
+                "ON CONFLICT (account_id, quota, window) DO UPDATE SET count = count + 1 "
+                "WHERE count < ? RETURNING count",
+                (account_id, quota, window, limit),
+            ).fetchone()
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        return row is not None
+
+    def release_quota_window(self, account_id: str, quota: str, window: int) -> None:
+        """Give back one slot taken by :meth:`reserve_quota_window` (never below zero)."""
+        conn = self._conn()
+        try:
+            conn.execute(
+                "UPDATE quota_windows SET count = count - 1 "
+                "WHERE account_id = ? AND quota = ? AND window = ? AND count > 0",
+                (account_id, quota, window),
+            )
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+
+    def prune_quota_windows(self, current_window: int) -> int:
+        """Delete counters of windows before *current_window*; returns rows removed."""
+        conn = self._conn()
+        try:
+            cursor = conn.execute("DELETE FROM quota_windows WHERE window < ?", (current_window,))
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        return cursor.rowcount
 
     def backfill_account_ids(self) -> int:
         """Fill NULL account ids from user ids; safe to re-run.
