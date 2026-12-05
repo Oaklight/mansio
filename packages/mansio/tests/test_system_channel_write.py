@@ -115,8 +115,8 @@ class TestSystemAgentsChannelWrite:
         )
         http.close()
 
-    def test_regular_agent_can_still_write_to_own_cursors(self, auth_server) -> None:
-        """Scoped agent should still write to _system:cursors:{own_id}."""
+    def test_regular_agent_cannot_write_to_own_legacy_cursors(self, auth_server) -> None:
+        """With a cursor table the legacy _system:cursors:{own_id} channel is closed."""
         from mansio._vendor.httpclient import Client as HttpClient
 
         url, store = auth_server
@@ -133,8 +133,8 @@ class TestSystemAgentsChannelWrite:
                 "payload": "pos:42",
             },
         )
-        assert resp.status_code == 200, (
-            f"Expected 200 for agent writing to own cursors channel, got {resp.status_code}"
+        assert resp.status_code == 403, (
+            f"Expected 403: legacy cursor channels are closed (phase 3), got {resp.status_code}"
         )
         http.close()
 

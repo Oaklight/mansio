@@ -87,18 +87,20 @@ class TestSessionHeader:
 
 
 class TestCursorChannels:
-    def test_a_session_writes_only_its_own_cursor_channel(self, mansio_server) -> None:
+    def test_no_session_writes_a_legacy_cursor_channel(self, mansio_server) -> None:
         url, store, _bus, _server = mansio_server
         token = _token(store, "alice")
         s1 = _http(url, token, "s1")
         s2 = _http(url, token, "s2")
         try:
-            assert _publish(s1, url, "_system:cursors:alice:s1", "alice", "{}").status_code == 200
-            assert _publish(s2, url, "_system:cursors:alice:s2", "alice", "{}").status_code == 200
-            # Another session may not write this session's cursor channel.
-            assert _publish(s2, url, "_system:cursors:alice:s1", "alice", "{}").status_code == 403
-            # The user-level channel stays available for clients without one.
-            assert _publish(s1, url, "_system:cursors:alice", "alice", "{}").status_code == 200
+            # Phase 3: the legacy channels are closed to scoped writers.
+            for session, channel in (
+                (s1, "_system:cursors:alice:s1"),
+                (s2, "_system:cursors:alice:s2"),
+                (s2, "_system:cursors:alice:s1"),
+                (s1, "_system:cursors:alice"),
+            ):
+                assert _publish(session, url, channel, "alice", "{}").status_code == 403
         finally:
             s1.close()
             s2.close()

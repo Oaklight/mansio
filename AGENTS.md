@@ -49,8 +49,10 @@ header (1–64 characters of letters, digits, `.`, `_`, `-`; malformed is a
 `session_context()` helper. It never enters `Principal`, and authorization
 and ACLs stay keyed by `user_id`. The session scopes three things:
 
-- the cursor channel: `_system:cursors:<user>:<session>` instead of the
-  user-level `_system:cursors:<user>`;
+- the cursor row: `(user, session)` in `user_cursors` (via `/v1/cursors`)
+  instead of the user-level row; a backend without the table (Maildir, NATS)
+  stores the same map in the legacy channel `_system:cursors:<user>:<session>`
+  instead of the user-level `_system:cursors:<user>`;
 - the presence row: presence is stored per `(user_id, session_id)`, with
   `session_id=""` as the user-level row;
 - a directed DM: `dm:<sender>:<recipient>:<session>` is readable and
@@ -442,7 +444,7 @@ Three planes share the bus. Exchange is for messages between agents, state is pe
 | exchange | `broadcast:<topic>` | yes | kept | `mansio_broadcast_list` / `mansio_broadcast_read` |
 | exchange | `dm:<a>:<b>[:<session>]` | only to the two participants; a directed DM (`dm:<a>:<b>:<s>`) narrows the recipient to session `<s>`, and the sender reads from any session | kept | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | work-queue channels (claim state lives on the message row: `status`, `claimed_by`, `claimed_at`, `lease_until`) | yes | kept; the claim is a lease | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
-| state | `_system:cursors:<user>[:<session>]` | no (hidden unless `include_system`) | overwritten: compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
+| state | `user_cursors` table via `/v1/cursors` (legacy `_system:cursors:<user>[:<session>]` is import-only, closed to scoped writes; it stays the store on a backend without the table) | no (hidden unless `include_system`) | merged per channel (max id); legacy channel compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
 | state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
 | state | `_system:agents` (legacy presence log) | no | kept; legacy log, no longer written by `MansioClient` (presence-only writes are still accepted, `authz.py`) | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
