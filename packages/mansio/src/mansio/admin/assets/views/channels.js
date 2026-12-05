@@ -17,6 +17,7 @@ import {
     replacement,
     searchField,
     selectField,
+    senderChip,
     toolbar,
 } from '../ui.js';
 
@@ -130,7 +131,7 @@ async function channelDetail(name, ctx) {
                     el(
                         'div',
                         { className: 'message-head' },
-                        el('span', { className: 'message-sender', text: message.sender }),
+                        senderChip(message.sender),
                         badge(message.msg_type),
                         el('span', { className: 'message-time', text: formatTime(message.timestamp) }),
                     ),
@@ -155,7 +156,7 @@ async function channelDetail(name, ctx) {
                         'div',
                         { className: 'chip-row' },
                         detail.senders.length
-                            ? detail.senders.map((sender) => badge(sender, 'accent'))
+                            ? detail.senders.map((sender) => senderChip(sender))
                             : el('span', { className: 'muted', text: 'None' }),
                     ),
                 ),

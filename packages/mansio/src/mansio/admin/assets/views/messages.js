@@ -14,6 +14,7 @@ import {
     pageHeader,
     searchField,
     selectField,
+    senderChip,
     textArea,
     textField,
     toast,
@@ -42,7 +43,7 @@ function messageNode(message) {
     const head = el(
         'div',
         { className: 'message-head' },
-        el('span', { className: 'message-sender', text: message.sender }),
+        senderChip(message.sender),
         badge(message.msg_type),
         el('span', { className: 'message-time', text: formatTime(message.timestamp) }),
     );

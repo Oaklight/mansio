@@ -1,17 +1,24 @@
 // Pure formatting helpers. No DOM access beyond what is passed in.
 
-const senderColors = {};
-const palette = [
-    '#2B8A7E', '#C2922E', '#7C3AED', '#DB2777', '#2563EB',
-    '#D97706', '#059669', '#DC2626', '#7C3AED', '#9333EA',
-];
+const SENDER_TONE_COUNT = 8;
 
-export function senderColor(sender) {
-    if (!senderColors[sender]) {
-        const index = Object.keys(senderColors).length % palette.length;
-        senderColors[sender] = palette[index];
+/**
+ * Map a sender to a stable palette slot.
+ *
+ * The mapping is hash-based, so a sender keeps the same colour across page
+ * loads and independent of the order in which messages were first seen.
+ *
+ * @param {string|null|undefined} sender
+ * @returns {number} Palette slot from 1 to SENDER_TONE_COUNT.
+ */
+export function senderTone(sender) {
+    const value = String(sender || '');
+    let hash = 2166136261;
+    for (let index = 0; index < value.length; index += 1) {
+        hash ^= value.charCodeAt(index);
+        hash = Math.imul(hash, 16777619);
     }
-    return senderColors[sender];
+    return (hash >>> 0) % SENDER_TONE_COUNT + 1;
 }
 
 export function formatTime(iso) {
