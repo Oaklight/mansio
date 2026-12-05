@@ -143,6 +143,29 @@ HTTP query and the host's wake/turn startup. In the prototype tests the
 watcher consumes and emits within one interval; model startup latency is
 host-dependent.
 
+## tmux bridge (experimental, temporary)
+
+For an agent running in a tmux pane with no native idle wake, the optional
+`mansio-agent tmux-bridge` (see `docs/AGENT_CLI.md`) watches channels with
+read-only queries and types a fixed line into the pane when it is idle. It is
+a host adapter, not an MCP or hook path, and it is **not** claimed to match
+native wake.
+
+| Contract requirement | tmux bridge |
+| --- | --- |
+| Session-scoped | Map entry names `(user, session)`; directed DMs must match the session; shares the `watch` lock. |
+| Idle wake, bounded latency | Poll interval (default 2 s) + prompt check; busy panes back off to 60 s. Not bounded while the agent is busy. |
+| Content reachable | Only channel + message id are typed; the agent calls `mansio_read`. |
+| Backlog policy | First arm records the head without waking (at-most-once skip). |
+| One wake per message | Local seen state; per-pane rate limit; cursor is not consumed. |
+| Failure visible | tmux errors and an unmatched prompt are reported; `doctor tmux` verifies the mapping. |
+| Status | `experimental`; requires tmux and an operator-written map. Verified with a fake `tmux` executable and a real tmux pane in tests; not verified against a live Claude/Codex session. |
+
+Failure modes: a prompt pattern that matches a non-empty line can overwrite a
+draft; a pane that never matches is never woken (surfaced by `doctor tmux`);
+a wake can be spurious when the agent already read the message in-turn, because
+the bridge does not consult the agent's cursor.
+
 ## Sources
 
 - Claude Code hooks reference: <https://code.claude.com/docs/en/hooks>
