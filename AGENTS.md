@@ -49,8 +49,10 @@ header (1–64 characters of letters, digits, `.`, `_`, `-`; malformed is a
 `session_context()` helper. It never enters `Principal`, and authorization
 and ACLs stay keyed by `user_id`. The session scopes three things:
 
-- the cursor channel: `_system:cursors:<user>:<session>` instead of the
-  user-level `_system:cursors:<user>`;
+- the cursor row: `(user, session)` in `user_cursors` (via `/v1/cursors`)
+  instead of the user-level row; a backend without the table (Maildir, NATS)
+  stores the same map in the legacy channel `_system:cursors:<user>:<session>`
+  instead of the user-level `_system:cursors:<user>`;
 - the presence row: presence is stored per `(user_id, session_id)`, with
   `session_id=""` as the user-level row;
 - a directed DM: `dm:<sender>:<recipient>:<session>` is readable and
