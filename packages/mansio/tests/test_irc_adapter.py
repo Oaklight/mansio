@@ -10,6 +10,7 @@ Verifies:
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 from unittest.mock import MagicMock
@@ -572,6 +573,162 @@ class TestInboundIdentity:
 
 
 # ── mansio → IRC Bridging Tests ──────────────────────────────────
+
+
+class TestAccountEnforcement:
+    """Disabled accounts and quotas apply to a mapped nick (T55).
+
+    A nick has no token, so the adapter resolves the mapped user's account
+    from the token store. These tests need the ``irc`` extra; they are not
+    skipped when it is installed.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _fresh_state(self):
+        import mansio.operations.accounts as account_ops
+        import mansio.operations.messages as message_ops
+
+        account_ops._DENIAL_AUDITS.clear()
+        message_ops._PUBLISH_WINDOWS.clear()
+        yield
+        account_ops._DENIAL_AUDITS.clear()
+        message_ops._PUBLISH_WINDOWS.clear()
+
+    def _world(self, tmp_path, users=None):
+        store = TokenStore(str(tmp_path / "tokens.db"))
+        store.create_token("alice-agent-1", account_id="acme")
+        store.create_token("bob-agent-2", account_id="acme")
+        store.create_token("solo-agent-3")  # account defaults to the user id
+        adapter = IrcAdapter(
+            channels=["tasks"],
+            users=users or {"alice": "alice-agent-1", "bob": "bob-agent-2", "solo": "solo-agent-3"},
+            token_store=store,
+        )
+        bus = Bus(backend=MemoryBackend())
+        adapter.attach(bus)
+        return adapter, store, bus
+
+    def _say(self, adapter, nick: str, text: str = "hi") -> None:
+        connection, event = _pubmsg("#tasks", nick, text)
+        _bot(adapter).on_pubmsg(connection, event)
+
+    def test_disabled_account_message_is_dropped_and_audited(self, tmp_path) -> None:
+        import mansio.operations.accounts as account_ops
+
+        adapter, store, bus = self._world(tmp_path)
+        self._say(adapter, "alice", "before")
+        store.set_account_state("acme", "disabled", reason="hold", actor="admin")
+        self._say(adapter, "alice", "blocked")
+        self._say(adapter, "bob", "also blocked")  # same account, other nick
+        account_ops.flush_login_denials()
+        assert [m.payload for m in bus.query("tasks")] == ["before"]
+        events = bus.query("_system:audit", msg_type="account_login_denied", limit=10)
+        assert sorted(e.metadata["nick"] for e in events) == ["alice", "bob"]
+        assert all(
+            e.metadata["via"] == "irc" and e.metadata["account_id"] == "acme" for e in events
+        )
+        assert all(json.loads(e.payload)["detail"]["via"] == "irc" for e in events)
+
+    def test_reenable_restores_publishing(self, tmp_path) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        store.set_account_state("acme", "disabled", actor="admin")
+        self._say(adapter, "alice", "blocked")
+        store.set_account_state("acme", "active", actor="admin")
+        self._say(adapter, "alice", "back")
+        assert [m.payload for m in bus.query("tasks")] == ["back"]
+
+    def test_disabled_account_does_not_affect_other_accounts(self, tmp_path) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        store.set_account_state("acme", "disabled", actor="admin")
+        self._say(adapter, "solo", "still fine")
+        assert [m.payload for m in bus.query("tasks")] == ["still fine"]
+
+    def test_repeated_denials_are_one_audit_event(self, tmp_path) -> None:
+        import mansio.operations.accounts as account_ops
+
+        adapter, store, bus = self._world(tmp_path)
+        store.set_account_state("acme", "disabled", actor="admin")
+        for _ in range(5):
+            self._say(adapter, "alice", "blocked")
+        account_ops.flush_login_denials()
+        events = bus.query("_system:audit", msg_type="account_login_denied", limit=10)
+        assert len(events) == 1
+
+    def test_publish_quota_counts_under_the_real_account(self, tmp_path) -> None:
+        import mansio.operations.accounts as account_ops
+
+        adapter, store, bus = self._world(tmp_path)
+        assert store.set_account_quotas("acme", {"max_publish_per_minute": 2}) is not None
+        self._say(adapter, "alice", "one")
+        self._say(adapter, "bob", "two")  # a different user of the same account
+        self._say(adapter, "alice", "three")  # over the account limit
+        account_ops.flush_quota_audits()
+        assert [m.payload for m in bus.query("tasks")] == ["one", "two"]
+        denied = bus.query("_system:audit", msg_type="account_quota_denied", limit=10)
+        assert len(denied) == 1 and denied[0].metadata["account_id"] == "acme"
+
+    def test_quota_of_one_account_does_not_limit_another(self, tmp_path) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        assert store.set_account_quotas("acme", {"max_publish_per_minute": 1}) is not None
+        self._say(adapter, "alice", "one")
+        self._say(adapter, "solo", "free")
+        self._say(adapter, "solo", "free too")
+        assert [m.payload for m in bus.query("tasks")] == ["one", "free", "free too"]
+
+    def test_user_whose_account_is_its_own_id_keeps_quota_behavior(self, tmp_path) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        assert store.set_account_quotas("solo-agent-3", {"max_publish_per_minute": 1}) is not None
+        self._say(adapter, "solo", "one")
+        self._say(adapter, "solo", "two")
+        assert [m.payload for m in bus.query("tasks")] == ["one"]
+
+    def test_user_with_tokens_in_several_accounts_is_refused(self, tmp_path) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        store.create_token("alice-agent-1", account_id="beta")
+        self._say(adapter, "alice", "ambiguous")
+        assert bus.query("tasks") == []
+
+    def test_any_disabled_account_of_a_multi_account_user_blocks(self, tmp_path, caplog) -> None:
+        adapter, store, bus = self._world(tmp_path)
+        store.create_token("alice-agent-1", account_id="beta")
+        store.set_account_state("beta", "disabled", actor="admin")
+        with caplog.at_level(logging.WARNING, logger=_LOGGER):
+            self._say(adapter, "alice", "blocked")
+        assert bus.query("tasks") == []
+        assert any(
+            "beta" in r.getMessage() and "disabled" in r.getMessage() for r in caplog.records
+        )
+
+    def test_user_without_tokens_is_unchanged(self, tmp_path) -> None:
+        store = TokenStore(str(tmp_path / "tokens.db"))
+        store.create_token("other-agent-9")
+        adapter = IrcAdapter(
+            channels=["tasks"], users={"ghost": "ghost-agent-7"}, token_store=store
+        )
+        bus = Bus(backend=MemoryBackend())
+        adapter.attach(bus)
+        self._say(adapter, "ghost", "hello")
+        assert [m.payload for m in bus.query("tasks")] == ["hello"]
+
+    def test_without_a_token_store_nothing_changes(self) -> None:
+        adapter = IrcAdapter(channels=["tasks"], users={"alice": "alice-agent-1"})
+        bus = Bus(backend=MemoryBackend())
+        adapter.attach(bus)
+        self._say(adapter, "alice", "hello")
+        assert [m.payload for m in bus.query("tasks")] == ["hello"]
+
+    def test_audit_failure_never_lets_the_message_through(self, tmp_path, monkeypatch) -> None:
+        import mansio.operations.accounts as account_ops
+
+        adapter, store, bus = self._world(tmp_path)
+        store.set_account_state("acme", "disabled", actor="admin")
+
+        def boom(*_a, **_k):
+            raise RuntimeError("audit down")
+
+        monkeypatch.setattr(account_ops, "audit_irc_login_denial", boom)
+        self._say(adapter, "alice", "blocked")
+        assert bus.query("tasks") == []
 
 
 class TestMansioToIrc:

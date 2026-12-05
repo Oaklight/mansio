@@ -81,8 +81,8 @@ Differences from this proposal, as built:
   account row's `state_changed_at/by` is the durable fallback record.
 - Disabled over HTTP answers `403` with `{"error": "account_disabled"}`
   (open question 1 resolved for the HTTP adapter; the auth matrix already
-  answers 403 for other authenticated denials). IRC is unchanged (open
-  question 4).
+  answers 403 for other authenticated denials). IRC is covered separately (open
+  question 4, T55).
 - Account routes require an admin principal and `same_origin`; they do not
   require the `x-mansio-admin-action` header that deprovision uses.
 - `validate_detailed` is the only place the state is read; the wrappers map
@@ -267,13 +267,13 @@ decision; `state` is read after a hash match. Consequences:
   and supertokens keep updating it.
 - A supertoken row has no account, so it is **never** subject to `disabled`
   or to quotas. An account cannot lock out the operator.
-- **IRC is not covered.** The IRC adapter never validates a token (it maps a
-  nick to a user, `adapters/irc.py:165-178`), so disabling an account does
-  **not** stop its mapped IRC nicks from publishing. This is an accepted
-  limitation of phase 3, stated so nobody relies on `disabled` for IRC
-  users; closing it needs an explicit state lookup in the IRC publish path
-  (`TokenStore.account_state(user)`), listed as open question 4. Deprovision
-  does not cover it either (it deletes tokens, not the nick map).
+- **IRC (T55, resolved).** The IRC adapter has no token (it maps a nick to a
+  user), so it resolves the mapped user's account from the token store on
+  every message (`operations/accounts.py:user_principal`): a disabled account
+  drops the message and writes one `account_login_denied` event per account
+  and nick per minute (`detail.via == "irc"`); a quota counts under the user's
+  real account; a user with tokens in several accounts is refused because no
+  token says which one. Deprovision still does not remove the nick map entry.
 - Disabling takes effect on the **next request** (validation is per request).
   An already-open SSE stream is also revalidated (T56): the HTTP adapter
   records the token id **and the matched stored hash** at authentication, and
@@ -467,8 +467,9 @@ object and account, not by `id()`, so a reused id cannot inherit stale state.
 Dead stores are collected through a weak key; stale minutes are cleaned
 periodically (and the map is size-capped), not on every publish. A failed publish
 releases its reserved slot for any exception, not just `ValueError`. IRC
-publishes through a nick map with no token, so it has no `account_id`: account
-quotas and disabled-account checks are **bypassed** there (open question 4).
+publishes through a nick map with no token; it resolves the account per
+message (`user_principal`), so quotas and the disabled state apply there
+(open question 4, T55).
 
 ## 5. Audit
 
@@ -635,8 +636,10 @@ failing against a plausible wrong implementation.
 25. Scoped users cannot read `_system:audit`.
 26. A rejected disabled token leaves `last_used_at` unchanged while a valid
     supertoken still updates it (the update moved after the state check).
-27. IRC: a mapped nick of a disabled account **still publishes** (test pins the
-    accepted limitation; it must flip if open question 4 is resolved).
+27. IRC: a mapped nick of a disabled account is dropped and audited, its
+    account quota applies under the real account, and a multi-account user is
+    refused (`TestAccountEnforcement` in `tests/test_irc_adapter.py`, run with
+    the `irc` extra installed).
 
 ## 8. Open questions (as built)
 
@@ -653,11 +656,14 @@ failing against a plausible wrong implementation.
    There is no server-held long-poll endpoint: `AgentDelivery.wait` polls
    `/v1/query` once per second, so its next request gets the normal `403`.
    Per-check cost and implementation details are in §2.
-4. **IRC and disabled accounts.** IRC does not validate tokens, so `disabled`
-   does not apply to it. **As built: accept the limitation.** The nick map has
-   no token or `account_id`; both disabled checks and all account quotas are
-   bypassed in IRC. Whether any MCP path authenticates outside
-   `adapters/http.py` was not opened.
+4. **IRC and disabled accounts. Resolved (T55).** Before: a nick has no token,
+   so the adapter built `Principal.user(mapped_user)` whose account defaulted
+   to the user id; the disabled state was never checked, and a quota only
+   applied when the account id equalled the user id. Now the account is
+   resolved from the token store per message, with the rules above. A user with
+   tokens in several accounts cannot be resolved and is refused (stricter than
+   HTTP, where the token picks the account). Whether any MCP path
+   authenticates outside `adapters/http.py` was not opened.
 5. **Retired.** (Groups on `maildir`/`nats`: neither backend has ACLs, so
    there is nothing to implement.)
 6. **Rate quota across processes.** **As built: shared counter.** The

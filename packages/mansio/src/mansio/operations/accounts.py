@@ -563,6 +563,67 @@ def audit_quota_denial(
     )
 
 
+class AccountDisabledError(OperationError):
+    """The caller's account is disabled; ``account_id`` names it."""
+
+    def __init__(self, account_id: str, user_id: str) -> None:
+        super().__init__("forbidden", f"Account '{account_id}' of user '{user_id}' is disabled")
+        self.account_id = account_id
+        self.user_id = user_id
+
+
+def user_principal(ctx: OperationContext, user_id: str) -> Principal:
+    """Build the principal for a user that has no token to present (IRC).
+
+    A wire adapter that authenticates by token gets the account from the
+    token; one that maps an external identity to a user (the IRC nick map)
+    has none, so it resolves the account here, per call:
+
+    - no token store, or the user has no tokens: ``Principal.user(user_id)``
+      (the account defaults to the user id, as before);
+    - the user's tokens name one account: that account, so quotas count under
+      it, not under the user id;
+    - any of those accounts is ``disabled``: :class:`AccountDisabledError`;
+    - tokens in more than one account and none disabled: ``OperationError``
+      (``forbidden``). There is no token to pick one, and a quota or state
+      check against a guessed account could be wrong either way.
+    """
+    store = ctx.token_store
+    if store is None:
+        return Principal.user(user_id)
+    accounts = sorted({token["account_id"] for token in store.list_user_tokens(user_id)})
+    if not accounts:
+        return Principal.user(user_id)
+    for account_id in accounts:
+        account = store.get_account(account_id)
+        if account is not None and account["state"] == "disabled":
+            raise AccountDisabledError(account_id, user_id)
+    if len(accounts) > 1:
+        raise OperationError(
+            "forbidden",
+            f"User '{user_id}' has tokens in several accounts ({', '.join(accounts)}); "
+            "the account cannot be chosen without a token",
+        )
+    return Principal.user(user_id, account_id=accounts[0])
+
+
+def audit_irc_login_denial(ctx: OperationContext, account_id: str, nick: str, user_id: str) -> None:
+    """Audit a disabled-account IRC publish, one event per account and nick per minute.
+
+    Same event and coalescing as :func:`audit_login_denial`, but the identity
+    is an IRC nick (``detail.via == "irc"``), since there is no token.
+    """
+    _audit_denial(
+        ctx,
+        event=LOGIN_DENIED_EVENT,
+        account_id=account_id,
+        discriminator=f"irc:{nick}",
+        actor=None,
+        detail={"via": "irc", "nick": nick},
+        metadata={"via": "irc", "nick": nick, "user_id": user_id},
+    )
+
+
 def audit_login_denial(
     ctx: OperationContext,
     account_id: str,

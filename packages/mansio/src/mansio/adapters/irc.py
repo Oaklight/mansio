@@ -44,11 +44,14 @@ Identity:
     mapped nick inherits that identity under the same assumption, and every
     such change is logged.
 
-    Account quotas are bypassed here. The adapter builds
-    ``Principal.user(mapped_user)`` from the nick map and has no token to
-    resolve an ``account_id``, so account quotas (including the per-minute
-    publish limit) and disabled-account checks do not apply to IRC traffic.
-    Only the public-channel, ACL and registered-prefix rules apply.
+    Accounts: a nick has no token, so the mapped user's account is resolved
+    per message from the token store (``accounts.user_principal``). A message
+    from a user of a disabled account is dropped and audited (one
+    ``account_login_denied`` event per account and nick per minute, with
+    ``detail.via == "irc"``); the account's ``max_publish_per_minute`` applies
+    under the user's real account; a user with tokens in several accounts is
+    refused, since no token says which one. Without a token store, or for a
+    user with no tokens, the account defaults to the user id as before.
 
 Message flow:
     IRC → mansio: PRIVMSG in a bridged channel calls
@@ -79,7 +82,9 @@ from mansio_core.types import is_valid_user_id
 
 from mansio.authz import ChannelAuthorizer, is_private_channel
 from mansio.operations import OperationContext, OperationError, streams
+from mansio.operations import accounts as account_operations
 from mansio.operations import messages as message_operations
+from mansio.operations.accounts import AccountDisabledError
 from mansio.operations.validation import validate_channel_name
 from mansio.principal import Principal
 
@@ -181,7 +186,24 @@ class _IrcBridgeBot(irc.bot.SingleServerIRCBot):
         # name stops publishing until it maps again.
         mapped_user = adapter._users.get(_casemap(nick))
         if mapped_user is not None:
-            principal = Principal.user(mapped_user)
+            try:
+                principal = account_operations.user_principal(operations, mapped_user)
+            except AccountDisabledError as exc:
+                logger.warning(
+                    "IRC→mansio: dropping message from %s: account '%s' is disabled",
+                    nick,
+                    exc.account_id,
+                )
+                try:
+                    account_operations.audit_irc_login_denial(
+                        operations, exc.account_id, nick, mapped_user
+                    )
+                except Exception as audit_exc:  # noqa: BLE001 - never mask the drop
+                    logger.warning("IRC login-denial audit failed: %s", audit_exc)
+                return
+            except OperationError as exc:
+                logger.warning("IRC→mansio: dropping message from %s: %s", nick, exc.message)
+                return
             sender = mapped_user
         elif adapter._allow_unauthenticated:
             # Explicit no-auth mode: the nick speaks only for itself.
