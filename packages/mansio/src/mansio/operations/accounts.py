@@ -264,16 +264,28 @@ _NO_DEADLINE = float("inf")
 
 
 def _next_minute_deadline() -> float:
-    """Monotonic time of the next wall-clock minute boundary."""
+    """Monotonic time of the next wall-clock minute boundary.
+
+    Windows are keyed by wall-clock minute while the worker waits on the
+    monotonic clock, so a wall-clock step (NTP, manual change) can make a
+    deadline fire early or late by the size of the step. That only shifts when
+    a carried denial is reported; it never drops one.
+    """
     return time.monotonic() + (60.0 - time.time() % 60.0)
 
 
 @dataclass(frozen=True, slots=True)
 class _PendingDenialAudit:
-    """One reserved burst; ``previous_reported`` is restored on write failure."""
+    """One reserved burst; ``previous_reported`` is restored on write failure.
+
+    ``key`` lets a failed publish find the state that is current by then: a
+    minute rollover replaces the reserved state, so restoring ``reported`` on
+    the orphan would lose the denials.
+    """
 
     bus_ref: weakref.ReferenceType[Bus]
     state: _DenialAuditState
+    key: tuple[str, str, str]
     previous_reported: int
     detail: dict[str, Any]
 
@@ -289,6 +301,7 @@ class _DenialAuditState:
     """
 
     event: str
+    key: tuple[str, str, str]
     minute: int
     account_id: str
     actor: str | None
@@ -362,8 +375,40 @@ def _pending_denial_audit_locked(state: _DenialAuditState) -> _PendingDenialAudi
     return _PendingDenialAudit(
         bus_ref=state.bus_ref,
         state=state,
+        key=state.key,
         previous_reported=previous_reported,
         detail={**state.detail, "suppressed": state.count - 1},
+    )
+
+
+def _restore_failed_burst_locked(pending: _PendingDenialAudit) -> None:
+    """Give a failed publish's denials back; callers hold the lock.
+
+    If the reserved state is still current, undo the reservation. If a minute
+    rollover replaced it meanwhile, add the reserved denials to the current
+    state of the same key (or reinstate the old state when none exists), so a
+    write failure never loses a denial.
+    """
+    state = pending.state
+    reserved = state.reported - pending.previous_reported
+    bus = pending.bus_ref()
+    states = _DENIAL_AUDITS.get(bus) if bus is not None else None
+    current = states.get(pending.key) if states is not None else None
+    if states is None or current is state:
+        state.reported = pending.previous_reported
+        state.due = time.monotonic() + AUDIT_FLUSH_DELAY
+        return
+    # Orphaned: the replacement owns the key now.
+    if current is None:
+        state.reported = pending.previous_reported
+        states[pending.key] = state
+        state.due = time.monotonic() + AUDIT_FLUSH_DELAY
+        return
+    current.count += reserved
+    current.due = (
+        time.monotonic() + AUDIT_FLUSH_DELAY
+        if current.event_id is None
+        else min(current.due, _next_minute_deadline())
     )
 
 
@@ -395,8 +440,7 @@ def _publish_denial_audit(pending: _PendingDenialAudit) -> None:
                 state.detail = {}
                 state.due = _NO_DEADLINE
         else:
-            state.reported = pending.previous_reported
-            state.due = time.monotonic() + AUDIT_FLUSH_DELAY
+            _restore_failed_burst_locked(pending)
     _DENIAL_AUDIT_WAKE.set()
 
 
@@ -409,6 +453,7 @@ def _roll_carry_locked(
     """Replace a published window by a new one holding its unreported denials."""
     carried = _DenialAuditState(
         event=state.event,
+        key=state.key,
         minute=int(time.time() // 60),
         account_id=state.account_id,
         actor=state.actor,
@@ -498,12 +543,14 @@ def audit_quota_denial(
     quota: str,
     detail: dict[str, Any],
 ) -> None:
-    """Count a denial and emit at most one ``account_quota_denied`` per minute.
+    """Count a denial and coalesce it into ``account_quota_denied`` events.
 
     Each denial re-arms a shared quiet-period deadline, so a spread burst
     produces one event with ``suppressed = N - 1``. Denials that arrive during
-    an in-flight publish are carried into the next minute instead of being
-    dropped; no per-denial timer or thread is created.
+    an in-flight publish, or after the minute's event, are carried to the next
+    minute boundary and reported there even if no further denial comes, so a
+    boundary carry and a post-roll denial can share a wall minute (more than
+    one event, never a lost count). No per-denial timer or thread is created.
     """
     _audit_denial(
         ctx,
@@ -563,6 +610,7 @@ def _audit_denial(
         if state is None:
             state = _DenialAuditState(
                 event=event,
+                key=key,
                 minute=minute,
                 account_id=account_id,
                 actor=actor,
@@ -575,6 +623,7 @@ def _audit_denial(
             carry = state.count - state.reported
             state = _DenialAuditState(
                 event=event,
+                key=key,
                 minute=minute,
                 account_id=account_id,
                 actor=actor,
