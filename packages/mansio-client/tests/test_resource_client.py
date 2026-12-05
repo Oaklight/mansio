@@ -9,12 +9,15 @@ from mansio_client.resource import (
     RESOURCE_JSON_MAX_BYTES,
     ResourceEnvelopeError,
     ResourceMixin,
+    ResourceWaitTimeout,
     _check_total_metadata_size,
     build_request,
     build_result,
+    validate_result,
 )
 from mansio_client.semantic import SemanticMixin
 from mansio_core.contracts import MAX_METADATA_BYTES
+from mansio_core.types import Message
 
 _REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
 _HUB_REPLY = "dm:hub-1:requester-1:requester-sess"
@@ -25,7 +28,17 @@ class _RecordingClient(ResourceMixin):
         self._user_id = user_id
         self._session_id = session_id
         self.calls: list[dict] = []
+        self.read_calls: list[dict] = []
+        self.read_results: list[list[Message]] = []
+        self.next_message_id: str | None = None
         self.fail_next_send = False
+
+    def _message_id(self) -> str:
+        if self.next_message_id is not None:
+            message_id = self.next_message_id
+            self.next_message_id = None
+            return message_id
+        return f"msg-{len(self.calls)}"
 
     def channel_send(
         self,
@@ -47,7 +60,7 @@ class _RecordingClient(ResourceMixin):
                 "metadata": metadata,
             }
         )
-        return f"msg-{len(self.calls)}"
+        return self._message_id()
 
     def dm_send(
         self,
@@ -67,7 +80,20 @@ class _RecordingClient(ResourceMixin):
                 "metadata": metadata,
             }
         )
-        return f"msg-{len(self.calls)}"
+        return self._message_id()
+
+    def channel_read(
+        self,
+        channel: str,
+        limit: int = 10,
+        after: str | None = None,
+        order: str = "newest",
+        **_: object,
+    ) -> list[Message]:
+        self.read_calls.append({"channel": channel, "limit": limit, "after": after, "order": order})
+        if self.read_results:
+            return self.read_results.pop(0)
+        return []
 
 
 def _valid_request(**overrides) -> dict:
@@ -93,6 +119,24 @@ def _valid_result(**overrides) -> dict:
     }
     values.update(overrides)
     return build_result(**values)
+
+
+def _message(
+    metadata: dict,
+    *,
+    sender: str = "hub-1",
+    message_id: str = "result-1",
+    channel: str = _HUB_REPLY,
+) -> Message:
+    return Message(
+        id=message_id,
+        channel=channel,
+        sender=sender,
+        msg_type="resource",
+        payload="",
+        timestamp="2026-12-05T00:00:00Z",
+        metadata=metadata,
+    )
 
 
 class TestBuildRequest:
@@ -617,6 +661,105 @@ class TestResourceManager:
         assert client.resource_manager() is client.resource_manager()
 
 
+class TestWaitForResult:
+    def test_returns_only_the_matching_terminal(self) -> None:
+        client = _RecordingClient()
+        other_request = "01a00000-0000-7000-8000-000000000001"
+        unrelated = _valid_result(request_msg_id=other_request)
+        running = _valid_result(
+            status="running",
+            result=None,
+            attempt=1,
+            manager_job_id="mjob-1",
+        )
+        wrong_requester = _valid_result(requester="other-1")
+        matching = _valid_result()
+        client.read_results = [
+            [
+                _message(unrelated),
+                _message(running),
+                _message(wrong_requester),
+                _message(matching, sender="imposter"),
+                _message(matching),
+            ]
+        ]
+
+        result = client.resource_manager().wait_for_result(
+            _REQUEST_ID,
+            reply_channel=_HUB_REPLY,
+            expected_sender="hub-1",
+            timeout=0,
+        )
+
+        assert result == matching
+        assert len(client.read_calls) == 1
+        assert client.read_calls[0]["after"] is None
+
+    def test_pages_with_a_request_local_cursor(self) -> None:
+        client = _RecordingClient()
+        other_request = "01a00000-0000-7000-8000-000000000001"
+        client.read_results = [
+            [_message(_valid_result(request_msg_id=other_request), message_id="m1")],
+            [_message(_valid_result(), message_id="m2")],
+        ]
+
+        result = client.resource_manager().wait_for_result(
+            _REQUEST_ID,
+            reply_channel=_HUB_REPLY,
+            timeout=0,
+            limit=1,
+        )
+
+        assert result["result"] == {"ok": True}
+        assert [call["after"] for call in client.read_calls] == [None, "m1"]
+
+    def test_times_out_without_a_match(self) -> None:
+        client = _RecordingClient()
+        client.read_results = [[_message(_valid_result(requester="other-1"))]]
+
+        with pytest.raises(ResourceWaitTimeout) as exc:
+            client.resource_manager().wait_for_result(
+                _REQUEST_ID,
+                reply_channel=_HUB_REPLY,
+                timeout=0,
+            )
+
+        assert exc.value.request_msg_id == _REQUEST_ID
+        assert exc.value.requester == "requester-1"
+        assert exc.value.timeout == 0
+
+    def test_rejects_a_reply_dm_scoped_to_another_session(self) -> None:
+        client = _RecordingClient()
+
+        with pytest.raises(ResourceEnvelopeError, match="session"):
+            client.resource_manager().wait_for_result(
+                _REQUEST_ID,
+                reply_channel="dm:hub-1:requester-1:other-sess",
+                timeout=0,
+            )
+
+        assert client.read_calls == []
+
+    def test_rejects_an_invalid_matching_terminal(self) -> None:
+        client = _RecordingClient()
+        invalid = _valid_result()
+        invalid["result"] = "text"
+        client.read_results = [[_message(invalid)]]
+
+        with pytest.raises(ResourceEnvelopeError, match="result"):
+            client.resource_manager().wait_for_result(
+                _REQUEST_ID,
+                reply_channel=_HUB_REPLY,
+                timeout=0,
+            )
+
+    def test_validate_result_rejects_a_non_result_envelope(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="kind"):
+            validate_result(_valid_request())
+        with pytest.raises(ResourceEnvelopeError, match="schema_version"):
+            validate_result({**_valid_result(), "schema_version": 2})
+
+
 class TestResourceMixin:
     def test_resource_request_uses_channel_send(self) -> None:
         client = _RecordingClient()
@@ -645,6 +788,34 @@ class TestResourceMixin:
 
         assert client.calls[0]["metadata"]["reply_to"] == reply_to
 
+    def test_resource_request_and_wait_returns_the_matching_result(self) -> None:
+        client = _RecordingClient()
+        client.next_message_id = _REQUEST_ID
+        expected = _valid_result()
+        client.read_results = [[_message(expected)]]
+
+        result = client.resource_request_and_wait(
+            "jobs",
+            job_id="job-1",
+            resource="tool",
+            hub="hub-1",
+            params={"x": 1},
+            timeout=0,
+        )
+
+        assert result == expected
+        assert client.calls[0]["channel"] == "jobs"
+        assert client.calls[0]["metadata"]["reply_to"] == _HUB_REPLY
+        assert client.read_calls[0]["channel"] == _HUB_REPLY
+
+    def test_request_and_wait_needs_reply_context_before_sending(self) -> None:
+        client = _RecordingClient(session_id=None)
+
+        with pytest.raises(ResourceEnvelopeError, match="reply_to"):
+            client.resource_request_and_wait("jobs", job_id="job-1", resource="tool")
+
+        assert client.calls == []
+
     def test_cancel_request_may_omit_reply_to(self) -> None:
         client = _RecordingClient()
         client.resource_request("jobs", job_id="job-1", resource="tool", status="cancel")
@@ -667,6 +838,27 @@ class TestResourceMixin:
         assert call["to_user"] == "hub-1"
         assert call["msg_type"] == "resource"
         assert call["metadata"]["reply_to"] == _HUB_REPLY
+
+    def test_resource_request_dm_and_wait_reads_the_directed_reply(self) -> None:
+        client = _RecordingClient()
+        client.next_message_id = _REQUEST_ID
+        expected = _valid_result(resource="board")
+        client.read_results = [[_message(expected)]]
+
+        result = client.resource_request_dm_and_wait(
+            "hub-1",
+            job_id="job-1",
+            resource="board",
+            params={"x": 1},
+            session_id="hub-sess",
+            timeout=0,
+        )
+
+        assert result == expected
+        assert client.calls[0]["to_user"] == "hub-1"
+        assert client.calls[0]["session_id"] == "hub-sess"
+        assert client.calls[0]["metadata"]["reply_to"] == _HUB_REPLY
+        assert client.read_calls[0]["channel"] == _HUB_REPLY
 
     def test_resource_request_dm_targets_a_hub_session(self) -> None:
         client = _RecordingClient()

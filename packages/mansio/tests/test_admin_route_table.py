@@ -42,6 +42,12 @@ SERVE_UI = [
     (("POST",), r"^/api/accounts/([^/]+)/disable$"),
     (("POST",), r"^/api/accounts/([^/]+)/enable$"),
     (("POST",), r"^/api/accounts/([^/]+)/quota$"),
+    (("GET",), r"^/api/groups$"),
+    (("POST",), r"^/api/groups$"),
+    (("GET",), r"^/api/groups/([^/]+)$"),
+    (("DELETE",), r"^/api/groups/([^/]+)$"),
+    (("POST",), r"^/api/groups/([^/]+)/members$"),
+    (("DELETE",), r"^/api/groups/([^/]+)/members/([^/]+)$"),
 ]
 
 

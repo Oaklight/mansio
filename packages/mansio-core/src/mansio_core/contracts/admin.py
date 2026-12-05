@@ -70,6 +70,7 @@ class TokenCreateRequest:
 
 
 MAX_ACCOUNT_REASON = 500
+MAX_GROUP_NAME = 120
 ACCOUNT_QUOTA_KEYS = ("max_tokens", "max_owned_channels", "max_publish_per_minute")
 
 
@@ -92,6 +93,23 @@ class AccountQuotaRequest:
 
     account_id: str
     limits: dict[str, int | None] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class GroupCreateRequest:
+    """Body of ``POST /api/groups``."""
+
+    group_id: str
+    account_id: str
+    name: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class GroupMemberRequest:
+    """Body of ``POST /api/groups/<group_id>/members``."""
+
+    group_id: str
+    user_id: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,6 +258,39 @@ def parse_account_quota(body: Any, account_id: str) -> AccountQuotaRequest:
             raise ContractError(f"{key} must be a non-negative integer or null", field=key)
         limits[key] = value
     return AccountQuotaRequest(account_id=account_id, limits=limits)
+
+
+_ID_MESSAGE = "{name} must be 3-64 chars, lowercase alphanumeric + hyphens"
+
+
+def _id_field(data: Mapping[str, Any], name: str) -> str:
+    value = data.get(name)
+    if not isinstance(value, str) or not is_valid_user_id(value.strip()):
+        raise ContractError(_ID_MESSAGE.format(name=name), field=name)
+    return value.strip()
+
+
+def parse_group_create(body: Any) -> GroupCreateRequest:
+    """Parse ``POST /api/groups``."""
+    data = _object(body)
+    name = data.get("name", "")
+    if not isinstance(name, str):
+        raise ContractError("name must be a string", field="name")
+    if len(name) > MAX_GROUP_NAME:
+        raise ContractError(f"name must be at most {MAX_GROUP_NAME} characters", field="name")
+    return GroupCreateRequest(
+        group_id=_id_field(data, "group_id"),
+        account_id=_id_field(data, "account_id"),
+        name=name,
+    )
+
+
+def parse_group_member(body: Any, group_id: str) -> GroupMemberRequest:
+    """Parse ``POST /api/groups/<group_id>/members``."""
+    data = _object(body)
+    if not is_valid_user_id(group_id):
+        raise ContractError(_ID_MESSAGE.format(name="group_id"), field="group_id")
+    return GroupMemberRequest(group_id=group_id, user_id=_id_field(data, "user_id"))
 
 
 def parse_roster_group(params: Mapping[str, Any]) -> bool:
@@ -610,6 +661,88 @@ class AccountQuotaResult(WireResult):
     account_id: str = ""
     account: dict = field(default_factory=dict)
     before: dict = field(default_factory=dict)
+    changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdminGroupsResult(WireResult):
+    """Response of ``GET /api/groups``."""
+
+    groups: list = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class AdminGroupResult(WireResult):
+    """Response of ``GET /api/groups/<group_id>``."""
+
+    group: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class GroupCreatedResult(WireResult):
+    """Response of ``POST /api/groups``.
+
+    ``audit_error`` is set only when the group was created but its audit event
+    could not be written.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    group: dict = field(default_factory=dict)
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GroupDeletedResult(WireResult):
+    """Response of ``DELETE /api/groups/<group_id>``.
+
+    The group's memberships and every ``group:<id>`` ACL entry are removed;
+    the counts say how many.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    group_id: str = ""
+    members_removed: int = 0
+    acl_entries_removed: int = 0
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GroupMemberAddedResult(WireResult):
+    """Response of ``POST /api/groups/<group_id>/members``.
+
+    ``changed`` is false when the user already was a member (no audit event).
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    group_id: str = ""
+    user_id: str = ""
+    changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GroupMemberRemovedResult(WireResult):
+    """Response of ``DELETE /api/groups/<group_id>/members/<user_id>``.
+
+    ``changed`` is false when the user was not a member (no audit event).
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    group_id: str = ""
+    user_id: str = ""
     changed: bool = False
     audit_event_id: str | None = None
     audit_error: str | None = None
