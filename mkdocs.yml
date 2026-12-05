@@ -122,6 +122,7 @@ nav:
       - CLI 使用: usage/cli.md
       - 管理面板: usage/admin.md
       - 远程传输: usage/remote.md
+      - Resource 客户端: usage/resources.md
       - IRC 前端: usage/irc.md
   - API 参考:
       - 概览: api/index.md

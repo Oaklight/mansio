@@ -121,12 +121,13 @@ client.close()
 
 **旧版频道（第 3 阶段）。** 在有 cursor 表的后端上，表是唯一的存储。服务器启动时把每个旧版
 `_system:cursors:<user>[:<session>]` 快照导入表一次，每个频道保留较大的 message id，
-因此导入是幂等的，也不会降低任何位置。读取不再查询旧版频道，受限 token 尝试写入旧版频道会
+因此导入是幂等的，也不会降低任何位置。导入只在 `mansio serve` 命令行路径中运行：以编程方式组装的服务器（例如你自己代码里的 `MansioServer`）
+不会导入，除非你自己调用 `mansio.operations.cursors.import_legacy_cursors`。读取不再查询旧版频道，受限 token 尝试写入旧版频道会
 收到 403。已存储的旧版频道及其消息保持原样。没有 cursor 表的后端（如 NATS）不变：旧版频道
 是它们唯一的存储，始终读取并写入。
 
 回退：用 `mansio serve --legacy-cursor-mirror`、环境变量 `MANSIO_LEGACY_CURSOR_MIRROR`
-或可实时修改的 `legacy_cursor_mirror` 设置（`PATCH /api/config`），服务器会把每次合并后的
+或可实时修改的 `legacy_cursor_mirror` 设置（`PATCH /api/config`，需要管理员会话、请求头 `X-Mansio-Admin-Action: config` 且必须同源），服务器会把每次合并后的
 映射同时发布到旧版频道，只读该频道的旧客户端因此可以继续工作。该设置默认关闭，读取会忽略它。
 服务器支持 `/v1/cursors` 时 `MansioClient` 使用它，不支持时回退到旧版频道。
 
