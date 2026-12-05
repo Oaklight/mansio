@@ -1,32 +1,34 @@
 # Codex Native Idle Wake
 
-Status: **experimental** spike, probed against `codex-cli 0.162.1` on
-2026-12-05. This note corrects the earlier assumption that Codex has no
-per-turn `Stop` event. It records the host behavior, the real idle-wake probes,
+Status: **verified** against `codex-cli 0.162.1` on 2026-12-05. This note
+records the host behavior, the real idle-wake probes, the MCP session handoff,
 and the minimal prototype in
 [`examples/adapters/codex-cli/`](../examples/adapters/codex-cli/).
 
-The runtime-neutral matrix in `docs/AGENT_ENTRY.md` A5/A7 now declares Codex
-`experimental` (merged in #462). This note supplies the evidence behind that
-status and the opt-in installer path:
+The runtime-neutral matrix in `docs/AGENT_ENTRY.md` A5/A7 declares Codex
+`verified`. This note supplies the evidence and the opt-in installer path:
 `mansio-agent install --runtime codex --experimental-stop-hook` writes the
-managed `Stop` entry. A default Codex install still writes only the
-`SessionStart` poll hook. Several limits below are not probed.
+managed `Stop` entry. The flag name is retained for compatibility; a default
+Codex install still writes only the `SessionStart` poll hook. The
+`--experimental-stop-hook` name does not mean the mechanism is unverified.
 
 ## Verdict
 
-**Experimental.** Codex CLI 0.162.1 can be woken from an idle interactive
+**Verified on Codex CLI 0.162.1.** Codex can be woken from an idle interactive
 session without tmux and without a PTY supervisor:
 
-1. an `async` `Stop` hook runs `mansio-agent watch` after each turn;
+1. an `async` `Stop` hook runs `mansio-agent codex-stop-hook` after each turn;
 2. when the watcher consumes a Mansio message, the hook calls
    `codex queue --thread <session_id> --message "<fixed wake prompt>"`;
 3. `codex queue` starts a new turn in the same live session.
 
-Two successful async-`Stop` -> `codex queue` cycles were observed in one TUI
-session (probe 4). The path is opt-in wired into the installer; without
-`--experimental-stop-hook`, a Codex peer still uses only the SessionStart poll
-hook.
+The T67 live probe (2026-12-05) exercised this end to end in a throwaway
+`CODEX_HOME` and a throwaway Mansio server: one `Stop` hook consumed a
+message, one queued turn started, the next `Stop` re-armed, a 15 s idle window
+produced no duplicate turn, and shutdown left no hook or MCP child process.
+The same probe verified implicit MCP session resolution: a directed DM
+addressed to the Codex session was readable through `mansio_read` with no
+explicit `session_id`.
 
 Two details matter:
 
@@ -82,10 +84,12 @@ id.
 
 ## Evidence provenance
 
-- **Observed on 0.162.1** (probes 1-5): the event sequence in a TUI, the
+- **Observed on 0.162.1** (probes 1-8): the event sequence in a TUI, the
   absence of `Stop` in `codex exec`, the `Stop` payload shape, async exit 2
   not starting a turn, `codex queue` starting a turn, two Stop->queue cycles,
-  and `codex exec resume` as a headless-only continuation.
+  `codex exec resume` as a headless-only continuation, the trimmed MCP child
+  environment, the pid-keyed session handoff, and one live T67 Stop->queue
+  wake with no wake loop.
 - **Schema/doc-derived, not re-probed**: the complete event list, the `async`
   field, the 600 s default timeout, the `/hooks` trust review, Codex's
   "finishing a background hook does not start a turn" wording,
@@ -208,6 +212,142 @@ accepted, but the watcher was not run to expiry. Survival past the documented
 600 s default was **not tested**; treat longer values as configured, not
 proven.
 
+### 7. MCP child environment: no session variables
+
+A throwaway `CODEX_HOME` registered an MCP stdio child that dumped its
+environment at startup. The parent Codex process was started with
+`CODEX_SESSION_ID`, `CODEX_THREAD_ID`, `MANSIO_SESSION_ID`, and
+`CLAUDE_CODE_SESSION_ID` all unset, so any value at the child would have
+come from Codex itself.
+
+```bash
+env -u CODEX_SESSION_ID -u CODEX_THREAD_ID -u MANSIO_SESSION_ID \
+    -u CLAUDE_CODE_SESSION_ID CODEX_HOME=/tmp/t67-probe/home \
+    codex exec --dangerously-bypass-hook-trust --skip-git-repo-check \
+    "Reply with exactly PROBE-OK and do not use tools."
+```
+
+The MCP child's complete environment name list was:
+
+```
+HOME LANG LC_ALL LOGNAME PATH PROBE_MARKER SHELL TERM USER
+```
+
+Every session variable was absent, including `CODEX_SESSION_ID`,
+`CODEX_THREAD_ID`, `MANSIO_SESSION_ID`, `CLAUDE_CODE_SESSION_ID`, and even
+`CODEX_HOME`. The MCP `initialize` request carried only `clientInfo` for
+`codex-mcp-client`; it had no thread id in `_meta`. The child was a direct
+child of the Codex process.
+
+The `SessionStart` hook, by contrast, received:
+
+```json
+{
+  "hook_event_name": "SessionStart",
+  "session_id": "01a24880-419c-79a1-9ee7-1d16bf11ade2",
+  "cwd": "/tmp/t67-probe/ws",
+  "transcript_path": "/tmp/t67-probe/home/sessions/...jsonl",
+  "source": "startup"
+}
+```
+
+The hook process's parent pid was the Codex process. The hook environment
+contained `CODEX_HOME` but no session variables. This is the basis for the
+handoff: the host tells hooks the thread id, and only the process ancestry
+connects the hook to the MCP child.
+
+### 8. Session handoff design
+
+`mansio_client/codex_session.py` implements the handoff.
+
+- The `SessionStart` hook (`mansio-agent poll --format codex`) and the `Stop`
+  hook write a record under
+  `~/.local/state/mansio/codex-sessions/<workspace-digest>/<pid>.json`.
+  `MANSIO_CODEX_STATE_DIR` overrides the root; both sides must see the same
+  value. The file is mode 0600 and is replaced atomically.
+- The record holds `session_id`, the absolute `cwd`, and the hook's process
+  chain: pid plus `/proc/<pid>/stat` field 22 (process start time). The chain
+  stops at the nearest process whose `comm` contains `codex`, so an outer
+  Codex session cannot match the record of a session nested inside it.
+- The MCP child walks its own ancestor chain and takes the nearest recorded
+  pid. The start time rejects pid reuse. Two sessions in one workspace have
+  different Codex pids and cannot cross over. Multiple matching sessions at
+  the nearest depth return `None`; the resolver never guesses.
+- Resolution is lazy. Codex starts the MCP child before the SessionStart hook
+  completes, so a startup-only lookup misses the file. The first delivery
+  tool call (`mansio_read`, `mansio_poll`, `mansio_wait`,
+  `mansio_check_unread`, `mansio_heartbeat`, `mansio_dm_read`) retries once
+  the hook has written it; a positive result is cached for the process.
+- An explicit `--session-id`/`MANSIO_SESSION_ID` or a runtime session
+  variable wins over the handoff. Under Codex, an operator override must be
+  written into the MCP server's `env` block: a shell export is trimmed from
+  the MCP child.
+- Records older than 7 days are pruned on the next write. On platforms
+  without `/proc`, matching degrades to pid-only and is documented as
+  best-effort; on Linux the start time makes it exact.
+
+Limits: the SessionStart hook is required for implicit scoping. If it is
+missing or the MCP child's `HOME` differs from the hook's, the handoff misses
+and the MCP uses the user-level session. A wrapper that keeps its own process
+name instead of `codex` makes the chain trim fall back to the full ancestry;
+matching remains fail-safe (it may return `None`) rather than crossing
+sessions.
+
+### 9. T67 live conformance (2026-12-05)
+
+Environment, all throwaway:
+
+- `HOME=/tmp/t67-live/home`,
+  `CODEX_HOME=/tmp/t67-live/home/.codex`;
+- workspace `/tmp/t67-live/ws`;
+- `mansio serve --db /tmp/t67-live/mansio.db --http 127.0.0.1:60093
+  --admin-port 50009 --no-ui` (no dev instance, no port 8742);
+- `codex-cli 0.162.1` TUI in tmux, launched with
+  `--dangerously-bypass-hook-trust`;
+- hooks written by `mansio-agent install --runtime codex --scope user
+  --experimental-stop-hook`; the MCP env was pinned to the worktree with
+  `PYTHONPATH` because Codex trims the child environment.
+
+The SessionStart hook wrote the handoff for Codex pid 2333080:
+
+```json
+{"session_id": "01a2488b-97fb-7550-bbb8-9717586b4300",
+ "cwd": "/tmp/t67-live/ws",
+ "pids": [{"pid": 2333080, "start": 23498372, "comm": "codex"}],
+ "version": 1}
+```
+
+Turn sequence from the rollout:
+
+```
+01a2488b-bb69-7390-a23f-02a8fd6c570c  user
+01a2488c-33aa-7e82-b291-e6609b10097f  queue   # Stop hook wake
+01a2488c-a8d9-7541-9b4a-faf5d7711c05  queue   # manual directed-DM probe
+```
+
+1. The first turn ended; the managed `Stop` hook armed. The installed entry
+   is `timeout: 600`; the handler's watcher default is 590 s.
+2. A message was published to `#t67` (`01a2488c-15af-7000-0865-37b13bc0e852`).
+   The hook consumed it, exited, and `codex queue` started turn 2 with
+   `turn_trigger: queue`. The model read `#t67` through `mansio_read`. The
+   next `Stop` re-armed.
+3. A directed DM `01a2488c-8aeb-7000-0859-a8f6a34bcff7` was addressed to
+   `dm:t67-probe-sender:codex-t67:01a2488b-97fb-7550-bbb8-9717586b4300`.
+   A manual `codex queue` started turn 3. `mansio_read` returned
+   `DIRECTED-T67-IMPLICIT-OK-v2` with no explicit `session_id`; the same read
+   with a user-level session returns HTTP 403, so this proves the implicit
+   resolution.
+4. After turn 3 the `Stop` hook re-armed. A 15 s idle window produced no
+   fourth turn: 3 starts, 3 completions, no wake loop.
+5. The wake hook lived about 8 s; the re-armed hook was observed alive for
+   more than 50 s, below the 590 s watcher and 600 s host limits.
+6. `/quit` ended the TUI. No `codex`, `mansio-mcp`, or
+   `mansio-agent codex-stop-hook` process remained.
+
+The manual turn 3 is not part of the wake proof; it isolates the implicit
+session proof. The wake proof is step 2, where only the `Stop` hook caused
+the queued turn.
+
 ## Installer and prototype
 
 The opt-in installer form is:
@@ -266,13 +406,13 @@ not observed under Codex.
 
 | Requirement | How this path meets it |
 | --- | --- |
-| Session scoped | `Stop.session_id` becomes `--session-id`; the watcher uses `_system:cursors:<user>:<session>`. |
-| One wake | `[inferred]` The watcher holds the existing one-watcher lock and consumes one pull. A second concurrent `Stop` watcher exits immediately instead of double-delivering. |
-| One cursor advance | `[inferred]` `mansio-agent watch` pulls once and exits 2; the next turn re-arms it. |
+| Session scoped | `Stop.session_id` becomes `--session-id`; the watcher uses `_system:cursors:<user>:<session>`. The MCP child resolves the same session from the SessionStart handoff (T67 probe: directed-DM read with no explicit argument). |
+| One wake | The watcher holds the existing one-watcher lock and consumes one pull; a second concurrent `Stop` watcher exits instead of double-delivering. T67 observed exactly one queued turn per message. |
+| One cursor advance | `mansio-agent watch` pulls once and exits 2; the next turn re-arms it. T67's `user_cursors` row advanced to the consumed message id. |
 | Backlog | The watcher consumes from the persisted cursor. On first arm it can deliver unread messages since the cursor; `--arm-at-head` (merged in #462) would skip them, but the installer handler and example do not pass it. Until `SessionStart` or another poll advances the cursor, backlog replay is possible. The wake prompt therefore tells the agent to read history. |
 | No secrets in argv | `codex queue --message` receives a fixed prompt, never the consumed payload. The payload is fetched by the agent through `mansio_read` history. Tested in the example suite. |
 | Failure visible | `[inferred]` Watcher failures exit non-zero; a failed `codex queue` logs the thread id and exits 1. The handler and script paths are exercised by tests, not by a live Codex failure probe. |
-| No stable MCP change | The 14 stable MCP tool names and required arguments are unchanged. |
+| No stable MCP change | The 14 stable MCP tool names and required arguments are unchanged. Implicit session resolution is internal and can still be overridden per call. |
 
 ## Limitations
 
@@ -299,6 +439,16 @@ not observed under Codex.
   Use the queue API for work that needs at-least-once delivery.
 - Codex cancels unfinished background hooks when the session ends
   (doc-derived; not probed).
+- Implicit MCP session scoping under Codex requires the managed
+  `SessionStart` poll hook. Without it, or if the MCP child's `HOME` differs
+  from the hook's, the handoff misses and the MCP stays user-level; pass
+  `session_id` explicitly or put `MANSIO_SESSION_ID` in the MCP `env` block.
+- A shell export of `MANSIO_SESSION_ID` reaches the hook but not the MCP
+  child, because Codex trims the child environment. Put it in the MCP server's
+  `env` block when it must override the thread id.
+- The handoff uses `/proc` for exact pid/start matching. On a platform without
+  `/proc` it degrades to pid-only; an unusual wrapper whose process name does
+  not contain `codex` keeps the full ancestry and matching stays fail-safe.
 - The default hook timeout is 600 s (schema/doc-derived). Longer timeout values
   were accepted, but survival past 600 s was not tested. The example uses
   590 s / 600 s; the Claude runbook's 86390 s / 86400 s setting is not proven

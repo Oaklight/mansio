@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -40,6 +41,24 @@ def test_handler_reads_session_id_from_hook_json_and_queues_once(
     assert seen["session_id"] == "session-1"
     assert seen["timeout"] == config.CODEX_STOP_WAKE_TIMEOUT_SECONDS
     assert queued == ["session-1"]
+
+
+def test_stop_payload_refreshes_the_codex_session_handoff(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+
+    code = codex_stop.run(
+        stdin=_hook_json(session_id="session-1", cwd=str(workspace)),
+        watcher=lambda **kwargs: 0,
+        queue=lambda _: 0,
+    )
+
+    assert code == 0
+    records = list((tmp_path / "codex-state").glob("*/*.json"))
+    assert len(records) == 1
+    record = json.loads(records[0].read_text(encoding="utf-8"))
+    assert record["session_id"] == "session-1"
+    assert record["cwd"] == str(workspace.resolve())
 
 
 def test_null_or_missing_session_is_a_no_op() -> None:

@@ -192,7 +192,7 @@ def is_mansio_wake_hook(hook: object) -> bool:
 
 
 def is_mansio_codex_stop_hook(hook: object) -> bool:
-    """Whether *hook* is the installer-managed experimental Codex Stop hook."""
+    """Whether *hook* is the installer-managed opt-in Codex Stop hook."""
     if not isinstance(hook, dict):
         return False
     command = hook.get("command")
@@ -238,7 +238,7 @@ def wake_hook_entry(wake: WakeHookConfig) -> dict:
 
 
 def codex_stop_hook_entry() -> dict:
-    """Build the managed experimental Codex ``Stop`` hook entry.
+    """Build the managed opt-in Codex ``Stop`` hook entry.
 
     Codex uses ``async`` rather than Claude Code's ``asyncRewake``.  The
     handler command is deliberately fixed: it reads the Stop payload from
@@ -395,7 +395,7 @@ def remove_stop_wake_hooks(root: dict) -> None:
 
 
 def merge_codex_stop_hook(root: dict) -> None:
-    """Insert or replace the managed experimental Codex ``Stop`` hook."""
+    """Insert or replace the managed opt-in Codex ``Stop`` hook."""
     _merge_managed_hook(
         root,
         "Stop",
@@ -406,7 +406,7 @@ def merge_codex_stop_hook(root: dict) -> None:
 
 
 def remove_codex_stop_hooks(root: dict) -> None:
-    """Remove only the managed experimental Codex ``Stop`` hook."""
+    """Remove only the managed opt-in Codex ``Stop`` hook."""
     _remove_managed_hooks(root, "Stop", is_managed=is_mansio_codex_stop_hook)
 
 

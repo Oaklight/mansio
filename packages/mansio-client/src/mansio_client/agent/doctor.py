@@ -199,10 +199,9 @@ def _wake_checks(runtime: str, cwd: Path | None) -> list[Check]:
                     f"wake {runtime} hook",
                     installed,
                     (
-                        "managed experimental Stop hook installed; "
-                        "review it with Codex /hooks before it runs"
+                        "managed Stop hook installed; review it with Codex /hooks before it runs"
                         if installed
-                        else "managed experimental Stop hook is not installed"
+                        else "managed Stop hook is not installed"
                     ),
                     (
                         None

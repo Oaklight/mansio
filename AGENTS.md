@@ -68,16 +68,29 @@ caller does not pass one. `mansio-agent poll` prefers the `session_id` in
 the SessionStart hook JSON on stdin over those variables; an explicit
 `MANSIO_SESSION_ID` still wins.
 
+Codex CLI 0.162.1 trims the MCP child's environment: the child receives
+neither `CODEX_SESSION_ID` nor `CODEX_THREAD_ID`. The MCP server therefore
+falls back to a handoff record written by the Codex `SessionStart` hook
+(`mansio-agent poll --format codex`). The record lives under
+`~/.local/state/mansio/codex-sessions/<workspace-digest>/<codex-pid>.json`,
+holds the hook's process ancestry (pid plus `/proc` start time), and is
+matched by the MCP child against its own ancestor chain. Two Codex sessions
+in one workspace have different pids and cannot cross over; an ambiguous or
+missing match yields the user-level session instead of a guess. The
+SessionStart hook is therefore required for implicit session scoping under
+Codex; without it, pass `session_id` explicitly or set `MANSIO_SESSION_ID`
+in the MCP server's `env` block. See
+`mansio_client/codex_session.py` and the probe in `design/CODEX_NATIVE_WAKE.md`.
+
 Cross-account delivery is a Mansio concern: native host socket channels do
 not cross OS accounts, but a Mansio identity is whatever its token resolves
 to, so users on one server DM each other regardless of account. The
 `mansio_agents` `sessions` list names a directed target. The MCP server
-derives a session only from `CLAUDE_CODE_SESSION_ID` (Claude Code); Codex
-trims the MCP child's environment, so under Codex session-scoped receiving
-is the hook's job and tools take `session_id` explicitly. The hook prints
-the id; the delivery tools (`mansio_read`, `mansio_poll`, `mansio_wait`,
-`mansio_check_unread`, `mansio_heartbeat`, `mansio_dm_read`) accept it as
-the caller's own session, while `mansio_dm_send` and `mansio_user_status`
+derives a session from the runtime environment, then — under Codex — from
+the SessionStart handoff. The hook still prints the id; the delivery tools
+(`mansio_read`, `mansio_poll`, `mansio_wait`, `mansio_check_unread`,
+`mansio_heartbeat`, `mansio_dm_read`) accept an explicit `session_id` to
+override the implicit value, while `mansio_dm_send` and `mansio_user_status`
 use `session_id` for the target.
 
 ### Operations

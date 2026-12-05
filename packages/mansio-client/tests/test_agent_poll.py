@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -114,6 +116,53 @@ def test_run_with_fake_client(
     context = payload["hookSpecificOutput"]["additionalContext"]
     assert "general" in context
     assert "alice: hello" in context
+
+
+def test_codex_poll_writes_the_session_handoff(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("MANSIO_URL", "http://x")
+    monkeypatch.setenv("MANSIO_USER_ID", "agent-1")
+    monkeypatch.setattr(poll, "MansioClient", _FakeClient)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    payload = io.StringIO(
+        json.dumps(
+            {
+                "hook_event_name": "SessionStart",
+                "session_id": "codex-session",
+                "cwd": str(workspace),
+            }
+        )
+    )
+
+    code = poll.run(poll_format="codex", channels=None, token=None, stdin=payload)
+
+    assert code == 0
+    capsys.readouterr()
+    records = list((tmp_path / "codex-state").glob("*/*.json"))
+    assert len(records) == 1
+    record = json.loads(records[0].read_text(encoding="utf-8"))
+    assert record["session_id"] == "codex-session"
+    assert record["cwd"] == str(workspace.resolve())
+    assert record["pids"][0]["pid"] == os.getppid()
+
+
+def test_claude_poll_does_not_write_a_codex_handoff(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("MANSIO_URL", "http://x")
+    monkeypatch.setenv("MANSIO_USER_ID", "agent-1")
+    monkeypatch.setattr(poll, "MansioClient", _FakeClient)
+    payload = io.StringIO(
+        json.dumps({"hook_event_name": "SessionStart", "session_id": "claude-session"})
+    )
+
+    code = poll.run(poll_format="claude", channels=None, token=None, stdin=payload)
+
+    assert code == 0
+    capsys.readouterr()
+    assert list((tmp_path / "codex-state").glob("*/*.json")) == []
 
 
 def test_run_without_connection_fails(

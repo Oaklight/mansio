@@ -42,16 +42,17 @@ CAPABILITIES: dict[str, WakeCapability] = {
     ),
     "codex": WakeCapability(
         runtime="codex",
-        status="experimental",
+        status="verified",
         mechanism=(
-            "async `Stop` hook -> `mansio-agent watch` -> "
+            "async `Stop` hook -> `mansio-agent codex-stop-hook` -> "
             "`codex queue --thread <session_id> --message <fixed prompt>`; "
             "the handler field is `async`, and exit 2 alone does not start a turn"
         ),
         evidence=(
-            "PR #461 live probe: Stop fired at turn end and codex queue woke "
-            "an idle TUI; no conformance run; hook timeout/trust and "
-            "continuation semantics unverified"
+            "T67 live TUI conformance on codex-cli 0.162.1: one Stop hook "
+            "consumed a message and one codex queue turn started; no wake "
+            "loop after 15 s; clean shutdown; implicit MCP session read of a "
+            "directed DM"
         ),
         evidence_date="2026-12-05",
     ),
@@ -135,7 +136,7 @@ class CodexWakeHost(_StopHookWakeHost):
     Codex has a per-turn ``Stop`` hook, but its handler field is ``async``
     (not ``asyncRewake``), and exit code 2 alone does not start a turn.  The
     wrapper must run ``codex queue --thread <session_id>`` to inject the
-    turn.  This path is ``experimental`` until it passes conformance (#461).
+    turn.  Live conformance passed on codex-cli 0.162.1 (T67, 2026-12-05).
     """
 
     name = "codex"
