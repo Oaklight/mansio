@@ -139,6 +139,24 @@ class Transport(Protocol):
         """
         ...
 
+    # ── Cursors ───────────────────────────────────────────────────
+
+    def cursors_get(self, user_id: str) -> dict[str, str] | None:
+        """Return the caller's effective ``channel -> message id`` map.
+
+        ``None`` means the server has no cursor endpoint; the caller falls
+        back to the legacy ``_system:cursors:*`` channel.
+        """
+        ...
+
+    def cursors_put(self, user_id: str, cursors: dict[str, str]) -> dict[str, str] | None:
+        """Merge *cursors* into the stored map and return the merged map.
+
+        The larger message id wins per channel.  ``None`` means the server
+        has no cursor endpoint.
+        """
+        ...
+
     # ── Presence ──────────────────────────────────────────────────
 
     def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:

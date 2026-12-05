@@ -8,6 +8,7 @@ in one place instead of being repeated per route.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, cast
 
@@ -17,6 +18,7 @@ from mansio_core.contracts.channels import (
     ChannelsRequest,
     RegistryLookupRequest,
 )
+from mansio_core.contracts.cursors import CursorGetRequest, CursorPutRequest
 from mansio_core.contracts.errors import ContractError
 from mansio_core.contracts.messages import (
     AdminCleanupRequest,
@@ -475,6 +477,58 @@ def parse_heartbeat(body: Any) -> PresenceHeartbeatRequest:
     if not user_id:
         raise ContractError("user_id required", field="user_id")
     return PresenceHeartbeatRequest(user_id=user_id, metadata=_metadata(data.get("metadata")))
+
+
+MAX_CURSOR_CHANNELS = 1000
+MAX_CURSOR_CHANNEL_LEN = 256
+_CURSOR_ID = re.compile(r"[0-9A-Za-z_-]{1,128}")
+
+
+def _optional_user_id(value: Any, field: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ContractError(f"'{field}' must be a string", field=field)
+    return value.strip() or None
+
+
+def parse_cursor_get(params: Mapping[str, QueryValue]) -> CursorGetRequest:
+    """Parse ``GET /v1/cursors``."""
+    return CursorGetRequest(user_id=_optional_user_id(_first(params, "user_id"), "user_id"))
+
+
+def parse_cursor_put(body: Any) -> CursorPutRequest:
+    """Parse ``PUT /v1/cursors``.
+
+    Every channel must be a short printable name and every value a message
+    id (UUID-like: letters, digits, ``-`` and ``_``), so a malformed map is
+    rejected before any store sees it.
+    """
+    data = _object(body, "JSON body required")
+    raw = data.get("cursors")
+    if not isinstance(raw, dict):
+        raise ContractError("'cursors' must be an object of channel -> message id", field="cursors")
+    if len(raw) > MAX_CURSOR_CHANNELS:
+        raise ContractError(
+            f"'cursors' has more than {MAX_CURSOR_CHANNELS} channels", field="cursors"
+        )
+    cursors: dict[str, str] = {}
+    for channel, cursor in raw.items():
+        if (
+            not isinstance(channel, str)
+            or not channel
+            or len(channel) > MAX_CURSOR_CHANNEL_LEN
+            or not channel.isprintable()
+        ):
+            raise ContractError("'cursors' keys must be printable channel names", field="cursors")
+        if not isinstance(cursor, str) or not _CURSOR_ID.fullmatch(cursor):
+            raise ContractError(
+                f"cursor for channel {channel!r} is not a message id", field="cursors"
+            )
+        cursors[channel] = cursor
+    return CursorPutRequest(
+        cursors=cursors, user_id=_optional_user_id(data.get("user_id"), "user_id")
+    )
 
 
 def parse_presence_list(params: Mapping[str, QueryValue]) -> PresenceListRequest:

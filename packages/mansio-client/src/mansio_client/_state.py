@@ -28,6 +28,7 @@ if TYPE_CHECKING:
         _transport: Transport
         _cursors: dict[str, str]
         _persisted: dict[str, str]
+        _cursor_endpoint: bool | None
         _coalescers: dict[str, _Coalescer]
         _loop_guard: _LoopGuard | None
         _on_loop_suspected: Callable[[LoopSuspected], None] | None
@@ -50,6 +51,10 @@ if TYPE_CHECKING:
         def _read_cursor_snapshot(self, channel: str) -> dict[str, str]: ...
 
         def _fetch_cursors(self) -> dict[str, str]: ...
+
+        def _endpoint_get(self) -> dict[str, str] | None: ...
+
+        def _endpoint_put(self) -> dict[str, str] | None: ...
 
         def channel_send(
             self,
