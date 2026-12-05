@@ -44,6 +44,7 @@ class TestCreateSupertoken:
         assert body["ok"] is True
         assert body["supertoken"] is True
         assert body["token"]["user_id"] is None
+        assert body["token"]["account_id"] is None
         assert body["token"]["label"] == "ops"
         assert store.validate(body["token"]["token"]) is None
         http.close()
@@ -94,6 +95,16 @@ class TestCreateUserToken:
         assert "supertoken" not in body
         assert body["token"]["user_id"] == "alice"
         assert store.validate(body["token"]["token"]) == "alice"
+        http.close()
+
+    @pytest.mark.parametrize("user_id", ["A", "Bad ID", "ab"])
+    def test_invalid_user_id_is_bad_request(self, admin_api, user_id):
+        url, store, bus = admin_api
+        http = HttpClient()
+        resp = _post(http, url, "/api/tokens", {"user_id": user_id})
+        assert resp.status_code == 400
+        assert "3-64" in resp.json()["message"]
+        assert store.list_tokens() == []
         http.close()
 
     @pytest.mark.parametrize("payload", [{}, {"user_id": ""}, {"user_id": "   "}])
