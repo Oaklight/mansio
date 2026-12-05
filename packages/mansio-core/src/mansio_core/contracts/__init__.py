@@ -22,6 +22,12 @@ from mansio_core.contracts.channels import (
     RegistryLookupRequest,
     RegistryLookupResult,
 )
+from mansio_core.contracts.cursors import (
+    CursorGetRequest,
+    CursorGetResult,
+    CursorPutRequest,
+    CursorPutResult,
+)
 from mansio_core.contracts.errors import ContractError, ErrorResult
 from mansio_core.contracts.messages import (
     AdminCleanupRequest,
@@ -47,6 +53,8 @@ from mansio_core.contracts.parsers import (
     parse_admin_compact,
     parse_channel_create,
     parse_channels,
+    parse_cursor_get,
+    parse_cursor_put,
     parse_heartbeat,
     parse_presence_list,
     parse_publish,
@@ -111,6 +119,10 @@ __all__ = [
     "MAX_TAGS",
     "MAX_TAG_LEN",
     "PUBLISH_REQUIRED",
+    "CursorGetRequest",
+    "CursorGetResult",
+    "CursorPutRequest",
+    "CursorPutResult",
     "PresenceAgentResult",
     "PresenceHeartbeatRequest",
     "PresenceHeartbeatResult",
@@ -138,6 +150,8 @@ __all__ = [
     "parse_admin_compact",
     "parse_channel_create",
     "parse_channels",
+    "parse_cursor_get",
+    "parse_cursor_put",
     "parse_heartbeat",
     "parse_presence_list",
     "parse_publish",

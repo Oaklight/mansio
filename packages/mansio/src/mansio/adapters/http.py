@@ -68,6 +68,7 @@ from mansio.adapters.routes import RouteContext
 from mansio.adapters.routes import auth as auth_routes
 from mansio.adapters.routes import channel_admin as channel_admin_routes
 from mansio.adapters.routes import channels as channel_routes
+from mansio.adapters.routes import cursors as cursor_routes
 from mansio.adapters.routes import health as health_routes
 from mansio.adapters.routes import messages as message_routes
 from mansio.adapters.routes import presence as presence_routes
@@ -369,6 +370,7 @@ class HttpAdapter:
             registry_routes,
             queue_routes,
             presence_routes,
+            cursor_routes,
             channel_admin_routes,
             sse_routes,
         ):
@@ -429,7 +431,7 @@ class HttpAdapter:
                     status_code=204,
                     headers={
                         "Access-Control-Allow-Origin": cors,
-                        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+                        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
                         "Access-Control-Allow-Headers": (
                             "Content-Type, Authorization, X-Mansio-Session"
                         ),

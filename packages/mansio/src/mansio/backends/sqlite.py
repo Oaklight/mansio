@@ -59,7 +59,19 @@ logger = get_logger(__name__)
 # Current schema version — bump when the schema changes.
 SCHEMA_VERSION = 5
 
-_SCHEMA = """\
+_USER_CURSORS_DDL = """\
+CREATE TABLE IF NOT EXISTS user_cursors (
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL DEFAULT '',
+    channel TEXT NOT NULL,
+    cursor TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, session_id, channel)
+);
+"""
+
+_SCHEMA = (
+    """\
 CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY,
     channel TEXT NOT NULL,
@@ -78,15 +90,9 @@ CREATE TABLE IF NOT EXISTS user_presence (
     metadata TEXT,
     PRIMARY KEY (user_id, session_id)
 );
-CREATE TABLE IF NOT EXISTS user_cursors (
-    user_id TEXT NOT NULL,
-    session_id TEXT NOT NULL DEFAULT '',
-    channel TEXT NOT NULL,
-    cursor TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    PRIMARY KEY (user_id, session_id, channel)
-);
-CREATE TABLE IF NOT EXISTS channels (
+"""
+    + _USER_CURSORS_DDL
+    + """CREATE TABLE IF NOT EXISTS channels (
     name TEXT PRIMARY KEY,
     owner TEXT NOT NULL,
     visibility TEXT NOT NULL DEFAULT 'public',
@@ -101,6 +107,7 @@ CREATE TABLE IF NOT EXISTS channel_acl (
     PRIMARY KEY (channel, user_id)
 );
 """
+)
 
 _META_TABLE = """\
 CREATE TABLE IF NOT EXISTS _meta (
@@ -339,16 +346,7 @@ def _migrate_v4_to_v5(conn: sqlite3.Connection) -> None:
     Create-only: no existing table or row is read or changed, so the
     migration cannot lose data and a rerun is a no-op.
     """
-    conn.executescript("""
-        CREATE TABLE IF NOT EXISTS user_cursors (
-            user_id    TEXT NOT NULL,
-            session_id TEXT NOT NULL DEFAULT '',
-            channel    TEXT NOT NULL,
-            cursor     TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            PRIMARY KEY (user_id, session_id, channel)
-        );
-    """)
+    conn.executescript(_USER_CURSORS_DDL)
 
 
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
@@ -667,8 +665,14 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
             return [row["channel"] for row in cursor.fetchall()]
 
     def close(self) -> None:
-        """Close the SQLite database connection."""
-        self._conn.close()
+        """Close the SQLite database connection.
+
+        Takes the backend lock so a statement running on another thread (a
+        presence write still in flight at server shutdown) finishes first;
+        closing the connection under it crashes the interpreter.
+        """
+        with self._lock:
+            self._conn.close()
 
     def message_count(self, channel: str | None = None) -> int:
         """Count messages, optionally filtered by channel.
@@ -1232,8 +1236,8 @@ class SQLiteBackend(Backend, Presenceable, CursorStore, Compactable, Deletable, 
         return {row[0]: row[1] for row in rows}
 
     def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
-        updated_at = datetime.now(timezone.utc).isoformat()
         with self._lock:
+            updated_at = datetime.now(timezone.utc).isoformat()
             if cursors:
                 # One UPSERT per channel; the WHERE clause makes the larger id
                 # win inside the statement, so a smaller id never lowers a
