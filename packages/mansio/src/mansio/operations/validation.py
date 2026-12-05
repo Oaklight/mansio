@@ -59,9 +59,10 @@ def invalid_dm_name(channel: str) -> bool:
 def validate_control_metadata(metadata: dict | None) -> None:
     """Validate schema opt-in and required fields for a known control kind.
 
-    Metadata without ``schema_version`` remains legacy free-form unless it
-    names one of :data:`~mansio_core.types.TAG_KINDS`; a control kind must opt
-    in to the v1 schema. Free-form and unknown ``kind`` values are unaffected.
+    Metadata without ``schema_version`` stays accepted as legacy free-form,
+    including a known control ``kind``; a producer opts in to the strict
+    per-kind contract by setting ``schema_version``.  Unknown ``kind`` values
+    and free-form metadata are unaffected.
     Required values must be non-empty strings. Unknown keys are preserved for
     forward compatibility; enums owned by a specific kind (for example
     ``resource.*`` status values) are validated by that kind's contract.
@@ -86,6 +87,11 @@ def validate_control_metadata(metadata: dict | None) -> None:
         return
 
     version = metadata.get("schema_version")
+    if version is None:
+        # Legacy control messages predate the tag schema.  They stay accepted
+        # so older clients and existing producers keep working; a producer
+        # opts in to the strict per-kind contract by sending schema_version.
+        return
     if isinstance(version, bool) or not isinstance(version, int) or version != TAG_SCHEMA_VERSION:
         raise OperationError(
             "bad_request",
