@@ -666,7 +666,7 @@ payload's `continuationActive` is false and unread messages exist, and
 | Runtime | Install | Uninstall |
 | --- | --- | --- |
 | opencode | npm global; installer edits `~/.config/opencode/opencode.json` only | remove `mcp.mansio` and the optional command; do not delete the config |
-| agy | `agy install` for PATH; installer edits `~/.gemini/config/{mcp_config,hooks}.json` only | remove Mansio keys; delete shim/binary only on explicit request; never delete conversations |
+| agy | `agy install` for PATH; installer edits `~/.gemini/config/mcp_config.json` only; a hook is written only to a verified path, otherwise printed as a block | remove Mansio keys; delete shim/binary only on explicit request; never delete conversations |
 
 ---
 
