@@ -107,12 +107,18 @@ _NO_TOKENS_MESSAGE = (
 )
 
 
-def _principal_from_validation(result: str | None) -> Principal:
-    """Map ``TokenStore.validate()`` to the caller principal.
+def _principal_from_validation(result: str | tuple[str, str | None] | None) -> Principal:
+    """Map a token validation result to the caller principal.
 
-    The mapping is closed on purpose: an unexpected value raises instead of
-    falling back to a privileged principal.
+    Accepts both the legacy ``validate()`` result and the account-aware
+    ``validate_identity()`` tuple. The mapping is closed on purpose: an
+    unexpected value raises instead of falling back to a privileged
+    principal.
     """
+    if isinstance(result, tuple):
+        if len(result) != 2 or not isinstance(result[0], str):
+            raise TypeError(f"unexpected token validation result: {result!r}")
+        return Principal.user(result[0], result[1])
     if isinstance(result, str):
         return Principal.user(result)
     if result is None:
@@ -187,7 +193,7 @@ async def _authenticate_request(
             headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
         )
 
-    result = await asyncio.to_thread(token_store.validate, parts[1])
+    result = await asyncio.to_thread(token_store.validate_identity, parts[1])
     if result is False:
         return JSONResponse(
             _error_body("Unauthorized", "Invalid or expired token"),
@@ -195,10 +201,14 @@ async def _authenticate_request(
             headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
         )
 
-    # validate() returns a scoped user id or None (supertoken).
+    # validate_identity() returns (user_id, account_id) or None for a
+    # supertoken. The helper also accepts the legacy validate() result.
     request.state.principal = _principal_from_validation(result)
-    if isinstance(result, str):
-        note_activity(result, request.state.session_id)
+    session_id = request.state.session_id
+    if isinstance(result, tuple):
+        note_activity(result[0], session_id)
+    elif isinstance(result, str):
+        note_activity(result, session_id)
     return None
 
 
