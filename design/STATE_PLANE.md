@@ -1,15 +1,13 @@
 # State Plane Design (cursors) and Record Plane Search/TTL
 
-Status: proposal (design-only; no code). Task T4 P2a, branch `docs/state-plane`
-from master `c9e99d8`.
+Status: proposal (design-only; no code). Written against master `c9e99d8`.
 
 **Verification legend.** Statements about current code cite files read in this
 worktree at `c9e99d8`. Anything marked **[unverified]** is an assumption or a
-file I did not read. Not read at all: the NATS and Maildir backends beyond a
-grep for `compact`, `HttpTransport.query`, the HTTP routes for presence, and
-the MCP layer. The exchange/state/record plane summary is taken from the task
-text and `design/ACCOUNT_OWNERSHIP.md`, not from a separate source document
-**[unverified]**.
+file I did not read. Not read: the NATS and Maildir backends beyond a grep for
+`compact`, the HTTP routes for presence, and the MCP layer. The
+exchange/state/record plane summary is taken from `design/ACCOUNT_OWNERSHIP.md`,
+not from a separate source document **[unverified]**.
 
 ## 1. Current state (verified)
 
@@ -25,16 +23,23 @@ text and `design/ACCOUNT_OWNERSHIP.md`, not from a separate source document
   - `_fetch_cursors` reads the session channel, then fills gaps from the
     user-level channel (`setdefault`), so the first session after the
     session-scoped upgrade resumes the old position.
+  - `channel_poll` (`client.py:493-500`) sets `_cursors[channel]` to the
+    last returned message id and calls `_save_cursors()` **before** returning
+    the messages; its docstring says the position is written to the server
+    before returning. `_save_cursors` swallows exceptions (logs, leaves
+    `_persisted` stale).
   - `_restore_cursors` lets transport errors propagate (a client with no
     position would replay history).
   - Unreadable snapshots are logged and treated as empty.
 - `packages/mansio/src/mansio/system_policy.py`, `system_channel_policy`:
   after every publish (`bus.py:220`, via `Bus._compaction_policy`), if the
   backend is `Compactable` and the channel starts with `_system:cursors:`,
-  it calls `backend.compact(channel, max_messages=1)`. If the backend is not
-  `Compactable`, cursor channels grow without bound. Which backends implement
-  `Compactable` was only grep-confirmed for NATS and Maildir; SQLite and
-  Memory not checked **[unverified]**.
+  it calls `backend.compact(channel, max_messages=1)`. SQLite
+  (`backends/sqlite.py:328`, `compact` at 1234) and Memory
+  (`backends/memory.py:41`, `compact` at 470) implement `Compactable`, so
+  cursor channels stay at one message there; growth is unbounded only on a
+  backend that is not `Compactable`. NATS and Maildir were only
+  grep-confirmed to define `compact` **[unverified: behaviour]**.
 - `packages/mansio/src/mansio/authz.py:237-261`: a scoped user may reach only
   its own `_system:cursors:<user>` channels, including the session-suffixed
   ones (read as "own cursor channels" in the helper docstring at line 251).
@@ -49,9 +54,15 @@ Consequences that drive this design:
    depends on compaction having run (the code comments rely on "the server
    keeps only the newest snapshot").
 3. The merge is client-side read-modify-write. Two writers of one
-   `(user, session)` can race; larger-id-wins makes the race benign but not
-   free.
-4. Presence already left the message path: `Presenceable` in
+   `(user, session)` can race. Larger-id-wins (message ids are UUIDv7 from
+   `Bus._uuid7`, `bus.py:37,183`, with a time-sortable synthetic fallback
+   before Python 3.14) keeps the race benign only when both writers advance the
+   **same channel**: ids from different channels are ordered by time, which is
+   meaningful per channel but says nothing across channels. The merge is
+   per channel, which is why it is safe.
+4. Presence already has its own table: the client's `_announce` calls
+   `heartbeat` (#443) instead of publishing to `_system:agents`, though
+   `authz.py:238` still permits a `presence` publish there. `Presenceable` in
    `backend_ports.py:500` with a `user_presence(user_id, session_id,
    last_seen, metadata)` table keyed `(user_id, session_id)`
    (`backends/sqlite.py:67`). It is the template for a cursor store.
@@ -71,7 +82,8 @@ Consequences that drive this design:
   `ttl|expire` in backends and `mansio_core/types.py` found only queue lease
   expiry (`maildir.py:562-600`) **[SQLite/NATS not exhaustively read]**.
 - Owner-only access is name-based: `is_private_channel` / `is_channel_member`
-  (`authz.py:98`, `can_read` at `authz.py:386`).
+  (`is_private_channel` at `authz.py:98`, `is_channel_member` at `authz.py:115`,
+  `can_read` at `authz.py:404`).
 - Server `Backend.search` (`backend_ports.py:158`) filters only by `channel`,
   `sender`, `msg_type`, `after`; no payload or tag filter at this commit.
   PR #446 added metadata tag filters to `query` on master before this base
@@ -92,7 +104,7 @@ class CursorStore(Protocol):
     def put_cursors(
         self, user_id: str, session_id: str, cursors: dict[str, str]
     ) -> dict[str, str]:
-        """Merge (larger id wins per channel) and return the stored map."""
+        """Merge (larger id wins per channel) and return the merged map."""
     def delete_cursors(self, user_id: str, session_id: str | None = None) -> int: ...
 ```
 
@@ -102,6 +114,9 @@ class CursorStore(Protocol):
 - Key `(user_id, session_id)`, `session_id == ""` the user-level row, exactly
   like `user_presence`.
 - Values are `channel -> message_id` only (same shape as the snapshot JSON).
+- `put_cursors` returns the merged map for the whole `(user, session)`;
+  the client adopts it as `_cursors`/`_persisted`, exactly as `_save_cursors`
+  adopts `merged` today (so a position another session advanced is picked up).
 
 ### 2.2 SQLite schema and Memory mirror
 
@@ -136,7 +151,8 @@ CursorStore)` decides, the same capability-check style as `Compactable` in
 ### 2.3 Endpoint and client
 
 - Endpoints (new, not channels, per the rule "new state needs a table and an
-  endpoint, not a channel"): `GET /v1/cursors` and `PUT /v1/cursors`,
+  endpoint, not a channel"): `GET /v1/cursors` and `PUT /v1/cursors` (the
+  PUT response body is the merged map),
   scoped by the caller's principal user and the `X-Mansio-Session` header
   (same scoping as `POST /v1/presence/heartbeat`). A scoped user can only
   address itself, which removes the need for `_system:cursors:*` rules in
@@ -148,41 +164,70 @@ CursorStore)` decides, the same capability-check style as `Compactable` in
   Capability discovery mechanism **[unverified]** (candidate: a field on the
   existing server-info response).
 
-### 2.4 Deprecation window and fallback from `_system:cursors:*`
+### 2.4 Deprecation window and coexistence with `_system:cursors:*`
+
+Granularity: the key is `(user, session)`; **rows are per channel**, so every
+merge below is per channel, never "table wins for the whole key".
+
+Coexistence rule (chosen: merge both stores per channel, max on read):
+
+- **Read** (new server/new client): for the caller's `(user, session)`,
+  take the per-channel max of the table rows and the legacy
+  `_system:cursors:<user>[:<session>]` snapshot, then apply the existing
+  user-level fill-in (`setdefault`) for session reads. A channel present only
+  in the legacy snapshot is therefore kept, and an advance an old client wrote
+  to the legacy channel is visible to a new client even when the table already
+  has rows for that key.
+- **Write** (new client): `put_cursors` merges into the table and returns the
+  merged map; during phases 1-2 the server also publishes a `cursor_snapshot`
+  to the legacy channel containing that **post-merge map**, not the incoming
+  one, so an old client reading only the legacy channel sees every channel the
+  new side knows, and compaction keeps one message.
+- **Old client** keeps its current path (read-modify-write on the legacy
+  channel) and needs no change.
 
 | Phase | Server | Client |
 |---|---|---|
 | 0 (today) | message-based only | message-based |
-| 1 | `CursorStore` + endpoint; `put_cursors` dual-writes a `cursor_snapshot` message to the legacy channel; reads prefer the table, fall back to the legacy snapshot when the table has no row for the key | new client uses endpoint; on 404/501 uses legacy path |
-| 2 | stop dual write (flag); legacy channel read-only for fallback import | old clients still read legacy until upgraded |
-| 3 | one-shot import of legacy snapshots into `user_cursors` at startup, then `_system:cursors:*` creation rejected; existing channels left in place (no deletion) | legacy path removed |
+| 1 | `CursorStore` + endpoint; per-channel max-on-read across both stores; dual write of the post-merge map | new client uses the endpoint; on 404/501 uses the legacy path |
+| 2 | dual write behind a flag, off by default; legacy still merged on read | old clients still work until upgraded |
+| 3 | one-shot import of the legacy snapshot into `user_cursors` (per-channel max, idempotent); stop reading legacy; reject new `_system:cursors:*` creation; existing channels and messages stay | legacy path removed |
 
-Compatibility is not a project requirement (see project policy to delete
-shims outright), so the window can be one release; phase 1 exists so rollback
-is a config flip, not a data migration. Whether to keep phase 1 at all is a
-decision for the coordinator. Phase 3 never deletes stored messages; removing
-the old channels is an explicit operator action.
-
-First-session upgrade behaviour (user-level fill-in in `_fetch_cursors`) is
-preserved: the endpoint read returns session rows with user-level rows as the
-`setdefault` fallback, server-side.
+Atomic cutover (drop coexistence entirely) is the alternative if a one-release
+window is acceptable; the project does not need back-compat for external
+users, so that is a decision for the maintainers. Under the table above, rollback
+from phase 1 is a config flip and needs no data migration. Phase 3 never
+deletes stored messages; removing old channels is an explicit operator
+action.
 
 ### 2.5 Delivery semantics (at-most-once impact)
 
-- Cursors are written after delivery to the caller (`_save_cursors` runs
-  after poll), so a crash between delivery and save re-delivers (at-least-once
-  at that boundary), while a save before processing completes loses messages
-  (at-most-once from the application's view). **The current ordering of
-  `channel_poll` versus `_save_cursors` was not read in this pass
-  [unverified]; the doc claims only that moving to a table does not change
-  the ordering.**
-- What changes: (a) save becomes one atomic server-side merge instead of
-  read + publish, shrinking the window where two sessions of one user roll
-  each other back; (b) a failed save still leaves `_persisted` untouched and
-  retries (unchanged client behaviour); (c) failure to reach the endpoint must
-  still propagate from `_restore_cursors` (do not silently start at empty).
-- The wake watcher (`mansio-agent watch`, `--arm-at-head`) advances cursors on
-  first arm; it must use `put_cursors` too, otherwise two writers target two
+Current ordering (verified, `client.py:493-500`): `channel_poll` queries
+messages after the stored cursor, advances `_cursors[channel]` to the last
+message id, calls `_save_cursors()`, and only then returns the messages.
+`_save_cursors` catches and logs any failure.
+
+- Boundary today: **at-most-once with respect to caller processing.** Once the
+  save has completed, a crash before the caller handles the messages loses them
+  (the next poll starts after the saved cursor).
+- If the save itself fails (swallowed), the messages are still returned but
+  the position is not persisted; the next poll or `close()` retries. A crash
+  after such a failed save redelivers them, so that case is at-least-once.
+- A crash **inside** the publish that carries the cursor (after the query,
+  before the write is durable) leaves the stored cursor unchanged: redelivery.
+
+What the table changes and does not change:
+
+- The ordering stays save-before-return; the design preserves it. `put_cursors`
+  replaces "read, merge, publish" with one atomic server-side upsert, so
+  the persisted position is never ahead of an unmerged read and two sessions of
+  one user cannot roll each other back.
+- The failure policy stays: a failed `put_cursors` is logged, `_persisted`
+  stays stale and the write is retried by the next poll or `close()`;
+  `_restore_cursors` still propagates transport errors (never start from an
+  empty position silently).
+- The wake watcher (`mansio-agent watch`, `--arm-at-head`) also advances
+  cursors; it must use `put_cursors` too, otherwise two writers target two
   stores during the window **[unverified: watcher code not read]**.
 
 ### 2.6 Visibility and admin
@@ -205,7 +250,9 @@ Goal: `memory_recall` and `note_read` stop depending on a client-side window.
   `memory_type`, `msg_type`, `limit`, `after`.
 - Implementation order: (1) reuse the existing query path with the #446 tag
   filters and add a payload `LIKE` filter in SQLite/Memory scoped to a single
-  channel (bounded by the per-channel index `idx_channel_id`); (2) FTS5
+  channel (`LIKE '%q%'` cannot use an index: the per-channel index `idx_channel_id`
+  narrows the scan to one owner channel, and the pattern is then evaluated over
+  that channel's rows, so cost is linear in the owner's record count); (2) FTS5
   virtual table only if (1) measures too slow **[unverified: no benchmark]**.
 - `mansio_memory_recall` / `mansio_note_read` keep their names and required
   args (stable-tool constraint); only the implementation changes from "fetch
@@ -221,9 +268,11 @@ Goal: `memory_recall` and `note_read` stop depending on a client-side window.
   change behaviour silently); opt-in `ttl_seconds` per message
   (`metadata.ttl_seconds`) and an optional per-owner default.
 - Enforcement: lazy filter on read (expired rows hidden) plus a periodic
-  server sweep that deletes expired rows, run from the existing compaction
-  hook point (`system_channel_policy`/`Bus._compaction_policy`) or a separate
-  maintenance task **[unverified: which is cleaner]**. Deletion is of the
+  server sweep that deletes expired rows. The existing compaction hook
+  (`Bus._compaction_policy`, `bus.py:220`) runs after each publish, not on a
+  schedule, so it is not a periodic TTL point; the sweep needs its own
+  maintenance task, or opportunistic cleanup on publish to the same owner
+  channel **[unverified: which is preferable]**. Deletion is of the
   owner's own records only and is the one place this design deletes data;
   it requires an explicit TTL set by the owner, never a global default.
 - Interaction: shared messages, reviews and decisions are exchange-plane and
@@ -249,8 +298,15 @@ State plane (server, tests in `packages/mansio/tests/`; client in
 6. Visibility: `GET /v1/channels?include_system=true` never lists cursor
    state from the new store (it is not a channel); existing
    `test_visibility_matrix.py`/`test_channel_list_privacy.py` stay green.
-7. Delivery: poll, crash-before-save, restart redelivers; poll, save, restart
-   does not (pins the ordering that 2.5 leaves unverified).
+7. Delivery (pins 2.5): fault injected inside the cursor write (publish /
+   `put_cursors`) then restart redelivers the messages; fault injected after
+   the write completes and before the caller handles the messages then restart
+   does not redeliver (at-most-once w.r.t. processing); a swallowed save
+   failure is retried by the next poll or `close()`.
+7b. Coexistence (pins 2.4): an old client's advance on the legacy channel is
+   visible to a new client when the table already has rows for that key; a
+   channel present only in the legacy snapshot is retained; the dual-written
+   legacy snapshot equals the post-merge map.
 
 Record plane:
 
@@ -278,9 +334,7 @@ change; step 5 is the only one that changes what writes are accepted.
 
 - NATS/Maildir storage for cursors, or declare the legacy path their
   permanent behaviour?
-- Is `Compactable` implemented by SQLite/Memory? If so, how large can
-  `_system:cursors:*` grow today before phase 1?
-- Keep phase 1 dual-write, or switch directly (no compatibility policy)?
+- Keep the coexistence window (2.4) or cut over atomically?
 - FTS5 versus `LIKE` for record search: needs a measurement.
 - Capability discovery mechanism for clients.
 - Interaction with the #446 tag filter fields and indexes.
