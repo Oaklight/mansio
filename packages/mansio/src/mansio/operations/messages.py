@@ -158,6 +158,12 @@ def query(ctx: OperationContext, principal: Principal, dto: QueryRequest) -> Que
         thread_id=dto.thread_id,
         intent=dto.intent,
         offset=dto.offset,
+        kind=dto.kind,
+        project=dto.project,
+        task=dto.task,
+        assignee=dto.assignee,
+        reviewer=dto.reviewer,
+        schema_version=dto.schema_version,
     )
     if user_id is not None:
         messages = [

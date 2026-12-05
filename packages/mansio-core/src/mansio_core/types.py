@@ -36,6 +36,79 @@ def is_valid_session_id(session_id: str) -> bool:
     return SESSION_ID_RE.match(session_id) is not None
 
 
+TAG_SCHEMA_VERSION = 1
+"""Current version of the optional routing tags in ``Message.metadata``."""
+
+TAG_KINDS: frozenset[str] = frozenset(
+    {
+        "task",
+        "status",
+        "review",
+        "decision",
+        "resource.request",
+        "resource.result",
+    }
+)
+"""Allowed values for ``metadata.kind``."""
+
+TAG_FIELDS: tuple[str, ...] = (
+    "kind",
+    "project",
+    "task",
+    "assignee",
+    "reviewer",
+    "schema_version",
+)
+"""Optional routing tags stored under ``Message.metadata``.
+
+All fields are optional. ``kind`` is one of :data:`TAG_KINDS` when present;
+``project``, ``task``, ``assignee`` and ``reviewer`` are non-empty strings;
+``schema_version`` is a positive integer, currently
+:data:`TAG_SCHEMA_VERSION`. The same fields are available as equality
+filters on :class:`~mansio_core.contracts.messages.QueryRequest`.
+"""
+
+
+def metadata_matches(
+    metadata: dict | None,
+    *,
+    kind: str | None = None,
+    project: str | None = None,
+    task: str | None = None,
+    assignee: str | None = None,
+    reviewer: str | None = None,
+    schema_version: int | None = None,
+) -> bool:
+    """Return True when every supplied tag filter matches *metadata*.
+
+    Args:
+        metadata: A message's metadata mapping, or ``None``.
+        kind: Expected ``metadata.kind``, when filtering.
+        project: Expected ``metadata.project``, when filtering.
+        task: Expected ``metadata.task``, when filtering.
+        assignee: Expected ``metadata.assignee``, when filtering.
+        reviewer: Expected ``metadata.reviewer``, when filtering.
+        schema_version: Expected ``metadata.schema_version``, when filtering.
+
+    Returns:
+        True when all non-None filters equal the corresponding metadata
+        values. A filtered field that is absent does not match.
+    """
+    filters = {
+        "kind": kind,
+        "project": project,
+        "task": task,
+        "assignee": assignee,
+        "reviewer": reviewer,
+        "schema_version": schema_version,
+    }
+    if metadata is None:
+        return all(value is None for value in filters.values())
+    return all(
+        expected is None or metadata.get(field) == expected for field, expected in filters.items()
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class Message:
     """A message in the bus.
@@ -48,7 +121,9 @@ class Message:
             (e.g. "text", "context_sync", "notification", "artifact").
         payload: Message content. JSON string or plain text.
         timestamp: ISO 8601 timestamp of when the message was published.
-        metadata: Optional extra fields as a dict.
+        metadata: Optional extra fields as a dict. The optional routing tags
+            are described by :data:`TAG_FIELDS` and are queryable through
+            :class:`~mansio_core.contracts.messages.QueryRequest`.
         parent_id: ID of the message this is a reply to (optional).
         thread_id: ID of the root message of the conversation thread
             (optional). Equals parent_id for direct replies to root;

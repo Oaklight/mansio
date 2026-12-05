@@ -244,6 +244,12 @@ class HttpTransport:
         thread_id: str | None = None,
         intent: str | None = None,
         offset: int = 0,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         """Query messages from a channel via the remote server."""
         params: dict[str, str] = {"channel": channel, "limit": str(limit)}
@@ -259,6 +265,17 @@ class HttpTransport:
             params["intent"] = intent
         if offset:
             params["offset"] = str(offset)
+        for field, value in (
+            ("kind", kind),
+            ("project", project),
+            ("task", task),
+            ("assignee", assignee),
+            ("reviewer", reviewer),
+        ):
+            if value is not None:
+                params[field] = value
+        if schema_version is not None:
+            params["schema_version"] = str(int(schema_version))
 
         url = f"{self._base_url}/v1/query?{urllib.parse.urlencode(params)}"
         resp = self._http.get(url)
