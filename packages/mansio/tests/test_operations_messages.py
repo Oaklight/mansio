@@ -158,9 +158,12 @@ _CONTROL_KIND_FIELDS: dict[str, dict[str, str]] = {
     "status": {},
     "review": {"reviewer": "bob", "verdict": "changes"},
     "decision": {"verdict": "accept"},
-    "resource.request": {"job_id": "job-1", "status": "requested"},
-    "resource.result": {"job_id": "job-1", "status": "succeeded"},
+    "resource.request": {"job_id": "job-1", "status": "submitted"},
+    "resource.result": {"job_id": "job-1", "status": "succeeded", "result": {"ok": True}},
 }
+
+_RESOURCE_KINDS = ("resource.request", "resource.result")
+_NON_RESOURCE_KINDS = sorted(TAG_KINDS - set(_RESOURCE_KINDS))
 
 
 def _control_metadata(kind: str) -> dict:
@@ -312,17 +315,31 @@ class TestPublishKindMetadata:
         assert f"metadata.{field}" in exc.value.message
         assert bus.published is None
 
-    @pytest.mark.parametrize("kind", sorted(TAG_KINDS))
-    def test_control_kind_without_schema_version_stays_legacy(self, ctx, bus, kind: str) -> None:
+    @pytest.mark.parametrize("kind", _NON_RESOURCE_KINDS)
+    def test_non_resource_control_kind_without_schema_version_stays_legacy(
+        self, ctx, bus, kind: str
+    ) -> None:
         metadata = _control_metadata(kind)
         metadata.pop("schema_version")
-        for field in ("reviewer", "verdict", "job_id", "status"):
+        for field in ("reviewer", "verdict"):
             metadata.pop(field, None)
 
         publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
 
         assert bus.published is not None
         assert bus.published["metadata"]["kind"] == kind
+
+    @pytest.mark.parametrize("kind", _RESOURCE_KINDS)
+    def test_resource_kind_without_schema_version_is_rejected(self, ctx, bus, kind: str) -> None:
+        metadata = _control_metadata(kind)
+        metadata.pop("schema_version")
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.schema_version" in exc.value.message
+        assert bus.published is None
 
     def test_unknown_kind_without_schema_version_stays_free_form(self, ctx, bus) -> None:
         metadata = {"kind": "incident", "project": 7, "custom": True}
@@ -341,6 +358,88 @@ class TestPublishKindMetadata:
 
         assert bus.published is not None
         assert bus.published["metadata"] is None
+
+
+class TestResourceMetadataRules:
+    @pytest.mark.parametrize("kind", _RESOURCE_KINDS)
+    def test_status_must_be_in_the_envelope_vocabulary(self, ctx, bus, kind: str) -> None:
+        metadata = _control_metadata(kind)
+        metadata["status"] = "done"
+        metadata.pop("result", None)
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.status" in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize("field", ["result", "result_ref"])
+    def test_request_forbids_result_fields(self, ctx, bus, field: str) -> None:
+        metadata = _control_metadata("resource.request")
+        metadata[field] = {"ok": True} if field == "result" else "artifact:out"
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert f"metadata.{field}" in exc.value.message
+        assert bus.published is None
+
+    def test_succeeded_requires_a_result_field(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata.pop("result")
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.result" in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize("field", ["result", "result_ref"])
+    def test_succeeded_accepts_either_result_field(self, ctx, bus, field: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata.pop("result")
+        metadata[field] = {"ok": True} if field == "result" else "artifact:out"
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+        assert bus.published["metadata"][field] == metadata[field]
+
+    def test_result_and_result_ref_are_mutually_exclusive(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["result_ref"] = "artifact:out"
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "mutually exclusive" in exc.value.message
+        assert bus.published is None
+
+    @pytest.mark.parametrize("status", ["failed", "cancelled"])
+    def test_failed_and_cancelled_may_omit_result(self, ctx, bus, status: str) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = status
+        metadata.pop("result")
+
+        publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert bus.published is not None
+        assert bus.published["metadata"]["status"] == status
+
+    def test_running_result_forbids_result(self, ctx, bus) -> None:
+        metadata = _control_metadata("resource.result")
+        metadata["status"] = "running"
+
+        with pytest.raises(OperationError) as exc:
+            publish(ctx, Principal.user("agent-1"), _publish_dto(metadata=metadata))
+
+        assert exc.value.kind == "bad_request"
+        assert "metadata.result" in exc.value.message
+        assert bus.published is None
 
 
 class TestQuery:
