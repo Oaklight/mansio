@@ -33,6 +33,7 @@ def register(app: App, ctx: RouteContext) -> None:
         authz=ctx.authz,
         token_store=ctx.token_store,
         allow_unauthenticated=ctx.allow_unauthenticated,
+        settings=ctx.settings,
     )
 
     @app.get("/v1/cursors")
