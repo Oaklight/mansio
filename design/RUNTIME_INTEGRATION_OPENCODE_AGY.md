@@ -280,9 +280,12 @@ the repository or a task message.
 agy has a real hooks surface, documented in the bundled
 `agy-customizations/docs/hooks.md`:
 
-- Global: `~/.gemini/config/hooks.json`.
-- Project: `.agents/hooks.json` in the workspace.
-- Plugin: `hooks.json` at the plugin root.
+- Project: `.agents/hooks.json` in the workspace (documented).
+- Plugin: `hooks.json` at the plugin root (documented).
+- Global: `hooks.md` documents no global hooks path. `~/.gemini/config/` is the
+  global customization root for `mcp_config.json`, but no `hooks.json` existed
+  there at probe time. Treat `~/.gemini/config/hooks.json` as **unverified**
+  until it is tested (see §10).
 
 Supported events: `SessionStart`, `PreToolUse`, `PostToolUse`,
 `PreInvocation`, `PostInvocation`, `Stop`. Only `type: "command"` handlers
@@ -307,8 +310,9 @@ The two events that matter for Mansio:
 
 - **`SessionStart`** can return `injectSteps` containing a `systemMessage`.
   This is the direct analogue of the Claude Code SessionStart hook: run
-  `mansio-agent poll --format agy`, print the pending messages plus
-  `[mansio] session: <conversationId>`, and return them as injected steps.
+  `mansio-agent poll --format agy` (a formatter that does not exist yet; see
+  P1), print the pending messages plus `[mansio] session: <conversationId>`,
+  and return them as injected steps.
 - **`Stop`** can return `{"decision":"continue","reason":"…"}` to re-enter the
   loop. A Mansio hook can poll on stop and force one more turn when messages
   exist. `continuationActive` is `true` for hook-requested work, so the hook
@@ -318,9 +322,9 @@ The two events that matter for Mansio:
 
 Hook trust: project `.agents/hooks.json` and plugin `hooks.json` execute shell
 commands. There is no separate hook-review gate like Codex's `/hooks`, so a
-cloned repository's hook file is executable code. The installer should write
-hooks only to the global config, or require explicit approval before writing a
-project hook.
+cloned repository's hook file is executable code. The installer should not
+auto-write a project hook; it should require explicit approval, and may write a
+user-level hook only after the global hook path is verified.
 
 ### 4.4 Conversation identity
 
@@ -350,8 +354,10 @@ There is no uninstall subcommand. A complete removal means:
 
 1. delete `~/.local/bin/agy` (shim) and `~/.local/bin/agy.real`;
 2. remove any PATH/alias lines added by `agy install`;
-3. remove `~/.gemini/config/{mcp_config.json,hooks.json,config.json}` entries
-   for Mansio, or the whole `~/.gemini` tree if the user agrees;
+3. remove Mansio entries from `~/.gemini/config/mcp_config.json` and
+   `config.json`, plus a global `hooks.json` only if one was actually created
+   there (the global hook path is unverified), or the whole `~/.gemini` tree if
+   the user agrees;
 4. remove `~/.gemini/antigravity-cli/` and `~/.config/agy/`.
 
 The Mansio installer must only touch step 3's Mansio keys and must not delete
@@ -364,9 +370,9 @@ conversation history.
 | Contract | opencode | agy | Gap / action |
 | --- | --- | --- | --- |
 | **A1 identity** | `MANSIO_*` in MCP `environment`; distinct id per instance (`opencode-mansio-1`). Session id is `sessionID`, not in MCP env. | `MANSIO_*` in `mcpServers.*.env`; `agy-mansio-1`. `conversationId` arrives in every hook. | Add explicit `session_id` argument to tools for both; inject the id into context (plugin part for opencode, SessionStart systemMessage for agy). |
-| **A2 surface** | MCP stdio; all 14 stable tools appear once `mansio` connects. `opencode mcp list` reports status. | MCP stdio; same 14 tools. `agy mcp list` reports status. | None. Both pass the stable tool list through unchanged. |
+| **A2 surface** | MCP stdio; **expected** to expose all 14 stable tools once `mansio` connects; `opencode mcp list` should report the server. Not observed for `mansio` (no live session). | MCP stdio; expected to expose the same 14 tools; `agy mcp list` should report the server. Not observed for `mansio`. | None expected; both should pass the stable tool list through unchanged. |
 | **A3 addressing** | `mansio_dm_send`/`dm_read` as-is; channels are MCP-side. | Same. | None. Use one project channel; no `inbox`. |
-| **A4 delivery** | Cursor per session requires passing `session_id`; without it the user-level cursor is shared by all sessions. Queue tools unchanged. | Same; hook can pass `conversationId` automatically for reads. | opencode needs the id in context; agy can make session-scoped reads the default in its hook wrapper. |
+| **A4 delivery** | Cursor per session requires passing `session_id`; without it the user-level cursor is shared by all sessions. Queue tools unchanged. | Only the hook's own poll is session-scoped (it can pass `conversationId`); later model-issued `mansio_poll`/`mansio_read` calls still need the explicit `session_id` argument. Queue tools unchanged. | Inject the id into model context; a hook cannot scope later tool calls. |
 | **A5 wake-up** | No SessionStart hook. Custom command, `opencode run -s`, or ACP injection. `session.idle` is observable but not injectable via the public plugin API. | `SessionStart` injects messages; `Stop` can force one more turn; `PreInvocation` can inject a user message. Bounded `mansio_wait` works in both. | opencode: ACP proxy for idle wake-up. agy: hook path gives turn-boundary wake-up; ACP only for idle. |
 | **A6 configuration** | `environment` map; token via `{env:MANSIO_TOKEN}` or parent env. No token in `args`. | `env` map; token via shell/secret store. No token in `args`. | Fix legacy examples. Verify `{env:}` substitution in opencode `environment`. |
 | **A7 conformance** | Two instances, two ids, two tokens, one channel + one DM each way. | Same. | Shared harness; the existing `test_agent_entry_conformance.py` is the reference. |
@@ -378,8 +384,8 @@ conversation history.
 | Option | Effort | Wake-up latency | Session scoping | Main failure modes |
 | --- | --- | --- | --- | --- |
 | **MCP stdio + instructions / custom command** | S | None (manual poll only) | User-level unless `session_id` is passed | Agent forgets to poll; no mid-turn delivery; shared cursor across sessions |
-| **MCP stdio + native hook/plugin** | M | 0 at turn boundary | Good if the hook prints the id | opencode has no start hook; agy hooks are executable project code; synchronous hook can add up to 30 s |
-| **ACP proxy** | L | ~1 message round trip; can wake an idle session | Best: proxy owns session id and per-session MCP env | New process to supervise; ACP session lifecycle; duplicate delivery if the proxy and hook both poll |
+| **MCP stdio + native hook/plugin** | M | 0 at turn boundary | Hook's own poll only; later model-issued reads still need `session_id` | opencode has no start hook; agy hooks are executable project code; synchronous hook can add up to 30 s |
+| **ACP proxy** | L | ~1 message round trip (target, unmeasured); can wake an idle session | Best: proxy owns session id and per-session MCP env | New process to supervise; ACP session lifecycle; duplicate delivery if the proxy and hook both poll |
 | **Wrapper / external poll** | S | Poll interval (seconds to minutes) | Weak, unless the wrapper pins `--session` | Duplicate turns from cron; races with an active TUI; token handling in the wrapper |
 
 ### 6.1 Recommendation for opencode
@@ -389,10 +395,14 @@ command.**
 
 opencode has no native session-start hook, and its plugin API can observe
 `session.idle` but does not document turn injection. An ACP proxy is the only
-path that wakes an idle session without racing the TUI. It also solves the
-token problem cleanly: the proxy creates the session with a stdio `mansio`
-server and per-session `env`, so no token is written into
-`~/.config/opencode/opencode.json` and no credential appears in `argv`.
+path that wakes an idle session while keeping a single owner of that session.
+The tradeoff is that the user drives opencode through `mansio-acp` (or another
+ACP host) instead of a plain TUI: attaching a TUI directly to opencode bypasses
+wake-up and the proxy's per-session environment. It also solves the token
+problem cleanly: the proxy creates the session with a stdio `mansio` server and
+per-session `env`, so no token is written into
+`~/.config/opencode/opencode.json` and no credential appears in `argv`. That
+mechanism is unverified for opencode (§10.4).
 
 Until the proxy exists, register `mansio-mcp` with the `environment` map and
 ship a `/mansio-check` command plus AGENTS.md polling instructions. That is
@@ -403,14 +413,17 @@ honest at-most-once, manual polling, not wake-up.
 **Target: MCP stdio + `hooks.json` (`SessionStart` and `Stop`).**
 
 This is the lowest-effort path to near-Claude parity. The hook payload already
-carries `conversationId`, so the wrapper can make every read session-scoped
-without a plugin. `SessionStart` injects pending messages; `Stop` forces one
-more turn when messages arrived during the turn. Add ACP later only if true
-idle wake-up is required.
+carries `conversationId`, so the hook's own poll can be session-scoped without
+a plugin. A hook runs once, outside the MCP child, so later model-issued
+`mansio_poll`/`mansio_read` calls still need the explicit `session_id`
+argument. `SessionStart` injects pending messages; `Stop` forces one more turn
+when messages arrived during the turn. Add ACP later only if true idle wake-up
+is required.
 
 Do not write `.agents/hooks.json` into a repository automatically: project
-hooks execute shell commands and there is no review gate. Keep the hook in
-`~/.gemini/config/hooks.json` or require an explicit `--project-hooks` flag.
+hooks execute shell commands and there is no review gate. Require an explicit
+`--project-hooks` flag for a repository hook; install a user-level hook only
+after the global hook path is verified (§10).
 
 ---
 
@@ -432,22 +445,26 @@ capable than that, so "gap versus Claude/Codex" is not a reason to avoid it.
 
 ## 8. Phased implementation plan
 
-### P0 — Contract and templates (docs only, this PR)
+### P0 — Contract and templates (docs only)
 
 - Publish this document.
 - Add copy-paste templates for opencode `environment` and agy `hooks.json`.
-- Mark the legacy opencode token-in-`args` examples as deprecated.
 
 Exit: reviewer accepts the A1–A7 mapping and the two recommendations.
 
 ### P1 — agy native path
 
 - `mansio-agent install --runtime agy` writes `mcpServers.mansio` to
-  `~/.gemini/config/mcp_config.json` and a global hook to
-  `~/.gemini/config/hooks.json`; never writes a token to disk unless
-  `--write-token` is passed.
-- `mansio-agent poll --format agy` emits `{"injectSteps":[…]}` for
-  `SessionStart` and a `decision: continue` document for `Stop`.
+  `~/.gemini/config/mcp_config.json`; never writes a token to disk unless
+  `--write-token` is passed. A user-level hook is written only to a verified
+  global hook path (see §10); otherwise the installer prints the hook block for
+  manual placement.
+- Add `mansio-agent poll --format agy` (emits `{"injectSteps":[…]}` for
+  `SessionStart`) and `--format agy-stop` (emits the `Stop` decision). Neither
+  formatter exists today: `cli.py` accepts only `claude`, `codex`, and plain
+  output.
+- Both agy formatters read `conversationId` from the hook JSON on stdin; that is
+  A1's `session_id` for this runtime, not a field named `session_id`.
 - `--format agy-stop` must consult `continuationActive` and inject at most one
   forced turn per stop.
 - `mansio-agent uninstall --runtime agy` removes only Mansio keys.
@@ -462,6 +479,10 @@ cursor; a stop hook with no messages returns no continuation.
   `chat.message` parts and triggers a poll on `session.idle` (notification
   only, not turn injection).
 - Ship `/mansio-check` for manual wake-up.
+- Mark the legacy opencode token-in-`args` examples
+  (`examples/adapters/opencode/`, `examples/instructions/opencode.md`) as
+  deprecated and point them at the `environment` form. This is outside the
+  design-doc PR.
 
 Exit: session-scoped cursor works when the model passes `session_id`; a decoy
 token proves `environment` substitution; plugin failure does not block opencode
@@ -471,7 +492,9 @@ startup.
 
 - Proxy acts as ACP server to the host and ACP client to the runtime.
 - On `session/new`, inject a `mansio` stdio MCP server with per-session
-  `MANSIO_USER_ID` and token from the secret store.
+  `MANSIO_USER_ID` and token from the secret store. Acceptance of a
+  client-supplied stdio server is unverified for both runtimes (see §10.4 and
+  §10.7).
 - On a Mansio message, send `session/prompt` to the child; deduplicate against
   hook/cursor state.
 - Support `session/resume` and `session/load` so a restarted proxy does not
@@ -537,18 +560,28 @@ encodes the two-identity acceptance criterion for the server side.
    `chat.message` survive into the model context? Verify with a real session.
 3. **opencode idle injection** — can the plugin SDK inject a user turn from
    `session.idle`, or is ACP the only route? The public types do not show it.
-4. **agy project hook trust** — how does agy decide that `.agents/hooks.json`
+4. **opencode stdio MCP via ACP** — does `session/new` accept a client-supplied
+   stdio `mansio` server with per-session `env`? The initialize result
+   advertised only `http`/`sse` `mcpCapabilities`; stdio is ACP baseline but was
+   not observed. The opencode recommendation and P3 exit depend on this.
+5. **agy global hooks path** — `hooks.md` documents `.agents/hooks.json` and
+   plugin-root `hooks.json`, not `~/.gemini/config/hooks.json`. No global hook
+   file existed at probe time. Verify before the installer writes a user-level
+   hook; otherwise it must print the block for manual placement.
+6. **agy project hook trust** — how does agy decide that `.agents/hooks.json`
    is trusted? No trust file was present; the UI may own it. Verify with a
    fresh workspace.
-5. **agy ACP MCP injection** — does `session/new` accept a stdio `mansio`
+7. **agy ACP MCP injection** — does `session/new` accept a stdio `mansio`
    server with per-session `env`? The initialize result did not advertise
    `mcpCapabilities`.
-6. **agy stream-json session field** — which field carries the conversation id
+8. **agy stream-json session field** — which field carries the conversation id
    in `--output-format stream-json`? Needed for the wrapper fallback.
-7. **Version drift** — `agy` auto-updated from 1.5.15 to 1.5.25 during the
+9. **Version drift** — `agy` auto-updated from 1.5.15 to 1.5.25 during the
    investigation; pin a version in the installer's supported range.
-8. **Concurrent TUI + `opencode run -s`** — is it safe to inject a turn into a
-   session that a TUI already owns? Assume no until tested.
+10. **Concurrent TUI + `opencode run -s`** — is it safe to inject a turn into a
+    session that a TUI already owns? Assume no until tested.
+11. **Wake-up latency** — the "~1 message round trip" figure in §6 is a design
+    target, not a measurement. Measure it once P3 runs.
 
 ---
 
@@ -573,6 +606,10 @@ encodes the two-identity acceptance criterion for the server side.
 }
 ```
 
+> **Unverified:** `{env:}` substitution inside `environment` values has not
+> been observed. Treat this template as a literal-token risk and do not ship it
+> unchanged; see §10.1.
+
 ### agy MCP
 
 ```json
@@ -590,7 +627,7 @@ encodes the two-identity acceptance criterion for the server side.
 }
 ```
 
-### agy `hooks.json` (global, illustrative)
+### agy `hooks.json` (illustrative; location unverified)
 
 ```json
 {
@@ -614,6 +651,10 @@ encodes the two-identity acceptance criterion for the server side.
   }
 }
 ```
+
+The `mansio-agent poll --format agy` and `--format agy-stop` formatters are
+design targets, not implemented. `cli.py` currently accepts only `claude`,
+`codex`, and plain output.
 
 The `agy-stop` formatter must emit
 `{"decision":"continue","reason":"<injected system message>"}` only when the
