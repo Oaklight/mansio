@@ -190,20 +190,42 @@ def _wake_checks(runtime: str, cwd: Path | None) -> list[Check]:
 
     spec = runtimes.RUNTIMES.get(runtime)
     if spec is not None:
-        installed = any(
-            runtimes.has_wake_hook(spec, scope, cwd=cwd) for scope in ("project", "user")
-        )
-        if verified and not installed:
+        if runtime == "codex":
+            installed = any(
+                runtimes.has_codex_stop_hook(spec, scope, cwd=cwd) for scope in ("project", "user")
+            )
             checks.append(
                 Check(
                     f"wake {runtime} hook",
-                    False,
-                    "managed Stop hook is not installed",
-                    f"run: mansio-agent install {runtime}",
+                    installed,
+                    (
+                        "managed experimental Stop hook installed; "
+                        "review it with Codex /hooks before it runs"
+                        if installed
+                        else "managed experimental Stop hook is not installed"
+                    ),
+                    (
+                        None
+                        if installed
+                        else "run: mansio-agent install --runtime codex --experimental-stop-hook"
+                    ),
                 )
             )
-        elif installed:
-            checks.append(Check(f"wake {runtime} hook", True, "managed Stop hook installed"))
+        else:
+            installed = any(
+                runtimes.has_wake_hook(spec, scope, cwd=cwd) for scope in ("project", "user")
+            )
+            if verified and not installed:
+                checks.append(
+                    Check(
+                        f"wake {runtime} hook",
+                        False,
+                        "managed Stop hook is not installed",
+                        f"run: mansio-agent install {runtime}",
+                    )
+                )
+            elif installed:
+                checks.append(Check(f"wake {runtime} hook", True, "managed Stop hook installed"))
     return checks
 
 
