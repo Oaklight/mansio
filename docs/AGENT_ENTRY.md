@@ -86,7 +86,8 @@ A v1 `review` requires non-empty `metadata.reviewer` and `metadata.verdict`; a
 v1 `decision` requires `metadata.verdict`; `resource.request` and
 `resource.result` require `schema_version: 1`, `metadata.job_id`,
 `metadata.status`, `metadata.requester`, and `metadata.resource`
-(`tool`/`board`/`hpc`). A request uses `requested`/`cancel`; a result uses
+(`tool`/`board`/`hpc`); `metadata.job_id` is 1–128 chars `[A-Za-z0-9._-]`.
+A request uses `requested`/`cancel`; a result uses
 `running`/`succeeded`/`failed`/`cancelled`. A request requires
 `metadata.requester` to equal the publishing sender; a USER token may only
 name itself, and naming another user is 403. A `requested` request requires a
@@ -105,7 +106,9 @@ only on `failed`, as a non-empty string of at most 8192 bytes. `metadata.result`
 must be a JSON object of at most 8192 serialized bytes; `metadata.result_ref`
 must be a non-empty string of at most 8192 bytes. A `succeeded` result requires
 exactly one of `metadata.result`/`metadata.result_ref`, `failed` and `cancelled`
-may omit both, and a request carries neither. These fields are stored and
+may omit both, and a request carries neither. The total serialized metadata
+must stay within the server's 16384-byte parse cap; the client builders
+pre-check it. These fields are stored and
 preserved but are not added to the six query filters in this version.
 `project`/`task`/`assignee`/`reviewer` remain non-empty strings.
 Free-text `chat` messages without control metadata are unaffected.
@@ -115,9 +118,12 @@ The `mansio_client` SDK mirrors this envelope in `mansio_client.resource`:
 `ResourceManager` builds and publishes results. On a client, use
 `resource_request` for a channel, `resource_request_dm` for a direct message,
 and `resource_manager()` for the manager side. Requests go through
-`channel_send`/`dm_send`; a manager publishes at most one terminal result per
-`(requester, job_id)` in the process and replies to the request's directed
-`reply_to` DM. This adds no MCP tool; the 14-tool surface is unchanged.
+`channel_send`/`dm_send`; a manager keys its terminal guard by
+`(requester, job_id)` and stores the highest published `attempt` per manager
+instance — a higher attempt wins and an equal or lower attempt is ignored — and
+replies to the request's directed `reply_to` DM. The guard is per-instance, not
+process-wide or durable. This adds no MCP tool; the 14-tool surface is
+unchanged.
 
 ## A3 Addressing
 

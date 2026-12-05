@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from mansio_client.resource import (
     RESOURCE_JSON_MAX_BYTES,
     ResourceEnvelopeError,
     ResourceMixin,
+    _check_total_metadata_size,
     build_request,
     build_result,
 )
 from mansio_client.semantic import SemanticMixin
+from mansio_core.contracts import MAX_METADATA_BYTES
 
 _REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
 _HUB_REPLY = "dm:hub-1:requester-1:requester-sess"
@@ -143,6 +147,24 @@ class TestBuildRequest:
     def test_job_id_must_be_non_empty(self, value: object) -> None:
         with pytest.raises(ResourceEnvelopeError, match="job_id"):
             _valid_request(job_id=value)
+
+    def test_job_id_uses_the_shared_grammar(self) -> None:
+        assert _valid_request(job_id="A" * 128)["job_id"] == "A" * 128
+        for value in ("x" * 129, "job id", "job/1", "job:1"):
+            with pytest.raises(ResourceEnvelopeError, match="job_id"):
+                _valid_request(job_id=value)
+
+    def test_job_id_rejects_a_trailing_newline(self) -> None:
+        for value in ("job-1\n", "A" * 128 + "\n"):
+            with pytest.raises(ResourceEnvelopeError, match="job_id"):
+                _valid_request(job_id=value)
+            with pytest.raises(ResourceEnvelopeError, match="job_id"):
+                _valid_result(job_id=value)
+
+    def test_total_metadata_cap_matches_the_server_parse_limit(self) -> None:
+        assert MAX_METADATA_BYTES == 16384
+        with pytest.raises(ResourceEnvelopeError, match=str(MAX_METADATA_BYTES)):
+            _check_total_metadata_size({"padding": "x" * MAX_METADATA_BYTES})
 
     def test_requested_request_requires_reply_to(self) -> None:
         with pytest.raises(ResourceEnvelopeError, match="reply_to"):
@@ -317,6 +339,35 @@ class TestBuildResult:
                 result_ref="x" * (RESOURCE_JSON_MAX_BYTES + 1),
             )
 
+    def test_job_id_uses_the_shared_grammar(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="job_id"):
+            _valid_result(job_id="job/1")
+
+    def test_request_msg_id_rejects_a_trailing_newline(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match="request_msg_id"):
+            _valid_result(request_msg_id=_REQUEST_ID + "\n")
+
+    def test_total_metadata_is_capped(self) -> None:
+        with pytest.raises(ResourceEnvelopeError, match=str(MAX_METADATA_BYTES)):
+            _valid_result(
+                status="failed",
+                result={"data": "x" * (RESOURCE_JSON_MAX_BYTES - 30)},
+                error="e" * RESOURCE_JSON_MAX_BYTES,
+            )
+
+    def test_total_metadata_accepts_exactly_the_cap(self) -> None:
+        result = {"data": "x" * (RESOURCE_JSON_MAX_BYTES - 12)}
+        probe = _valid_result(status="failed", result=result, error="e")
+        overhead = len(json.dumps(probe, ensure_ascii=False).encode()) - 1
+        error_length = MAX_METADATA_BYTES - overhead
+        assert 0 < error_length <= RESOURCE_JSON_MAX_BYTES
+
+        exact = _valid_result(status="failed", result=result, error="e" * error_length)
+        assert len(json.dumps(exact, ensure_ascii=False).encode()) == MAX_METADATA_BYTES
+
+        with pytest.raises(ResourceEnvelopeError, match=str(MAX_METADATA_BYTES)):
+            _valid_result(status="failed", result=result, error="e" * (error_length + 1))
+
     def test_progress_is_only_allowed_on_running(self) -> None:
         with pytest.raises(ResourceEnvelopeError, match="progress"):
             _valid_result(progress_done=1)
@@ -447,6 +498,36 @@ class TestResourceManager:
         assert manager.publish_terminal(metadata) is None
         assert len(client.calls) == 1
 
+    def test_higher_attempt_supersedes_lower_and_equal_attempts(self) -> None:
+        client, manager = self._manager()
+
+        def terminal(attempt: int | None) -> dict:
+            values: dict = {
+                "job_id": "job-1",
+                "requester": "requester-1",
+                "resource": "tool",
+                "request_msg_id": _REQUEST_ID,
+                "status": "failed",
+                "error": "boom",
+                "reply_to": _HUB_REPLY,
+            }
+            if attempt is not None:
+                values["attempt"] = attempt
+                values["manager_job_id"] = "mjob-1"
+            return manager.build_result(**values)
+
+        sync = terminal(None)
+        first = terminal(1)
+        second = terminal(2)
+
+        assert manager.publish_terminal(sync) == "msg-1"
+        assert manager.publish_terminal(sync) is None
+        assert manager.publish_terminal(first) == "msg-2"
+        assert manager.publish_terminal(first) is None
+        assert manager.publish_terminal(second) == "msg-3"
+        assert manager.publish_terminal(first) is None
+        assert len(client.calls) == 3
+
     def test_publish_terminal_requires_a_terminal_status(self) -> None:
         _client, manager = self._manager()
         metadata = manager.build_result(
@@ -502,6 +583,34 @@ class TestResourceManager:
         with pytest.raises(RuntimeError):
             manager.publish_terminal(metadata)
         assert manager.publish_terminal(metadata) == "msg-1"
+
+    def test_failed_publish_does_not_advance_the_guard(self) -> None:
+        client, manager = self._manager()
+
+        def terminal(attempt: int) -> dict:
+            return manager.build_result(
+                job_id="job-1",
+                requester="requester-1",
+                resource="tool",
+                request_msg_id=_REQUEST_ID,
+                status="failed",
+                error="boom",
+                attempt=attempt,
+                manager_job_id="mjob-1",
+                reply_to=_HUB_REPLY,
+            )
+
+        first = terminal(1)
+        second = terminal(2)
+        assert manager.publish_terminal(first) == "msg-1"
+
+        client.fail_next_send = True
+        with pytest.raises(RuntimeError):
+            manager.publish_terminal(second)
+
+        assert manager.publish_terminal(second) == "msg-2"
+        assert manager.publish_terminal(first) is None
+        assert len(client.calls) == 2
 
     def test_the_manager_is_cached_per_client(self) -> None:
         client = _RecordingClient()

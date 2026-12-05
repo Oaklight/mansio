@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    import threading
     from collections.abc import Callable
     from typing import Literal, overload
 
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
         _loop_guard: _LoopGuard | None
         _on_loop_suspected: Callable[[LoopSuspected], None] | None
         _resource_manager: ResourceManager | None
+        _resource_manager_lock: threading.Lock
 
         @property
         def _cursor_channel(self) -> str: ...
