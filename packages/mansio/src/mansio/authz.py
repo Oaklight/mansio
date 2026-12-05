@@ -244,6 +244,24 @@ def _system_channel_denial(
     return f"Channel '{channel}' is reserved for system use"
 
 
+def _system_read_allowed(user_id: str, channel: str) -> bool:
+    """Return True if *user_id* may read system channel *channel*.
+
+    Two system namespaces are user state: a scoped caller may read only its
+    own ``_system:cursors:<user>`` channels (including the session-suffixed
+    form) and its own ``_system:notifications:<user>`` channel.  The legacy
+    presence log ``_system:agents`` and every other system channel stay
+    closed to scoped callers; privileged principals bypass authorization
+    entirely and never reach this helper.
+    """
+    if channel == f"_system:notifications:{user_id}":
+        return True
+    if channel == "_system:agents":
+        return False
+    own_cursors = f"_system:cursors:{user_id}"
+    return channel == own_cursors or channel.startswith(f"{own_cursors}:")
+
+
 def _directed_dm_denial(user_id: str, channel: str, session_id: str | None) -> str | None:
     """Deny a target-session participant writing outside its session."""
     target = dm_target_session(channel) if channel.startswith(DM_PREFIX) else None
@@ -386,12 +404,17 @@ class ChannelAuthorizer:
     def can_read(self, user_id: str, channel: str, *, session_id: str | None = None) -> bool:
         """True if *user_id* may read *channel* (public or a member).
 
+        ``_system:`` names are user state and never fall through to the
+        channel store: only the caller's own cursor and notification
+        channels are readable.
         Private-prefix and ``dm:`` channels are decided by name.  In a
         directed DM the target participant needs the matching *session_id*;
         every other reader is decided as before.  Plain and
         registered-prefix channels consult the channel store, which enforces
         ``visibility`` and ACL entries.
         """
+        if channel.startswith("_system:"):
+            return _system_read_allowed(user_id, channel)
         if is_private_channel(channel):
             if channel.startswith(DM_PREFIX):
                 return dm_reader_allowed(user_id, channel, session_id)
@@ -423,7 +446,9 @@ class ChannelAuthorizer:
         a directed DM follows the same target-session rule as reading it:
         the target session sees the channel, the target's other sessions and
         a sessionless client do not, and the sender side sees it from any
-        session.  Every other name is resolved in one
+        session.  ``_system:`` names are routed through :meth:`can_read` too,
+        so a listing never reveals another user's cursor channels or the
+        legacy presence log.  Every other name is resolved in one
         ``Bus.check_access_many`` call, so listing a channel set costs a
         fixed number of backend round trips instead of one per channel.
 
@@ -440,7 +465,7 @@ class ChannelAuthorizer:
         result: dict[str, bool] = {}
         public: list[str] = []
         for channel in channels:
-            if is_private_channel(channel):
+            if is_private_channel(channel) or channel.startswith("_system:"):
                 result[channel] = self.can_read(user_id, channel, session_id=session_id)
             else:
                 public.append(channel)
