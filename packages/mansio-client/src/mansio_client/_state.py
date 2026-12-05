@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from mansio_client.coalesce import _Coalescer
     from mansio_client.loop import LoopSuspected, _LoopGuard
+    from mansio_client.resource import ResourceManager
 
     class ClientState(Protocol):
         """The attributes and methods the mixins rely on."""
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
         _coalescers: dict[str, _Coalescer]
         _loop_guard: _LoopGuard | None
         _on_loop_suspected: Callable[[LoopSuspected], None] | None
+        _resource_manager: ResourceManager | None
 
         @property
         def _cursor_channel(self) -> str: ...
@@ -65,6 +67,30 @@ if TYPE_CHECKING:
             parent_id: str | None = ...,
             intent: str | None = ...,
         ) -> str: ...
+
+        def dm_send(
+            self,
+            to_user: str,
+            content: str,
+            *,
+            session_id: str | None = ...,
+            msg_type: str = ...,
+            metadata: dict | None = ...,
+        ) -> str: ...
+
+        @staticmethod
+        def _request_params(
+            status: str, params: dict | None, params_ref: object | None
+        ) -> dict | None: ...
+
+        def _resource_reply_to(
+            self,
+            reply_to: object | None,
+            *,
+            hub: object | None,
+            session_id: str | None,
+            required: bool,
+        ) -> str | None: ...
 
         def channel_read(
             self,
