@@ -387,9 +387,13 @@ class TestQueueContracts:
         assert bare.message_id is None
         assert bare.assignee is None
 
-        blank = parse_queue_claim({"channel": "jobs", "message_id": "  ", "assignee": ""})
-        assert blank.message_id is None
-        assert blank.assignee is None
+    @pytest.mark.parametrize("field", ["message_id", "assignee"])
+    @pytest.mark.parametrize("blank", ["", "   "])
+    def test_blank_claim_selector_is_rejected(self, field: str, blank: str) -> None:
+        # Not "no selector": that would fall back to an oldest-first claim.
+        with pytest.raises(ContractError, match="must not be blank") as exc:
+            parse_queue_claim({"channel": "jobs", field: blank})
+        assert exc.value.field == field
 
     @pytest.mark.parametrize("field", ["message_id", "assignee"])
     def test_claim_selector_must_be_a_string(self, field: str) -> None:

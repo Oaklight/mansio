@@ -168,6 +168,14 @@ class TestClaimByAssignee:
         assert result.message.id == b
 
 
+class TestBlankSelectorMatchesNothing:
+    def test_blank_selectors_never_fall_back_to_the_default_claim(self, bus):
+        bus.publish("tasks", "admin", "task", "for-a", metadata=_task("a"), queue=True)
+
+        assert bus.queue_claim("tasks", "b", assignee="") is None
+        assert bus.queue_claim("tasks", "b", message_id="") is None
+
+
 class TestAckedAt:
     def test_ack_records_acked_at(self, bus):
         msg_id = bus.publish("jobs", "admin", "task", "work", queue=True)
@@ -197,6 +205,43 @@ class TestAckedAt:
 
         assert bus.queue_ack(msg_id, "intruder") is None
         assert bus.queue_status(msg_id)["acked_at"] is None
+
+
+def test_sqlite_migration_leaves_an_old_completed_row_null(tmp_path):
+    import sqlite3
+
+    db = tmp_path / "old-completed.db"
+    old = Bus(backend=SQLiteBackend(db))
+    msg_id = old.publish("jobs", "admin", "task", "done long ago", queue=True)
+    old.queue_claim("jobs", "worker")
+    assert old.queue_ack(msg_id, "worker") is not None
+    old.close()
+    # Rewind to the pre-acked_at schema: a completed row with no ack time.
+    conn = sqlite3.connect(db)
+    conn.execute("ALTER TABLE messages DROP COLUMN acked_at")
+    conn.commit()
+    conn.close()
+
+    migrated = Bus(backend=SQLiteBackend(db))
+    try:
+        status = migrated.queue_status(msg_id)
+        assert status is not None
+        assert status["status"] == "completed"
+        assert status["acked_at"] is None
+        # The row stays completed and unclaimable; migration did not invent a time.
+        assert migrated.queue_claim("jobs", "other", message_id=msg_id) is None
+        after = migrated.queue_status(msg_id)
+        assert after is not None
+        assert after["acked_at"] is None
+    finally:
+        migrated.close()
+    raw = sqlite3.connect(db)
+    try:
+        assert raw.execute("SELECT acked_at FROM messages WHERE id = ?", (msg_id,)).fetchone() == (
+            None,
+        )
+    finally:
+        raw.close()
 
 
 def test_sqlite_migrates_a_database_without_acked_at(tmp_path):
