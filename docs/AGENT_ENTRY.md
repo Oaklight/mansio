@@ -73,12 +73,12 @@ shared per-channel cursor, and a filtered page cannot move it without
 skipping non-matching messages. Per-filter cursors are a follow-up; use
 `mansio_read` for tag queries.
 
-Known control kinds opt in to the tag schema. A publish whose `metadata.kind`
-is one of `TAG_KINDS` must include `metadata.schema_version: 1`; omitting it
-returns 400. Unknown/free-form `kind` values without `schema_version` keep the
-legacy free-form behavior, so older clients that used `metadata.kind` for
-another purpose are unaffected. A `schema_version` present with any other value
-is also 400.
+Known control kinds may appear in legacy metadata without `schema_version`;
+absence keeps the legacy free-form behavior, including for
+`metadata.kind`. Strict per-kind validation applies when
+`metadata.schema_version: 1` is present. A different present `schema_version`
+returns 400. Unknown/free-form `kind` values without `schema_version` are also
+unaffected.
 
 A v1 `review` requires non-empty `metadata.reviewer` and `metadata.verdict`; a
 v1 `decision` requires `metadata.verdict`; `resource.request` and
