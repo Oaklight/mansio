@@ -81,15 +81,20 @@ def _seed_private_planes(url: str, store, bus) -> dict[str, str]:
 class TestSystemOptInIsNotABypass:
     """``include_system=true`` widens only ``_system:*``; other rules still decide."""
 
-    def test_cursor_and_presence_channels_follow_the_opt_in(self, mansio_server) -> None:
+    def test_cursor_channel_follows_the_opt_in_and_presence_log_stays_closed(
+        self, mansio_server
+    ) -> None:
         url, store, bus, _server = mansio_server
         tok = _seed_private_planes(url, store, bus)
-        system = {"_system:cursors:bob", "_system:agents"}
 
-        assert not system & set(_names(url, tok["bob"]))
-        assert not system & set(_detail_names(url, tok["bob"]))
-        assert system <= set(_names(url, tok["bob"], "?include_system=true"))
-        assert system <= set(_detail_names(url, tok["bob"], "?include_system=true"))
+        assert "_system:cursors:bob" not in _names(url, tok["bob"])
+        assert "_system:cursors:bob" not in _detail_names(url, tok["bob"])
+        assert "_system:cursors:bob" in _names(url, tok["bob"], "?include_system=true")
+        assert "_system:cursors:bob" in _detail_names(url, tok["bob"], "?include_system=true")
+        # ``_system:agents`` is a legacy presence log, not user state: the
+        # include_system opt-in does not make it readable by scoped callers.
+        assert "_system:agents" not in _names(url, tok["bob"], "?include_system=true")
+        assert "_system:agents" not in _detail_names(url, tok["bob"], "?include_system=true")
 
     @pytest.mark.parametrize("plane", ["dm:bob:alice", "notebook:bob", "memory:bob", "ops"])
     def test_opt_in_does_not_reveal_another_users_private_channel(
@@ -125,6 +130,28 @@ class TestSystemOptInIsNotABypass:
             {"channel": plane, "sender": "eve", "msg_type": "chat", "payload": "x"},
         )
         assert status == 403, data
+
+    def test_system_channels_are_scoped_to_their_owner(self, mansio_server) -> None:
+        url, store, bus, _server = mansio_server
+        tok = _seed_private_planes(url, store, bus)
+        bus.publish("_system:cursors:alice", "alice", "cursor_snapshot", "{}")
+
+        for plane, owner in (("_system:cursors:bob", "bob"), ("_system:agents", "bob")):
+            quoted = urllib.parse.quote(plane, safe="")
+            status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok[owner])
+            assert status == (200 if plane != "_system:agents" else 403), data
+            status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok["alice"])
+            assert status == 403, data
+
+        listed = _names(url, tok["alice"], "?include_system=true")
+        assert "_system:cursors:alice" in listed
+        assert not {"_system:cursors:bob", "_system:agents"} & set(listed)
+
+        supertoken = store.create_token(user_id=None, label="system test")["token"]
+        quoted = urllib.parse.quote("_system:agents", safe="")
+        status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", supertoken)
+        assert status == 200, data
+        assert data["count"] == 1
 
     @pytest.mark.parametrize("plane", ["notebook:bob", "memory:bob", "ops"])
     def test_owner_reads_and_publishes_the_private_plane(self, mansio_server, plane) -> None:
