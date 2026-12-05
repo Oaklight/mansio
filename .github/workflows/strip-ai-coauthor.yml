@@ -52,13 +52,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           export AI_PATTERN
-          git rebase "${BASE_SHA}" --exec '
-            msg=$(git log -1 --format="%B" HEAD)
-            cleaned=$(printf "%s\n" "$msg" | sed -E "/${AI_PATTERN}/d" | sed -e :a -e "/^\n*$/{\\$d;N;ba;}")
-            if [ "$cleaned" != "$msg" ]; then
-              git commit --amend -m "$cleaned"
-            fi
-          '
+          git rebase "${BASE_SHA}" --exec 'bash .github/scripts/strip_ai_coauthor.sh'
 
           git push --force-with-lease origin "HEAD:${HEAD_REF}"
           echo "Pushed cleaned commits ✅"
