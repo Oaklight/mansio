@@ -154,6 +154,33 @@ _TOOLS: list[dict[str, Any]] = [
                     "description": "Include messages this agent sent (default: false).",
                     "default": False,
                 },
+                "kind": {
+                    "type": "string",
+                    "description": (
+                        "Filter to metadata.kind (task, status, review, decision, "
+                        "resource.request, resource.result)."
+                    ),
+                },
+                "project": {
+                    "type": "string",
+                    "description": "Filter to metadata.project.",
+                },
+                "task": {
+                    "type": "string",
+                    "description": "Filter to metadata.task.",
+                },
+                "assignee": {
+                    "type": "string",
+                    "description": "Filter to metadata.assignee.",
+                },
+                "reviewer": {
+                    "type": "string",
+                    "description": "Filter to metadata.reviewer.",
+                },
+                "schema_version": {
+                    "type": "integer",
+                    "description": "Filter to metadata.schema_version.",
+                },
                 "session_id": _CALLER_SESSION_ARG,
             },
             "required": ["channel"],
@@ -170,6 +197,25 @@ _TOOLS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "description": "Include messages this agent sent (default: false).",
                     "default": False,
+                },
+                "kind": {
+                    "type": "string",
+                    "description": (
+                        "Filter to metadata.kind (task, status, review, decision, "
+                        "resource.request, resource.result)."
+                    ),
+                },
+                "project": {
+                    "type": "string",
+                    "description": "Filter to metadata.project.",
+                },
+                "task": {
+                    "type": "string",
+                    "description": "Filter to metadata.task.",
+                },
+                "assignee": {
+                    "type": "string",
+                    "description": "Filter to metadata.assignee.",
                 },
                 "session_id": _CALLER_SESSION_ARG,
             },
@@ -743,12 +789,25 @@ def _tool_read(client: MansioClient, args: dict[str, Any]) -> Any:
         thread_id=args.get("thread_id"),
         intent=args.get("intent"),
         include_own=args.get("include_own", False),
+        kind=args.get("kind"),
+        project=args.get("project"),
+        task=args.get("task"),
+        assignee=args.get("assignee"),
+        reviewer=args.get("reviewer"),
+        schema_version=args.get("schema_version"),
     )
     return [_msg_to_dict(m) for m in msgs]
 
 
 def _tool_poll(client: MansioClient, args: dict[str, Any]) -> Any:
-    msgs = AgentDelivery(client).pull(args["channel"], include_own=args.get("include_own", False))
+    msgs = AgentDelivery(client).pull(
+        args["channel"],
+        include_own=args.get("include_own", False),
+        kind=args.get("kind"),
+        project=args.get("project"),
+        task=args.get("task"),
+        assignee=args.get("assignee"),
+    )
     return [_msg_to_dict(m) for m in msgs]
 
 

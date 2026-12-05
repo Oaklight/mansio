@@ -393,6 +393,12 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
         thread_id: str | None = None,
         intent: str | None = None,
         include_own: bool = True,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         """Read messages from *channel*.
 
@@ -405,35 +411,94 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin):
             intent: Restrict to messages carrying this intent label.
             include_own: Include messages this user sent (default True;
                 the CLI and the MCP read tool default to False).
+            kind: Restrict to messages whose ``metadata.kind`` equals this.
+            project: Restrict to messages whose ``metadata.project`` equals
+                this.
+            task: Restrict to messages whose ``metadata.task`` equals this.
+            assignee: Restrict to messages whose ``metadata.assignee``
+                equals this.
+            reviewer: Restrict to messages whose ``metadata.reviewer``
+                equals this.
+            schema_version: Restrict to messages whose
+                ``metadata.schema_version`` equals this.
 
         Returns:
             Matching messages in the requested order.
         """
-        msgs = self._transport.query(
-            channel,
-            after=after,
-            limit=limit,
-            order=order,
-            thread_id=thread_id,
-            intent=intent,
+        has_tag_filter = any(
+            value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
         )
+        if has_tag_filter:
+            msgs = self._transport.query(
+                channel,
+                after=after,
+                limit=limit,
+                order=order,
+                thread_id=thread_id,
+                intent=intent,
+                kind=kind,
+                project=project,
+                task=task,
+                assignee=assignee,
+                reviewer=reviewer,
+                schema_version=schema_version,
+            )
+        else:
+            msgs = self._transport.query(
+                channel,
+                after=after,
+                limit=limit,
+                order=order,
+                thread_id=thread_id,
+                intent=intent,
+            )
         self._remember_messages(msgs)
         if include_own:
             return msgs
         return [m for m in msgs if m.sender != self._user_id]
 
-    def channel_poll(self, channel: str, *, include_own: bool = False) -> list[Message]:
+    def channel_poll(
+        self,
+        channel: str,
+        *,
+        include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
+    ) -> list[Message]:
         """Return messages on *channel* since this user's last poll.
 
         Messages this user sent are omitted by default; pass
         ``include_own=True`` to receive them. The cursor advances past
         every new message, including the user's own.
 
+        The optional ``kind``, ``project``, ``task``, ``assignee``,
+        ``reviewer`` and ``schema_version`` arguments are equality
+        filters over the routing tags in ``Message.metadata``.
+
         The new position is written to the server before returning, so
         it survives a client that never gets to call :meth:`close`.
         """
         cursor = self._cursors.get(channel)
-        msgs = self._transport.query(channel, after=cursor)
+        has_tag_filter = any(
+            value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
+        )
+        if has_tag_filter:
+            msgs = self._transport.query(
+                channel,
+                after=cursor,
+                kind=kind,
+                project=project,
+                task=task,
+                assignee=assignee,
+                reviewer=reviewer,
+                schema_version=schema_version,
+            )
+        else:
+            msgs = self._transport.query(channel, after=cursor)
         self._remember_messages(msgs)
         if msgs:
             self._cursors[channel] = msgs[-1].id

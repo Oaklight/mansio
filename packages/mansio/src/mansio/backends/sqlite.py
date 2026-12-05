@@ -414,6 +414,13 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_channel_intent ON messages (channel, intent)"
         )
+        # Expression indexes for the hottest tag filters. The other tag
+        # filters fall back to idx_channel_id plus a json_extract check.
+        for field in ("kind", "project", "task"):
+            self._conn.execute(
+                f"CREATE INDEX IF NOT EXISTS idx_channel_meta_{field} "
+                f"ON messages (channel, json_extract(metadata, '$.{field}'), id)"
+            )
 
     def store(self, message: Message) -> None:
         """Persist a regular message to SQLite.
@@ -488,6 +495,12 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
         thread_id: str | None = None,
         intent: str | None = None,
         offset: int = 0,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         """Retrieve messages from a channel.
 
@@ -502,9 +515,23 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             thread_id: If provided, only return messages in this thread.
             intent: If provided, only return messages with this intent.
             offset: Number of messages to skip before returning results.
+            kind: If provided, match ``metadata.kind`` exactly.
+            project: If provided, match ``metadata.project`` exactly.
+            task: If provided, match ``metadata.task`` exactly.
+            assignee: If provided, match ``metadata.assignee`` exactly.
+            reviewer: If provided, match ``metadata.reviewer`` exactly.
+            schema_version: If provided, match ``metadata.schema_version``
+                exactly.
 
         Returns:
             Messages in chronological order (oldest first).
+
+        Notes:
+            Tag filters use ``json_extract`` over the metadata column. The
+            ``kind``, ``project`` and ``task`` filters have composite
+            expression indexes ``(channel, json_extract(...), id)``; the
+            remaining tag filters use ``idx_channel_id`` and evaluate the
+            JSON expression per candidate row.
         """
         with self._lock:
             clauses = ["channel = ?"]
@@ -521,6 +548,17 @@ class SQLiteBackend(Backend, Presenceable, Compactable, Deletable, ChannelStore)
             if intent is not None:
                 clauses.append("intent = ?")
                 params.append(intent)
+            for field, value in (
+                ("kind", kind),
+                ("project", project),
+                ("task", task),
+                ("assignee", assignee),
+                ("reviewer", reviewer),
+                ("schema_version", schema_version),
+            ):
+                if value is not None:
+                    clauses.append(f"json_extract(metadata, '$.{field}') = ?")
+                    params.append(value)
             where = " AND ".join(clauses)
             if order == "newest":
                 # For newest+offset: skip `offset` most-recent rows,

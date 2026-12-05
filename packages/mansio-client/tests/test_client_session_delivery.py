@@ -78,6 +78,12 @@ class _ReadClient(MansioClient):
         thread_id: str | None = None,
         intent: str | None = None,
         include_own: bool = True,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         self._seen["channel"] = channel
         return []

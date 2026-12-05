@@ -30,7 +30,7 @@ from mansio_core.contracts.queue import (
     QueueClaimRequest,
     QueueStatusRequest,
 )
-from mansio_core.types import ALLOWED_PERMISSIONS
+from mansio_core.types import ALLOWED_PERMISSIONS, TAG_KINDS
 
 PUBLISH_REQUIRED = ("channel", "sender", "msg_type", "payload")
 MAX_PAYLOAD_BYTES = 256 * 1024
@@ -103,6 +103,53 @@ def _metadata(metadata: Any) -> dict | None:
     return metadata
 
 
+def _message_tags(metadata: dict | None) -> dict | None:
+    """Validate and normalize the optional routing tags in *metadata*.
+
+    The tags are optional, but when present their values must fit the
+    message tag schema. Unknown metadata keys are left untouched.
+    """
+    if metadata is None:
+        return None
+
+    normalized = dict(metadata)
+    kind = normalized.get("kind")
+    if kind is not None:
+        if not isinstance(kind, str):
+            raise ContractError("'metadata.kind' must be a string", field="metadata.kind")
+        kind = kind.strip()
+        if kind not in TAG_KINDS:
+            allowed = ", ".join(sorted(TAG_KINDS))
+            raise ContractError(f"'metadata.kind' must be one of: {allowed}", field="metadata.kind")
+        normalized["kind"] = kind
+
+    for field in ("project", "task", "assignee", "reviewer"):
+        value = normalized.get(field)
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            raise ContractError(
+                f"'metadata.{field}' must be a non-empty string", field=f"metadata.{field}"
+            )
+        value = value.strip()
+        if not value:
+            raise ContractError(
+                f"'metadata.{field}' must be a non-empty string", field=f"metadata.{field}"
+            )
+        normalized[field] = value
+
+    version = normalized.get("schema_version")
+    if version is not None and (
+        isinstance(version, bool) or not isinstance(version, int) or version < 1
+    ):
+        raise ContractError(
+            "'metadata.schema_version' must be a positive integer",
+            field="metadata.schema_version",
+        )
+
+    return normalized
+
+
 def parse_publish(body: Any) -> PublishRequest:
     """Parse ``POST /v1/publish``."""
     data = _object(body)
@@ -132,7 +179,7 @@ def parse_publish(body: Any) -> PublishRequest:
             f"msg_type must be at most {MAX_MSG_TYPE_LEN} characters", field="msg_type"
         )
 
-    metadata = _metadata(data.get("metadata"))
+    metadata = _message_tags(_metadata(data.get("metadata")))
 
     channel = data["channel"]
     if not isinstance(channel, str):
@@ -222,6 +269,32 @@ def parse_query(
         raise ContractError("'order' must be 'oldest' or 'newest'", field="order")
     order: Literal["oldest", "newest"] = cast('Literal["oldest", "newest"]', raw_order)
 
+    def tag_value(key: str) -> str | None:
+        value = _first(params, key)
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    kind = tag_value("kind")
+    if kind is not None and kind not in TAG_KINDS:
+        allowed = ", ".join(sorted(TAG_KINDS))
+        raise ContractError(f"'kind' must be one of: {allowed}", field="kind")
+
+    raw_schema_version = tag_value("schema_version")
+    schema_version: int | None = None
+    if raw_schema_version is not None:
+        try:
+            schema_version = int(raw_schema_version)
+        except ValueError as exc:
+            raise ContractError(
+                "'schema_version' must be a positive integer", field="schema_version"
+            ) from exc
+        if schema_version < 1:
+            raise ContractError(
+                "'schema_version' must be a positive integer", field="schema_version"
+            )
+
     return QueryRequest(
         channel=channel,
         after=_first(params, "after"),
@@ -231,6 +304,12 @@ def parse_query(
         msg_type=_first(params, "msg_type"),
         thread_id=_first(params, "thread_id"),
         intent=_first(params, "intent"),
+        kind=kind,
+        project=tag_value("project"),
+        task=tag_value("task"),
+        assignee=tag_value("assignee"),
+        reviewer=tag_value("reviewer"),
+        schema_version=schema_version,
     )
 
 

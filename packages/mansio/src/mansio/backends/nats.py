@@ -35,7 +35,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
-from mansio_core.types import ClaimResult, Message, UserPresence
+from mansio_core.types import ClaimResult, Message, UserPresence, metadata_matches
 
 from mansio.backend_ports import Backend, Compactable, Presenceable, Watchable
 
@@ -652,6 +652,12 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
         thread_id: str | None = None,
         intent: str | None = None,
         offset: int = 0,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> list[Message]:
         """Retrieve messages from a channel via JetStream.
 
@@ -665,6 +671,13 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             thread_id: If provided, only return messages in this thread.
             intent: If provided, only return messages with this intent.
             offset: Number of messages to skip before returning results.
+            kind: If provided, match ``metadata.kind`` exactly.
+            project: If provided, match ``metadata.project`` exactly.
+            task: If provided, match ``metadata.task`` exactly.
+            assignee: If provided, match ``metadata.assignee`` exactly.
+            reviewer: If provided, match ``metadata.reviewer`` exactly.
+            schema_version: If provided, match ``metadata.schema_version``
+                exactly.
 
         Returns:
             Messages in chronological order (oldest first).
@@ -678,9 +691,18 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             )
         self._ensure_connected()
         subject = self._subject(channel)
-        # NATS JetStream doesn't support server-side thread_id/intent/offset filtering,
-        # so we fetch more and filter client-side when needed.
-        needs_client_filter = thread_id is not None or intent is not None
+        tag_filters = {
+            "kind": kind,
+            "project": project,
+            "task": task,
+            "assignee": assignee,
+            "reviewer": reviewer,
+            "schema_version": schema_version,
+        }
+        has_tag_filter = any(value is not None for value in tag_filters.values())
+        # NATS JetStream doesn't support server-side thread_id/intent/offset
+        # or metadata filtering, so we fetch more and filter client-side.
+        needs_client_filter = thread_id is not None or intent is not None or has_tag_filter
         fetch_limit = limit + offset if not needs_client_filter else (limit + offset) * 5
         msgs = self._run_async(
             self._fetch_all(subject, limit=fetch_limit, after=after, msg_type=msg_type)
@@ -689,6 +711,20 @@ class NATSBackend(Backend, Presenceable, Compactable, Watchable):
             msgs = [m for m in msgs if m.thread_id == thread_id]
         if intent is not None:
             msgs = [m for m in msgs if m.intent == intent]
+        if has_tag_filter:
+            msgs = [
+                m
+                for m in msgs
+                if metadata_matches(
+                    m.metadata,
+                    kind=kind,
+                    project=project,
+                    task=task,
+                    assignee=assignee,
+                    reviewer=reviewer,
+                    schema_version=schema_version,
+                )
+            ]
         if offset:
             msgs = msgs[offset:]
         return msgs[:limit]
