@@ -542,6 +542,14 @@ class GroupStore(Protocol):
         """
         ...
 
+    def count_group_acl_entries(self, group_id: str) -> int:
+        """Count the ``group:<id>`` ACL entries :meth:`delete_group` would remove.
+
+        Counts every stored entry, including rows whose channel has no
+        metadata row (orphans), because ``delete_group`` removes those too.
+        """
+        ...
+
     def add_group_member(self, group_id: str, user_id: str) -> bool:
         """Add a member; return False if already a member.
 

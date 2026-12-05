@@ -363,3 +363,154 @@ class TestRoutes:
         finally:
             admin.stop()
             bus.close()
+
+
+class TestMultiAccountMembership:
+    """A user with tokens in several accounts may join a group of any of them."""
+
+    def test_any_token_account_may_match(self, world):
+        ctx, store, bus = world
+        store.create_token("zed-user", account_id="acme")  # zed-user: beta and acme
+        store.create_token("carol-user", account_id="gamma")
+        group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-a", "acme"))
+        group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-b", "beta"))
+        group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-c", "gamma"))
+        assert group_ops.group_add_member(ctx, ADMIN, GroupMemberRequest("team-a", "zed-user"))
+        assert group_ops.group_add_member(ctx, ADMIN, GroupMemberRequest("team-b", "zed-user"))
+        with pytest.raises(OperationError) as exc:
+            group_ops.group_add_member(ctx, ADMIN, GroupMemberRequest("team-c", "zed-user"))
+        assert exc.value.kind == "forbidden"
+        assert bus.list_user_groups("zed-user") == ["team-a", "team-b"]
+
+
+class TestBackendWithoutGroups:
+    """Maildir has no ACLs and so no GroupStore: every group call is 503."""
+
+    @pytest.fixture()
+    def maildir(self, tmp_path):
+        from mansio.backends import MaildirBackend
+
+        store = TokenStore(str(tmp_path / "t.db"))
+        store.create_token("alice-user", account_id="acme")
+        bus = Bus(backend=MaildirBackend(str(tmp_path / "mail")))
+        yield bus, store
+        bus.close()
+
+    def test_operations_are_unavailable(self, maildir):
+        bus, store = maildir
+        ctx = OperationContext(
+            bus=bus, authz=ChannelAuthorizer(bus), token_store=store, allow_unauthenticated=False
+        )
+        calls = (
+            lambda: group_ops.group_list(ctx, ADMIN),
+            lambda: group_ops.group_get(ctx, ADMIN, "team-a"),
+            lambda: group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-a", "acme")),
+            lambda: group_ops.group_delete(ctx, ADMIN, "team-a"),
+            lambda: group_ops.group_add_member(
+                ctx, ADMIN, GroupMemberRequest("team-a", "alice-user")
+            ),
+            lambda: group_ops.group_remove_member(ctx, ADMIN, "team-a", "alice-user"),
+        )
+        for call in calls:
+            with pytest.raises(OperationError) as exc:
+                call()
+            assert exc.value.kind == "unavailable"
+
+    def test_routes_answer_503(self, maildir):
+        bus, store = maildir
+        admin = AdminServer(bus, port=0, token_store=store)
+        info = admin.start()
+        try:
+            http = HttpClient()
+            checks = (
+                ("get", "/api/groups", None),
+                ("get", "/api/groups/team-a", None),
+                ("post", "/api/groups", {"group_id": "team-a", "account_id": "acme"}),
+                ("delete", "/api/groups/team-a", None),
+                ("post", "/api/groups/team-a/members", {"user_id": "alice-user"}),
+                ("delete", "/api/groups/team-a/members/alice-user", None),
+            )
+            for method, path, body in checks:
+                kwargs = {"json": body} if body is not None else {}
+                response = getattr(http, method)(f"{info.url}{path}", **kwargs)
+                assert response.status_code == 503, (method, path)
+                assert response.json()["error"] == "Service Unavailable"
+            http.close()
+        finally:
+            admin.stop()
+
+
+class TestInvalidIdsOverHttp:
+    def test_get_and_delete_reject_a_bad_group_id(self, admin_api):
+        url, _, _ = admin_api
+        http = HttpClient()
+        assert http.get(f"{url}/api/groups/Bad_Id").status_code == 400
+        assert http.delete(f"{url}/api/groups/Bad_Id").status_code == 400
+        assert http.get(f"{url}/api/groups?account_id=Bad_Id").status_code == 400
+        assert http.delete(f"{url}/api/groups/team-a/members/Bad_Id").status_code == 400
+        assert http.delete(f"{url}/api/groups/Bad_Id/members/bob-user").status_code == 400
+        http.close()
+
+
+class TestDeleteCountsOrphanEntries:
+    def _orphan(self, bus, channel: str, group_id: str) -> None:
+        """Store a ``group:<id>`` entry for a channel that has no metadata row."""
+        backend = bus._backend
+        if isinstance(backend, SQLiteBackend):
+            with backend._lock:
+                # Foreign keys are enforced, so an orphan can only exist in a
+                # database written without them; simulate that one insert.
+                backend._conn.execute("PRAGMA foreign_keys = OFF")
+                backend._conn.execute(
+                    "INSERT INTO channel_acl (channel, user_id, permission, granted_at) "
+                    "VALUES (?, ?, 'member', '')",
+                    (channel, f"group:{group_id}"),
+                )
+                backend._conn.commit()
+                backend._conn.execute("PRAGMA foreign_keys = ON")
+        else:
+            bus.add_acl_entry(ACLEntry(channel, f"group:{group_id}", "member"))
+
+    def test_count_includes_entries_of_channels_without_metadata(self, world):
+        ctx, _, bus = world
+        group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-a", "acme"))
+        bus.create_channel("room-1", "alice-user", visibility="private")
+        bus.add_acl_entry(ACLEntry("room-1", "group:team-a", "member"))
+        self._orphan(bus, "ghost-channel", "team-a")
+        assert bus.count_group_acl_entries("team-a") == 2
+        report = group_ops.group_delete(ctx, ADMIN, "team-a")
+        assert report.acl_entries_removed == 2
+        assert bus.count_group_acl_entries("team-a") == 0
+
+    def test_other_groups_entries_are_not_counted(self, world):
+        ctx, _, bus = world
+        group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-a", "acme"))
+        group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-b", "acme"))
+        bus.create_channel("room-1", "alice-user", visibility="private")
+        bus.add_acl_entry(ACLEntry("room-1", "group:team-b", "member"))
+        bus.add_acl_entry(ACLEntry("room-1", "bob-user", "member"))
+        assert group_ops.group_delete(ctx, ADMIN, "team-a").acl_entries_removed == 0
+        assert bus.count_group_acl_entries("team-b") == 1
+
+
+class TestActor:
+    """An admin session has no user id, so the actor is the principal kind."""
+
+    def test_created_by_and_audit_actor_for_an_admin_session(self, world):
+        ctx, _, bus = world
+        group_ops.group_create(ctx, ADMIN, GroupCreateRequest("team-a", "acme"))
+        group = bus.get_group("team-a")
+        assert group is not None and group.created_by == "admin"
+        event = _audit(bus)[0]
+        assert json.loads(event.payload)["actor"] == "admin"
+        assert group_ops.group_get(ctx, ADMIN, "team-a")["created_by"] == "admin"
+
+    def test_no_auth_principal_is_named(self, world):
+        ctx, store, bus = world
+        open_ctx = OperationContext(
+            bus=bus, authz=ChannelAuthorizer(bus), token_store=store, allow_unauthenticated=True
+        )
+        group_ops.group_create(open_ctx, Principal.no_auth(), GroupCreateRequest("team-a", "acme"))
+        group = bus.get_group("team-a")
+        assert group is not None and group.created_by == "no_auth"
+        assert json.loads(_audit(bus)[0].payload)["actor"] == "no_auth"
