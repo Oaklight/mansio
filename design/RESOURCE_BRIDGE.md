@@ -44,12 +44,14 @@ of the contract).
 | --- | --- | --- | --- | --- | --- |
 | `kind` | string | metadata | required | required | `resource.request` or `resource.result`; already in `TAG_KINDS` (`types.py:48`). |
 | `schema_version` | int | metadata | required | required | Must be `1` (`TAG_SCHEMA_VERSION`, `types.py:39`). |
-| `job_id` | string | metadata | required | required | Requester-generated idempotency key. 1–128 chars `[A-Za-z0-9._-]`. |
+| `job_id` | string | metadata | required | required | Requester-generated idempotency key, unique per `requester`. 1–128 chars `[A-Za-z0-9._-]`. |
+| `requester` | string | metadata | required | required | The requesting user id. On a request/cancel it equals `sender`; on a result the hub supplies the original requester (Operations can only check it is a non-empty string). |
 | `resource` | enum | metadata | required | required | `tool` \| `board` \| `hpc`. |
 | `status` | enum | metadata | required | required | Request: `requested` \| `cancel`. Result: `running` \| `succeeded` \| `failed` \| `cancelled`. |
-| `reply_to` | string | metadata | required | optional echo | Directed DM `dm:<hub>:<requester>:<session>`; see §2.3. |
-| `params` | JSON object | metadata | exactly one of `params`/`params_ref` | forbidden | Inline only when ≤ 8 KiB serialized. |
-| `params_ref` | string | metadata | exactly one of `params`/`params_ref` | forbidden | Opaque reference the hub resolves; for large params. |
+| `attempt` | int | metadata | forbidden | optional | The `Job.attempts` of the run that produced the row; `0` or omitted for a sync tool result. Higher attempt wins (§5.6). |
+| `reply_to` | string | metadata | required (`requested`); optional (`cancel`) | optional echo | Directed DM `dm:<hub>:<requester>:<session>`; see §2.3. |
+| `params` | JSON object | metadata | exactly one of `params`/`params_ref` when `status=requested`; forbidden when `status=cancel` | forbidden | Inline only when ≤ 8 KiB serialized. |
+| `params_ref` | string | metadata | exactly one of `params`/`params_ref` when `status=requested`; forbidden when `status=cancel` | forbidden | Opaque reference the hub resolves; for large params. |
 | `result` | JSON object | metadata | forbidden | terminal result only | Inline only when ≤ 8 KiB serialized. |
 | `result_ref` | string | metadata | forbidden | terminal result only | Opaque reference; exactly one of `result`/`result_ref`. |
 | `correlation` | string | metadata | optional | optional | Opaque workflow/batch id; defaults to `job_id`. ≤ 128 chars. |
@@ -58,22 +60,35 @@ of the contract).
 | `progress_unit` | string | metadata | forbidden | `status=running` | Mirrors `Job.progress_unit`. |
 | `error` | string | metadata | forbidden | `failed` | Human-readable failure. |
 | `manager_job_id` | string | metadata | forbidden | optional | The `Job.id` assigned by the job store; informational (`model.py:86`). |
+| `request_msg_id` | string | metadata | forbidden | required | The `resource.request` message id, for client-side linkage. Do not use `parent_id` for this (see below). |
 | `project` | string | metadata | optional | optional | Existing v1 tag; non-empty string when present. |
 | `task` | string | metadata | optional | optional | Provisional `board:<project>/<entry>` (convention `01a24677-8553`). |
 | `assignee` | string | metadata | optional | optional | Existing v1 tag. |
-| `parent_id` | string | message field | optional | recommended | The request message id; `Bus.publish` computes `thread_id` (`bus.py:127`). |
+
+`parent_id` is a message field, not envelope metadata. It may link two
+messages in the **same channel** (for example a cancel replying to the original
+request). A result is published to the `reply_to` DM, a different channel;
+`Bus.publish` rejects a parent from another channel (`bus.py:188-196`), so a
+result MUST NOT carry `parent_id`. Use `request_msg_id` in metadata instead.
 
 ### 2.1 Why both `job_id` and `correlation`
 
 `job_id` is the end-to-end idempotency key and the value T7 can require on
 every `resource.*` message. The requester generates it before publishing, so it
-exists even before a worker is assigned. The hub passes it to the job manager as
-`dedupe_key=f"resource:{job_id}"` (`store.py:92`), which makes a duplicate
-submission return the active job instead of stacking another one.
+exists even before a worker is assigned. `job_id` is unique only within one
+`requester`; the hub passes `dedupe_key=f"resource:{requester}:{job_id}"` to the
+job manager (`store.py:92`). The requester namespace prevents two requesters
+that choose the same `job_id` from colliding, makes a duplicate submission
+return the active job instead of stacking another one, and is the lookup key for
+cancel and for a hub restart (§4.2).
 
 `correlation` is optional and groups several jobs into one workflow (a batch, a
 board entry, a retry chain). When absent, consumers use `job_id`. It is not a
 second idempotency key.
+
+`requester` is separate from the message `sender`: on a result the sender is the
+hub, so the original requester needs to be named explicitly; on a cancel, the
+hub compares the stored `Job.payload["requester"]` to the message sender.
 
 ### 2.2 `params` / `result` size rules
 
@@ -102,15 +117,28 @@ session, the requester must be second:
 reply_to = dm:<hub-user-id>:<requester-user-id>:<requester-session-id>
 ```
 
-The hub publishes results to that exact channel; the requester reads it with
+The result publisher (hub or worker) uses that exact channel; the worker
+publishes with the hub's identity, so `sender` stays the hub. The requester
+reads the result with
 `dm_read(..., directed=True)` from the matching session. `dm_reader_allowed`
 lets the first participant read from any session and the second only from the
 target session (`authz.py:136`). This prevents a third party from writing a
 result into the requester's session channel: only the two participants can
 publish (`authz.py:297`).
 
-Validation must reject a `reply_to` whose second participant is not the
-publishing sender, so a request cannot redirect its result to another agent.
+Validation is kind-specific:
+
+- On a `status=requested` request, the **second** participant is the requester
+  and MUST equal the publishing `sender`; the session segment is the requester's
+  waiting session. This stops a request from redirecting its result to another
+  agent. On a `status=cancel` request the field is optional, but when present it
+  follows the same participant rule.
+- On a `resource.result`, `reply_to` is an optional echo. The **first**
+  participant is the hub and MUST equal the publishing `sender`; the second is
+  the `requester`. The channel is the same DM the hub publishes to.
+- A result without the echo still routes to the channel stored in
+  `Job.payload["reply_to"]`; the echo is for audit and client verification, not
+  routing.
 
 ### 2.4 Examples
 
@@ -121,6 +149,7 @@ Request (metadata; body is a short Markdown summary):
   "kind": "resource.request",
   "schema_version": 1,
   "job_id": "01a24676-0f36-7000-0867-db5255c52cc6",
+  "requester": "opencode-mansio-1",
   "correlation": "batch-2026-12-05",
   "resource": "hpc",
   "status": "requested",
@@ -138,10 +167,14 @@ Terminal result:
   "kind": "resource.result",
   "schema_version": 1,
   "job_id": "01a24676-0f36-7000-0867-db5255c52cc6",
+  "requester": "opencode-mansio-1",
   "correlation": "batch-2026-12-05",
   "resource": "hpc",
   "status": "succeeded",
+  "attempt": 1,
   "manager_job_id": "9f1c2e7a4b5d",
+  "reply_to": "dm:resource-hub:opencode-mansio-1:01a2175a-8221-7f82-b4a0-3868e5711761",
+  "request_msg_id": "0192a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
   "result": {"artifact": "s3://example/out/model.bin", "bytes": 123456},
   "project": "mansio",
   "task": "board:mansio/T5"
@@ -155,10 +188,10 @@ result. This keeps `TAG_KINDS` unchanged.
 
 ## 3. TAG_FIELDS decision
 
-**Decision: option (b). Do not extend `TAG_FIELDS`.** The six resource fields
-`job_id`, `resource`, `status`, `params`, `result`, `correlation` (and
-`reply_to`) stay in the free metadata area and are validated by
-`mansio.operations`, not by the tag schema.
+**Decision: option (b). Do not extend `TAG_FIELDS`.** The resource fields
+`job_id`, `requester`, `resource`, `status`, `attempt`, `params`, `result`,
+`correlation`, `request_msg_id`, and `reply_to` stay in the free metadata area
+and are validated by `mansio.operations`, not by the tag schema.
 
 Cited current state:
 
@@ -212,17 +245,18 @@ v1.
 | Durable job state: status, attempts, lease, progress, result, cancel flag | `llm_rosetta_gateway.jobs` (`JobStore`, `JobManager`) | `store.py:73`, `model.py:83`, `worker.py:214` |
 | Message storage, cursors, queue claim/ack, directed DM delivery | Mansio `Bus` + backend | `bus.py:127,435`; `operations/queue.py:27` |
 | Envelope translation between Mansio messages and tool/job calls | Resource hub (stateless adapter) | This design |
-| Pending association: who waits for which job | The `resource.request` message plus `job_id` / `reply_to` stored in the job payload | §4.1 |
+| Pending association: who waits for which job | The `resource.request` message plus `requester` / `job_id` / `reply_to` stored in the job payload | §4.1 |
 
 ### 4.1 The pending association
 
 Mansio does not get a job table. The durable association is:
 
-- the `resource.request` message (channel storage, with `job_id`, `reply_to`,
-  `correlation`, `params`);
-- the same `job_id` and `reply_to` stored in the job manager's
+- the `resource.request` message (channel storage, with `requester`, `job_id`,
+  `reply_to`, `correlation`, `params`);
+- the same `requester`, `job_id`, and `reply_to` stored in the job manager's
   `Job.payload`, so the association survives a hub restart;
-- `dedupe_key = f"resource:{job_id}"` as the idempotency key.
+- `dedupe_key = f"resource:{requester}:{job_id}"` as the idempotency and lookup
+  key.
 
 When the hub enqueues, it records:
 
@@ -230,6 +264,7 @@ When the hub enqueues, it records:
 job = await job_manager.enqueue(
     "resource.hpc",                     # or resource.tool / resource.board
     {
+        "requester": meta.requester,
         "job_id": meta.job_id,
         "correlation": meta.correlation or meta.job_id,
         "reply_to": meta.reply_to,
@@ -238,7 +273,7 @@ job = await job_manager.enqueue(
     },
     lane="network",                     # hpc; "sqlite" for local tools
     priority=PRIORITY_DEFAULT,
-    dedupe_key=f"resource:{meta.job_id}",
+    dedupe_key=f"resource:{meta.requester}:{meta.job_id}",
     max_attempts=3,
 )
 ```
@@ -246,28 +281,43 @@ job = await job_manager.enqueue(
 `JobStore.enqueue` already implements the dedupe lookup and payload versioning
 (`store.py:92-164`, `PAYLOAD_VERSION` at `model.py:56`).
 
-### 4.2 Mapping `job_id` to `Job.id`
+### 4.2 Mapping `(requester, job_id)` to `Job.id`
 
 `Job.id` is generated inside `JobStore.enqueue` (`uuid.uuid4().hex`); the
 requester cannot choose it. The hub therefore keeps both ids:
 
-- `job_id` is the envelope/idempotency key;
+- `job_id` is the envelope/idempotency key, scoped by `requester`;
 - `manager_job_id` is the store id, published in the first `running` result
   and available through `Job.to_payload()` (`model.py:111`).
 
-For cancel after a hub restart, the hub must resolve `job_id` to a `Job`.
+The canonical lookup key is `dedupe_key = f"resource:{requester}:{job_id}"`.
 `JobStore._active_for_key` already does that SQL privately (`store.py:166`);
 the clean fix is a public `get_by_dedupe_key(dedupe_key)` (small, indexed
 lookup). Until that exists, the hub can rebuild the map from
 `JobStore.list_jobs(status="queued", ...)` and `status="running"` and read
-`Job.payload["job_id"]`. This is an open item (§10), not a claim that the API
-exists today.
+`Job.payload["requester"]` and `Job.payload["job_id"]`. This is an open item
+(§10), not a claim that the API exists today.
+
+`JobManager.cancel` takes the store id, not the envelope id: its parameter is
+named `job_id` but it is `Job.id` (`worker.py:345-352`). Every cancel or timeout
+path must first resolve the envelope key, then call `cancel(job.id)`:
+
+```python
+job = await resolve_job(requester, envelope_job_id)  # get_by_dedupe_key
+if job is None or job.payload.get("requester") != requester:
+    raise OperationError("forbidden", "not the requester of this job")
+await job_manager.cancel(job.id)                     # Job.id, not envelope job_id
+```
+
+Without that resolve step, a hub that passes the envelope `job_id` to
+`JobManager.cancel` silently targets the wrong row.
 
 ## 5. Mapping
 
 ### 5.1 `resource.request` → a tool or job
 
-The hub is the only component that speaks both protocols. On a request:
+The hub (and the worker it hosts) is the only component that speaks both
+protocols. On a request:
 
 1. Validate the envelope (§6); reject `status=cancel` to the cancel path.
 2. Resolve the target:
@@ -279,61 +329,105 @@ The hub is the only component that speaks both protocols. On a request:
      board entry follows the provisional `board:<project>/<entry>` convention.
    - `resource=hpc`: enqueue on the `network` lane (`LANE_NETWORK`,
      `model.py` lane constants) with a handler registered in `JobRegistry`.
-3. Fast path (sync tool): publish the terminal `resource.result` immediately.
-4. Long path (job): `JobManager.enqueue(...)`, publish a `status=running`
-   result with `manager_job_id`, and let the worker publish the terminal
-   result.
+3. Fast path (sync tool): the hub is the sole publisher. It publishes the
+   terminal `resource.result` immediately after the tool call.
+4. Long path (job): `JobManager.enqueue(...)`; the hub publishes only the
+   initial `status=running` acknowledgement with `manager_job_id`. The worker
+   owns progress and terminal publication from that point (§5.3, §5.4).
 
 Handlers are registered by kind in `JobRegistry`; an unknown kind fails
-cleanly through `UnknownJobKind` (`registry.py:28,39`), and
+cleanly through `UnknownJobKind` (`registry.py:20,39`), and
 `default_handlers()` is empty today (`registry.py:51`). The resource hub must
 register `resource.*` handlers; no Mansio change is needed.
+
+Lane configuration matters: `JobManager` defaults to
+`lanes={LANE_SQLITE: 1}` (`worker.py:233`), and `run_once` claims only
+`LANE_SQLITE` (`worker.py:353-359`). An HPC job enqueued on `LANE_NETWORK`
+therefore sits forever unless the hub constructs
+`JobManager(lanes={LANE_SQLITE: 1, LANE_NETWORK: 1})` and calls `start()` so
+the network `_lane_loop` runs (`worker.py:372-404`). Tests that use
+`run_once` will not execute network jobs.
 
 ### 5.2 Progress
 
 `JobContext.progress(done, total=..., unit=...)` writes progress at most once a
-second unless the job just finished (`worker.py:153`). The hub publishes a
-`resource.result` with `status=running` and the three progress fields. Publish
-cadence should be no more than once per second or every 5–10%, whichever is
-later; the wire is a notification, not a database. The store remains the
-authority if a progress message is lost.
+second unless the job just finished (`worker.py:153`). For the job lane, the
+worker publishes a `resource.result` with `status=running`, the three progress
+fields, `attempt` = `ctx.job.attempts`, `requester`, `job_id`, and (when known)
+`request_msg_id`. The sync lane has no progress message.
+
+Publish cadence should be no more than once per second or every 5–10%,
+whichever is later; the wire is a notification, not a database. The store
+remains the authority if a progress message is lost.
 
 ### 5.3 Cancel
 
-A cancel is a `resource.request` with `status=cancel` and the same `job_id`
-(and `correlation`). The hub calls `JobManager.cancel(job_id)`
-(`worker.py:345`), which delegates to `JobStore.request_cancel` (`store.py:348`):
+A cancel is a `resource.request` with `status=cancel`, the same `requester` and
+`job_id` (and `correlation`). Two checks run before the store is touched:
 
-- a queued job becomes `cancelled` immediately;
+1. `requester == sender` on the cancel message. A third party that learned
+   `job_id` from the request cannot publish a cancel as the requester.
+2. The resolved `Job.payload["requester"] == requester`. The hub rejects a
+   cancel from anyone else, even a caller that can publish to the channel.
+
+The hub resolves the envelope key to the store row (§4.2) and calls
+`JobManager.cancel(job.id)` (`worker.py:345-352`), which delegates to
+`JobStore.request_cancel` (`store.py:348`):
+
+- a queued job becomes `cancelled` immediately; no worker exists, so the hub
+  publishes the terminal `status=cancelled` result;
 - a running job gets `cancel_requested=1` and its in-process event is set; the
   handler stops at its next `JobContext.checkpoint()` (`worker.py:190`);
 - the worker then finishes with `JOB_CANCELLED` and `ctx.partial_result()`
-  (`worker.py:209`).
+  (`worker.py:209`) and is the sole publisher of the terminal
+  `status=cancelled` result.
 
-The hub publishes the terminal `status=cancelled` result (including
-`partial_result` if the job reports it). Cancel is idempotent: a second cancel
-returns the current status.
+Cancel is idempotent: a second cancel returns the current status. The hub must
+not publish a second terminal for a running job after the worker owns it.
 
 ### 5.4 Result → directed DM
 
-The hub publishes the result to `Job.payload["reply_to"]` with:
+The lane that owns the terminal transition publishes the result to
+`Job.payload["reply_to"]` (§5.1, §5.3):
 
-- `kind=resource.result`, `schema_version=1`, `job_id`, `correlation`,
-  `resource`, `status`;
+- `kind=resource.result`, `schema_version=1`, `requester`, `job_id`,
+  `correlation`, `resource`, `status`;
+- `attempt` = the run's `Job.attempts`;
 - `manager_job_id` when known;
 - `result` or `result_ref` for terminal states;
-- `parent_id` = the request message id when the hub has it.
+- `request_msg_id` = the request message id (required on a result), for
+  client-side linkage. Do NOT use `parent_id`: the result is in a different
+  channel and `Bus.publish` rejects a cross-channel parent (`bus.py:188-196`);
+- `reply_to` as an optional echo, validated per §2.3.
 
 The body is a human summary. The requester verifies:
 
 1. the DM sender is the configured hub identity;
-2. `job_id` / `correlation` match a pending local request;
-3. the `status` transition is legal (`running` → terminal; no terminal →
-   `running`).
+2. `requester` is its own user id and `job_id` / `correlation` match a pending
+   local request;
+3. `attempt` is not older than the last attempt it saw; higher attempt wins
+   (§5.6);
+4. the `status` transition is legal (`running` → terminal; no terminal →
+   `running` within the same attempt).
 
-A result is stored even if the target session is gone; it is readable later
-with `dm_read(..., directed=True)` or a cursor read. It is not a queued task: a
-directed DM is best-effort delivery, not at-least-once work.
+**Terminal result ownership.** Every terminal result has exactly one publisher:
+the hub for the sync-tool lane and for a queued cancel; the worker for a
+running job. The hub's initial `status=running` acknowledgement is not a
+terminal and does not compete with the worker. The worker publishes the
+terminal result only after `JobStore.finish(...)` returns `True`; a `False`
+return means the lease moved, so the worker publishes no terminal. Progress
+messages are independent and may already have been sent. Because
+`JobManager._run` owns the `finish` call (`worker.py:441-498`), the job lane
+needs a small `on_finish(job, status, wrote)` hook (or an equivalent wrapper)
+that receives `wrote`; the hub must not poll-and-publish, which would race
+recovery.
+
+A result is stored even if the target session is gone. `dm_reader_allowed`
+still requires the **matching** session for the second participant
+(`authz.py:136-153`), so a new session cannot read a directed result by
+default. The stored message is readable only by the original session; a
+user-level fallback (§5.6) is a separate, explicitly configured message.
+A directed DM is best-effort delivery, not at-least-once work.
 
 ### 5.5 Timeout
 
@@ -344,10 +438,14 @@ Two independent clocks:
    `JobStore.recover(...)` (`store.py:543`), which requeues an interrupted run
    until `max_attempts` is exhausted, then marks it failed.
 2. **Envelope deadline.** Optional `params.deadline_at` (ISO 8601, stored in
-   the job payload). A hub sweeper calls `JobManager.cancel(job_id)` when the
-   deadline passes and publishes `status=failed` with `error="timeout"` (or
-   `status=cancelled` if the handler acknowledges the cancel). Cancellation is
-   cooperative; a handler stuck in a blocking call may not stop. The deadline
+   the job payload). A hub sweeper resolves the envelope key to the store row
+   (§4.2) and calls `JobManager.cancel(job.id)` when the deadline passes.
+   For a queued job, `request_cancel` returns `cancelled` and the hub publishes
+   `status=cancelled` (or `failed` with `error="timeout"` if the policy is to
+   fail rather than cancel). For a running job the worker owns the terminal
+   message; the hub must not publish a second one.
+   Cancellation is cooperative; a handler stuck in a blocking call may not
+   stop, in which case the lease/recover path eventually fails it. The deadline
    is not a Mansio TTL: messages persist until normal channel cleanup.
 
 Mansio has no message TTL or scheduler; do not pretend the envelope has one.
@@ -358,18 +456,23 @@ Mansio has no message TTL or scheduler; do not pretend the envelope has one.
 `JobContext.heartbeat` / `checkpoint` (`worker.py:168,190`). `JobManager._run`
 leaves the row to recovery instead of finishing it (`worker.py:441-500`). A
 stale worker's `JobStore.finish` returns `False` because the `lease_owner` or
-status no longer matches (`store.py:256-316`), so its result is discarded.
+status no longer matches (`store.py:256-316`), so its result is discarded and
+the worker publishes nothing.
+
 Consumers must still dedupe result messages: Mansio's `Bus.publish` has no
 idempotency key (`bus.py:127`), and a retry can publish a second terminal
-result. Dedupe on `(job_id, status, attempt)` or the message id; a later
-terminal status wins only if its `attempt` is not older.
+result. Dedupe on `(requester, job_id, attempt, status)`. A higher `attempt`
+wins; within one attempt, terminal beats `running`; a lower or equal attempt
+never overrides a later terminal. The message id is a tie-breaker for exact
+duplicates.
 
 **Lost requester.** `_dm_unregistered_warning` already warns when a DM targets
-an unregistered agent or session (`operations/messages.py:69`).
-The result is still stored. If the hub is configured with a user-level
-fallback, it may additionally publish `dm:<hub>:<requester>` so a new session
-can read it without the original session id. The fallback is optional and must
-be explicit; never silently widen a directed result to a broadcast.
+an unregistered agent or session (`operations/messages.py:69`). The directed
+result is still stored, but only the original matching session can read it
+(`authz.py:136-153`); a new session cannot. If the hub is configured with a
+user-level fallback, it may additionally publish a **separate** message to
+`dm:<hub>:<requester>` so a new session can read it. The fallback is optional,
+explicitly configured, and never silently widens the directed result.
 
 ## 6. Validation in Operations
 
@@ -397,10 +500,15 @@ do not validate.
 | --- | --- |
 | `kind` is `resource.request` or `resource.result` | `bad_request` (the tag parser rejects unknown kinds when `schema_version` is present, `parsers.py:134-141`) |
 | `schema_version == 1` for every `resource.*` message | `bad_request`; a `resource.*` message without `schema_version` is rejected rather than treated as legacy free metadata (fail closed for control messages) |
-| `job_id` present, string, 1–128 chars `[A-Za-z0-9._-]` | `bad_request` |
+| `job_id` present, string, 1–128 chars `[A-Za-z0-9._-]`; uniqueness is per `requester` | `bad_request` |
+| `requester` present, string; on a request and on a cancel it equals `sender`; on a result it is a non-empty string (the hub supplies the original requester) | `bad_request` |
 | `resource` in `{tool, board, hpc}` | `bad_request` |
 | `status` in the enum for the kind | `bad_request` |
-| `reply_to` present on a request; a directed DM; second participant equals the publishing sender; fourth segment a valid session | `bad_request` |
+| `attempt` if present: integer ≥ 0; forbidden on a request | `bad_request` |
+| `reply_to` on a `status=requested` request: required, a directed DM, second participant equals the publishing `sender`, fourth segment a valid session; on a `status=cancel` request: optional but validated the same when present | `bad_request` |
+| `reply_to` echo on a result: if present, a directed DM, first participant equals the publishing `sender` (the hub), second participant equals `requester`, fourth segment a valid session | `bad_request` |
+| `request_msg_id` required on a result, forbidden on a request | `bad_request` |
+| `parent_id` only within the same channel; a result must not carry it | `bad_request` (and `Bus.publish` rejects a cross-channel parent, `bus.py:188-196`) |
 | `params` XOR `params_ref` on a request; neither on a result | `bad_request` |
 | `result` XOR `result_ref` on a terminal result; neither on a request | `bad_request` |
 | `params` / `result` are JSON objects (not strings/arrays) | `bad_request` |
@@ -412,6 +520,15 @@ do not validate.
 | unknown keys | preserved, not rejected (`_message_tags`); a future key is forward-compatible |
 | unknown `kind` with `schema_version=1` | tag parser rejects it (`parsers.py:134-141`) |
 | `resource.*` published by a caller without channel publish access | `forbidden` from `authz.publish_denial` (`authz.py:297`) |
+| `status=cancel` whose `requester` is not the original job requester | `forbidden` (hub-side, after resolving `Job.payload["requester"]`) |
+
+Operations can enforce envelope self-consistency; it cannot enforce job
+ownership because it has no job store. The hub must additionally check
+`Job.payload["requester"] == requester` on cancel. A third party that reads the
+request learns `job_id`, but cannot become the requester: `requester == sender`
+on a cancel is enforced at publish, and the hub checks the stored owner. A
+`job_id` collision across requesters is not an error; the dedupe key is
+requester-scoped.
 
 Unknown `status`/`resource` values are **rejected**, not warned: they select
 behavior on the hub and a typo must not silently become a no-op. Unknown
@@ -431,12 +548,34 @@ def validate_publish(principal, dto) -> None:
     if (dto.metadata or {}).get("schema_version") != 1:
         raise OperationError("bad_request", "resource.* requires schema_version=1")
     meta = parse_resource_metadata(kind, dto.metadata)  # ContractError
+
+    if kind == "resource.request" and meta.requester != dto.sender:
+        raise OperationError("bad_request", "requester must equal sender")
+    if kind == "resource.result" and dto.parent_id is not None:
+        raise OperationError("bad_request", "a result must not set parent_id")
+    if kind == "resource.result" and meta.request_msg_id is None:
+        raise OperationError("bad_request", "a result requires request_msg_id")
+    if kind == "resource.request" and meta.request_msg_id is not None:
+        raise OperationError("bad_request", "request_msg_id is result-only")
+    if (
+        kind == "resource.request"
+        and meta.status == "requested"
+        and meta.reply_to is None
+    ):
+        raise OperationError("bad_request", "a request requires reply_to")
+
     if meta.reply_to is not None:
         parts = dm_participants(meta.reply_to)
-        if parts is None or parts[1] != dto.sender:
-            raise OperationError("bad_request", "reply_to must target the sender")
-        if dm_target_session(meta.reply_to) is None:
-            raise OperationError("bad_request", "reply_to must be session-scoped")
+        if parts is None or dm_target_session(meta.reply_to) is None:
+            raise OperationError("bad_request", "reply_to must be a directed DM")
+        if kind == "resource.request":
+            if parts[1] != dto.sender:
+                raise OperationError("bad_request", "reply_to must target the sender")
+        else:  # optional result echo
+            if parts[0] != dto.sender or parts[1] != meta.requester:
+                raise OperationError(
+                    "bad_request", "reply_to echo must be the hub-to-requester DM"
+                )
 ```
 
 `parse_resource_metadata` raises `ContractError`; `operations.resources` maps it
@@ -451,12 +590,21 @@ to `OperationError("bad_request", ...)`. No HTTP status appears in Operations
   `operations.queue.claim/ack/status` (`operations/queue.py:27,42,57`), and
   `Bus.queue_claim` (`bus.py:435`). A claim is a lease, not a lock; an
   unacknowledged request is re-claimable.
+- **ACL limitation.** A plain channel's publish ACL is enforced only by a
+  `ChannelStore` backend. `authz._check_access` asks the backend and returns
+  `True` when the backend has no channel metadata (`authz.py:282-293`), so
+  NATS and Maildir treat a plain resource channel as public and any
+  authenticated token can publish or claim. Use SQLite or Memory for a
+  resource channel, or state explicitly that the channel is open.
 - Results go to the directed DM, not the queue. A result is stored, but its
   push delivery is best-effort. A requester that needs at-least-once results
   must use its own cursor/queue, not assume a DM wakes it.
 - The hub must ack a claimed request only after `JobStore.enqueue` commits; a
-  crash between enqueue and ack re-delivers the request, and the `job_id`
-  dedupe key makes the second enqueue a no-op.
+  crash between enqueue and ack re-delivers the request. The
+  `resource:<requester>:<job_id>` key makes the second enqueue a no-op **while
+  the first job is active**; after a terminal state, a re-delivery creates a
+  new job. The hub must check for a terminal job or use a new `job_id` for a
+  deliberate retry.
 
 ## 7. Reuse of existing components
 
@@ -473,12 +621,14 @@ to `OperationError("bad_request", ...)`. No HTTP status appears in Operations
 | `JobStore.claim` (`store.py:178`) | Leased execution; never claim-resolve manually. |
 | `JobStore.heartbeat` / `set_progress` (`store.py:208,224`) | Lease and progress. |
 | `JobStore.finish` (`store.py:256`) | Terminal transition with lease-owner check; a stale finish is discarded. |
-| `JobStore.request_cancel` / `retry` / `recover` (`store.py:348,379,543`) | Cancel, retry, and interrupted-job recovery. |
+| `JobStore.request_cancel` / `retry` / `recover` (`store.py:348,379,543`) | Cancel (by `Job.id`), retry, and interrupted-job recovery. |
 | `JobStore.get` / `list_jobs` / `active_count` / `prune` (`store.py:635,658,697,834`) | Status queries and retention; the hub's source of truth. |
 | `JobContext.progress/heartbeat/checkpoint` (`worker.py:153,168,190`) | Handler-side progress, lease, and cancellation gates. |
-| `JobManager.enqueue/cancel/run_once` (`worker.py:317,345,353`) | Hub entry points; `LeaseLost` handling is already correct. |
-| `JobRegistry` / `Handler` / `UnknownJobKind` (`registry.py:28,39,51`) | Register `resource.*` handlers; unknown kinds fail cleanly. |
-| `enqueue.py` helpers and `dedupe_key` conventions (`enqueue.py:1-40`) | Precedent for a per-operation key; follow `resource:{job_id}`. |
+| `JobManager.enqueue/cancel/run_once` (`worker.py:317,345,353`) | Hub entry points; `cancel` takes `Job.id`, not the envelope `job_id`; `LeaseLost` handling is already correct. |
+| `JobRegistry` / `Handler` / `UnknownJobKind` (`registry.py:20,39,51`) | Register `resource.*` handlers; unknown kinds fail cleanly. |
+| `JobManager` lanes (`worker.py:233,372-404`) | Defaults to `LANE_SQLITE`; an HPC hub must add `LANE_NETWORK` and run the lane loop. |
+| `JobManager._run` (`worker.py:441-498`) | Calls `finish`; add an `on_finish(job, status, wrote)` hook so the worker publishes the terminal result only when `wrote` is True. |
+| `enqueue.py` helpers and `dedupe_key` conventions (`enqueue.py:1-40`) | Precedent for a per-operation key; follow `resource:{requester}:{job_id}`. |
 
 ### 7.2 toolregistry deferred tools
 
@@ -510,18 +660,22 @@ to `OperationError("bad_request", ...)`. No HTTP status appears in Operations
 
 | Scenario | Outcome | Mitigation |
 | --- | --- | --- |
-| Duplicate request with the same `job_id` while active | One job; the second enqueue returns it (`_active_for_key`, `store.py:166`) | `dedupe_key=f"resource:{job_id}"` |
-| Duplicate request after the first job is terminal | A new job is created (dedupe is active-only) | The hub returns the stored terminal result if it retains one, or the caller uses a new `job_id`; document the active-only window |
-| Hub crashes after enqueue, before ack/publish | The request is re-delivered (queue lease) | Re-enqueue is a no-op through `dedupe_key`; the hub republishes `running` |
+| Duplicate request with the same `(requester, job_id)` while active | One job; the second enqueue returns it (`_active_for_key`, `store.py:166`) | `dedupe_key=f"resource:{requester}:{job_id}"` |
+| Duplicate request after the first job is terminal | A new job is created (dedupe is active-only) | The hub checks for a terminal job or the caller uses a new `job_id`; document the active-only window |
+| Same `job_id` from two different requesters | Two independent jobs | The requester namespace in the dedupe key |
+| Non-requester cancel | Rejected | `requester == sender` at publish; hub checks `Job.payload["requester"]` |
+| Hub crashes after enqueue, before ack/publish | The request is re-delivered (queue lease) | Re-enqueue is a no-op while the first job is active; after terminal, use a new `job_id` |
 | Worker crashes / lease expires | `recover()` requeues; attempts increment | `max_attempts` → failed; `LeaseLost` prevents a stale finish |
-| Stale worker finishes after recovery | `finish` returns `False`; result discarded (`store.py:256`) | Consumer dedupe on `(job_id, attempt, status)` |
-| Cancel queued | Immediate `cancelled` | `request_cancel` (`store.py:348`) |
-| Cancel running | Cooperative; stops at `checkpoint` | `cancel_requested` + `JobContext.cancelled`; deadline sweeper as a backstop |
-| Result DM to an offline session | Stored, not pushed | `_dm_unregistered_warning`; optional user-level fallback; read later |
-| Malicious result DM | Only participants can publish (`authz.py:297`); requester still checks sender/job_id | Never trust a result without a matching pending request |
+| Stale worker finishes after recovery | `finish` returns `False`; result discarded and not published (`store.py:256`) | Consumer dedupe on `(requester, job_id, attempt, status)` |
+| Terminal publisher after losing the lease | Publishes nothing | Worker publishes only after `finish` returns `True`; hub publishes only the sync lane or a queued cancel |
+| Cancel queued | Immediate `cancelled`; hub publishes the terminal | `request_cancel` (`store.py:348`) |
+| Cancel running | Cooperative; stops at `checkpoint`; worker publishes the terminal | `cancel_requested` + `JobContext.cancelled`; deadline sweeper as a backstop |
+| Result DM to an offline session | Stored, not pushed; only the original matching session can read it | `_dm_unregistered_warning`; optional separate user-level fallback |
+| Malicious result DM | Only participants can publish (`authz.py:297`); requester checks sender/requester/job_id/attempt | Never trust a result without a matching pending request |
 | Oversized `params`/`result` | Rejected at publish | Use `params_ref`/`result_ref`; body summary ≤ 256 KiB |
 | Unknown `resource`/`status` | Rejected at publish | Enums are closed; extend via a new schema version |
-| Deadline passes | `failed`/`timeout` or `cancelled` | Hub sweeper; cooperative cancel may lag |
+| Plain resource channel on NATS/Maildir | Publish/claim ACL is not enforced (`authz.py:282-293`) | Use SQLite/Memory or document the open channel |
+| Deadline passes | Queued: hub publishes `failed`/`timeout`; running: worker publishes terminal | Hub sweeper; cooperative cancel may lag |
 
 ## 9. Phased test plan
 
@@ -531,15 +685,18 @@ decision, and the ownership split.
 **P1 — contracts and validation (no runtime).**
 
 - `parse_resource_metadata` accepts a valid request and a valid terminal
-  result; rejects missing `job_id`, unknown `resource`, wrong `status` for the
-  kind, `params` on a result, `result` on a request, both `result` and
-  `result_ref`, oversized inline JSON, and malformed `correlation`.
-- `validate_publish` rejects `resource.*` without `schema_version=1`, a
-  `reply_to` whose second participant is not the sender, and a user-level
-  `reply_to`.
+  result; rejects missing `job_id`/`requester`, unknown `resource`, wrong
+  `status` for the kind, `attempt` on a request or negative, `params` on a
+  result, `result` on a request, both `result` and `result_ref`, oversized
+  inline JSON, and malformed `correlation`.
+- `validate_publish` rejects `resource.*` without `schema_version=1`;
+  `requester != sender` on a request/cancel; `request_msg_id` on a request;
+  `parent_id` on a result; a request `reply_to` whose second participant is not
+  the sender; a result `reply_to` echo whose first participant is not the hub
+  or whose second is not `requester`; and a user-level `reply_to`.
 - A free-text `chat` message and a non-resource v1 tag message are unaffected.
 - `QueryRequest` still exposes exactly the six tag filters; `job_id`,
-  `resource`, and `status` are not added.
+  `requester`, `resource`, `status`, and `attempt` are not added.
 - `_message_tags` still preserves unknown keys.
 
 **P2 — sync tool path.**
@@ -547,6 +704,10 @@ decision, and the ownership split.
 - Two identities: requester publishes a `tool` request, the hub calls
   `call_deferred`, and the result arrives only in the requester's directed
   session; a sibling session cannot read it (`dm_reader_allowed`).
+- The result carries `request_msg_id` and no `parent_id`; linking the result
+  to its request works across the resource-channel/DM boundary.
+- A result `reply_to` echo validates as hub-first, requester-second; a swapped
+  echo is rejected.
 - `call_deferred` receives the exact `params` object; an unknown tool produces
   `status=failed` with a safe error, not a crash.
 - A spoofed result from a third identity is rejected by DM authorization and
@@ -554,21 +715,36 @@ decision, and the ownership split.
 
 **P3 — job-backed path.**
 
-- Enqueue, `status=running` with `manager_job_id`, terminal `succeeded`.
-- Duplicate `job_id` returns one `Job`; the active-only window is asserted.
-- Cancel queued → `cancelled`; cancel running → flag → `cancelled` at
-  checkpoint; `partial_result` is carried.
-- Lease expiry → `recover()` requeues; a stale `finish` is discarded.
+- Enqueue, `status=running` with `manager_job_id`, terminal `succeeded`; the
+  worker is the terminal publisher and `finish` returning `True` is the
+  trigger.
+- Duplicate `(requester, job_id)` returns one `Job`; the active-only window is
+  asserted.
+- The same `job_id` from two requesters creates two jobs.
+- A non-requester cancel is rejected at publish (`requester == sender`) and at
+  the hub (`Job.payload["requester"]`).
+- Cancel queued → `cancelled`, hub publishes; cancel running → flag →
+  `cancelled` at checkpoint, worker publishes; `partial_result` is carried.
+- Lease expiry → `recover()` requeues; a stale `finish` is discarded and the
+  worker publishes nothing.
+- `attempt` dedupe: a terminal at attempt 2 is not overridden by a late
+  attempt 1; a higher attempt wins.
 - `max_attempts` exhaustion → `failed`.
-- A hub restart rebuilds the `job_id` → job map and can cancel.
+- A hub restart rebuilds the `(requester, job_id)` → job map and can cancel by
+  `Job.id`.
 
 **P4 — HPC lane and timeout.**
 
-- `resource=hpc` uses the `network` lane; progress is throttled.
-- `params.deadline_at` in the past → `failed`/`timeout`; a cooperative handler
-  → `cancelled`.
-- A lost requester session produces the warning and does not lose the stored
-  result.
+- `resource=hpc` uses the `network` lane. `JobManager` is constructed with
+  `LANE_NETWORK` and `start()` runs the lane loop; `run_once` alone does not.
+- Progress is throttled; `attempt` is present.
+- `params.deadline_at` in the past → `failed`/`timeout` for a queued job; a
+  cooperative running handler → `cancelled` from the worker.
+- A lost requester session produces the warning; the directed result stays
+  readable only by the original session, and a separate user-level fallback is
+  a different message.
+- A plain resource channel on NATS/Maildir is open to any authenticated
+  publisher; on SQLite/Memory the ACL is enforced.
 
 **P5 — conformance and docs.**
 
@@ -581,9 +757,10 @@ decision, and the ownership split.
 
 ## 10. Open questions
 
-1. **`job_id` lookup.** Add a public `JobStore.get_by_dedupe_key`, allow
-   `enqueue(id=...)`, or rebuild the map from `list_jobs` + `payload["job_id"]`?
-   The design needs one; the first is the smallest change.
+1. **`(requester, job_id)` lookup.** Add a public
+   `JobStore.get_by_dedupe_key(f"resource:{requester}:{job_id}")`, allow
+   `enqueue(id=...)`, or rebuild the map from `list_jobs` + `payload`? The
+   design needs one; the first is the smallest change.
 2. **Inline limits.** Is 8 KiB per JSON value right, or should large
    `params`/`result` always use a ref? The 16 KiB metadata cap is the hard
    constraint, not a preference.
@@ -607,13 +784,27 @@ decision, and the ownership split.
    channel cleanup.
 10. **`status=requested` vs `pending`.** Pick one before T7 freezes the
     registry. This design uses `requested` and `cancel` for requests.
+11. **Terminal publication hook.** `JobManager._run` calls `finish` but exposes
+    no post-finish result. Add an `on_finish(job, status, wrote)` hook so the
+    worker publishes the terminal result only when `wrote` is True; otherwise
+    the hub must poll and race recovery.
+12. **ACL backend.** Require a `ChannelStore` backend for resource channels, or
+    document that NATS/Maildir resource channels are open to any authenticated
+    token.
 
 ## 11. Unverified and not implemented
 
 - The sibling `llm-rosetta` and `toolregistry` APIs were read, not imported or
   run against a Mansio server. No end-to-end envelope probe exists.
-- `JobStore.get_by_dedupe_key` does not exist; `_active_for_key` is private.
-- `JobStore.enqueue` does not accept a caller-chosen id.
+- `JobStore.get_by_dedupe_key` does not exist; `_active_for_key` is private and
+  takes the dedupe key only. The requester-scoped key
+  `resource:<requester>:<job_id>` is a design proposal.
+- `JobStore.enqueue` does not accept a caller-chosen id, and `JobStore` does
+  not enforce `Job.payload["requester"]`; the hub must.
+- `JobManager._run` does not expose an `on_finish(job, status, wrote)` hook, so
+  the worker-side terminal publication trigger is proposed, not implemented.
+- `attempt` is `Job.attempts`; capturing it at result-publication time and
+  enforcing the higher-attempt-wins rule is consumer/hub code, not implemented.
 - `toolregistry` hub deployment, transport, authentication, and per-project
   access were not inspected. The deferred-tool path is a source reading.
 - The HPC backend and scheduler were not inspected; `resource=hpc` is an
@@ -621,8 +812,12 @@ decision, and the ownership split.
 - `board:<project>/<entry>` is provisional; T3 owns the final reference format.
 - `bus.user_status` fallback for a deleted session was read, not tested with a
   real hub.
-- The `reply_to` second-participant rule is verified in `authz.py`; it was not
+- The `reply_to` participant rules are verified in `authz.py`; they were not
   exercised with a hub identity end to end.
+- The NATS/Maildir plain-channel ACL limitation is read from
+  `authz._check_access` (`authz.py:282-293`), not tested against those backends.
+- `dm_reader_allowed`'s matching-session rule is read (`authz.py:136-153`), not
+  tested with a lost-and-new session.
 - No code, tests, or MCP tool changes are included. The 14-tool surface is
   unchanged.
 
