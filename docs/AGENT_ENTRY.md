@@ -123,12 +123,18 @@ and `resource_manager()` for the manager side. Requests go through
 instance — a higher attempt wins and an equal or lower attempt is ignored — and
 replies to the request's directed `reply_to` DM. The guard is per-instance, not
 process-wide or durable. `resource_request_and_wait` and
-`resource_request_dm_and_wait` publish a request and then call
-`ResourceManager.wait_for_result`, which reads with a request-local cursor
-(without advancing the persisted poll cursor), matches `request_msg_id` plus
-`requester`, ignores non-terminal and unrelated results, validates the result
-envelope, and raises `ResourceWaitTimeout` on timeout. This adds no MCP tool;
-the 14-tool surface is unchanged.
+`resource_request_dm_and_wait` validate every argument before publishing (so a
+bad call sends nothing), reject non-finite `timeout`/`poll_interval`, snapshot
+the reply channel's newest message id before the send so the wait pages only
+newer messages, and then call `ResourceManager.wait_for_result`, which reads
+with a request-local cursor (without advancing the persisted poll cursor),
+matches `request_msg_id` plus `requester` and the message's own channel,
+ignores non-terminal and unrelated results, validates the result envelope, and
+raises `ResourceWaitTimeout` on timeout. The `session_id` argument is
+asymmetric: on the channel helper it is the requester's reply session; on the
+DM helper it is the recipient's delivery session, while the reply always reads
+from the requester's own session. This adds no MCP tool; the 14-tool surface is
+unchanged.
 
 ## A3 Addressing
 

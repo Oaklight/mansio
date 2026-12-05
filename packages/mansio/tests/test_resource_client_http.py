@@ -237,6 +237,122 @@ class TestResourceRequestAndWait:
             "resource result succeeded",
         ]
 
+    def test_request_and_wait_sees_a_result_published_before_waiting(
+        self, mansio_server, monkeypatch
+    ) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        original_send = requester.channel_send
+
+        def send_and_respond(channel, body, *, msg_type, metadata):
+            request_id = original_send(channel, body, msg_type=msg_type, metadata=metadata)
+            result = hub.resource_manager().build_result(
+                job_id="race-1",
+                requester="requester-1",
+                resource="tool",
+                request_msg_id=request_id,
+                status="succeeded",
+                result={"ok": True},
+                reply_to=_HUB_REPLY,
+            )
+            hub.resource_manager().publish(result)
+            return request_id
+
+        monkeypatch.setattr(requester, "channel_send", send_and_respond)
+        result = requester.resource_request_and_wait(
+            "jobs",
+            job_id="race-1",
+            resource="tool",
+            hub="hub-1",
+            params={},
+            expected_sender="hub-1",
+            timeout=5,
+            poll_interval=0.02,
+        )
+
+        assert result["result"] == {"ok": True}
+
+    def test_job_id_mismatch_is_ignored(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        manager = hub.resource_manager()
+        request_id = requester.resource_request(
+            "jobs", job_id="job-1", resource="tool", hub="hub-1", params={}
+        )
+        wrong = manager.build_result(
+            job_id="other-job",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=request_id,
+            status="succeeded",
+            result={"ok": False},
+            reply_to=_HUB_REPLY,
+        )
+        matching = manager.build_result(
+            job_id="job-1",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=request_id,
+            status="succeeded",
+            result={"ok": True},
+            reply_to=_HUB_REPLY,
+        )
+        manager.publish(wrong)
+        manager.publish(matching)
+
+        result = requester.resource_manager().wait_for_result(
+            request_id,
+            reply_channel=_HUB_REPLY,
+            job_id="job-1",
+            timeout=0,
+        )
+
+        assert result == matching
+
+    def test_terminal_result_for_another_requester_session_is_ignored(self, mansio_server) -> None:
+        url, token_store, _bus, _server = mansio_server
+        requester = _client(url, token_store, "requester-1", "requester-sess")
+        other_session = _client(url, token_store, "requester-1", "other-sess")
+        hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
+        manager = hub.resource_manager()
+        request_id = requester.resource_request(
+            "jobs", job_id="wrong-session", resource="tool", hub="hub-1", params={}
+        )
+        wrong_reply = "dm:hub-1:requester-1:other-sess"
+        wrong = manager.build_result(
+            job_id="wrong-session",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=request_id,
+            status="succeeded",
+            result={"ok": False},
+            reply_to=wrong_reply,
+        )
+        matching = manager.build_result(
+            job_id="wrong-session",
+            requester="requester-1",
+            resource="tool",
+            request_msg_id=request_id,
+            status="succeeded",
+            result={"ok": True},
+            reply_to=_HUB_REPLY,
+        )
+        manager.publish(wrong)
+        assert [message.payload for message in other_session.channel_read(wrong_reply)] == [
+            "resource result succeeded"
+        ]
+        manager.publish(matching)
+
+        result = requester.resource_manager().wait_for_result(
+            request_id,
+            reply_channel=_HUB_REPLY,
+            timeout=0,
+        )
+
+        assert result == matching
+
     def test_request_and_wait_times_out(self, mansio_server) -> None:
         url, token_store, _bus, _server = mansio_server
         requester = _client(url, token_store, "requester-1", "requester-sess")

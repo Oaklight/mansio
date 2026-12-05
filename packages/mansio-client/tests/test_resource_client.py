@@ -16,6 +16,7 @@ from mansio_client.resource import (
     validate_result,
 )
 from mansio_client.semantic import SemanticMixin
+from mansio_client.transport import MansioAPIError
 from mansio_core.contracts import MAX_METADATA_BYTES
 from mansio_core.types import Message
 
@@ -30,6 +31,8 @@ class _RecordingClient(ResourceMixin):
         self.calls: list[dict] = []
         self.read_calls: list[dict] = []
         self.read_results: list[list[Message]] = []
+        self.read_error: BaseException | None = None
+        self.events: list[str] = []
         self.next_message_id: str | None = None
         self.fail_next_send = False
 
@@ -52,6 +55,7 @@ class _RecordingClient(ResourceMixin):
         if self.fail_next_send:
             self.fail_next_send = False
             raise RuntimeError("send failed")
+        self.events.append("send")
         self.calls.append(
             {
                 "channel": channel,
@@ -91,6 +95,9 @@ class _RecordingClient(ResourceMixin):
         **_: object,
     ) -> list[Message]:
         self.read_calls.append({"channel": channel, "limit": limit, "after": after, "order": order})
+        self.events.append("read")
+        if self.read_error is not None:
+            raise self.read_error
         if self.read_results:
             return self.read_results.pop(0)
         return []
@@ -753,6 +760,97 @@ class TestWaitForResult:
                 timeout=0,
             )
 
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            {"timeout": float("nan")},
+            {"timeout": float("inf")},
+            {"timeout": float("-inf")},
+            {"timeout": 10**10000},
+            {"poll_interval": float("nan")},
+            {"poll_interval": float("inf")},
+            {"poll_interval": 0},
+            {"limit": 0},
+            {"after": ""},
+        ],
+    )
+    def test_rejects_invalid_controls_before_reading(self, overrides: dict) -> None:
+        client = _RecordingClient()
+        options = {"timeout": 5, "poll_interval": 0.01, "limit": 10}
+        options.update(overrides)
+
+        with pytest.raises(ValueError, match="finite|positive|after"):
+            client.resource_manager().wait_for_result(
+                _REQUEST_ID,
+                reply_channel=_HUB_REPLY,
+                **options,
+            )
+
+        assert client.read_calls == []
+
+    def test_job_id_must_match(self) -> None:
+        client = _RecordingClient()
+        wrong_job = _valid_result(job_id="other-job")
+        matching = _valid_result(job_id="job-1")
+        client.read_results = [[_message(wrong_job), _message(matching)]]
+
+        result = client.resource_manager().wait_for_result(
+            _REQUEST_ID,
+            reply_channel=_HUB_REPLY,
+            job_id="job-1",
+            timeout=0,
+        )
+
+        assert result == matching
+
+    def test_terminal_result_on_another_channel_is_ignored(self) -> None:
+        client = _RecordingClient()
+        other_session = "dm:hub-1:requester-1:other-sess"
+        wrong_session = _valid_result(result={"ok": False})
+        matching = _valid_result(result={"ok": True})
+        client.read_results = [
+            [_message(wrong_session, message_id="wrong-1", channel=other_session)],
+            [_message(matching, message_id="right-1")],
+        ]
+
+        result = client.resource_manager().wait_for_result(
+            _REQUEST_ID,
+            reply_channel=_HUB_REPLY,
+            timeout=5,
+            poll_interval=0.01,
+        )
+
+        assert result == matching
+
+    def test_transport_error_propagates(self) -> None:
+        client = _RecordingClient()
+        client.read_error = MansioAPIError(503, "unavailable")
+
+        with pytest.raises(MansioAPIError) as exc:
+            client.resource_manager().wait_for_result(
+                _REQUEST_ID,
+                reply_channel=_HUB_REPLY,
+                timeout=0,
+            )
+
+        assert exc.value.status_code == 503
+
+    def test_nonpositive_remaining_timeout_does_not_sleep(self, monkeypatch) -> None:
+        client = _RecordingClient()
+        ticks = iter([0.0, 1.0])
+        monkeypatch.setattr("mansio_client.resource.time.monotonic", lambda: next(ticks))
+        monkeypatch.setattr(
+            "mansio_client.resource.time.sleep",
+            lambda _seconds: pytest.fail("sleep must not receive a non-positive value"),
+        )
+
+        with pytest.raises(ResourceWaitTimeout):
+            client.resource_manager().wait_for_result(
+                _REQUEST_ID,
+                reply_channel=_HUB_REPLY,
+                timeout=1.0,
+            )
+
     def test_validate_result_rejects_a_non_result_envelope(self) -> None:
         with pytest.raises(ResourceEnvelopeError, match="kind"):
             validate_result(_valid_request())
@@ -792,7 +890,10 @@ class TestResourceMixin:
         client = _RecordingClient()
         client.next_message_id = _REQUEST_ID
         expected = _valid_result()
-        client.read_results = [[_message(expected)]]
+        client.read_results = [
+            [_message(expected, message_id="cursor-1")],
+            [_message(expected, message_id="result-1")],
+        ]
 
         result = client.resource_request_and_wait(
             "jobs",
@@ -806,7 +907,14 @@ class TestResourceMixin:
         assert result == expected
         assert client.calls[0]["channel"] == "jobs"
         assert client.calls[0]["metadata"]["reply_to"] == _HUB_REPLY
-        assert client.read_calls[0]["channel"] == _HUB_REPLY
+        assert client.read_calls[0] == {
+            "channel": _HUB_REPLY,
+            "limit": 1,
+            "after": None,
+            "order": "newest",
+        }
+        assert client.read_calls[1]["after"] == "cursor-1"
+        assert client.events[:2] == ["read", "send"]
 
     def test_request_and_wait_needs_reply_context_before_sending(self) -> None:
         client = _RecordingClient(session_id=None)
@@ -815,6 +923,37 @@ class TestResourceMixin:
             client.resource_request_and_wait("jobs", job_id="job-1", resource="tool")
 
         assert client.calls == []
+
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            {"timeout": float("nan")},
+            {"timeout": float("inf")},
+            {"poll_interval": float("nan")},
+            {"limit": 0},
+            {"expected_sender": ""},
+            {"reply_to": "dm:hub-1:requester-1:other-sess"},
+            {"session_id": "bad session"},
+            {"job_id": "job/1"},
+            {"params": "not-an-object"},
+            {"resource": "gpu"},
+        ],
+    )
+    def test_channel_request_and_wait_validates_before_sending(self, overrides: dict) -> None:
+        client = _RecordingClient()
+        arguments = {
+            "job_id": "job-1",
+            "resource": "tool",
+            "hub": "hub-1",
+            "params": {},
+        }
+        arguments.update(overrides)
+
+        with pytest.raises(ValueError):
+            client.resource_request_and_wait("jobs", **arguments)
+
+        assert client.calls == []
+        assert client.read_calls == []
 
     def test_cancel_request_may_omit_reply_to(self) -> None:
         client = _RecordingClient()
@@ -843,7 +982,10 @@ class TestResourceMixin:
         client = _RecordingClient()
         client.next_message_id = _REQUEST_ID
         expected = _valid_result(resource="board")
-        client.read_results = [[_message(expected)]]
+        client.read_results = [
+            [_message(expected, message_id="cursor-1")],
+            [_message(expected, message_id="result-1")],
+        ]
 
         result = client.resource_request_dm_and_wait(
             "hub-1",
@@ -858,7 +1000,36 @@ class TestResourceMixin:
         assert client.calls[0]["to_user"] == "hub-1"
         assert client.calls[0]["session_id"] == "hub-sess"
         assert client.calls[0]["metadata"]["reply_to"] == _HUB_REPLY
-        assert client.read_calls[0]["channel"] == _HUB_REPLY
+        assert client.read_calls[0]["order"] == "newest"
+        assert client.read_calls[1]["after"] == "cursor-1"
+
+    @pytest.mark.parametrize(
+        ("to_user", "overrides"),
+        [
+            ("hub-1", {"timeout": float("inf")}),
+            ("hub-1", {"poll_interval": float("nan")}),
+            ("hub-1", {"session_id": "bad session"}),
+            ("Bad User", {}),
+            ("hub-1", {"reply_to": "dm:hub-1:requester-1:other-sess"}),
+            ("hub-1", {"params": "not-an-object"}),
+        ],
+    )
+    def test_dm_request_and_wait_validates_before_sending(
+        self, to_user: str, overrides: dict
+    ) -> None:
+        client = _RecordingClient()
+        arguments = {
+            "job_id": "job-1",
+            "resource": "tool",
+            "params": {},
+        }
+        arguments.update(overrides)
+
+        with pytest.raises(ValueError):
+            client.resource_request_dm_and_wait(to_user, **arguments)
+
+        assert client.calls == []
+        assert client.read_calls == []
 
     def test_resource_request_dm_targets_a_hub_session(self) -> None:
         client = _RecordingClient()
