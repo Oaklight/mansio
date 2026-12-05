@@ -466,6 +466,16 @@ class Bus:
         """
         return self._backend.queue_status(message_id)
 
+    def release_claims(self, claimed_by: str) -> int:
+        """Release all unacknowledged queue claims held by *claimed_by*.
+
+        Returns zero on backends without bulk release support.
+        """
+        try:
+            return self._backend.release_claims(claimed_by)
+        except NotImplementedError:
+            return 0
+
     # ── Sugar channel auto-creation ──────────────────────────
 
     def _ensure_sugar_channel(self, channel: str, sender: str) -> None:
@@ -583,6 +593,26 @@ class Bus:
         """Return channel metadata, or None."""
         cs = self._require_channel_store()
         return cs.get_channel(name)
+
+    def list_channels_meta(self) -> list[ChannelMeta]:
+        """Return metadata for every registered channel.
+
+        Raises:
+            NotImplementedError: If backend is not ChannelStore.
+        """
+        return self._require_channel_store().list_channels_meta()
+
+    def update_channel(
+        self, name: str, *, visibility: str | None = None, owner: str | None = None
+    ) -> bool:
+        """Update channel metadata; return False when the channel is unknown.
+
+        Raises:
+            NotImplementedError: If backend is not ChannelStore.
+        """
+        return self._require_channel_store().update_channel(
+            name, visibility=visibility, owner=owner
+        )
 
     def check_access(self, channel: str, user_id: str, required: str = "read") -> bool:
         """Check if an agent has the required permission on a channel.
@@ -712,6 +742,14 @@ class Bus:
         """
         return self._require_cursors().put_cursors(user_id, session_id, cursors)
 
+    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
+        """Delete stored cursors for one user or one of their sessions.
+
+        Raises:
+            NotImplementedError: If backend is not a CursorStore.
+        """
+        return self._require_cursors().delete_cursors(user_id, session_id)
+
     # ── Presence (optional — Presenceable backends only) ─────
 
     def _require_presence(self) -> Presenceable:
@@ -760,6 +798,14 @@ class Bus:
         """
         pr = self._require_presence()
         return pr.user_status(user_id, timeout_seconds, session_id=session_id)
+
+    def delete_presence(self, user_id: str) -> int:
+        """Delete all presence rows of *user_id*, including its sessions.
+
+        Raises:
+            NotImplementedError: If backend is not Presenceable.
+        """
+        return self._require_presence().delete_presence(user_id)
 
     def stats(self) -> dict:
         """Return aggregate statistics for admin dashboard.

@@ -531,6 +531,7 @@ export function parseAdminUserTokensResult(raw) {
  * @typedef {Object} AdminUsersResult
  * @property {Array<Object>} users
  * @property {boolean} enabled
+ * @property {Array<Object>|null} [groups]
  */
 
 export function parseAdminUsersResult(raw) {
@@ -540,5 +541,57 @@ export function parseAdminUsersResult(raw) {
     expectType(obj.users, 'array', `${document}: users must be array`);
     requireField(obj, 'enabled', document);
     expectType(obj.enabled, 'boolean', `${document}: enabled must be boolean`);
+    if (obj.groups !== undefined && obj.groups !== null) {
+        expectType(obj.groups, 'array', `${document}: groups must be array`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// POST /api/users/<user_id>/deprovision
+
+/**
+ * @typedef {Object} DeprovisionResult
+ * @property {boolean} ok
+ * @property {string} user_id
+ * @property {boolean} dry_run
+ * @property {number} tokens_revoked
+ * @property {number} acl_entries_removed
+ * @property {number} presence_rows_removed
+ * @property {number} cursor_rows_removed
+ * @property {number} claims_released
+ * @property {Array<Object>} channels_transferred
+ * @property {Array<Object>} channels_archived
+ * @property {string|null} [audit_event_id]
+ * @property {boolean} already_deprovisioned
+ */
+
+export function parseDeprovisionResult(raw) {
+    const document = 'POST /api/users/<user_id>/deprovision';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'user_id', document);
+    expectType(obj.user_id, 'string', `${document}: user_id must be string`);
+    requireField(obj, 'dry_run', document);
+    expectType(obj.dry_run, 'boolean', `${document}: dry_run must be boolean`);
+    requireField(obj, 'tokens_revoked', document);
+    expectType(obj.tokens_revoked, 'number', `${document}: tokens_revoked must be number`);
+    requireField(obj, 'acl_entries_removed', document);
+    expectType(obj.acl_entries_removed, 'number', `${document}: acl_entries_removed must be number`);
+    requireField(obj, 'presence_rows_removed', document);
+    expectType(obj.presence_rows_removed, 'number', `${document}: presence_rows_removed must be number`);
+    requireField(obj, 'cursor_rows_removed', document);
+    expectType(obj.cursor_rows_removed, 'number', `${document}: cursor_rows_removed must be number`);
+    requireField(obj, 'claims_released', document);
+    expectType(obj.claims_released, 'number', `${document}: claims_released must be number`);
+    requireField(obj, 'channels_transferred', document);
+    expectType(obj.channels_transferred, 'array', `${document}: channels_transferred must be array`);
+    requireField(obj, 'channels_archived', document);
+    expectType(obj.channels_archived, 'array', `${document}: channels_archived must be array`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    requireField(obj, 'already_deprovisioned', document);
+    expectType(obj.already_deprovisioned, 'boolean', `${document}: already_deprovisioned must be boolean`);
     return Object.freeze({ ...obj });
 }
