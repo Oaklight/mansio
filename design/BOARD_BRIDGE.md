@@ -91,7 +91,7 @@ board:<project>                e.g. board:KAN
 
 Grammar: `^board:([A-Z][A-Z0-9]{0,9})$`. Project events have no entry, so the
 tag block carries `project` and omits `task`. The rest of the project-event
-envelope:
+envelope (the same for `project_created`):
 
 | Field | Value |
 | --- | --- |
@@ -99,11 +99,11 @@ envelope:
 | `intent` | `FYI_ONLY` |
 | `board_ref` | `board:<KEY>` |
 | `board_event` | the §5.2 project event key |
-| `board_change` | `project_archived`, `project_deleted` or `project_renamed` |
-| `board_rev` | omitted (no entry revision) |
-| `board_hint` | `project_renamed`: `{"from": "<old name>", "to": "<new name>"}`; the other two: omitted |
+| `board_change` | `project_created`, `project_archived`, `project_deleted` or `project_renamed` |
+| `board_rev` | omitted (no entry revision; a project revision lives in `board_event`) |
+| `board_hint` | `project_renamed`: `{"from": "<old name>", "to": "<new name>"}`; the others: omitted |
 | `origin` | `board` |
-| payload | e.g. `board:KAN renamed: "Kanban" -> "Kanban Board"` |
+| payload | `board:KAN created`, `board:KAN archived`, `board:KAN deleted`, or e.g. `board:KAN renamed: "Kanban" -> "Kanban Board"` |
 
 The new name appears in `board_hint.to` and, for the key, in
 `board_event` (`board:<KEY>#renamed@<new_name>`). `from` is taken from the
@@ -156,8 +156,10 @@ at `MAX_METADATA_BYTES = 16384` (`parsers.py`).
 - `assignee` is **not** populated by default: it would be a second copy that
   drifts. `board_hint` may carry the changed field's before/after only.
 - Titles and content are **not** copied (see §7, permission mismatch).
-- `kind` is `task` for create/assign (the entry needs someone's attention) and
-  `status` for transitions and other edits. No new `kind` value is needed.
+- `kind` is `task` for entry create/assign (the entry needs someone's
+  attention) and `status` for entry transitions/edits and for all project
+  events, including `project_created` (a project event is a state change, not
+  a request for work). No new `kind` value is needed.
 - `correlation` is optional free text set by the actor; it is not interpreted.
 
 ## 4. Operations
@@ -232,7 +234,8 @@ daemon and the admin panel already use (`paths.resolve_db_path`,
 - entries: `BoardStore.list_entries(include_deleted=True)` -> `id`,
   `updated_at`, `deleted_at`;
 - projects: `BoardStore.list_projects(include_archived=True)` -> `key`,
-  `name`, `archived_at`.
+  `name`, `archived_at`, `created_at` (the last is the `project_created`
+  revision).
 
 **The reconciler needs write access to the board database.** It calls only the
 two read methods and issues no board mutation, but `BoardStore` has no
@@ -242,8 +245,9 @@ read-only mode: every operation goes through `_connect()`, which calls
 (`_enable_wal`), runs `executescript(_SCHEMA)` and `PRAGMA user_version=2`, and
 `_harden()` chmods the database and its `-wal`/`-shm` sidecars to `0o600`. A
 database opened `chmod 0444` therefore fails with `BoardStorageError`
-(reproduced by the reviewer; I have not re-run it). Consequences, all part of
-the design:
+(T54 re-ran it: `cannot open the board database ... attempt to write a
+readonly database`). Status: **EXTERNAL (hub)** — see §10 item 5b.
+Consequences, all part of the design:
 
 - Run the reconciler as the **same OS user** as the hub daemon, with write
   access to the database, its directory and the WAL sidecars. A different user
@@ -270,15 +274,32 @@ host as the file; Mansio's own packages take no hub dependency, so the
 reconciler lives outside them. If the hub is remote, there is no structured
 read path and the reconciler cannot run until the hub adds one (§10).
 
+**Deployment: the hub environment, not just the file.** Importing
+`toolregistry_hub.BoardStore` executes `toolregistry_hub/__init__.py`, which
+imports the full hub (`toolregistry`, `cloudpickle`, ...). T54 could not import
+`BoardStore` in the mansio environment; the reconciler must run where the hub
+package installs, or the hub must expose a board-only import path (§10 item
+5d). Status: **EXTERNAL (hub)**.
+
 **Classification** (no probing needed once archived projects are listed):
 
+- a key present now and absent from the previous snapshot -> `project_created`
+  (revision `created_at` from the project record);
+- a key present in both snapshots with a different `created_at` -> a
+  force-delete followed by a same-key recreate: emit `project_deleted` with
+  the old `retired_at` and `project_created` with the new `created_at` once
+  `get_retired_project` exists (§10 item 5a); until then it is invisible
+  unless the name changed;
 - a key present with `archived_at` newly set -> `project_archived`;
-- a key absent from the list -> `project_deleted` (force-delete);
+- a key absent from the list -> `project_deleted` (force-delete; revision
+  `retired_at`, see §5.2 and §10 item 5a);
 - a key present with a different `name` -> `project_renamed`, **including for
   an already archived project**, because `include_archived=True` lists it;
 - an entry whose `deleted_at` newly became non-null -> `deleted`; any other
   changed `updated_at` -> `edit`/`status`/`assignee` (best-effort from the
-  changed fields).
+  changed fields);
+- a new entry whose `deleted_at` is already non-null was created and deleted
+  between scans: emit nothing (do not announce it as `created`).
 
 `archive_project` changes only `projects.archived_at`/`updated_at` (no entry
 row), and `projects.updated_at` is bumped by every `update_entry`, so it is
@@ -293,15 +314,21 @@ the tmux bridge's silent first arm (`_arm` in
 `mansio-agent watch`, which has no arm-at-head option on this base. A later run
 whose snapshot file is missing or unreadable reseeds and says so on stderr
 rather than flooding the channel. Entries and projects created after seeding
-are announced as `created`.
+are announced: a newly observed project as `project_created` (key
+`#created@<created_at>`), and each new entry as `created`
+(`<ref>@<updated_at>`). A project created and force-deleted between two scans
+is still invisible (see Limits).
 
 **Limits** (stated, not hidden): an archive/rename that is reverted between
-two scans, or an entry created and deleted between two scans, produces no
-event; there is no actor; a force-delete followed by a same-key recreate
-between two scans looks like the project still being listed and is reported
-only if its name changed. Archived and force-deleted are terminal in
-`BoardStore` (no unarchive method), which is what makes the project event keys
-in §5.2 stable.
+two scans produces no event (the final state matches the snapshot); an entry
+created and deleted between scans is visible only as an already-deleted row
+and is ignored, so it produces no event; there is no actor. A force-delete
+followed by a same-key recreate between scans is detectable from a changed
+`created_at` and yields delete+create once `retired_at` is readable; without
+that read it is invisible unless the name changed. Archived and force-deleted
+are terminal in `BoardStore` (no unarchive method): archive has one fixed key,
+and each force-delete has its own `retired_at` revision, so the project event
+keys in §5.2 are stable.
 
 Ordering rule (both A and B): **write the board first, publish second.** If
 publishing fails the board is still correct and B repairs the gap; the reverse
@@ -315,39 +342,83 @@ code is the per-sender compaction option). So idempotency is the bridge's job:
 
 1. Entry events: `board_event = "<board_ref>@<updated_at>"`. The hub's
    microsecond `updated_at` advances on every change, so each revision has a
-   distinct key, and one revision always has the same key.
-   Project events have no entry and no usable revision marker (§5.1.1), so
-   their event keys are defined here and are the same for every publisher:
-   - archived: `board:<KEY>#archived`;
-   - force-deleted: `board:<KEY>#deleted`;
+   distinct key, and one revision always has the same key. Project events have
+   no entry, so their keys carry a hub-owned revision (or the rename name):
+   - created: `board:<KEY>#created@<created_at>` (`create_project` returns
+     `created_at`);
+   - archived: `board:<KEY>#archived` (archive is terminal; fixed and
+     idempotent);
+   - force-deleted: `board:<KEY>#deleted@<retired_at>`;
    - renamed: `board:<KEY>#renamed@<new_name>`.
 
    These are **event keys** (the value of `board_event`), not references: a
    reference is `board:<KEY>` or `board:<KEY>/<KEY>-<n>` (§3.1) and never
-   contains `#` or `@`. Grammar of a project event key:
-   `^board:[A-Z][A-Z0-9]{0,9}#(archived|deleted|renamed@.+)$`.
+   contains `#` or `@`. Grammar:
+   `^board:[A-Z][A-Z0-9]{0,9}#(archived|created@.+|deleted@.+|renamed@.+)$`.
+   `project_event_key` refuses to build a created/deleted key without its
+   revision. The revision is the hub value, never the scan or call time: a
+   writer helper and the reconciler must derive the same key.
 
-   Why no timestamp in the delete key: `archive_project(force=True)` returns
-   only `{key, archived, deleted_entries}` (no `retired_at`), so a writer
-   helper (time of its call) and the reconciler (time of its scan) would derive
-   different keys and both publish. A fixed key makes A and B agree. The cost,
-   accepted and listed as a limit: a project deleted, recreated under the same
-   key and deleted again produces one `project_deleted` event, not two; the
-   second is suppressed by the dedupe check. Exposing `retired_at` (§10) would
-   allow `board:<KEY>#deleted@<retired_at>` and remove the limit. A rename back
-   to an earlier name is suppressed the same way.
-2. Before publishing, A and B check `mansio_read(channel, task=<entry>, limit=N,
-   include_own=True)` (project events: `project=<KEY>`; client form
-   `channel_read(..., include_own=True)`) for an existing `metadata.board_event`
-   equal to the key and skip if found. The check covers **every channel the
-   event will be published to**: the project channel and, for an assignment,
-   the computed DM channel, so a helper rerun cannot re-send the DM.
-   This is a best-effort check, not a lock: two publishers racing can both
-   publish.
+   **Why delete now needs a revision.** A fixed `#deleted` key made a
+   delete/recreate/delete sequence collapse into one event (T54 reproduced the
+   suppression). `retired_at` is the per-retirement revision. It is stored in
+   `retired_projects` but `archive_project(force=True)` still returns only
+   `{key, archived, deleted_entries}`; the helper is ready and the reconciler
+   must not guess a timestamp. Until the hub returns `retired_at` (§10 item
+   5a), no compliant `project_deleted` event can be emitted. This is the one
+   T61 change that depends on a hub interface.
+
+   **Migration.** No deployed writer or reconciler emitted the old fixed
+   `#deleted` key: T54 was a scratch spike against a throwaway server. If any
+   prototype message exists, it remains historical; consumers dedupe by exact
+   `board_event`, so it is not re-read as the new key. Do not backfill or
+   re-emit historical deletes; the next force-delete uses
+   `#deleted@<retired_at>`. A rename back to an earlier name is still
+   suppressed by the name-based rename key; that accepted limit remains.
+2. Before publishing, A and B check `mansio_read(channel, task=<entry>,
+   limit=<dedupe_limit>, include_own=True)` (project events: `project=<KEY>`;
+   client form `channel_read(..., include_own=True)`) for an existing
+   `metadata.board_event` equal to the key and skip if found. The helper
+   exposes this as `already_announced(..., limit=...)` and
+   `notify_board_event(..., dedupe_limit=...)`; the default is
+   `DEDUPE_LIMIT = 50` newest matching messages. The check covers **every
+   channel the event will be published to**: the project channel and, for an
+   assignment, the computed DM channel, so a helper rerun cannot re-send the
+   DM.
+
+   The window is finite: once more than `limit` matching messages are newer
+   than an event, the event is no longer inspected and a rerun can publish it
+   again. This is a best-effort check, not a lock; two publishers racing can
+   both publish. Size `dedupe_limit` to the channel's traffic between scans
+   (or reruns), and keep consumers deduping on `board_event`.
 3. Consumers must therefore treat `board_event` as the dedupe key and ignore a
    repeat. Duplicate delivery is a design assumption, not an error (§7).
 4. B may **coalesce**: several revisions between two scans produce one event
    for the newest `board_rev`.
+
+#### 5.2.1 T54 gap disposition
+
+T54 (feasibility spike, 29/29 checks) found the gaps below. "FIXED (helper)"
+means this repository's `mansio_client.board` or this document now handles it;
+"EXTERNAL (hub)" means the remaining work is in `toolregistry-hub`, with the
+exact interface asked for.
+
+| T54 gap | Status | Resolution / exact ask |
+| --- | --- | --- |
+| Delete/recreate/delete collapse | FIXED (helper) + EXTERNAL (hub) | Helper: `#deleted@<retired_at>`, `#created@<created_at>`, `project_created`, and `project_event_key` rejects a missing revision. Hub: the writer needs `retired_at` in `archive_project(force=True)`'s result; the reconciler needs `get_retired_project(key) -> {key, next_seq, retired_at}` (or `list_retired_projects()`), because it sees only the project's absence and `retired_projects` has no store read. Until then a reconciler cannot emit a compliant `project_deleted`. |
+| No project-created event | FIXED (helper) | `PROJECT_CHANGES` includes `project_created`; `project_event_key` uses `created_at`; `build_envelope` accepts it as `kind=status`; §5.1.1 announces a new project plus its entries. |
+| `BoardStore` has no read-only mode | EXTERNAL (hub) | `BoardStore(db, read_only=True)` opens `mode=ro` and skips `_ensure_ready`'s create/WAL/schema/chmod. T54 evidence: a `chmod 0444` copy fails `BoardStorageError: ... attempt to write a readonly database`. Until then run as the hub's OS user with write access. |
+| `user_version` skew | EXTERNAL (hub) | A read-only open must verify `PRAGMA user_version == SCHEMA_VERSION` and raise on mismatch instead of rewriting it; or the reconciler pins the exact hub package version. `_ensure_ready` currently sets `user_version` unconditionally. |
+| Dedupe window / race | FIXED (helper, best-effort) | `already_announced(limit=...)` and `notify_board_event(dedupe_limit=...)`; default 50, documented saturation and race; consumers dedupe on `board_event`. No hub change. |
+| Full scan / blind spots | EXTERNAL (hub) | `list_entries(updated_since=...)` (and, if cheap, `list_projects(updated_since=...)`) or a change feed. Until then: an archive/rename reverted between scans is invisible; an entry created+deleted between scans is visible only as a deleted row and must be ignored; a force-delete+same-key recreate is detectable from a changed `created_at` only once `retired_at` is readable. |
+| Hub-environment import | EXTERNAL (hub) | A board-only import path that does not execute the full `toolregistry_hub/__init__.py` (`toolregistry`, `cloudpickle`, ...), e.g. a `toolregistry_hub.board` package with no top-level side effects, or a documented `[board]` extra. T54 could not import `BoardStore` in the mansio env. |
+| Wrong-path hazard | FIXED (reconciler, documented) | The reconciler checks `Path.exists()` before constructing `BoardStore`, refuses to start, and creates nothing. The helper never touches the board. |
+| `projects.updated_at` is not a project revision | FIXED (documented) | Never use it; it is bumped by every entry update. Use `archived_at` and the revision-bearing keys above. |
+| Archived projects invisible to the tool surface | FIXED (design) / EXTERNAL (tool surface) | The reconciler uses `BoardStore.list_projects(include_archived=True)` (exists). `BoardTools.list_projects` still drops archived projects; the tool-surface ask is §10 item 5. |
+| Rename key has no revision | ACCEPTED (T61 keeps it) | `#renamed@<new_name>`: rename A->B->A and two renames to the same name collapse. The hub `rename_project` returns `updated_at`; a future `#renamed@<new_name>@<updated_at>` would remove the limit but is out of T61 scope. |
+| No actor/origin | EXTERNAL (hub) | An actor/origin field on writes (or a post-commit hook naming the caller); required before the back-direction loop guard (§5.3 rule 4). |
+| DM only for a valid user id | FIXED (documented) | Free-text assignees get the project channel only; a project event never takes an assignee DM. |
+| Dedupe is not a lock | FIXED (documented) | Duplicate delivery is an assumption; consumers must dedupe on `board_event`. |
 
 ### 5.3 Loop prevention
 
@@ -497,13 +568,20 @@ returns to free-form messages. Nothing was deleted from either side.
 
 1. `parse_board_ref` round-trips; rejects names, mismatched key prefix, and
    `KAN-0`; accepts lower case and returns upper case.
+1a. `project_event_key` round-trips `#created@<created_at>` and
+   `#deleted@<retired_at>`, rejects a missing revision, and `parse_event_key`
+   rejects the old fixed `#deleted`/`#created` forms. `build_envelope` accepts
+   `project_created` as `kind=status` and rejects a key for a different change.
 2. Each write helper: hub call first, then exactly one notification with the
    expected `kind`, `task`, `board_event`; a failing hub call publishes nothing.
 3. A second helper run for the same revision does not publish (event check);
-   a republished duplicate is ignored by a consumer.
-4. Reconciler against a real `BoardStore` temp DB: create, move, edit, delete,
-   archive each yield one event; two edits between scans yield one coalesced
-   event; a browser-style write (direct `BoardStore`) is announced.
+   a republished duplicate is ignored by a consumer. The dedupe window is
+   explicit: 51 newer matching messages evict an old key at the default
+   `limit`, and a larger `dedupe_limit` still finds it.
+4. Reconciler against a real `BoardStore` temp DB: create project, create
+   entry, move, edit, delete, archive each yield one event; two edits between
+   scans yield one coalesced event; a browser-style write (direct
+   `BoardStore`) is announced.
 5. An `origin="board"` message is never re-ingested; an `FYI_ONLY`
    notification does not trigger a board write in the helper.
 6. Soft-deleted entry: `get` reports `deleted_at`; `move` fails and publishes
@@ -516,21 +594,32 @@ returns to free-form messages. Nothing was deleted from either side.
    nothing and persists the snapshot; a lost snapshot file reseeds with a
    stderr notice instead of announcing every entry.
 10. Project events against a real temp `BoardStore` read with
-    `list_projects(include_archived=True)`: archive yields one
-    `project_archived`; force-delete yields one `project_deleted`; a rename
-    (including of an archived project) yields one `project_renamed`; each
-    carries a `board:<KEY>` reference and its §5.2 event key, and a second
-    scan publishes nothing.
-10a. A writer helper and the reconciler observing the same force-delete compute
-    the identical `board_event` key, and only one message is published.
+    `list_projects(include_archived=True)`: create yields one
+    `project_created` with `#created@<created_at>`; archive yields one
+    `project_archived`; force-delete yields one `project_deleted` with
+    `#deleted@<retired_at>`; a rename (including of an archived project)
+    yields one `project_renamed`; each carries a `board:<KEY>` reference and
+    its §5.2 event key, and a second scan publishes nothing. Delete/recreate/
+    delete yields two distinct `project_deleted` keys. An entry created and
+    deleted between scans yields no event; a force-delete + same-key recreate
+    between scans yields delete+create once `get_retired_project` exists and
+    the `created_at` changed.
+10a. A writer helper and the reconciler observing the same create/force-delete
+    compute the identical `board_event` key from the same hub `created_at`/
+    `retired_at`, and only one message is published. The reconciler must not
+    substitute its scan time.
 10b. The reconciler calls only `BoardStore.list_entries` and
     `list_projects` and performs no board mutation: dump `projects`,
     `retired_projects` and `entries` before and after a run and assert the
     dumps are equal, and assert no `BoardStore` method other than those two
     (and `path`) is called. A read-only database file is **not** used as the
-    test double: `BoardStore` cannot open one (§5.1.1).
+    test double: `BoardStore` cannot open one (§5.1.1). The force-delete case
+    is skipped with a named `retired_at` blocker until §10 item 5a lands; the
+    helper-level key tests cover the grammar meanwhile.
 10c. The reconciler refuses to start, and creates nothing, when the database
     path does not exist.
+10d. `already_announced` and `notify_board_event` reject `limit`/`dedupe_limit`
+    below 1; a project event with an assignee DM target is rejected.
 11. The back-direction loop guard is absent: no code path ingests Mansio
     messages into the board (asserted until the hub provides an origin field).
 12. Legacy `task="agent-tmux-bridge"` filters keep returning legacy messages;
@@ -539,13 +628,39 @@ returns to free-form messages. Nothing was deleted from either side.
 ## 10. Requests to the hub (not assumed)
 
 1. A comment operation, or an explicit statement that comments live elsewhere.
-2. `list_entries(updated_since=...)` so the reconciler need not scan.
+2. `list_entries(updated_since=...)` (and, if cheap,
+   `list_projects(updated_since=...)`) so the reconciler need not full-scan.
+   Until then an archive/rename reverted between scans, an entry created and
+   deleted between scans, and a force-delete+same-key recreate between scans
+   are invisible (§5.1.1 Limits).
 3. An actor/origin field (or a documented way to pass one) on writes. Required before the back-direction loop guard (§5.3 rule 4) can exist.
 4. Optionally, a post-commit event hook that names the caller (option C); also satisfies item 3 for rule 4.
 5. Structured reads on the tool surface: add `updated_at`/`deleted_at` to the list output (or a JSON-returning list), expose `BoardStore.list_projects(include_archived=True)` and `BoardStore.get_project` (both already exist in the store), and expose `rename_project`. Without this the reconciler must import `BoardStore` on the hub host (§5.1.1).
-5b. A read-only store mode (for example `BoardStore(db, read_only=True)` that skips `_ensure_ready`'s schema/WAL/chmod and opens `mode=ro`), so a reconciler needs no write access (§5.1.1).
-5a. Return `retired_at` from `archive_project(force=True)` (it is already stored in `retired_projects`) so the delete event key can carry it (§5.2).
+5a. Return `retired_at` from `archive_project(force=True)` (it is already
+    stored in `retired_projects`) for the writer helper, **and** add
+    `get_retired_project(key) -> {key, next_seq, retired_at}` (or
+    `list_retired_projects()`) for the reconciler, which sees only the
+    project's absence from `list_projects`. Both are required for the
+    `#deleted@<retired_at>` key (§5.2). `create_project` already returns
+    `created_at`, so `#created@<created_at>` needs no change.
+5b. A read-only store mode (for example `BoardStore(db, read_only=True)` that
+    skips `_ensure_ready`'s create/WAL/schema/chmod and opens `mode=ro`), so a
+    reconciler needs no write access. T54 evidence: a `chmod 0444` copy fails
+    `BoardStorageError: ... attempt to write a readonly database` (§5.1.1).
+5c. A version guard on that read-only open: verify
+    `PRAGMA user_version == SCHEMA_VERSION` and raise on mismatch instead of
+    rewriting it; or expose `SCHEMA_VERSION` and let the reconciler pin the
+    hub package version. `_ensure_ready` currently sets `user_version`
+    unconditionally.
+5d. A board-only import path: `import toolregistry_hub.BoardStore` executes the
+    full hub `__init__` (`toolregistry`, `cloudpickle`, ...). A
+    `toolregistry_hub.board` package with no top-level side effects, or a
+    documented `[board]` extra, lets the reconciler run in a minimal
+    environment (§5.1.1).
 6. A statement of the MCP daemon's authentication and of per-project access.
+7. Document that `projects.updated_at` is bumped by every entry update and is
+   not a project revision; the reconciler must use `archived_at` and the
+   revision-bearing keys above.
 
 ## Not verified
 
