@@ -179,7 +179,7 @@ Coexistence rule (chosen: merge both stores per channel, max on read):
   to the legacy channel is visible to a new client even when the table already
   has rows for that key.
 - **Write** (new client): `put_cursors` merges into the table and returns the
-  merged map; during phases 1-2 the server also publishes a `cursor_snapshot`
+  merged map; during phase 1 the server also publishes a `cursor_snapshot`
   to the legacy channel containing that **post-merge map**, not the incoming
   one, so an old client reading only the legacy channel sees every channel the
   new side knows, and compaction keeps one message.
@@ -195,9 +195,11 @@ Coexistence rule (chosen: merge both stores per channel, max on read):
 
 Atomic cutover (drop coexistence entirely) is the alternative if a one-release
 window is acceptable; the project does not need back-compat for external
-users, so that is a decision for the maintainers. Under the table above, rollback
-from phase 1 is a config flip and needs no data migration. Phase 3 never
-deletes stored messages; removing old channels is an explicit operator
+users, so that is a decision for the maintainers. Under the table above, phase
+1 writes both stores unconditionally; the phase 2 switch is not implemented,
+so there is no config-based rollback yet. Once that switch exists, rolling back
+from phase 2 to phase 1 is a config flip and needs no data migration. Phase 3
+never deletes stored messages; removing old channels is an explicit operator
 action.
 
 ### 2.5 Delivery semantics (at-most-once impact)
