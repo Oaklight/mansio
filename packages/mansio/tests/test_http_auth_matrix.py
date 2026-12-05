@@ -286,6 +286,64 @@ def _admin_request(path: str, session: str | None = None):
     )
 
 
+class TestPrincipalKindMatrix:
+    """R9: every kind is either produced explicitly by an adapter or reserved."""
+
+    PRODUCED = {
+        PrincipalKind.USER,
+        PrincipalKind.SUPERTOKEN,
+        PrincipalKind.ADMIN,
+        PrincipalKind.NO_AUTH,
+    }
+    RESERVED = {PrincipalKind.SERVICE, PrincipalKind.ADMIN_USER, PrincipalKind.ACCOUNT_KEY}
+
+    def test_every_kind_is_accounted_for_exactly_once(self) -> None:
+        assert set(PrincipalKind) == self.PRODUCED | self.RESERVED
+        assert not self.PRODUCED & self.RESERVED
+
+    def test_no_wire_adapter_or_operation_builds_a_reserved_kind_yet(self) -> None:
+        """Scaffolding only: nothing outside principal.py may name a reserved kind."""
+        import re
+        from pathlib import Path
+
+        import mansio
+
+        root = Path(mansio.__file__).parent
+        names = "|".join(kind.name for kind in self.RESERVED)
+        pattern = re.compile(
+            rf"PrincipalKind\.({names})\b|Principal\.(service|admin_user|account_key)\("
+        )
+        offenders = [
+            str(path.relative_to(root))
+            for path in root.rglob("*.py")
+            if path.name != "principal.py" and pattern.search(path.read_text(encoding="utf-8"))
+        ]
+        assert offenders == []
+
+    def test_reserved_kinds_are_denied_the_admin_operations_gate(self) -> None:
+        """Fail closed: an admin gate that does not name a kind rejects it."""
+        from mansio.authz import ChannelAuthorizer
+        from mansio.operations import OperationContext, OperationError
+        from mansio.operations.admin import require_admin
+
+        bus = Bus(backend=MemoryBackend())
+        ctx = OperationContext(
+            bus=bus, authz=ChannelAuthorizer(bus), token_store=None, allow_unauthenticated=False
+        )
+        try:
+            from mansio.principal import Principal
+
+            for principal in (
+                Principal.service(),
+                Principal.admin_user("adm-1"),
+                Principal.account_key("account-a"),
+            ):
+                with pytest.raises(OperationError):
+                    require_admin(ctx, principal)
+        finally:
+            bus.close()
+
+
 class TestAdminPrincipal:
     def test_sessionless_loopback_gets_no_auth(self) -> None:
         bus = Bus(backend=MemoryBackend())
