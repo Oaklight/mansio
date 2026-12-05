@@ -11,12 +11,19 @@ import json
 import re
 from typing import TYPE_CHECKING
 
-from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION
+from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION, is_valid_user_id
 
-from mansio.authz import DM_NAME_EXPECTED, DM_PREFIX, dm_channel_error
+from mansio.authz import (
+    DM_NAME_EXPECTED,
+    DM_PREFIX,
+    dm_channel_error,
+    dm_participants,
+    dm_target_session,
+)
 from mansio.operations import OperationError
 
 if TYPE_CHECKING:
+    from mansio.principal import Principal
     from mansio.token_store import TokenStore
 
 # Channel naming rules:
@@ -40,8 +47,8 @@ _SYSTEM_CHANNEL_RE = re.compile(r"^[\w_][\w:.-]{1,198}[\w]\Z")
 KIND_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
     "review": ("reviewer", "verdict"),
     "decision": ("verdict",),
-    "resource.request": ("job_id", "status"),
-    "resource.result": ("job_id", "status"),
+    "resource.request": ("job_id", "status", "requester", "resource"),
+    "resource.result": ("job_id", "status", "requester", "resource"),
 }
 
 # Resource messages are an envelope, not free-form metadata: unlike the other
@@ -53,7 +60,50 @@ _RESOURCE_STATUSES: dict[str, frozenset[str]] = {
     "resource.result": frozenset({"running", "succeeded", "failed", "cancelled"}),
 }
 _RESOURCE_TERMINAL_STATUSES = frozenset({"succeeded", "failed", "cancelled"})
+_RESOURCE_VALUES = frozenset({"tool", "board", "hpc"})
+_REQUEST_MSG_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 RESOURCE_JSON_MAX_BYTES = 8192
+
+
+def _has_value(metadata: dict, field: str) -> bool:
+    """True when *field* is present in *metadata* with a non-null value."""
+    return metadata.get(field) is not None
+
+
+def _validate_json_object(field: str, value: object) -> None:
+    """Validate an inline JSON metadata *value* under *field*."""
+    if not isinstance(value, dict):
+        raise OperationError("bad_request", f"'metadata.{field}' must be a JSON object")
+    try:
+        encoded_result = json.dumps(value, ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise OperationError(
+            "bad_request", f"'metadata.{field}' must be JSON-serializable"
+        ) from exc
+    if len(encoded_result) > RESOURCE_JSON_MAX_BYTES:
+        raise OperationError(
+            "bad_request",
+            f"'metadata.{field}' exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit",
+        )
+
+
+def _validate_bounded_string(field: str, value: object) -> None:
+    """Validate a non-empty bounded metadata string under *field*."""
+    if not isinstance(value, str) or not value.strip():
+        raise OperationError("bad_request", f"'metadata.{field}' must be a non-empty string")
+    if len(value.encode("utf-8")) > RESOURCE_JSON_MAX_BYTES:
+        raise OperationError(
+            "bad_request",
+            f"'metadata.{field}' exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit",
+        )
+
+
+def _validate_non_negative_int(field: str, value: object) -> None:
+    """Validate a non-negative integer metadata field."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise OperationError("bad_request", f"'metadata.{field}' must be a non-negative integer")
 
 
 def _validate_resource_status(kind: str, status: object) -> None:
@@ -69,28 +119,12 @@ def _validate_resource_status(kind: str, status: object) -> None:
 
 def _validate_result_value(result: object) -> None:
     """Validate an inline ``metadata.result`` value."""
-    if not isinstance(result, dict):
-        raise OperationError("bad_request", "'metadata.result' must be a JSON object")
-    try:
-        encoded_result = json.dumps(result, ensure_ascii=False).encode("utf-8")
-    except (TypeError, ValueError) as exc:
-        raise OperationError("bad_request", "'metadata.result' must be JSON-serializable") from exc
-    if len(encoded_result) > RESOURCE_JSON_MAX_BYTES:
-        raise OperationError(
-            "bad_request",
-            f"'metadata.result' exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit",
-        )
+    _validate_json_object("result", result)
 
 
 def _validate_result_ref_value(result_ref: object) -> None:
     """Validate a ``metadata.result_ref`` value."""
-    if not isinstance(result_ref, str) or not result_ref.strip():
-        raise OperationError("bad_request", "'metadata.result_ref' must be a non-empty string")
-    if len(result_ref.encode("utf-8")) > RESOURCE_JSON_MAX_BYTES:
-        raise OperationError(
-            "bad_request",
-            f"'metadata.result_ref' exceeds the {RESOURCE_JSON_MAX_BYTES}-byte limit",
-        )
+    _validate_bounded_string("result_ref", result_ref)
 
 
 def _validate_result_presence(
@@ -128,24 +162,204 @@ def _validate_result_presence(
         )
 
 
-def _validate_resource_fields(kind: str, metadata: dict) -> None:
-    """Validate the resource-specific status and result fields.
+def _validate_resource_enum(metadata: dict) -> str:
+    """Validate and return the ``metadata.resource`` enum value."""
+    resource = metadata.get("resource")
+    if not isinstance(resource, str) or resource not in _RESOURCE_VALUES:
+        allowed = ", ".join(sorted(_RESOURCE_VALUES))
+        raise OperationError("bad_request", f"'metadata.resource' must be one of: {allowed}")
+    return resource
 
-    ``validate_control_metadata`` has already checked ``schema_version``,
-    ``job_id``, and ``status``. This function owns the per-kind status
-    vocabulary and the result rule that the generic control layer deliberately
-    leaves to the owning kind.
+
+def _validate_requester(
+    kind: str, metadata: dict, principal: Principal | None, sender: str | None
+) -> str:
+    """Validate ``metadata.requester`` and bind it to the authenticated caller."""
+    requester = metadata.get("requester")
+    if not isinstance(requester, str) or not is_valid_user_id(requester):
+        raise OperationError("bad_request", "'metadata.requester' must be a valid user id")
+    if principal is not None and not principal.is_privileged and requester != principal.user_id:
+        raise OperationError(
+            "forbidden",
+            f"Token bound to '{principal.user_id}', cannot set requester '{requester}'",
+        )
+    if kind == "resource.request" and requester != sender:
+        raise OperationError(
+            "bad_request", "'metadata.requester' must equal the sender on a request"
+        )
+    return requester
+
+
+def _validate_request_msg_id(kind: str, metadata: dict) -> None:
+    """Validate ``metadata.request_msg_id`` (result-only, UUID-shaped)."""
+    request_msg_id = metadata.get("request_msg_id")
+    if kind == "resource.request":
+        if request_msg_id is not None:
+            raise OperationError("bad_request", "'metadata.request_msg_id' is result-only")
+        return
+    if not isinstance(request_msg_id, str) or _REQUEST_MSG_ID_RE.match(request_msg_id) is None:
+        raise OperationError(
+            "bad_request",
+            "'metadata.request_msg_id' must be the UUID of the resource request",
+        )
+
+
+def _validate_reply_to(
+    kind: str, status: object, metadata: dict, sender: str | None, requester: str
+) -> None:
+    """Validate the directed-DM ``metadata.reply_to`` participant rule."""
+    reply_to = metadata.get("reply_to")
+    if kind == "resource.request" and status == "requested" and reply_to is None:
+        raise OperationError(
+            "bad_request", "metadata.status='requested' requires 'metadata.reply_to'"
+        )
+    if reply_to is None:
+        return
+    parts = dm_participants(reply_to) if isinstance(reply_to, str) else None
+    if parts is None or dm_target_session(reply_to) is None:
+        raise OperationError("bad_request", "'metadata.reply_to' must be a directed DM channel")
+    if kind == "resource.request":
+        if parts[1] != sender:
+            raise OperationError(
+                "bad_request", "'metadata.reply_to' must target the sender on a request"
+            )
+        return
+    if parts[0] != sender or parts[1] != requester:
+        raise OperationError(
+            "bad_request", "'metadata.reply_to' echo must be the hub-to-requester DM"
+        )
+
+
+def _validate_attempt_fields(kind: str, status: object, resource: str, metadata: dict) -> None:
+    """Validate the ``attempt`` / ``manager_job_id`` pairing rule."""
+    has_attempt = _has_value(metadata, "attempt")
+    has_manager = _has_value(metadata, "manager_job_id")
+    if kind == "resource.request":
+        if has_attempt or has_manager:
+            raise OperationError(
+                "bad_request",
+                "metadata.kind='resource.request' forbids 'metadata.attempt' and "
+                "'metadata.manager_job_id'",
+            )
+        return
+    if has_attempt != has_manager:
+        raise OperationError(
+            "bad_request",
+            "'metadata.attempt' and 'metadata.manager_job_id' must be present together",
+        )
+    if has_attempt:
+        _validate_non_negative_int("attempt", metadata["attempt"])
+        _validate_bounded_string("manager_job_id", metadata["manager_job_id"])
+    if status == "running" and not has_attempt:
+        raise OperationError(
+            "bad_request",
+            "metadata.status='running' requires 'metadata.attempt' and 'metadata.manager_job_id'",
+        )
+    if resource == "hpc" and not has_attempt:
+        raise OperationError(
+            "bad_request",
+            "a resource='hpc' result requires 'metadata.attempt' and 'metadata.manager_job_id'",
+        )
+
+
+def _validate_params_fields(kind: str, status: object, metadata: dict) -> None:
+    """Validate the ``params`` / ``params_ref`` XOR and size rules."""
+    has_params = _has_value(metadata, "params")
+    has_ref = _has_value(metadata, "params_ref")
+    if kind == "resource.result":
+        if has_params or has_ref:
+            raise OperationError(
+                "bad_request",
+                "metadata.kind='resource.result' forbids 'metadata.params' and "
+                "'metadata.params_ref'",
+            )
+        return
+    if status == "cancel":
+        if has_params or has_ref:
+            raise OperationError(
+                "bad_request",
+                "metadata.status='cancel' forbids 'metadata.params' and 'metadata.params_ref'",
+            )
+        return
+    if has_params == has_ref:
+        raise OperationError(
+            "bad_request",
+            "metadata.status='requested' requires exactly one of 'metadata.params' "
+            "or 'metadata.params_ref'",
+        )
+    if has_params:
+        _validate_json_object("params", metadata["params"])
+    else:
+        _validate_bounded_string("params_ref", metadata["params_ref"])
+
+
+def _validate_progress_and_error(kind: str, status: object, metadata: dict) -> None:
+    """Validate ``progress_*`` and ``error`` presence, types, and sizes."""
+    progress_fields = ("progress_done", "progress_total", "progress_unit")
+    has_progress = any(_has_value(metadata, field) for field in progress_fields)
+    if kind == "resource.request":
+        if has_progress:
+            raise OperationError(
+                "bad_request", "metadata.kind='resource.request' forbids progress fields"
+            )
+        if _has_value(metadata, "error"):
+            raise OperationError(
+                "bad_request", "metadata.kind='resource.request' forbids 'metadata.error'"
+            )
+        return
+    if has_progress and status != "running":
+        raise OperationError(
+            "bad_request", "progress fields are only allowed on metadata.status='running'"
+        )
+    for field in ("progress_done", "progress_total"):
+        if _has_value(metadata, field):
+            _validate_non_negative_int(field, metadata[field])
+    if _has_value(metadata, "progress_unit"):
+        _validate_bounded_string("progress_unit", metadata["progress_unit"])
+    if _has_value(metadata, "error"):
+        if status != "failed":
+            raise OperationError(
+                "bad_request", "'metadata.error' is only allowed on metadata.status='failed'"
+            )
+        _validate_bounded_string("error", metadata["error"])
+
+
+def _validate_resource_fields(
+    kind: str,
+    metadata: dict,
+    principal: Principal | None,
+    sender: str | None,
+) -> None:
+    """Validate the resource-specific status, identity, and payload fields.
+
+    ``validate_control_metadata`` has already checked ``schema_version`` and
+    the required string fields (``job_id``, ``status``, ``requester``,
+    ``resource``). This function owns the per-kind status vocabulary, the
+    requester identity binding, the ``reply_to`` participant rule, the
+    ``attempt``/``manager_job_id`` pairing, the ``params`` XOR, the
+    ``progress_*``/``error`` caps, and the result presence rule that the
+    generic control layer deliberately leaves to the owning kind.
 
     Args:
         kind: ``resource.request`` or ``resource.result``.
         metadata: The validated control metadata mapping.
+        principal: The authenticated caller, or ``None`` when unavailable.
+        sender: The publishing sender, or ``None`` when unavailable.
 
     Raises:
-        OperationError: If ``status`` is not valid for the kind, or the result
-            fields violate their type, size, or presence rule.
+        OperationError: If ``status`` is not valid for the kind, or any
+            resource envelope field violates its type, size, presence, or
+            participant rule.
     """
     status = metadata.get("status")
     _validate_resource_status(kind, status)
+    resource = _validate_resource_enum(metadata)
+    requester = _validate_requester(kind, metadata, principal, sender)
+    _validate_request_msg_id(kind, metadata)
+    _validate_reply_to(kind, status, metadata, sender, requester)
+    _validate_attempt_fields(kind, status, resource, metadata)
+    _validate_params_fields(kind, status, metadata)
+    _validate_progress_and_error(kind, status, metadata)
 
     has_result = metadata.get("result") is not None
     has_result_ref = metadata.get("result_ref") is not None
@@ -168,7 +382,12 @@ def invalid_dm_name(channel: str) -> bool:
     )
 
 
-def validate_control_metadata(metadata: dict | None) -> None:
+def validate_control_metadata(
+    metadata: dict | None,
+    *,
+    principal: Principal | None = None,
+    sender: str | None = None,
+) -> None:
     """Validate schema opt-in and required fields for a known control kind.
 
     Metadata without ``schema_version`` stays accepted as legacy free-form for
@@ -176,18 +395,20 @@ def validate_control_metadata(metadata: dict | None) -> None:
     envelope kinds are the exception and always require ``schema_version``.
     Unknown ``kind`` values and free-form metadata are unaffected.
     Required values must be non-empty strings. Unknown keys are preserved for
-    forward compatibility; the resource status vocabulary and result rule are
-    validated by :func:`_validate_resource_fields`.
+    forward compatibility; the resource envelope rules are validated by
+    :func:`_validate_resource_fields`.
 
     Args:
         metadata: The publish metadata mapping, or ``None``.
+        principal: The authenticated caller; a ``USER`` binds ``requester``.
+        sender: The publishing sender, used by the resource participant rules.
 
     Raises:
         OperationError: If metadata is not an object, a present
             ``schema_version`` is invalid, a resource kind omits
             ``schema_version``, an opted-in control kind lacks a required
-            non-empty string field, or a resource envelope violates its
-            status/result rule.
+            non-empty string field, a resource requester names another user
+            (``forbidden``), or a resource envelope violates any other rule.
     """
     if metadata is None:
         return
@@ -227,7 +448,7 @@ def validate_control_metadata(metadata: dict | None) -> None:
             )
 
     if kind in _RESOURCE_KINDS:
-        _validate_resource_fields(kind, metadata)
+        _validate_resource_fields(kind, metadata, principal, sender)
 
 
 def validate_channel_name(channel: str, token_store: TokenStore | None = None) -> None:
