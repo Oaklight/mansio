@@ -435,6 +435,22 @@ class TestQueueStatus:
         assert status["status"] == "completed"
         assert status["claimed_by"] == "worker-1"
 
+    def test_release_claims_only_releases_the_matching_claimant(self, backend):
+        first = _make_msg()
+        second = _make_msg(msg_id="019ff140-0000-7000-0000-000000000002", payload="second")
+        backend.store_queue(first)
+        backend.store_queue(second)
+        backend.queue_claim("test-channel", "worker-1")
+        backend.queue_claim("test-channel", "worker-2")
+
+        assert backend.release_claims("worker-1") == 1
+        assert backend.queue_status(first.id)["status"] == "unclaimed"
+        assert backend.queue_status(second.id)["status"] == "claimed"
+        assert backend.release_claims("worker-1") == 0
+        reclaimed = backend.queue_claim("test-channel", "worker-3")
+        assert reclaimed is not None
+        assert reclaimed.message.id == first.id
+
     def test_queue_status_nonexistent(self, backend):
         status = backend.queue_status("nonexistent-id")
         assert status is None
@@ -681,6 +697,17 @@ class TestPresence:
         assert status is not None
         assert status.user_id == "agent-persist"
         b2.close()
+
+    def test_delete_presence_removes_user_and_sessions(self, tmp_path):
+        backend = MaildirBackend(tmp_path / "presence-delete")
+        backend.heartbeat("agent-a")
+        backend.heartbeat("agent-a", session_id="s1")
+        backend.heartbeat("agent-b")
+
+        assert backend.delete_presence("agent-a") == 2
+        assert backend.delete_presence("agent-a") == 0
+        assert [row.user_id for row in backend.users(timeout_seconds=120)] == ["agent-b"]
+        backend.close()
 
 
 class TestQueueHeaderGuard:

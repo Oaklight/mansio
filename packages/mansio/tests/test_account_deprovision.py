@@ -9,7 +9,7 @@ import pytest
 from mansio._vendor.httpclient import Client as HttpClient
 from mansio.admin.server import AdminServer
 from mansio.authz import ChannelAuthorizer, broadcast_write_allowed
-from mansio.backends import MemoryBackend, SQLiteBackend
+from mansio.backends import MaildirBackend, MemoryBackend, SQLiteBackend
 from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
 from mansio.operations import admin as admin_ops
@@ -111,6 +111,16 @@ class TestDeprovisionPlan:
         with pytest.raises(OperationError, match="user_id") as failure:
             admin_ops.deprovision(world.ctx, Principal.admin(), DeprovisionRequest("Bad ID"))
         assert failure.value.kind == "bad_request"
+
+    def test_never_existing_user_is_not_found(self, world) -> None:
+        for dry_run in (False, True):
+            with pytest.raises(OperationError, match="ghost-agent") as failure:
+                admin_ops.deprovision(
+                    world.ctx,
+                    Principal.admin(),
+                    DeprovisionRequest("ghost-agent", dry_run=dry_run),
+                )
+            assert failure.value.kind == "not_found"
 
     def test_dry_run_reports_the_full_plan_without_mutating(self, world) -> None:
         before = _dump(world.bus)
@@ -266,6 +276,40 @@ class TestDeprovisionApply:
         assert bus.query("broadcast:solo")
         bus.close()
 
+    def test_maildir_backend_cleans_presence_legacy_cursors_and_claims(self, tmp_path) -> None:
+        bus = Bus(backend=MaildirBackend(tmp_path / "deprovision-maildir"))
+        store = TokenStore(str(tmp_path / "tokens-maildir.db"))
+        ctx = OperationContext(
+            bus=bus,
+            authz=ChannelAuthorizer(bus),
+            token_store=store,
+            allow_unauthenticated=False,
+        )
+        store.create_token("agent-alice", "alice", account_id="account-a")
+        bus.heartbeat("agent-alice")
+        bus.heartbeat("agent-alice", session_id="s1")
+        bus.publish("_system:cursors:agent-alice", "agent-alice", "cursor_snapshot", "{}")
+        bus.publish("queue:tasks", "agent-alice", "task", "work", queue=True)
+        claim = bus.queue_claim("queue:tasks", "agent-alice")
+        assert claim is not None
+
+        report = admin_ops.deprovision(ctx, Principal.admin(), DeprovisionRequest("agent-alice"))
+        assert report.tokens_revoked == 1
+        assert report.presence_rows_removed == 2
+        assert isinstance(report.presence_rows_removed, int)
+        assert report.cursor_rows_removed == 1
+        assert report.claims_released == 1
+        assert all(row.user_id != "agent-alice" for row in bus.users(timeout_seconds=10**9))
+        assert "_system:cursors:agent-alice" not in bus.channels()
+        released = bus.queue_status(claim.message.id)
+        assert released is not None
+        assert released["status"] == "unclaimed"
+        assert released["claimed_by"] is None
+        reclaimed = bus.queue_claim("queue:tasks", "agent-bob")
+        assert reclaimed is not None
+        assert reclaimed.message.id == claim.message.id
+        bus.close()
+
     def test_supertoken_and_other_account_members_survive(self, world) -> None:
         world.store.create_token(None, "ops")
         admin_ops.deprovision(world.ctx, Principal.admin(), DeprovisionRequest("agent-alice"))
@@ -332,6 +376,15 @@ class TestDeprovisionRoute:
 
         response = http.post(path, json={}, headers=headers)
         assert response.json()["already_deprovisioned"] is True
+
+    def test_unknown_user_is_not_found(self, admin_api) -> None:
+        url, _store, _bus, http = admin_api
+        path = f"{url}/api/users/ghost-agent/deprovision"
+        headers = {"X-Mansio-Admin-Action": "deprovision"}
+        for payload in ({}, {"dry_run": True}):
+            response = http.post(path, json=payload, headers=headers)
+            assert response.status_code == 404
+            assert "ghost-agent" in response.json()["message"]
 
     def test_invalid_payload_is_bad_request(self, admin_api) -> None:
         url, _store, _bus, http = admin_api

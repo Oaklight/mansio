@@ -260,7 +260,10 @@ def _channel_names(ctx: OperationContext) -> list[str]:
 
 
 def _plan(ctx: OperationContext, user_id: str) -> _Plan:
-    """Inventory the user's records without changing anything."""
+    """Inventory the user's records without changing anything.
+
+    Claim planning scans at most 100,000 messages per channel.
+    """
     names = _channel_names(ctx)
     acl_channels: list[str] = []
     acl_entries = 0
@@ -378,6 +381,21 @@ def _write_audit(
     )
 
 
+def _was_deprovisioned(ctx: OperationContext, user_id: str) -> bool:
+    """Return whether an audit event records an earlier deprovision of *user_id*."""
+    for event in ctx.bus.query("_system:audit", msg_type="account_deprovision", limit=100_000):
+        metadata = event.metadata if isinstance(event.metadata, dict) else {}
+        if metadata.get("user_id") == user_id:
+            return True
+        try:
+            payload = json.loads(event.payload)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(payload, dict) and payload.get("user_id") == user_id:
+            return True
+    return False
+
+
 def deprovision(
     ctx: OperationContext, principal: Principal, dto: DeprovisionRequest
 ) -> DeprovisionReport:
@@ -385,9 +403,10 @@ def deprovision(
 
     Principal gate: admin session only (or ``NO_AUTH`` when the composition
     root allows it). Shared messages, verdicts, decision records and DMs are
-    never touched. Re-running with nothing left to remove is a no-op and
-    emits no audit event. Backends without a bulk claim index or presence
-    table report zero rows for those steps.
+    never touched. A user with an earlier deprovision audit event and nothing
+    left to remove is a no-op; a never-existing user raises ``not_found``.
+    Backends without a bulk claim index or presence table report zero rows for
+    those steps.
     """
     require_admin(ctx, principal)
     store = ctx.token_store
@@ -402,6 +421,8 @@ def deprovision(
     plan = _plan(ctx, dto.user_id)
     account_id, successor = _account_and_successor(ctx, dto.user_id)
     if not plan.has_work and not store.list_user_tokens(dto.user_id):
+        if not _was_deprovisioned(ctx, dto.user_id):
+            raise OperationError("not_found", f"User '{dto.user_id}' not found")
         return DeprovisionReport(
             user_id=dto.user_id, dry_run=dto.dry_run, already_deprovisioned=True
         )
@@ -428,12 +449,10 @@ def deprovision(
         presence_removed = ctx.bus.delete_presence(dto.user_id)
     except NotImplementedError:
         presence_removed = 0
-    try:
-        cursors_removed = ctx.bus.delete_cursors(dto.user_id)
-        for name in plan.legacy_cursor_channels:
+    cursors_removed = ctx.bus.delete_cursors(dto.user_id) if ctx.bus.cursors_supported else 0
+    for name in plan.legacy_cursor_channels:
+        with contextlib.suppress(NotImplementedError):
             cursors_removed += ctx.bus.delete_channel(name)
-    except NotImplementedError:
-        cursors_removed = 0
     claims_released = ctx.bus.release_claims(dto.user_id)
     transferred, archived = _handle_owned(ctx, plan.owned, successor, dry_run=False)
 
