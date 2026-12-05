@@ -20,16 +20,26 @@ ACTION_INTENT = "REQUIRES_RESPONSE"
 DEDUPE_LIMIT = 50
 
 ENTRY_CHANGES = frozenset({"created", "assignee", "status", "edit", "deleted"})
-PROJECT_CHANGES = frozenset({"project_archived", "project_deleted", "project_renamed"})
+PROJECT_CHANGES = frozenset(
+    {"project_created", "project_archived", "project_deleted", "project_renamed"}
+)
 
 _KEY = r"[A-Z][A-Z0-9]{0,9}"
 _ENTRY_RE = re.compile(rf"board:({_KEY})/\1-([1-9][0-9]*)", re.IGNORECASE)
 _PROJECT_RE = re.compile(rf"board:({_KEY})", re.IGNORECASE)
-_PROJECT_EVENT_RE = re.compile(rf"board:({_KEY})#(archived|deleted|renamed@.+)", re.DOTALL)
-_PROJECT_CHANGE_SUFFIX = {
+_PROJECT_EVENT_RE = re.compile(
+    rf"board:({_KEY})#(archived|created@.+|deleted@.+|renamed@.+)", re.DOTALL
+)
+_PROJECT_KEY_PREFIX = {
+    "project_created": "created@",
+    "project_archived": "archived",
+    "project_deleted": "deleted@",
+    "project_renamed": "renamed@",
+}
+_PROJECT_PAYLOAD = {
+    "project_created": "created",
     "project_archived": "archived",
     "project_deleted": "deleted",
-    "project_renamed": "renamed@",
 }
 
 
@@ -70,26 +80,62 @@ def entry_event_key(ref: str, updated_at: str) -> str:
     return f"{board_ref(project, entry)}@{updated_at}"
 
 
-def project_event_key(project: str, change: str, *, new_name: str | None = None) -> str:
-    """Project event key (design 5.2); identical for every publisher."""
-    suffix = _PROJECT_CHANGE_SUFFIX.get(change)
-    if suffix is None:
+def _non_empty_revision(value: str | None, name: str) -> str:
+    """Return *value* or raise; revisions are opaque non-empty strings."""
+    if not value or not value.strip():
+        raise ValueError(f"{name} must be non-empty")
+    return value
+
+
+def project_event_key(
+    project: str,
+    change: str,
+    *,
+    new_name: str | None = None,
+    retired_at: str | None = None,
+    created_at: str | None = None,
+) -> str:
+    """Project event key (design 5.2); identical for every publisher.
+
+    ``project_created`` requires the hub's *created_at* and ``project_deleted``
+    requires *retired_at*: the revision makes delete/recreate/delete sequences
+    distinct instead of collapsing onto one fixed key.  ``project_archived``
+    stays fixed because archive is terminal, and ``project_renamed`` keeps
+    ``#renamed@<new_name>``.
+
+    Raises:
+        ValueError: If *change* is not a project change, a required revision is
+            missing, or a revision/name is supplied for a change that does not
+            take it.
+    """
+    if change not in PROJECT_CHANGES:
         raise ValueError(f"not a project change: {change!r}")
     base = board_ref(project)
-    if change == "project_renamed":
-        if not new_name:
-            raise ValueError("project_renamed needs new_name")
-        return f"{base}#{suffix}{new_name}"
-    if new_name is not None:
-        raise ValueError(f"{change} takes no new_name")
-    return f"{base}#{suffix}"
+    if change == "project_created":
+        if new_name is not None or retired_at is not None:
+            raise ValueError("project_created takes only created_at")
+        return f"{base}#created@{_non_empty_revision(created_at, 'created_at')}"
+    if change == "project_deleted":
+        if new_name is not None or created_at is not None:
+            raise ValueError("project_deleted takes only retired_at")
+        return f"{base}#deleted@{_non_empty_revision(retired_at, 'retired_at')}"
+    if change == "project_archived":
+        if new_name is not None or retired_at is not None or created_at is not None:
+            raise ValueError("project_archived takes no revision or name")
+        return f"{base}#archived"
+    if not new_name:
+        raise ValueError("project_renamed needs new_name")
+    if retired_at is not None or created_at is not None:
+        raise ValueError("project_renamed takes only new_name")
+    return f"{base}#renamed@{new_name}"
 
 
 def parse_event_key(key: str) -> tuple[str, str | None, str]:
     """Return ``(project, entry or None, revision-or-change)``.
 
-    Entry keys give the ``updated_at`` revision; project keys give
-    ``archived``, ``deleted`` or ``renamed@<name>``.
+    Entry keys give the ``updated_at`` revision.  Project keys give
+    ``archived``, ``created@<created_at>``, ``deleted@<retired_at>`` or
+    ``renamed@<name>``; the revision-bearing forms are required.
     """
     match = _PROJECT_EVENT_RE.fullmatch(key)
     if match:
@@ -136,9 +182,15 @@ def build_envelope(
     hint: Mapping[str, str] | None = None,
     correlation: str | None = None,
 ) -> dict:
-    """Notification metadata (tag block plus ``board_*`` fields)."""
+    """Notification metadata (tag block plus ``board_*`` fields).
+
+    Project events (including ``project_created``) are state changes and use
+    ``kind="status"``; they carry no ``task`` and no ``board_rev`` because the
+    revision lives in ``board_event``.  Entry events may carry *rev*, and it
+    must equal the revision in *event_key*.
+    """
     project, entry = parse_board_ref(ref)
-    key_project, key_entry, _ = parse_event_key(event_key)
+    key_project, key_entry, key_revision = parse_event_key(event_key)
     if (key_project, key_entry) != (project, entry):
         raise ValueError(f"event key {event_key!r} does not match {ref!r}")
     if entry is None:
@@ -146,8 +198,17 @@ def build_envelope(
             raise ValueError(f"{change!r} is not a project change")
         if rev is not None:
             raise ValueError("project events carry no rev")
+        prefix = _PROJECT_KEY_PREFIX[change]
+        if change == "project_archived":
+            matches = key_revision == prefix
+        else:
+            matches = key_revision.startswith(prefix) and len(key_revision) > len(prefix)
+        if not matches:
+            raise ValueError(f"event key {event_key!r} does not match change {change!r}")
     elif change not in ENTRY_CHANGES:
         raise ValueError(f"{change!r} is not an entry change")
+    elif rev is not None and rev != key_revision:
+        raise ValueError(f"rev {rev!r} does not match event key revision {key_revision!r}")
     meta: dict = {
         "schema_version": 1,
         "kind": "task" if change in ("created", "assignee") else "status",
@@ -174,18 +235,32 @@ def _payload(ref: str, change: str, hint: Mapping[str, str] | None) -> str:
         if change == "project_renamed":
             return f'{ref} renamed: "{hint["from"]}" -> "{hint["to"]}"'
         return f"{ref} {change}: {hint['from']} -> {hint['to']}"
+    verb = _PROJECT_PAYLOAD.get(change)
+    if verb is not None:
+        return f"{ref} {verb}"
     return f"{ref} {change}"
 
 
 def already_announced(
     client: MansioClient, channel: str, ref: str, event_key: str, *, limit: int = DEDUPE_LIMIT
 ) -> bool:
-    """Best-effort dedupe: is *event_key* already in *channel*?
+    """Best-effort dedupe: is *event_key* in the newest *limit* messages?
 
     Reads with ``include_own=True`` so the publisher sees its own earlier
-    messages.  It is not a lock: two racing publishers can both publish, and
-    consumers must still treat ``board_event`` as the dedupe key.
+    messages, filtered to the entry's ``task`` or the project's ``project``
+    tag.  Only the newest *limit* matching messages are inspected: once a
+    channel is busy enough that the event is older than that window, the
+    check misses it and a rerun can publish a duplicate.  Raise *limit* for
+    busy channels; the default is :data:`DEDUPE_LIMIT`.
+
+    This is not a lock: two racing publishers can both publish, and consumers
+    must still treat ``board_event`` as the dedupe key.
+
+    Raises:
+        ValueError: If *limit* is less than one.
     """
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
     project, entry = parse_board_ref(ref)
     messages = client.channel_read(
         channel,
@@ -210,6 +285,7 @@ def notify_board_event(
     intent: str | None = None,
     hint: Mapping[str, str] | None = None,
     correlation: str | None = None,
+    dedupe_limit: int = DEDUPE_LIMIT,
 ) -> str | None:
     """Publish one board notification; return its id, or ``None`` if skipped.
 
@@ -217,10 +293,23 @@ def notify_board_event(
     is a valid user id the same envelope is also sent to the DM channel via
     ``channel_send`` (``dm_send`` cannot carry an intent); the returned id is
     the DM's then.  Every destination is checked for an existing
-    ``board_event``, so a rerun does not re-send either message.  Hub calls
-    belong to the caller: write the board first, publish second.
+    ``board_event`` within *dedupe_limit* newest messages, so a rerun does not
+    re-send either message.  That check is best-effort, not a lock: a busy
+    channel can push the key out of the inspected window, and two racing
+    publishers can both send.  Raise *dedupe_limit* for busy channels.
+    Project events take no *to*: they are state changes, not assignments.
+
+    Hub calls belong to the caller: write the board first, publish second.
+
+    Raises:
+        ValueError: If *dedupe_limit* is less than one, a project event is
+            given *to*, or the envelope arguments are inconsistent.
     """
-    project, _ = parse_board_ref(ref)
+    if dedupe_limit < 1:
+        raise ValueError("dedupe_limit must be at least 1")
+    project, entry = parse_board_ref(ref)
+    if entry is None and to is not None:
+        raise ValueError("project events do not take an assignee DM")
     meta = build_envelope(
         ref, change, event_key=event_key, rev=rev, hint=hint, correlation=correlation
     )
@@ -228,7 +317,7 @@ def notify_board_event(
     project_channel = channel or resolve_channel(project, channel_map)
     dm = assignee_dm_channel(client, to)
     sent: str | None = None
-    if not already_announced(client, project_channel, ref, event_key):
+    if not already_announced(client, project_channel, ref, event_key, limit=dedupe_limit):
         sent = client.channel_send(
             project_channel,
             text,
@@ -236,7 +325,7 @@ def notify_board_event(
             metadata=meta,
             intent=intent or NOTIFICATION_INTENT,
         )
-    if dm and not already_announced(client, dm, ref, event_key):
+    if dm and not already_announced(client, dm, ref, event_key, limit=dedupe_limit):
         sent = client.channel_send(
             dm,
             text,
