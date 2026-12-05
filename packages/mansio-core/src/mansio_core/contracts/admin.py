@@ -510,6 +510,7 @@ class DeprovisionResult(WireResult):
     claims_released: int = 0
     channels_transferred: list = field(default_factory=list)
     channels_archived: list = field(default_factory=list)
+    channels_repaired: list = field(default_factory=list)
     audit_event_id: str | None = None
     already_deprovisioned: bool = False
 

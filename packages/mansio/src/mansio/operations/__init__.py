@@ -20,7 +20,9 @@ if TYPE_CHECKING:
     from mansio.settings import RuntimeSettings
     from mansio.token_store import TokenStore
 
-OperationErrorKind = Literal["bad_request", "unauthorized", "forbidden", "not_found", "conflict"]
+OperationErrorKind = Literal[
+    "bad_request", "unauthorized", "forbidden", "not_found", "conflict", "unavailable"
+]
 
 OPERATION_ERROR_KINDS: tuple[OperationErrorKind, ...] = (
     "bad_request",
@@ -28,6 +30,7 @@ OPERATION_ERROR_KINDS: tuple[OperationErrorKind, ...] = (
     "forbidden",
     "not_found",
     "conflict",
+    "unavailable",
 )
 
 

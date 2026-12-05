@@ -261,6 +261,7 @@ class AdminView:
             claims_released=report.claims_released,
             channels_transferred=report.channels_transferred,
             channels_archived=report.channels_archived,
+            channels_repaired=report.channels_repaired,
             audit_event_id=report.audit_event_id,
             already_deprovisioned=report.already_deprovisioned,
         )

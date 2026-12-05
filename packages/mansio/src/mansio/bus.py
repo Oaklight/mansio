@@ -724,6 +724,11 @@ class Bus:
         """Whether the backend honors ``query(order="newest")``."""
         return getattr(self._backend, "supports_newest_order", True)
 
+    @property
+    def channel_deletion_supported(self) -> bool:
+        """Whether the backend supports deleting whole channels."""
+        return isinstance(self._backend, Deletable)
+
     def _require_cursors(self) -> CursorStore:
         if not isinstance(self._backend, CursorStore):
             raise NotImplementedError(
