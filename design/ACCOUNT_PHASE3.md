@@ -1,5 +1,12 @@
 # Account Layer, Phase 3 Design
 
+Groups admin API follow-ups (T51): a user with tokens in several accounts may
+join a group of any of them; delete reports `acl_entries_removed` from a new
+`GroupStore.count_group_acl_entries`, which also counts orphan rows (entries of
+a channel with no metadata row) that `delete_group` removes; `created_by` and
+the audit `actor` record `admin` (or `no_auth`) for a session principal that
+carries no user id, since a `Principal` does not carry the session.
+
 Status update, groups admin API (T39): `operations/groups.py` and the
 `/api/groups` admin routes (list, detail, create, delete, add and remove
 member) are implemented, admin-only, `same_origin`-checked, with audit events
