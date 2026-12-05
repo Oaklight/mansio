@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
 PRIVATE_CHANNEL_PREFIXES = ("notebook:", "memory:")
 DM_PREFIX = "dm:"
+ARCHIVE_OWNER = "_system:archive"
 DM_NAME_EXPECTED = (
     "Invalid dm channel name; expected 'dm:<user_a>:<user_b>' or "
     "'dm:<user_a>:<user_b>:<session>' with valid user ids"
@@ -199,6 +200,8 @@ def access_allowed(
     """
     if owner is None:
         return True
+    if owner == ARCHIVE_OWNER and normalize_required(required) == "publish":
+        return False
     if owner == user_id:
         return True
     if visibility == "public" and normalize_required(required) in ("read", "publish"):
@@ -222,6 +225,8 @@ def broadcast_write_allowed(bus: Bus | None, channel: str, user_id: str) -> bool
         meta = bus.ensure_channel(channel, owner=user_id)
         acl = bus.get_acl(channel)
     except NotImplementedError:
+        return False
+    if meta.owner == ARCHIVE_OWNER:
         return False
     if meta.owner == user_id:
         return True
@@ -319,6 +324,12 @@ class ChannelAuthorizer:
             )
 
         if is_private_channel(channel):
+            try:
+                meta = self._bus.get_channel_meta(channel)
+            except NotImplementedError:
+                meta = None
+            if meta is not None and meta.owner == ARCHIVE_OWNER:
+                return f"Channel '{channel}' is archived and read-only"
             if is_channel_member(user_id, channel):
                 return _directed_dm_denial(user_id, channel, session_id)
             if channel.startswith(PRIVATE_CHANNEL_PREFIXES):
