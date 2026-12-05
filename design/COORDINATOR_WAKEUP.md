@@ -115,7 +115,7 @@ is not portable because `asyncRewake` still enforces the hook timeout.
 | Host does not support `asyncRewake` | Exit 2 does not wake the model. | Use the `SessionStart`/`UserPromptSubmit` poll hooks as a compatibility fallback. |
 | `-p` session exits | Claude Code cancels background hooks. | Use an interactive or long-lived session, or the channel path when available. |
 | Two hooks overlap | The second watcher cannot acquire the lock and exits 0. | One active watcher; no duplicate between watchers. |
-| In-turn poll races the watcher | Both read the same cursor and can show one message twice. | Accept for phase 1; use the queue when duplicate-free work matters. |
+| In-turn poll races the watcher | Both read the same cursor and can show one message twice. | Accept for phase 1; use the queue when loss matters and the consumer is idempotent. |
 | Channel is deleted or unreadable | Watcher warns once and continues with other channels. | Fix ACL/channel names; missing one channel does not stop the loop. |
 | Message consumed but stderr not delivered | At-most-once loss. | Use a queue for durable work; the watcher cannot prove host display. |
 | Host kills the process mid-poll | Cursor may already have advanced. | Same at-most-once boundary; keep `--interval` small only when needed. |
