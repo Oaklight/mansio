@@ -1,0 +1,12 @@
+2026-11-28 13:33:02.250 | INFO     | Initializing fresh database    db=/tmp/pr426-run/pr.db
+2026-11-28 07:33:02,253 [INFO] mansio: 2026-11-28 13:33:02.253 | INFO     | Bus started                    backend=sqlite db=/tmp/pr426-run/pr.db
+2026-11-28 07:33:02,258 [INFO] mansio: 2026-11-28 13:33:02.258 | INFO     | Token auth enabled             token_db=/tmp/pr426-run/pr.db token_count=4
+2026-11-28 07:33:02,261 [INFO] mansio: 2026-11-28 13:33:02.261 | INFO     | HttpAdapter started            url=http://127.0.0.1:8993
+2026-11-28 07:33:02,261 [INFO] mansio_web._vendor.httpserver: Serving on http://127.0.0.1:8993
+2026-11-28 07:33:02,301 [INFO] mansio_web._vendor.httpserver: Serving on http://127.0.0.1:8994
+2026-11-28 07:33:02,311 [INFO] mansio_web.admin.server: 2026-11-28 13:33:02.311 | INFO     | Admin server started           url=http://localhost:8994
+2026-11-28 07:33:02,311 [INFO] mansio: 2026-11-28 13:33:02.311 | INFO     | Admin panel                    url=http://localhost:8994
+2026-11-28 07:33:41,732 [INFO] mansio: 2026-11-28 13:33:41.732 | INFO     | Shutting down...
+2026-11-28 07:33:41,732 [INFO] mansio_web._vendor.httpserver: Shutting down server
+2026-11-28 07:33:41,732 [INFO] mansio_web.admin.server: 2026-11-28 13:33:41.732 | INFO     | Admin server stopped
+2026-11-28 07:33:41,733 [INFO] mansio_web._vendor.httpserver: Shutting down server
