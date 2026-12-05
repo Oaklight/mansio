@@ -19,6 +19,7 @@ from mansio_core.contracts import (
 )
 
 from mansio._vendor.httpserver import App, StreamingResponse
+from mansio._vendor.structlog import get_logger
 from mansio.operations import OperationContext, OperationError, streams
 from mansio.operations.streams import StreamRequest
 from mansio.principal import Principal
@@ -34,6 +35,8 @@ if TYPE_CHECKING:
 
     from . import RouteContext
 
+logger = get_logger(__name__)
+
 
 @dataclass
 class _SSESession:
@@ -44,6 +47,8 @@ class _SSESession:
     operations: OperationContext
     channels: list[str]
     principal: Principal
+    token_id: str | None = None
+    token_hash: str | None = None
     last_event_id: str | None = None
     drop_lock: threading.Lock | None = None
     drop_counter: list[int] | None = None
@@ -112,6 +117,10 @@ async def _setup_sse_subscriptions(
 # _SSE_REPLAY_LIMIT × N.
 _SSE_REPLAY_LIMIT = 500
 
+# An idle stream rechecks its token and account state at this interval. A
+# delivered event is rechecked immediately before it is written out.
+_SSE_KEEPALIVE_SECONDS = 15.0
+
 
 def _format_sse_event(data: str, event_id: str) -> str:
     """Format a single SSE event with optional id: and data: fields.
@@ -128,6 +137,41 @@ def _format_sse_event(data: str, event_id: str) -> str:
 def _format_sse_warning(event: WarningEvent) -> str:
     """Format one typed warning event (``event: warning`` + JSON ``data:``)."""
     return f"event: warning\ndata: {warning_event_to_json(event)}\n\n"
+
+
+def _format_live_sse_event(data: str) -> str:
+    """Format a live event, using the message id as the SSE resume id."""
+    try:
+        event_id = parse_stream_event(data).message.id
+    except ContractError:
+        event_id = ""
+    return _format_sse_event(data, event_id)
+
+
+def _ensure_current_subscription(session: _SSESession) -> None:
+    """Raise when the connection's token was revoked, rotated or disabled.
+
+    A token-store failure that is not an ``OperationError`` must not keep the
+    stream open on stale authorization: log it and close fail-closed.
+    """
+    try:
+        streams.revalidate(
+            session.operations, session.principal, session.token_id, session.token_hash
+        )
+    except OperationError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - any store failure closes the stream
+        logger.warning(
+            "SSE token revalidation failed; closing stream",
+            error=f"{type(exc).__name__}: {exc}",
+        )
+        raise OperationError("unavailable", "Token state could not be checked") from exc
+
+
+def _note_stream_activity(session: _SSESession) -> None:
+    """Refresh presence for a still-authorized open subscription."""
+    if session.on_activity is not None:
+        session.on_activity()
 
 
 def _drain_drop_counter(
@@ -154,6 +198,13 @@ def _drain_drop_counter(
     return ""
 
 
+def _keepalive_frame(session: _SSESession) -> str:
+    """Return the keepalive comment plus any pending drop warning."""
+    _note_stream_activity(session)
+    warning = _drain_drop_counter(session.drop_lock, session.drop_counter)
+    return f": keepalive\n\n{warning}"
+
+
 async def _replay_missed_events(session: _SSESession) -> Any:
     """Yield SSE events for messages published after ``last_event_id``.
 
@@ -163,7 +214,14 @@ async def _replay_missed_events(session: _SSESession) -> Any:
     client should re-query; the warning can be a false positive when
     exactly the limit is waiting. Unlike ``dropped``, this warning names
     one channel.
+
+    Token and account state are checked once before the replay query and
+    once again after it returns, before the first event is yielded, rather
+    than once per replayed message. A disable or rotation that lands during
+    the replay may therefore deliver the rest of that one batch; the
+    generator rechecks before every later live event.
     """
+    _ensure_current_subscription(session)
     replayed = await asyncio.to_thread(
         streams.replay,
         session.operations,
@@ -172,6 +230,7 @@ async def _replay_missed_events(session: _SSESession) -> Any:
         session.last_event_id or "",
         _SSE_REPLAY_LIMIT,
     )
+    _ensure_current_subscription(session)
     for channel, missed, truncated in replayed:
         if truncated:
             yield _format_sse_warning(
@@ -196,9 +255,15 @@ async def _sse_event_generator(session: _SSESession) -> Any:
     knows to re-query every subscribed channel.  A replay that fills
     ``_SSE_REPLAY_LIMIT`` is flagged as ``truncated`` for that channel.
     ``: connected`` and ``: keepalive`` remain comments.
+
+    The token and account state are rechecked before every delivered event,
+    once per replay batch, and at each keepalive interval. Once the token is
+    revoked/rotated or its account disabled the generator ends; the client's
+    reconnect is then refused by the normal authentication middleware.
     """
     try:
         yield ": connected\n\n"
+        _ensure_current_subscription(session)
 
         # ── Replay missed messages on reconnect ──────────────────
         if session.last_event_id:
@@ -213,32 +278,27 @@ async def _sse_event_generator(session: _SSESession) -> Any:
 
         # ── Live stream ──────────────────────────────────────────
         while True:
-            # An open subscription is evidence the subscriber is present,
-            # even while it sends no requests of its own.
-            if session.on_activity is not None:
-                session.on_activity()
             try:
-                data = await asyncio.wait_for(session.queue.get(), timeout=15)
+                data = await asyncio.wait_for(session.queue.get(), timeout=_SSE_KEEPALIVE_SECONDS)
             except asyncio.TimeoutError:
-                yield ": keepalive\n\n"
-                # Report drops even when the stream is otherwise quiet.
-                warning = _drain_drop_counter(session.drop_lock, session.drop_counter)
-                if warning:
-                    yield warning
+                _ensure_current_subscription(session)
+                # An open subscription is evidence the subscriber is present,
+                # even while it sends no requests of its own. The frame also
+                # reports any drops from the quiet period.
+                yield _keepalive_frame(session)
                 continue
             if data is None:
                 break
-            # The SSE id: line carries the message id.
-            try:
-                event_id = parse_stream_event(data).message.id
-            except ContractError:
-                event_id = ""
-            yield _format_sse_event(data, event_id)
+            _ensure_current_subscription(session)
+            _note_stream_activity(session)
+            yield _format_live_sse_event(data)
 
             # Notify client about dropped events (slow consumer)
             warning = _drain_drop_counter(session.drop_lock, session.drop_counter)
             if warning:
                 yield warning
+    except OperationError:
+        return
     finally:
         streams.unsubscribe(session.operations, session.sub_ids)
 
@@ -291,6 +351,8 @@ def register(app: App, ctx: RouteContext) -> None:
                     operations=request_operations,
                     channels=ch_list,
                     principal=principal,
+                    token_id=getattr(request.state, "token_id", None),
+                    token_hash=getattr(request.state, "token_hash", None),
                     last_event_id=last_event_id,
                     drop_lock=drop_lock,
                     drop_counter=drop_counter,

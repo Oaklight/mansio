@@ -12,12 +12,14 @@ from mansio.operations.streams import (
     allows,
     bridgeable,
     replay,
+    revalidate,
     subscribe,
     subscribe_bridged,
     unsubscribe,
     validate,
 )
 from mansio.principal import Principal
+from mansio.token_store import TokenValidation
 from mansio_core.types import ChannelMeta, Message
 
 
@@ -93,6 +95,78 @@ def authz() -> _FakeAuthz:
 @pytest.fixture()
 def ctx(bus: _FakeBus, authz: _FakeAuthz) -> OperationContext:
     return OperationContext(bus=bus, authz=authz, token_store=None, allow_unauthenticated=False)
+
+
+class _FakeTokenStore:
+    def __init__(self, result: TokenValidation) -> None:
+        self.result = result
+        self.calls: list[tuple[str, str | None]] = []
+
+    def validate_token_id(self, token_id: str, token_hash: str | None) -> TokenValidation:
+        self.calls.append((token_id, token_hash))
+        return self.result
+
+
+def _ctx_with_token_store(
+    bus: _FakeBus, authz: _FakeAuthz, result: TokenValidation
+) -> tuple[OperationContext, _FakeTokenStore]:
+    store = _FakeTokenStore(result)
+    return (
+        OperationContext(bus=bus, authz=authz, token_store=store, allow_unauthenticated=False),
+        store,
+    )
+
+
+class TestRevalidate:
+    """Live-stream revalidation by token id."""
+
+    def test_no_token_store_is_a_noop(self, ctx) -> None:
+        revalidate(ctx, Principal.user("agent-1"), "tok-1", "hash-1")
+
+    def test_no_token_id_is_a_noop(self, ctx) -> None:
+        revalidate(ctx, Principal.user("agent-1"), None, None)
+
+    def test_active_identity_passes(self, bus, authz) -> None:
+        token_ctx, store = _ctx_with_token_store(
+            bus,
+            authz,
+            TokenValidation("user", token_id="tok-1", user_id="agent-1", account_id="acme"),
+        )
+        revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1", "hash-1")
+        assert store.calls == [("tok-1", "hash-1")]
+
+    def test_disabled_account_is_forbidden(self, bus, authz) -> None:
+        token_ctx, _ = _ctx_with_token_store(
+            bus,
+            authz,
+            TokenValidation("disabled", token_id="tok-1", user_id="agent-1", account_id="acme"),
+        )
+        with pytest.raises(OperationError) as exc:
+            revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1", "hash-1")
+        assert exc.value.kind == "forbidden"
+        assert exc.value.message == "This account is disabled"
+
+    def test_revoked_token_is_unauthorized(self, bus, authz) -> None:
+        token_ctx, _ = _ctx_with_token_store(bus, authz, TokenValidation("invalid"))
+        with pytest.raises(OperationError) as exc:
+            revalidate(token_ctx, Principal.user("agent-1"), "tok-1", "hash-1")
+        assert exc.value.kind == "unauthorized"
+        assert exc.value.message == "Token is no longer valid"
+
+    @pytest.mark.parametrize(
+        "result",
+        [
+            TokenValidation("user", token_id="tok-1", user_id="agent-2", account_id="acme"),
+            TokenValidation("user", token_id="tok-1", user_id="agent-1", account_id="other"),
+            TokenValidation("supertoken", token_id="tok-1"),
+        ],
+    )
+    def test_changed_identity_is_unauthorized(self, bus, authz, result) -> None:
+        token_ctx, _ = _ctx_with_token_store(bus, authz, result)
+        with pytest.raises(OperationError) as exc:
+            revalidate(token_ctx, Principal.user("agent-1", "acme"), "tok-1", "hash-1")
+        assert exc.value.kind == "unauthorized"
+        assert exc.value.message == "Token identity changed"
 
 
 class TestValidate:

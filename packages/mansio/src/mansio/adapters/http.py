@@ -170,6 +170,8 @@ async def _authenticate_request(
     if token_store is None:
         if allow_unauthenticated:
             request.state.principal = Principal.no_auth()
+            request.state.token_id = None
+            request.state.token_hash = None
             return None
         return JSONResponse(
             _error_body("Forbidden", _NO_TOKEN_STORE_MESSAGE),
@@ -238,6 +240,8 @@ async def _authenticate_request(
     # validate_identity() returns (user_id, account_id) or None for a
     # supertoken. The helper also accepts the legacy validate() result.
     request.state.principal = _principal_from_validation(result)
+    request.state.token_id = validation.token_id
+    request.state.token_hash = validation.token_hash
     session_id = request.state.session_id
     if isinstance(result, tuple):
         note_activity(result[0], session_id)

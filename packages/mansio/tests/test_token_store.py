@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -186,3 +187,58 @@ class TestMultipleTokensPerAgent:
         store.delete_token(e1["id"])
         assert store.validate(e1["token"]) is False
         assert store.validate(e2["token"]) == "agent-alice"
+
+
+class TestValidateTokenId:
+    """Revalidation by token id for already-authenticated connections."""
+
+    @staticmethod
+    def _hash(token: str) -> str:
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    def test_active_user_token(self, store: TokenStore) -> None:
+        entry = store.create_token("agent-alice")
+        result = store.validate_token_id(entry["id"], self._hash(entry["token"]))
+        assert result.kind == "user"
+        assert result.token_id == entry["id"]
+        assert result.user_id == "agent-alice"
+        assert result.account_id == "agent-alice"
+
+    def test_disabled_account(self, store: TokenStore) -> None:
+        entry = store.create_token("agent-alice")
+        token_hash = self._hash(entry["token"])
+        store.set_account_state("agent-alice", "disabled", actor="test")
+        result = store.validate_token_id(entry["id"], token_hash)
+        assert result.kind == "disabled"
+        assert result.user_id == "agent-alice"
+        assert result.account_id == "agent-alice"
+
+    def test_revoked_token(self, store: TokenStore) -> None:
+        entry = store.create_token("agent-alice")
+        token_hash = self._hash(entry["token"])
+        store.delete_token(entry["id"])
+        assert store.validate_token_id(entry["id"], token_hash).kind == "invalid"
+
+    def test_supertoken(self, store: TokenStore) -> None:
+        entry = store.create_token(user_id=None)
+        result = store.validate_token_id(entry["id"], self._hash(entry["token"]))
+        assert result.kind == "supertoken"
+        assert result.token_id == entry["id"]
+        assert result.user_id is None
+
+    def test_rotation_invalidates_the_captured_hash(self, store: TokenStore) -> None:
+        entry = store.create_token("agent-alice")
+        old_hash = self._hash(entry["token"])
+
+        rotated = store.rotate_token(entry["id"])
+        assert rotated is not None
+        new_hash = self._hash(rotated["token"])
+        assert new_hash != old_hash
+
+        assert store.validate_token_id(entry["id"], old_hash).kind == "invalid"
+        assert store.validate_token_id(entry["id"], new_hash).kind == "user"
+
+    def test_does_not_refresh_last_used_at(self, store: TokenStore) -> None:
+        entry = store.create_token("agent-alice")
+        store.validate_token_id(entry["id"], self._hash(entry["token"]))
+        assert store.list_tokens()[0]["last_used_at"] is None
