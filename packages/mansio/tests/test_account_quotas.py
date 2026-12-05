@@ -52,10 +52,10 @@ def ctx(store):
 @pytest.fixture(autouse=True)
 def reset_denial_counters():
     """Keep per-process counters isolated between tests."""
-    account_ops._QUOTA_AUDITS.clear()
+    account_ops._DENIAL_AUDITS.clear()
     message_ops._PUBLISH_WINDOWS.clear()
     yield
-    account_ops._QUOTA_AUDITS.clear()
+    account_ops._DENIAL_AUDITS.clear()
     message_ops._PUBLISH_WINDOWS.clear()
 
 
@@ -399,26 +399,28 @@ class TestDenialAudit:
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline and any(
             state.in_flight or state.count > state.reported
-            for states in account_ops._QUOTA_AUDITS.values()
+            for states in account_ops._DENIAL_AUDITS.values()
             for state in states.values()
         ):
             time.sleep(0.005)
 
-        monkeypatch.setattr(account_ops, "MAX_PENDING_QUOTA_AUDITS", 3)
+        monkeypatch.setattr(account_ops, "MAX_PENDING_DENIAL_AUDITS", 3)
         account_ops.audit_quota_denial(
             ctx, principal, "trigger-acct", "max_tokens", {"quota": "max_tokens"}
         )
-        assert sum(len(states) for states in account_ops._QUOTA_AUDITS.values()) <= 3
+        assert sum(len(states) for states in account_ops._DENIAL_AUDITS.values()) <= 3
         account_ops.flush_quota_audits()
 
-        for states in account_ops._QUOTA_AUDITS.values():
+        for states in account_ops._DENIAL_AUDITS.values():
             for state in states.values():
                 state.touched = 0.0
-        monkeypatch.setattr(account_ops, "QUOTA_AUDIT_TTL", 0.0)
+        monkeypatch.setattr(account_ops, "DENIAL_AUDIT_TTL", 0.0)
         account_ops.audit_quota_denial(
             ctx, principal, ACCOUNT, "max_tokens", {"quota": "max_tokens"}
         )
-        assert set(account_ops._QUOTA_AUDITS.get(ctx.bus, {})) == {(ACCOUNT, "max_tokens")}
+        assert set(account_ops._DENIAL_AUDITS.get(ctx.bus, {})) == {
+            (account_ops.QUOTA_DENIED_EVENT, ACCOUNT, "max_tokens")
+        }
 
     def test_pending_states_drop_dead_buses(self, store):
         bus = Bus(backend=MemoryBackend())
@@ -436,12 +438,12 @@ class TestDenialAudit:
             {"quota": "max_tokens"},
         )
         bus_ref = weakref.ref(bus)
-        assert len(account_ops._QUOTA_AUDITS) == 1
+        assert len(account_ops._DENIAL_AUDITS) == 1
 
         del context, bus
         gc.collect()
         assert bus_ref() is None
-        assert len(account_ops._QUOTA_AUDITS) == 0
+        assert len(account_ops._DENIAL_AUDITS) == 0
 
 
 @pytest.fixture()
