@@ -311,6 +311,19 @@ def test_doctor_reads_connection_from_the_installed_config(
     assert "[ok] heartbeat" in out
 
 
+def test_cli_doctor_json_is_one_object(
+    server: _StubServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli.main(["doctor", "--url", _url(server), "--id", "agent-1", "--token", TOKEN, "--json"])
+
+    out = capsys.readouterr().out.strip()
+    assert "\n" not in out
+    payload = json.loads(out)
+    assert payload["ok"] is True
+    assert any(c["name"] == "heartbeat" and c["ok"] for c in payload["checks"])
+    assert TOKEN not in out
+
+
 def test_doctor_fails_when_nothing_supplies_the_connection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

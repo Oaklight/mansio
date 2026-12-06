@@ -323,6 +323,7 @@ file sizes or line counts, which go stale as soon as a file changes.
 | `docs_en/`, `docs_zh/` | User-facing documentation, each an **orphan branch** mounted as a git worktree. Edit inside the worktree only |
 | `docs_arch` | A third orphan branch (not mounted by default): the living architecture page (`index.html`), mermaid + ELK, current-vs-target diagrams kept structurally parallel in pairs. See its own `README.md`/`check.py` once checked out |
 | `examples/adapters/` | `poll-mansio.sh` — the SessionStart-hook poll script wired into the push-integration story |
+| `skills/` | Distributable agent skills; `skills/mansio/` is the Mansio skill (`SKILL.md` + a stdlib-only `scripts/mansio_onboard.py`), copied into `~/.claude/skills` or `<project>/.claude/skills` with `skill-install` |
 | `examples/instructions/` | Per-framework prompt-instruction snippets (Claude Code, Codex, opencode, generic) |
 | `scripts/` | `check_import_boundaries.py` (R1–R3), `gen_admin_contracts.py` (admin `contracts.js` generator/checker) |
 

@@ -170,6 +170,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "--id", dest="user_id", default=None, help="User id (or MANSIO_USER_ID)"
     )
     doctor_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
+    doctor_parser.add_argument(
+        "--json", action="store_true", help="Print one JSON object instead of text lines"
+    )
 
     uninstall = sub.add_parser("uninstall", help="Remove the MANSIO MCP server and hook")
     uninstall.add_argument("runtime", choices=sorted(runtimes.RUNTIMES))
@@ -434,6 +437,7 @@ def _doctor(args: argparse.Namespace) -> int:
         user_id=user_id,
         token=runtimes.resolve_token("plain", token=args.token),
         runtime=args.target,
+        json_output=args.json,
     )
 
 

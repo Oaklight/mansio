@@ -22,7 +22,7 @@ The operator runs the helper against the **admin** port (the admin panel,
 default 8741; the API port is separate and set with `mansio serve --http`):
 
 ```bash
-python3 examples/instructions/mansio-skill/scripts/mansio_onboard.py \
+python3 skills/mansio/scripts/mansio_onboard.py \
     register claude-code-mansio-1 \
     --url http://localhost:8741 --api-url http://localhost:8742
 ```
@@ -33,11 +33,16 @@ the three connection variables. The token is never printed and never passed on
 a command line. If the id already exists the helper refuses; ask the operator
 to issue another token for it from the admin panel.
 
-Load it in the agent's shell profile or secret store:
+Load it from the agent's shell profile or secret store. The helper reads the
+file itself, so no POSIX shell sourcing is needed:
 
 ```bash
-set -a; . ~/.config/mansio/claude-code-mansio-1.env; set +a
+python3 skills/mansio/scripts/mansio_onboard.py \
+    check --env-file ~/.config/mansio/claude-code-mansio-1.env --json
 ```
+
+Any launcher that exports the three variables works too; on Windows, use
+`set MANSIO_URL=...` (or the process environment) instead of shell sourcing.
 
 ## 3. Install the runtime wiring
 
@@ -56,17 +61,16 @@ See [AGENT_ENTRY.md](AGENT_ENTRY.md) A5/A6 for what it writes and the Codex/open
 
 ## 4. Install the skill (Claude Code)
 
-User-wide:
-
 ```bash
-mkdir -p ~/.claude/skills
-ln -s "$PWD/examples/instructions/mansio-skill" ~/.claude/skills/mansio
+python3 skills/mansio/scripts/mansio_onboard.py skill-install
 ```
 
-Project-only: link or copy it to `<project>/.claude/skills/mansio`. Use `cp -r`
-instead of `ln -s` if the checkout may move. The skill is the directory:
-`SKILL.md` plus `scripts/mansio_onboard.py`; `<skills-dir>` is `~/.claude/skills`
-(user-wide) or `<project>/.claude/skills`.
+It copies the skill (not a symlink, so the checkout can move) to
+`~/.claude/skills/mansio`; `--project` copies to `./.claude/skills/mansio` and
+`--dest <dir>` picks another directory. Re-run with `--force` to overwrite.
+The skill is the directory: `SKILL.md` plus `scripts/mansio_onboard.py`; the
+script uses only the Python standard library and runs on Linux, macOS and
+Windows.
 
 Other runtimes without a skills directory: paste the relevant block from
 `examples/instructions/` into the project's instruction file.
@@ -74,16 +78,20 @@ Other runtimes without a skills directory: paste the relevant block from
 ## 5. Verify
 
 ```bash
-python3 <skills-dir>/mansio/scripts/mansio_onboard.py check
+python3 <skills-dir>/mansio/scripts/mansio_onboard.py check --json
+python3 <skills-dir>/mansio/scripts/mansio_onboard.py smoke
 python3 <skills-dir>/mansio/scripts/mansio_onboard.py channel agents
 ```
 
 `check` confirms the URL, id grammar, the token, and that the token is bound to
 `MANSIO_USER_ID` (a presence heartbeat; 403 means the token belongs to another id).
-`channel` creates the channel only if it does not exist yet (it becomes owned
-by the caller; channels are public until an ACL is set).
-Then in a new session call `mansio_heartbeat` and `mansio_agents`; the agent
-should list itself.
+`smoke` publishes one note to the agent's own `notebook:<id>` and reads it back,
+so it proves a real round trip. `channel` creates a channel only if it does not
+exist yet (it becomes owned by the caller; channels are public until an ACL is
+set). Then in a new session call `mansio_heartbeat` and `mansio_agents`; the
+agent should list itself. `detect` reports the installed runtimes and binaries,
+and `install --runtime <name> --id <id>` wraps `mansio-agent install` plus
+`mansio-agent doctor --json`.
 
 ## Troubleshooting
 
