@@ -52,14 +52,14 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--no-wake",
         action="store_true",
-        help="Do not install the Claude Code Stop/asyncRewake hook",
+        help="Do not install the runtime's Stop wake hook (Claude asyncRewake or Codex Stop)",
     )
     install.add_argument(
         "--experimental-stop-hook",
         action="store_true",
         help=(
-            "Codex only: install the opt-in async Stop -> codex queue hook "
-            "(verified on codex-cli 0.162.1; the flag name is retained)"
+            "Codex only: retained alias. The async Stop -> codex queue hook is "
+            "installed by default now that it is verified on codex-cli 0.162.1"
         ),
     )
     install.add_argument(
@@ -201,23 +201,16 @@ def _wake_config(
     """Build the wake hook config, or warn when the runtime cannot wake."""
     if args.no_wake:
         return None
-    if spec.name == "codex" and args.experimental_stop_hook:
+    if spec.name == "codex":
+        # The native wake is the async Stop -> codex queue hook, installed
+        # separately; _install enables it unless --no-wake is given.
         return None
     if spec.name != "claude-code":
-        if spec.name == "codex":
-            print(
-                "warning: idle wake for codex is opt-in "
-                "(async Stop -> `codex queue`, verified on codex-cli 0.162.1); "
-                "installing SessionStart polling only. "
-                "Use --experimental-stop-hook to install the Stop hook.",
-                file=sys.stderr,
-            )
-        else:
-            print(
-                f"warning: no managed idle-wake installer for {spec.name}; "
-                "installing SessionStart polling only",
-                file=sys.stderr,
-            )
+        print(
+            f"warning: no managed idle-wake installer for {spec.name}; "
+            "installing SessionStart polling only",
+            file=sys.stderr,
+        )
         return None
     host_timeout = args.wake_host_timeout
     if host_timeout is None:
@@ -272,6 +265,8 @@ def _install(args: argparse.Namespace) -> int:
     token_for_api, token_for_write, error = _install_tokens(args)
     if error:
         return _error(error)
+    if token_for_write is None:
+        token_for_write = runtimes.read_token(spec, args.scope)
 
     existing = runtimes.read_user_id(spec, args.scope)
     requested = (args.user_id or env_or("MANSIO_USER_ID") or "").strip()
@@ -298,7 +293,7 @@ def _install(args: argparse.Namespace) -> int:
             user_id=user_id,
             token=token_for_write,
             wake=wake,
-            codex_stop_hook=args.experimental_stop_hook,
+            codex_stop_hook=spec.name == "codex" and not args.no_wake,
             dry_run=args.dry_run,
         )
     except ValueError as exc:

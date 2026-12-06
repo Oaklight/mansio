@@ -212,11 +212,7 @@ def _wake_checks(runtime: str, cwd: Path | None) -> list[Check]:
                         if installed
                         else "managed Stop hook is not installed"
                     ),
-                    (
-                        None
-                        if installed
-                        else "run: mansio-agent install --runtime codex --experimental-stop-hook"
-                    ),
+                    (None if installed else "run: mansio-agent install --runtime codex"),
                 )
             )
         else:

@@ -6,11 +6,11 @@ and the minimal prototype in
 [`examples/adapters/codex-cli/`](../examples/adapters/codex-cli/).
 
 The runtime-neutral matrix in `docs/AGENT_ENTRY.md` A5/A7 declares Codex
-`verified`. This note supplies the evidence and the opt-in installer path:
-`mansio-agent install --runtime codex --experimental-stop-hook` writes the
-managed `Stop` entry. The flag name is retained for compatibility; a default
-Codex install still writes only the `SessionStart` poll hook. The
-`--experimental-stop-hook` name does not mean the mechanism is unverified.
+`verified`. This note supplies the evidence and the installer path:
+`mansio-agent install --runtime codex` writes the managed `Stop` entry next to
+the `SessionStart` poll hook, and `--no-wake` omits it. The flag name
+`--experimental-stop-hook` is retained as an alias; it does not mean the
+mechanism is unverified.
 
 ## Verdict
 
@@ -361,10 +361,10 @@ the queued turn.
 
 ## Installer and prototype
 
-The opt-in installer form is:
+The installer form is:
 
 ```bash
-mansio-agent install --runtime codex --experimental-stop-hook \
+mansio-agent install --runtime codex \
   --url "$MANSIO_URL" --id "$MANSIO_USER_ID"
 ```
 

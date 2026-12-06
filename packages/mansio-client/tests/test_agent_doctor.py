@@ -328,7 +328,10 @@ def test_doctor_fails_when_nothing_supplies_the_connection(
     assert "export MANSIO_USER_ID" in out
 
 
-def test_doctor_reports_codex_idle_wake_verified(server: _StubServer) -> None:
+def test_doctor_reports_codex_idle_wake_verified(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
     lines: list[str] = []
 
     code = doctor.run(
@@ -337,6 +340,7 @@ def test_doctor_reports_codex_idle_wake_verified(server: _StubServer) -> None:
         token=None,
         runtime="codex",
         out=lines.append,
+        cwd=tmp_path,
     )
 
     assert code == 1
@@ -455,7 +459,7 @@ def test_doctor_reads_the_token_from_the_installed_config(
     assert TOKEN not in out
 
 
-def test_doctor_reports_missing_experimental_codex_stop_hook(
+def test_doctor_reports_missing_codex_stop_hook(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
@@ -474,7 +478,7 @@ def test_doctor_reports_missing_experimental_codex_stop_hook(
     assert code == 1
     text = "\n".join(lines)
     assert "[FAIL] wake codex hook: managed Stop hook is not installed" in text
-    assert "--experimental-stop-hook" in text
+    assert "mansio-agent install --runtime codex" in text
 
 
 def test_doctor_reports_installed_experimental_codex_stop_hook(
