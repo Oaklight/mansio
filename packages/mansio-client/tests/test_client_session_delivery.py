@@ -1,4 +1,4 @@
-"""Client-side session support: resolution, header, cursors, directed DMs."""
+"""Client-side session support: resolution, header, subscriptions, directed DMs."""
 
 from __future__ import annotations
 
@@ -16,27 +16,6 @@ from mansio_client.env import resolve_session_id
 from mansio_client.transport import HttpTransport
 from mansio_core.transport import Transport
 from mansio_core.types import Message, UserPresence
-
-
-class _CursorTransport:
-    """Transport stub that serves one snapshot per channel."""
-
-    def __init__(self, snapshots: dict[str, dict[str, str]]) -> None:
-        self._snapshots = snapshots
-        self.queried: list[str] = []
-
-    def query(
-        self,
-        channel: str,
-        limit: int = 1,
-        order: str = "newest",
-        msg_type: str | None = None,
-    ) -> list:
-        self.queried.append(channel)
-        payload = self._snapshots.get(channel)
-        if payload is None:
-            return []
-        return [SimpleNamespace(msg_type="cursor_snapshot", payload=json.dumps(payload))]
 
 
 def _client(user_id: str = "alice", session_id: str | None = None) -> MansioClient:
@@ -158,51 +137,69 @@ class TestTransportHeader:
             transport.close()
 
 
-class TestCursorChannel:
-    def test_session_appends_its_segment(self) -> None:
-        assert _client(session_id="s1")._cursor_channel == "_system:cursors:alice:s1"
+def _subscription_doc(
+    subscription_id: str,
+    stream: str,
+    *,
+    cursor: str,
+    filter: dict | None = None,
+    session_id: str = "s1",
+) -> dict:
+    return {
+        "id": subscription_id,
+        "user_id": "alice",
+        "session_id": session_id,
+        "stream": stream,
+        "mode": "pull",
+        "filter": filter,
+        "cursor": cursor,
+        "created_at": "2026-01-01T00:00:00Z",
+        "updated_at": "2026-01-01T00:00:00Z",
+    }
 
-    def test_no_session_keeps_the_user_channel(self) -> None:
-        assert _client()._cursor_channel == "_system:cursors:alice"
+
+class _SubscriptionListTransport:
+    """Transport stub that returns the subscriptions the server stores."""
+
+    def __init__(self, subscriptions: list[dict]) -> None:
+        self.subscriptions = subscriptions
+        self.users: list[str] = []
+
+    def subscriptions_list(self, user_id: str) -> list[dict]:
+        self.users.append(user_id)
+        return list(self.subscriptions)
 
 
-class TestCursorFallback:
-    def test_first_session_resumes_the_user_level_position(self) -> None:
-        transport = _CursorTransport({"_system:cursors:alice": {"general": "m2"}})
-        client = _client(session_id="s1")
-        client._transport = cast(Transport, transport)
-
-        client._restore_cursors()
-
-        assert client._cursors == {"general": "m2"}
-        assert transport.queried == [
-            "_system:cursors:alice:s1",
-            "_system:cursors:alice",
-        ]
-
-    def test_session_snapshot_wins_and_user_level_fills_gaps(self) -> None:
-        transport = _CursorTransport(
-            {
-                "_system:cursors:alice:s1": {"general": "m5"},
-                "_system:cursors:alice": {"general": "m2", "ops": "m3"},
-            }
+class TestSubscriptionRestore:
+    def test_restore_loads_ids_index_and_persisted_cursors(self) -> None:
+        transport = _SubscriptionListTransport(
+            [
+                _subscription_doc("s1", "general", cursor="m2"),
+                _subscription_doc("s2", "ops", cursor="m3", filter={"kind": "task"}),
+            ]
         )
         client = _client(session_id="s1")
         client._transport = cast(Transport, transport)
 
-        client._restore_cursors()
+        client._restore_subscriptions()
 
-        assert client._cursors == {"general": "m5", "ops": "m3"}
+        assert set(client._subscriptions) == {"s1", "s2"}
+        assert client._subscriptions["s2"].filter == {"kind": "task"}
+        assert client._persisted == {"s1": "m2", "s2": "m3"}
+        assert client._subscription_index[("general", "pull", "")] == "s1"
+        assert client._subscription_index[("ops", "pull", '{"kind":"task"}')] == "s2"
+        assert transport.users == ["alice"]
 
-    def test_no_session_reads_only_the_user_channel(self) -> None:
-        transport = _CursorTransport({"_system:cursors:alice": {"general": "m2"}})
-        client = _client()
-        client._transport = cast(Transport, transport)
+    def test_restore_failure_propagates(self) -> None:
+        class _Broken(_SubscriptionListTransport):
+            def subscriptions_list(self, user_id: str) -> list[dict]:
+                raise ConnectionError("server down")
 
-        client._restore_cursors()
+        client = _client(session_id="s1")
+        client._transport = cast(Transport, _Broken([]))
 
-        assert client._cursors == {"general": "m2"}
-        assert transport.queried == ["_system:cursors:alice"]
+        with pytest.raises(ConnectionError):
+            client._restore_subscriptions()
 
 
 class TestDirectedDM:
@@ -325,7 +322,8 @@ class _StubTransport:
 
 
 def _restore_without_network(client: MansioClient) -> None:
-    client._cursors = {}
+    client._subscriptions = {}
+    client._subscription_index = {}
     client._persisted = {}
 
 
@@ -334,7 +332,7 @@ def _built_client(monkeypatch: pytest.MonkeyPatch, **kwargs: Any) -> MansioClien
 
     monkeypatch.setattr(client_module, "create_transport", lambda *args, **kw: _StubTransport())
     monkeypatch.setattr(MansioClient, "_announce", lambda self: None)
-    monkeypatch.setattr(MansioClient, "_restore_cursors", _restore_without_network)
+    monkeypatch.setattr(MansioClient, "_restore_subscriptions", _restore_without_network)
     return MansioClient("http://example.invalid", "alice", **kwargs)
 
 
@@ -355,7 +353,7 @@ class TestQueueClaimLegacyTransport:
         transport = _LegacyTransport()
         monkeypatch.setattr(client_module, "create_transport", lambda *a, **kw: transport)
         monkeypatch.setattr(MansioClient, "_announce", lambda self: None)
-        monkeypatch.setattr(MansioClient, "_restore_cursors", _restore_without_network)
+        monkeypatch.setattr(MansioClient, "_restore_subscriptions", _restore_without_network)
         client = MansioClient("http://example.invalid", "alice")
 
         assert client.queue_claim("work", lease_seconds=45) is None
@@ -370,7 +368,7 @@ class TestQueueClaimLegacyTransport:
 
         monkeypatch.setattr(client_module, "create_transport", lambda *a, **kw: _Transport())
         monkeypatch.setattr(MansioClient, "_announce", lambda self: None)
-        monkeypatch.setattr(MansioClient, "_restore_cursors", _restore_without_network)
+        monkeypatch.setattr(MansioClient, "_restore_subscriptions", _restore_without_network)
         client = MansioClient("http://example.invalid", "alice")
 
         client.queue_claim("work", message_id="m-1", assignee="bob")

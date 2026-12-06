@@ -309,6 +309,10 @@ class TestAdminAPI:
         assert len(data["channels"]) == 2
         names = {ch["name"] for ch in data["channels"]}
         assert names == {"chat", "sync"}
+        for channel in data["channels"]:
+            assert channel["type"] == "log"
+            assert channel["delivery"] == "replay"
+            assert channel["access"] == "policy"
 
     def test_get_channels_include_system(self, server_url):
         url, bus = server_url
@@ -333,6 +337,9 @@ class TestAdminAPI:
         assert data["message_count"] == 2
         assert "alice" in data["senders"]
         assert "bob" in data["senders"]
+        assert data["type"] == "log"
+        assert data["delivery"] == "replay"
+        assert data["access"] == "policy"
 
     def test_get_channel_not_found(self, server_url):
         url, _ = server_url

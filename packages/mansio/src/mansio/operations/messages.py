@@ -347,7 +347,7 @@ def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) ->
             msg_type=dto.msg_type,
             payload=dto.payload,
             metadata=dto.metadata,
-            queue=dto.queue,
+            queue=True if dto.queue else None,
             parent_id=dto.parent_id,
             intent=dto.intent,
         )

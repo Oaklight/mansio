@@ -3,18 +3,23 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import threading
+import uuid
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from mansio_core.types import (
+    STREAM_TYPES,
+    SUBSCRIPTION_MODES,
     ACLEntry,
     ACLGroup,
     ChannelMeta,
     ClaimResult,
     Message,
+    Subscription,
     UserPresence,
     metadata_matches,
 )
@@ -24,10 +29,10 @@ from mansio.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
-    CursorStore,
     Deletable,
     GroupStore,
     Presenceable,
+    SubscriptionStore,
     claim_selector_matches,
 )
 
@@ -48,8 +53,29 @@ def _infer_channel_type(name: str) -> str:
     return "user"
 
 
+def _validate_stream_type(value: str) -> str:
+    """Return *value* when it is a supported delivery type."""
+    if value not in STREAM_TYPES:
+        allowed = ", ".join(STREAM_TYPES)
+        raise ValueError(f"channel type must be one of: {allowed}")
+    return value
+
+
+def _filter_key(filter: dict | None) -> str:
+    """Canonical identity of a subscription filter."""
+    if not filter:
+        return ""
+    return json.dumps(filter, sort_keys=True, separators=(",", ":"))
+
+
+def _normalized_filter(filter: dict | None) -> dict | None:
+    """Return a detached, canonical filter mapping."""
+    key = _filter_key(filter)
+    return json.loads(key) if key else None
+
+
 class MemoryBackend(
-    Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore, GroupStore
+    Backend, Presenceable, SubscriptionStore, Compactable, Deletable, ChannelStore, GroupStore
 ):
     """In-memory message backend for testing.
 
@@ -64,7 +90,7 @@ class MemoryBackend(
         self._queue_status_map: dict[str, dict] = {}
         # (user_id, session_id) → {last_seen, metadata}; "" is user-level.
         self._presence: dict[tuple[str, str], dict] = {}
-        self._cursor_rows: dict[tuple[str, str], dict[str, str]] = {}
+        self._subscriptions: dict[str, Subscription] = {}
         self._channels: dict[str, ChannelMeta] = {}
         self._acl: dict[str, dict[str, ACLEntry]] = defaultdict(dict)  # channel → {agent → entry}
         self._groups: dict[str, ACLGroup] = {}
@@ -607,39 +633,108 @@ class MemoryBackend(
             "estimated_size_mb": round(size_bytes / (1024 * 1024), 2),
         }
 
-    # ── Cursors ───────────────────────────────────────────────
+    # ── Subscriptions ─────────────────────────────────────────
 
-    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
+    def create_or_get_subscription(
+        self,
+        user_id: str,
+        session_id: str,
+        stream: str,
+        mode: str,
+        filter: dict | None,
+    ) -> Subscription:
+        if mode not in SUBSCRIPTION_MODES:
+            allowed = ", ".join(SUBSCRIPTION_MODES)
+            raise ValueError(f"subscription mode must be one of: {allowed}")
+        key = _filter_key(filter)
         with self._lock:
-            return dict(self._cursor_rows.get((user_id, session_id), {}))
+            for sub in self._subscriptions.values():
+                if (
+                    sub.user_id == user_id
+                    and sub.session_id == session_id
+                    and sub.stream == stream
+                    and sub.mode == mode
+                    and _filter_key(sub.filter) == key
+                ):
+                    return sub
+            now = datetime.now(timezone.utc).isoformat()
+            sub = Subscription(
+                id=str(uuid.uuid4()),
+                user_id=user_id,
+                session_id=session_id,
+                stream=stream,
+                mode=mode,
+                filter=_normalized_filter(filter),
+                cursor="",
+                created_at=now,
+                updated_at=now,
+            )
+            self._subscriptions[sub.id] = sub
+            return sub
 
-    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
+    def get_subscription(self, sub_id: str, user_id: str) -> Subscription | None:
         with self._lock:
-            if not cursors:
-                return dict(self._cursor_rows.get((user_id, session_id), {}))
-            row = self._cursor_rows.setdefault((user_id, session_id), {})
-            for channel, cursor in cursors.items():
-                current = row.get(channel)
-                if current is None or cursor > current:
-                    row[channel] = cursor
-            return dict(row)
+            sub = self._subscriptions.get(sub_id)
+            return sub if sub is not None and sub.user_id == user_id else None
 
-    def cursor_sessions(self, user_id: str) -> list[str]:
+    def find_subscription(self, sub_id: str) -> Subscription | None:
+        with self._lock:
+            return self._subscriptions.get(sub_id)
+
+    def list_subscriptions(self, user_id: str, session_id: str | None = None) -> list[Subscription]:
         with self._lock:
             return sorted(
-                session
-                for (owner, session), rows in self._cursor_rows.items()
-                if owner == user_id and session and rows
+                (
+                    sub
+                    for sub in self._subscriptions.values()
+                    if sub.user_id == user_id
+                    and (session_id is None or sub.session_id == session_id)
+                ),
+                key=lambda sub: (sub.created_at, sub.id),
             )
 
-    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
+    def advance_subscription(self, sub_id: str, user_id: str, cursor: str) -> Subscription | None:
+        with self._lock:
+            sub = self._subscriptions.get(sub_id)
+            if sub is None or sub.user_id != user_id:
+                return None
+            if cursor > sub.cursor:
+                sub = dataclasses.replace(
+                    sub,
+                    cursor=cursor,
+                    updated_at=datetime.now(timezone.utc).isoformat(),
+                )
+                self._subscriptions[sub_id] = sub
+            return sub
+
+    def delete_subscription(self, sub_id: str, user_id: str) -> bool:
+        with self._lock:
+            sub = self._subscriptions.get(sub_id)
+            if sub is None or sub.user_id != user_id:
+                return False
+            del self._subscriptions[sub_id]
+            return True
+
+    def delete_subscriptions(self, user_id: str, session_id: str | None = None) -> int:
         with self._lock:
             keys = [
                 key
-                for key in self._cursor_rows
-                if key[0] == user_id and (session_id is None or key[1] == session_id)
+                for key, sub in self._subscriptions.items()
+                if sub.user_id == user_id and (session_id is None or sub.session_id == session_id)
             ]
-            return sum(len(self._cursor_rows.pop(key)) for key in keys)
+            for key in keys:
+                del self._subscriptions[key]
+            return len(keys)
+
+    def subscription_sessions(self, user_id: str) -> list[str]:
+        with self._lock:
+            return sorted(
+                {
+                    sub.session_id
+                    for sub in self._subscriptions.values()
+                    if sub.user_id == user_id and sub.session_id
+                }
+            )
 
     # ── Presence ──────────────────────────────────────────────
 
@@ -729,6 +824,7 @@ class MemoryBackend(
     # ── Channel metadata & ACL ─────────────────────────────────
 
     def create_channel(self, meta: ChannelMeta, acl: list[ACLEntry] | None = None) -> None:
+        _validate_stream_type(meta.type)
         with self._lock:
             if meta.name in self._channels:
                 raise ValueError(f"Channel '{meta.name}' already exists")
@@ -746,8 +842,15 @@ class MemoryBackend(
             return sorted(self._channels.values(), key=lambda c: c.name)
 
     def update_channel(
-        self, name: str, *, visibility: str | None = None, owner: str | None = None
+        self,
+        name: str,
+        *,
+        visibility: str | None = None,
+        owner: str | None = None,
+        stream_type: str | None = None,
     ) -> bool:
+        if stream_type is not None:
+            _validate_stream_type(stream_type)
         with self._lock:
             meta = self._channels.get(name)
             if meta is None:
@@ -757,6 +860,7 @@ class MemoryBackend(
                 meta,
                 visibility=visibility if visibility is not None else meta.visibility,
                 owner=owner if owner is not None else meta.owner,
+                type=stream_type if stream_type is not None else meta.type,
             )
             return True
 
@@ -803,6 +907,9 @@ class MemoryBackend(
         meta: ChannelMeta | None, permissions: list[str], user_id: str, required: str
     ) -> bool:
         """Allow when ``access_allowed`` allows for any applicable permission."""
+        if meta is not None and meta.type == "record":
+            # A record stream's reader set is owner-only; ACL cannot widen it.
+            return meta.owner == user_id
         owner = meta.owner if meta is not None else None
         visibility = meta.visibility if meta is not None else None
         if not permissions:
@@ -898,7 +1005,7 @@ class MemoryBackend(
             self._messages_by_id.clear()
             self._queue_status_map.clear()
             self._presence.clear()
-            self._cursor_rows.clear()
+            self._subscriptions.clear()
             self._channels.clear()
             self._acl.clear()
 

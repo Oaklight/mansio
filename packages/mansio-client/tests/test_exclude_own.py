@@ -26,19 +26,45 @@ def _msg(message_id: str, sender: str, payload: str) -> Message:
 
 
 class _FakeTransport:
-    """Minimal transport returning a fixed message list."""
+    """Minimal subscription-aware transport returning a fixed message list."""
 
     def __init__(self, messages: list[Message]) -> None:
         self.messages = messages
         self.published: list[tuple] = []
+        self.cursor = ""
+        self.filters: dict | None = None
 
-    def query(self, channel: str, **kwargs):
-        if channel.startswith("_system:cursors:"):
-            return []
-        return list(self.messages)
+    def query(self, channel: str, after: str | None = None, **kwargs):
+        return [message for message in self.messages if after is None or message.id > after]
 
     def channels(self, *, detail: bool = False, include_system: bool = False):
         return ["ch"]
+
+    def subscriptions_list(self, user_id: str) -> list[dict]:
+        return []
+
+    def subscription_create(
+        self, user_id: str, stream: str, mode: str = "pull", filter: dict | None = None
+    ) -> dict:
+        self.filters = filter
+        return self._subscription(filter)
+
+    def subscription_advance(self, subscription_id: str, cursor: str) -> dict:
+        self.cursor = cursor
+        return self._subscription(self.filters)
+
+    def _subscription(self, filter: dict | None) -> dict:
+        return {
+            "id": "sub-1",
+            "user_id": "me",
+            "session_id": "",
+            "stream": "ch",
+            "mode": "pull",
+            "filter": filter,
+            "cursor": self.cursor,
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+        }
 
     def publish(self, *args, **kwargs):
         self.published.append((args, kwargs))
@@ -49,7 +75,8 @@ def _client(messages: list[Message]) -> MansioClient:
     client = MansioClient.__new__(MansioClient)
     client._user_id = "me"
     client._display_name = "me"
-    client._cursors = {}
+    client._subscriptions = {}
+    client._subscription_index = {}
     client._persisted = {}
     client._transport = _FakeTransport(messages)
     return client

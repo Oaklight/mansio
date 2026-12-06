@@ -21,8 +21,8 @@ if TYPE_CHECKING:
 
     from mansio_core.types import Message
 
-# Cursor and presence channels; unregistered, so visibility metadata alone
-# would not keep them off a bridge.
+# System channels; unregistered, so visibility metadata alone would not keep
+# them off a bridge.
 _SYSTEM_PREFIX = "_system:"
 
 

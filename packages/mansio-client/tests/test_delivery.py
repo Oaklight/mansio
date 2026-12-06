@@ -27,6 +27,7 @@ class _FakeClient:
         self.cursor = 0
         self.list_calls: list[bool] = []
         self.polls: list[tuple[str, bool]] = []
+        self.poll_filters: list[dict[str, Any]] = []
         self.reads: list[dict[str, Any]] = []
         self.unread_calls: list[bool] = []
         self.queue_calls: list[tuple[Any, ...]] = []
@@ -38,10 +39,35 @@ class _FakeClient:
 
     def channel_list(self, *, detail: bool = False, include_system: bool = False) -> list[str]:
         self.list_calls.append(detail)
-        return ["general", "_system:cursors:agent-1"]
+        return ["general", "_system:agents"]
 
-    def channel_poll(self, channel: str, *, include_own: bool = False) -> list[Any]:
+    def channel_poll(
+        self,
+        channel: str,
+        *,
+        include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
+    ) -> list[Any]:
         self.polls.append((channel, include_own))
+        self.poll_filters.append(
+            {
+                key: value
+                for key, value in {
+                    "kind": kind,
+                    "project": project,
+                    "task": task,
+                    "assignee": assignee,
+                    "reviewer": reviewer,
+                    "schema_version": schema_version,
+                }.items()
+                if value is not None
+            }
+        )
         pending = self.messages[self.cursor :]
         self.cursor = len(self.messages)
         return pending
@@ -156,6 +182,13 @@ def test_pull_passes_include_own() -> None:
     assert client.polls == [("general", True)]
 
 
+def test_pull_forwards_tag_filters() -> None:
+    client, delivery = _delivery()
+    delivery.pull("general", project="mansio", schema_version=1)
+    assert client.polls == [("general", False)]
+    assert client.poll_filters == [{"project": "mansio", "schema_version": 1}]
+
+
 def test_read_does_not_advance_the_cursor() -> None:
     client, delivery = _delivery([_message("m1"), _message("m2")])
 
@@ -211,8 +244,8 @@ def test_check_unread_does_not_advance_the_cursor() -> None:
 def test_channels_does_not_advance_any_cursor() -> None:
     client, delivery = _delivery([_message("m1")])
 
-    assert delivery.channels() == ["general", "_system:cursors:agent-1"]
-    assert delivery.channels(detail=True) == ["general", "_system:cursors:agent-1"]
+    assert delivery.channels() == ["general", "_system:agents"]
+    assert delivery.channels(detail=True) == ["general", "_system:agents"]
     assert client.list_calls == [False, True]
     assert client.cursor == 0
 

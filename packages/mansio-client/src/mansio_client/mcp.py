@@ -191,8 +191,9 @@ _TOOLS: list[dict[str, Any]] = [
     {
         "name": "mansio_poll",
         "description": (
-            "Poll for new messages since last read (cursor-based). Poll is "
-            "unfiltered in phase 1; use mansio_read for metadata tag filters."
+            "Poll for new messages since this agent's last poll. Each channel "
+            "has its own pull subscription; use mansio_read for an ad-hoc tag "
+            "query without advancing it."
         ),
         "inputSchema": {
             "type": "object",
@@ -212,10 +213,10 @@ _TOOLS: list[dict[str, Any]] = [
         "name": "mansio_wait",
         "description": (
             "Wait for new messages on a channel until they arrive or the timeout "
-            "expires. Uses the same cursor as mansio_poll and is unfiltered in "
-            "phase 1; use mansio_read for metadata tag filters. Blocks the MCP "
-            "server for up to timeout_seconds (default: 30; maximum: 120); a "
-            "larger request is rejected."
+            "expires. Uses the same pull subscription as mansio_poll; use "
+            "mansio_read for an ad-hoc tag query. Blocks the MCP server for up "
+            "to timeout_seconds (default: 30; maximum: 120); a larger request "
+            "is rejected."
         ),
         "inputSchema": {
             "type": "object",
@@ -480,7 +481,7 @@ _TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "mansio_check_unread",
-        "description": "Count unread messages per channel without advancing cursors.",
+        "description": "Count unread messages per channel without advancing subscriptions.",
         "inputSchema": {
             "type": "object",
             "properties": {

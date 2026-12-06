@@ -373,11 +373,11 @@ class TestPrincipalKindMatrix:
         ],
         ids=["service", "admin_user_root", "admin_user_bound", "account_key"],
     )
-    def test_cursor_owner_fails_closed_for_kinds_it_does_not_name(self, principal) -> None:
+    def test_subscription_owner_fails_closed_for_kinds_it_does_not_name(self, principal) -> None:
         from mansio.authz import ChannelAuthorizer
         from mansio.operations import OperationContext, OperationError
-        from mansio.operations.cursors import get, put
-        from mansio_core.contracts import CursorGetRequest, CursorPutRequest
+        from mansio.operations.subscriptions import create, get
+        from mansio_core.contracts import SubscriptionCreateRequest
 
         bus = Bus(backend=MemoryBackend())
         ctx = OperationContext(
@@ -385,40 +385,43 @@ class TestPrincipalKindMatrix:
         )
         try:
             with pytest.raises(OperationError) as failure:
-                get(ctx, principal, CursorGetRequest(user_id="agent-1"))
+                get(ctx, principal, "sub-1")
             assert failure.value.kind == "forbidden"
             with pytest.raises(OperationError) as failure:
-                put(
-                    ctx, principal, CursorPutRequest(cursors={"general": "id-1"}, user_id="agent-1")
+                create(
+                    ctx,
+                    principal,
+                    SubscriptionCreateRequest(stream="general", user_id="agent-1"),
                 )
             assert failure.value.kind == "forbidden"
-            assert bus.get_cursors("agent-1", "") == {}
+            assert bus.list_subscriptions("agent-1") == []
         finally:
             bus.close()
 
-    def test_cursor_owner_still_serves_supertoken_admin_and_no_auth(self) -> None:
+    def test_subscription_owner_still_serves_supertoken_admin_and_no_auth(self) -> None:
         from mansio.authz import ChannelAuthorizer
         from mansio.operations import OperationContext
-        from mansio.operations.cursors import get, put
-        from mansio_core.contracts import CursorGetRequest, CursorPutRequest
+        from mansio.operations.subscriptions import create as create_subscription
+        from mansio.operations.subscriptions import get as get_subscription
+        from mansio.operations.subscriptions import list_subscriptions
+        from mansio_core.contracts import SubscriptionCreateRequest, SubscriptionListRequest
 
         bus = Bus(backend=MemoryBackend())
         ctx = OperationContext(
             bus=bus, authz=ChannelAuthorizer(bus), token_store=None, allow_unauthenticated=True
         )
         try:
-            for index, principal in enumerate(
-                (Principal.supertoken(), Principal.admin(), Principal.no_auth())
-            ):
-                put(
+            for principal in (Principal.supertoken(), Principal.admin(), Principal.no_auth()):
+                subscription = create_subscription(
                     ctx,
                     principal,
-                    CursorPutRequest(cursors={"general": f"id-{index}"}, user_id="agent-1"),
+                    SubscriptionCreateRequest(stream="general", user_id="agent-1"),
                 )
-                assert (
-                    get(ctx, principal, CursorGetRequest(user_id="agent-1"))["general"]
-                    == f"id-{index}"
+                assert get_subscription(ctx, principal, subscription.id).id == subscription.id
+                listed = list_subscriptions(
+                    ctx, principal, SubscriptionListRequest(user_id="agent-1")
                 )
+                assert [row.id for row in listed] == [subscription.id]
         finally:
             bus.close()
 

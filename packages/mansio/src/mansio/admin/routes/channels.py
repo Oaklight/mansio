@@ -31,4 +31,4 @@ def register(app: App, ctx: RouteContext) -> None:
             return operation_error(err)
         if detail is None:
             return {"error": "Not Found", "message": f"Channel '{name}' not found"}, 404
-        return detail.to_dict()
+        return detail

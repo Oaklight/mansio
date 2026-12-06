@@ -334,12 +334,37 @@ class TestChannelContracts:
         assert parse_channels({}).detail is False
 
     def test_channel_create(self) -> None:
-        request = parse_channel_create({"name": " ops ", "owner": "alice"})
-        assert request == ChannelCreateRequest(name="ops", owner="alice")
+        request = parse_channel_create(
+            {"name": " ops ", "owner": "alice", "visibility": "private", "type": "queue"}
+        )
+        assert request == ChannelCreateRequest(
+            name="ops", owner="alice", visibility="private", type="queue"
+        )
+
+    @pytest.mark.parametrize("stream_type", ["log", "queue", "record"])
+    def test_channel_create_accepts_each_stream_type(self, stream_type: str) -> None:
+        request = parse_channel_create({"name": "ops", "type": stream_type})
+        assert request.type == stream_type
+
+    @pytest.mark.parametrize("stream_type", [None, "", "stream", 1, True])
+    def test_channel_create_requires_a_known_type(self, stream_type) -> None:
+        with pytest.raises(ContractError, match="'type' is required") as exc:
+            parse_channel_create({"name": "ops", "type": stream_type})
+        assert exc.value.field == "type"
+
+    def test_channel_create_requires_type(self) -> None:
+        with pytest.raises(ContractError, match="'type' is required") as exc:
+            parse_channel_create({"name": "ops", "owner": "alice"})
+        assert exc.value.field == "type"
+
+    def test_channel_create_request_defaults_to_log(self) -> None:
+        assert ChannelCreateRequest(name="ops").type == "log"
+
+    def test_channel_create_name_and_visibility_errors(self) -> None:
         with pytest.raises(ContractError, match="'name' is required"):
-            parse_channel_create({"name": " "})
+            parse_channel_create({"name": " ", "type": "log"})
         with pytest.raises(ContractError, match="visibility must be"):
-            parse_channel_create({"name": "ops", "visibility": "secret"})
+            parse_channel_create({"name": "ops", "visibility": "secret", "type": "log"})
 
 
 class TestACLContracts:

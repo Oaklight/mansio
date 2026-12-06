@@ -8,17 +8,21 @@ import os
 import shutil
 import sqlite3
 import threading
+import uuid
 from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
 from mansio_core.types import (
+    STREAM_TYPES,
+    SUBSCRIPTION_MODES,
     ACLEntry,
     ACLGroup,
     ChannelMeta,
     ClaimResult,
     Message,
+    Subscription,
     UserPresence,
 )
 
@@ -29,10 +33,10 @@ from mansio.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
-    CursorStore,
     Deletable,
     GroupStore,
     Presenceable,
+    SubscriptionStore,
 )
 
 # ``check_access_many`` splits its IN lists so a large listing stays under
@@ -56,12 +60,53 @@ def _infer_channel_type(name: str) -> str:
     return "user"
 
 
+def _validate_stream_type(value: str) -> str:
+    """Return *value* when it is a supported delivery type."""
+    if value not in STREAM_TYPES:
+        allowed = ", ".join(STREAM_TYPES)
+        raise ValueError(f"channel type must be one of: {allowed}")
+    return value
+
+
+def _canonical_filter(filter: dict | None) -> str:
+    """Serialize a subscription filter to canonical JSON, or the empty marker."""
+    if not filter:
+        return ""
+    return json.dumps(filter, sort_keys=True, separators=(",", ":"))
+
+
+def _decode_filter(value: str) -> dict | None:
+    """Decode a stored subscription filter; an empty value means no filter."""
+    if not value:
+        return None
+    decoded = json.loads(value)
+    return decoded if isinstance(decoded, dict) else None
+
+
 logger = get_logger(__name__)
 
 # Current schema version — bump when the schema changes.
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
-_USER_CURSORS_DDL = """\
+_SUBSCRIPTIONS_DDL = """\
+CREATE TABLE IF NOT EXISTS subscriptions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL DEFAULT '',
+    stream TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    filter TEXT NOT NULL DEFAULT '',
+    cursor TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (user_id, session_id, stream, mode, filter)
+);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_user
+    ON subscriptions (user_id, session_id);
+"""
+
+# Migration history only: v4 -> v5 created this table, v5 -> v6 drops it.
+_LEGACY_USER_CURSORS_DDL = """\
 CREATE TABLE IF NOT EXISTS user_cursors (
     user_id TEXT NOT NULL,
     session_id TEXT NOT NULL DEFAULT '',
@@ -121,12 +166,13 @@ CREATE TABLE IF NOT EXISTS user_presence (
     PRIMARY KEY (user_id, session_id)
 );
 """
-    + _USER_CURSORS_DDL
+    + _SUBSCRIPTIONS_DDL
     + """CREATE TABLE IF NOT EXISTS channels (
     name TEXT PRIMARY KEY,
     owner TEXT NOT NULL,
     visibility TEXT NOT NULL DEFAULT 'public',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'log'
 );
 CREATE TABLE IF NOT EXISTS channel_acl (
     channel TEXT NOT NULL REFERENCES channels(name) ON DELETE CASCADE,
@@ -412,9 +458,25 @@ def _migrate_v4_to_v5(conn: sqlite3.Connection) -> None:
     """Add the ``user_cursors`` table.
 
     Create-only: no existing table or row is read or changed, so the
-    migration cannot lose data and a rerun is a no-op.
+    migration cannot lose data and a rerun is a no-op. v5 -> v6 removes
+    this table again during the subscription cutover.
     """
-    conn.executescript(_USER_CURSORS_DDL)
+    conn.executescript(_LEGACY_USER_CURSORS_DDL)
+
+
+def _migrate_v5_to_v6(conn: sqlite3.Connection) -> None:
+    """Replace poll cursors with subscriptions and add channel stream types."""
+    conn.executescript(_SUBSCRIPTIONS_DDL)
+    conn.execute("DROP TABLE IF EXISTS user_cursors")
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if "channels" not in tables:
+        return
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(channels)").fetchall()}
+    if "type" not in columns:
+        conn.execute("ALTER TABLE channels ADD COLUMN type TEXT NOT NULL DEFAULT 'log'")
+    conn.execute(
+        "UPDATE channels SET type = 'record' WHERE name LIKE 'notebook:%' OR name LIKE 'memory:%'"
+    )
 
 
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
@@ -422,11 +484,12 @@ _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     3: _migrate_v2_to_v3,
     4: _migrate_v3_to_v4,
     5: _migrate_v4_to_v5,
+    6: _migrate_v5_to_v6,
 }
 
 
 class SQLiteBackend(
-    Backend, Presenceable, CursorStore, Compactable, Deletable, ChannelStore, GroupStore
+    Backend, Presenceable, SubscriptionStore, Compactable, Deletable, ChannelStore, GroupStore
 ):
     """SQLite-backed message backend.
 
@@ -478,6 +541,7 @@ class SQLiteBackend(
 
         self._conn.executescript(_SCHEMA)
         self._ensure_queue_columns()
+        self._ensure_channel_type()
         self._ensure_message_extensions()
         if result == "fresh":
             _set_schema_version(self._conn, SCHEMA_VERSION)
@@ -531,6 +595,15 @@ class SQLiteBackend(
         self._conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_channel_status ON messages (channel, status, id)"
         )
+
+    def _ensure_channel_type(self) -> None:
+        """Add the delivery ``type`` column to a channel table that predates it."""
+        existing = {row[1] for row in self._conn.execute("PRAGMA table_info(channels)").fetchall()}
+        if "type" not in existing:
+            with contextlib.suppress(sqlite3.OperationalError):
+                self._conn.execute(
+                    "ALTER TABLE channels ADD COLUMN type TEXT NOT NULL DEFAULT 'log'"
+                )
 
     def _ensure_message_extensions(self) -> None:
         """Idempotent migration: add parent_id, thread_id, and intent columns."""
@@ -1135,15 +1208,16 @@ class SQLiteBackend(
     # ── Channel metadata & ACL ────────────────────────────────
 
     def create_channel(self, meta: ChannelMeta, acl: list[ACLEntry] | None = None) -> None:
+        stream_type = _validate_stream_type(meta.type)
         # The connection context commits on success and rolls back on any
         # exception, so a failed statement cannot leave its transaction open
         # on the shared connection.
         with self._lock, self._conn:
             try:
                 self._conn.execute(
-                    "INSERT INTO channels (name, owner, visibility, created_at) "
-                    "VALUES (?, ?, ?, ?)",
-                    (meta.name, meta.owner, meta.visibility, meta.created_at),
+                    "INSERT INTO channels (name, owner, visibility, created_at, type) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (meta.name, meta.owner, meta.visibility, meta.created_at, stream_type),
                 )
             except sqlite3.IntegrityError as exc:
                 # Only the channel INSERT means "already exists"; an ACL
@@ -1160,25 +1234,45 @@ class SQLiteBackend(
     def get_channel(self, name: str) -> ChannelMeta | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT name, owner, visibility, created_at FROM channels WHERE name = ?",
+                "SELECT name, owner, visibility, created_at, type FROM channels WHERE name = ?",
                 (name,),
             ).fetchone()
             if row is None:
                 return None
-            return ChannelMeta(name=row[0], owner=row[1], visibility=row[2], created_at=row[3])
+            return ChannelMeta(
+                name=row[0],
+                owner=row[1],
+                visibility=row[2],
+                created_at=row[3],
+                type=row[4],
+            )
 
     def list_channels_meta(self) -> list[ChannelMeta]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT name, owner, visibility, created_at FROM channels ORDER BY name"
+                "SELECT name, owner, visibility, created_at, type FROM channels ORDER BY name"
             ).fetchall()
             return [
-                ChannelMeta(name=r[0], owner=r[1], visibility=r[2], created_at=r[3]) for r in rows
+                ChannelMeta(
+                    name=r[0],
+                    owner=r[1],
+                    visibility=r[2],
+                    created_at=r[3],
+                    type=r[4],
+                )
+                for r in rows
             ]
 
     def update_channel(
-        self, name: str, *, visibility: str | None = None, owner: str | None = None
+        self,
+        name: str,
+        *,
+        visibility: str | None = None,
+        owner: str | None = None,
+        stream_type: str | None = None,
     ) -> bool:
+        if stream_type is not None:
+            _validate_stream_type(stream_type)
         with self._lock:
             sets: list[str] = []
             params: list[str] = []
@@ -1188,6 +1282,9 @@ class SQLiteBackend(
             if owner is not None:
                 sets.append("owner = ?")
                 params.append(owner)
+            if stream_type is not None:
+                sets.append("type = ?")
+                params.append(stream_type)
             if not sets:
                 # A direct SELECT: calling get_channel() here would re-enter
                 # the non-reentrant self._lock and deadlock.
@@ -1301,7 +1398,8 @@ class SQLiteBackend(
                 chunk = names[start : start + _ACCESS_QUERY_CHUNK]
                 placeholders = ",".join("?" * len(chunk))
                 rows = self._conn.execute(
-                    f"SELECT name, owner, visibility FROM channels WHERE name IN ({placeholders})",
+                    f"SELECT name, owner, visibility, type FROM channels "
+                    f"WHERE name IN ({placeholders})",
                     chunk,
                 ).fetchall()
                 acl_rows = self._conn.execute(
@@ -1309,12 +1407,15 @@ class SQLiteBackend(
                     f"WHERE {_EFFECTIVE_ACL_MATCH} AND channel IN ({placeholders})",
                     [user_id, user_id, *chunk],
                 ).fetchall()
-                meta = {row[0]: (row[1], row[2]) for row in rows}
+                meta = {row[0]: (row[1], row[2], row[3]) for row in rows}
                 perms: dict[str, list[str]] = {}
                 for row in acl_rows:
                     perms.setdefault(row[0], []).append(row[1])
                 for name in chunk:
-                    owner, visibility = meta.get(name, (None, None))
+                    owner, visibility, stream_type = meta.get(name, (None, None, "log"))
+                    if stream_type == "record":
+                        result[name] = owner == user_id
+                        continue
                     result[name] = _any_allowed(
                         owner, visibility, perms.get(name, []), user_id, required
                     )
@@ -1433,57 +1534,133 @@ class SQLiteBackend(
             ).fetchall()
         return [row[0] for row in rows]
 
-    # ── Cursors ───────────────────────────────────────────────
+    # ── Subscriptions ─────────────────────────────────────────
 
-    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
+    _SUBSCRIPTION_COLUMNS = (
+        "id, user_id, session_id, stream, mode, filter, cursor, created_at, updated_at"
+    )
+
+    @staticmethod
+    def _subscription_from_row(row: sqlite3.Row) -> Subscription:
+        return Subscription(
+            id=row[0],
+            user_id=row[1],
+            session_id=row[2],
+            stream=row[3],
+            mode=row[4],
+            filter=_decode_filter(row[5]),
+            cursor=row[6],
+            created_at=row[7],
+            updated_at=row[8],
+        )
+
+    def create_or_get_subscription(
+        self,
+        user_id: str,
+        session_id: str,
+        stream: str,
+        mode: str,
+        filter: dict | None,
+    ) -> Subscription:
+        if mode not in SUBSCRIPTION_MODES:
+            allowed = ", ".join(SUBSCRIPTION_MODES)
+            raise ValueError(f"subscription mode must be one of: {allowed}")
+        filter_json = _canonical_filter(filter)
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT OR IGNORE INTO subscriptions "
+                "(id, user_id, session_id, stream, mode, filter, cursor, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, '', ?, ?)",
+                (str(uuid.uuid4()), user_id, session_id, stream, mode, filter_json, now, now),
+            )
+            row = self._conn.execute(
+                f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions "
+                "WHERE user_id = ? AND session_id = ? AND stream = ? AND mode = ? AND filter = ?",
+                (user_id, session_id, stream, mode, filter_json),
+            ).fetchone()
+        assert row is not None
+        return self._subscription_from_row(row)
+
+    def get_subscription(self, sub_id: str, user_id: str) -> Subscription | None:
         with self._lock:
-            return self._select_cursors(user_id, session_id)
+            row = self._conn.execute(
+                f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions "
+                "WHERE id = ? AND user_id = ?",
+                (sub_id, user_id),
+            ).fetchone()
+        return None if row is None else self._subscription_from_row(row)
 
-    def _select_cursors(self, user_id: str, session_id: str) -> dict[str, str]:
-        rows = self._conn.execute(
-            "SELECT channel, cursor FROM user_cursors WHERE user_id = ? AND session_id = ?",
-            (user_id, session_id),
-        ).fetchall()
-        return {row[0]: row[1] for row in rows}
-
-    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
+    def find_subscription(self, sub_id: str) -> Subscription | None:
         with self._lock:
-            updated_at = datetime.now(timezone.utc).isoformat()
-            if cursors:
-                # One UPSERT per channel; the WHERE clause makes the larger id
-                # win inside the statement, so a smaller id never lowers a
-                # cursor and no read-modify-write window exists.
-                self._conn.executemany(
-                    "INSERT INTO user_cursors (user_id, session_id, channel, cursor, updated_at) "
-                    "VALUES (?, ?, ?, ?, ?) "
-                    "ON CONFLICT (user_id, session_id, channel) DO UPDATE SET "
-                    "cursor = excluded.cursor, updated_at = excluded.updated_at "
-                    "WHERE excluded.cursor > user_cursors.cursor",
-                    [(user_id, session_id, ch, cur, updated_at) for ch, cur in cursors.items()],
-                )
-                self._conn.commit()
-            return self._select_cursors(user_id, session_id)
+            row = self._conn.execute(
+                f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions WHERE id = ?",
+                (sub_id,),
+            ).fetchone()
+        return None if row is None else self._subscription_from_row(row)
 
-    def cursor_sessions(self, user_id: str) -> list[str]:
-        with self._lock:
-            rows = self._conn.execute(
-                "SELECT DISTINCT session_id FROM user_cursors "
-                "WHERE user_id = ? AND session_id != '' ORDER BY session_id",
-                (user_id,),
-            ).fetchall()
-            return [row[0] for row in rows]
-
-    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
+    def list_subscriptions(self, user_id: str, session_id: str | None = None) -> list[Subscription]:
         with self._lock:
             if session_id is None:
-                cur = self._conn.execute("DELETE FROM user_cursors WHERE user_id = ?", (user_id,))
+                rows = self._conn.execute(
+                    f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions "
+                    "WHERE user_id = ? ORDER BY created_at, id",
+                    (user_id,),
+                ).fetchall()
             else:
-                cur = self._conn.execute(
-                    "DELETE FROM user_cursors WHERE user_id = ? AND session_id = ?",
+                rows = self._conn.execute(
+                    f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions "
+                    "WHERE user_id = ? AND session_id = ? ORDER BY created_at, id",
+                    (user_id, session_id),
+                ).fetchall()
+        return [self._subscription_from_row(row) for row in rows]
+
+    def advance_subscription(self, sub_id: str, user_id: str, cursor: str) -> Subscription | None:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE subscriptions SET cursor = ?, updated_at = ? "
+                "WHERE id = ? AND user_id = ? AND cursor < ?",
+                (cursor, now, sub_id, user_id, cursor),
+            )
+            row = self._conn.execute(
+                f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions "
+                "WHERE id = ? AND user_id = ?",
+                (sub_id, user_id),
+            ).fetchone()
+        return None if row is None else self._subscription_from_row(row)
+
+    def delete_subscription(self, sub_id: str, user_id: str) -> bool:
+        with self._lock:
+            cursor = self._conn.execute(
+                "DELETE FROM subscriptions WHERE id = ? AND user_id = ?",
+                (sub_id, user_id),
+            )
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def delete_subscriptions(self, user_id: str, session_id: str | None = None) -> int:
+        with self._lock:
+            if session_id is None:
+                cursor = self._conn.execute(
+                    "DELETE FROM subscriptions WHERE user_id = ?", (user_id,)
+                )
+            else:
+                cursor = self._conn.execute(
+                    "DELETE FROM subscriptions WHERE user_id = ? AND session_id = ?",
                     (user_id, session_id),
                 )
             self._conn.commit()
-            return cur.rowcount
+            return cursor.rowcount
+
+    def subscription_sessions(self, user_id: str) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT DISTINCT session_id FROM subscriptions "
+                "WHERE user_id = ? AND session_id != '' ORDER BY session_id",
+                (user_id,),
+            ).fetchall()
+        return [row[0] for row in rows]
 
     # ── Presence ──────────────────────────────────────────────
 

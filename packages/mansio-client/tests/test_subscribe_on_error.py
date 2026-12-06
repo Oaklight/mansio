@@ -60,6 +60,9 @@ class _StubHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/v1/subscriptions":
+            self._write_json(200, {"subscriptions": []})
+            return
         if parsed.path == "/v1/query":
             self._write_json(200, {"messages": []})
             return

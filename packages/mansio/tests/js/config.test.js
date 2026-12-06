@@ -94,10 +94,10 @@ test('getConfig and updateConfig use the generated parser and PATCH guard', asyn
         assert.equal(calls[1].options.headers['X-Mansio-Admin-Action'], 'config');
         assert.equal(calls[1].options.body, JSON.stringify({ values: { log_level: 'DEBUG' } }));
 
-        await api.updateConfig({ legacy_cursor_mirror: true });
+        await api.updateConfig({ feature_switch: true });
         assert.equal(
             calls[2].options.body,
-            JSON.stringify({ values: { legacy_cursor_mirror: true } }),
+            JSON.stringify({ values: { feature_switch: true } }),
         );
     } finally {
         globalThis.fetch = originalFetch;
@@ -144,7 +144,7 @@ class FakeNode {
 function booleanDocument() {
     const value = document();
     value.fields.push(
-        field('legacy_cursor_mirror', {
+        field('feature_switch', {
             group: 'Backend',
             value: 'false',
             value_type: 'boolean',
@@ -192,7 +192,7 @@ test('boolean config field renders a checkbox and PATCHes a JSON boolean', async
     };
     try {
         const { main } = await render({}, { refresh: () => (refreshes += 1) });
-        const checkbox = nodeByConfigKey(main, 'legacy_cursor_mirror');
+        const checkbox = nodeByConfigKey(main, 'feature_switch');
         assert.ok(checkbox);
         assert.equal(checkbox.attributes.type, 'checkbox');
         assert.equal(checkbox.checked, false);
@@ -205,7 +205,7 @@ test('boolean config field renders a checkbox and PATCHes a JSON boolean', async
         checkbox.checked = true;
         await checkbox.listeners.change[0]({ target: checkbox });
 
-        assert.deepEqual(patches, [{ legacy_cursor_mirror: true }]);
+        assert.deepEqual(patches, [{ feature_switch: true }]);
         assert.equal(refreshes, 1);
     } finally {
         api.getSystem = originalGetSystem;

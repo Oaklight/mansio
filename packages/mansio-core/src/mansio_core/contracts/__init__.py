@@ -22,12 +22,6 @@ from mansio_core.contracts.channels import (
     RegistryLookupRequest,
     RegistryLookupResult,
 )
-from mansio_core.contracts.cursors import (
-    CursorGetRequest,
-    CursorGetResult,
-    CursorPutRequest,
-    CursorPutResult,
-)
 from mansio_core.contracts.errors import ContractError, ErrorResult
 from mansio_core.contracts.messages import (
     AdminCleanupRequest,
@@ -53,8 +47,6 @@ from mansio_core.contracts.parsers import (
     parse_admin_compact,
     parse_channel_create,
     parse_channels,
-    parse_cursor_get,
-    parse_cursor_put,
     parse_heartbeat,
     parse_presence_list,
     parse_publish,
@@ -102,6 +94,17 @@ from mansio_core.contracts.sse import (
     stream_event_to_json,
     warning_event_to_json,
 )
+from mansio_core.contracts.subscriptions import (
+    SubscriptionAdvanceRequest,
+    SubscriptionCreateRequest,
+    SubscriptionListRequest,
+    SubscriptionResult,
+    SubscriptionsResult,
+    parse_subscription_advance,
+    parse_subscription_create,
+    parse_subscription_id,
+    parse_subscription_list,
+)
 from mansio_core.contracts.system import AuthCheckResult, HealthResult
 
 __all__ = [
@@ -145,10 +148,11 @@ __all__ = [
     "RESOURCE_TERMINAL_STATUSES",
     "RESOURCE_VALUES",
     "RESULT_STATUSES",
-    "CursorGetRequest",
-    "CursorGetResult",
-    "CursorPutRequest",
-    "CursorPutResult",
+    "SubscriptionAdvanceRequest",
+    "SubscriptionCreateRequest",
+    "SubscriptionListRequest",
+    "SubscriptionResult",
+    "SubscriptionsResult",
     "PresenceAgentResult",
     "PresenceHeartbeatRequest",
     "PresenceHeartbeatResult",
@@ -176,8 +180,6 @@ __all__ = [
     "parse_admin_compact",
     "parse_channel_create",
     "parse_channels",
-    "parse_cursor_get",
-    "parse_cursor_put",
     "parse_heartbeat",
     "parse_presence_list",
     "parse_publish",
@@ -187,6 +189,10 @@ __all__ = [
     "parse_queue_status",
     "parse_registry_lookup",
     "parse_stream_event",
+    "parse_subscription_advance",
+    "parse_subscription_create",
+    "parse_subscription_id",
+    "parse_subscription_list",
     "parse_warning_event",
     "stream_event_to_json",
     "warning_event_to_json",

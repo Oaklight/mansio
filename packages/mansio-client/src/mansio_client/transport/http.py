@@ -126,8 +126,8 @@ class HttpTransport:
         timeout: HTTP request timeout in seconds.
         token: Optional Bearer token for API authentication (``mst-...``).
         session_id: Optional runtime session. When set, every request sends
-            ``X-Mansio-Session`` and the server scopes cursors, presence and
-            directed DMs to it.
+            ``X-Mansio-Session`` and the server scopes subscriptions, presence
+            and directed DMs to it.
     """
 
     def __init__(
@@ -385,28 +385,49 @@ class HttpTransport:
         resp = self._http.post(f"{self._base_url}/v1/presence/heartbeat", json=body)
         self._check_response(resp)
 
-    def cursors_get(self, user_id: str) -> dict[str, str] | None:
-        """Return the effective cursor map, or ``None`` if the server predates the endpoint."""
+    def subscriptions_list(self, user_id: str) -> list[dict]:
+        """Return the caller's subscriptions."""
         params = urllib.parse.urlencode({"user_id": user_id})
-        resp = self._http.get(f"{self._base_url}/v1/cursors?{params}")
-        return self._cursor_map(resp)
-
-    def cursors_put(self, user_id: str, cursors: dict[str, str]) -> dict[str, str] | None:
-        """Merge *cursors* server-side; ``None`` if the server predates the endpoint."""
-        resp = self._http.put(
-            f"{self._base_url}/v1/cursors", json={"user_id": user_id, "cursors": cursors}
-        )
-        return self._cursor_map(resp)
-
-    def _cursor_map(self, resp) -> dict[str, str] | None:
-        # A server without the endpoint answers 404 (or 405 for the wrong
-        # verb, 501 where the route is declared unsupported); that is the
-        # capability signal, not an error.
-        if resp.status_code in (404, 405, 501):
-            return None
+        resp = self._http.get(f"{self._base_url}/v1/subscriptions?{params}")
         self._check_response(resp)
-        data = resp.json().get("cursors", {})
-        return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)}
+        return list(resp.json().get("subscriptions", []))
+
+    def subscription_create(
+        self,
+        user_id: str,
+        stream: str,
+        mode: str = "pull",
+        filter: dict | None = None,
+    ) -> dict:
+        """Create or return the subscription for ``(stream, mode, filter)``."""
+        body: dict = {"user_id": user_id, "stream": stream, "mode": mode}
+        if filter is not None:
+            body["filter"] = filter
+        resp = self._http.post(f"{self._base_url}/v1/subscriptions", json=body)
+        self._check_response(resp)
+        return resp.json()["subscription"]
+
+    def subscription_advance(self, subscription_id: str, cursor: str) -> dict:
+        """Advance one subscription's scan high-water mark."""
+        quoted = urllib.parse.quote(subscription_id, safe="")
+        resp = self._http.post(
+            f"{self._base_url}/v1/subscriptions/{quoted}/advance",
+            json={"cursor": cursor},
+        )
+        self._check_response(resp)
+        return resp.json()["subscription"]
+
+    def subscription_delete(self, subscription_id: str) -> bool:
+        """Delete one subscription. Returns whether it existed."""
+        quoted = urllib.parse.quote(subscription_id, safe="")
+        resp = self._http.delete(f"{self._base_url}/v1/subscriptions/{quoted}")
+        if resp.status_code == 404:
+            return False
+        self._check_response(resp)
+        data = resp.json()
+        if "deleted" in data:
+            return bool(data["deleted"])
+        return True
 
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status."""
@@ -453,13 +474,32 @@ class HttpTransport:
 
     # ── Channel Management ────────────────────────────────────────
 
-    def channel_create(self, name: str, owner: str, visibility: str = "public") -> dict:
+    def channel_create(
+        self,
+        name: str,
+        owner: str,
+        visibility: str = "public",
+        stream_type: str = "log",
+    ) -> dict:
         """Create a channel.
 
+        Args:
+            name: Channel name.
+            owner: Agent id of the creator.
+            visibility: ``"public"`` or ``"private"``.
+            stream_type: Stream preset: ``"log"``, ``"queue"`` or
+                ``"record"``. The server derives delivery and access from
+                it; ``record`` is replay + owner-only, not a delivery mode.
+
         Returns:
-            Channel metadata dict (name, owner, visibility, created_at).
+            Channel metadata dict (name, owner, visibility, created_at, type).
         """
-        body = {"name": name, "owner": owner, "visibility": visibility}
+        body = {
+            "name": name,
+            "owner": owner,
+            "visibility": visibility,
+            "type": stream_type,
+        }
         resp = self._http.post(f"{self._base_url}/v1/channels", json=body)
         self._check_response(resp)
         return resp.json()["channel"]
@@ -476,11 +516,15 @@ class HttpTransport:
         )
         self._check_response(resp)
         data = resp.json()["channel"]
+        # `type` is the stored preset. The server also derives `delivery`
+        # (log/record -> replay, queue -> lease) and `access` (record ->
+        # owner, otherwise policy); ChannelMeta keeps only the preset here.
         return ChannelMeta(
             name=data["name"],
             owner=data["owner"],
             visibility=data["visibility"],
             created_at=data["created_at"],
+            type=data.get("type", "log"),
         )
 
     def channel_delete(self, name: str) -> int:

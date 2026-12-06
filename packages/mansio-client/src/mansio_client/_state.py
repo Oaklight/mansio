@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from typing import Literal, overload
 
     from mansio_core.transport import Transport
-    from mansio_core.types import Message
+    from mansio_core.types import Message, Subscription
 
     from mansio_client.coalesce import _Coalescer
     from mansio_client.loop import LoopSuspected, _LoopGuard
@@ -28,23 +28,14 @@ if TYPE_CHECKING:
         _session_id: str | None
         _display_name: str
         _transport: Transport
-        _cursors: dict[str, str]
+        _subscriptions: dict[str, Subscription]
+        _subscription_index: dict[tuple[str, str, str], str]
         _persisted: dict[str, str]
-        _cursor_endpoint: bool | None
         _coalescers: dict[str, _Coalescer]
         _loop_guard: _LoopGuard | None
         _on_loop_suspected: Callable[[LoopSuspected], None] | None
         _resource_manager: ResourceManager | None
         _resource_manager_lock: threading.Lock
-
-        @property
-        def _cursor_channel(self) -> str: ...
-
-        @staticmethod
-        def _parse_snapshot(payload: str) -> dict[str, str]: ...
-
-        @staticmethod
-        def _merge_cursors(a: dict[str, str], b: dict[str, str]) -> dict[str, str]: ...
 
         @staticmethod
         def _dm_channel(user_a: str, user_b: str) -> str: ...
@@ -52,13 +43,29 @@ if TYPE_CHECKING:
         @staticmethod
         def _directed_dm_channel(sender: str, recipient: str, session_id: str) -> str: ...
 
-        def _read_cursor_snapshot(self, channel: str) -> dict[str, str]: ...
+        def _restore_subscriptions(self) -> None: ...
 
-        def _fetch_cursors(self) -> dict[str, str]: ...
+        @staticmethod
+        def _tag_filter(
+            kind: str | None = ...,
+            project: str | None = ...,
+            task: str | None = ...,
+            assignee: str | None = ...,
+            reviewer: str | None = ...,
+            schema_version: int | None = ...,
+        ) -> dict | None: ...
 
-        def _endpoint_get(self) -> dict[str, str] | None: ...
+        def _find_or_create_pull_subscription(
+            self, stream: str, filter: dict | None
+        ) -> Subscription: ...
 
-        def _endpoint_put(self) -> dict[str, str] | None: ...
+        def _advance_subscription(self, subscription_id: str, cursor: str) -> None: ...
+
+        def _persist_subscription_advance(self, subscription_id: str) -> bool: ...
+
+        def _flush_subscription_advances(self) -> None: ...
+
+        def _remember_messages(self, msgs: list[Message]) -> None: ...
 
         def channel_send(
             self,
@@ -138,7 +145,20 @@ if TYPE_CHECKING:
             include_own: bool = ...,
         ) -> list[Message]: ...
 
-        def channel_poll(self, channel: str, *, include_own: bool = ...) -> list[Message]: ...
+        def channel_poll(
+            self,
+            channel: str,
+            *,
+            include_own: bool = ...,
+            kind: str | None = ...,
+            project: str | None = ...,
+            task: str | None = ...,
+            assignee: str | None = ...,
+            reviewer: str | None = ...,
+            schema_version: int | None = ...,
+        ) -> list[Message]: ...
+
+        def check_unread(self, *, include_own: bool = ...) -> dict[str, int]: ...
 
         @overload
         def channel_list(self) -> list[str]: ...

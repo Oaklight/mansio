@@ -115,7 +115,7 @@ class _PlainTransport:
 def _client_with(monkeypatch: pytest.MonkeyPatch, transport: object) -> MansioClient:
     monkeypatch.setattr("mansio_client.client.create_transport", lambda *args, **kwargs: transport)
     monkeypatch.setattr(MansioClient, "_announce", lambda self: None)
-    monkeypatch.setattr(MansioClient, "_restore_cursors", lambda self: None)
+    monkeypatch.setattr(MansioClient, "_restore_subscriptions", lambda self: None)
     return MansioClient("http://localhost:8742", "agent-a")
 
 

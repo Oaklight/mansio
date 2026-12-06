@@ -16,8 +16,10 @@ API Endpoints:
     GET  /v1/subscribe       — SSE stream for real-time notifications
     GET  /v1/auth/check      — validate agent credentials
     GET  /v1/registry/lookup — check if an agent is known (presence-based)
-    GET  /v1/cursors         — read the caller's poll cursors
-    PUT  /v1/cursors         — merge poll cursors (larger message id wins per channel)
+    GET  /v1/subscriptions   — list the caller's stream subscriptions
+    POST /v1/subscriptions   — create or return one subscription
+    POST /v1/subscriptions/<id>/advance — advance one subscription's cursor
+    DELETE /v1/subscriptions/<id> — delete one subscription
     POST /v1/admin/compact   — compact a channel (admin only)
     GET  /health             — health check
 
@@ -51,7 +53,7 @@ Sessions:
     An optional ``X-Mansio-Session`` header names the caller's runtime
     session.  It is orthogonal to the token: it never changes the
     ``Principal``.  A malformed value is a 400.  The session scopes the
-    caller's cursor channel, its presence row, and reads of a directed
+    caller's subscriptions, its presence row, and reads of a directed
     ``dm:<sender>:<recipient>:<session>`` channel.
 """
 
@@ -72,7 +74,6 @@ from mansio.adapters.routes import account as account_routes
 from mansio.adapters.routes import auth as auth_routes
 from mansio.adapters.routes import channel_admin as channel_admin_routes
 from mansio.adapters.routes import channels as channel_routes
-from mansio.adapters.routes import cursors as cursor_routes
 from mansio.adapters.routes import health as health_routes
 from mansio.adapters.routes import messages as message_routes
 from mansio.adapters.routes import presence as presence_routes
@@ -80,6 +81,7 @@ from mansio.adapters.routes import publish as publish_routes
 from mansio.adapters.routes import queue as queue_routes
 from mansio.adapters.routes import registry as registry_routes
 from mansio.adapters.routes import sse as sse_routes
+from mansio.adapters.routes import subscriptions as subscription_routes
 from mansio.adapters.routes._common import _error_body
 from mansio.authz import ChannelAuthorizer
 from mansio.operations import OperationContext
@@ -451,7 +453,7 @@ class HttpAdapter:
             registry_routes,
             queue_routes,
             presence_routes,
-            cursor_routes,
+            subscription_routes,
             channel_admin_routes,
             sse_routes,
         ):

@@ -5,7 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass, fields
 from typing import Any, ClassVar
 
-from mansio_core.types import ACLEntry, ChannelMeta, ClaimResult, Message, UserPresence
+from mansio_core.types import (
+    ACLEntry,
+    ChannelMeta,
+    ClaimResult,
+    Message,
+    Subscription,
+    UserPresence,
+)
 
 _OPTIONAL_MESSAGE_FIELDS = ("parent_id", "thread_id", "intent")
 
@@ -56,6 +63,21 @@ def _wire_value(value: Any) -> Any:
             "owner": value.owner,
             "visibility": value.visibility,
             "created_at": value.created_at,
+            "type": value.type,
+            "delivery": value.delivery,
+            "access": value.access,
+        }
+    if isinstance(value, Subscription):
+        return {
+            "id": value.id,
+            "user_id": value.user_id,
+            "session_id": value.session_id,
+            "stream": value.stream,
+            "mode": value.mode,
+            "filter": value.filter,
+            "cursor": value.cursor,
+            "created_at": value.created_at,
+            "updated_at": value.updated_at,
         }
     if isinstance(value, UserPresence):
         data = {

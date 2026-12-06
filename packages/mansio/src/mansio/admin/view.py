@@ -28,7 +28,6 @@ from mansio_core.contracts.admin import (
     AdminAccountsResult,
     AdminChannelDetail,
     AdminChannelsResult,
-    AdminChannelSummary,
     AdminConfigAudit,
     AdminConfigField,
     AdminConfigResult,
@@ -106,28 +105,31 @@ class AdminView:
         summaries = admin_operations.channels(self._operations, principal, include_system)
         return AdminChannelsResult(
             channels=[
-                AdminChannelSummary(
-                    name=summary.name,
-                    message_count=summary.message_count,
-                    sender_count=summary.sender_count,
-                    subscription_count=summary.subscription_count,
-                    last_message_time=summary.last_message_time,
-                )
+                {
+                    "name": summary.name,
+                    "message_count": summary.message_count,
+                    "sender_count": summary.sender_count,
+                    "subscription_count": summary.subscription_count,
+                    **_stream_type_fields(summary.type),
+                    "last_message_time": summary.last_message_time,
+                }
                 for summary in summaries
             ]
         )
 
-    def channel_detail(self, principal: Principal, name: str) -> AdminChannelDetail | None:
+    def channel_detail(self, principal: Principal, name: str) -> dict | None:
         detail = admin_operations.channel_detail(self._operations, principal, name)
         if detail is None:
             return None
-        return AdminChannelDetail(
+        document = AdminChannelDetail(
             name=detail.name,
             message_count=detail.message_count,
             senders=detail.senders,
             msg_types=detail.msg_types,
             last_message_time=detail.last_message_time,
-        )
+        ).to_dict()
+        document.update(_stream_type_fields(detail.type))
+        return document
 
     def messages(self, principal: Principal, query: AdminMessagesQuery) -> AdminMessagesResult:
         messages = admin_operations.search_messages(self._operations, principal, query)
@@ -479,6 +481,19 @@ class AdminView:
             audit_event_id=report.audit_event_id,
             already_deprovisioned=report.already_deprovisioned,
         )
+
+
+def _stream_type_fields(stream_type: str) -> dict[str, str]:
+    """Return the wire fields implied by a channel's delivery type.
+
+    ``log`` and ``record`` are both append-only replay streams; they differ
+    only in their access axis. ``queue`` is the lease/ack delivery mode.
+    """
+    return {
+        "type": stream_type,
+        "delivery": "lease" if stream_type == "queue" else "replay",
+        "access": "owner" if stream_type == "record" else "policy",
+    }
 
 
 def _config_result(snapshot: Any) -> AdminConfigResult:

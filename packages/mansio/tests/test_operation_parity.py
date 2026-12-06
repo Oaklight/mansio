@@ -51,7 +51,8 @@ def _supertoken(store) -> str:
 
 
 def _create(url: str, token: str, name: str, **extra) -> tuple[int, dict]:
-    return _req(f"{url}/v1/channels", "POST", token, {"name": name, **extra})
+    body = {"name": name, "type": "log", **extra}
+    return _req(f"{url}/v1/channels", "POST", token, body)
 
 
 def _publish(url: str, token: str, sender: str, channel: str, **extra) -> str:
@@ -309,7 +310,9 @@ def test_supertoken_claim_requires_and_records_the_explicit_claimer(mansio_serve
 def test_queue_status_denial_is_the_no_state_body(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
-    message_id = _publish(url, tok["alice"], "alice", "dm:alice:bob", queue=True)
+    status, data = _create(url, tok["alice"], "private-queue", visibility="private", type="queue")
+    assert status == 201, data
+    message_id = _publish(url, tok["alice"], "alice", "private-queue", queue=True)
 
     # The state exists and is visible to a participant.
     status, data = _req(f"{url}/v1/queue/status?message_id={message_id}", "GET", tok["alice"])

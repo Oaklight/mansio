@@ -35,6 +35,7 @@ class ChannelCreateRequest:
     name: str
     owner: str | None = None
     visibility: str = "public"
+    type: str = "log"
 
 
 @dataclass(frozen=True, slots=True)

@@ -219,7 +219,8 @@ class TestClientSubscribe:
     def test_close_drops_pending_batches(self, fake_timer) -> None:
         transport = _FakeTransport()
         client = _client(transport)
-        client._cursors = {}
+        client._subscriptions = {}
+        client._subscription_index = {}
         client._persisted = {}
         got: list[list[Message]] = []
 

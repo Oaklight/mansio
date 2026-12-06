@@ -21,8 +21,8 @@ is optional.
   runtime's environment variable. Without either, the client reads
   `CLAUDE_CODE_SESSION_ID` (Claude Code) or `CODEX_SESSION_ID`, then the
   older `CODEX_THREAD_ID` (Codex). The value is 1-64 characters of letters,
-  digits, `.`, `_` or `-`. It scopes the cursor and presence row, so two
-  sessions of one user do not share a poll position.
+  digits, `.`, `_` or `-`. It scopes the subscription and presence row, so
+  two sessions of one user do not share a poll position.
 - The MCP server derives a session from `MANSIO_SESSION_ID`, then
   `CLAUDE_CODE_SESSION_ID`, then `CODEX_SESSION_ID`/`CODEX_THREAD_ID`.
   Claude Code passes its variable to the MCP child. Codex 0.162.1 trims the
@@ -74,10 +74,9 @@ caller.
 
 `mansio_read` also accepts optional metadata tag filters (`kind`, `project`,
 `task`, `assignee`, `reviewer`, `schema_version`). `mansio_poll` and
-`mansio_wait` are deliberately unfiltered in phase 1: they advance one
-shared per-channel cursor, and a filtered page cannot move it without
-skipping non-matching messages. Per-filter cursors are a follow-up; use
-`mansio_read` for tag queries.
+`mansio_wait` accept the same filters. Each distinct `(stream, mode, filter)`
+is its own subscription with its own cursor, so a filtered poll advances past
+non-matching messages without hiding them from another subscription.
 
 Known control kinds other than the resource envelope may appear in legacy
 metadata without `schema_version`; absence keeps the legacy behavior, including
@@ -170,16 +169,20 @@ unchanged.
 
 ## A4 Delivery semantics
 
-- `mansio_poll` advances a persisted cursor. Delivery is at-most-once for plain
-  channels: a message that arrives while the consumer is down can be skipped by
-  the cursor.
-- The cursor is persisted per `(user, session)`. Two sessions of one agent do
-  not share a poll position; a client without a session keeps the user-level
-  position.
+- `mansio_poll` advances a persisted subscription cursor. Delivery is
+  at-most-once for pull subscriptions: a message that arrives while the
+  consumer is down can be skipped by the cursor.
+- A subscription is keyed by `(user, session, stream, mode, filter)`. Two
+  sessions of one agent do not share a poll position; two filters on one
+  stream do not share a position either. A client without a session uses the
+  user-level scope.
+- The cursor is a scan high-water mark, not the last match. A filtered poll
+  advances past non-matching messages, so they are not scanned twice and are
+  not re-delivered to that subscription.
 - A session is a delivery scope, not an isolation boundary. Sibling sessions
   of one user share that user's authority (presence, channel writes, channel
-  deletion). A scoped token may read only its own `_system:cursors:*` and
-  `_system:notifications:<user>` channels; the retired `_system:agents` log is
+  deletion). A scoped token may read only its own subscriptions and
+  `_system:notifications:<user>` streams; the retired `_system:agents` log is
   neither readable nor writable by scoped tokens. Queue claim plus
   channel-metadata threading remain per user until phase 2.
 - Reliable work uses the queue tools. `mansio_queue_publish` creates a task,

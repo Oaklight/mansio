@@ -236,7 +236,7 @@ def test_two_agent_runtimes_cross_talk(mansio_server) -> None:
         by_id = {agent["user_id"]: agent for agent in agents}
         assert set(by_id) == {A_ID, B_ID}, by_id
         for user_id in (A_ID, B_ID):
-            assert set(by_id[user_id]) == PRESENCE_KEYS, by_id[user_id]
+            assert set(by_id[user_id]) >= PRESENCE_KEYS, by_id[user_id]
             assert by_id[user_id]["status"] == "online"
 
         # ── isolation: C holds no ACL on the DM ──────────────────

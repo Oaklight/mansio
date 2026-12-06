@@ -33,6 +33,7 @@ class ChannelSummary:
     message_count: int
     sender_count: int
     subscription_count: int
+    type: str
     last_message_time: str | None
 
 
@@ -44,6 +45,7 @@ class ChannelDetail:
     message_count: int
     senders: list[str]
     msg_types: list[dict]
+    type: str
     last_message_time: str
 
 
@@ -89,6 +91,10 @@ def channels(
     """Summarize channels from their latest 1000 messages; ``_system:*`` only on request."""
     require_admin(ctx, principal)
     subscriptions = ctx.bus.subscription_counts()
+    try:
+        stream_types = {meta.name: meta.type for meta in ctx.bus.list_channels_meta()}
+    except NotImplementedError:
+        stream_types = {}
     summaries: list[ChannelSummary] = []
     for name in ctx.bus.channels():
         if not include_system and name.startswith("_system:"):
@@ -100,6 +106,7 @@ def channels(
                 message_count=len(messages),
                 sender_count=len({message.sender for message in messages}),
                 subscription_count=len(subscriptions.get(name, [])),
+                type=stream_types.get(name, "log"),
                 last_message_time=messages[-1].timestamp if messages else None,
             )
         )
@@ -115,6 +122,10 @@ def channel_detail(ctx: OperationContext, principal: Principal, name: str) -> Ch
     type_counts: dict[str, int] = {}
     for message in messages:
         type_counts[message.msg_type] = type_counts.get(message.msg_type, 0) + 1
+    try:
+        meta = ctx.bus.get_channel_meta(name)
+    except NotImplementedError:
+        meta = None
     return ChannelDetail(
         name=name,
         message_count=len(messages),
@@ -122,6 +133,7 @@ def channel_detail(ctx: OperationContext, principal: Principal, name: str) -> Ch
         msg_types=[
             {"msg_type": msg_type, "count": count} for msg_type, count in type_counts.items()
         ],
+        type=meta.type if meta is not None else "log",
         last_message_time=messages[-1].timestamp,
     )
 
@@ -249,8 +261,7 @@ class _Plan:
     acl_channels: list[str]
     acl_entries: int
     presence_rows: int
-    cursor_rows: int
-    legacy_cursor_channels: list[str]
+    subscription_rows: int
     claims: list[str]
     owned: list[ChannelMeta]
     archived_dm_repairs: list[tuple[str, str]]
@@ -262,8 +273,7 @@ class _Plan:
         return bool(
             self.acl_entries
             or self.presence_rows
-            or self.cursor_rows
-            or self.legacy_cursor_channels
+            or self.subscription_rows
             or self.claims
             or self.owned
             or self.archived_dm_repairs
@@ -335,23 +345,14 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
         ]
     except NotImplementedError:
         presence_rows = []
-    sessions = {row.session_id for row in presence_rows if row.session_id}
 
-    cursor_rows = 0
-    if ctx.bus.cursors_supported:
+    subscription_rows = 0
+    if ctx.bus.subscriptions_supported:
         with contextlib.suppress(NotImplementedError):
-            sessions.update(ctx.bus.cursor_sessions(user_id))
-        cursor_rows = len(ctx.bus.get_cursors(user_id, ""))
-        cursor_rows += sum(
-            len(ctx.bus.get_cursors(user_id, session)) for session in sorted(sessions)
-        )
-    can_delete_channels = ctx.bus.channel_deletion_supported
-    legacy_prefix = f"_system:cursors:{user_id}"
-    legacy_channels = [
-        name
-        for name in ctx.bus.channels()
-        if can_delete_channels and (name == legacy_prefix or name.startswith(f"{legacy_prefix}:"))
-    ]
+            sessions = {"", *ctx.bus.subscription_sessions(user_id)}
+            subscription_rows = sum(
+                len(ctx.bus.list_subscriptions(user_id, session)) for session in sorted(sessions)
+            )
 
     claims: list[str] = []
     for name in ctx.bus.channels():
@@ -373,8 +374,7 @@ def _plan(ctx: OperationContext, user_id: str) -> _Plan:
         acl_channels=acl_channels,
         acl_entries=acl_entries,
         presence_rows=len(presence_rows),
-        cursor_rows=cursor_rows,
-        legacy_cursor_channels=legacy_channels,
+        subscription_rows=subscription_rows,
         claims=claims,
         owned=owned,
         archived_dm_repairs=_archived_dm_repairs(ctx, user_id),
@@ -518,7 +518,7 @@ def deprovision(
             tokens_revoked=len(store.list_user_tokens(dto.user_id)),
             acl_entries_removed=plan.acl_entries,
             presence_rows_removed=plan.presence_rows,
-            cursor_rows_removed=plan.cursor_rows + len(plan.legacy_cursor_channels),
+            cursor_rows_removed=plan.subscription_rows,
             claims_released=len(plan.claims),
             group_memberships_removed=len(plan.group_ids),
             channels_transferred=transferred,
@@ -534,14 +534,10 @@ def deprovision(
         presence_removed = ctx.bus.delete_presence(dto.user_id)
     except NotImplementedError:
         presence_removed = 0
-    # Legacy channels first: the startup import re-reads them, so a crash between
-    # the two steps must leave the table rows (not a snapshot) as the survivor.
-    cursors_removed = 0
-    for name in plan.legacy_cursor_channels:
+    subscriptions_removed = 0
+    if ctx.bus.subscriptions_supported:
         with contextlib.suppress(NotImplementedError):
-            cursors_removed += ctx.bus.delete_channel(name)
-    if ctx.bus.cursors_supported:
-        cursors_removed += ctx.bus.delete_cursors(dto.user_id)
+            subscriptions_removed = ctx.bus.delete_subscriptions(dto.user_id)
     claims_released = ctx.bus.release_claims(dto.user_id)
     memberships_removed = 0
     if plan.group_ids:
@@ -555,7 +551,7 @@ def deprovision(
         tokens_revoked=tokens_revoked,
         acl_entries_removed=acl_removed,
         presence_rows_removed=presence_removed,
-        cursor_rows_removed=cursors_removed,
+        cursor_rows_removed=subscriptions_removed,
         claims_released=claims_released,
         group_memberships_removed=memberships_removed,
         channels_transferred=transferred,

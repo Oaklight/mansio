@@ -26,7 +26,7 @@ def _no_ambient_session(monkeypatch):
 
     ``MansioClient`` derives a session from these variables when none is
     passed.  A developer running the suite inside Claude Code or Codex
-    would otherwise get different cursor and presence behavior than CI.
+    would otherwise get different subscription and presence behavior than CI.
     Tests that exercise resolution set the variables themselves.
     """
     for name in _SESSION_ENV:

@@ -27,9 +27,10 @@ class TestQueuePublish:
         assert len(msg_id) > 0
 
     def test_regular_publish_not_claimable(self, bus):
+        bus.create_channel("jobs", "admin", stream_type="log")
         bus.publish("jobs", "admin", "task", "regular msg")
-        result = bus.queue_claim("jobs", "worker-1")
-        assert result is None
+        with pytest.raises(ValueError):
+            bus.queue_claim("jobs", "worker-1")
 
     def test_queue_publish_is_claimable(self, bus):
         bus.publish("jobs", "admin", "task", "queue msg", queue=True)
@@ -50,6 +51,7 @@ class TestClaim:
         assert r2.message.payload == "second"
 
     def test_claim_empty_channel_returns_none(self, bus):
+        bus.create_channel("empty-channel", "admin", stream_type="queue")
         assert bus.queue_claim("empty-channel", "worker-1") is None
 
     def test_claim_all_claimed_returns_none(self, bus):

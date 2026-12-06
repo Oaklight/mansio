@@ -27,7 +27,7 @@ SHARED_CHANNELS = (
     "dm:agent-alice:agent-bob",
     "project:alpha",
 )
-OWNED_CHANNELS = {"broadcast:ops", "project:alpha"}
+OWNED_CHANNELS = {"broadcast:ops", "project:alpha", "queue:tasks"}
 DM_CHANNEL = "dm:agent-alice:agent-bob"
 SELF_DM_CHANNEL = "dm:agent-alice:agent-alice"
 
@@ -37,7 +37,7 @@ def _seed(bus: Bus, store: TokenStore) -> None:
     store.create_token("agent-alice", "alice", account_id="account-a")
     store.create_token("agent-bob", "bob", account_id="account-a")
 
-    message_id = bus.publish("broadcast:ops", "agent-alice", "notice", "shared notice")
+    bus.publish("broadcast:ops", "agent-alice", "notice", "shared notice")
     bus.publish(
         "review:verdicts", "agent-alice", "verdict", "approve", metadata={"kind": "verdict"}
     )
@@ -56,14 +56,8 @@ def _seed(bus: Bus, store: TokenStore) -> None:
     bus.heartbeat("agent-alice")
     bus.heartbeat("agent-alice", session_id="sess-1")
     bus.heartbeat("agent-bob")
-    bus.put_cursors("agent-alice", "", {"broadcast:ops": message_id})
-    bus.put_cursors("agent-alice", "sess-1", {"broadcast:ops": message_id})
-    bus.publish(
-        "_system:cursors:agent-alice",
-        "agent-alice",
-        "cursor_snapshot",
-        json.dumps({"broadcast:ops": message_id}),
-    )
+    bus.create_or_get_subscription("agent-alice", "", "broadcast:ops", "pull", None)
+    bus.create_or_get_subscription("agent-alice", "sess-1", "broadcast:ops", "pull", None)
 
     for index in range(2):
         bus.publish("queue:tasks", "agent-alice", "task", f"task-{index}", queue=True)
@@ -134,7 +128,7 @@ class TestDeprovisionPlan:
         assert report.tokens_revoked == 1
         assert report.acl_entries_removed == 2
         assert report.presence_rows_removed == 2
-        assert report.cursor_rows_removed == 3
+        assert report.cursor_rows_removed == 2
         assert report.claims_released == 1
         assert set(report.channels_transferred) == OWNED_CHANNELS
         assert report.channels_archived == []
@@ -144,28 +138,31 @@ class TestDeprovisionPlan:
         assert len(world.store.list_user_tokens("agent-alice")) == 1
         assert _audit_events(world.bus) == []
 
-    def test_dry_run_counts_cursor_only_sessions(self, world) -> None:
-        message_id = world.bus.query("broadcast:ops", limit=1)[0].id
-        world.bus.put_cursors("agent-alice", "cursor-only", {"broadcast:ops": message_id})
-        before = world.bus.get_cursors("agent-alice", "cursor-only")
-
-        report = admin_ops.deprovision(
-            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+    def test_dry_run_counts_subscription_only_sessions(self, world) -> None:
+        world.bus.create_or_get_subscription(
+            "agent-alice", "sub-only", "broadcast:ops", "pull", None
         )
-        assert report.cursor_rows_removed == 4
-        assert world.bus.get_cursors("agent-alice", "cursor-only") == before
+        before = world.bus.list_subscriptions("agent-alice", "sub-only")
 
-    def test_cursor_session_enumeration_failure_is_tolerated(self, world, monkeypatch) -> None:
-        def fail(_self, _user_id):
-            raise NotImplementedError
-
-        monkeypatch.setattr(Bus, "cursor_sessions", fail)
         report = admin_ops.deprovision(
             world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
         )
         assert report.cursor_rows_removed == 3
+        assert world.bus.list_subscriptions("agent-alice", "sub-only") == before
 
-    def test_legacy_cursor_count_parity_without_channel_deletion(self, world, monkeypatch) -> None:
+    def test_subscription_session_enumeration_failure_is_tolerated(
+        self, world, monkeypatch
+    ) -> None:
+        def fail(_self, _user_id):
+            raise NotImplementedError
+
+        monkeypatch.setattr(Bus, "subscription_sessions", fail)
+        report = admin_ops.deprovision(
+            world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
+        )
+        assert report.cursor_rows_removed == 0
+
+    def test_subscription_count_parity_without_channel_deletion(self, world, monkeypatch) -> None:
         monkeypatch.setattr(Bus, "channel_deletion_supported", property(lambda _self: False))
         plan = admin_ops.deprovision(
             world.ctx, Principal.admin(), DeprovisionRequest("agent-alice", dry_run=True)
@@ -174,7 +171,6 @@ class TestDeprovisionPlan:
             world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
         )
         assert plan.cursor_rows_removed == applied.cursor_rows_removed == 2
-        assert "_system:cursors:agent-alice" in world.bus.channels()
         repeat = admin_ops.deprovision(
             world.ctx, Principal.admin(), DeprovisionRequest("agent-alice")
         )
@@ -232,7 +228,7 @@ class TestDeprovisionApply:
         assert report.tokens_revoked == 1
         assert report.acl_entries_removed == 2
         assert report.presence_rows_removed == 2
-        assert report.cursor_rows_removed == 3
+        assert report.cursor_rows_removed == 2
         assert report.claims_released == 1
         assert report.audit_event_id is not None
         assert world.store.list_user_tokens("agent-alice") == []
@@ -244,9 +240,7 @@ class TestDeprovisionApply:
         )
         assert bob_grant.granted_by == "agent-alice"
         assert all(row.user_id != "agent-alice" for row in world.bus.users(timeout_seconds=10**9))
-        assert world.bus.get_cursors("agent-alice", "") == {}
-        assert world.bus.get_cursors("agent-alice", "sess-1") == {}
-        assert "_system:cursors:agent-alice" not in world.bus.channels()
+        assert world.bus.list_subscriptions("agent-alice") == []
 
         assert world.bus.queue_status(alice_claim)["status"] == "unclaimed"
         assert world.bus.queue_status(alice_claim)["claimed_by"] is None
@@ -423,7 +417,7 @@ class TestDeprovisionApply:
         assert after == before
         bus.close()
 
-    def test_sqlite_backend_cleans_presence_cursors_and_claims(self, tmp_path) -> None:
+    def test_sqlite_backend_cleans_presence_subscriptions_and_claims(self, tmp_path) -> None:
         bus = Bus(backend=SQLiteBackend(str(tmp_path / "state.db")))
         store = TokenStore(str(tmp_path / "tokens.db"))
         ctx = OperationContext(
@@ -433,10 +427,10 @@ class TestDeprovisionApply:
             allow_unauthenticated=False,
         )
         store.create_token("agent-alice", "alice", account_id="account-a")
-        message_id = bus.publish("broadcast:solo", "agent-alice", "notice", "keep")
+        bus.publish("broadcast:solo", "agent-alice", "notice", "keep")
         bus.heartbeat("agent-alice")
         bus.heartbeat("agent-alice", session_id="s1")
-        bus.put_cursors("agent-alice", "", {"broadcast:solo": message_id})
+        bus.create_or_get_subscription("agent-alice", "", "broadcast:solo", "pull", None)
         bus.publish("queue:tasks", "agent-alice", "task", "work", queue=True)
         claim = bus.queue_claim("queue:tasks", "agent-alice")
         assert claim is not None
@@ -448,12 +442,12 @@ class TestDeprovisionApply:
         released = bus.queue_status(claim.message.id)
         assert released is not None
         assert released["status"] == "unclaimed"
-        assert bus.get_cursors("agent-alice", "") == {}
+        assert bus.list_subscriptions("agent-alice") == []
         assert bus.get_channel_meta("broadcast:solo").owner == "_system:archive"
         assert bus.query("broadcast:solo")
         bus.close()
 
-    def test_maildir_backend_cleans_presence_legacy_cursors_and_claims(self, tmp_path) -> None:
+    def test_maildir_backend_cleans_presence_and_claims(self, tmp_path) -> None:
         bus = Bus(backend=MaildirBackend(tmp_path / "deprovision-maildir"))
         store = TokenStore(str(tmp_path / "tokens-maildir.db"))
         ctx = OperationContext(
@@ -465,7 +459,6 @@ class TestDeprovisionApply:
         store.create_token("agent-alice", "alice", account_id="account-a")
         bus.heartbeat("agent-alice")
         bus.heartbeat("agent-alice", session_id="s1")
-        bus.publish("_system:cursors:agent-alice", "agent-alice", "cursor_snapshot", "{}")
         bus.publish("queue:tasks", "agent-alice", "task", "work", queue=True)
         claim = bus.queue_claim("queue:tasks", "agent-alice")
         assert claim is not None
@@ -474,10 +467,9 @@ class TestDeprovisionApply:
         assert report.tokens_revoked == 1
         assert report.presence_rows_removed == 2
         assert isinstance(report.presence_rows_removed, int)
-        assert report.cursor_rows_removed == 1
+        assert report.cursor_rows_removed == 0
         assert report.claims_released == 1
         assert all(row.user_id != "agent-alice" for row in bus.users(timeout_seconds=10**9))
-        assert "_system:cursors:agent-alice" not in bus.channels()
         released = bus.queue_status(claim.message.id)
         assert released is not None
         assert released["status"] == "unclaimed"

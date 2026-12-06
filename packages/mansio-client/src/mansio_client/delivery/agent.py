@@ -33,11 +33,12 @@ class AgentDelivery:
     point carries.
 
     Pull — at-most-once
-        :meth:`pull` advances the persisted cursor past everything it
-        returns, before returning, so a crash after the call does not
-        replay those messages.  :meth:`read` and :meth:`check_unread`
-        never advance the cursor; they may return the same messages
-        again.  :meth:`wait` is a pull loop on the same cursor, so it is
+        :meth:`pull` advances the pull subscription for its
+        ``(channel, filter)`` pair past everything it returns, before
+        returning, so a crash after the call does not replay those
+        messages.  :meth:`read` and :meth:`check_unread` never advance a
+        subscription; they may return the same messages again.
+        :meth:`wait` is a pull loop on the same subscription, so it is
         at-most-once and blocks until a message arrives or the timeout
         expires.
 
@@ -74,21 +75,26 @@ class AgentDelivery:
         reviewer: str | None = None,
         schema_version: int | None = None,
     ) -> list[Message]:
-        """Return messages since the last pull and advance the cursor.
+        """Return messages since the last pull and advance the subscription.
 
-        Tag filters are rejected in phase 1 for the same reason as
-        :meth:`MansioClient.channel_poll`: a filtered page cannot advance the
-        shared per-channel cursor without dropping non-matching messages.
-        Use :meth:`read` for tag queries; per-filter cursors are a follow-up.
+        Each tag-filter combination has its own pull subscription, so a
+        filtered pull neither skips nor replays messages belonging to a
+        different filter on the same channel.
         """
-        if any(
+        if not any(
             value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
         ):
-            raise ValueError(
-                "tag filters are not supported on pull in phase 1; "
-                "use read for tag queries (per-filter cursors are a follow-up)"
-            )
-        return self._client.channel_poll(channel, include_own=include_own)
+            return self._client.channel_poll(channel, include_own=include_own)
+        return self._client.channel_poll(
+            channel,
+            include_own=include_own,
+            kind=kind,
+            project=project,
+            task=task,
+            assignee=assignee,
+            reviewer=reviewer,
+            schema_version=schema_version,
+        )
 
     def read(
         self,
@@ -143,7 +149,7 @@ class AgentDelivery:
         return self._client.channel_list(detail=detail, include_system=include_system)
 
     def check_unread(self, *, include_own: bool = False) -> dict[str, int]:
-        """Count unread messages per channel without advancing cursors."""
+        """Count unread messages per channel without advancing subscriptions."""
         return self._client.check_unread(include_own=include_own)
 
     def wait(
@@ -152,12 +158,17 @@ class AgentDelivery:
         timeout_seconds: float = DEFAULT_WAIT_SECONDS,
         *,
         include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
     ) -> WaitResult:
         """Block until a pull returns messages or *timeout_seconds* elapses.
 
-        Wait is unfiltered in phase 1 because it advances the same shared
-        per-channel cursor as :meth:`pull`; tag filters are read-only through
-        :meth:`read` until per-filter cursors exist.
+        Wait uses the same pull subscription as :meth:`pull`, including the
+        tag filter, so a filtered wait only advances that filter's position.
 
         Raises:
             ValueError: if *timeout_seconds* is not a number, is negative,
@@ -172,7 +183,16 @@ class AgentDelivery:
 
         deadline = time.monotonic() + timeout_seconds
         while True:
-            messages = self.pull(channel, include_own=include_own)
+            messages = self.pull(
+                channel,
+                include_own=include_own,
+                kind=kind,
+                project=project,
+                task=task,
+                assignee=assignee,
+                reviewer=reviewer,
+                schema_version=schema_version,
+            )
             if messages:
                 return WaitResult(messages=messages, timed_out=False)
             remaining = deadline - time.monotonic()

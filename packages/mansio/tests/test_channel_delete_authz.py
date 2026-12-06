@@ -45,7 +45,10 @@ def _tokens(store) -> dict[str, str]:
 
 def _create(url: str, token: str, name: str, visibility: str = "public") -> None:
     status, data = _req(
-        f"{url}/v1/channels", "POST", token, {"name": name, "visibility": visibility}
+        f"{url}/v1/channels",
+        "POST",
+        token,
+        {"name": name, "visibility": visibility, "type": "log"},
     )
     assert status == 201, data
 
@@ -201,7 +204,7 @@ class TestUnchangedRules:
             f"{server_url}/v1/channels",
             "POST",
             None,
-            {"name": "team", "owner": "alice", "visibility": "private"},
+            {"name": "team", "owner": "alice", "visibility": "private", "type": "log"},
         )
         assert status == 201, data
         _publish(server_url, None, "alice", "team")

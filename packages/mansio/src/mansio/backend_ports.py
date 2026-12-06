@@ -1,7 +1,7 @@
 """Protocols for mansio pluggable components.
 
 Defines the Backend ABC and optional capability protocols
-(Presenceable, CursorStore, Compactable).
+(Presenceable, SubscriptionStore, Compactable).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    Subscription,
     UserPresence,
     metadata_matches,
 )
@@ -416,9 +417,21 @@ class ChannelStore(Protocol):
         ...
 
     def update_channel(
-        self, name: str, *, visibility: str | None = None, owner: str | None = None
+        self,
+        name: str,
+        *,
+        visibility: str | None = None,
+        owner: str | None = None,
+        stream_type: str | None = None,
     ) -> bool:
         """Update channel metadata fields.
+
+        Args:
+            name: Channel name.
+            visibility: New visibility, when changing it.
+            owner: New owner, when changing it.
+            stream_type: New delivery type: ``"log"``, ``"queue"`` or
+                ``"record"``.
 
         Returns:
             True if the channel was found and updated, False otherwise.
@@ -702,46 +715,87 @@ class Presenceable(Protocol):
 
 
 @runtime_checkable
-class CursorStore(Protocol):
-    """Optional protocol for backends that persist poll cursors.
+class SubscriptionStore(Protocol):
+    """Optional protocol for backends that persist stream subscriptions.
 
-    A cursor map is ``channel -> message id`` for one ``(user_id, session_id)``
-    key; ``session_id == ""`` is the user-level row, as in :class:`Presenceable`.
-    Message ids are time-ordered (UUIDv7), so the larger string is the later
-    message and a merge keeps the larger id per channel.
+    A subscription owns one stream, one delivery mode, one filter and one
+    cursor. ``session_id == ""`` is the user-level row, as in
+    :class:`Presenceable`. The tuple ``(user_id, session_id, stream, mode,
+    filter)`` is unique, so creating the same subscription twice returns the
+    stored row instead of a duplicate.
     """
 
-    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
-        """Return the stored ``channel -> message id`` map, empty if none.
+    def create_or_get_subscription(
+        self,
+        user_id: str,
+        session_id: str,
+        stream: str,
+        mode: str,
+        filter: dict | None,
+    ) -> Subscription:
+        """Return the matching subscription, creating it when absent.
 
-        Reads exactly the row set of ``(user_id, session_id)``; it does not
-        fall back to the user-level row.
-        """
-        ...
+        Args:
+            user_id: Owner.
+            session_id: Runtime session, or ``""`` for the user-level row.
+            stream: Stream (channel) name.
+            mode: ``"pull"``, ``"queue"`` or ``"stream"``.
+            filter: Optional query filter; an empty mapping and ``None``
+                address the same subscription.
 
-    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
-        """Merge *cursors* into the stored map and return the merged map.
-
-        Per channel the larger id wins and a smaller id never lowers a stored
-        cursor.  The merge is atomic: concurrent writers cannot lose an
-        advance.  An empty *cursors* writes nothing and returns the stored map.
-        """
-        ...
-
-    def cursor_sessions(self, user_id: str) -> list[str]:
-        """Return sorted non-empty session ids with cursor rows for *user_id*.
+        Returns:
+            The newly created or already stored subscription.
 
         Raises:
-            NotImplementedError: If the backend cannot enumerate cursor rows.
+            ValueError: If *mode* is not a supported subscription mode.
         """
-        raise NotImplementedError(f"{type(self).__name__} cannot enumerate cursor sessions")
+        ...
 
-    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
-        """Delete stored cursors and return the number of channel rows removed.
+    def get_subscription(self, sub_id: str, user_id: str) -> Subscription | None:
+        """Return one subscription owned by *user_id*, or ``None``."""
+        ...
+
+    def find_subscription(self, sub_id: str) -> Subscription | None:
+        """Return one subscription by id, regardless of owner.
+
+        This is the ownerless lookup a privileged caller uses when it
+        addresses a subscription by id only. Scoped callers must go through
+        :meth:`get_subscription`.
+        """
+        ...
+
+    def list_subscriptions(self, user_id: str, session_id: str | None = None) -> list[Subscription]:
+        """Return subscriptions owned by *user_id*.
+
+        With *session_id*, only that session's rows (``""`` is the
+        user-level row); with ``None``, every session of *user_id*.
+        """
+        ...
+
+    def advance_subscription(self, sub_id: str, user_id: str, cursor: str) -> Subscription | None:
+        """Advance one subscription's scan high-water mark.
+
+        The cursor only moves forward: a smaller id never lowers a stored
+        position. The stored row is returned even when the new cursor is not
+        greater than the current one, or ``None`` when the subscription does
+        not exist for *user_id*.
+        """
+        ...
+
+    def delete_subscription(self, sub_id: str, user_id: str) -> bool:
+        """Delete one subscription owned by *user_id*; return whether it existed."""
+        ...
+
+    def delete_subscriptions(self, user_id: str, session_id: str | None = None) -> int:
+        """Delete subscriptions and return the number of rows removed.
 
         With *session_id*, only that session's rows (``""`` is the user-level
         row); with ``None``, every session of *user_id*.
         """
+        ...
+
+    def subscription_sessions(self, user_id: str) -> list[str]:
+        """Return sorted non-empty session ids with subscriptions for *user_id*."""
         ...
 
 

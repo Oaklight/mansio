@@ -28,9 +28,14 @@ class _FakeHttp:
     def __init__(self, response: _FakeResponse) -> None:
         self.response = response
         self.urls: list[str] = []
+        self.posts: list[tuple[str, dict]] = []
 
     def get(self, url: str) -> _FakeResponse:
         self.urls.append(url)
+        return self.response
+
+    def post(self, url: str, json: dict | None = None) -> _FakeResponse:
+        self.posts.append((url, dict(json or {})))
         return self.response
 
     def close(self) -> None:
@@ -52,6 +57,9 @@ def _payload() -> dict:
             "owner": "alice",
             "visibility": "private",
             "created_at": "2026-01-01T00:00:00Z",
+            "type": "record",
+            "delivery": "replay",
+            "access": "owner",
         }
     }
 
@@ -68,7 +76,37 @@ class TestTransportChannelMeta:
             owner="alice",
             visibility="private",
             created_at="2026-01-01T00:00:00Z",
+            type="record",
         )
+
+    def test_missing_type_defaults_to_log(self) -> None:
+        payload = _payload()
+        del payload["channel"]["type"]
+        transport = _transport(_FakeResponse(payload))
+        try:
+            meta = transport.channel_meta("ops")
+        finally:
+            transport.close()
+        assert meta.type == "log"
+
+    def test_channel_create_sends_the_stream_preset(self) -> None:
+        response = _FakeResponse(_payload())
+        transport = _transport(response)
+        try:
+            transport.channel_create("ops", "alice", "private", stream_type="record")
+        finally:
+            transport.close()
+        assert transport._http.posts == [
+            (
+                "http://example.invalid/v1/channels",
+                {
+                    "name": "ops",
+                    "owner": "alice",
+                    "visibility": "private",
+                    "type": "record",
+                },
+            )
+        ]
 
     def test_path_is_quoted(self) -> None:
         transport = _transport(_FakeResponse(_payload()))
@@ -98,10 +136,21 @@ class _FakeTransport:
     def __init__(self, meta: ChannelMeta) -> None:
         self.meta = meta
         self.calls: list[str] = []
+        self.created: list[tuple[str, str, str, str]] = []
 
     def channel_meta(self, channel: str) -> ChannelMeta:
         self.calls.append(channel)
         return self.meta
+
+    def channel_create(
+        self,
+        name: str,
+        owner: str,
+        visibility: str = "public",
+        stream_type: str = "log",
+    ) -> dict:
+        self.created.append((name, owner, visibility, stream_type))
+        return {"name": name, "type": stream_type}
 
 
 class TestClientChannelMeta:
@@ -111,12 +160,35 @@ class TestClientChannelMeta:
             owner="alice",
             visibility="private",
             created_at="2026-01-01T00:00:00Z",
+            type="record",
         )
         transport = _FakeTransport(expected)
         client = MansioClient.__new__(MansioClient)
+        client._user_id = "alice"
         client._transport = transport
         try:
             assert client.channel_meta("ops") == expected
         finally:
             del client._transport
         assert transport.calls == ["ops"]
+
+    def test_channel_create_forwards_the_stream_type(self) -> None:
+        transport = _FakeTransport(
+            ChannelMeta(
+                name="ops",
+                owner="alice",
+                visibility="private",
+                created_at="2026-01-01T00:00:00Z",
+            )
+        )
+        client = MansioClient.__new__(MansioClient)
+        client._user_id = "alice"
+        client._transport = transport
+        try:
+            assert client.channel_create("ops", "private", "queue") == {
+                "name": "ops",
+                "type": "queue",
+            }
+        finally:
+            del client._transport
+        assert transport.created == [("ops", "alice", "private", "queue")]

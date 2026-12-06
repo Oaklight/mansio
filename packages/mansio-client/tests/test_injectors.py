@@ -491,7 +491,9 @@ class TestClientListen:
             client._transport = MagicMock()
             client._user_id = "test"
             client._display_name = "test"
-            client._cursors = {}
+            client._subscriptions = {}
+            client._subscription_index = {}
+            client._persisted = {}
 
             # subscribe returns a sub ID
             client._transport.subscribe.side_effect = [
@@ -521,7 +523,9 @@ class TestClientListen:
             client._transport = MagicMock()
             client._user_id = "test"
             client._display_name = "test"
-            client._cursors = {}
+            client._subscriptions = {}
+            client._subscription_index = {}
+            client._persisted = {}
 
             injector = MailboxInjector(str(tmp_path / "inbox.jsonl"))
             sub_ids = client.listen([], injector)
