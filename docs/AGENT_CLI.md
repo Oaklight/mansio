@@ -390,6 +390,10 @@ capability check, and fails the hook check until
 report their declared `experimental` status without a managed installer.
 `unsupported` is reserved for a runtime with no known native path.
 
+`doctor --json` prints one object (`ok`, `checks`, `notes`) instead of text
+lines; the Mansio skill's `mansio_onboard.py install` uses it, so a script
+reads fields rather than prose.
+
 Like `poll`, doctor takes `--url`/`--id` first, then the environment, then the
 installed config, so it works right after `install` without exporting anything.
 The token follows the same order: `--token`, `MANSIO_TOKEN`, then the installed

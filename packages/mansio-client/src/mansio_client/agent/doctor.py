@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from dataclasses import dataclass
@@ -252,8 +253,13 @@ def run(
     runtime: str | None = None,
     out=print,
     cwd: Path | None = None,
+    json_output: bool = False,
 ) -> int:
-    """Run all checks and print one line per check.
+    """Run all checks and report them.
+
+    Text mode prints one line per check.  *json_output* prints one JSON
+    object (``ok``, ``checks``, ``notes``) instead, for scripts that would
+    otherwise parse prose.
 
     When *runtime* is given, also report its declared idle-wake capability
     and whether the managed wake hook is installed.  An ``experimental`` or
@@ -295,6 +301,22 @@ def run(
         checks.extend(_network_checks(url, user_id, token))
 
     secrets = (token,) if token else ()
+    if json_output:
+        payload = {
+            "ok": all(check.ok for check in checks),
+            "checks": [
+                {
+                    "name": check.name,
+                    "ok": check.ok,
+                    "detail": config.redact(check.detail, secrets),
+                    "fix": config.redact(check.fix, secrets) if check.fix else None,
+                }
+                for check in checks
+            ],
+            "notes": [config.redact(note, secrets) for note in notes],
+        }
+        out(json.dumps(payload, sort_keys=True))
+        return 0 if payload["ok"] else 1
     for check in checks:
         status = "ok" if check.ok else "FAIL"
         detail = config.redact(check.detail, secrets)
