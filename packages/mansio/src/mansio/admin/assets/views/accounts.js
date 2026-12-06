@@ -1,11 +1,12 @@
 // Accounts: filterable list with state and quota controls in the detail pane.
 
-import { api } from '../api.js';
+import { ApiError, api } from '../api.js';
 import { formatCount, formatDateTime } from '../format.js';
 import { navigate } from '../router.js';
 import {
     button,
     card,
+    confirmAction,
     dataTable,
     detailPane,
     el,
@@ -21,6 +22,7 @@ import {
     toast,
     toolbar,
 } from '../ui.js';
+import { revealToken } from './tokens.js';
 
 const filters = { search: '', state: 'all' };
 
@@ -198,6 +200,142 @@ function quotaDialog(account, onChanged) {
     dialog.open();
 }
 
+/** State label of an account key row. */
+export function keyState(key) {
+    return key.revoked_at ? 'revoked' : 'active';
+}
+
+/** Keys that can still authenticate. */
+export function activeKeys(keys) {
+    return keys.filter((key) => !key.revoked_at);
+}
+
+/** Why a new key cannot be created, or null. The server enforces the same cap. */
+export const MAX_ACTIVE_KEYS = 3;
+
+export function keyCreateBlockedReason(keys) {
+    return activeKeys(keys).length >= MAX_ACTIVE_KEYS
+        ? `An account can have at most ${MAX_ACTIVE_KEYS} active keys; revoke one first.`
+        : null;
+}
+
+function createKeyDialog(account, onCreated) {
+    const label = textField({ label: 'Label', placeholder: 'ci-automation' });
+    let dialog;
+    dialog = modal({
+        title: `New account key for ${account.account_id}`,
+        body: [
+            label,
+            el('p', {
+                className: 'muted',
+                text: 'An account key can issue, list and revoke this account\u2019s agent tokens, and nothing else.',
+            }),
+        ],
+        actions: [
+            { label: 'Cancel', onClick: () => dialog.close() },
+            {
+                label: 'Create key',
+                variant: 'primary',
+                onClick: async () => {
+                    try {
+                        const result = await api.createAccountKey(
+                            account.account_id,
+                            label.querySelector('input').value.trim(),
+                        );
+                        dialog.close();
+                        revealToken(result.secret, `Account key ${result.key.key_prefix}\u2026`, {
+                            title: 'Account key created',
+                            noun: 'key',
+                        });
+                        onCreated();
+                    } catch (error) {
+                        toast(error.message || 'Failed to create key', 'error');
+                    }
+                },
+            },
+        ],
+    });
+    dialog.open();
+}
+
+async function revokeKey(account, key, onRevoked) {
+    const confirmed = await confirmAction(
+        `Revoke key ${key.key_prefix}\u2026${key.label ? ` (${key.label})` : ''}? Automation using it stops working at once.`,
+        { title: 'Revoke account key', confirmLabel: 'Revoke' },
+    );
+    if (!confirmed) return;
+    try {
+        await api.revokeAccountKey(account.account_id, key.id);
+        toast('Key revoked');
+        onRevoked();
+    } catch (error) {
+        toast(error.message || 'Failed to revoke key', 'error');
+    }
+}
+
+/**
+ * The "Account keys" section of the detail pane. Keys are root-only: a 403
+ * means the signed-in admin is bound to an account, which sees no key list.
+ */
+export async function keysSection(account, ctx) {
+    let keys;
+    try {
+        ({ keys } = await api.listAccountKeys(account.account_id));
+    } catch (error) {
+        const denied = error instanceof ApiError && error.status === 403;
+        return el(
+            'div',
+            { className: 'detail-section' },
+            el('div', { className: 'detail-section-title', text: 'Account keys' }),
+            el('p', {
+                className: 'muted',
+                text: denied ? 'Account keys are managed by the root admin.' : error.message,
+            }),
+        );
+    }
+    const blocked = keyCreateBlockedReason(keys);
+    return el(
+        'div',
+        { className: 'detail-section' },
+        el(
+            'div',
+            { className: 'detail-section-title' },
+            el('span', { text: `Account keys (${activeKeys(keys).length} active)` }),
+            button({
+                label: 'New key',
+                variant: 'ghost',
+                icon: 'plus',
+                disabled: blocked !== null,
+                onClick: () => createKeyDialog(account, () => ctx.refresh()),
+            }),
+        ),
+        blocked ? el('p', { className: 'muted', text: blocked }) : null,
+        dataTable({
+            columns: [
+                { label: 'Key', render: (key) => el('span', { className: 'mono', text: `${key.key_prefix}\u2026` }) },
+                { label: 'Label', render: (key) => key.label || '\u2014' },
+                { label: 'State', render: (key) => statusPill(keyState(key)) },
+                { label: 'Created', render: (key) => formatDateTime(key.created_at) },
+                { label: 'Last used', render: (key) => formatDateTime(key.last_used_at) },
+                {
+                    label: '',
+                    render: (key) =>
+                        key.revoked_at
+                            ? null
+                            : button({
+                                  label: 'Revoke',
+                                  variant: 'danger',
+                                  onClick: () => revokeKey(account, key, () => ctx.refresh()),
+                              }),
+                },
+            ],
+            rows: keys,
+            empty: emptyState('No keys', 'Create a key to let automation issue agent tokens.'),
+            rowKey: (key) => key.id,
+        }),
+    );
+}
+
 async function accountDetail(accountId, ctx) {
     try {
         const { account } = await api.getAccount(accountId);
@@ -262,6 +400,7 @@ async function accountDetail(accountId, ctx) {
                         text: 'Publish rate is measured in messages per minute. Blank means unlimited.',
                     }),
                 ),
+                await keysSection(account, ctx),
             ],
         });
     } catch (error) {

@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import test, { after } from 'node:test';
+
+import { installDom, textOf } from './dom_stub.js';
+
+const dom = installDom();
+const { toAccount, toAccountKey, toAdminUser, toUser } = await import(
+    '../../src/mansio/admin/assets/models.js'
+);
+const { api, ApiError } = await import('../../src/mansio/admin/assets/api.js');
+const accountsView = await import('../../src/mansio/admin/assets/views/accounts.js');
+const adminUsers = await import('../../src/mansio/admin/assets/views/admin_users.js');
+const usersView = await import('../../src/mansio/admin/assets/views/users.js');
+
+function rawKey(overrides = {}) {
+    return {
+        id: 'k1',
+        account_id: 'acme',
+        key_prefix: 'act-1a2b',
+        label: 'ci',
+        scopes: 'token_manage',
+        created_at: '2026-01-01T00:00:00Z',
+        created_by: 'root-id',
+        last_used_at: null,
+        revoked_at: null,
+        ...overrides,
+    };
+}
+
+function rawAdminUser(overrides = {}) {
+    return {
+        id: 'u1',
+        username: 'alice',
+        role: 'admin',
+        account_id: 'acme',
+        agent_id: null,
+        state: 'active',
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        last_login_at: null,
+        ...overrides,
+    };
+}
+
+function rawAccount() {
+    return {
+        account_id: 'acme',
+        display_name: '',
+        state: 'active',
+        state_reason: '',
+        state_changed_at: null,
+        state_changed_by: null,
+        max_tokens: null,
+        max_owned_channels: null,
+        max_publish_per_minute: null,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        updated_by: null,
+        user_count: 1,
+        token_count: 1,
+    };
+}
+
+const ctx = { refresh: () => {}, navigate: () => {} };
+
+test('models keep the secret-free key and admin user fields', () => {
+    const key = toAccountKey(rawKey());
+    assert.deepEqual(Object.keys(key).sort(), [
+        'account_id', 'created_at', 'created_by', 'id', 'key_prefix', 'label',
+        'last_used_at', 'revoked_at', 'scopes',
+    ]);
+    const user = toAdminUser(rawAdminUser());
+    assert.equal(user.username, 'alice');
+    assert.equal('password_hash' in user, false);
+    assert.throws(() => toAccountKey({ ...rawKey(), id: 5 }));
+    assert.throws(() => toAdminUser({ ...rawAdminUser(), state: null }));
+});
+
+test('roster rows carry the account and the presence metadata', () => {
+    const user = toUser({
+        user_id: 'agent-one',
+        token_count: 1,
+        last_active: null,
+        status: 'online',
+        last_seen: null,
+        account_id: 'acme',
+        presence_metadata: { runtime: 'claude', cwd: '/home/p/work/mansio', host: 'box', tmux: { pane: '%3' } },
+    });
+    assert.equal(user.account_id, 'acme');
+    assert.equal(
+        usersView.presenceSummary(user.presence_metadata),
+        'claude · box · …/work/mansio · tmux %3',
+    );
+    assert.equal(toUser({ user_id: 'x', token_count: 0, status: 'unknown' }).presence_metadata, null);
+});
+
+test('presence helpers tolerate missing and odd metadata', () => {
+    assert.equal(usersView.presenceSummary(null), '');
+    assert.equal(usersView.presenceSummary({}), '');
+    assert.equal(usersView.presenceSummary({ runtime: 5, tmux: { pane: 3 } }), '');
+    assert.equal(usersView.shortPath('/a'), '/a');
+    assert.equal(usersView.shortPath('/a/b/c/d'), '…/c/d');
+    assert.deepEqual(usersView.metadataRows({ pid: 7, tmux: { pane: '%1' }, cwd: '/x' }), [
+        ['cwd', '/x'],
+        ['pid', '7'],
+        ['tmux', '{"pane":"%1"}'],
+    ]);
+});
+
+test('account filter lists distinct accounts and narrows the roster', () => {
+    const rows = [
+        { user_id: 'a', account_id: 'acme' },
+        { user_id: 'b', account_id: 'beta' },
+        { user_id: 'c', account_id: 'acme' },
+        { user_id: 'd', account_id: null },
+    ];
+    assert.deepEqual(usersView.accountChoices(rows), ['acme', 'beta']);
+    assert.deepEqual(usersView.filterByAccount(rows, 'acme').map((r) => r.user_id), ['a', 'c']);
+    assert.equal(usersView.filterByAccount(rows, 'all').length, 4);
+});
+
+test('key helpers count active keys and enforce the cap', () => {
+    const keys = [rawKey({ id: 'a' }), rawKey({ id: 'b', revoked_at: '2026-01-02T00:00:00Z' })].map(toAccountKey);
+    assert.equal(accountsView.keyState(keys[0]), 'active');
+    assert.equal(accountsView.keyState(keys[1]), 'revoked');
+    assert.equal(accountsView.activeKeys(keys).length, 1);
+    assert.equal(accountsView.keyCreateBlockedReason(keys), null);
+    const full = ['a', 'b', 'c'].map((id) => toAccountKey(rawKey({ id })));
+    assert.match(accountsView.keyCreateBlockedReason(full), /at most 3 active keys/);
+});
+
+test('the keys section lists keys without a secret and offers create and revoke', async () => {
+    const original = api.listAccountKeys;
+    api.listAccountKeys = async () => ({
+        keys: [rawKey({ id: 'a' }), rawKey({ id: 'b', label: 'old', revoked_at: '2026-01-02T00:00:00Z' })].map(toAccountKey),
+    });
+    try {
+        const section = await accountsView.keysSection(toAccount(rawAccount()), ctx);
+        const text = textOf(section);
+        assert.match(text, /Account keys \(1 active\)/);
+        assert.match(text, /act-1a2b/);
+        assert.match(text, /revoked/);
+        assert.match(text, /New key/);
+        assert.match(text, /Revoke/);
+        assert.doesNotMatch(text, /act-[0-9a-f]{20}/);
+    } finally {
+        api.listAccountKeys = original;
+    }
+});
+
+test('the keys section says root manages keys when the server answers 403', async () => {
+    const original = api.listAccountKeys;
+    api.listAccountKeys = async () => {
+        throw new ApiError(403, 'Forbidden', 'nope');
+    };
+    try {
+        const text = textOf(await accountsView.keysSection(toAccount(rawAccount()), ctx));
+        assert.match(text, /managed by the root admin/);
+        assert.doesNotMatch(text, /New key/);
+    } finally {
+        api.listAccountKeys = original;
+    }
+});
+
+test('admin user validation mirrors the server rules', () => {
+    const ok = { username: 'alice', password: 'longenough', accountId: 'acme' };
+    assert.equal(adminUsers.validateNewUser(ok), null);
+    assert.match(adminUsers.validateNewUser({ ...ok, username: 'Bad Name' }), /Username/);
+    assert.match(adminUsers.validateNewUser({ ...ok, username: 'ab' }), /Username/);
+    assert.match(adminUsers.validateNewUser({ ...ok, password: 'short' }), /at least 8/);
+    assert.match(adminUsers.validateNewUser({ ...ok, password: 'x'.repeat(257) }), /at most 256/);
+    assert.match(adminUsers.validateNewUser({ ...ok, accountId: '' }), /account/);
+});
+
+test('password change needs the current password only for oneself and a match', () => {
+    const base = { current: 'old-password', next: 'new-password', confirm: 'new-password', needsCurrent: true };
+    assert.equal(adminUsers.validatePasswordChange(base), null);
+    assert.match(adminUsers.validatePasswordChange({ ...base, current: '' }), /current password/);
+    assert.equal(adminUsers.validatePasswordChange({ ...base, current: '', needsCurrent: false }), null);
+    assert.match(adminUsers.validatePasswordChange({ ...base, confirm: 'different' }), /do not match/);
+    assert.match(adminUsers.validatePasswordChange({ ...base, next: 'short', confirm: 'short' }), /at least 8/);
+});
+
+test('role labels and the state toggle rules', () => {
+    const root = toAdminUser(rawAdminUser({ id: 'r', username: 'root', role: 'root', account_id: null }));
+    const alice = toAdminUser(rawAdminUser());
+    assert.equal(adminUsers.roleLabel(root), 'root (all accounts)');
+    assert.equal(adminUsers.roleLabel(alice), 'admin of acme');
+    assert.equal(adminUsers.nextState(alice), 'disabled');
+    assert.equal(adminUsers.nextState({ ...alice, state: 'disabled' }), 'active');
+    const me = { id: 'r', role: 'root' };
+    assert.equal(adminUsers.canToggle(alice, me), true);
+    assert.equal(adminUsers.canToggle(root, me), false);
+    assert.equal(adminUsers.canToggle(alice, { id: 'u1', role: 'admin' }), false);
+    assert.equal(adminUsers.canToggle(alice, { id: 'x', role: 'admin' }), false);
+});
+
+test('the admin users page lists users and the detail never shows a password', async () => {
+    const original = { me: api.me, listAdminUsers: api.listAdminUsers, listAccounts: api.listAccounts };
+    api.me = async () => ({ id: 'r', username: 'root', role: 'root', account_id: null, legacy: false });
+    api.listAdminUsers = async () => ({ users: [toAdminUser(rawAdminUser())] });
+    api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
+    try {
+        const result = await adminUsers.render({ id: 'u1' }, ctx);
+        const main = textOf(result.main);
+        assert.match(main, /alice/);
+        assert.match(main, /admin of acme/);
+        assert.match(main, /Create user/);
+        const detail = textOf(result.detail);
+        assert.match(detail, /Change password/);
+        assert.match(detail, /Disable/);
+        assert.doesNotMatch(detail + main, /password_hash|scrypt/);
+    } finally {
+        Object.assign(api, original);
+    }
+});
+
+test('a non-root admin sees an explanation instead of the user list', async () => {
+    const original = { me: api.me, listAdminUsers: api.listAdminUsers };
+    api.me = async () => ({ id: 'u1', username: 'alice', role: 'admin', account_id: 'acme', legacy: false });
+    api.listAdminUsers = async () => {
+        throw new ApiError(403, 'Forbidden', 'forbidden');
+    };
+    try {
+        const result = await adminUsers.render({ id: null }, ctx);
+        assert.match(textOf(result.main), /managed by root/);
+    } finally {
+        Object.assign(api, original);
+    }
+});
+
+after(() => dom.cleanup());
