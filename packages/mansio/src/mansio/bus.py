@@ -856,6 +856,18 @@ class Bus:
         pr = self._require_presence()
         pr.heartbeat(user_id, metadata, session_id=session_id)
 
+    def touch_presence(self, user_id: str, *, session_id: str = "") -> None:
+        """Record activity: refresh ``last_seen`` without touching the metadata.
+
+        Unlike :meth:`heartbeat`, whose ``None`` clears the metadata, this keeps
+        what a client announced, so ordinary requests do not wipe it. Every
+        Presenceable backend implements it.
+
+        Raises:
+            NotImplementedError: If backend is not Presenceable.
+        """
+        self._require_presence().touch_presence(user_id, session_id=session_id)
+
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status.
 

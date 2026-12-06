@@ -34,6 +34,17 @@ def touch(ctx: OperationContext, principal: Principal, dto: PresenceHeartbeatReq
     ctx.bus.heartbeat(dto.user_id, dto.metadata, session_id=ctx.session_id or "")
 
 
+def touch_activity(ctx: OperationContext, principal: Principal, user_id: str) -> None:
+    """Record request activity for *user_id* without clearing its presence metadata."""
+    bound_user = principal.user_id
+    if bound_user is not None and user_id != bound_user:
+        raise OperationError(
+            "forbidden",
+            f"Token bound to '{bound_user}', cannot heartbeat as '{user_id}'",
+        )
+    ctx.bus.touch_presence(user_id, session_id=ctx.session_id or "")
+
+
 def list_presence(
     ctx: OperationContext, principal: Principal, dto: PresenceListRequest
 ) -> list[UserPresence]:

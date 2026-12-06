@@ -693,6 +693,11 @@ class TestCallTool(unittest.TestCase):
     def test_heartbeat(self) -> None:
         result = _call_tool(self.client, "mansio_heartbeat", {})
         assert result == {"status": "ok"}
+        # No metadata given: the client sends its auto-collected fields.
+        self.client.heartbeat.assert_called_once_with()
+
+    def test_heartbeat_with_explicit_null_clears(self) -> None:
+        _call_tool(self.client, "mansio_heartbeat", {"metadata": None})
         self.client.heartbeat.assert_called_once_with(metadata=None)
 
     def test_heartbeat_with_metadata(self) -> None:
@@ -888,7 +893,8 @@ class TestToolDefinitions(unittest.TestCase):
     def test_heartbeat_schema_has_optional_metadata(self) -> None:
         tool = next(t for t in _TOOLS if t["name"] == "mansio_heartbeat")
         schema = tool["inputSchema"]
-        assert schema["properties"]["metadata"]["type"] == "object"
+        # null is allowed so a client can clear the stored metadata.
+        assert schema["properties"]["metadata"]["type"] == ["object", "null"]
         assert "required" not in schema
 
     def test_check_unread_schema_has_optional_include_own(self) -> None:
@@ -1139,8 +1145,18 @@ class TestPresenceTools:
         assert agents[0]["status"] == "online"
         assert set(agents[0]) == {"user_id", "status", "last_seen", "metadata", "sessions"}
         assert agents[0]["sessions"] == [
-            {"session_id": "s1", "status": "offline", "last_seen": "2026-01-02T00:00:00Z"},
-            {"session_id": "s2", "status": "online", "last_seen": "2026-01-01T00:00:00Z"},
+            {
+                "session_id": "s1",
+                "status": "offline",
+                "last_seen": "2026-01-02T00:00:00Z",
+                "metadata": None,
+            },
+            {
+                "session_id": "s2",
+                "status": "online",
+                "last_seen": "2026-01-01T00:00:00Z",
+                "metadata": None,
+            },
         ]
         assert set(agents[1]) == {"user_id", "status", "last_seen", "metadata"}
 

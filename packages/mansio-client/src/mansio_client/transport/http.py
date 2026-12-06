@@ -349,7 +349,7 @@ class HttpTransport:
     def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
         """Record a heartbeat for *user_id*."""
         body: dict = {"user_id": user_id}
-        if metadata:
+        if metadata is not None:  # {} is a value (kept empty); only None is omitted
             body["metadata"] = metadata
         resp = self._http.post(f"{self._base_url}/v1/presence/heartbeat", json=body)
         self._check_response(resp)

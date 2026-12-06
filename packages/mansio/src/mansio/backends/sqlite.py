@@ -148,6 +148,25 @@ CREATE TABLE IF NOT EXISTS _meta (
 """
 
 
+DEFAULT_PRESENCE_FLUSH_INTERVAL = 1.0
+PRESENCE_FLUSH_ENV = "MANSIO_PRESENCE_FLUSH_INTERVAL"
+
+
+def _presence_interval(value: float | None) -> float:
+    """Resolve the presence flush interval in seconds (``0`` writes every heartbeat).
+
+    An explicit argument wins, then ``MANSIO_PRESENCE_FLUSH_INTERVAL``, then one
+    second. An unparsable or negative value falls back to the default or zero.
+    """
+    if value is None:
+        raw = os.environ.get(PRESENCE_FLUSH_ENV)
+        try:
+            value = float(raw) if raw is not None else DEFAULT_PRESENCE_FLUSH_INTERVAL
+        except ValueError:
+            value = DEFAULT_PRESENCE_FLUSH_INTERVAL
+    return max(0.0, value)
+
+
 def _any_allowed(
     owner: str | None,
     visibility: str | None,
@@ -423,9 +442,19 @@ class SQLiteBackend(
         db_path: str | Path = ":memory:",
         *,
         force_init: bool = False,
+        presence_flush_interval: float | None = None,
     ) -> None:
         self._db_path = str(db_path)
         self._lock = threading.Lock()
+        # Presence batching: heartbeats coalesce into this map and are written
+        # in one transaction at most once per interval (0 writes each one).
+        self._presence_interval = _presence_interval(presence_flush_interval)
+        # (user, session) -> (last_seen, metadata JSON, touch_only). A touch-only
+        # entry refreshes last_seen and keeps whatever metadata is stored.
+        self._presence_pending: dict[tuple[str, str], tuple[str, str | None, bool]] = {}
+        self._presence_timer: threading.Timer | None = None
+        self._presence_flush_count = 0
+        self._closed = False
         self._conn = sqlite3.connect(self._db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._require_json1(self._conn)
@@ -723,6 +752,12 @@ class SQLiteBackend(
         closing the connection under it crashes the interpreter.
         """
         with self._lock:
+            self._closed = True
+            self._cancel_presence_timer()
+            try:
+                self._flush_presence_locked()
+            except Exception as exc:  # noqa: BLE001 - presence is ephemeral; never block shutdown
+                logger.warning("Presence flush on close failed", error=str(exc))
             self._conn.close()
 
     def message_count(self, channel: str | None = None) -> int:
@@ -1463,19 +1498,107 @@ class SQLiteBackend(
         now = datetime.now(timezone.utc).isoformat()
         meta_json = json.dumps(metadata) if metadata is not None else None
         with self._lock:
-            self._conn.execute(
+            self._presence_pending[(user_id, session_id)] = (now, meta_json, False)
+            self._after_presence_write_locked()
+
+    def touch_presence(self, user_id: str, *, session_id: str = "") -> None:
+        """Refresh ``last_seen`` and keep the stored metadata.
+
+        A pending explicit heartbeat for the same row keeps its metadata and
+        only gets the newer ``last_seen``; a new row is created without metadata.
+        """
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            key = (user_id, session_id)
+            pending = self._presence_pending.get(key)
+            if pending is None:
+                self._presence_pending[key] = (now, None, True)
+            else:
+                self._presence_pending[key] = (now, pending[1], pending[2])
+            self._after_presence_write_locked()
+
+    def _after_presence_write_locked(self) -> None:
+        if self._presence_interval <= 0:
+            self._flush_presence_locked()
+        elif self._presence_timer is None and not self._closed:
+            self._schedule_presence_flush()
+
+    @property
+    def presence_flush_count(self) -> int:
+        """Number of presence transactions committed so far (for tests and metrics)."""
+        return self._presence_flush_count
+
+    def _schedule_presence_flush(self) -> None:
+        timer = threading.Timer(self._presence_interval, self._presence_timer_fired)
+        timer.daemon = True
+        self._presence_timer = timer
+        timer.start()
+
+    def _cancel_presence_timer(self) -> None:
+        timer, self._presence_timer = self._presence_timer, None
+        if timer is not None:
+            timer.cancel()
+
+    def _presence_timer_fired(self) -> None:
+        with self._lock:
+            self._presence_timer = None
+            if self._closed:
+                return
+            try:
+                self._flush_presence_locked()
+            except Exception as exc:  # noqa: BLE001 - the rows stay pending; retry next interval
+                logger.warning("Presence flush failed; will retry", error=str(exc))
+                self._schedule_presence_flush()
+
+    def _flush_presence_locked(self) -> None:
+        """Write every pending heartbeat in one transaction; caller holds the lock.
+
+        On failure the transaction is rolled back and the rows stay pending, so
+        the next flush retries them; the error propagates to the caller.
+        """
+        if not self._presence_pending:
+            return
+        full = [
+            (user_id, session_id, last_seen, meta_json)
+            for (user_id, session_id), (
+                last_seen,
+                meta_json,
+                touch,
+            ) in self._presence_pending.items()
+            if not touch
+        ]
+        touched = [
+            (user_id, session_id, last_seen, None)
+            for (user_id, session_id), (last_seen, _meta, touch) in self._presence_pending.items()
+            if touch
+        ]
+        try:
+            self._conn.executemany(
                 "INSERT INTO user_presence (user_id, session_id, last_seen, metadata) "
                 "VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(user_id, session_id) DO UPDATE SET "
                 "last_seen = excluded.last_seen, metadata = excluded.metadata",
-                (user_id, session_id, now, meta_json),
+                full,
+            )
+            self._conn.executemany(
+                "INSERT INTO user_presence (user_id, session_id, last_seen, metadata) "
+                "VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(user_id, session_id) DO UPDATE SET last_seen = excluded.last_seen",
+                touched,
             )
             self._conn.commit()
+        except Exception:
+            self._conn.rollback()
+            raise
+        self._presence_pending.clear()
+        self._presence_flush_count += 1
+        self._cancel_presence_timer()
 
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status."""
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)).isoformat()
         with self._lock:
+            self._flush_presence_locked()
             rows = self._conn.execute(
                 "SELECT user_id, session_id, last_seen, metadata FROM user_presence "
                 "ORDER BY user_id, session_id"
@@ -1505,6 +1628,7 @@ class SQLiteBackend(
         """
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)).isoformat()
         with self._lock:
+            self._flush_presence_locked()
             if session_id is not None:
                 row = self._conn.execute(
                     "SELECT user_id, session_id, last_seen, metadata FROM user_presence "
@@ -1533,6 +1657,7 @@ class SQLiteBackend(
     def delete_presence(self, user_id: str) -> int:
         """Delete every presence row of *user_id*, including sessions."""
         with self._lock:
+            self._flush_presence_locked()
             cursor = self._conn.execute("DELETE FROM user_presence WHERE user_id = ?", (user_id,))
             self._conn.commit()
             return cursor.rowcount

@@ -61,7 +61,6 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
-from mansio_core.contracts import PresenceHeartbeatRequest
 from mansio_core.types import is_valid_session_id
 
 from mansio._vendor.httpserver import App, JSONResponse, Response, StreamingResponse
@@ -82,7 +81,7 @@ from mansio.adapters.routes._common import _error_body
 from mansio.authz import ChannelAuthorizer
 from mansio.operations import OperationContext
 from mansio.operations import accounts as account_operations
-from mansio.operations.presence import touch
+from mansio.operations.presence import touch_activity
 from mansio.principal import Principal
 
 if TYPE_CHECKING:
@@ -341,7 +340,7 @@ class HttpAdapter:
             return
         try:
             await asyncio.to_thread(
-                touch,
+                touch_activity,
                 OperationContext(
                     bus=bus,
                     authz=authz,
@@ -351,7 +350,7 @@ class HttpAdapter:
                     settings=self._settings,
                 ),
                 Principal.user(user_id),
-                PresenceHeartbeatRequest(user_id=user_id),
+                user_id,
             )
         except NotImplementedError:
             # This backend has no presence store and will not grow one while

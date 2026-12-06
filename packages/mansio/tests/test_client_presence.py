@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 
 from conftest import make_client
@@ -69,6 +70,29 @@ class TestPresenceFromActivity:
         assert bus.user_status("agent-refresh").last_seen > first.last_seen
         client.close()
 
+    def test_activity_refreshes_last_seen_without_touching_the_metadata(
+        self, mansio_server, monkeypatch
+    ):
+        from mansio.adapters import http as http_adapter
+
+        url, store, bus, _srv = mansio_server
+        client = make_client(url, store, "agent-keep")
+        client.heartbeat({"state": "busy"}, auto=False)
+        before = bus.user_status("agent-keep")
+        assert before is not None and before.metadata == {"state": "busy"}
+
+        monkeypatch.setattr(http_adapter, "_PRESENCE_REFRESH_SECONDS", 0.0)
+        client.channel_list()
+        end = time.monotonic() + 3.0
+        while time.monotonic() < end:
+            if bus.user_status("agent-keep").last_seen > before.last_seen:
+                break
+            time.sleep(0.02)
+        after = bus.user_status("agent-keep")
+        assert after.last_seen > before.last_seen
+        assert after.metadata == {"state": "busy"}
+        client.close()
+
     def test_issued_token_alone_does_not_make_a_user_present(self, mansio_server):
         _url, store, bus, _srv = mansio_server
         store.create_token(user_id="agent-idle", label="never used")
@@ -99,10 +123,44 @@ class TestHeartbeat:
     def test_heartbeat_with_metadata(self, mansio_server):
         url, store, bus, server = mansio_server
         client = make_client(url, store, "agent-alpha")
-        client.heartbeat(metadata={"display_name": "Alpha", "version": "1.0"})
+        client.heartbeat(metadata={"display_name": "Alpha", "version": "1.0"}, auto=False)
         result = bus.user_status("agent-alpha")
         assert result is not None
         assert result.metadata == {"display_name": "Alpha", "version": "1.0"}
+        client.close()
+
+    def test_heartbeat_metadata_is_merged_over_the_auto_fields(self, mansio_server):
+        url, store, bus, server = mansio_server
+        client = make_client(url, store, "agent-alpha")
+        client.heartbeat(metadata={"display_name": "Alpha", "version": "1.0"})
+        result = bus.user_status("agent-alpha")
+        assert result is not None and result.metadata is not None
+        assert result.metadata["display_name"] == "Alpha"
+        assert result.metadata["version"] == "1.0"
+        assert result.metadata["pid"] == os.getpid()  # auto field, same process
+        client.close()
+
+    def test_heartbeat_none_clears_and_empty_dict_round_trips(self, mansio_server):
+        url, store, bus, server = mansio_server
+        client = make_client(url, store, "agent-alpha")
+        client.heartbeat(metadata=None)
+        result = bus.user_status("agent-alpha")
+        assert result is not None and result.metadata is None
+        client.heartbeat(metadata={}, auto=False)
+        result = bus.user_status("agent-alpha")
+        assert result is not None and result.metadata == {}
+        client.close()
+
+    def test_announce_metadata_reaches_the_roster(self, mansio_server):
+        url, store, bus, server = mansio_server
+        client = make_client(url, store, "agent-alpha")
+        result = _wait_for_presence(bus, "agent-alpha")
+        assert result is not None and result.metadata is not None
+        assert result.metadata["display_name"] == "agent-alpha"
+        assert result.metadata["pid"] == os.getpid()
+        assert result.metadata["cwd"] == os.getcwd()
+        listed = {a.user_id: a for a in client.users()}
+        assert listed["agent-alpha"].metadata["pid"] == os.getpid()
         client.close()
 
 
@@ -127,7 +185,7 @@ class TestAgentStatus:
     def test_user_status_returns_single(self, mansio_server):
         url, store, bus, server = mansio_server
         client = make_client(url, store, "agent-gamma")
-        client.heartbeat(metadata={"role": "worker"})
+        client.heartbeat(metadata={"role": "worker"}, auto=False)
         result = client.user_status("agent-gamma")
         assert result is not None
         assert result.user_id == "agent-gamma"

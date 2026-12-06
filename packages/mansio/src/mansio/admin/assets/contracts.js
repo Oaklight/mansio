@@ -608,6 +608,7 @@ export function parseAdminUserDeletedResult(raw) {
  * @property {Array<Object>} tokens
  * @property {string} status
  * @property {string|null} [last_seen]
+ * @property {Object|null} [presence_metadata]
  */
 
 export function parseAdminUserDetailResult(raw) {
@@ -621,6 +622,9 @@ export function parseAdminUserDetailResult(raw) {
     expectType(obj.status, 'string', `${document}: status must be string`);
     if (obj.last_seen !== undefined && obj.last_seen !== null) {
         expectType(obj.last_seen, 'string', `${document}: last_seen must be string`);
+    }
+    if (obj.presence_metadata !== undefined && obj.presence_metadata !== null) {
+        expectType(obj.presence_metadata, 'object', `${document}: presence_metadata must be object`);
     }
     return Object.freeze({ ...obj });
 }
