@@ -23,7 +23,7 @@ from mansio.admin import AdminServer
 from mansio.admin.auth import SessionAuth
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
-from mansio.principal import PrincipalKind
+from mansio.principal import Principal, PrincipalKind
 from mansio.token_store import TokenStore
 
 
@@ -284,6 +284,142 @@ def _admin_request(path: str, session: str | None = None):
     return SimpleNamespace(
         method="GET", path=path, cookies=cookies, headers={}, state=SimpleNamespace()
     )
+
+
+class TestPrincipalKindMatrix:
+    """R9: every kind is either produced explicitly by an adapter or reserved."""
+
+    PRODUCED = {
+        PrincipalKind.USER,
+        PrincipalKind.SUPERTOKEN,
+        PrincipalKind.ADMIN,
+        PrincipalKind.NO_AUTH,
+    }
+    RESERVED = {PrincipalKind.SERVICE, PrincipalKind.ADMIN_USER, PrincipalKind.ACCOUNT_KEY}
+
+    def test_every_kind_is_accounted_for_exactly_once(self) -> None:
+        assert set(PrincipalKind) == self.PRODUCED | self.RESERVED
+        assert not self.PRODUCED & self.RESERVED
+
+    def test_no_wire_adapter_or_operation_builds_a_reserved_kind_yet(self) -> None:
+        """Scaffolding only: nothing outside principal.py may name a reserved kind."""
+        import re
+        from pathlib import Path
+
+        import mansio
+
+        root = Path(mansio.__file__).parent
+        names = "|".join(kind.name for kind in self.RESERVED)
+        pattern = re.compile(
+            rf"PrincipalKind\.({names})\b|Principal\.(service|admin_user|account_key)\("
+        )
+        offenders = [
+            str(path.relative_to(root))
+            for path in root.rglob("*.py")
+            if path.name != "principal.py" and pattern.search(path.read_text(encoding="utf-8"))
+        ]
+        assert offenders == []
+
+    def test_reserved_kinds_are_denied_the_admin_operations_gate(self) -> None:
+        """Fail closed: an admin gate that does not name a kind rejects it."""
+        from mansio.authz import ChannelAuthorizer
+        from mansio.operations import OperationContext, OperationError
+        from mansio.operations.admin import require_admin
+
+        bus = Bus(backend=MemoryBackend())
+        ctx = OperationContext(
+            bus=bus, authz=ChannelAuthorizer(bus), token_store=None, allow_unauthenticated=False
+        )
+        try:
+            from mansio.principal import Principal
+
+            for principal in (
+                Principal.service(),
+                Principal.admin_user("adm-1"),
+                Principal.account_key("account-a"),
+            ):
+                with pytest.raises(OperationError):
+                    require_admin(ctx, principal)
+        finally:
+            bus.close()
+
+    @pytest.mark.parametrize(
+        "principal",
+        [Principal.admin_user("adm-1"), Principal.account_key("account-a")],
+        ids=["admin_user", "account_key"],
+    )
+    def test_require_privileged_rejects_the_new_kinds(self, principal) -> None:
+        from mansio.operations import OperationError
+        from mansio.operations.messages import require_privileged
+
+        with pytest.raises(OperationError) as failure:
+            require_privileged(principal)
+        assert failure.value.kind == "forbidden"
+
+    def test_require_privileged_still_admits_the_existing_privileged_kinds(self) -> None:
+        from mansio.operations.messages import require_privileged
+
+        for principal in (Principal.supertoken(), Principal.admin(), Principal.service()):
+            require_privileged(principal)
+
+    @pytest.mark.parametrize(
+        "principal",
+        [
+            Principal.service(),
+            Principal.admin_user("adm-1"),
+            Principal.admin_user("adm-2", account_id="account-a"),
+            Principal.account_key("account-a"),
+        ],
+        ids=["service", "admin_user_root", "admin_user_bound", "account_key"],
+    )
+    def test_cursor_owner_fails_closed_for_kinds_it_does_not_name(self, principal) -> None:
+        from mansio.authz import ChannelAuthorizer
+        from mansio.operations import OperationContext, OperationError
+        from mansio.operations.cursors import get, put
+        from mansio_core.contracts import CursorGetRequest, CursorPutRequest
+
+        bus = Bus(backend=MemoryBackend())
+        ctx = OperationContext(
+            bus=bus, authz=ChannelAuthorizer(bus), token_store=None, allow_unauthenticated=True
+        )
+        try:
+            with pytest.raises(OperationError) as failure:
+                get(ctx, principal, CursorGetRequest(user_id="agent-1"))
+            assert failure.value.kind == "forbidden"
+            with pytest.raises(OperationError) as failure:
+                put(
+                    ctx, principal, CursorPutRequest(cursors={"general": "id-1"}, user_id="agent-1")
+                )
+            assert failure.value.kind == "forbidden"
+            assert bus.get_cursors("agent-1", "") == {}
+        finally:
+            bus.close()
+
+    def test_cursor_owner_still_serves_supertoken_admin_and_no_auth(self) -> None:
+        from mansio.authz import ChannelAuthorizer
+        from mansio.operations import OperationContext
+        from mansio.operations.cursors import get, put
+        from mansio_core.contracts import CursorGetRequest, CursorPutRequest
+
+        bus = Bus(backend=MemoryBackend())
+        ctx = OperationContext(
+            bus=bus, authz=ChannelAuthorizer(bus), token_store=None, allow_unauthenticated=True
+        )
+        try:
+            for index, principal in enumerate(
+                (Principal.supertoken(), Principal.admin(), Principal.no_auth())
+            ):
+                put(
+                    ctx,
+                    principal,
+                    CursorPutRequest(cursors={"general": f"id-{index}"}, user_id="agent-1"),
+                )
+                assert (
+                    get(ctx, principal, CursorGetRequest(user_id="agent-1"))["general"]
+                    == f"id-{index}"
+                )
+        finally:
+            bus.close()
 
 
 class TestAdminPrincipal:

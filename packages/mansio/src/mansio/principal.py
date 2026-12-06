@@ -17,8 +17,10 @@ from mansio_core.types import is_valid_user_id
 class PrincipalKind(str, Enum):
     """Closed set of identities a wire adapter can produce.
 
-    ``SERVICE`` is reserved for non-user service callers; nothing produces
-    it yet.
+    ``SERVICE``, ``ADMIN_USER`` and ``ACCOUNT_KEY`` are reserved: nothing
+    produces them yet. ``ADMIN_USER`` is a logged-in admin-panel user
+    (identity model M1); ``ACCOUNT_KEY`` is an account-scoped credential that
+    mints and manages that account's agent tokens (identity model M2).
     """
 
     USER = "user"
@@ -26,6 +28,8 @@ class PrincipalKind(str, Enum):
     ADMIN = "admin"
     SERVICE = "service"
     NO_AUTH = "no_auth"
+    ADMIN_USER = "admin_user"
+    ACCOUNT_KEY = "account_key"
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,9 +37,11 @@ class Principal:
     """The authenticated caller.
 
     Invariant: ``kind is PrincipalKind.USER`` if and only if ``user_id``
-    holds a valid id. Every other kind carries no id. A ``USER`` gets an
-    ``account_id`` defaulting to its ``user_id``; privileged kinds carry
-    neither.
+    holds a valid id. Every other kind carries no ``user_id``. A ``USER`` gets
+    an ``account_id`` defaulting to its ``user_id``. ``ADMIN_USER`` requires an
+    ``admin_user_id`` and may carry an ``account_id`` (``None`` is a root user
+    bound to no account). ``ACCOUNT_KEY`` requires an ``account_id``. Every
+    other kind carries none of the three.
 
     Provenance is kept on purpose: ``NO_AUTH`` is not the same caller as a
     supertoken. It acts without channel restrictions only when the
@@ -44,8 +50,11 @@ class Principal:
     Attributes:
         kind: Identity kind.
         user_id: The scoped user id; ``None`` for every privileged kind.
-        account_id: Owning account id for a ``USER``; defaults to
-            ``user_id``. ``None`` for every privileged kind.
+        account_id: Owning account id for a ``USER`` (defaults to
+            ``user_id``), the key's account for an ``ACCOUNT_KEY``, the bound
+            account of a non-root ``ADMIN_USER``. ``None`` otherwise.
+        admin_user_id: The admin-panel user for an ``ADMIN_USER``; ``None``
+            for every other kind.
 
     Raises:
         ValueError: If the kind and ids disagree, or an id is
@@ -55,21 +64,41 @@ class Principal:
     kind: PrincipalKind
     user_id: str | None
     account_id: str | None = None
+    admin_user_id: str | None = None
 
     def __post_init__(self) -> None:
-        if self.kind is PrincipalKind.USER:
-            if not self.user_id:
-                raise ValueError("a user principal requires a non-empty user_id")
-            if not is_valid_user_id(self.user_id):
-                raise ValueError(f"invalid user id {self.user_id!r}")
-            if self.account_id is None:
-                object.__setattr__(self, "account_id", self.user_id)
-            elif not is_valid_user_id(self.account_id):
-                raise ValueError(f"invalid account id {self.account_id!r}")
-        elif self.user_id is not None:
+        if self.kind is not PrincipalKind.USER and self.user_id is not None:
             raise ValueError(f"a {self.kind.value} principal carries no user_id")
+        if self.kind is not PrincipalKind.ADMIN_USER and self.admin_user_id is not None:
+            raise ValueError(f"a {self.kind.value} principal carries no admin_user_id")
+        if self.kind is PrincipalKind.USER:
+            self._check_user()
+        elif self.kind is PrincipalKind.ADMIN_USER:
+            self._check_admin_user()
+        elif self.kind is PrincipalKind.ACCOUNT_KEY:
+            if not self.account_id:
+                raise ValueError("an account_key principal requires a non-empty account_id")
+            self._check_account_id()
         elif self.account_id is not None:
             raise ValueError(f"a {self.kind.value} principal carries no account_id")
+
+    def _check_account_id(self) -> None:
+        if self.account_id is not None and not is_valid_user_id(self.account_id):
+            raise ValueError(f"invalid account id {self.account_id!r}")
+
+    def _check_user(self) -> None:
+        if not self.user_id:
+            raise ValueError("a user principal requires a non-empty user_id")
+        if not is_valid_user_id(self.user_id):
+            raise ValueError(f"invalid user id {self.user_id!r}")
+        if self.account_id is None:
+            object.__setattr__(self, "account_id", self.user_id)
+        self._check_account_id()
+
+    def _check_admin_user(self) -> None:
+        if not self.admin_user_id or not self.admin_user_id.strip():
+            raise ValueError("an admin_user principal requires a non-empty admin_user_id")
+        self._check_account_id()
 
     @classmethod
     def user(cls, user_id: str, account_id: str | None = None) -> Principal:
@@ -92,6 +121,24 @@ class Principal:
         return cls(kind=PrincipalKind.SERVICE, user_id=None)
 
     @classmethod
+    def admin_user(cls, admin_user_id: str, account_id: str | None = None) -> Principal:
+        """Return a logged-in admin-panel user (reserved; nothing produces it yet).
+
+        ``account_id=None`` is a root user bound to no account.
+        """
+        return cls(
+            kind=PrincipalKind.ADMIN_USER,
+            user_id=None,
+            account_id=account_id,
+            admin_user_id=admin_user_id,
+        )
+
+    @classmethod
+    def account_key(cls, account_id: str) -> Principal:
+        """Return an account-key principal (reserved; nothing produces it yet)."""
+        return cls(kind=PrincipalKind.ACCOUNT_KEY, user_id=None, account_id=account_id)
+
+    @classmethod
     def no_auth(cls) -> Principal:
         """Return the principal for an API served with ``--no-auth``."""
         return cls(kind=PrincipalKind.NO_AUTH, user_id=None)
@@ -102,6 +149,15 @@ class Principal:
 
         This says what the identity is, not what it may do: ``NO_AUTH`` is
         privileged only where the operation context allows unauthenticated
-        access.
+        access. ``ACCOUNT_KEY`` (bound to one account) and ``ADMIN_USER``
+        (a panel user whose reach the identity model has yet to define) are
+        deliberately **not** privileged: gates built on this property reject
+        them until M1/M2 grant them something explicitly, so they can never
+        reach an "any user" path by accident.
         """
-        return self.kind is not PrincipalKind.USER
+        return self.kind in (
+            PrincipalKind.SUPERTOKEN,
+            PrincipalKind.ADMIN,
+            PrincipalKind.SERVICE,
+            PrincipalKind.NO_AUTH,
+        )

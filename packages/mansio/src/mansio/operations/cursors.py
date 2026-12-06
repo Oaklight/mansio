@@ -31,6 +31,7 @@ from mansio.principal import Principal, PrincipalKind
 
 _SNAPSHOT_TYPE = "cursor_snapshot"
 _LEGACY_PREFIX = "_system:cursors:"
+_CURSOR_PRIVILEGED_KINDS = (PrincipalKind.SUPERTOKEN, PrincipalKind.ADMIN, PrincipalKind.NO_AUTH)
 # Cursor snapshots are cumulative and normally compacted. Read a bounded
 # window and merge per channel so a backend that cannot honor
 # ``order="newest"`` still returns the latest positions instead of the
@@ -45,6 +46,10 @@ def _owner(ctx: OperationContext, principal: Principal, requested: str | None) -
     a ``NO_AUTH`` caller counts as privileged only where the composition root
     allowed unauthenticated access, as in ``operations.admin.require_admin``.
     """
+    if principal.user_id is None and principal.kind not in _CURSOR_PRIVILEGED_KINDS:
+        # Fail closed: only the kinds below may name another user. A kind added
+        # later (account key, admin user) must be granted cursor access here.
+        raise OperationError("forbidden", "Cursor endpoints are not available to this credential")
     bound = principal.user_id
     if bound is not None:
         if requested is not None and requested != bound:

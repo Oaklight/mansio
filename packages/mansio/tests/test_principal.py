@@ -42,7 +42,34 @@ class TestPrincipalConstructors:
             "admin",
             "service",
             "no_auth",
+            "admin_user",
+            "account_key",
         }
+
+    def test_admin_user_constructor(self) -> None:
+        root = Principal.admin_user("adm-1")
+        assert (root.kind, root.admin_user_id, root.account_id, root.user_id) == (
+            PrincipalKind.ADMIN_USER,
+            "adm-1",
+            None,
+            None,
+        )
+        bound = Principal.admin_user("adm-2", account_id="account-a")
+        assert bound.account_id == "account-a"
+        # Not privileged until the identity model (M1) grants it something.
+        assert not root.is_privileged
+        assert not bound.is_privileged
+
+    def test_account_key_constructor(self) -> None:
+        key = Principal.account_key("account-a")
+        assert (key.kind, key.account_id, key.user_id, key.admin_user_id) == (
+            PrincipalKind.ACCOUNT_KEY,
+            "account-a",
+            None,
+            None,
+        )
+        # Bound to one account: never "privileged" by accident.
+        assert not key.is_privileged
 
 
 class TestPrincipalInvariants:
@@ -72,6 +99,52 @@ class TestPrincipalInvariants:
     def test_privileged_kinds_reject_an_id(self, kind: PrincipalKind) -> None:
         with pytest.raises(ValueError, match="carries no user_id"):
             Principal(kind=kind, user_id="agent-1")
+
+    def test_account_key_requires_a_valid_account(self) -> None:
+        with pytest.raises(ValueError, match="non-empty account_id"):
+            Principal(kind=PrincipalKind.ACCOUNT_KEY, user_id=None)
+        with pytest.raises(ValueError, match="invalid account id"):
+            Principal.account_key("Bad ID")
+
+    def test_admin_user_requires_an_id_and_a_valid_optional_account(self) -> None:
+        for bad in (None, "", "   "):
+            with pytest.raises(ValueError, match="non-empty admin_user_id"):
+                Principal(kind=PrincipalKind.ADMIN_USER, user_id=None, admin_user_id=bad)
+        with pytest.raises(ValueError, match="invalid account id"):
+            Principal.admin_user("adm-1", account_id="Bad ID")
+
+    @pytest.mark.parametrize("kind", list(PrincipalKind))
+    def test_only_an_admin_user_carries_an_admin_user_id(self, kind: PrincipalKind) -> None:
+        if kind is PrincipalKind.ADMIN_USER:
+            return
+        user_id = "agent-1" if kind is PrincipalKind.USER else None
+        account_id = "account-a" if kind is PrincipalKind.ACCOUNT_KEY else None
+        with pytest.raises(ValueError, match="carries no admin_user_id"):
+            Principal(kind=kind, user_id=user_id, account_id=account_id, admin_user_id="adm-1")
+
+    @pytest.mark.parametrize("kind", list(PrincipalKind))
+    def test_only_a_user_carries_a_user_id(self, kind: PrincipalKind) -> None:
+        if kind is PrincipalKind.USER:
+            return
+        account_id = "account-a" if kind is PrincipalKind.ACCOUNT_KEY else None
+        admin_user_id = "adm-1" if kind is PrincipalKind.ADMIN_USER else None
+        with pytest.raises(ValueError, match="carries no user_id"):
+            Principal(
+                kind=kind, user_id="agent-1", account_id=account_id, admin_user_id=admin_user_id
+            )
+
+    @pytest.mark.parametrize(
+        "kind",
+        [
+            PrincipalKind.SUPERTOKEN,
+            PrincipalKind.ADMIN,
+            PrincipalKind.SERVICE,
+            PrincipalKind.NO_AUTH,
+        ],
+    )
+    def test_kinds_without_an_account_reject_one(self, kind: PrincipalKind) -> None:
+        with pytest.raises(ValueError, match="carries no account_id"):
+            Principal(kind=kind, user_id=None, account_id="account-a")
 
     def test_principal_is_frozen_and_hashable(self) -> None:
         principal = Principal.user("agent-1")

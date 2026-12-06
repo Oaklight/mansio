@@ -34,10 +34,21 @@ anything beyond the lifecycle `close()` call.
 ### Principal
 
 `mansio.principal.Principal` is a closed identity enum —
-`USER · SUPERTOKEN · ADMIN · SERVICE · NO_AUTH` — constructed once per
-request by the wire adapter's auth middleware, never by Operations or the
-Bus. `USER` carries a `user_id` if and only if it is that kind; every other
-kind carries none. An unexpected token-validation result raises instead of
+`USER · SUPERTOKEN · ADMIN · SERVICE · NO_AUTH · ADMIN_USER · ACCOUNT_KEY` —
+constructed once per request by the wire adapter's auth middleware, never by
+Operations or the Bus. `USER` carries a `user_id` if and only if it is that
+kind; every other kind carries none. `ADMIN_USER` (a logged-in admin-panel
+user: `admin_user_id`, optional `account_id`, none = root) and `ACCOUNT_KEY`
+(an account-scoped credential: required `account_id`, not "privileged") are
+reserved scaffolding for the identity model (M1/M2): no adapter produces
+them yet, neither is `is_privileged`, and kind-based gates must be taught
+about them explicitly in M1/M2. Two gates are pinned fail-closed today:
+`require_admin` and `require_privileged` reject them, and `cursors._owner`
+only lets `SUPERTOKEN`, `ADMIN` and `NO_AUTH` name another user.
+`test_http_auth_matrix.py` pins that every kind is either produced or
+reserved. Other operations that treat `principal.user_id is None` as "any
+user" are unreachable for these kinds today and must be audited when they
+are first produced. An unexpected token-validation result raises instead of
 falling back to a privileged principal — there is no silent escalation path.
 
 ### Sessions
