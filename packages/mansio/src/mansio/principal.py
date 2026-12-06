@@ -144,6 +144,30 @@ class Principal:
         return cls(kind=PrincipalKind.NO_AUTH, user_id=None)
 
     @property
+    def actor(self) -> str:
+        """Name the caller for audit: user id, admin user id, else the kind.
+
+        A legacy admin session names itself ``admin``; a logged-in admin user is
+        named by its stable id, not its username.
+        """
+        return self.user_id or self.admin_user_id or self.kind.value
+
+    @property
+    def is_root_admin(self) -> bool:
+        """Whether this is a root admin user (an ``ADMIN_USER`` bound to no account).
+
+        Root is "no account", not a stored role: the admin-user store only ever
+        gives an account to a non-root user and never builds a root principal
+        with one, so the two cannot disagree through the API.
+        """
+        return self.kind is PrincipalKind.ADMIN_USER and self.account_id is None
+
+    @property
+    def is_account_admin(self) -> bool:
+        """Whether this is an admin user bound to one account (not root)."""
+        return self.kind is PrincipalKind.ADMIN_USER and self.account_id is not None
+
+    @property
     def is_privileged(self) -> bool:
         """Whether the caller is not bound to one user id.
 

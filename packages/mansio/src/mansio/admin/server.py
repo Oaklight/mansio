@@ -21,6 +21,7 @@ from mansio.principal import Principal
 
 from .auth import SessionAuth
 from .routes import accounts as account_routes
+from .routes import admin_users as admin_user_routes
 from .routes import auth as auth_routes
 from .routes import channels as channel_routes
 from .routes import config as config_routes
@@ -33,6 +34,7 @@ from .routes import system as system_routes
 from .routes import tokens as token_routes
 from .routes import ui as ui_routes
 from .routes import users as user_routes
+from .routes._scope import READ_METHODS, account_admin_may_call
 from .routes._shared import RouteContext
 from .view import AdminView
 
@@ -117,6 +119,7 @@ class AdminServer:
         self._thread: threading.Thread | None = None
         self._started = threading.Event()
 
+        self._bootstrap_root()
         self._setup_middleware()
 
         # Backward compat: if bus is passed to constructor, attach immediately
@@ -279,6 +282,61 @@ class AdminServer:
 
     # ── Middleware ────────────────────────────────────────────────
 
+    def _session_principal(self, session_token: str) -> Principal | None:
+        """Build the principal of a valid session; ``None`` revokes it.
+
+        A password session without an admin user is the legacy ``ADMIN``. An
+        admin user session is re-read on every request, so a disabled or
+        removed user loses access at once and a role or account change applies
+        immediately.
+        """
+        auth = self._auth
+        assert auth is not None
+        admin_user_id = auth.session_admin_user(session_token)
+        if admin_user_id is None:
+            return Principal.admin()
+        user = (
+            self._token_store.get_admin_user(admin_user_id)
+            if self._token_store is not None
+            else None
+        )
+        if user is None or user["state"] != "active":
+            auth.revoke_session(session_token)
+            return None
+        return Principal.admin_user(user["id"], user["account_id"])
+
+    def _account_admin_denial(self, principal: Principal, method: str, path: str) -> str | None:
+        """Why an account-bound admin user may not make this call, else ``None``.
+
+        Default deny: only the routes in ``routes/_scope.py`` are open to them,
+        and while their account is disabled only reads are.
+        """
+        if not principal.is_account_admin:
+            return None
+        if not account_admin_may_call(method, path):
+            return "This admin route is not available to account admins"
+        if method not in READ_METHODS and self._account_disabled(principal.account_id):
+            return "This account is disabled; its admins are read-only"
+        return None
+
+    def _account_disabled(self, account_id: str | None) -> bool:
+        """Whether *account_id* is disabled (an account admin is then read-only)."""
+        if account_id is None or self._token_store is None:
+            return False
+        account = self._token_store.get_account(account_id)
+        return account is not None and account["state"] == "disabled"
+
+    def _bootstrap_root(self) -> None:
+        """Create the ``root`` admin user from the configured password if none exist."""
+        if self._auth is None or self._token_store is None:
+            return
+        if self._token_store.bootstrap_root(self._auth.password):
+            logger.info(
+                "Admin users: created 'root' from the configured admin password. "
+                "The database is now authoritative; change it with "
+                "POST /api/admin-users/<id>/password."
+            )
+
     def _setup_middleware(self) -> None:
         """Register CORS + session-cookie auth middleware."""
         auth = self._auth
@@ -307,8 +365,17 @@ class AdminServer:
 
             session_token = request.cookies.get(SessionAuth.COOKIE_NAME)
             if session_token and auth.validate_session(session_token):
-                request.state.principal = Principal.admin()
-                return None
+                principal = self._session_principal(session_token)
+                if principal is not None:
+                    denial = self._account_admin_denial(principal, request.method, path)
+                    if denial is not None:
+                        return JSONResponse(
+                            {"error": "Forbidden", "message": denial},
+                            status_code=403,
+                            headers=cors_headers.copy(),
+                        )
+                    request.state.principal = principal
+                    return None
 
             return JSONResponse(
                 {"error": "Unauthorized", "message": "Admin authentication required"},
@@ -352,5 +419,6 @@ class AdminServer:
             token_routes,
             account_routes,
             group_routes,
+            admin_user_routes,
         ):
             module.register(self._app, ctx)

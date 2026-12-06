@@ -54,7 +54,8 @@ class SessionAuth:
             self._password = secrets.token_hex(16)
         else:
             self._password = password
-        self._sessions: set[str] = set()
+        # session token -> admin user id (None for a legacy password session)
+        self._sessions: dict[str, str | None] = {}
         self._lock = threading.Lock()
         # Rate limiting: {client_ip: (failure_count, last_attempt_time)}
         self._login_attempts: dict[str, tuple[int, float]] = {}
@@ -65,16 +66,40 @@ class SessionAuth:
         """Get the admin password."""
         return self._password
 
-    def create_session(self) -> str:
+    def create_session(self, admin_user_id: str | None = None) -> str:
         """Create a new random session token and track it.
+
+        Args:
+            admin_user_id: The logged-in admin user, or ``None`` for a legacy
+                password session.
 
         Returns:
             Random hex string to store in cookie.
         """
         token = secrets.token_hex(32)
         with self._lock:
-            self._sessions.add(token)
+            self._sessions[token] = admin_user_id
         return token
+
+    def session_admin_user(self, session_token: str) -> str | None:
+        """Return the admin user id a valid session belongs to, else ``None``."""
+        with self._lock:
+            for active, admin_user_id in self._sessions.items():
+                if secrets.compare_digest(session_token, active):
+                    return admin_user_id
+        return None
+
+    def revoke_user_sessions(self, admin_user_id: str, *, keep: str | None = None) -> int:
+        """Revoke every session of an admin user (except *keep*); return how many."""
+        with self._lock:
+            doomed = [
+                token
+                for token, owner in self._sessions.items()
+                if owner == admin_user_id and token != keep
+            ]
+            for token in doomed:
+                del self._sessions[token]
+        return len(doomed)
 
     def validate_session(self, session_token: str) -> bool:
         """Validate a session token against the active set.
@@ -101,7 +126,7 @@ class SessionAuth:
             session_token: Token to invalidate.
         """
         with self._lock:
-            self._sessions.discard(session_token)
+            self._sessions.pop(session_token, None)
 
     def check_password(self, provided: str) -> bool:
         """Check a password using constant-time comparison.
@@ -179,52 +204,6 @@ class SessionAuth:
         """Clear failure count on successful login."""
         with self._rate_lock:
             self._login_attempts.pop(client_ip, None)
-
-    def handle_login(self, handler: BaseHTTPRequestHandler, body: bytes) -> None:
-        """Handle ``POST /api/login`` — validate password, set cookie.
-
-        Enforces per-IP rate limiting after repeated failures:
-        exponential backoff from 1s to 30s after 5 consecutive failures.
-
-        Args:
-            handler: The HTTP request handler.
-            body: Raw request body (JSON with ``password`` field).
-        """
-        client_ip = handler.client_address[0]
-
-        # Rate limit check
-        wait = self._check_rate_limit(client_ip)
-        if wait > 0:
-            self._send_json(
-                handler,
-                {"error": "Too many attempts", "retry_after": round(wait, 1)},
-                429,
-            )
-            return
-
-        try:
-            data = json.loads(body)
-        except (json.JSONDecodeError, ValueError):
-            self._send_json(handler, {"error": "Invalid JSON"}, 400)
-            return
-
-        password = data.get("password", "")
-        if not self.check_password(password):
-            self._record_failure(client_ip)
-            self._send_json(handler, {"error": "Invalid password"}, 401)
-            return
-
-        self._clear_failures(client_ip)
-        session_token = self.create_session()
-        handler.send_response(200)
-        handler.send_header("Content-Type", "application/json")
-        handler.send_header(
-            "Set-Cookie",
-            f"{self.COOKIE_NAME}={session_token}; HttpOnly; SameSite=Strict; Path=/",
-        )
-        _send_cors(handler)
-        handler.end_headers()
-        handler.wfile.write(json.dumps({"ok": True}).encode())
 
     def handle_auth_check(self, handler: BaseHTTPRequestHandler) -> None:
         """Handle ``GET /api/auth-check`` — return auth status.

@@ -26,6 +26,7 @@ from mansio_core.contracts.admin import (
     AdminConfigUpdate,
     AdminGroupResult,
     AdminGroupsResult,
+    AdminMeResult,
     AdminMessagesQuery,
     AdminMessagesResult,
     AdminPrefixCreatedResult,
@@ -40,11 +41,18 @@ from mansio_core.contracts.admin import (
     AdminTokenDeletedResult,
     AdminTokenRotatedResult,
     AdminTokensResult,
+    AdminUserCreatedResult,
+    AdminUserCreateRequest,
     AdminUserDeletedResult,
     AdminUserDetailResult,
+    AdminUserPasswordRequest,
+    AdminUserPasswordResult,
     AdminUserRegisteredResult,
+    AdminUserRosterResult,
     AdminUsersResult,
+    AdminUserStateRequest,
     AdminUserTokensResult,
+    AdminUserUpdatedResult,
     DeprovisionRequest,
     DeprovisionResult,
     GroupCreatedResult,
@@ -58,6 +66,7 @@ from mansio_core.contracts.admin import (
 from mansio.operations import OperationContext
 from mansio.operations import accounts as account_operations
 from mansio.operations import admin as admin_operations
+from mansio.operations import admin_users as admin_user_operations
 from mansio.operations import groups as group_operations
 
 if TYPE_CHECKING:
@@ -230,6 +239,51 @@ class AdminView:
 
     def token_rotated(self, entry: dict) -> AdminTokenRotatedResult:
         return AdminTokenRotatedResult(token=entry)
+
+    # ── Admin users ──────────────────────────────────────────────
+
+    def me(self, principal: Principal) -> AdminMeResult:
+        return AdminMeResult(user=admin_user_operations.me(self._operations, principal))
+
+    def admin_users(self, principal: Principal) -> AdminUserRosterResult:
+        return AdminUserRosterResult(
+            users=admin_user_operations.user_list(self._operations, principal)
+        )
+
+    def admin_user_created(
+        self, principal: Principal, dto: AdminUserCreateRequest
+    ) -> AdminUserCreatedResult:
+        report = admin_user_operations.user_create(self._operations, principal, dto)
+        return AdminUserCreatedResult(
+            user=report.user,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
+    def admin_user_updated(
+        self, principal: Principal, admin_user_id: str, dto: AdminUserStateRequest
+    ) -> AdminUserUpdatedResult:
+        report = admin_user_operations.user_set_state(
+            self._operations, principal, admin_user_id, dto
+        )
+        return AdminUserUpdatedResult(
+            user=report.user,
+            changed=report.changed,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
+    def admin_user_password(
+        self, principal: Principal, admin_user_id: str, dto: AdminUserPasswordRequest
+    ) -> AdminUserPasswordResult:
+        report = admin_user_operations.user_change_password(
+            self._operations, principal, admin_user_id, dto
+        )
+        return AdminUserPasswordResult(
+            user_id=admin_user_id,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
 
     # ── Groups ───────────────────────────────────────────────────
 

@@ -111,7 +111,7 @@ use `session_id` for the target.
 ### Operations
 
 `mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
-`presence`, `cursors`, `streams`, `admin`, `accounts`, `groups`) is the use-case layer: every function takes
+`presence`, `cursors`, `streams`, `admin`, `admin_users`, `accounts`, `groups`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
 `allow_unauthenticated`, `session_id`), a `Principal`, and a request DTO,
 and returns a result DTO or raises `OperationError(kind, message)`. A route
@@ -140,6 +140,17 @@ keys, expire and are size-capped, so they never retain an `OperationContext`,
 that every denial re-arms; a denial arriving during an in-flight audit is
 carried forward, and flushed at the next minute boundary even if no further
 denial comes, not dropped.
+Admin panel logins are `admin_users` rows in the token store database (scrypt
+passwords, roles `root` and `admin`; `admin` is bound to one account). On
+startup, if the table is empty, `root` is created from the configured admin
+password and the database is authoritative afterwards; a password-only login
+(the existing form) logs in as `root`. A session carries the admin user id
+(`PrincipalKind.ADMIN_USER`), is re-read on every request, and its id is the
+audit `actor` (`Principal.actor`). Root manages everything; an account-bound
+admin reads only its own account. Routes: `GET /api/me`, `/api/admin-users`
+(roster, create, `PATCH` state, `POST .../password`). See
+`design/IDENTITY_MODEL.md` (M1).
+
 IRC has no token, so it resolves the mapped user's account from the token
 store on every message (`operations/accounts.py:user_principal`): a disabled
 account's messages are dropped and audited, and quotas count under the real

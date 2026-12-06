@@ -71,6 +71,7 @@ class TokenCreateRequest:
 
 MAX_ACCOUNT_REASON = 500
 MAX_GROUP_NAME = 120
+ADMIN_USER_STATES = ("active", "disabled")
 ACCOUNT_QUOTA_KEYS = ("max_tokens", "max_owned_channels", "max_publish_per_minute")
 
 
@@ -93,6 +94,31 @@ class AccountQuotaRequest:
 
     account_id: str
     limits: dict[str, int | None] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class AdminUserCreateRequest:
+    """Body of ``POST /api/admin-users``."""
+
+    username: str
+    password: str
+    account_id: str | None = None
+    role: str = "admin"
+
+
+@dataclass(frozen=True, slots=True)
+class AdminUserStateRequest:
+    """Body of ``PATCH /api/admin-users/<id>``."""
+
+    state: str
+
+
+@dataclass(frozen=True, slots=True)
+class AdminUserPasswordRequest:
+    """Body of ``POST /api/admin-users/<id>/password``."""
+
+    new_password: str
+    current_password: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,6 +317,51 @@ def parse_group_member(body: Any, group_id: str) -> GroupMemberRequest:
     if not is_valid_user_id(group_id):
         raise ContractError(_ID_MESSAGE.format(name="group_id"), field="group_id")
     return GroupMemberRequest(group_id=group_id, user_id=_id_field(data, "user_id"))
+
+
+def _string(data: Mapping[str, Any], name: str, *, required: bool = True) -> str | None:
+    value = data.get(name)
+    if value is None and not required:
+        return None
+    if not isinstance(value, str) or not value:
+        raise ContractError(f"{name} must be a non-empty string", field=name)
+    return value
+
+
+def parse_admin_user_create(body: Any) -> AdminUserCreateRequest:
+    """Parse ``POST /api/admin-users``."""
+    data = _object(body)
+    account_id = _string(data, "account_id", required=False)
+    role = data.get("role", "admin")
+    if not isinstance(role, str):
+        raise ContractError("role must be a string", field="role")
+    return AdminUserCreateRequest(
+        username=_string(data, "username") or "",
+        password=_string(data, "password") or "",
+        account_id=account_id,
+        role=role,
+    )
+
+
+def parse_admin_user_state(body: Any) -> AdminUserStateRequest:
+    """Parse ``PATCH /api/admin-users/<id>``."""
+    data = _object(body)
+    unknown = set(data) - {"state"}
+    if unknown:
+        raise ContractError(f"unknown fields: {', '.join(sorted(unknown))}", field="state")
+    state = data.get("state")
+    if state not in ADMIN_USER_STATES:
+        raise ContractError(f"state must be one of {', '.join(ADMIN_USER_STATES)}", field="state")
+    return AdminUserStateRequest(state=state)
+
+
+def parse_admin_user_password(body: Any) -> AdminUserPasswordRequest:
+    """Parse ``POST /api/admin-users/<id>/password``."""
+    data = _object(body)
+    return AdminUserPasswordRequest(
+        new_password=_string(data, "new_password") or "",
+        current_password=_string(data, "current_password", required=False),
+    )
 
 
 def parse_roster_group(params: Mapping[str, Any]) -> bool:
@@ -745,5 +816,63 @@ class GroupMemberRemovedResult(WireResult):
     group_id: str = ""
     user_id: str = ""
     changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdminMeResult(WireResult):
+    """Response of ``GET /api/me``.
+
+    ``user`` describes the caller. ``legacy`` is true for a session that has no
+    admin user row (auth off, or no token store).
+    """
+
+    user: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class AdminUserRosterResult(WireResult):
+    """Response of ``GET /api/admin-users``."""
+
+    users: list = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class AdminUserCreatedResult(WireResult):
+    """Response of ``POST /api/admin-users``."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    user: dict = field(default_factory=dict)
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdminUserUpdatedResult(WireResult):
+    """Response of ``PATCH /api/admin-users/<id>``.
+
+    ``changed`` is false when the user already had the state (no audit event).
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    user: dict = field(default_factory=dict)
+    changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdminUserPasswordResult(WireResult):
+    """Response of ``POST /api/admin-users/<id>/password``."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    user_id: str = ""
     audit_event_id: str | None = None
     audit_error: str | None = None

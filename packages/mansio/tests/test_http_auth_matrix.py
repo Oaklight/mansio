@@ -293,9 +293,10 @@ class TestPrincipalKindMatrix:
         PrincipalKind.USER,
         PrincipalKind.SUPERTOKEN,
         PrincipalKind.ADMIN,
+        PrincipalKind.ADMIN_USER,  # produced by the admin session middleware (identity M1)
         PrincipalKind.NO_AUTH,
     }
-    RESERVED = {PrincipalKind.SERVICE, PrincipalKind.ADMIN_USER, PrincipalKind.ACCOUNT_KEY}
+    RESERVED = {PrincipalKind.SERVICE, PrincipalKind.ACCOUNT_KEY}
 
     def test_every_kind_is_accounted_for_exactly_once(self) -> None:
         assert set(PrincipalKind) == self.PRODUCED | self.RESERVED
@@ -310,9 +311,7 @@ class TestPrincipalKindMatrix:
 
         root = Path(mansio.__file__).parent
         names = "|".join(kind.name for kind in self.RESERVED)
-        pattern = re.compile(
-            rf"PrincipalKind\.({names})\b|Principal\.(service|admin_user|account_key)\("
-        )
+        pattern = re.compile(rf"PrincipalKind\.({names})\b|Principal\.(service|account_key)\(")
         offenders = [
             str(path.relative_to(root))
             for path in root.rglob("*.py")
@@ -335,11 +334,12 @@ class TestPrincipalKindMatrix:
 
             for principal in (
                 Principal.service(),
-                Principal.admin_user("adm-1"),
+                Principal.admin_user("adm-2", account_id="account-a"),  # account-bound, not root
                 Principal.account_key("account-a"),
             ):
                 with pytest.raises(OperationError):
                     require_admin(ctx, principal)
+            require_admin(ctx, Principal.admin_user("adm-1"))  # root admin user is admitted
         finally:
             bus.close()
 
