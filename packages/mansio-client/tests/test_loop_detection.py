@@ -95,7 +95,7 @@ def _client(transport: _FakeTransport, callback=None) -> MansioClient:
 def _msg(message_id: str, sender: str, thread_id: str | None = "root-1") -> Message:
     return Message(
         id=message_id,
-        channel="general",
+        channel="project:example/general",
         sender=sender,
         msg_type="chat",
         payload="hi",
@@ -110,7 +110,7 @@ def _seed_peer_messages(transport: _FakeTransport, sender: str = "peer", count: 
     return msgs
 
 
-def _reply(client: MansioClient, parent_id: str, channel: str = "general") -> str:
+def _reply(client: MansioClient, parent_id: str, channel: str = "project:example/general") -> str:
     return client.channel_send(channel, "reply", parent_id=parent_id)
 
 
@@ -120,14 +120,14 @@ class TestLoopGuard:
         fired: list[LoopSuspected] = []
         client = _client(transport, fired.append)
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         for index in range(8):
             _reply(client, peers[index % 2].id)
 
         assert len(fired) == 1
         hint = fired[0]
-        assert hint.channel == "general"
+        assert hint.channel == "project:example/general"
         assert hint.thread_id == "root-1"
         assert hint.peer == "peer"
         assert hint.send_count == 8
@@ -138,7 +138,7 @@ class TestLoopGuard:
         fired: list[LoopSuspected] = []
         client = _client(transport, fired.append)
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         for index in range(8):
             _reply(client, peers[index % 2].id)
@@ -156,7 +156,7 @@ class TestLoopGuard:
             _msg("c-0", "peer-c", thread_id="root-c"),
         ]
         transport.messages = peers
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         for index in range(9):
             _reply(client, peers[index % 3].id)
@@ -168,7 +168,7 @@ class TestLoopGuard:
         fired: list[LoopSuspected] = []
         client = _client(transport, fired.append)
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         for index in range(7):
             _reply(client, peers[index % 2].id)
@@ -180,7 +180,7 @@ class TestLoopGuard:
         fired: list[LoopSuspected] = []
         client = _client(transport, fired.append)
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         for index in range(8):
             _reply(client, peers[index % 2].id)
@@ -222,7 +222,7 @@ class TestLoopGuard:
         client = _client(transport, fired.append)
         own = [_msg(f"own-{i}", "agent-x") for i in range(8)]
         transport.messages = own
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         for index in range(8):
             _reply(client, own[index % 2].id)
@@ -246,7 +246,7 @@ class TestSendPathUnaffected:
         fired: list[LoopSuspected] = []
         client = _client(transport, fired.append)
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         ids = [_reply(client, peers[index % 2].id) for index in range(8)]
 
@@ -264,7 +264,7 @@ class TestSendPathUnaffected:
 
         client = _client(transport, callback)
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         ids = [_reply(client, peers[index % 2].id) for index in range(8)]
 
@@ -278,9 +278,9 @@ class TestSendPathUnaffected:
         fired: list[LoopSuspected] = []
         client = _client(transport, fired.append)
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
-        client.send_burst("general", ["m"] * 8, parent_id=peers[0].id)
+        client.send_burst("project:example/general", ["m"] * 8, parent_id=peers[0].id)
         assert fired == []
 
         for index in range(8):
@@ -291,7 +291,7 @@ class TestSendPathUnaffected:
         transport = _FakeTransport()
         client = _client(transport)  # no callback, no guard
         peers = _seed_peer_messages(transport)
-        client.channel_read("general", limit=20)
+        client.channel_read("project:example/general", limit=20)
 
         ids = [_reply(client, peers[index % 2].id) for index in range(8)]
 

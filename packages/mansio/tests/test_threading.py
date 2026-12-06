@@ -5,6 +5,7 @@ import threading
 import time
 
 import pytest
+from conftest import create_project_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import MemoryBackend, SQLiteBackend
@@ -15,7 +16,9 @@ from mansio_core import Message
 # Helpers / Fixtures
 # ──────────────────────────────────────────────
 
-_CH = "test-threading"
+_NS = "thread"
+_NS_CANONICAL = "project:thread"
+_CH = f"{_NS_CANONICAL}/test"
 
 
 @pytest.fixture()
@@ -35,6 +38,9 @@ def sqlite_bus(tmp_path):
 @pytest.fixture()
 def server_url(bus):
     """Start a MansioServer on a random port and return its URL."""
+    create_project_namespace(bus, _NS, owner="alice")
+    bus.create_channel(_CH, "alice", namespace=_NS_CANONICAL)
+    bus.create_channel("project:thread/other", "alice", namespace=_NS_CANONICAL)
     adapter = HttpAdapter(host="127.0.0.1", port=0, allow_unauthenticated=True)
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -399,7 +405,7 @@ class TestHTTPThreading:
         import urllib.error
         import urllib.request
 
-        root = self._publish(server_url, "other-ch", "alice", "root")
+        root = self._publish(server_url, "project:thread/other", "alice", "root")
         root_id = root["message_id"]
         body = json.dumps(
             {

@@ -11,11 +11,27 @@ import threading
 import time
 
 import pytest
+from conftest import create_project_namespace
 from mansio_client import MansioAPIError, MansioClient, build_request, build_result
 from mansio_client.resource import RESOURCE_JSON_MAX_BYTES, ResourceWaitTimeout
 
 _REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
 _HUB_REPLY = "dm:hub-1:requester-1:requester-sess"
+_JOBS = "project:resource/jobs"
+
+
+@pytest.fixture(autouse=True)
+def _resource_stream(mansio_server):
+    """Provision the namespaced channel this module publishes to."""
+    _url, _store, bus, _server = mansio_server
+    create_project_namespace(bus, "resource", owner="requester-1")
+    bus.create_channel(
+        _JOBS,
+        "requester-1",
+        visibility="public",
+        namespace="project:resource",
+    )
+    return mansio_server
 
 
 def _client(
@@ -67,7 +83,7 @@ def _result_metadata(**overrides) -> dict:
 
 def _rejected(client: MansioClient, metadata: dict, fragment: str, status_code: int = 400) -> None:
     with pytest.raises(MansioAPIError) as exc:
-        client.channel_send("jobs", "bad envelope", msg_type="resource", metadata=metadata)
+        client.channel_send(_JOBS, "bad envelope", msg_type="resource", metadata=metadata)
     assert exc.value.status_code == status_code
     assert fragment in str(exc.value)
 
@@ -76,7 +92,7 @@ def _find_request(
     client: MansioClient,
     job_id: str,
     *,
-    channel: str = "jobs",
+    channel: str = _JOBS,
     directed: bool = False,
     timeout: float = 5.0,
 ):
@@ -99,7 +115,7 @@ def _start_responder(
     client: MansioClient,
     job_id: str,
     *,
-    channel: str = "jobs",
+    channel: str = _JOBS,
     directed: bool = False,
     resource: str = "tool",
 ) -> tuple[threading.Thread, list[BaseException]]:
@@ -134,7 +150,7 @@ class TestResourceClientAccepted:
         hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
 
         request_id = requester.resource_request(
-            "jobs", job_id="job-1", resource="tool", hub="hub-1", params={"x": 1}
+            _JOBS, job_id="job-1", resource="tool", hub="hub-1", params={"x": 1}
         )
         manager = hub.resource_manager()
         result = manager.build_result(
@@ -168,7 +184,7 @@ class TestResourceClientAccepted:
         requester = _client(url, token_store, "requester-1", "requester-sess")
 
         message_id = requester.resource_request(
-            "jobs",
+            _JOBS,
             job_id="job-3",
             resource="hpc",
             hub="hub-1",
@@ -182,7 +198,7 @@ class TestResourceClientAccepted:
         requester = _client(url, token_store, "requester-1", "requester-sess")
 
         message_id = requester.resource_request(
-            "jobs", job_id="A" * 128, resource="tool", hub="hub-1", params={}
+            _JOBS, job_id="A" * 128, resource="tool", hub="hub-1", params={}
         )
 
         assert message_id
@@ -200,7 +216,7 @@ class TestResourceClientAccepted:
             error="worker crashed",
         )
 
-        assert manager.publish_terminal(result, channel="jobs") is not None
+        assert manager.publish_terminal(result, channel=_JOBS) is not None
 
 
 class TestResourceRequestAndWait:
@@ -214,7 +230,7 @@ class TestResourceRequestAndWait:
 
         thread, errors = _start_responder(hub, "wait-1")
         result = requester.resource_request_and_wait(
-            "jobs",
+            _JOBS,
             job_id="wait-1",
             resource="tool",
             hub="hub-1",
@@ -261,7 +277,7 @@ class TestResourceRequestAndWait:
 
         monkeypatch.setattr(requester, "channel_send", send_and_respond)
         result = requester.resource_request_and_wait(
-            "jobs",
+            _JOBS,
             job_id="race-1",
             resource="tool",
             hub="hub-1",
@@ -279,7 +295,7 @@ class TestResourceRequestAndWait:
         hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
         manager = hub.resource_manager()
         request_id = requester.resource_request(
-            "jobs", job_id="job-1", resource="tool", hub="hub-1", params={}
+            _JOBS, job_id="job-1", resource="tool", hub="hub-1", params={}
         )
         wrong = manager.build_result(
             job_id="other-job",
@@ -318,7 +334,7 @@ class TestResourceRequestAndWait:
         hub = _client(url, token_store, "hub-1", "hub-sess", supertoken=True)
         manager = hub.resource_manager()
         request_id = requester.resource_request(
-            "jobs", job_id="wrong-session", resource="tool", hub="hub-1", params={}
+            _JOBS, job_id="wrong-session", resource="tool", hub="hub-1", params={}
         )
         wrong_reply = "dm:hub-1:requester-1:other-sess"
         wrong = manager.build_result(
@@ -359,7 +375,7 @@ class TestResourceRequestAndWait:
 
         with pytest.raises(ResourceWaitTimeout) as exc:
             requester.resource_request_and_wait(
-                "jobs",
+                _JOBS,
                 job_id="wait-timeout",
                 resource="tool",
                 hub="hub-1",

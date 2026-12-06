@@ -197,7 +197,7 @@ class TestAuthMatrix:
             token=f"Bearer {scoped}",
             method="POST",
             body={
-                "channel": "agents",
+                "channel": "broadcast:agents",
                 "sender": "other-agent",
                 "payload": "hi",
                 "msg_type": "chat",

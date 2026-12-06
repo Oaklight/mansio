@@ -395,7 +395,7 @@ def register(app: App, ctx: RouteContext) -> None:
                 deduped.append(ch)
         return await _handle_subscribe(request, deduped)
 
-    @app.get("/v1/channels/<channel>/subscribe")
+    @app.get("/v1/channels/<path:channel>/subscribe")
     async def subscribe_channel(request: Request, channel: str = "") -> StreamingResponse | tuple:
         """Per-channel SSE convenience endpoint."""
         if not channel:

@@ -9,13 +9,27 @@ Verifies that null bytes (\x00) are rejected in:
 
 from __future__ import annotations
 
+import pytest
+from conftest import http_create_channel, http_create_namespace
+
+_NULL_CHANNEL = "project:test/null"
+
+
+@pytest.fixture(autouse=True)
+def _null_stream(server_url):
+    status, _ = http_create_namespace(server_url, name="test", owner="tester")
+    assert status == 201
+    status, _ = http_create_channel(server_url, _NULL_CHANNEL, owner="tester")
+    assert status == 201
+    return server_url
+
 
 class TestNullByteInPayload:
     """Null bytes in payload must be rejected with 400."""
 
     def _publish(self, http, url, **overrides):
         body = {
-            "channel": "test-null",
+            "channel": _NULL_CHANNEL,
             "sender": "tester",
             "msg_type": "chat",
             "payload": "hello",
@@ -61,7 +75,7 @@ class TestNullByteInPayload:
         from mansio._vendor.httpclient import Client as HttpClient
 
         http = HttpClient()
-        resp = self._publish(http, server_url, channel="test\x00channel")
+        resp = self._publish(http, server_url, channel="project:test/chan\x00nel")
         assert resp.status_code == 400
         assert "null bytes" in resp.json()["message"].lower()
         http.close()

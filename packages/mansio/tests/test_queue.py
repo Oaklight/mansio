@@ -255,14 +255,22 @@ class TestLeaseTimeout:
 
 class TestClientQueueAPI:
     def test_client_queue_publish_claim_ack(self, mansio_server):
-        from conftest import make_client
+        from conftest import create_project_namespace, make_client
 
         url, store, bus, server = mansio_server
+        create_project_namespace(bus, "team", owner="admin-bot")
+        bus.create_channel(
+            "project:team/task-queue",
+            "admin-bot",
+            visibility="public",
+            stream_type="queue",
+            namespace="project:team",
+        )
         admin = make_client(url, store, "admin-bot")
         worker = make_client(url, store, "worker-bot")
 
-        admin.queue_publish("task-queue", "build the thing")
-        result = worker.queue_claim("task-queue")
+        admin.queue_publish("project:team/task-queue", "build the thing")
+        result = worker.queue_claim("project:team/task-queue")
         assert result is not None
         assert result.message.payload == "build the thing"
         assert result.claimed_by == "worker-bot"
@@ -271,7 +279,7 @@ class TestClientQueueAPI:
         assert acked is not None
         assert acked.status == "completed"
 
-        assert worker.queue_claim("task-queue") is None
+        assert worker.queue_claim("project:team/task-queue") is None
 
         admin.close()
         worker.close()

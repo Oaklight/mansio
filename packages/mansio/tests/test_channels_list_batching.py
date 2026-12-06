@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 
 import pytest
+from conftest import create_project_namespace, create_self_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import SQLiteBackend
@@ -21,29 +22,36 @@ from mansio_core.types import ACLEntry
 
 READER = "reader-agent"
 OWNER = "owner-agent"
+PROJECT_ID = "team"
+NAMESPACE = "project:team"
 
-VISIBLE = (
-    [f"pub-{i:02d}" for i in range(40)]
-    + [f"regpub-{i:02d}" for i in range(10)]
-    + [f"privacl-{i:02d}" for i in range(10)]
-    + ["dm:owner-agent:reader-agent"]
-)
-HIDDEN = [f"privnone-{i:02d}" for i in range(5)] + [
-    "dm:owner-agent:third-agent",
-    "notebook:owner-agent",
-]
+PUBLIC = [f"{NAMESPACE}/pub-{i:02d}" for i in range(40)]
+REGISTERED = [f"{NAMESPACE}/regpub-{i:02d}" for i in range(10)]
+PRIVATE_ACL = [f"{NAMESPACE}/privacl-{i:02d}" for i in range(10)]
+SELF_HIDDEN = ["self:owner-agent/notebook", "self:owner-agent/memory"]
+
+VISIBLE = PUBLIC + REGISTERED + PRIVATE_ACL + ["dm:owner-agent:reader-agent"]
+HIDDEN_DENIED = [f"{NAMESPACE}/privnone-{i:02d}" for i in range(5)] + SELF_HIDDEN
+HIDDEN = HIDDEN_DENIED + ["dm:owner-agent:third-agent"]
 
 
 @pytest.fixture()
 def listing_server(tmp_path):
     bus = Bus(backend=SQLiteBackend(str(tmp_path / "listing.db")))
-    for name in [f"pub-{i:02d}" for i in range(40)]:
+    namespace = create_project_namespace(bus, PROJECT_ID, owner=OWNER)
+    # The template streams are not part of this accounting test; remove them
+    # so only the channels built below contribute a lookup.
+    for stream in ("coordination", "tasks", "reviews", "decisions"):
+        bus.delete_channel(f"{namespace.name}/{stream}")
+
+    for name in PUBLIC:
+        bus.create_channel(name, OWNER, namespace=NAMESPACE)
         bus.publish(name, OWNER, "chat", "x")
-    for name in [f"regpub-{i:02d}" for i in range(10)]:
-        bus.create_channel(name, OWNER, visibility="public")
+    for name in REGISTERED:
+        bus.create_channel(name, OWNER, visibility="public", namespace=NAMESPACE)
         bus.publish(name, OWNER, "chat", "x")
-    for name in [f"privacl-{i:02d}" for i in range(10)]:
-        bus.create_channel(name, OWNER, visibility="private")
+    for name in PRIVATE_ACL:
+        bus.create_channel(name, OWNER, visibility="private", namespace=NAMESPACE)
         bus.add_acl_entry(
             ACLEntry(
                 channel=name,
@@ -54,12 +62,14 @@ def listing_server(tmp_path):
             )
         )
         bus.publish(name, OWNER, "chat", "x")
-    for name in [f"privnone-{i:02d}" for i in range(5)]:
-        bus.create_channel(name, OWNER, visibility="private")
+    for name in HIDDEN_DENIED[:5]:
+        bus.create_channel(name, OWNER, visibility="private", namespace=NAMESPACE)
+        bus.publish(name, OWNER, "chat", "x")
+    create_self_namespace(bus, OWNER)
+    for name in SELF_HIDDEN:
         bus.publish(name, OWNER, "chat", "x")
     bus.publish("dm:owner-agent:reader-agent", OWNER, "chat", "x")
     bus.publish("dm:owner-agent:third-agent", OWNER, "chat", "x")
-    bus.publish("notebook:owner-agent", OWNER, "chat", "x")
 
     store = TokenStore(str(tmp_path / "tokens.db"))
     token = store.create_token(user_id=READER, label="reader")["token"]
@@ -103,7 +113,19 @@ def _channel_statements(bus: Bus, call) -> list[str]:
     ]
 
 
-def test_detail_listing_uses_three_statements(listing_server) -> None:
+def _listing_statements() -> int:
+    """Four bulk queries plus one fallback lookup per denied stream.
+
+    The bulk queries are the listing itself, the channel-metadata rows, one
+    batched ACL lookup, and one batched access check. A stream denied there
+    falls back once to its namespace ACL, which needs its metadata row; that
+    is one single-row ``channels`` lookup per denied stream, never one per
+    visible stream.
+    """
+    return 4 + len(HIDDEN_DENIED)
+
+
+def test_detail_listing_uses_a_fixed_number_of_statements(listing_server) -> None:
     url, bus, token = listing_server
     seen: dict[str, str] = {}
 
@@ -114,18 +136,21 @@ def test_detail_listing_uses_three_statements(listing_server) -> None:
 
     statements = _channel_statements(bus, call)
 
-    assert len(statements) == 3, statements
+    assert len(statements) == _listing_statements(), statements
     assert sum("GROUP BY channel" in statement for statement in statements) == 1
     assert sum("FROM channels WHERE name IN" in statement for statement in statements) == 1
+    assert sum("FROM channels ORDER BY name" in statement for statement in statements) == 1
     assert sum("FROM channel_acl WHERE (user_id" in statement for statement in statements) == 1
-    # The single-channel lookup must not run per channel.
-    assert not any("WHERE name = ?" in statement for statement in statements), statements
+    # Only the streams denied by the bulk query need a single-row lookup.
+    assert sum("FROM channels WHERE name = " in statement for statement in statements) == len(
+        HIDDEN_DENIED
+    ), statements
 
     names = {channel["name"] for channel in json.loads(seen["body"])["channels"]}
     assert names == set(VISIBLE)
 
 
-def test_plain_listing_uses_three_statements(listing_server) -> None:
+def test_plain_listing_uses_a_fixed_number_of_statements(listing_server) -> None:
     url, bus, token = listing_server
     seen: dict[str, str] = {}
 
@@ -136,11 +161,14 @@ def test_plain_listing_uses_three_statements(listing_server) -> None:
 
     statements = _channel_statements(bus, call)
 
-    assert len(statements) == 3, statements
+    assert len(statements) == _listing_statements(), statements
     assert sum("SELECT DISTINCT channel" in statement for statement in statements) == 1
     assert sum("FROM channels WHERE name IN" in statement for statement in statements) == 1
+    assert sum("FROM channels ORDER BY name" in statement for statement in statements) == 1
     assert sum("FROM channel_acl WHERE (user_id" in statement for statement in statements) == 1
-    assert not any("WHERE name = ?" in statement for statement in statements), statements
+    assert sum("FROM channels WHERE name = " in statement for statement in statements) == len(
+        HIDDEN_DENIED
+    ), statements
     assert set(json.loads(seen["body"])["channels"]) == set(VISIBLE)
 
 
@@ -175,7 +203,7 @@ def test_filter_runs_off_the_event_loop(listing_server) -> None:
 def test_listing_does_not_block_concurrent_requests(listing_server) -> None:
     url, bus, token = listing_server
     for i in range(600):
-        bus.publish(f"mass-{i:04d}", OWNER, "chat", "x")
+        bus.publish(f"{NAMESPACE}/mass-{i:04d}", OWNER, "chat", "x")
 
     def probe() -> list[float]:
         latencies = []

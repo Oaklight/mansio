@@ -75,7 +75,7 @@ class _FakeClient:
         pass
 
     def channel_list(self, *, detail: bool = False, include_system: bool = False) -> list[str]:
-        return ["general", "_system:agents"]
+        return ["project:example/general", "_system:agents"]
 
     def channel_poll(self, channel: str, *, include_own: bool = False) -> list[SimpleNamespace]:
         self.polled.append(channel)
@@ -135,7 +135,7 @@ def test_run_wakes_with_sanitized_context(
     monkeypatch.setenv("MANSIO_TOKEN", "super-secret-token")
     clock = _Clock()
     message = _message("m1", payload="hello\x1b[31m")
-    made = _fake_client(monkeypatch, {"general": [[], [message]]})
+    made = _fake_client(monkeypatch, {"project:example/general": [[], [message]]})
 
     code = watch.run(
         poll_format="claude",
@@ -156,7 +156,7 @@ def test_run_wakes_with_sanitized_context(
     assert "\x1b" not in captured.err
     assert "watch-agent" not in captured.err
     assert "super-secret-token" not in captured.err
-    assert made[0].polled == ["general", "general"]
+    assert made[0].polled == ["project:example/general", "project:example/general"]
     assert captured.out == ""
 
 
@@ -165,11 +165,11 @@ def test_run_returns_zero_on_timeout(
 ) -> None:
     _connection(monkeypatch)
     clock = _Clock()
-    made = _fake_client(monkeypatch, {"general": []})
+    made = _fake_client(monkeypatch, {"project:example/general": []})
 
     code = watch.run(
         poll_format="plain",
-        channels=["general"],
+        channels=["project:example/general"],
         token=None,
         timeout=2,
         interval=1,
@@ -180,7 +180,11 @@ def test_run_returns_zero_on_timeout(
 
     assert code == 0
     assert capsys.readouterr().err == ""
-    assert made[0].polled == ["general", "general", "general"]
+    assert made[0].polled == [
+        "project:example/general",
+        "project:example/general",
+        "project:example/general",
+    ]
 
 
 def test_multiple_channels_are_consumed_in_one_cycle(
@@ -214,7 +218,7 @@ def test_multiple_channels_are_consumed_in_one_cycle(
 def test_discovered_channels_skip_system(monkeypatch: pytest.MonkeyPatch) -> None:
     _connection(monkeypatch)
     clock = _Clock()
-    made = _fake_client(monkeypatch, {"general": [[_message("m1")]]})
+    made = _fake_client(monkeypatch, {"project:example/general": [[_message("m1")]]})
 
     code = watch.run(
         poll_format="plain",
@@ -229,7 +233,7 @@ def test_discovered_channels_skip_system(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert code == 2
     assert "_system:agents" not in made[0].polled
-    assert "general" in made[0].polled
+    assert "project:example/general" in made[0].polled
 
 
 def test_one_live_watcher_per_session(
@@ -237,13 +241,13 @@ def test_one_live_watcher_per_session(
 ) -> None:
     _connection(monkeypatch)
     monkeypatch.setenv("MANSIO_SESSION_ID", "session-1")
-    made = _fake_client(monkeypatch, {"general": []})
+    made = _fake_client(monkeypatch, {"project:example/general": []})
 
     with watch.watcher_lock("watch-agent", "session-1") as acquired:
         assert acquired
         code = watch.run(
             poll_format="plain",
-            channels=["general"],
+            channels=["project:example/general"],
             token=None,
             timeout=5,
             stdin=_TtyStream(),
@@ -292,7 +296,7 @@ def test_wakeup_output_includes_intent_and_session() -> None:
 
 def test_format_wakeup_caps_large_payloads() -> None:
     message = _message("m1", payload="x" * (watch.MAX_MESSAGE_CHARS + 5))
-    text = watch.format_wakeup([("general", message)])
+    text = watch.format_wakeup([("project:example/general", message)])
     assert "…[truncated]" in text
     assert len(text) < watch.MAX_MESSAGE_CHARS + 500
 
@@ -320,19 +324,29 @@ def test_cli_exits_with_wake_code(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(watch, "run", lambda **kwargs: watch.WAKE_EXIT_CODE)
 
     with pytest.raises(SystemExit) as exc:
-        cli.main(["watch", "--channels", "general", "--timeout", "1", "--format", "claude"])
+        cli.main(
+            [
+                "watch",
+                "--channels",
+                "project:example/general",
+                "--timeout",
+                "1",
+                "--format",
+                "claude",
+            ]
+        )
 
     assert exc.value.code == watch.WAKE_EXIT_CODE
 
 
 def test_wait_for_messages_uses_agent_delivery_cursor() -> None:
     client = _FakeClient("http://x", "agent-1")
-    client.cycles = {"general": [[], [_message("m1")]]}
+    client.cycles = {"project:example/general": [[], [_message("m1")]]}
     clock = _Clock()
 
     found = watch.wait_for_messages(
         AgentDelivery(client),
-        ["general"],
+        ["project:example/general"],
         timeout=5,
         interval=1,
         sleep=clock.sleep,
@@ -340,7 +354,7 @@ def test_wait_for_messages_uses_agent_delivery_cursor() -> None:
     )
 
     assert [message.id for _, message in found] == ["m1"]
-    assert client.polled == ["general", "general"]
+    assert client.polled == ["project:example/general", "project:example/general"]
 
 
 class _CursorState:
@@ -408,13 +422,13 @@ def test_arm_at_head_skips_backlog_and_wakes_on_a_new_message(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _connection(monkeypatch)
-    state = _CursorState({"general": [_message("m1"), _message("m2")]})
+    state = _CursorState({"project:example/general": [_message("m1"), _message("m2")]})
     _cursor_client(monkeypatch, state)
     clock = _Clock()
 
     first = watch.run(
         poll_format="plain",
-        channels=["general"],
+        channels=["project:example/general"],
         token=None,
         timeout=1,
         interval=1,
@@ -427,15 +441,15 @@ def test_arm_at_head_skips_backlog_and_wakes_on_a_new_message(
 
     assert first == 0
     assert capsys.readouterr().err == ""
-    assert state.cursors == {"general": "m2"}
+    assert state.cursors == {"project:example/general": "m2"}
     assert watch._arm_marker_path("watch-agent", "session-arm").exists()
 
-    state.messages["general"].append(_message("m3", payload="new"))
+    state.messages["project:example/general"].append(_message("m3", payload="new"))
     clock.now = 0
 
     second = watch.run(
         poll_format="plain",
-        channels=["general"],
+        channels=["project:example/general"],
         token=None,
         timeout=5,
         interval=1,
@@ -451,7 +465,7 @@ def test_arm_at_head_skips_backlog_and_wakes_on_a_new_message(
     assert "id=m3" in text
     assert "m1" not in text
     assert "m2" not in text
-    assert state.cursors == {"general": "m3"}
+    assert state.cursors == {"project:example/general": "m3"}
 
 
 def test_arm_at_head_drain_counts_against_the_watch_timeout(
@@ -459,7 +473,7 @@ def test_arm_at_head_drain_counts_against_the_watch_timeout(
 ) -> None:
     _connection(monkeypatch)
     clock = _Clock()
-    made = _fake_client(monkeypatch, {"general": []})
+    made = _fake_client(monkeypatch, {"project:example/general": []})
 
     def slow_skip(delivery, channels, *, stderr=None) -> bool:
         clock.now += 5
@@ -469,7 +483,7 @@ def test_arm_at_head_drain_counts_against_the_watch_timeout(
 
     code = watch.run(
         poll_format="plain",
-        channels=["general"],
+        channels=["project:example/general"],
         token=None,
         timeout=5,
         interval=1,
@@ -489,7 +503,7 @@ def test_arm_at_head_marker_is_written_only_after_a_clean_skip(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _connection(monkeypatch)
-    state = _CursorState({"general": [_message("m1")]})
+    state = _CursorState({"project:example/general": [_message("m1")]})
     _cursor_client(monkeypatch, state)
     marker = watch._arm_marker_path("watch-agent", "session-fail")
     marker.parent.mkdir(parents=True, exist_ok=True)
@@ -500,7 +514,9 @@ def test_arm_at_head_marker_is_written_only_after_a_clean_skip(
     client = _CursorClient("http://x", "watch-agent", state=state)
     client.channel_poll = failing_poll  # type: ignore[method-assign]
 
-    assert not watch.skip_backlog(AgentDelivery(client), ["general"], stderr=io.StringIO())
+    assert not watch.skip_backlog(
+        AgentDelivery(client), ["project:example/general"], stderr=io.StringIO()
+    )
     assert not marker.exists()
 
 
@@ -509,19 +525,23 @@ def test_skip_backlog_reports_a_channel_error_once(capsys: pytest.CaptureFixture
         def channel_poll(self, channel: str, *, include_own: bool = False) -> list[SimpleNamespace]:
             raise RuntimeError("backend down")
 
-    assert not watch.skip_backlog(AgentDelivery(_Broken()), ["general", "general"])
+    assert not watch.skip_backlog(
+        AgentDelivery(_Broken()), ["project:example/general", "project:example/general"]
+    )
     err = capsys.readouterr().err
-    assert err.count("cannot arm general") == 1
+    assert err.count("cannot arm project:example/general") == 1
     assert "backend down" in err
 
 
 def test_tier_opt_in_renders_local_tags_and_pointer() -> None:
-    messages = [("agents", _message("m1", payload="secret-body"))]
+    messages = [("project:example/general", _message("m1", payload="secret-body"))]
     legacy = watch.format_wakeup(messages, "s1")
     tagged = watch.format_wakeup(messages, "s1", tier=Tier.NEXT_TURN)
     assert "secret-body" in legacy
     assert "secret-body" not in tagged
-    assert "[mansio:v1 tier=nextTurn id=m1 ch=agents from=alice session=s1]" in tagged
+    assert (
+        "[mansio:v1 tier=nextTurn id=m1 ch=project:example/general from=alice session=s1]" in tagged
+    )
 
 
 def test_watch_run_with_tier_uses_tagged_injection(
@@ -529,7 +549,10 @@ def test_watch_run_with_tier_uses_tagged_injection(
 ) -> None:
     _connection(monkeypatch)
     clock = _Clock()
-    _fake_client(monkeypatch, {"general": [[], [_message("m1", payload="full-body")]]})
+    _fake_client(
+        monkeypatch,
+        {"project:example/general": [[], [_message("m1", payload="full-body")]]},
+    )
 
     code = watch.run(
         poll_format="claude",

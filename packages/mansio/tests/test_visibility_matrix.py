@@ -2,8 +2,8 @@
 
 ``include_system`` (#443) and the admin toggle (#445) only widen the
 ``_system:*`` namespace.  These tests pin that the opt-in is *not* a bypass
-for the other rules: DM, notebook, memory and private-plain-channel
-visibility still decide per caller, and ``/api/channels`` stays behind the
+for the other rules: DMs, ``self`` record streams and private namespace
+streams still decide per caller, and ``/api/channels`` stays behind the
 admin session.
 
 Extends the helpers and rules of ``test_channel_visibility.py`` (ACL deny and
@@ -19,6 +19,7 @@ import json
 import urllib.parse
 
 import pytest
+from conftest import create_project_namespace, create_self_namespace
 from mansio.admin import AdminServer
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
@@ -62,20 +63,22 @@ def _detail_names(url: str, token: str, query: str = "") -> list[str]:
     return [row["name"] for row in data["channels"]]
 
 
+PRIVATE_PLANES = ["dm:bob:alice", "project:team/ops", "self:bob/notebook", "self:bob/memory"]
+
+
 def _seed_private_planes(url: str, store, bus) -> dict[str, str]:
-    """Create one channel per private plane, all owned by bob, plus system rows."""
+    """Create one stream per private plane, all owned by bob, plus system rows."""
     tok = _tokens(store)
     bus.publish("dm:bob:alice", "bob", "chat", "dm to alice")
-    bus.publish("notebook:bob", "bob", "chat", "bob notes")
-    bus.publish("memory:bob", "bob", "chat", "bob memory")
-    status, data = _req(
-        f"{url}/v1/channels",
-        "POST",
-        tok["bob"],
-        {"name": "ops", "visibility": "private", "type": "log"},
-    )
-    assert status == 201, data
-    bus.publish("ops", "bob", "chat", "private plain")
+
+    create_project_namespace(bus, "team", owner="bob")
+    bus.create_channel("project:team/ops", "bob", visibility="private", namespace="project:team")
+    bus.publish("project:team/ops", "bob", "chat", "private namespaced")
+
+    create_self_namespace(bus, "bob")
+    bus.publish("self:bob/notebook", "bob", "chat", "bob notes")
+    bus.publish("self:bob/memory", "bob", "chat", "bob memory")
+
     bus.publish("_system:cursors:bob", "bob", "cursor_snapshot", "{}")
     bus.publish("_system:agents", "bob", "presence", "{}")
     return tok
@@ -97,7 +100,7 @@ class TestSystemOptInIsNotABypass:
         assert "_system:agents" not in _names(url, tok["bob"], "?include_system=true")
         assert "_system:agents" not in _detail_names(url, tok["bob"], "?include_system=true")
 
-    @pytest.mark.parametrize("plane", ["dm:bob:alice", "notebook:bob", "memory:bob", "ops"])
+    @pytest.mark.parametrize("plane", PRIVATE_PLANES)
     def test_opt_in_does_not_reveal_another_users_private_channel(
         self, mansio_server, plane
     ) -> None:
@@ -114,9 +117,9 @@ class TestSystemOptInIsNotABypass:
 
         listed = _names(url, tok["alice"], "?include_system=true")
         assert "dm:bob:alice" in listed
-        assert not {"notebook:bob", "memory:bob", "ops"} & set(listed)
+        assert not {"project:team/ops", "self:bob/notebook", "self:bob/memory"} & set(listed)
 
-    @pytest.mark.parametrize("plane", ["dm:bob:alice", "notebook:bob", "memory:bob", "ops"])
+    @pytest.mark.parametrize("plane", PRIVATE_PLANES)
     def test_outsider_cannot_read_or_publish_the_private_plane(self, mansio_server, plane) -> None:
         url, store, bus, _server = mansio_server
         tok = _seed_private_planes(url, store, bus)
@@ -162,7 +165,7 @@ class TestSystemOptInIsNotABypass:
         assert status == 200, data
         assert data["count"] == 1
 
-    @pytest.mark.parametrize("plane", ["notebook:bob", "memory:bob", "ops"])
+    @pytest.mark.parametrize("plane", PRIVATE_PLANES[1:])
     def test_owner_reads_and_publishes_the_private_plane(self, mansio_server, plane) -> None:
         url, store, bus, _server = mansio_server
         tok = _seed_private_planes(url, store, bus)
@@ -206,7 +209,7 @@ class TestAdminChannelsRequireTheAdminSession:
     @pytest.fixture
     def admin(self):
         bus = Bus(backend=MemoryBackend())
-        bus.publish("chat", "alice", "text", "hello")
+        bus.publish("project:admin/chat", "alice", "text", "hello")
         bus.publish("_system:agents", "alice", "presence", "{}")
         server = AdminServer(bus, port=0, auth_password="secret123")
         info = server.start()
@@ -246,8 +249,8 @@ class TestAdminChannelsRequireTheAdminSession:
             return {row["name"] for row in data["channels"]}
 
         try:
-            assert names("") == {"chat"}
-            assert names("?include_system=false") == {"chat"}
-            assert names("?include_system=true") == {"chat", "_system:agents"}
+            assert names("") == {"project:admin/chat"}
+            assert names("?include_system=false") == {"project:admin/chat"}
+            assert names("?include_system=true") == {"project:admin/chat", "_system:agents"}
         finally:
             conn.close()

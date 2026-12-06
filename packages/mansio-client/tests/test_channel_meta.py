@@ -89,6 +89,29 @@ class TestTransportChannelMeta:
             transport.close()
         assert meta.type == "log"
 
+    def test_parses_namespace_and_stream(self) -> None:
+        payload = _payload()
+        payload["channel"] = {
+            **payload["channel"],
+            "name": "mansio/coordination",
+            "namespace": "mansio",
+        }
+        transport = _transport(_FakeResponse(payload))
+        try:
+            meta = transport.channel_meta("mansio/coordination")
+        finally:
+            transport.close()
+        assert meta.namespace == "mansio"
+        assert meta.stream == "coordination"
+
+    def test_structural_channel_has_no_namespace(self) -> None:
+        transport = _transport(_FakeResponse(_payload()))
+        try:
+            meta = transport.channel_meta("ops")
+        finally:
+            transport.close()
+        assert meta.namespace is None
+
     def test_channel_create_sends_the_stream_preset(self) -> None:
         response = _FakeResponse(_payload())
         transport = _transport(response)

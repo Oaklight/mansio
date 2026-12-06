@@ -3,9 +3,21 @@
 from __future__ import annotations
 
 import pytest
+from conftest import create_project_namespace, http_create_channel, http_create_namespace
 from mansio._vendor.httpclient import Client as HttpClient
 
 _RESOURCE_REQUEST_ID = "01a00000-0000-7000-8000-000000000000"
+_RESOURCE_CHANNEL = "project:resource/validation"
+
+
+@pytest.fixture(autouse=True)
+def _resource_stream(server_url):
+    """Provision the namespaced stream these HTTP tests publish to."""
+    status, _ = http_create_namespace(server_url, name="resource", owner="tester")
+    assert status == 201
+    status, _ = http_create_channel(server_url, _RESOURCE_CHANNEL, owner="tester")
+    assert status == 201
+    return server_url
 
 
 def _metadata(kind: str, status: str, **extra: object) -> dict:
@@ -32,7 +44,7 @@ def _publish(http: HttpClient, url: str, metadata: dict, msg_type: str = "resour
     return http.post(
         f"{url}/v1/publish",
         json={
-            "channel": "resource-validation",
+            "channel": _RESOURCE_CHANNEL,
             "sender": "tester",
             "msg_type": msg_type,
             "payload": "resource envelope",
@@ -658,7 +670,14 @@ class TestResourceEnvelopePhase2HTTP:
 
 class TestResourceEnvelopeHTTPIdentity:
     def test_user_requester_must_match_token(self, mansio_server) -> None:
-        url, token_store, _bus, _server = mansio_server
+        url, token_store, bus, _server = mansio_server
+        create_project_namespace(bus, "resource", owner="tester")
+        bus.create_channel(
+            _RESOURCE_CHANNEL,
+            "tester",
+            visibility="public",
+            namespace="project:resource",
+        )
         token = token_store.create_token(user_id="tester", label="tester")["token"]
         http = HttpClient(headers={"Authorization": f"Bearer {token}"})
 

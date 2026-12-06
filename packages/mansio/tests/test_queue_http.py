@@ -9,10 +9,59 @@ Covers:
 
 from __future__ import annotations
 
+import threading
+import time
+
+import pytest
+from conftest import create_project_namespace
 from mansio._vendor.httpclient import Client as HttpClient
+from mansio.adapters import HttpAdapter
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio.server import MansioServer
+from mansio_core.types import project_namespace_name
+
+QUEUE_NAMESPACE = "queue"
+QUEUE_NS = project_namespace_name(QUEUE_NAMESPACE)
 
 
-def _publish_queue_msg(http: HttpClient, url: str, channel: str = "jobs") -> str:
+@pytest.fixture()
+def server_url():
+    """A no-auth server whose public streams live in one namespace."""
+    bus = Bus(backend=MemoryBackend())
+    create_project_namespace(bus, QUEUE_NAMESPACE, owner="admin")
+    for stream in ("claim-test", "ack-test", "other-lane", "jobs"):
+        bus.create_channel(
+            f"{QUEUE_NS}/{stream}",
+            "admin",
+            visibility="public",
+            stream_type="queue",
+            namespace=QUEUE_NS,
+        )
+    bus.create_channel(
+        f"{QUEUE_NS}/chat",
+        "admin",
+        visibility="public",
+        stream_type="log",
+        namespace=QUEUE_NS,
+    )
+
+    adapter = HttpAdapter(host="127.0.0.1", port=0, allow_unauthenticated=True)
+    server = MansioServer(bus)
+    server.add_adapter(adapter)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if adapter.address[1]:
+            break
+        time.sleep(0.02)
+    host, port = adapter.address
+    yield f"http://{host}:{port}"
+    server.shutdown()
+    bus.close()
+
+
+def _publish_queue_msg(http: HttpClient, url: str, channel: str = f"{QUEUE_NS}/jobs") -> str:
     """Publish a queue message and return the message_id."""
     resp = http.post(
         f"{url}/v1/publish",
@@ -28,7 +77,7 @@ def _publish_queue_msg(http: HttpClient, url: str, channel: str = "jobs") -> str
     return resp.json()["message_id"]
 
 
-def _publish_regular_msg(http: HttpClient, url: str, channel: str = "chat") -> str:
+def _publish_regular_msg(http: HttpClient, url: str, channel: str = "project:queue/chat") -> str:
     """Publish a regular (non-queue) message and return the message_id."""
     resp = http.post(
         f"{url}/v1/publish",
@@ -64,7 +113,7 @@ class TestQueueStatus:
         # Claim the message
         resp = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "jobs", "claimed_by": "worker-1"},
+            json={"channel": "project:queue/jobs", "claimed_by": "worker-1"},
         )
         assert resp.status_code == 200
         assert resp.json()["claimed"] is True
@@ -84,7 +133,7 @@ class TestQueueStatus:
 
         claim_resp = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "jobs", "claimed_by": "worker"},
+            json={"channel": "project:queue/jobs", "claimed_by": "worker"},
         )
         assert claim_resp.json()["claimed"] is True
         claimed_id = claim_resp.json()["result"]["message"]["id"]
@@ -129,11 +178,11 @@ class TestQueueClaimNewPath:
 
     def test_queue_claim_new_path(self, server_url: str) -> None:
         http = HttpClient()
-        _publish_queue_msg(http, server_url, channel="claim-test")
+        _publish_queue_msg(http, server_url, channel="project:queue/claim-test")
 
         resp = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "claim-test", "claimed_by": "worker-1"},
+            json={"channel": "project:queue/claim-test", "claimed_by": "worker-1"},
         )
         assert resp.status_code == 200
         data = resp.json()
@@ -147,12 +196,12 @@ class TestQueueAckNewPath:
 
     def test_queue_ack_new_path(self, server_url: str) -> None:
         http = HttpClient()
-        _publish_queue_msg(http, server_url, channel="ack-test")
+        _publish_queue_msg(http, server_url, channel="project:queue/ack-test")
 
         # Claim first
         resp = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "ack-test", "claimed_by": "worker-1"},
+            json={"channel": "project:queue/ack-test", "claimed_by": "worker-1"},
         )
         assert resp.status_code == 200
         msg_id = resp.json()["result"]["message"]["id"]
@@ -173,7 +222,9 @@ class TestQueueClaimSelectors:
     """POST /v1/queue/claim with ``message_id`` / ``assignee`` and ``acked_at``."""
 
     @staticmethod
-    def _publish_task(http: HttpClient, url: str, assignee: str, channel: str = "jobs") -> str:
+    def _publish_task(
+        http: HttpClient, url: str, assignee: str, channel: str = "project:queue/jobs"
+    ) -> str:
         resp = http.post(
             f"{url}/v1/publish",
             json={
@@ -201,7 +252,7 @@ class TestQueueClaimSelectors:
 
         resp = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "jobs", "claimed_by": "w", "message_id": second},
+            json={"channel": "project:queue/jobs", "claimed_by": "w", "message_id": second},
         )
 
         data = resp.json()
@@ -211,12 +262,12 @@ class TestQueueClaimSelectors:
 
     def test_message_id_in_another_channel_is_not_claimed(self, server_url: str) -> None:
         http = HttpClient()
-        elsewhere = _publish_queue_msg(http, server_url, channel="other-lane")
+        elsewhere = _publish_queue_msg(http, server_url, channel="project:queue/other-lane")
         _publish_queue_msg(http, server_url)
 
         resp = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "jobs", "claimed_by": "w", "message_id": elsewhere},
+            json={"channel": "project:queue/jobs", "claimed_by": "w", "message_id": elsewhere},
         )
 
         assert resp.json() == {"claimed": False}
@@ -231,13 +282,13 @@ class TestQueueClaimSelectors:
 
         resp = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "jobs", "claimed_by": "b", "assignee": "b"},
+            json={"channel": "project:queue/jobs", "claimed_by": "b", "assignee": "b"},
         )
         assert resp.json()["result"]["message"]["id"] == b
 
         again = http.post(
             f"{server_url}/v1/queue/claim",
-            json={"channel": "jobs", "claimed_by": "b", "assignee": "b"},
+            json={"channel": "project:queue/jobs", "claimed_by": "b", "assignee": "b"},
         )
         assert again.json() == {"claimed": False}
         status = http.get(f"{server_url}/v1/queue/status?message_id={a}").json()
@@ -249,7 +300,7 @@ class TestQueueClaimSelectors:
         for field in ("message_id", "assignee"):
             resp = http.post(
                 f"{server_url}/v1/queue/claim",
-                json={"channel": "jobs", "claimed_by": "w", field: 7},
+                json={"channel": "project:queue/jobs", "claimed_by": "w", field: 7},
             )
             assert resp.status_code == 400
             assert field in resp.text
@@ -261,7 +312,7 @@ class TestQueueClaimSelectors:
         for field in ("message_id", "assignee"):
             resp = http.post(
                 f"{server_url}/v1/queue/claim",
-                json={"channel": "jobs", "claimed_by": "b", field: ""},
+                json={"channel": "project:queue/jobs", "claimed_by": "b", field: ""},
             )
             assert resp.status_code == 400
             assert "must not be blank" in resp.text
@@ -273,7 +324,8 @@ class TestQueueClaimSelectors:
         http = HttpClient()
         msg_id = _publish_queue_msg(http, server_url)
         claimed = http.post(
-            f"{server_url}/v1/queue/claim", json={"channel": "jobs", "claimed_by": "w"}
+            f"{server_url}/v1/queue/claim",
+            json={"channel": "project:queue/jobs", "claimed_by": "w"},
         ).json()
         assert "acked_at" not in claimed["result"]
         pending = http.get(f"{server_url}/v1/queue/status?message_id={msg_id}").json()

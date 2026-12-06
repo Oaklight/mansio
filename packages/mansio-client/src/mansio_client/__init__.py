@@ -2,7 +2,7 @@
 
 __version__ = "0.1.1.dev1"
 
-from mansio_core.types import ClaimResult, Message, UserPresence
+from mansio_core.types import ClaimResult, Message, Namespace, UserPresence
 
 from mansio_client.client import BurstSendError, LoopSuspected, MansioClient
 from mansio_client.federation import FederationLink  # experimental, see federation.py
@@ -36,6 +36,7 @@ __all__ = [
     "MansioAPIError",
     "MansioClient",
     "Message",
+    "Namespace",
     "OpenClawInjector",
     "ResourceEnvelopeError",
     "ResourceManager",

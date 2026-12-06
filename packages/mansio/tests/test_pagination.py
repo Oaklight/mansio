@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import urllib.parse
 
+import pytest
+from conftest import http_create_channel, http_create_namespace
 from mansio.backends import MemoryBackend
 from mansio.backends.memory import MemoryBackend as MemoryBackendDirect
 from mansio.backends.sqlite import SQLiteBackend
@@ -24,6 +26,17 @@ def _publish_n(bus: Bus, n: int, channel: str = "ch") -> list[str]:
         msg_id = bus.publish(channel, "agent", "text", f"msg-{i}")
         ids.append(msg_id)
     return ids
+
+
+@pytest.fixture()
+def pagination_server(server_url):
+    """A no-auth server with the public streams these HTTP tests use."""
+    status, _ = http_create_namespace(server_url, name="pag", owner="agent")
+    assert status in (200, 201)
+    for stream in ("offset", "last", "zero", "invalid", "negative", "transport"):
+        status, _ = http_create_channel(server_url, f"project:pag/{stream}", owner="agent")
+        assert status == 201
+    return server_url
 
 
 # ── MemoryBackend ─────────────────────────────────────────────
@@ -285,23 +298,25 @@ class TestBusQueryPagination:
 class TestHttpAdapterPagination:
     """Test offset query parameter and response metadata via HTTP."""
 
-    def test_query_with_offset(self, server_url):
+    def test_query_with_offset(self, pagination_server):
         from mansio._vendor.httpclient import Client
 
         client = Client()
         for i in range(5):
             client.post(
-                f"{server_url}/v1/publish",
+                f"{pagination_server}/v1/publish",
                 json={
-                    "channel": "test-pag",
+                    "channel": "project:pag/offset",
                     "sender": "agent",
                     "msg_type": "text",
                     "payload": f"msg-{i}",
                 },
             )
 
-        params = urllib.parse.urlencode({"channel": "test-pag", "limit": "2", "offset": "2"})
-        resp = client.get(f"{server_url}/v1/query?{params}")
+        params = urllib.parse.urlencode(
+            {"channel": "project:pag/offset", "limit": "2", "offset": "2"}
+        )
+        resp = client.get(f"{pagination_server}/v1/query?{params}")
         data = resp.json()
         client.close()
 
@@ -311,23 +326,25 @@ class TestHttpAdapterPagination:
         assert data["has_more"] is True
         assert [m["payload"] for m in data["messages"]] == ["msg-2", "msg-3"]
 
-    def test_query_last_page_has_more_false(self, server_url):
+    def test_query_last_page_has_more_false(self, pagination_server):
         from mansio._vendor.httpclient import Client
 
         client = Client()
         for i in range(5):
             client.post(
-                f"{server_url}/v1/publish",
+                f"{pagination_server}/v1/publish",
                 json={
-                    "channel": "test-pag-last",
+                    "channel": "project:pag/last",
                     "sender": "agent",
                     "msg_type": "text",
                     "payload": f"msg-{i}",
                 },
             )
 
-        params = urllib.parse.urlencode({"channel": "test-pag-last", "limit": "3", "offset": "3"})
-        resp = client.get(f"{server_url}/v1/query?{params}")
+        params = urllib.parse.urlencode(
+            {"channel": "project:pag/last", "limit": "3", "offset": "3"}
+        )
+        resp = client.get(f"{pagination_server}/v1/query?{params}")
         data = resp.json()
         client.close()
 
@@ -336,22 +353,22 @@ class TestHttpAdapterPagination:
         assert data["offset"] == 3
         assert data["has_more"] is False
 
-    def test_query_offset_zero_default(self, server_url):
+    def test_query_offset_zero_default(self, pagination_server):
         from mansio._vendor.httpclient import Client
 
         client = Client()
         client.post(
-            f"{server_url}/v1/publish",
+            f"{pagination_server}/v1/publish",
             json={
-                "channel": "test-pag-zero",
+                "channel": "project:pag/zero",
                 "sender": "agent",
                 "msg_type": "text",
                 "payload": "hello",
             },
         )
 
-        params = urllib.parse.urlencode({"channel": "test-pag-zero"})
-        resp = client.get(f"{server_url}/v1/query?{params}")
+        params = urllib.parse.urlencode({"channel": "project:pag/zero"})
+        resp = client.get(f"{pagination_server}/v1/query?{params}")
         data = resp.json()
         client.close()
 
@@ -359,35 +376,35 @@ class TestHttpAdapterPagination:
         assert "total" in data
         assert "has_more" in data
 
-    def test_query_invalid_offset(self, server_url):
+    def test_query_invalid_offset(self, pagination_server):
         from mansio._vendor.httpclient import Client
 
         client = Client()
-        params = urllib.parse.urlencode({"channel": "test-pag-inv", "offset": "abc"})
-        resp = client.get(f"{server_url}/v1/query?{params}")
+        params = urllib.parse.urlencode({"channel": "project:pag/invalid", "offset": "abc"})
+        resp = client.get(f"{pagination_server}/v1/query?{params}")
         client.close()
 
         assert resp.status_code == 400
 
-    def test_query_negative_offset(self, server_url):
+    def test_query_negative_offset(self, pagination_server):
         from mansio._vendor.httpclient import Client
 
         client = Client()
-        params = urllib.parse.urlencode({"channel": "test-pag-neg", "offset": "-1"})
-        resp = client.get(f"{server_url}/v1/query?{params}")
+        params = urllib.parse.urlencode({"channel": "project:pag/negative", "offset": "-1"})
+        resp = client.get(f"{pagination_server}/v1/query?{params}")
         client.close()
 
         assert resp.status_code == 400
 
-    def test_transport_offset(self, server_url):
+    def test_transport_offset(self, pagination_server):
         """HttpTransport.query() passes offset to server."""
         from mansio_client.transport import HttpTransport
 
-        transport = HttpTransport(server_url)
+        transport = HttpTransport(pagination_server)
         for i in range(5):
-            transport.publish("test-pag-transport", "agent", "text", f"msg-{i}")
+            transport.publish("project:pag/transport", "agent", "text", f"msg-{i}")
 
-        result = transport.query("test-pag-transport", limit=2, offset=2)
+        result = transport.query("project:pag/transport", limit=2, offset=2)
         assert len(result) == 2
         assert [m.payload for m in result] == ["msg-2", "msg-3"]
         transport.close()

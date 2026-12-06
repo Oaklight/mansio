@@ -75,7 +75,7 @@ def _register_channel_routes(app: App, ctx: RouteContext) -> None:
 
         return ChannelResult(channel=meta).to_dict(), 201
 
-    @app.get("/v1/channels/<channel>/meta")
+    @app.get("/v1/channels/<path:channel>/meta")
     async def get_channel_meta(request: Request, channel: str = "") -> dict | tuple:
         try:
             meta = await asyncio.to_thread(
@@ -97,7 +97,7 @@ def _register_acl_routes(app: App, ctx: RouteContext) -> None:
 def _register_acl_read(app: App, ctx: RouteContext) -> None:
     operations = _operations(ctx)
 
-    @app.get("/v1/channels/<channel>/acl")
+    @app.get("/v1/channels/<path:channel>/acl")
     async def get_acl(request: Request, channel: str = "") -> dict | tuple:
         try:
             entries = await asyncio.to_thread(
@@ -120,7 +120,7 @@ def _register_acl_write(app: App, ctx: RouteContext) -> None:
 def _register_acl_set(app: App, ctx: RouteContext) -> None:
     operations = _operations(ctx)
 
-    @app.put("/v1/channels/<channel>/acl")
+    @app.put("/v1/channels/<path:channel>/acl")
     async def set_acl(request: Request, channel: str = "") -> dict | tuple:
         principal = request.state.principal
         # The manage gate runs before body parsing so a denied caller still
@@ -151,7 +151,7 @@ def _register_acl_set(app: App, ctx: RouteContext) -> None:
 def _register_acl_add(app: App, ctx: RouteContext) -> None:
     operations = _operations(ctx)
 
-    @app.post("/v1/channels/<channel>/acl")
+    @app.post("/v1/channels/<path:channel>/acl")
     async def add_acl_entry(request: Request, channel: str = "") -> dict | tuple:
         principal = request.state.principal
         try:
@@ -189,7 +189,7 @@ def _register_acl_add(app: App, ctx: RouteContext) -> None:
 def _register_acl_remove(app: App, ctx: RouteContext) -> None:
     operations = _operations(ctx)
 
-    @app.delete("/v1/channels/<channel>/acl/<user_id>")
+    @app.delete("/v1/channels/<path:channel>/acl/<user_id>")
     async def remove_acl_entry(
         request: Request, channel: str = "", user_id: str = ""
     ) -> dict | tuple:

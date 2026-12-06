@@ -5,8 +5,11 @@ from __future__ import annotations
 import os
 import time
 
-from conftest import make_client
+import pytest
+from conftest import create_project_namespace, make_client
 from mansio._vendor.httpclient import Client as HttpClient
+
+_QUEUE_CHANNEL = "project:presence/tasks"
 
 # ──────────────────────────────────────────────────────────────────
 # Presence: heartbeat / users / user_status
@@ -217,11 +220,17 @@ class TestAgentStatus:
 
 
 class TestQueueStatus:
+    @pytest.fixture(autouse=True)
+    def _queue_stream(self, mansio_server):
+        _url, _store, bus, _server = mansio_server
+        create_project_namespace(bus, "presence", owner="agent-delta")
+        return mansio_server
+
     def test_queue_status_returns_claim_state(self, mansio_server):
         url, store, bus, server = mansio_server
         client = make_client(url, store, "agent-delta")
-        msg_id = client.queue_publish("tasks", "do something")
-        client.queue_claim("tasks")
+        msg_id = client.queue_publish(_QUEUE_CHANNEL, "do something")
+        client.queue_claim(_QUEUE_CHANNEL)
         status = client.queue_status(msg_id)
         assert status is not None
         assert status["status"] == "claimed"
@@ -231,7 +240,7 @@ class TestQueueStatus:
     def test_queue_status_unclaimed(self, mansio_server):
         url, store, bus, server = mansio_server
         client = make_client(url, store, "agent-delta")
-        msg_id = client.queue_publish("tasks", "pending task")
+        msg_id = client.queue_publish(_QUEUE_CHANNEL, "pending task")
         status = client.queue_status(msg_id)
         assert status is not None
         assert status["status"] == "unclaimed"
@@ -247,8 +256,8 @@ class TestQueueStatus:
     def test_queue_status_completed(self, mansio_server):
         url, store, bus, server = mansio_server
         client = make_client(url, store, "agent-delta")
-        msg_id = client.queue_publish("tasks", "finish me")
-        client.queue_claim("tasks")
+        msg_id = client.queue_publish(_QUEUE_CHANNEL, "finish me")
+        client.queue_claim(_QUEUE_CHANNEL)
         client.queue_ack(msg_id)
         status = client.queue_status(msg_id)
         assert status is not None

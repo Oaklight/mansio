@@ -23,6 +23,10 @@ _PERMISSION_HELP = (
     "read/publish/delete/manage; the legacy levels write and admin map to "
     "member and owner (default: read)"
 )
+_CHANNEL_HELP = (
+    "Channel address, e.g. project:mansio/tasks, self:<user>/notebook, "
+    "or a structural dm:/broadcast:/_system: name"
+)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -66,7 +70,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     send = sub.add_parser("send", help="Send a message")
-    send.add_argument("-c", "--channel", required=True)
+    send.add_argument("-c", "--channel", required=True, help=_CHANNEL_HELP)
     send.add_argument("--type", default="chat", dest="msg_type")
     send.add_argument(
         "--intent",
@@ -76,7 +80,7 @@ def _build_parser() -> argparse.ArgumentParser:
     send.add_argument("message")
 
     poll = sub.add_parser("poll", help="Poll new messages")
-    poll.add_argument("-c", "--channel", required=True)
+    poll.add_argument("-c", "--channel", required=True, help=_CHANNEL_HELP)
     poll.add_argument(
         "--include-own",
         action="store_true",
@@ -89,7 +93,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     read = sub.add_parser("read", help="Read messages")
-    read.add_argument("-c", "--channel", required=True)
+    read.add_argument("-c", "--channel", required=True, help=_CHANNEL_HELP)
     read.add_argument("-n", "--limit", type=int, default=10)
     read.add_argument(
         "--intent",
@@ -121,7 +125,7 @@ def _build_parser() -> argparse.ArgumentParser:
     recall.add_argument("query")
 
     ch_create = sub.add_parser("channel-create", help="Create a channel")
-    ch_create.add_argument("name")
+    ch_create.add_argument("name", help=_CHANNEL_HELP)
     ch_create.add_argument("--visibility", default="public", choices=["public", "private"])
     ch_create.add_argument(
         "--type",
@@ -165,6 +169,18 @@ def _build_parser() -> argparse.ArgumentParser:
     acl_rm = acl_sub.add_parser("remove", help="Remove an ACL entry")
     acl_rm.add_argument("channel")
     acl_rm.add_argument("user_id")
+
+    ns = sub.add_parser("namespace", help="Manage namespaces")
+    ns_sub = ns.add_subparsers(dest="namespace_action")
+    ns_create = ns_sub.add_parser("create", help="Create a namespace")
+    ns_create.add_argument("name", nargs="?")
+    ns_create.add_argument("--template", default="project", choices=["project", "tenant", "self"])
+    ns_list = ns_sub.add_parser("list", help="List namespaces")
+    ns_list.add_argument("--template", default=None, choices=["project", "tenant", "self"])
+    ns_get = ns_sub.add_parser("get", help="Show one namespace")
+    ns_get.add_argument("name")
+    ns_delete = ns_sub.add_parser("delete", help="Delete a namespace")
+    ns_delete.add_argument("name")
 
     reg = sub.add_parser("registry-lookup", help="Check if a user is registered")
     reg.add_argument("user_id")
@@ -315,6 +331,7 @@ def _dispatch(args: argparse.Namespace, client: MansioClient) -> None:
         "channel-delete": _cmd_channel_delete,
         "message-delete": _cmd_message_delete,
         "acl": _cmd_acl,
+        "namespace": _cmd_namespace,
         "registry-lookup": _cmd_registry_lookup,
     }
     handlers[args.command](args, client)
@@ -462,6 +479,39 @@ def _cmd_acl(args: argparse.Namespace, client: MansioClient) -> None:
         print(f"Removed ACL entry for {args.user_id!r}")
     else:
         print("usage: mansio-client acl {get,set,add,remove}", file=sys.stderr)
+        sys.exit(1)
+
+
+def _namespace_dict(namespace) -> dict:
+    return {
+        "name": namespace.name,
+        "template": namespace.template,
+        "owner": namespace.owner,
+        "account_id": namespace.account_id,
+        "created_at": namespace.created_at,
+        "allowed_types": list(namespace.allowed_types),
+        "default_streams": [stream for stream, _ in namespace.default_streams],
+    }
+
+
+def _cmd_namespace(args: argparse.Namespace, client: MansioClient) -> None:
+    if args.namespace_action == "create":
+        if args.template == "project" and not args.name:
+            print("error: a project namespace needs a name", file=sys.stderr)
+            sys.exit(1)
+        namespace = client.namespace_create(args.name, args.template)
+        print(json.dumps(_namespace_dict(namespace), ensure_ascii=False))
+    elif args.namespace_action == "list":
+        for namespace in client.namespace_list(args.template):
+            print(json.dumps(_namespace_dict(namespace), ensure_ascii=False))
+    elif args.namespace_action == "get":
+        namespace = client.namespace_get(args.name)
+        print(json.dumps(_namespace_dict(namespace), ensure_ascii=False))
+    elif args.namespace_action == "delete":
+        client.namespace_delete(args.name)
+        print(f"Deleted namespace {args.name!r}")
+    else:
+        print("usage: mansio-client namespace {create,list,get,delete}", file=sys.stderr)
         sys.exit(1)
 
 

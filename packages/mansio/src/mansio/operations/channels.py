@@ -10,9 +10,8 @@ formats. ``NotImplementedError`` is left to the adapter, which owns the
 from __future__ import annotations
 
 from mansio_core.contracts import ChannelCreateRequest, RegistryLookupRequest
-from mansio_core.types import ChannelMeta
+from mansio_core.types import STREAM_TYPES, ChannelMeta, split_namespace_stream
 
-from mansio.authz import DM_PREFIX
 from mansio.operations import OperationContext, OperationError
 from mansio.operations import accounts as account_operations
 from mansio.operations.validation import validate_channel_name
@@ -22,7 +21,7 @@ DetailRow = dict[str, object]
 
 
 SYSTEM_PREFIX = "_system:"
-_EXEMPT_OWNED_PREFIXES = ("dm:", "notebook:", "memory:", "broadcast:", SYSTEM_PREFIX)
+_EXEMPT_OWNED_PREFIXES = ("dm:", "broadcast:", SYSTEM_PREFIX)
 
 
 def _owned_channel_count(ctx: OperationContext, account_id: str) -> int:
@@ -42,7 +41,9 @@ def _owned_channel_count(ctx: OperationContext, account_id: str) -> int:
     return sum(
         1
         for meta in metas
-        if meta.owner in members and not meta.name.startswith(_EXEMPT_OWNED_PREFIXES)
+        if meta.owner in members
+        and not meta.name.startswith(_EXEMPT_OWNED_PREFIXES)
+        and "/" not in meta.name
     )
 
 
@@ -115,9 +116,16 @@ def list_channels(
 def create_channel(
     ctx: OperationContext, principal: Principal, dto: ChannelCreateRequest
 ) -> ChannelMeta:
-    """Validate the name, resolve the owner, and create the channel."""
-    if dto.name.startswith(DM_PREFIX):
-        validate_channel_name(dto.name, token_store=ctx.token_store)
+    """Validate the name, resolve the owner, and create a stream.
+
+    Policy streams must name an existing namespace and use a type the
+    namespace template allows. Structural channels (DM, broadcast, system)
+    stay log-only.
+    """
+    validate_channel_name(dto.name, token_store=ctx.token_store)
+    if dto.type not in STREAM_TYPES:
+        allowed = ", ".join(STREAM_TYPES)
+        raise OperationError("bad_request", f"'type' must be one of: {allowed}")
 
     owner = dto.owner or ""
     user_id = principal.user_id
@@ -129,12 +137,39 @@ def create_channel(
     elif not owner:
         raise OperationError("bad_request", "'owner' is required for supertoken/no-auth")
 
+    parsed = split_namespace_stream(dto.name)
+    namespace_name: str | None = None
+    if parsed is None:
+        if dto.type != "log":
+            raise OperationError(
+                "bad_request",
+                "Structural channels (dm:, broadcast:, _system:) are log streams",
+            )
+    else:
+        namespace_name, _stream = parsed
+        try:
+            namespace = ctx.bus.get_namespace(namespace_name)
+        except NotImplementedError as exc:
+            raise NotImplementedError("Namespaces are not supported by this backend") from exc
+        if namespace is None:
+            raise OperationError("not_found", f"Namespace '{namespace_name}' not found")
+        if dto.type not in namespace.allowed_types:
+            allowed = ", ".join(namespace.allowed_types)
+            raise OperationError(
+                "bad_request",
+                f"Namespace '{namespace_name}' ({namespace.template}) allows: {allowed}",
+            )
+
     if principal.account_id is not None:
         _check_owned_channel_quota(ctx, principal, principal.account_id)
 
     try:
         return ctx.bus.create_channel(
-            dto.name, owner, visibility=dto.visibility, stream_type=dto.type
+            dto.name,
+            owner,
+            visibility="private" if parsed else dto.visibility,
+            stream_type=dto.type,
+            namespace=namespace_name,
         )
     except ValueError as exc:
         raise OperationError("conflict", str(exc)) from exc

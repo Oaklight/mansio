@@ -6,7 +6,10 @@ import http.client
 import json
 import urllib.parse
 
+from conftest import create_project_namespace
+
 _TASK_META = {"kind": "task", "project": "mansio", "schema_version": 1}
+_LANE = "project:queue/lane"
 
 
 def _req(url: str, method: str, token: str, body: dict | None = None):
@@ -25,7 +28,15 @@ def _req(url: str, method: str, token: str, body: dict | None = None):
 
 
 def _setup(mansio_server):
-    url, store, _bus, _server = mansio_server
+    url, store, bus, _server = mansio_server
+    create_project_namespace(bus, "queue", owner="dispatcher")
+    bus.create_channel(
+        _LANE,
+        "dispatcher",
+        visibility="public",
+        stream_type="queue",
+        namespace="project:queue",
+    )
     tok = {
         user: store.create_token(user_id=user, label=user)["token"]
         for user in ("worker-a", "worker-b")
@@ -36,7 +47,7 @@ def _setup(mansio_server):
         "POST",
         tok["super"],
         {
-            "channel": "lane",
+            "channel": _LANE,
             "sender": "dispatcher",
             "msg_type": "task",
             "payload": "for a",
@@ -62,7 +73,7 @@ class TestAssigneeBinding:
             f"{url}/v1/queue/claim",
             "POST",
             tok["worker-b"],
-            {"channel": "lane", "assignee": "worker-a"},
+            {"channel": _LANE, "assignee": "worker-a"},
         )
 
         assert status == 403, data
@@ -76,7 +87,7 @@ class TestAssigneeBinding:
             f"{url}/v1/queue/claim",
             "POST",
             tok["worker-a"],
-            {"channel": "lane", "assignee": "worker-a"},
+            {"channel": _LANE, "assignee": "worker-a"},
         )
 
         assert status == 200, data
@@ -91,7 +102,7 @@ class TestAssigneeBinding:
             f"{url}/v1/queue/claim",
             "POST",
             tok["worker-b"],
-            {"channel": "lane", "assignee": "worker-b"},
+            {"channel": _LANE, "assignee": "worker-b"},
         )
 
         assert (status, data) == (200, {"claimed": False})
@@ -104,7 +115,7 @@ class TestAssigneeBinding:
             f"{url}/v1/queue/claim",
             "POST",
             tok["super"],
-            {"channel": "lane", "claimed_by": "dispatcher", "assignee": "worker-a"},
+            {"channel": _LANE, "claimed_by": "dispatcher", "assignee": "worker-a"},
         )
 
         assert status == 200, data
@@ -114,7 +125,7 @@ class TestAssigneeBinding:
 
 def _publish(url: str, token: str, payload: str, metadata: dict | None = None) -> str:
     body = {
-        "channel": "lane",
+        "channel": _LANE,
         "sender": "dispatcher",
         "msg_type": "task",
         "payload": payload,
@@ -133,7 +144,7 @@ class TestOwnership:
     def test_default_claim_skips_a_foreign_task(self, mansio_server) -> None:
         url, tok, task = _setup(mansio_server)
 
-        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["worker-b"], {"channel": "lane"})
+        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["worker-b"], {"channel": _LANE})
 
         assert (status, data) == (200, {"claimed": False})
         assert _state(url, tok["super"], task)["status"] == "unclaimed"
@@ -142,7 +153,7 @@ class TestOwnership:
         url, tok, task = _setup(mansio_server)
         free = _publish(url, tok["super"], "anyone")
 
-        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["worker-b"], {"channel": "lane"})
+        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["worker-b"], {"channel": _LANE})
 
         assert status == 200, data
         assert data["result"]["message"]["id"] == free
@@ -157,13 +168,13 @@ class TestOwnership:
             f"{url}/v1/queue/claim",
             "POST",
             tok["worker-b"],
-            {"channel": "lane", "message_id": task},
+            {"channel": _LANE, "message_id": task},
         )
         missing = _req(
             f"{url}/v1/queue/claim",
             "POST",
             tok["worker-b"],
-            {"channel": "lane", "message_id": "no-such-message"},
+            {"channel": _LANE, "message_id": "no-such-message"},
         )
 
         assert refused == missing == (200, {"claimed": False})
@@ -176,14 +187,14 @@ class TestOwnership:
             f"{url}/v1/queue/claim",
             "POST",
             tok["worker-a"],
-            {"channel": "lane", "message_id": task},
+            {"channel": _LANE, "message_id": task},
         )
         assert by_id[0] == 200 and by_id[1]["result"]["message"]["id"] == task
 
         other = _publish(
             url, tok["super"], "also a", {**_TASK_META, "task": "t2", "assignee": "worker-a"}
         )
-        default = _req(f"{url}/v1/queue/claim", "POST", tok["worker-a"], {"channel": "lane"})
+        default = _req(f"{url}/v1/queue/claim", "POST", tok["worker-a"], {"channel": _LANE})
         assert default[0] == 200 and default[1]["result"]["message"]["id"] == other
 
     def test_privileged_token_claims_any_task_by_id_and_by_default(self, mansio_server) -> None:
@@ -193,7 +204,7 @@ class TestOwnership:
             f"{url}/v1/queue/claim",
             "POST",
             tok["super"],
-            {"channel": "lane", "claimed_by": "dispatcher"},
+            {"channel": _LANE, "claimed_by": "dispatcher"},
         )
         assert by_default[0] == 200
         assert by_default[1]["result"]["message"]["id"] == task

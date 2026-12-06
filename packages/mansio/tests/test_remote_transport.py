@@ -15,18 +15,58 @@ import threading
 import time
 
 import pytest
+from conftest import create_project_namespace, namespace_stream
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio_client import MansioClient
 from mansio_client.transport import HttpTransport
+from mansio_core.types import project_namespace_name
+
+_REMOTE_NS = "remote"
+_REMOTE_CANONICAL_NS = project_namespace_name(_REMOTE_NS)
+_REMOTE_STREAMS = (
+    ("test-ch", "log"),
+    ("alpha", "log"),
+    ("beta", "log"),
+    ("queue-ch", "queue"),
+    ("updates", "log"),
+    ("intents", "log"),
+    ("own-ch", "log"),
+    ("sse-test", "log"),
+    ("chan-a", "log"),
+    ("chan-b", "log"),
+    ("self-sse-ch", "log"),
+    ("self-sse-own-ch", "log"),
+    ("unsub-ch", "log"),
+    ("test-limit", "log"),
+    ("test-limit-ok", "log"),
+    ("abc", "log"),
+    ("abc_", "log"),
+    ("abc-", "log"),
+    ("abc.", "log"),
+    ("test-hyphens", "log"),
+    ("test.dots", "log"),
+    ("test_under", "log"),
+    ("aaa", "log"),
+    ("a" * 64, "log"),
+)
 
 
 @pytest.fixture()
 def server_url():
     """Start a MansioServer with HttpAdapter on a random port, yield URL."""
     bus = Bus(backend=MemoryBackend())
+    create_project_namespace(bus, _REMOTE_NS, owner="test-agent")
+    for stream, stream_type in _REMOTE_STREAMS:
+        bus.create_channel(
+            namespace_stream(_REMOTE_CANONICAL_NS, stream),
+            "test-agent",
+            visibility="public",
+            stream_type=stream_type,
+            namespace=_REMOTE_CANONICAL_NS,
+        )
     adapter = HttpAdapter(host="127.0.0.1", port=0, allow_unauthenticated=True)  # OS-assigned port
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -72,14 +112,14 @@ class TestHttpTransport:
     def test_publish_and_query(self, server_url: str) -> None:
         transport = HttpTransport(server_url, user_id="test-agent")
         msg_id = transport.publish(
-            channel="test-ch",
+            channel="project:remote/test-ch",
             sender="test-agent",
             msg_type="chat",
             payload="hello remote",
         )
         assert msg_id
 
-        msgs = transport.query("test-ch")
+        msgs = transport.query("project:remote/test-ch")
         assert len(msgs) == 1
         assert msgs[0].payload == "hello remote"
         assert msgs[0].sender == "test-agent"
@@ -90,11 +130,11 @@ class TestHttpTransport:
     def test_query_with_cursor(self, server_url: str) -> None:
         transport = HttpTransport(server_url, user_id="test-agent")
 
-        id1 = transport.publish("test-ch", "a", "chat", "first")
-        id2 = transport.publish("test-ch", "a", "chat", "second")
-        id3 = transport.publish("test-ch", "a", "chat", "third")
+        id1 = transport.publish("project:remote/test-ch", "a", "chat", "first")
+        id2 = transport.publish("project:remote/test-ch", "a", "chat", "second")
+        id3 = transport.publish("project:remote/test-ch", "a", "chat", "third")
 
-        msgs = transport.query("test-ch", after=id1)
+        msgs = transport.query("project:remote/test-ch", after=id1)
         assert len(msgs) == 2
         assert msgs[0].id == id2
         assert msgs[1].id == id3
@@ -104,12 +144,12 @@ class TestHttpTransport:
     def test_channels(self, server_url: str) -> None:
         transport = HttpTransport(server_url, user_id="test-agent")
 
-        transport.publish("alpha", "a", "chat", "x")
-        transport.publish("beta", "a", "chat", "y")
+        transport.publish("project:remote/alpha", "a", "chat", "x")
+        transport.publish("project:remote/beta", "a", "chat", "y")
 
         channels = transport.channels()
-        assert "alpha" in channels
-        assert "beta" in channels
+        assert "project:remote/alpha" in channels
+        assert "project:remote/beta" in channels
 
         transport.close()
 
@@ -119,7 +159,7 @@ class TestHttpTransport:
 
         # Publish a queue message
         msg_id = transport.publish(
-            channel="queue-ch",
+            channel="project:remote/queue-ch",
             sender="test-agent",
             msg_type="task",
             payload="do work",
@@ -134,7 +174,7 @@ class TestHttpTransport:
         assert status["status"] == "unclaimed"
 
         # Claim the message
-        result = transport.queue_claim("queue-ch", "test-agent")
+        result = transport.queue_claim("project:remote/queue-ch", "test-agent")
         assert result is not None
         assert result.message.id == msg_id
 
@@ -199,23 +239,25 @@ class TestClientOverHttp:
         """channel_poll advances cursor so repeated polls don't re-read."""
         client = MansioClient(server_url, "poller")
 
-        client.channel_send("updates", "msg-1")
-        client.channel_send("updates", "msg-2")
+        client.channel_send("project:remote/updates", "msg-1")
+        client.channel_send("project:remote/updates", "msg-2")
 
         # This test is about the cursor, so include the client's own sends.
-        batch1 = client.channel_poll("updates", include_own=True)
+        batch1 = client.channel_poll("project:remote/updates", include_own=True)
         assert len(batch1) >= 2
 
-        client.channel_send("updates", "msg-3")
-        batch2 = client.channel_poll("updates", include_own=True)
+        client.channel_send("project:remote/updates", "msg-3")
+        batch2 = client.channel_poll("project:remote/updates", include_own=True)
         assert len(batch2) == 1
         assert batch2[0].payload == "msg-3"
 
         client.close()
 
-    def test_note_write_read(self, server_url: str) -> None:
-        """Note (private scratchpad) via HTTP."""
-        client = MansioClient(server_url, "noter")
+    def test_note_write_read(self, auth_server) -> None:
+        """Note (private record) via HTTP."""
+        url, store = auth_server
+        token = store.create_token("noter", "Noter's token")["token"]
+        client = MansioClient(url, "noter", token=token)
         client.note_write("remember this")
         notes = client.note_read()
         assert len(notes) >= 1
@@ -226,16 +268,16 @@ class TestClientOverHttp:
         """intent round-trips and channel_read(intent=) filters on it."""
         client = MansioClient(server_url, "intent-agent")
 
-        client.channel_send("intents", "ask", intent="REQUIRES_RESPONSE")
-        client.channel_send("intents", "fyi", intent="FYI_ONLY")
-        client.channel_send("intents", "plain")
+        client.channel_send("project:remote/intents", "ask", intent="REQUIRES_RESPONSE")
+        client.channel_send("project:remote/intents", "fyi", intent="FYI_ONLY")
+        client.channel_send("project:remote/intents", "plain")
 
-        fyi = client.channel_read("intents", limit=10, intent="FYI_ONLY")
+        fyi = client.channel_read("project:remote/intents", limit=10, intent="FYI_ONLY")
         assert len(fyi) == 1
         assert fyi[0].payload == "fyi"
         assert fyi[0].intent == "FYI_ONLY"
 
-        asks = client.channel_read("intents", limit=10, intent="REQUIRES_RESPONSE")
+        asks = client.channel_read("project:remote/intents", limit=10, intent="REQUIRES_RESPONSE")
         assert len(asks) == 1
         assert asks[0].payload == "ask"
 
@@ -246,16 +288,18 @@ class TestClientOverHttp:
         me = MansioClient(server_url, "self-agent")
         other = MansioClient(server_url, "other-agent")
 
-        me.channel_send("own-ch", "mine")
-        other.channel_send("own-ch", "theirs")
+        me.channel_send("project:remote/own-ch", "mine")
+        other.channel_send("project:remote/own-ch", "theirs")
 
         # check_unread runs before the poll advances the cursor.
-        assert me.check_unread()["own-ch"] == 1
-        assert me.check_unread(include_own=True)["own-ch"] == 2
+        assert me.check_unread()["project:remote/own-ch"] == 1
+        assert me.check_unread(include_own=True)["project:remote/own-ch"] == 2
 
-        assert [m.payload for m in me.channel_poll("own-ch")] == ["theirs"]
-        assert [m.payload for m in me.channel_read("own-ch", include_own=False)] == ["theirs"]
-        assert {m.payload for m in me.channel_read("own-ch")} == {"mine", "theirs"}
+        assert [m.payload for m in me.channel_poll("project:remote/own-ch")] == ["theirs"]
+        assert [m.payload for m in me.channel_read("project:remote/own-ch", include_own=False)] == [
+            "theirs"
+        ]
+        assert {m.payload for m in me.channel_read("project:remote/own-ch")} == {"mine", "theirs"}
 
         me.close()
         other.close()
@@ -278,12 +322,12 @@ class TestSsePush:
             received.append(msg)
             event.set()
 
-        transport.subscribe("sse-test", on_msg)
+        transport.subscribe("project:remote/sse-test", on_msg)
         time.sleep(0.5)  # let SSE connection establish
 
         # Publish from a different transport
         sender = HttpTransport(server_url, user_id="sse-sender")
-        sender.publish("sse-test", "sse-sender", "chat", "live push!")
+        sender.publish("project:remote/sse-test", "sse-sender", "chat", "live push!")
 
         assert event.wait(timeout=5), "SSE event not received within 5s"
         assert len(received) == 1
@@ -300,18 +344,18 @@ class TestSsePush:
         done = threading.Event()
 
         transport = HttpTransport(server_url, user_id="multi-sub")
-        transport.subscribe("chan-a", lambda m: received_a.append(m))
+        transport.subscribe("project:remote/chan-a", lambda m: received_a.append(m))
 
         def _on_b(m):
             received_b.append(m)
             done.set()
 
-        transport.subscribe("chan-b", _on_b)
+        transport.subscribe("project:remote/chan-b", _on_b)
         time.sleep(0.5)
 
         sender = HttpTransport(server_url, user_id="multi-pub")
-        sender.publish("chan-a", "multi-pub", "chat", "to A")
-        sender.publish("chan-b", "multi-pub", "chat", "to B")
+        sender.publish("project:remote/chan-a", "multi-pub", "chat", "to A")
+        sender.publish("project:remote/chan-b", "multi-pub", "chat", "to B")
 
         assert done.wait(timeout=5)
         time.sleep(0.2)  # let chan-a event arrive too
@@ -340,11 +384,11 @@ class TestSsePush:
             else:
                 other_seen.set()
 
-        sub_id = client.subscribe("self-sse-ch", on_msg)
+        sub_id = client.subscribe("project:remote/self-sse-ch", on_msg)
         time.sleep(0.5)
 
-        client.channel_send("self-sse-ch", "mine")
-        other.channel_send("self-sse-ch", "theirs")
+        client.channel_send("project:remote/self-sse-ch", "mine")
+        other.channel_send("project:remote/self-sse-ch", "theirs")
 
         assert other_seen.wait(timeout=5), "other message not delivered"
         time.sleep(0.3)  # give a wrongly delivered own event time to arrive
@@ -365,9 +409,9 @@ class TestSsePush:
             received.append(msg)
             own_seen.set()
 
-        sub_id = client.subscribe("self-sse-own-ch", on_msg, include_own=True)
+        sub_id = client.subscribe("project:remote/self-sse-own-ch", on_msg, include_own=True)
         time.sleep(0.5)
-        client.channel_send("self-sse-own-ch", "mine")
+        client.channel_send("project:remote/self-sse-own-ch", "mine")
 
         assert own_seen.wait(timeout=5), "own message not delivered"
         assert [m.payload for m in received] == ["mine"]
@@ -380,18 +424,18 @@ class TestSsePush:
         received: list = []
 
         transport = HttpTransport(server_url, user_id="unsub-test")
-        sub_id = transport.subscribe("unsub-ch", lambda m: received.append(m))
+        sub_id = transport.subscribe("project:remote/unsub-ch", lambda m: received.append(m))
         time.sleep(0.5)
 
         sender = HttpTransport(server_url, user_id="unsub-sender")
-        sender.publish("unsub-ch", "unsub-sender", "chat", "before unsub")
+        sender.publish("project:remote/unsub-ch", "unsub-sender", "chat", "before unsub")
         time.sleep(0.5)
         assert len(received) == 1
 
         transport.unsubscribe(sub_id)
         time.sleep(0.3)
 
-        sender.publish("unsub-ch", "unsub-sender", "chat", "after unsub")
+        sender.publish("project:remote/unsub-ch", "unsub-sender", "chat", "after unsub")
         time.sleep(0.5)
         # Should not receive the second message (callback removed)
         # Note: the SSE stream may still be connected, but dispatch won't find callback
@@ -518,67 +562,62 @@ def auth_server(tmp_path):
 class TestChannelNameValidation:
     """Channel naming rules enforcement."""
 
-    def test_64_char_channel_accepted(self, server_url: str) -> None:
-        """A 64-char all-letter channel name should be accepted (boundary)."""
+    def test_64_char_stream_accepted(self, server_url: str) -> None:
+        """A 64-char stream segment is the longest accepted boundary."""
         client = MansioClient(server_url, "validator")
-        name = "a" * 64
+        name = "project:remote/" + "a" * 64
         client.channel_send(name, "boundary test")
         msgs = client.channel_read(name)
         assert len(msgs) == 1
         assert msgs[0].payload == "boundary test"
         client.close()
 
-    def test_65_char_channel_rejected(self, server_url: str) -> None:
-        """A 65-char channel name exceeds the max and should be rejected."""
+    def test_65_char_stream_rejected(self, server_url: str) -> None:
+        """A 65-char stream segment exceeds the max and should be rejected."""
         from mansio_client.transport import MansioAPIError
 
         client = MansioClient(server_url, "validator")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("a" * 65, "too long")
+            client.channel_send("project:remote/" + "a" * 65, "too long")
         assert exc_info.value.status_code == 400
         client.close()
 
-    def test_trailing_underscore_rejected(self, server_url: str) -> None:
-        """Trailing underscore should be rejected like other trailing specials."""
-        from mansio_client.transport import MansioAPIError
-
+    def test_trailing_underscore_allowed(self, server_url: str) -> None:
+        """A trailing underscore is a valid stream segment."""
         client = MansioClient(server_url, "validator")
-        with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("abc_", "trailing underscore")
-        assert exc_info.value.status_code == 400
+        client.channel_send("project:remote/abc_", "trailing underscore")
+        msgs = client.channel_read("project:remote/abc_")
+        assert any(m.payload == "trailing underscore" for m in msgs)
         client.close()
 
-    def test_trailing_hyphen_rejected(self, server_url: str) -> None:
-        """Trailing hyphen should be rejected."""
-        from mansio_client.transport import MansioAPIError
-
+    def test_trailing_hyphen_allowed(self, server_url: str) -> None:
+        """A trailing hyphen is a valid stream segment."""
         client = MansioClient(server_url, "validator")
-        with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("abc-", "trailing hyphen")
-        assert exc_info.value.status_code == 400
+        client.channel_send("project:remote/abc-", "trailing hyphen")
+        msgs = client.channel_read("project:remote/abc-")
+        assert any(m.payload == "trailing hyphen" for m in msgs)
         client.close()
 
-    def test_trailing_dot_rejected(self, server_url: str) -> None:
-        """Trailing dot should be rejected."""
-        from mansio_client.transport import MansioAPIError
-
+    def test_trailing_dot_allowed(self, server_url: str) -> None:
+        """A trailing dot is a valid stream segment."""
         client = MansioClient(server_url, "validator")
-        with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("abc.", "trailing dot")
-        assert exc_info.value.status_code == 400
+        client.channel_send("project:remote/abc.", "trailing dot")
+        msgs = client.channel_read("project:remote/abc.")
+        assert any(m.payload == "trailing dot" for m in msgs)
         client.close()
 
     def test_valid_names_accepted(self, server_url: str) -> None:
-        """Valid channel names with various allowed chars should pass."""
+        """Valid stream names with various allowed chars should pass."""
         client = MansioClient(server_url, "validator")
         for name in ["abc", "test-hyphens", "test.dots", "test_under", "aaa"]:
-            client.channel_send(name, f"valid: {name}")
-            msgs = client.channel_read(name)
+            channel = f"project:remote/{name}"
+            client.channel_send(channel, f"valid: {name}")
+            msgs = client.channel_read(channel)
             assert len(msgs) >= 1, f"{name} should be accepted"
         client.close()
 
-    def test_min_length_enforced(self, server_url: str) -> None:
-        """Channel names shorter than 3 chars should be rejected."""
+    def test_unscoped_short_names_rejected(self, server_url: str) -> None:
+        """Names without a namespace (including 1-2 char names) are rejected."""
         from mansio_client.transport import MansioAPIError
 
         client = MansioClient(server_url, "validator")
@@ -598,7 +637,7 @@ class TestInputValidation:
 
         client = MansioClient(server_url, "validator")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("test-ch", "")
+            client.channel_send("project:remote/test-ch", "")
         assert exc_info.value.status_code == 400
         client.close()
 
@@ -608,15 +647,15 @@ class TestInputValidation:
 
         client = MansioClient(server_url, "validator")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("test-ch", "   \n\t  ")
+            client.channel_send("project:remote/test-ch", "   \n\t  ")
         assert exc_info.value.status_code == 400
         client.close()
 
     def test_nonempty_payload_accepted(self, server_url: str) -> None:
         """Normal text payload should be accepted."""
         client = MansioClient(server_url, "validator")
-        client.channel_send("test-ch", "hello world")
-        msgs = client.channel_read("test-ch")
+        client.channel_send("project:remote/test-ch", "hello world")
+        msgs = client.channel_read("project:remote/test-ch")
         assert any(m.payload == "hello world" for m in msgs)
         client.close()
 
@@ -625,9 +664,9 @@ class TestInputValidation:
         from mansio_client.transport import MansioAPIError
 
         client = MansioClient(server_url, "validator")
-        client.channel_send("test-limit", "msg")
+        client.channel_send("project:remote/test-limit", "msg")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_read("test-limit", limit=-1)
+            client.channel_read("project:remote/test-limit", limit=-1)
         assert exc_info.value.status_code == 400
         client.close()
 
@@ -636,9 +675,9 @@ class TestInputValidation:
         from mansio_client.transport import MansioAPIError
 
         client = MansioClient(server_url, "validator")
-        client.channel_send("test-limit", "msg")
+        client.channel_send("project:remote/test-limit", "msg")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_read("test-limit", limit=0)
+            client.channel_read("project:remote/test-limit", limit=0)
         assert exc_info.value.status_code == 400
         client.close()
 
@@ -646,8 +685,8 @@ class TestInputValidation:
         """Positive limit should work normally."""
         client = MansioClient(server_url, "validator")
         for i in range(5):
-            client.channel_send("test-limit-ok", f"msg-{i}")
-        msgs = client.channel_read("test-limit-ok", limit=3)
+            client.channel_send("project:remote/test-limit-ok", f"msg-{i}")
+        msgs = client.channel_read("project:remote/test-limit-ok", limit=3)
         assert len(msgs) == 3
         client.close()
 
@@ -734,10 +773,10 @@ class TestSystemChannelAuth:
 
 
 class TestChannelOwnership:
-    """Private channel ownership enforcement (notebook:X, memory:X)."""
+    """Owner-only record streams in ``self:<user>`` namespaces."""
 
     def test_cross_agent_notebook_write_blocked(self, auth_server) -> None:
-        """Elena cannot write to notebook:milo — must get 403."""
+        """Elena cannot write to self:milo/notebook — must get 403."""
         from mansio._vendor.httpclient import Client as HttpClient
 
         url, store = auth_server
@@ -745,9 +784,10 @@ class TestChannelOwnership:
         milo_token = store.create_token("milo", "Milo's token")["token"]
         elena_token = store.create_token("elena", "Elena's token")["token"]
 
-        # Milo can write to his own notebook
+        # Milo provisions his self namespace and writes to his own notebook.
         milo_transport = HttpTransport(url, user_id="milo", token=milo_token)
-        msg_id = milo_transport.publish("notebook:milo", "milo", "note", "my private note")
+        milo_transport.namespace_create(template="self")
+        msg_id = milo_transport.publish("self:milo/notebook", "milo", "note", "my private note")
         assert msg_id
         milo_transport.close()
 
@@ -761,7 +801,7 @@ class TestChannelOwnership:
         resp = http.post(
             f"{url}/v1/publish",
             json={
-                "channel": "notebook:milo",
+                "channel": "self:milo/notebook",
                 "sender": "elena",
                 "msg_type": "note",
                 "payload": "snooping",
@@ -770,11 +810,12 @@ class TestChannelOwnership:
         assert resp.status_code == 403
         body = resp.json()
         assert body["error"] == "Forbidden"
-        assert "notebook:milo" in body["message"]
+        assert "self:milo/notebook" in body["message"]
+        assert "record stream" in body["message"]
         http.close()
 
     def test_cross_agent_memory_write_blocked(self, auth_server) -> None:
-        """An agent cannot write to another agent's memory channel."""
+        """An agent cannot write to another agent's memory record stream."""
         from mansio._vendor.httpclient import Client as HttpClient
 
         url, store = auth_server
@@ -782,9 +823,10 @@ class TestChannelOwnership:
         alice_token = store.create_token("alice", "Alice's token")["token"]
         bob_token = store.create_token("bob", "Bob's token")["token"]
 
-        # Alice can write to her own memory
+        # Alice provisions her self namespace and writes to her own memory.
         alice_transport = HttpTransport(url, user_id="alice", token=alice_token)
-        msg_id = alice_transport.publish("memory:alice", "alice", "memo", "remember this")
+        alice_transport.namespace_create(template="self")
+        msg_id = alice_transport.publish("self:alice/memory", "alice", "memo", "remember this")
         assert msg_id
         alice_transport.close()
 
@@ -798,7 +840,7 @@ class TestChannelOwnership:
         resp = http.post(
             f"{url}/v1/publish",
             json={
-                "channel": "memory:alice",
+                "channel": "self:alice/memory",
                 "sender": "bob",
                 "msg_type": "memo",
                 "payload": "injecting",
@@ -807,29 +849,36 @@ class TestChannelOwnership:
         assert resp.status_code == 403
         body = resp.json()
         assert body["error"] == "Forbidden"
-        assert "memory:alice" in body["message"]
+        assert "self:alice/memory" in body["message"]
+        assert "record stream" in body["message"]
         http.close()
 
     def test_own_notebook_write_allowed(self, auth_server) -> None:
-        """An agent can write to its own notebook channel."""
+        """An agent can write to its own notebook record stream."""
         url, store = auth_server
         token = store.create_token("agent-x", "X's token")["token"]
 
         transport = HttpTransport(url, user_id="agent-x", token=token)
-        msg_id = transport.publish("notebook:agent-x", "agent-x", "note", "my note")
+        transport.namespace_create(template="self")
+        msg_id = transport.publish("self:agent-x/notebook", "agent-x", "note", "my note")
         assert msg_id
 
-        msgs = transport.query("notebook:agent-x")
+        msgs = transport.query("self:agent-x/notebook")
         assert len(msgs) == 1
         assert msgs[0].payload == "my note"
         transport.close()
 
     def test_supertoken_bypasses_ownership(self, auth_server) -> None:
-        """Supertokens can write to any private channel."""
+        """Supertokens can write to any private record stream."""
         url, store = auth_server
         super_token = store.create_token(user_id=None, label="admin")["token"]
+        milo_token = store.create_token("milo", "Milo's token")["token"]
+
+        milo_transport = HttpTransport(url, user_id="milo", token=milo_token)
+        milo_transport.namespace_create(template="self")
+        milo_transport.close()
 
         transport = HttpTransport(url, user_id="admin", token=super_token)
-        msg_id = transport.publish("notebook:milo", "admin", "note", "admin override")
+        msg_id = transport.publish("self:milo/notebook", "admin", "note", "admin override")
         assert msg_id
         transport.close()

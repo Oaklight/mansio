@@ -34,7 +34,10 @@ def test_stats_ignore_channel_emptied_by_queue_retire(make_backend):
 
     assert bus.backend.queue_retire(max_age_seconds=0) == 3
 
-    assert bus.channels() == []
+    # The message-level channel list is empty; the registered stream stays
+    # visible as metadata, which is the new empty-stream behavior.
+    assert bus.backend.list_channels() == []
+    assert bus.channels() == ["jobs"]
     assert bus.stats()["total_channels"] == 0
     assert bus.info()["total_channels"] == 0
 
@@ -48,7 +51,8 @@ def test_stats_count_remaining_channels_alongside_emptied_one():
 
     assert bus.backend.queue_retire(max_age_seconds=0) == 2
 
-    assert bus.channels() == ["keep"]
+    assert bus.backend.list_channels() == ["keep"]
+    assert bus.channels() == ["jobs", "keep"]
     assert bus.stats()["total_channels"] == 1
     assert bus.info()["total_channels"] == 1
 

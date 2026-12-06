@@ -29,12 +29,13 @@ import sys
 from typing import Any, NoReturn
 
 import pytest
+from conftest import create_project_namespace
 from mansio_client import MansioAPIError, MansioClient
 
 A_ID = "claude-demo-1"
 B_ID = "codex-demo-1"
 C_ID = "guest-demo-1"
-CHANNEL = "agents"
+CHANNEL = "project:conformance/agents"
 DM_CHANNEL = f"dm:{A_ID}:{B_ID}"
 PUBLIC_TEXT = "hello-from-claude"
 DM_TEXT = "codex-private-marker"
@@ -198,7 +199,9 @@ def _assert_message(message: dict[str, Any], *, channel: str, sender: str, paylo
 
 
 def test_two_agent_runtimes_cross_talk(mansio_server) -> None:
-    url, token_store, _bus, _server = mansio_server
+    url, token_store, bus, _server = mansio_server
+    create_project_namespace(bus, "conformance", owner=A_ID)
+    bus.create_channel(CHANNEL, A_ID, visibility="public", namespace="project:conformance")
     tokens = {
         user_id: token_store.create_token(user_id=user_id, label=f"{user_id} conformance")["token"]
         for user_id in (A_ID, B_ID, C_ID)

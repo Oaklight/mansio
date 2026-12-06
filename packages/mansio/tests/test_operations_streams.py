@@ -204,11 +204,11 @@ class TestAllows:
         assert allows(Principal.user("agent-1"), "open-room", "agent-2", exclude_own=False)
 
     def test_a_scoped_caller_sees_their_own_private_messages(self) -> None:
-        assert allows(Principal.user("agent-1"), "notebook:agent-1", "agent-1", exclude_own=False)
+        assert allows(Principal.user("agent-1"), "dm:agent-1:agent-9", "agent-1", exclude_own=False)
 
-    def test_a_scoped_caller_does_not_see_another_notebook(self) -> None:
+    def test_a_scoped_caller_does_not_see_another_users_dm(self) -> None:
         assert not allows(
-            Principal.user("agent-1"), "notebook:agent-2", "agent-3", exclude_own=False
+            Principal.user("agent-1"), "dm:agent-2:agent-3", "agent-3", exclude_own=False
         )
 
     def test_exclude_own_drops_the_callers_messages(self) -> None:
@@ -235,21 +235,25 @@ class TestSubscribe:
         sub_ids = subscribe(
             ctx,
             Principal.user("agent-1"),
-            StreamRequest(channels=["open-room", "notebook:agent-2"]),
+            StreamRequest(channels=["open-room", "dm:agent-2:agent-1:sess-1"]),
             lambda channel, message: delivered.append((channel, message.id)),
         )
 
         assert len(sub_ids) == 2
         assert {channel for channel, _ in bus.subscriptions.values()} == {
             "open-room",
-            "notebook:agent-2",
+            "dm:agent-2:agent-1:sess-1",
         }
 
         bus.publish_to("open-room", _message("m1", "open-room", "agent-2"))
-        bus.publish_to("notebook:agent-2", _message("m2", "notebook:agent-2", "agent-3"))
-        bus.publish_to("notebook:agent-2", _message("m3", "notebook:agent-2", "agent-1"))
+        bus.publish_to(
+            "dm:agent-2:agent-1:sess-1", _message("m2", "dm:agent-2:agent-1:sess-1", "agent-3")
+        )
+        bus.publish_to(
+            "dm:agent-2:agent-1:sess-1", _message("m3", "dm:agent-2:agent-1:sess-1", "agent-1")
+        )
 
-        assert delivered == [("open-room", "m1"), ("notebook:agent-2", "m3")]
+        assert delivered == [("open-room", "m1"), ("dm:agent-2:agent-1:sess-1", "m3")]
 
     def test_exclude_own_reaches_the_live_filter(self, ctx, bus) -> None:
         delivered: list[str] = []
@@ -284,9 +288,9 @@ class TestBridgeable:
 
     @pytest.mark.parametrize(
         "channel",
-        ["dm:agent-1:agent-2", "notebook:agent-1", "memory:agent-1"],
+        ["dm:agent-1:agent-2", "dm:agent-2:agent-1:sess-1"],
     )
-    def test_private_prefix_channels_are_never_bridgeable(self, ctx, bus, channel) -> None:
+    def test_dm_channels_are_never_bridgeable(self, ctx, bus, channel) -> None:
         bus.channel_meta[channel] = _meta(channel, "public")
         assert bridgeable(ctx, channel) is False
         assert bus.meta_calls == []
@@ -382,7 +386,7 @@ class TestReplay:
         assert bus.query_calls == [("first", "last-id", 500), ("second", "last-id", 500)]
 
     def test_truncation_uses_the_raw_count_before_filtering(self, ctx, bus) -> None:
-        bus.query_result = {"private": [_message("m1", "notebook:agent-2", "agent-3")] * 2}
+        bus.query_result = {"private": [_message("m1", "dm:agent-2:agent-3", "agent-3")] * 2}
         result = replay(
             ctx,
             Principal.user("agent-1"),
@@ -396,16 +400,17 @@ class TestReplay:
         assert truncated is True
 
     def test_applies_the_same_visibility_filter(self, ctx, bus) -> None:
+        channel = "dm:agent-2:agent-1:sess-1"
         bus.query_result = {
-            "notebook:agent-2": [
-                _message("m1", "notebook:agent-2", "agent-1"),
-                _message("m2", "notebook:agent-2", "agent-3"),
+            channel: [
+                _message("m1", channel, "agent-1"),
+                _message("m2", channel, "agent-3"),
             ]
         }
         _, messages, truncated = replay(
             ctx,
             Principal.user("agent-1"),
-            StreamRequest(channels=["notebook:agent-2"]),
+            StreamRequest(channels=[channel]),
             "last-id",
             500,
         )[0]

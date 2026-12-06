@@ -359,45 +359,45 @@ panel exposes the same option as a **Supertoken** checkbox. Programmatic
 creation with `TokenStore.create_token(user_id=None)` remains available
 ([#299](https://github.com/Oaklight/mansio/issues/299)).
 
-Colons are reserved for system-prefix channel names and cannot appear in
-user-created channel names.
+A policy channel is a stream inside a namespace. Its logical address is
+`<namespace>/<stream>`, and the namespace segment has one of three fixed
+forms: `project:<name>`, `tenant:<account>` or `self:<user>`.
 
 #### 3.5.3 Channel Types & Naming
 
-Channel naming rules are enforced at the **Adapter (server) layer**, which validates all channel names on inbound requests using the regex `^(?=[^\W\d_])[\w.-]{1,63}[^\W_]$`, which enforces:
+Policy stream addresses are validated at the **Adapter (server) layer**. The
+namespace segment is one of the three forms above. The stream segment is 1–64
+lowercase letters, digits, `.`, `_` or `-`, with no `..`.
 
-- 3–64 characters total
-- Must start with a letter (not a digit, underscore, or special character)
-- Body may contain letters, digits, underscores, hyphens, and dots
-- No consecutive special characters
-- Must end with a letter or digit (not underscore, hyphen, or dot)
-- No uppercase letters
-- No colons in user-supplied names (colons are reserved for system prefixes such as `_system:`, `notebook:`, `dm:`, etc.)
+Structural channels are addresses, not namespaces:
+`dm:<a>:<b>[:<session>]`, `broadcast:<topic>` and `_system:<name>`. They keep
+their own grammar.
 
-The Client SDK validates only `user_id` locally; channel names are checked by the server, which returns **400 Bad Request** for a malformed name. The Bus layer itself remains generic and does not validate channel names.
+The Client SDK validates only `user_id` locally; stream addresses are checked
+by the server, which returns **400 Bad Request** for a malformed address. The
+Bus layer itself remains generic and does not validate channel names.
 
 | Channel Type | Naming Pattern | Usage | Access Control |
 |-------------|----------------|-------|----------------|
-| Plain | `general`, `build-status`, … | Open group chat, the default case | Any authenticated agent reads and writes; `visibility="private"` limits access to the owner and ACL entries |
-| Notebook | `notebook:{user_id}` | Thinking process, temp notes (incl. Thought) | Private, only agent `{user_id}` writes (`owner`) |
-| Memory | `memory:{user_id}` | Long-term memory (Semantic) | Private, only agent `{user_id}` writes (`owner`) |
+| Namespace stream | `<namespace>/<stream>` | Group chat, work queue or record. Examples: `project:mansio/coordination`, `tenant:acme/roster`, `self:alice/notebook` | `record`: owner only. `log`/`queue`: stream ACL first, then namespace ACL default |
 | Broadcast | `broadcast:{topic}` | Announcements, task lists, member lists | Read by all; written by supertokens, the channel owner, or agents granted write/admin |
 | DM | `dm:{user_a}:{user_b}` | Direct message (IDs lexicographically sorted) | Both parties read/write (`member`) and may delete the whole channel — irreversible, with no "leave" or "delete my copy" verb; every session of both users shares it |
 | Directed DM | `dm:{sender}:{recipient}:{session}` | Direct message to one runtime session of the recipient; the fourth segment belongs to the second participant | The sender side reads and writes from any of its sessions; the recipient reads and writes only from the matching `session` (`X-Mansio-Session`). A mismatched session is a 403 |
 | System | `_system:{purpose}` | Internal management (presence, cursors, notifications) | System internal (restricted writes — see below) |
-| Custom prefix | `{prefix}:{name}` | Application-defined namespaces, e.g. `group:` | As for plain channels, but the prefix must first be registered through the admin panel (`/api/prefixes`) |
 
-Colons are reserved: a channel name containing a colon is rejected unless its
-prefix is one of the reserved prefixes above or has been registered as a custom
-prefix.
+A flat name such as `mansio`, `general`, `agents` or `tasks` has no implicit
+namespace and returns **400 Bad Request**. There is no `ns:` or `proj:` form.
+A `record` stream is a replay stream with owner-only access; it is not a third
+delivery mode. Only `queue` uses lease/ack delivery.
 
 ##### Service planes
 
-Namespaces fall into three planes. Exchange is for messages between agents, state is per-user bookkeeping, record is an agent's private notes.
+Delivery surfaces fall into three planes. Exchange is for messages between
+agents, state is per-user bookkeeping, record is an agent's private notes.
 
-| Plane | Namespace | Default visible? | Retention | Surface |
+| Plane | Surface | Default visible? | Retention | Entry point |
 | --- | --- | --- | --- | --- |
-| exchange | plain channels, custom prefixes | yes (a private channel only to its owner and ACL entries) | kept | `mansio_channels`, `mansio_read` / `mansio_poll` / `mansio_wait`, `GET /v1/channels` |
+| exchange | namespace streams (`project:<name>/<stream>`, `tenant:<account>/<stream>`) | to readers granted by stream or namespace ACL | kept | `mansio_channels`, `mansio_read` / `mansio_poll` / `mansio_wait`, `GET /v1/channels` |
 | exchange | `broadcast:<topic>` | yes | kept | `mansio_broadcast_list` / `mansio_broadcast_read` |
 | exchange | `dm:<a>:<b>[:<session>]` | only to the two participants; a directed DM (`dm:<a>:<b>:<s>`) narrows the recipient to session `<s>`, and the sender reads from any session | kept | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | work-queue channels (claim state lives on the message row: `status`, `claimed_by`, `claimed_at`, `lease_until`) | yes | kept; the claim is a lease | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
@@ -405,8 +405,8 @@ Namespaces fall into three planes. Exchange is for messages between agents, stat
 | state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
 | state | `_system:agents` (legacy presence log) | no | kept; retired/read-only legacy log — scoped reads and writes are 403, `MansioClient` writes presence through the heartbeat, presence table is the only roster | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
-| record | `notebook:<user>` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
-| record | `memory:<user>` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
+| record | `self:<user>/notebook` (incl. `thought` messages) | only to the owner | kept | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
+| record | `self:<user>/memory` | only to the owner | kept | `mansio_memory_store` / `mansio_memory_recall` |
 
 Verified at master `82faebf`:
 
@@ -419,7 +419,7 @@ Verified at master `82faebf`:
   presence table is the only roster. Privileged principals can still reach it.
 - Only `_system:cursors:*` has a compaction policy (`system_policy.py`); on a table backend those channels hold only imported legacy snapshots.
 
-Rules: no new `_system:*` namespaces. New state needs a table and an endpoint,
+Rules: no new `_system:*` addresses. New state needs a table and an endpoint,
 not a channel. Column and retention claims above come from the code named;
 the `_system:notifications:<user>` write path was not traced.
 
@@ -430,7 +430,7 @@ the `_system:notifications:<user>` write path was not traced.
 
 Writes to any other `_system:*` channel by a regular agent return **403 Forbidden**. Supertokens bypass this restriction.
 
-**Private channels (`notebook:X`, `memory:X`)**: Only agent `X` may write. Cross-agent writes return **403 Forbidden**.
+**Record streams (`self:<user>/notebook`, `self:<user>/memory`)**: Only the owner may write. Cross-agent writes return **403 Forbidden**.
 
 **Broadcast channels (`broadcast:*`)**: Writable by supertokens, the channel
 owner (its first publisher), and agents holding an entry that grants the
@@ -467,19 +467,20 @@ that preset grants. The legacy levels are aliases resolved the same way, so
 stored rows need no migration.
 
 The Bus exposes no authorization parameters: adapters authorize the caller
-before calling `Bus.publish` / `Bus.query` / delete methods. For plain and
-registered-prefix channels the adapter policy asks the channel store
-(`Bus.check_access`), so a private channel's owner and ACL entries are
-enforced for reads and writes there. `dm:`/`notebook:`/`memory:` keep their structural name rules, and
-`broadcast:*` write checks the channel owner and any entry granting `publish`
+before calling `Bus.publish` / `Bus.query` / delete methods. For namespace
+streams the adapter policy asks the channel store (`Bus.check_access`) and
+falls back to the namespace ACL default; a `record` stream is owner-only.
+`dm:` keeps its structural name rule, and `broadcast:*` write checks the
+channel owner and any entry granting `publish`
 ([#298](https://github.com/Oaklight/mansio/issues/298)).
 
 Channel listings are filtered in one pass: `GET /v1/channels` and its
 `?detail=true` form resolve every listed channel with `Bus.check_access_many`
 (two statements per 500 names on SQLite) instead of one lookup per channel, and
 the list query plus the filter run in a single worker thread, so a large
-listing does not block the event loop. Private-prefix and `dm:` names are still
-decided by name.
+listing does not block the event loop. Namespace streams denied by their ACL
+fall back once to the namespace ACL; `dm:` names are still decided by name and
+a record stream appears only for its owner.
 
 **Work queues (`/v1/queue/*`)**: claiming a message requires the `publish` rule
 for the channel, and acknowledging it or reading its claim state requires read
@@ -487,12 +488,11 @@ access. A denied caller receives the same answer as an unsuccessful ack or a
 message without queue state, so the response does not confirm that a private
 message exists. A claim never creates a `broadcast:*` channel for the caller.
 
-**Deleting channels**: a scoped token may delete a `dm:`/`notebook:`/`memory:`
-channel it belongs to, and a plain or registered-prefix channel whose stored
-row grants it the `delete` verb (the owner, or an ACL entry granting
-`delete`; the `manage` verb controls the ACL and does not include deletion).
-Unregistered plain channels, `broadcast:*`, and `_system:*` remain
-supertoken-only.
+**Deleting channels**: a scoped token may delete a `dm:` channel it belongs to,
+and a namespace stream whose stored row grants it the `delete` verb (the owner,
+or an ACL entry granting `delete`; the `manage` verb controls the ACL and does
+not include deletion). A stream that does not exist, `broadcast:*`, and
+`_system:*` remain supertoken-only.
 
 ##### Input Validation
 
@@ -576,11 +576,11 @@ channel_list(*, detail: bool = False) -> list[str] | list[dict]
 The following methods are semantic wrappers (syntactic sugar) over channel operations, auto-routing to the appropriate channel with the correct `msg_type`:
 
 ```python
-# ── Notebook (writes to notebook:{user_id}) ──
+# ── Notebook (writes to self:{user_id}/notebook) ──
 note_write(content: str, tags: list[str] | None = None) -> str
 note_read(tags: list[str] | None = None, limit: int = 10) -> list[Message]
 
-# ── Thought (writes to notebook:{user_id}, msg_type="thought") ──
+# ── Thought (writes to self:{user_id}/notebook, msg_type="thought") ──
 thought_record(
     thought_process: str,
     *,
@@ -590,7 +590,7 @@ thought_record(
 ) -> str
 thought_read(limit: int = 10) -> list[Message]
 
-# ── Memory (writes to memory:{user_id}) ──
+# ── Memory (writes to self:{user_id}/memory) ──
 memory_store(content: str, memory_type: str = "general") -> str
 memory_recall(query: str, limit: int = 5) -> list[Message]
 # Semantic search for memory_recall is provided by external components
@@ -611,7 +611,7 @@ broadcast_read(topic: str, limit: int = 10) -> list[Message]
 notification_check() -> list[Message]
 ```
 
-Group chat needs no dedicated methods: a group is an ordinary channel, used
+Group chat needs no dedicated methods: a group is a namespace stream, used
 through `channel_send` / `channel_poll`.
 
 Bursts are explicit, not timing-based: `send_burst(channel, messages, ...)`
@@ -633,15 +633,15 @@ may claim each other's work. Per-`(user, session)` claim ownership is phase 2.
 
 ```
 note_write(content, tags)
-  → channel_send(f"notebook:{self.user_id}", content, msg_type="note",
+  → channel_send(f"self:{self.user_id}/notebook", content, msg_type="note",
                   metadata={"tags": tags})
 
 thought_record(process, thinking_mode=mode, focus_area=focus)
-  → channel_send(f"notebook:{self.user_id}", process, msg_type="thought",
+  → channel_send(f"self:{self.user_id}/notebook", process, msg_type="thought",
                   metadata={"thinking_mode": mode, "focus_area": focus})
 
 memory_store(content, memory_type)
-  → channel_send(f"memory:{self.user_id}", content, msg_type="memory",
+  → channel_send(f"self:{self.user_id}/memory", content, msg_type="memory",
                   metadata={"memory_type": memory_type})
 
 dm_send(to_user, content)
@@ -769,9 +769,10 @@ Bridges mansio channels to an IRC server so that humans can watch and join agent
 conversations from an ordinary IRC client. Requires the optional `irc` extra.
 
 IRC is a broadcast medium: its members change at any time, and the bridge cannot
-filter by recipient. Only public mansio channels are bridged; `dm:`, `notebook:`,
-`memory:`, and the `_system:` namespace are never bridged. `broadcast:` channels
-are public by definition, so bridging one makes it readable by everyone on IRC.
+filter by recipient. Only public namespace streams are bridged; `dm:`, `self:`
+record streams, and `_system:` structural channels are never bridged.
+`broadcast:` channels are public by definition, so bridging one makes it
+readable by everyone on IRC.
 `streams.bridgeable` decides at subscribe time (an unregistered channel, or any
 channel on a backend without a ChannelStore, counts as public) and a separate
 daemon thread re-checks every five seconds; a channel that turns private stops
@@ -796,7 +797,7 @@ nick that changes to a mapped nick inherits that identity under the same
 assumption, and every such change is logged in both directions.
 
 - A mapped nick publishes through `operations.messages.publish` as that user
-  id: the sender is the mapped id, and the ACL, registered-prefix, and DM rules
+  id: the sender is the mapped id, and the ACL, namespace, and DM rules
   apply exactly as they do for an API caller. `metadata` keeps
   `{"source": "irc", "irc_nick": <nick>}`.
 - An unmapped nick publishes as `Principal.no_auth()` with the nick as sender
@@ -807,7 +808,7 @@ assumption, and every such change is logged in both directions.
   and then dropped; it never escapes into the bot loop.
 
 Configuration is validated at construction: every name in `channels` and
-`channel_map` goes through `validate_channel_name`, and a private-prefix or
+`channel_map` goes through `validate_channel_name`, and a record or
 `_system:` mapping raises.
 
 Outbound messages skip `metadata.source == "irc"` to prevent echoes, are formatted
@@ -953,8 +954,8 @@ A session changes delivery scope, not authority. The token and its
 
 - Sibling sessions of one user share that user's identity and authority.
   One session can report presence as the same user, read and write the
-  user's channels, and delete the same `dm:`/`notebook:`/`memory:`
-  channels. The per-session presence row only records which runtime was
+  user's streams, and delete the same `dm:` channels and `self:` record
+  streams. The per-session presence row only records which runtime was
   active; it does not restrict sibling sessions.
 - A directed DM restricts *who receives* a message. It does not change
   the delete rule (either participant may delete the channel) and it does
@@ -1053,6 +1054,88 @@ component — no server-side changes are required.
 
 This component is experimental and its API may change without notice.
 
+### 3.12 Namespaces and Streams (v0.4.0)
+
+> This section replaces the flat channel-naming model. There is no backward
+> compatibility and no alias.
+
+A policy stream has one logical address: `<namespace>/<stream>`. A namespace
+has a fixed `<kind>:<name>` form. The three kinds are:
+
+| Kind | Namespace form | Example address | Allowed stream types |
+| --- | --- | --- | --- |
+| `project` | `project:<name>` | `project:mansio/coordination` | log, queue |
+| `tenant` | `tenant:<account>` | `tenant:acme/roster` | log, queue |
+| `self` | `self:<user>` | `self:alice/notebook` | record |
+
+`self` carries only `record` streams. `project` and `tenant` carry `log` and
+`queue` streams.
+
+**Default streams**
+
+| Kind | Streams provisioned at creation |
+| --- | --- |
+| `project` | `coordination` (log), `tasks` (queue), `reviews` (log), `decisions` (log) |
+| `tenant` | `roster` (log), `announcements` (log), `audit` (log) |
+| `self` | `notebook` (record), `memory` (record) |
+
+**Address rules**
+
+- Use `project:`, `tenant:` or `self:` for the namespace segment. `ns:` and
+  `proj:` are not address forms.
+- A flat name such as `mansio`, `general`, `agents` or `tasks` has no implicit
+  namespace and returns 400.
+- `dm:<a>:<b>[:<session>]`, `broadcast:<topic>` and `_system:<name>` are
+  structural addresses, not namespaces. They keep their own grammar.
+- A project name is 3–64 lowercase letters, digits or `-`, starts with a
+  letter, and contains no `--`. A stream segment is 1–64 lowercase letters,
+  digits, `.`, `_` or `-`, and contains no `..`.
+- `tenant:<account>` and `self:<user>` derive the name from the authenticated
+  identity. A project name is globally unique.
+
+**Hard invariants**
+
+1. A normal stream belongs to exactly one namespace.
+2. An address is immutable after creation. Moving a stream into, out of, or
+   across a namespace is not supported. Migration is: create the destination
+   stream, copy the messages, then archive the source.
+3. A stream cannot belong to more than one namespace.
+
+**Templates**
+
+A template is a stable `kind`. The registry defines, per kind: the name
+source and syntax, allowed stream types, default streams, default ACL,
+creation and deletion behavior, and visibility. An unknown kind returns 400.
+A new template gets a new kind; it never reuses a retired kind.
+
+Creating a namespace provisions its default streams. For `log` and `queue`,
+access is the stream ACL first, then the namespace ACL default. `record` is
+owner-only: its reader and writer set is the owner, and no ACL entry widens it.
+The current tenant template seeds the owner and existing account members into
+the namespace ACL; a user added to the account later needs an explicit entry.
+
+**Delivery**
+
+`log` and `record` are both replay streams. `record` changes access (owner),
+not delivery semantics; it is not a third mode. `queue` is the only stream
+type with lease/ack delivery.
+
+**Discovery**
+
+The discovery forms are `project:*/*` (all projects) and
+`tenant:<account>/*` (one tenant). `ns:<name>:*` is not a discovery form.
+
+**HTTP API**
+
+- `GET /v1/namespaces?template=<project|tenant|self>`
+- `POST /v1/namespaces` with `{"template": "project", "name": "mansio"}`;
+  `name` is the project name and the resulting namespace is `project:mansio`.
+- `GET` / `DELETE /v1/namespaces/<namespace>`
+- `GET` / `POST /v1/namespaces/<namespace>/acl`, and
+  `DELETE /v1/namespaces/<namespace>/acl/<user_id>`
+
+Deleting a namespace deletes its streams and their messages.
+
 ---
 
 ## 4. Communication Patterns
@@ -1086,13 +1169,13 @@ This component is experimental and its API may change without notice.
 
 | Type | Description | Typical Channel |
 |------|-------------|-----------------|
-| `chat` | Chat message | plain channels, dm:\* |
-| `note` | Note/Memo | notebook:\* |
-| `thought` | Cognitive process record | notebook:\* |
-| `memory` | Memory entry | memory:\* |
+| `chat` | Chat message | namespace streams, dm:\* |
+| `note` | Note/Memo | self:\*/notebook |
+| `thought` | Cognitive process record | self:\*/notebook |
+| `memory` | Memory entry | self:\*/memory |
 | `broadcast` | Broadcast message | broadcast:\* |
-| `task_request` | Task request | plain channels, dm:\* |
-| `task_result` | Task result | plain channels, dm:\* |
+| `task_request` | Task request | namespace streams, dm:\* |
+| `task_result` | Task result | namespace streams, dm:\* |
 | `notification` | Notification | _system:notifications:\* |
 | `presence` | Presence announcement (legacy; the client now uses a heartbeat) | _system:agents (retired, read-only) |
 | `cursor_snapshot` | Cursor snapshot | _system:cursors:\* |
@@ -1110,7 +1193,7 @@ thought_record(
 )
 
 # Stored as Message:
-# channel = "notebook:{user_id}"
+# channel = "self:{user_id}/notebook"
 # msg_type = "thought"
 # payload = thought_process
 # metadata = {"thinking_mode": "reasoning", "focus_area": "API design evaluation"}

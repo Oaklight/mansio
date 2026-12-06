@@ -17,6 +17,7 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    Namespace,
     Subscription,
     UserPresence,
 )
@@ -28,6 +29,7 @@ from mansio.backend_ports import (
     Compactable,
     Deletable,
     GroupStore,
+    NamespaceStore,
     Presenceable,
     SubscriptionStore,
     Watchable,
@@ -460,7 +462,7 @@ class Bus:
     def channels(self, *, detail: Literal[True]) -> list[dict]: ...
 
     def channels(self, *, detail: bool = False) -> list[str] | list[dict]:
-        """List all channels that have at least one message.
+        """List every registered stream, including streams with no messages.
 
         Args:
             detail: If True, return list of dicts with channel metadata
@@ -473,23 +475,51 @@ class Bus:
         """
         if detail:
             try:
-                return self._backend.list_channels_detail()
+                rows = self._backend.list_channels_detail()
             except NotImplementedError:
-                return self._backend.list_channels()
-        return self._backend.list_channels()
+                rows = [
+                    {
+                        "name": name,
+                        "message_count": 0,
+                        "last_activity": None,
+                        "sender_count": 0,
+                        "type": "log",
+                    }
+                    for name in self._backend.list_channels()
+                ]
+            by_name = {row["name"]: row for row in rows}
+            try:
+                metas = self.list_channels_meta()
+            except NotImplementedError:
+                metas = []
+            for meta in metas:
+                row = by_name.setdefault(
+                    meta.name,
+                    {
+                        "name": meta.name,
+                        "message_count": 0,
+                        "last_activity": None,
+                        "sender_count": 0,
+                    },
+                )
+                row["type"] = meta.type
+                row["namespace"] = meta.namespace
+                row["delivery"] = meta.delivery
+                row["access"] = meta.access
+            return sorted(by_name.values(), key=lambda item: item["name"])
+        names = set(self._backend.list_channels())
+        with contextlib.suppress(NotImplementedError):
+            names.update(meta.name for meta in self.list_channels_meta())
+        return sorted(names)
 
     def channels_detail(self) -> list[dict]:
-        """List all channels with metadata.
+        """List every registered stream with metadata, including empty ones.
 
         Returns:
             List of dicts with keys: name, message_count, last_activity,
-            sender_count, type.
-
-        Raises:
-            NotImplementedError: If backend does not implement
-                list_channels_detail.
+            sender_count, type, namespace, delivery, access.
         """
-        return self._backend.list_channels_detail()
+        return self.channels(detail=True)  # type: ignore[return-value]
 
     def subscription_counts(self) -> dict[str, list[str]]:
         """Active subscription IDs grouped by channel.
@@ -558,14 +588,15 @@ class Bus:
     # ── Sugar channel auto-creation ──────────────────────────
 
     def _ensure_sugar_channel(self, channel: str, sender: str) -> None:
-        """Auto-create channel metadata for well-known prefixes.
+        """Auto-create channel metadata for structural namespaces.
 
         - ``dm:alice:bob`` → private, ``log`` delivery, owner = sender,
           ACL = both agents (member): a DM has two readers.
-        - ``notebook:alice`` → private, ``record`` (owner-only), ACL = owner.
-        - ``memory:alice`` → private, ``record`` (owner-only), ACL = owner.
         - ``broadcast:*`` → public, ``log``, owner = sender
         - ``_system:*`` → public, ``log``, owner = ``_system``
+
+        Policy streams (``<namespace>/<stream>``) are provisioned with their
+        namespace and are never auto-created here.
         """
         if channel in self._ensured_channels:
             return
@@ -595,16 +626,6 @@ class Bus:
                 created_at=now,
                 type="log",
             )
-        elif channel.startswith(("notebook:", "memory:")):
-            owner = channel.split(":", 1)[1]
-            meta = ChannelMeta(
-                name=channel,
-                owner=owner,
-                visibility="private",
-                created_at=now,
-                type="record",
-            )
-            acl = [ACLEntry(channel=channel, user_id=owner, permission="owner", granted_at=now)]
         elif channel.startswith("broadcast:"):
             meta = ChannelMeta(
                 name=channel,
@@ -640,6 +661,61 @@ class Bus:
             )
         return self._backend
 
+    def _require_namespace_store(self) -> NamespaceStore:
+        if not isinstance(self._backend, NamespaceStore):
+            raise NotImplementedError(
+                f"{type(self._backend).__name__} does not implement NamespaceStore"
+            )
+        return self._backend
+
+    @property
+    def namespaces_supported(self) -> bool:
+        """Whether the backend persists namespaces and their template streams."""
+        return isinstance(self._backend, NamespaceStore)
+
+    def create_namespace(self, namespace: Namespace) -> Namespace:
+        """Create a namespace and provision its template streams.
+
+        Raises:
+            NotImplementedError: If the backend does not support namespaces.
+            ValueError: If the namespace already exists.
+        """
+        self._require_namespace_store().create_namespace(namespace)
+        return namespace
+
+    def get_namespace(self, name: str) -> Namespace | None:
+        """Return a namespace, or ``None``."""
+        return self._require_namespace_store().get_namespace(name)
+
+    def list_namespaces(self) -> list[Namespace]:
+        """Return every namespace."""
+        return self._require_namespace_store().list_namespaces()
+
+    def delete_namespace(self, name: str) -> bool:
+        """Delete a namespace, its streams, and their messages."""
+        return self._require_namespace_store().delete_namespace(name)
+
+    def get_namespace_acl(self, namespace: str) -> list[ACLEntry]:
+        """Return namespace-level ACL defaults."""
+        return self._require_namespace_store().get_namespace_acl(namespace)
+
+    def add_namespace_acl_entry(self, entry: ACLEntry) -> None:
+        """Add or update one namespace ACL entry."""
+        self._require_namespace_store().add_namespace_acl_entry(entry)
+
+    def remove_namespace_acl_entry(self, namespace: str, user_id: str) -> bool:
+        """Remove one namespace ACL entry."""
+        return self._require_namespace_store().remove_namespace_acl_entry(namespace, user_id)
+
+    def check_namespace_access(self, namespace: str, user_id: str, required: str = "read") -> bool:
+        """Check a namespace-level default permission."""
+        try:
+            return self._require_namespace_store().check_namespace_access(
+                namespace, user_id, required
+            )
+        except NotImplementedError:
+            return False
+
     def create_channel(
         self,
         name: str,
@@ -647,6 +723,7 @@ class Bus:
         *,
         visibility: str = "public",
         stream_type: str = "log",
+        namespace: str | None = None,
         acl: list[ACLEntry] | None = None,
     ) -> ChannelMeta:
         """Create a channel with explicit metadata.
@@ -656,6 +733,8 @@ class Bus:
             owner: Agent ID of the channel creator.
             visibility: ``"public"`` or ``"private"``.
             stream_type: Delivery type: ``"log"``, ``"queue"`` or ``"record"``.
+            namespace: Namespace the stream belongs to, or ``None`` for a
+                structural channel.
             acl: Optional initial ACL entries.
 
         Returns:
@@ -672,6 +751,7 @@ class Bus:
             visibility=visibility,
             created_at=_now_iso(),
             type=stream_type,
+            namespace=namespace,
         )
         cs.create_channel(meta, acl)
         return meta
@@ -683,6 +763,7 @@ class Bus:
         *,
         visibility: str = "public",
         stream_type: str = "log",
+        namespace: str | None = None,
         acl: list[ACLEntry] | None = None,
     ) -> ChannelMeta:
         """Get or create a channel. Idempotent.
@@ -703,6 +784,7 @@ class Bus:
             visibility=visibility,
             created_at=_now_iso(),
             type=stream_type,
+            namespace=namespace,
         )
         try:
             cs.create_channel(meta, acl)

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import pytest
+from conftest import create_self_namespace
 from mansio.authz import ChannelAuthorizer, is_channel_member, is_private_channel, user_involved
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio_core import ACLEntry
+
+NOTEBOOK = "self:alice/notebook"
 
 
 @pytest.fixture()
@@ -24,14 +27,15 @@ def authz(bus):
 class TestStructuralHelpers:
     def test_private_channels(self) -> None:
         assert is_private_channel("dm:a:b")
-        assert is_private_channel("notebook:alice")
-        assert is_private_channel("memory:alice")
+        assert not is_private_channel("self:alice/notebook")
+        assert not is_private_channel("notebook:alice")
+        assert not is_private_channel("memory:alice")
         assert not is_private_channel("general")
         assert not is_private_channel("broadcast:news")
         assert not is_private_channel("_system:agents")
 
     def test_membership(self) -> None:
-        assert is_channel_member("alice", "notebook:alice")
+        assert not is_channel_member("alice", NOTEBOOK)
         assert is_channel_member("bob", "dm:alice:bob")
         assert is_channel_member("alice", "dm:alice:bob")
         assert not is_channel_member("eve", "dm:alice:bob")
@@ -49,9 +53,10 @@ class TestRead:
         assert authz.can_read("stranger", "general")
         assert authz.can_list_channel("stranger", "general")
 
-    def test_private_channel_requires_membership(self, authz) -> None:
-        assert authz.can_read("alice", "notebook:alice")
-        assert not authz.can_read("bob", "notebook:alice")
+    def test_private_channel_requires_membership(self, bus, authz) -> None:
+        create_self_namespace(bus, "alice")
+        assert authz.can_read("alice", NOTEBOOK)
+        assert not authz.can_read("bob", NOTEBOOK)
         assert authz.can_read("bob", "dm:alice:bob")
         assert not authz.can_read("eve", "dm:alice:bob")
         assert not authz.can_list_channel("eve", "dm:alice:bob")
@@ -97,12 +102,11 @@ class TestPublish:
     def test_plain_channel_open(self, authz) -> None:
         assert authz.can_publish("anyone", "general")
 
-    def test_private_channels_require_membership(self, authz) -> None:
-        assert authz.can_publish("alice", "notebook:alice")
-        assert not authz.can_publish("bob", "notebook:alice")
-        assert authz.publish_denial("bob", "notebook:alice") == (
-            "Channel 'notebook:alice' belongs to agent 'alice'"
-        )
+    def test_private_channels_require_membership(self, bus, authz) -> None:
+        create_self_namespace(bus, "alice")
+        assert authz.can_publish("alice", NOTEBOOK)
+        assert not authz.can_publish("bob", NOTEBOOK)
+        assert authz.publish_denial("bob", NOTEBOOK) is not None
         assert authz.can_publish("bob", "dm:alice:bob")
         assert not authz.can_publish("eve", "dm:alice:bob")
 
@@ -147,8 +151,10 @@ class TestPublish:
 
 
 class TestDelete:
-    def test_private_channel_members_may_delete(self, authz) -> None:
-        assert authz.can_delete_channel("alice", "notebook:alice")
+    def test_private_channel_members_may_delete(self, bus, authz) -> None:
+        create_self_namespace(bus, "alice")
+        assert authz.can_delete_channel("alice", NOTEBOOK)
+        assert not authz.can_delete_channel("bob", NOTEBOOK)
         assert authz.can_delete_channel("bob", "dm:alice:bob")
         assert not authz.can_delete_channel("eve", "dm:alice:bob")
         assert authz.delete_channel_denial("eve", "dm:alice:bob") == (

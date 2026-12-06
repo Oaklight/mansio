@@ -24,6 +24,7 @@ from mansio_core.contracts.messages import (
     PublishRequest,
     QueryRequest,
 )
+from mansio_core.contracts.namespaces import NamespaceCreateRequest, NamespacesRequest
 from mansio_core.contracts.presence import PresenceHeartbeatRequest, PresenceListRequest
 from mansio_core.contracts.queue import (
     QueueAckRequest,
@@ -360,6 +361,33 @@ def parse_channel_create(body: Any) -> ChannelCreateRequest:
         raise ContractError(f"'type' is required and must be one of: {allowed}", field="type")
 
     return ChannelCreateRequest(name=name, owner=owner, visibility=visibility, type=stream_type)
+
+
+def parse_namespaces(params: Mapping[str, QueryValue]) -> NamespacesRequest:
+    """Parse ``GET /v1/namespaces`` query parameters."""
+    template = _first(params, "template")
+    if template is not None and template not in ("project", "tenant", "self"):
+        raise ContractError("template must be 'project', 'tenant' or 'self'", field="template")
+    return NamespacesRequest(template=template)
+
+
+def parse_namespace_create(body: Any) -> NamespaceCreateRequest:
+    """Parse ``POST /v1/namespaces``."""
+    data = _object(body)
+    template = data.get("template")
+    if template not in ("project", "tenant", "self"):
+        raise ContractError("template must be 'project', 'tenant' or 'self'", field="template")
+    name = data.get("name")
+    if name is not None:
+        if not isinstance(name, str):
+            raise ContractError("'name' must be a string", field="name")
+        name = name.strip() or None
+    owner = data.get("owner")
+    if owner is not None and not isinstance(owner, str):
+        raise ContractError("'owner' must be a string", field="owner")
+    if template == "project" and not name:
+        raise ContractError("'name' is required for a project namespace", field="name")
+    return NamespaceCreateRequest(template=template, name=name, owner=owner)
 
 
 def _permission(value: Any) -> str:

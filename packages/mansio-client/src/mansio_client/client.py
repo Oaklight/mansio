@@ -42,6 +42,7 @@ from mansio_client.loop import (
     LoopSuspected,
     _LoopGuard,
 )
+from mansio_client.namespaces import NamespaceMixin
 from mansio_client.presence import (
     auto_enabled,
     collect_presence_metadata,
@@ -84,7 +85,9 @@ class BurstSendError(RuntimeError):
         self.failed_index = failed_index
 
 
-class MansioClient(SubscriptionMixin, LoopMixin, CoalesceMixin, SemanticMixin, ResourceMixin):
+class MansioClient(
+    NamespaceMixin, SubscriptionMixin, LoopMixin, CoalesceMixin, SemanticMixin, ResourceMixin
+):
     """Stateful agent client for a remote mansio server.
 
     Args:
@@ -115,13 +118,14 @@ class MansioClient(SubscriptionMixin, LoopMixin, CoalesceMixin, SemanticMixin, R
     Example::
 
         with MansioClient("https://api.example.com", "my-agent", token="mst-xxx") as client:
-            client.channel_send("general", "hello!")
-            msgs = client.channel_poll("general")
+            client.channel_send("project:example/general", "hello!")
+            msgs = client.channel_poll("project:example/general")
     """
 
     # Defaults keep loop detection off for instances built without
     # __init__ (tests) and make the send/read hooks harmless when disabled.
     _loop_guard: _LoopGuard | None = None
+    _self_namespace_ready: bool = False
     _presence_auto: bool = True
     _presence_explicit: dict[str, Any] | None = None
     _heartbeat_min_interval: float = 0.0

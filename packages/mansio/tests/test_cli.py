@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from conftest import create_project_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.adapters.http import _NO_TOKENS_MESSAGE
@@ -299,6 +300,13 @@ class TestCliSubprocess:
 def http_server_url():
     """Start a MansioServer with HttpAdapter on a random port, yield URL."""
     bus = Bus(backend=MemoryBackend())
+    create_project_namespace(bus, "follow", owner="follow-seed")
+    bus.create_channel(
+        "project:follow/follow-ch",
+        "follow-seed",
+        visibility="public",
+        namespace="project:follow",
+    )
     adapter = HttpAdapter(host="127.0.0.1", port=0, allow_unauthenticated=True)
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -334,7 +342,7 @@ class TestMansioClientCliFollow:
             paths.append(env["PYTHONPATH"])
         env["PYTHONPATH"] = os.pathsep.join(paths)
 
-        channel = "follow-ch"
+        channel = "project:follow/follow-ch"
         seed = MansioClient(http_server_url, "follow-seed")
         seed.channel_send(channel, "before")
         seed.close()

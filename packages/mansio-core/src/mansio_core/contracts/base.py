@@ -10,6 +10,7 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    Namespace,
     Subscription,
     UserPresence,
 )
@@ -66,6 +67,17 @@ def _wire_value(value: Any) -> Any:
             "type": value.type,
             "delivery": value.delivery,
             "access": value.access,
+            "namespace": value.namespace,
+        }
+    if isinstance(value, Namespace):
+        return {
+            "name": value.name,
+            "template": value.template,
+            "owner": value.owner,
+            "account_id": value.account_id,
+            "created_at": value.created_at,
+            "allowed_types": list(value.allowed_types),
+            "default_streams": [stream for stream, _ in value.default_streams],
         }
     if isinstance(value, Subscription):
         return {

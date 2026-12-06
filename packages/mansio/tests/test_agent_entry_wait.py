@@ -25,12 +25,13 @@ from typing import Any
 
 import pytest
 from _mcp_child import McpChild
+from conftest import create_project_namespace
 from mansio_client import MansioClient
 
 A_ID = "claude-demo-1"
 B_ID = "codex-demo-1"
-CHANNEL = "agents"
-EMPTY_CHANNEL = "empty"
+CHANNEL = "project:wait/agents"
+EMPTY_CHANNEL = "project:wait/empty"
 PUBLIC_TEXT = "published-during-wait"
 REQUEST_TIMEOUT = 10.0
 # How long to watch the child before publishing; a readable line here means
@@ -69,7 +70,15 @@ def _assert_message(message: dict[str, Any], *, sender: str, payload: str) -> No
 @pytest.fixture()
 def runtimes(mansio_server):
     """One MCP child (A) and one in-process publisher (B)."""
-    url, token_store, _bus, _server = mansio_server
+    url, token_store, bus, _server = mansio_server
+    create_project_namespace(bus, "wait", owner=A_ID)
+    for channel in (CHANNEL, EMPTY_CHANNEL):
+        bus.create_channel(
+            channel,
+            A_ID,
+            visibility="public",
+            namespace="project:wait",
+        )
     tokens = {
         user_id: token_store.create_token(user_id=user_id, label=f"{user_id} wait")["token"]
         for user_id in (A_ID, B_ID)

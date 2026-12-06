@@ -12,9 +12,32 @@ Covers:
 from __future__ import annotations
 
 import pytest
+from conftest import http_create_channel, http_create_namespace
 from mansio._vendor.httpclient import Client as HttpClient
 from mansio_client import MansioClient
 from mansio_client.transport import MansioAPIError
+
+_NS = "validation"
+_STREAMS = (
+    "project:validation/test-msgtype",
+    "project:validation/test-paytype",
+    "project:validation/test-paytype-ok",
+    "project:validation/test-lim",
+    "project:validation/test-size",
+    "project:validation/test-meta",
+    "project:validation/general",
+)
+
+
+@pytest.fixture(autouse=True)
+def _validation_streams(server_url):
+    """Provision the namespaced policy streams these HTTP tests publish to."""
+    status, _ = http_create_namespace(server_url, name=_NS, owner="tester")
+    assert status == 201
+    for channel in _STREAMS:
+        status, _ = http_create_channel(server_url, channel, owner="tester")
+        assert status == 201
+    return server_url
 
 
 class TestMalformedBody:
@@ -67,7 +90,7 @@ class TestMsgTypeValidation:
         return http.post(
             f"{url}/v1/publish",
             json={
-                "channel": "test-msgtype",
+                "channel": "project:validation/test-msgtype",
                 "sender": "tester",
                 "msg_type": msg_type,
                 "payload": "test payload",
@@ -113,7 +136,7 @@ class TestPayloadTypeValidation:
         return http.post(
             f"{url}/v1/publish",
             json={
-                "channel": "test-paytype",
+                "channel": "project:validation/test-paytype",
                 "sender": "tester",
                 "msg_type": "chat",
                 "payload": payload,
@@ -147,21 +170,21 @@ class TestPayloadTypeValidation:
     def test_empty_string_rejected(self, server_url: str) -> None:
         client = MansioClient(server_url, "tester")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("test-paytype", "")
+            client.channel_send("project:validation/test-paytype", "")
         assert exc_info.value.status_code == 400
         client.close()
 
     def test_whitespace_string_rejected(self, server_url: str) -> None:
         client = MansioClient(server_url, "tester")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("test-paytype", "   \t\n  ")
+            client.channel_send("project:validation/test-paytype", "   \t\n  ")
         assert exc_info.value.status_code == 400
         client.close()
 
     def test_valid_string_accepted(self, server_url: str) -> None:
         client = MansioClient(server_url, "tester")
-        client.channel_send("test-paytype-ok", "hello world")
-        msgs = client.channel_read("test-paytype-ok")
+        client.channel_send("project:validation/test-paytype-ok", "hello world")
+        msgs = client.channel_read("project:validation/test-paytype-ok")
         assert len(msgs) == 1
         assert msgs[0].payload == "hello world"
         client.close()
@@ -172,27 +195,27 @@ class TestLimitValidation:
 
     def test_negative_limit_rejected(self, server_url: str) -> None:
         http = HttpClient()
-        resp = http.get(f"{server_url}/v1/query?channel=test-lim&limit=-1")
+        resp = http.get(f"{server_url}/v1/query?channel=project:validation/test-lim&limit=-1")
         assert resp.status_code == 400
         http.close()
 
     def test_zero_limit_rejected(self, server_url: str) -> None:
         http = HttpClient()
-        resp = http.get(f"{server_url}/v1/query?channel=test-lim&limit=0")
+        resp = http.get(f"{server_url}/v1/query?channel=project:validation/test-lim&limit=0")
         assert resp.status_code == 400
         http.close()
 
     def test_positive_limit_accepted(self, server_url: str) -> None:
         client = MansioClient(server_url, "tester")
-        client.channel_send("test-lim", "msg1")
-        client.channel_send("test-lim", "msg2")
-        msgs = client.channel_read("test-lim", limit=1)
+        client.channel_send("project:validation/test-lim", "msg1")
+        client.channel_send("project:validation/test-lim", "msg2")
+        msgs = client.channel_read("project:validation/test-lim", limit=1)
         assert len(msgs) == 1
         client.close()
 
     def test_float_limit_rejected(self, server_url: str) -> None:
         http = HttpClient()
-        resp = http.get(f"{server_url}/v1/query?channel=test-lim&limit=3.5")
+        resp = http.get(f"{server_url}/v1/query?channel=project:validation/test-lim&limit=3.5")
         assert resp.status_code == 400
         http.close()
 
@@ -206,7 +229,7 @@ class TestPayloadSizeLimit:
         resp = http.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-size",
+                "channel": "project:validation/test-size",
                 "sender": "tester",
                 "msg_type": "text",
                 "payload": oversized,
@@ -221,7 +244,7 @@ class TestPayloadSizeLimit:
         resp = http.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-size",
+                "channel": "project:validation/test-size",
                 "sender": "tester",
                 "msg_type": "text",
                 "payload": exact,
@@ -235,7 +258,7 @@ class TestPayloadSizeLimit:
         resp = http.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-size",
+                "channel": "project:validation/test-size",
                 "sender": "tester",
                 "msg_type": "text",
                 "payload": "hello world",
@@ -250,7 +273,7 @@ class TestMetadataValidation:
 
     def _publish(self, http, url, **extra):
         body = {
-            "channel": "test-meta",
+            "channel": "project:validation/test-meta",
             "sender": "tester",
             "msg_type": "chat",
             "payload": "hello",
@@ -366,7 +389,7 @@ class TestPublishSenderAndReferences:
 
     def _publish(self, server_url: str, **overrides):
         body = {
-            "channel": "general",
+            "channel": "project:validation/general",
             "sender": "agent-x",
             "msg_type": "text",
             "payload": "hi",

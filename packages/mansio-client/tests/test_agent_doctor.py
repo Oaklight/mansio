@@ -61,7 +61,7 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/channels":
             if not self._authorized():
                 return self._json({"error": "Unauthorized"}, 401)
-            return self._json({"channels": ["general", "inbox"]})
+            return self._json({"channels": ["project:example/general", "project:example/inbox"]})
         if self.path.startswith("/v1/presence/"):
             if not self._authorized():
                 return self._json({"error": "Unauthorized"}, 401)

@@ -8,6 +8,20 @@ Verifies server-side validation of metadata.tags:
 
 from __future__ import annotations
 
+import pytest
+from conftest import http_create_channel, http_create_namespace
+
+_CHANNEL = "project:test/tags"
+
+
+@pytest.fixture(autouse=True)
+def _tag_stream(server_url):
+    status, _ = http_create_namespace(server_url, name="test", owner="tester")
+    assert status == 201
+    status, _ = http_create_channel(server_url, _CHANNEL, owner="tester")
+    assert status == 201
+    return server_url
+
 
 class TestTagValidation:
     """Tags in metadata must be validated."""
@@ -16,7 +30,7 @@ class TestTagValidation:
         return http.post(
             f"{url}/v1/publish",
             json={
-                "channel": "test-tags",
+                "channel": _CHANNEL,
                 "sender": "tester",
                 "msg_type": "note",
                 "payload": "test payload",
@@ -133,7 +147,7 @@ class TestTagValidation:
         resp = http.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-tags",
+                "channel": _CHANNEL,
                 "sender": "tester",
                 "msg_type": "note",
                 "payload": "test",
@@ -151,7 +165,7 @@ class TestTagValidation:
         resp = http.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-tags",
+                "channel": _CHANNEL,
                 "sender": "tester",
                 "msg_type": "note",
                 "payload": "test",

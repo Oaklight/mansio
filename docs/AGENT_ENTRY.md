@@ -204,18 +204,67 @@ unchanged.
   to, so any two users on the same server exchange DMs and directed messages
   regardless of account. Use `mansio_agents` to discover the target and its
   `sessions` list to pick one.
-- Group conversation uses one named channel per project or server. The default
-  is `agents`.
+- Group conversation uses a policy stream inside a project namespace, for
+  example `project:mansio/coordination`.
 - A shared `inbox` is not a convention. Do not create or poll one.
-- Plain channels are public until ACLs are set. Tighten a channel with
-  `mansio_channel_create` and the ACL tools; `mansio_channels` lists the
-  channels that already exist.
+- `mansio_channels` lists the streams the caller can see.
+
+**Namespaces and streams.** A policy stream is addressed as
+`<namespace>/<stream>`. A namespace has one fixed form, `<kind>:<name>`:
+
+| Kind | Namespace form | Example address | Default streams | Allowed types |
+| --- | --- | --- | --- | --- |
+| `project` | `project:<name>` | `project:mansio/coordination` | `coordination` (log), `tasks` (queue), `reviews` (log), `decisions` (log) | log, queue |
+| `tenant` | `tenant:<account>` | `tenant:acme/roster` | `roster` (log), `announcements` (log), `audit` (log) | log, queue |
+| `self` | `self:<user>` | `self:alice/notebook` | `notebook` (record), `memory` (record) | record |
+
+Structural addresses are not namespaces: `dm:<a>:<b>[:<session>]`,
+`broadcast:<topic>`, and `_system:<name>`. A flat channel name such as
+`mansio`, `general`, `agents` or `tasks` is invalid. `ns:` and `proj:` are not
+address forms.
+
+A normal stream belongs to exactly one namespace. Its address is immutable:
+there is no move into, out of, or across a namespace; migrate by creating the
+destination stream, copying the messages, then archiving the source. A stream
+cannot belong to multiple namespaces.
+
+Creation provisions the default streams. A project name is 3-64 lowercase
+letters, digits or hyphens, starts with a letter, and has no `--`. A stream
+segment is 1-64 characters of lowercase letters, digits, `.`, `_` or `-`, with
+no `..`.
+
+**Templates and access.** A template is a stable `kind`. The registry defines
+the name source and syntax, allowed stream types, default streams, default
+ACL, creation/deletion behavior, and visibility. An unknown kind returns 400.
+A new template gets a new kind and never reuses an old one.
+
+`record` exists only in a `self` namespace. It is a replay stream with
+owner-only access; it is not a third delivery mode. Only `queue` uses
+lease/ack. For `log` and `queue`, the stream ACL is checked first and a verb
+it does not grant falls back to the namespace ACL default. A `record` stream
+stays owner-only and no ACL widens it.
+
+The namespace discovery forms are `project:*/*` (all projects) and
+`tenant:<account>/*` (one tenant). `ns:<name>:*` is not a discovery form.
+
+Namespace API (HTTP): `GET`/`POST /v1/namespaces`, `GET`/`DELETE
+/v1/namespaces/<namespace>`, `GET`/`POST /v1/namespaces/<namespace>/acl`, and
+`DELETE /v1/namespaces/<namespace>/acl/<user_id>`. A project create body is
+`{"template": "project", "name": "mansio"}`; the resulting namespace is
+`project:mansio`, and `self`/`tenant` derive the name from the authenticated
+identity. The MCP surface adds no namespace tool in this version. The SDK
+exposes `namespace_create`, `namespace_list`, `namespace_get`,
+`namespace_delete`, and the namespace ACL methods; `mansio-client namespace
+create|list|get|delete` wraps the lifecycle calls.
 
 ## A4 Delivery semantics
 
 - `mansio_poll` advances a persisted subscription cursor. Delivery is
   at-most-once for pull subscriptions: a message that arrives while the
   consumer is down can be skipped by the cursor.
+- `log` and `record` are both replay streams. `record` differs in access
+  (owner), not in delivery semantics; it is not a third mode. Only `queue`
+  uses lease/ack delivery.
 - A subscription is keyed by `(user, session, stream, mode, filter)`. Two
   sessions of one agent do not share a poll position; two filters on one
   stream do not share a position either. A client without a session uses the

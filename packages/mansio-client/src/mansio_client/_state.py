@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from typing import Literal, overload
 
     from mansio_core.transport import Transport
-    from mansio_core.types import Message, Subscription
+    from mansio_core.types import ACLEntry, Message, Namespace, Subscription
 
     from mansio_client.coalesce import _Coalescer
     from mansio_client.loop import LoopSuspected, _LoopGuard
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
         _session_id: str | None
         _display_name: str
         _transport: Transport
+        _self_namespace_ready: bool
         _subscriptions: dict[str, Subscription]
         _subscription_index: dict[tuple[str, str, str], str]
         _persisted: dict[str, str]
@@ -44,6 +45,24 @@ if TYPE_CHECKING:
         def _directed_dm_channel(sender: str, recipient: str, session_id: str) -> str: ...
 
         def _restore_subscriptions(self) -> None: ...
+
+        def namespace_create(self, name: str | None = ..., template: str = ...) -> Namespace: ...
+
+        def namespace_list(self, template: str | None = ...) -> list[Namespace]: ...
+
+        def namespace_get(self, name: str) -> Namespace: ...
+
+        def namespace_delete(self, name: str) -> bool: ...
+
+        def namespace_acl_get(self, name: str) -> list[ACLEntry]: ...
+
+        def namespace_acl_add(self, name: str, user_id: str, permission: str = ...) -> ACLEntry: ...
+
+        def namespace_acl_remove(self, name: str, user_id: str) -> bool: ...
+
+        def _ensure_self_namespace(self) -> str: ...
+
+        def _self_stream(self, stream: str) -> str: ...
 
         @staticmethod
         def _tag_filter(

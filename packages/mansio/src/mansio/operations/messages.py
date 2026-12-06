@@ -25,7 +25,7 @@ from mansio_core.contracts import (
     PublishRequest,
     QueryRequest,
 )
-from mansio_core.types import Message
+from mansio_core.types import Message, split_namespace_stream
 
 from mansio._vendor.structlog import get_logger
 from mansio.authz import DM_NAME_EXPECTED, dm_participants, dm_target_session
@@ -298,6 +298,14 @@ def publish(ctx: OperationContext, principal: Principal, dto: PublishRequest) ->
     """Validate the channel, metadata, and sender, publish, and compute the DM warning."""
     validate_channel_name(dto.channel, token_store=ctx.token_store)
     validate_control_metadata(dto.metadata, principal=principal, sender=dto.sender)
+
+    if split_namespace_stream(dto.channel) is not None:
+        try:
+            meta = ctx.bus.get_channel_meta(dto.channel)
+        except NotImplementedError:
+            meta = None
+        if meta is None:
+            raise OperationError("not_found", f"Stream '{dto.channel}' not found")
 
     user_id = principal.user_id
     if user_id is not None:

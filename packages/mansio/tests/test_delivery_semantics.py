@@ -26,11 +26,12 @@ from mansio_core.types import Message
 
 A_ID = "claude-demo-1"
 B_ID = "codex-demo-1"
-PULL_CHANNEL = "pull-once"
-READ_CHANNEL = "read-only"
-QUEUE_CHANNEL = "queue-lane"
-STREAM_CHANNEL = "stream-lane"
-EMPTY_CHANNEL = "empty"
+_NS = "delivery"
+PULL_CHANNEL = f"project:{_NS}/pull-once"
+READ_CHANNEL = f"project:{_NS}/read-only"
+QUEUE_CHANNEL = f"project:{_NS}/queue-lane"
+STREAM_CHANNEL = f"project:{_NS}/stream-lane"
+EMPTY_CHANNEL = f"project:{_NS}/empty"
 REQUEST_TIMEOUT = 10.0
 
 # Lease is 1 s; wait a little past it without a long sleep.
@@ -49,6 +50,11 @@ def identities(mansio_server):
     a = MansioClient(url, A_ID, token=tokens[A_ID])
     b = MansioClient(url, B_ID, token=tokens[B_ID])
     try:
+        a.namespace_create(_NS)
+        a.namespace_acl_add(f"project:{_NS}", B_ID, "member")
+        for channel in (PULL_CHANNEL, READ_CHANNEL, STREAM_CHANNEL, EMPTY_CHANNEL):
+            a.channel_create(channel, stream_type="log")
+        a.channel_create(QUEUE_CHANNEL, stream_type="queue")
         yield url, a, b, tokens
     finally:
         a.close()

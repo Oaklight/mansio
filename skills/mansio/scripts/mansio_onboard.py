@@ -6,9 +6,9 @@ Subcommands:
   install        run ``mansio-agent install`` for a runtime, then doctor --json
   skill-install  copy this skill into a Claude Code skills directory
   check          verify MANSIO_URL / MANSIO_USER_ID / MANSIO_TOKEN
-  smoke          publish and read back a note on the agent's own notebook
+  smoke          ensure the self namespace, then publish and read back on self:<user>/notebook
   register       (operator) create a user id and its first token via the admin API
-  channel        create a channel if it does not exist yet
+  channel        create a stream from a full <namespace>/<stream> address
 
 Every subcommand that can fail prints one JSON object (``--json`` on
 ``check``) or a compact text line, and exits non-zero on failure.  Paths use
@@ -35,7 +35,7 @@ import urllib.request
 from pathlib import Path
 
 USER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
-CHANNEL_RE = re.compile(r"^[^\s/]{1,128}$")  # the server applies the full rule
+CHANNEL_RE = re.compile(r"^(?:project|tenant|self):[^:/\s]+/[^:/\s]+$")
 _ENV_NAMES = ("MANSIO_URL", "MANSIO_USER_ID", "MANSIO_TOKEN")
 _RUNTIME_CONFIGS = {
     "claude-code": Path(".claude") / "settings.json",
@@ -268,36 +268,56 @@ def cmd_smoke(_: argparse.Namespace) -> int:
     url, user, token = _env()
     opener = urllib.request.build_opener()
     results = []
-    channel = f"notebook:{user}"
-    payload_text = f"mansio skill smoke {os.getpid()}"
-    status, body = _call(
-        opener,
-        "POST",
-        f"{url}/v1/publish",
-        token,
-        {"channel": channel, "sender": user, "msg_type": "note", "payload": payload_text},
-    )
-    message_id = body.get("message_id") if status in (200, 201) else None
+    channel = f"self:{user}/notebook"
+
+    status, body = _call(opener, "POST", f"{url}/v1/namespaces", token, {"template": "self"})
+    namespace_ok = status in (200, 201, 409)
     results.append(
         {
-            "name": "publish note",
-            "ok": message_id is not None,
-            "detail": message_id or f"POST /v1/publish -> {status}: {_error_text(body)}",
+            "name": "ensure self namespace",
+            "ok": namespace_ok,
+            "detail": (
+                f"self:{user} ready (POST /v1/namespaces -> {status})"
+                if namespace_ok
+                else f"POST /v1/namespaces -> {status}: {_error_text(body)}"
+            ),
         }
     )
-    if message_id:
-        query = urllib.parse.urlencode({"channel": channel, "limit": 20, "order": "newest"})
-        status, body = _call(opener, "GET", f"{url}/v1/query?{query}", token)
-        found = any(
-            (m.get("id") or m.get("message_id")) == message_id for m in (body.get("messages") or [])
+
+    if namespace_ok:
+        payload_text = f"mansio skill smoke {os.getpid()}"
+        status, body = _call(
+            opener,
+            "POST",
+            f"{url}/v1/publish",
+            token,
+            {"channel": channel, "sender": user, "msg_type": "note", "payload": payload_text},
         )
+        message_id = body.get("message_id") if status in (200, 201) else None
         results.append(
             {
-                "name": "read back",
-                "ok": status == 200 and found,
-                "detail": f"{message_id} {'seen' if found else 'not seen'} (GET /v1/query -> {status})",
+                "name": "publish note",
+                "ok": message_id is not None,
+                "detail": message_id or f"POST /v1/publish -> {status}: {_error_text(body)}",
             }
         )
+        if message_id:
+            query = urllib.parse.urlencode({"channel": channel, "limit": 20, "order": "newest"})
+            status, body = _call(opener, "GET", f"{url}/v1/query?{query}", token)
+            found = any(
+                (m.get("id") or m.get("message_id")) == message_id
+                for m in (body.get("messages") or [])
+            )
+            results.append(
+                {
+                    "name": "read back",
+                    "ok": status == 200 and found,
+                    "detail": (
+                        f"{message_id} {'seen' if found else 'not seen'} "
+                        f"(GET /v1/query -> {status})"
+                    ),
+                }
+            )
     ok = all(r["ok"] for r in results)
     return _emit({"ok": ok, "checks": results}, 0 if ok else 1)
 
@@ -344,7 +364,10 @@ def cmd_register(args: argparse.Namespace) -> int:
 
 def cmd_channel(args: argparse.Namespace) -> int:
     if not CHANNEL_RE.match(args.name):
-        sys.exit("invalid channel name")
+        sys.exit(
+            "invalid channel address; expected <namespace>/<stream>, e.g. "
+            "project:mansio/tasks or self:<user>/notebook"
+        )
     url, user, token = _env()
     opener = urllib.request.build_opener()
     quoted = urllib.parse.quote(args.name, safe="")
@@ -407,7 +430,7 @@ def main() -> int:
     r.set_defaults(fn=cmd_register)
 
     ch = sub.add_parser("channel")
-    ch.add_argument("name")
+    ch.add_argument("name", help="Full stream address, e.g. project:mansio/tasks")
     ch.add_argument("--visibility", choices=["public", "private"], default="public")
     _env_parent(ch)
     ch.set_defaults(fn=cmd_channel)

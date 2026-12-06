@@ -7,6 +7,7 @@ Verifies that channel_read(limit=N) returns the newest N messages
 from __future__ import annotations
 
 import pytest
+from conftest import http_create_channel, http_create_namespace
 from mansio.backends import MemoryBackend
 from mansio.backends.memory import MemoryBackend as MemoryBackendDirect
 from mansio.backends.sqlite import SQLiteBackend
@@ -22,6 +23,17 @@ def _publish_n(bus: Bus, n: int, channel: str = "ch") -> list[str]:
         msg_id = bus.publish(channel, "agent", "text", f"msg-{i}")
         ids.append(msg_id)
     return ids
+
+
+@pytest.fixture()
+def order_server(server_url):
+    """A no-auth server with the public streams these HTTP tests use."""
+    status, _ = http_create_namespace(server_url, name="order", owner="test-agent")
+    assert status in (200, 201)
+    for stream in ("newest", "oldest", "invalid", "read-newest", "read-oldest", "poll"):
+        status, _ = http_create_channel(server_url, f"project:order/{stream}", owner="test-agent")
+        assert status == 201
+    return server_url
 
 
 # ── MemoryBackend ─────────────────────────────────────────────
@@ -182,38 +194,38 @@ class TestBusQueryOrder:
 class TestHttpAdapterOrder:
     """Test order query parameter via HTTP."""
 
-    def test_query_order_newest(self, server_url):
+    def test_query_order_newest(self, order_server):
         from mansio_client.transport import HttpTransport
 
-        transport = HttpTransport(server_url)
+        transport = HttpTransport(order_server)
         for i in range(5):
-            transport.publish("test-order", "agent", "text", f"msg-{i}")
+            transport.publish("project:order/newest", "agent", "text", f"msg-{i}")
 
-        result = transport.query("test-order", limit=3, order="newest")
+        result = transport.query("project:order/newest", limit=3, order="newest")
         assert len(result) == 3
         assert [m.payload for m in result] == ["msg-2", "msg-3", "msg-4"]
         transport.close()
 
-    def test_query_order_oldest_default(self, server_url):
+    def test_query_order_oldest_default(self, order_server):
         from mansio_client.transport import HttpTransport
 
-        transport = HttpTransport(server_url)
+        transport = HttpTransport(order_server)
         for i in range(5):
-            transport.publish("test-order-old", "agent", "text", f"msg-{i}")
+            transport.publish("project:order/oldest", "agent", "text", f"msg-{i}")
 
-        result = transport.query("test-order-old", limit=3)
+        result = transport.query("project:order/oldest", limit=3)
         assert len(result) == 3
         assert [m.payload for m in result] == ["msg-0", "msg-1", "msg-2"]
         transport.close()
 
-    def test_query_order_invalid(self, server_url):
+    def test_query_order_invalid(self, order_server):
         from mansio_client.transport import HttpTransport, MansioAPIError
 
-        transport = HttpTransport(server_url)
-        transport.publish("test-order-inv", "agent", "text", "msg")
+        transport = HttpTransport(order_server)
+        transport.publish("project:order/invalid", "agent", "text", "msg")
 
         with pytest.raises(MansioAPIError, match="400"):
-            transport.query("test-order-inv", order="invalid")  # type: ignore[arg-type]
+            transport.query("project:order/invalid", order="invalid")  # type: ignore[arg-type]
         transport.close()
 
 
@@ -223,36 +235,36 @@ class TestHttpAdapterOrder:
 class TestMansioClientOrder:
     """Test MansioClient.channel_read() order parameter."""
 
-    def test_channel_read_defaults_to_newest(self, server_url):
+    def test_channel_read_defaults_to_newest(self, order_server):
         from mansio_client import MansioClient
 
-        with MansioClient(server_url, "test-agent") as client:
+        with MansioClient(order_server, "test-agent") as client:
             for i in range(5):
-                client.channel_send("test-read-newest", f"msg-{i}")
+                client.channel_send("project:order/read-newest", f"msg-{i}")
 
-            msgs = client.channel_read("test-read-newest", limit=3)
+            msgs = client.channel_read("project:order/read-newest", limit=3)
             assert [m.payload for m in msgs] == ["msg-2", "msg-3", "msg-4"]
 
-    def test_channel_read_oldest_explicit(self, server_url):
+    def test_channel_read_oldest_explicit(self, order_server):
         from mansio_client import MansioClient
 
-        with MansioClient(server_url, "test-agent") as client:
+        with MansioClient(order_server, "test-agent") as client:
             for i in range(5):
-                client.channel_send("test-read-oldest", f"msg-{i}")
+                client.channel_send("project:order/read-oldest", f"msg-{i}")
 
-            msgs = client.channel_read("test-read-oldest", limit=3, order="oldest")
+            msgs = client.channel_read("project:order/read-oldest", limit=3, order="oldest")
             assert [m.payload for m in msgs] == ["msg-0", "msg-1", "msg-2"]
 
-    def test_channel_poll_uses_oldest(self, server_url):
+    def test_channel_poll_uses_oldest(self, order_server):
         """channel_poll() should use oldest order (cursor-based forward pagination)."""
         from mansio_client import MansioClient
 
-        with MansioClient(server_url, "test-agent") as client:
+        with MansioClient(order_server, "test-agent") as client:
             for i in range(5):
-                client.channel_send("test-poll-order", f"msg-{i}")
+                client.channel_send("project:order/poll", f"msg-{i}")
 
             # This test is about ordering, so include the client's own sends.
-            msgs = client.channel_poll("test-poll-order", include_own=True)
+            msgs = client.channel_poll("project:order/poll", include_own=True)
             assert [m.payload for m in msgs] == [
                 "msg-0",
                 "msg-1",

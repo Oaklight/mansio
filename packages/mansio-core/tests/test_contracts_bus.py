@@ -11,6 +11,8 @@ from mansio_core.contracts import (
     ChannelCreateRequest,
     ChannelsRequest,
     ContractError,
+    NamespaceCreateRequest,
+    NamespacesRequest,
     PresenceHeartbeatRequest,
     PresenceListRequest,
     PublishRequest,
@@ -26,6 +28,8 @@ from mansio_core.contracts import (
     parse_channel_create,
     parse_channels,
     parse_heartbeat,
+    parse_namespace_create,
+    parse_namespaces,
     parse_presence_list,
     parse_publish,
     parse_query,
@@ -365,6 +369,52 @@ class TestChannelContracts:
             parse_channel_create({"name": " ", "type": "log"})
         with pytest.raises(ContractError, match="visibility must be"):
             parse_channel_create({"name": "ops", "visibility": "secret", "type": "log"})
+
+
+class TestNamespaceContracts:
+    def test_list_defaults_to_all_templates(self) -> None:
+        assert parse_namespaces({}) == NamespacesRequest(template=None)
+
+    @pytest.mark.parametrize("template", ["project", "tenant", "self"])
+    def test_list_accepts_each_template(self, template: str) -> None:
+        assert parse_namespaces({"template": template}).template == template
+
+    def test_list_rejects_an_unknown_template(self) -> None:
+        with pytest.raises(ContractError, match="template must be") as exc:
+            parse_namespaces({"template": "team"})
+        assert exc.value.field == "template"
+
+    def test_create_project_requires_a_name(self) -> None:
+        with pytest.raises(ContractError, match="'name' is required") as exc:
+            parse_namespace_create({"template": "project"})
+        assert exc.value.field == "name"
+
+    def test_create_project_strips_the_name(self) -> None:
+        request = parse_namespace_create(
+            {"template": "project", "name": " team ", "owner": "alice"}
+        )
+        assert request == NamespaceCreateRequest(template="project", name="team", owner="alice")
+
+    @pytest.mark.parametrize("template", ["self", "tenant"])
+    def test_self_and_tenant_derive_the_name(self, template: str) -> None:
+        assert parse_namespace_create({"template": template}).name is None
+
+    @pytest.mark.parametrize("body", [None, [], "project", 1])
+    def test_create_rejects_a_non_object_body(self, body) -> None:
+        with pytest.raises(ContractError):
+            parse_namespace_create(body)
+
+    @pytest.mark.parametrize("template", [None, "", "team", 1])
+    def test_create_rejects_an_unknown_template(self, template) -> None:
+        with pytest.raises(ContractError, match="template must be") as exc:
+            parse_namespace_create({"template": template, "name": "team"})
+        assert exc.value.field == "template"
+
+    @pytest.mark.parametrize("name", [1, True, []])
+    def test_create_rejects_a_non_string_name(self, name) -> None:
+        with pytest.raises(ContractError, match="'name' must be a string") as exc:
+            parse_namespace_create({"template": "project", "name": name})
+        assert exc.value.field == "name"
 
 
 class TestACLContracts:

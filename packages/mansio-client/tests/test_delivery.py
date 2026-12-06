@@ -16,7 +16,9 @@ from mansio_client.delivery import agent as delivery_agent
 
 
 def _message(message_id: str) -> Any:
-    return SimpleNamespace(id=message_id, sender="agent-1", payload="hello", channel="general")
+    return SimpleNamespace(
+        id=message_id, sender="agent-1", payload="hello", channel="project:example/general"
+    )
 
 
 class _FakeClient:
@@ -39,7 +41,7 @@ class _FakeClient:
 
     def channel_list(self, *, detail: bool = False, include_system: bool = False) -> list[str]:
         self.list_calls.append(detail)
-        return ["general", "_system:agents"]
+        return ["project:example/general", "_system:agents"]
 
     def channel_poll(
         self,
@@ -98,7 +100,7 @@ class _FakeClient:
 
     def check_unread(self, *, include_own: bool = False) -> dict[str, int]:
         self.unread_calls.append(include_own)
-        return {"general": len(self.messages) - self.cursor}
+        return {"project:example/general": len(self.messages) - self.cursor}
 
     def queue_publish(
         self,
@@ -170,35 +172,35 @@ def _delivery(messages: list[Any] | None = None) -> tuple[_FakeClient, AgentDeli
 def test_pull_advances_the_cursor() -> None:
     client, delivery = _delivery([_message("m1"), _message("m2")])
 
-    assert [m.id for m in delivery.pull("general")] == ["m1", "m2"]
+    assert [m.id for m in delivery.pull("project:example/general")] == ["m1", "m2"]
     assert client.cursor == 2
-    assert delivery.pull("general") == []
-    assert client.polls == [("general", False), ("general", False)]
+    assert delivery.pull("project:example/general") == []
+    assert client.polls == [("project:example/general", False), ("project:example/general", False)]
 
 
 def test_pull_passes_include_own() -> None:
     client, delivery = _delivery()
-    delivery.pull("general", include_own=True)
-    assert client.polls == [("general", True)]
+    delivery.pull("project:example/general", include_own=True)
+    assert client.polls == [("project:example/general", True)]
 
 
 def test_pull_forwards_tag_filters() -> None:
     client, delivery = _delivery()
-    delivery.pull("general", project="mansio", schema_version=1)
-    assert client.polls == [("general", False)]
+    delivery.pull("project:example/general", project="mansio", schema_version=1)
+    assert client.polls == [("project:example/general", False)]
     assert client.poll_filters == [{"project": "mansio", "schema_version": 1}]
 
 
 def test_read_does_not_advance_the_cursor() -> None:
     client, delivery = _delivery([_message("m1"), _message("m2")])
 
-    assert [m.id for m in delivery.read("general")] == ["m1", "m2"]
+    assert [m.id for m in delivery.read("project:example/general")] == ["m1", "m2"]
     assert client.cursor == 0
-    assert [m.id for m in delivery.read("general")] == ["m1", "m2"]
+    assert [m.id for m in delivery.read("project:example/general")] == ["m1", "m2"]
     assert client.cursor == 0
-    assert [m.id for m in delivery.pull("general")] == ["m1", "m2"]
+    assert [m.id for m in delivery.pull("project:example/general")] == ["m1", "m2"]
     assert client.reads[-1] == {
-        "channel": "general",
+        "channel": "project:example/general",
         "limit": 10,
         "after": None,
         "order": "newest",
@@ -211,7 +213,7 @@ def test_read_does_not_advance_the_cursor() -> None:
 def test_read_forwards_every_filter() -> None:
     client, delivery = _delivery()
     delivery.read(
-        "dev",
+        "project:example/dev",
         limit=5,
         after="m0",
         order="oldest",
@@ -221,7 +223,7 @@ def test_read_forwards_every_filter() -> None:
     )
     assert client.reads == [
         {
-            "channel": "dev",
+            "channel": "project:example/dev",
             "limit": 5,
             "after": "m0",
             "order": "oldest",
@@ -235,17 +237,17 @@ def test_read_forwards_every_filter() -> None:
 def test_check_unread_does_not_advance_the_cursor() -> None:
     client, delivery = _delivery([_message("m1"), _message("m2")])
 
-    assert delivery.check_unread() == {"general": 2}
+    assert delivery.check_unread() == {"project:example/general": 2}
     assert client.unread_calls == [False]
     assert client.cursor == 0
-    assert [m.id for m in delivery.pull("general")] == ["m1", "m2"]
+    assert [m.id for m in delivery.pull("project:example/general")] == ["m1", "m2"]
 
 
 def test_channels_does_not_advance_any_cursor() -> None:
     client, delivery = _delivery([_message("m1")])
 
-    assert delivery.channels() == ["general", "_system:agents"]
-    assert delivery.channels(detail=True) == ["general", "_system:agents"]
+    assert delivery.channels() == ["project:example/general", "_system:agents"]
+    assert delivery.channels(detail=True) == ["project:example/general", "_system:agents"]
     assert client.list_calls == [False, True]
     assert client.cursor == 0
 
@@ -254,21 +256,21 @@ def test_channels_does_not_advance_any_cursor() -> None:
 def test_wait_rejects_a_non_number_timeout(value: Any) -> None:
     _, delivery = _delivery()
     with pytest.raises(ValueError) as exc:
-        delivery.wait("general", value)
+        delivery.wait("project:example/general", value)
     assert str(exc.value) == "timeout_seconds must be a number"
 
 
 def test_wait_rejects_a_negative_timeout() -> None:
     _, delivery = _delivery()
     with pytest.raises(ValueError) as exc:
-        delivery.wait("general", -1)
+        delivery.wait("project:example/general", -1)
     assert str(exc.value) == "timeout_seconds must be non-negative"
 
 
 def test_wait_rejects_a_timeout_above_the_maximum() -> None:
     _, delivery = _delivery()
     with pytest.raises(ValueError) as exc:
-        delivery.wait("general", MAX_WAIT_SECONDS + 1)
+        delivery.wait("project:example/general", MAX_WAIT_SECONDS + 1)
     assert str(exc.value) == f"timeout_seconds must be at most {MAX_WAIT_SECONDS}"
 
 
@@ -284,18 +286,18 @@ def test_wait_returns_as_soon_as_messages_arrive(clock: _Clock) -> None:
 
     client = _Scripted()
 
-    result = AgentDelivery(client).wait("agents", 5)
+    result = AgentDelivery(client).wait("project:example/agents", 5)
 
     assert result.timed_out is False
     assert [m.id for m in result.messages] == ["m1"]
     assert clock.sleeps == [WAIT_POLL_INTERVAL_SECONDS]
-    assert client.polls == [("agents", False), ("agents", False)]
+    assert client.polls == [("project:example/agents", False), ("project:example/agents", False)]
 
 
 def test_wait_times_out_exactly_at_the_deadline(clock: _Clock) -> None:
     client, delivery = _delivery()
 
-    result = delivery.wait("agents", 3)
+    result = delivery.wait("project:example/agents", 3)
 
     assert result.timed_out is True
     assert result.messages == []
@@ -307,7 +309,7 @@ def test_wait_times_out_exactly_at_the_deadline(clock: _Clock) -> None:
 def test_wait_uses_the_default_timeout(clock: _Clock) -> None:
     _, delivery = _delivery()
 
-    delivery.wait("agents")
+    delivery.wait("project:example/agents")
 
     assert clock.now == DEFAULT_WAIT_SECONDS
     assert len(clock.sleeps) == DEFAULT_WAIT_SECONDS
@@ -316,7 +318,7 @@ def test_wait_uses_the_default_timeout(clock: _Clock) -> None:
 def test_wait_zero_polls_once(clock: _Clock) -> None:
     client, delivery = _delivery()
 
-    result = delivery.wait("agents", 0)
+    result = delivery.wait("project:example/agents", 0)
 
     assert result.timed_out is True
     assert clock.sleeps == []
@@ -326,9 +328,9 @@ def test_wait_zero_polls_once(clock: _Clock) -> None:
 def test_wait_passes_include_own() -> None:
     client, delivery = _delivery([_message("m1")])
 
-    delivery.wait("agents", 5, include_own=True)
+    delivery.wait("project:example/agents", 5, include_own=True)
 
-    assert client.polls == [("agents", True)]
+    assert client.polls == [("project:example/agents", True)]
 
 
 def test_queue_methods_delegate() -> None:
@@ -340,17 +342,20 @@ def test_queue_methods_delegate() -> None:
     client.ack_result = completed
     client.status_result = state
 
-    assert delivery.queue_publish("work", "do it") == "msg-q1"
-    assert delivery.queue_publish("work", "job", msg_type="job", metadata={"p": 1}) == "msg-q1"
-    assert delivery.queue_claim("work") is claimed
-    assert delivery.queue_claim("work", lease_seconds=45) is claimed
+    assert delivery.queue_publish("project:example/tasks", "do it") == "msg-q1"
+    assert (
+        delivery.queue_publish("project:example/tasks", "job", msg_type="job", metadata={"p": 1})
+        == "msg-q1"
+    )
+    assert delivery.queue_claim("project:example/tasks") is claimed
+    assert delivery.queue_claim("project:example/tasks", lease_seconds=45) is claimed
     assert delivery.queue_ack("msg-q1") is completed
     assert delivery.queue_status("msg-q1") is state
     assert client.queue_calls == [
-        ("publish", "work", "do it", "task", None),
-        ("publish", "work", "job", "job", {"p": 1}),
-        ("claim", "work", 300),
-        ("claim", "work", 45),
+        ("publish", "project:example/tasks", "do it", "task", None),
+        ("publish", "project:example/tasks", "job", "job", {"p": 1}),
+        ("claim", "project:example/tasks", 300),
+        ("claim", "project:example/tasks", 45),
         ("ack", "msg-q1"),
         ("status", "msg-q1"),
     ]
@@ -360,8 +365,11 @@ def test_stream_is_advisory_and_delegated() -> None:
     client, delivery = _delivery()
     callback = lambda message: None  # noqa: E731 - identity matters for the assert
 
-    assert delivery.subscribe("general", callback, include_own=True, coalesce_ms=25) == "sub-1"
-    assert client.subscribe_calls == [("general", callback, None, True, 25)]
+    assert (
+        delivery.subscribe("project:example/general", callback, include_own=True, coalesce_ms=25)
+        == "sub-1"
+    )
+    assert client.subscribe_calls == [("project:example/general", callback, None, True, 25)]
     assert delivery.recent_warnings == client.warnings
 
 

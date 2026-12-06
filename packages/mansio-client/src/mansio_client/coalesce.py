@@ -184,7 +184,7 @@ class CoalesceMixin:
             from mansio_client.injectors import ClaudeCodeInjector
 
             injector = ClaudeCodeInjector(project_dir=".")
-            sub_ids = client.listen(["general", "inbox"], injector)
+            sub_ids = client.listen(["project:example/general", "project:example/inbox"], injector)
             # ... later ...
             for sid in sub_ids:
                 client.unsubscribe(sid)

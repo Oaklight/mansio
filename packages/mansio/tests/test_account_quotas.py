@@ -13,6 +13,7 @@ import weakref
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from conftest import create_project_namespace
 from mansio._vendor.httpclient import Client as HttpClient
 from mansio.admin.server import AdminServer
 from mansio.authz import ChannelAuthorizer
@@ -87,7 +88,7 @@ def _shared_unavailable(*_args, **_kwargs):
     raise sqlite3.OperationalError("database is locked")
 
 
-def _publish(ctx: OperationContext, principal: Principal, channel: str = "general"):
+def _publish(ctx: OperationContext, principal: Principal, channel: str = "broadcast:quota"):
     sender = principal.user_id or "_system"
     return message_ops.publish(
         ctx,
@@ -149,44 +150,50 @@ class TestOwnedChannelQuota:
         _set_quota(store, max_owned_channels=2)
         principal = Principal.user(USER, account_id=ACCOUNT)
 
-        channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:one"))
+        ctx.bus.create_channel("legacy:one", USER)
+        namespace = create_project_namespace(ctx.bus, "quota", owner=USER)
         for channel in (
             "dm:agent-alice:agent-bob",
             "broadcast:ops",
-            "notebook:agent-alice",
-            "memory:agent-alice",
+            f"{namespace.name}/coordination",
         ):
             _publish(ctx, principal, channel)
             meta = ctx.bus.get_channel_meta(channel)
             assert meta is not None and meta.owner == USER
 
-        channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:two"))
+        ctx.bus.create_channel("legacy:two", USER)
         with pytest.raises(OperationError) as failure:
-            channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:three"))
+            channel_ops.create_channel(
+                ctx, principal, ChannelCreateRequest(name="project:quota/extra")
+            )
         assert failure.value.kind == "quota_exceeded"
-        assert ctx.bus.get_channel_meta("project:three") is None
+        assert ctx.bus.get_channel_meta("project:quota/extra") is None
 
     def test_lowering_below_usage_keeps_existing_owned_channels(self, ctx, store):
         store.create_token(USER, account_id=ACCOUNT)
         principal = Principal.user(USER, account_id=ACCOUNT)
-        channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:one"))
-        channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:two"))
+        ctx.bus.create_channel("legacy:one", USER)
+        ctx.bus.create_channel("legacy:two", USER)
         _set_quota(store, max_owned_channels=1)
+        create_project_namespace(ctx.bus, "quota", owner=USER)
 
-        assert ctx.bus.get_channel_meta("project:one") is not None
-        assert ctx.bus.get_channel_meta("project:two") is not None
+        assert ctx.bus.get_channel_meta("legacy:one") is not None
+        assert ctx.bus.get_channel_meta("legacy:two") is not None
         with pytest.raises(OperationError) as failure:
-            channel_ops.create_channel(ctx, principal, ChannelCreateRequest(name="project:three"))
+            channel_ops.create_channel(
+                ctx, principal, ChannelCreateRequest(name="project:quota/tasks", type="queue")
+            )
         assert failure.value.kind == "quota_exceeded"
 
     def test_supertoken_is_exempt(self, ctx, store):
         store.create_token(USER, account_id=ACCOUNT)
         _set_quota(store, max_owned_channels=0)
+        create_project_namespace(ctx.bus, "quota", owner="agent-seed")
         for index in range(2):
             meta = channel_ops.create_channel(
                 ctx,
                 Principal.supertoken(),
-                ChannelCreateRequest(name=f"project:{index}", owner="agent-seed"),
+                ChannelCreateRequest(name=f"project:quota/s{index}", owner="agent-seed"),
             )
             assert meta is not None
 
@@ -221,7 +228,7 @@ class TestPublishQuota:
         assert failure.value.kind == "rate_limited"
 
         for _ in range(3):
-            _publish(ctx, Principal.supertoken(), "general")
+            _publish(ctx, Principal.supertoken(), "broadcast:quota")
 
     def test_non_value_error_releases_the_reserved_slot(self, ctx, store, monkeypatch):
         store.create_token(USER, account_id=ACCOUNT)
@@ -273,7 +280,7 @@ class TestPublishQuota:
         def publish_request():
             body = json.dumps(
                 {
-                    "channel": "general",
+                    "channel": "broadcast:quota",
                     "sender": USER,
                     "msg_type": "chat",
                     "payload": "hello",
@@ -722,7 +729,7 @@ class TestAdminQuotaAPI:
         store.set_account_quotas(ACCOUNT, {"max_publish_per_minute": 1})
 
         body = {
-            "channel": "general",
+            "channel": "broadcast:quota",
             "sender": USER,
             "msg_type": "chat",
             "payload": "hello",

@@ -220,6 +220,14 @@ def test_wake_text_is_the_fixed_template() -> None:
     )
 
 
+def test_wake_text_accepts_a_full_stream_address() -> None:
+    channel = "project:mansio/tasks"
+    assert (
+        tmux_bridge.wake_text(channel, ID1)
+        == f"Mansio: new message in {channel} id={ID1}. Call mansio_read and handle it."
+    )
+
+
 @pytest.mark.parametrize(
     ("channel", "message_id"),
     [

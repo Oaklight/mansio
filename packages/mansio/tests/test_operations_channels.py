@@ -13,7 +13,7 @@ from mansio.operations.channels import (
 )
 from mansio.principal import Principal
 from mansio_core.contracts import ChannelCreateRequest, RegistryLookupRequest
-from mansio_core.types import ChannelMeta
+from mansio_core.types import ChannelMeta, Namespace
 
 
 def _meta(name: str = "team", owner: str = "agent-1") -> ChannelMeta:
@@ -68,6 +68,13 @@ class _FakeBus:
             {"name": "secret-room", "owner": "agent-2"},
         ]
         self.meta_result: ChannelMeta | None = _meta()
+        self.namespace_result: Namespace | None = Namespace(
+            name="project:team",
+            template="project",
+            owner="agent-1",
+            account_id=None,
+            created_at="2026-01-01T00:00:00Z",
+        )
         self.meta_error: Exception | None = None
         self.create_result = _meta()
         self.create_error: Exception | None = None
@@ -87,16 +94,22 @@ class _FakeBus:
         owner: str,
         visibility: str = "public",
         stream_type: str = "log",
+        namespace: str | None = None,
     ) -> ChannelMeta:
         if self.create_error is not None:
             raise self.create_error
-        self.created = (name, owner, visibility, stream_type)
+        self.created = (name, owner, visibility, stream_type, namespace)
         return self.create_result
 
     def get_channel_meta(self, channel: str) -> ChannelMeta | None:
         if self.meta_error is not None:
             raise self.meta_error
         return self.meta_result
+
+    def get_namespace(self, name: str) -> Namespace | None:
+        if self.namespace_result is not None and self.namespace_result.name == name:
+            return self.namespace_result
+        return None
 
     def delete_channel(self, channel: str) -> int:
         if self.delete_error is not None:
@@ -170,39 +183,47 @@ class TestListChannels:
 class TestCreateChannel:
     def test_scoped_caller_forces_the_token_as_owner(self, ctx, bus, authz) -> None:
         meta = create_channel(
-            ctx, Principal.user("agent-1"), ChannelCreateRequest(name="team", owner="agent-2")
+            ctx,
+            Principal.user("agent-1"),
+            ChannelCreateRequest(name="project:team/ops", owner="agent-2"),
         )
         assert meta is bus.create_result
-        assert bus.created == ("team", "agent-1", "public", "log")
+        assert bus.created == ("project:team/ops", "agent-1", "private", "log", "project:team")
 
     def test_forwards_the_stream_type(self, ctx, bus) -> None:
         create_channel(
             ctx,
             Principal.user("agent-1"),
-            ChannelCreateRequest(name="team", type="queue"),
+            ChannelCreateRequest(name="project:team/ops", type="queue"),
         )
-        assert bus.created == ("team", "agent-1", "public", "queue")
+        assert bus.created == ("project:team/ops", "agent-1", "private", "queue", "project:team")
 
     def test_a_create_denial_is_forbidden(self, ctx, bus, authz) -> None:
         authz.create_denial_result = "no create for you"
         with pytest.raises(OperationError) as exc:
-            create_channel(ctx, Principal.user("agent-1"), ChannelCreateRequest(name="team"))
+            create_channel(
+                ctx, Principal.user("agent-1"), ChannelCreateRequest(name="project:team/ops")
+            )
         assert exc.value.kind == "forbidden"
         assert exc.value.message == "no create for you"
         assert bus.created is None
 
     def test_privileged_caller_needs_an_explicit_owner(self, ctx, bus) -> None:
         with pytest.raises(OperationError) as exc:
-            create_channel(ctx, Principal.supertoken(), ChannelCreateRequest(name="team"))
+            create_channel(
+                ctx, Principal.supertoken(), ChannelCreateRequest(name="project:team/ops")
+            )
         assert exc.value.kind == "bad_request"
         assert exc.value.message == "'owner' is required for supertoken/no-auth"
         assert bus.created is None
 
     def test_privileged_caller_records_the_given_owner(self, ctx, bus) -> None:
         create_channel(
-            ctx, Principal.supertoken(), ChannelCreateRequest(name="team", owner="operator")
+            ctx,
+            Principal.supertoken(),
+            ChannelCreateRequest(name="project:team/ops", owner="operator"),
         )
-        assert bus.created == ("team", "operator", "public", "log")
+        assert bus.created == ("project:team/ops", "operator", "private", "log", "project:team")
 
     def test_a_malformed_dm_name_is_bad_request(self, ctx, bus) -> None:
         with pytest.raises(OperationError) as exc:
@@ -214,7 +235,9 @@ class TestCreateChannel:
         bus.create_error = ValueError("channel 'team' already exists")
         with pytest.raises(OperationError) as exc:
             create_channel(
-                ctx, Principal.supertoken(), ChannelCreateRequest(name="team", owner="operator")
+                ctx,
+                Principal.supertoken(),
+                ChannelCreateRequest(name="project:team/ops", owner="operator"),
             )
         assert exc.value.kind == "conflict"
         assert exc.value.message == "channel 'team' already exists"
@@ -225,7 +248,9 @@ class TestCreateChannel:
         bus.create_error = NotImplementedError
         with pytest.raises(NotImplementedError):
             create_channel(
-                ctx, Principal.supertoken(), ChannelCreateRequest(name="team", owner="operator")
+                ctx,
+                Principal.supertoken(),
+                ChannelCreateRequest(name="project:team/ops", owner="operator"),
             )
 
 

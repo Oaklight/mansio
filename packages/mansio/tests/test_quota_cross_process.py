@@ -53,7 +53,7 @@ def _publish(ctx: OperationContext) -> None:
     message_ops.publish(
         ctx,
         Principal.user(USER, account_id=ACCOUNT),
-        PublishRequest(channel="general", sender=USER, msg_type="chat", payload="x"),
+        PublishRequest(channel="broadcast:quota", sender=USER, msg_type="chat", payload="x"),
     )
 
 
@@ -335,5 +335,7 @@ class TestFallback:
             message_ops.publish(
                 ctx,
                 Principal.user(USER, account_id=ACCOUNT),
-                PublishRequest(channel="general", sender=USER, msg_type="chat", payload="x"),
+                PublishRequest(
+                    channel="broadcast:quota", sender=USER, msg_type="chat", payload="x"
+                ),
             )

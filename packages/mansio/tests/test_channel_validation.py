@@ -1,11 +1,11 @@
 """Tests for channel name validation in ``mansio.operations.validation``.
 
 Verifies:
-- User channel naming rules (length, start/end chars, specials)
-- Trailing underscore rejection (consistent with other trailing specials)
-- 64-char boundary (stated max is 64, not 63)
-- Reserved prefix enforcement
-- Unicode channel names
+- Policy streams are ``<namespace>/<stream>``; a plain name is rejected
+- Namespace grammar for project, ``self:<user>`` and ``tenant:<account>``
+- Stream grammar (length, character set, no ``..``)
+- Reserved structural prefixes keep their own grammar
+- Legacy ``notebook:`` / ``memory:`` prefixes are gone
 """
 
 from __future__ import annotations
@@ -24,87 +24,101 @@ def _assert_rejected(name: str) -> None:
 class TestValidateChannelName:
     """Unit tests for validate_channel_name."""
 
-    # --- Valid user channels ---
+    # --- Valid policy streams ---
 
     @pytest.mark.parametrize(
         "name",
         [
-            "abc",  # minimum length
-            "general",  # typical name
-            "dev-log",  # hyphens
-            "test.channel",  # dots
-            "test_channel",  # underscores in middle
-            "a" * 64,  # maximum length
-            "ab1",  # ends with digit
-            "café",  # Unicode (French)
-            "проект",  # Unicode (Russian)
-            "中文频道",  # Unicode (Chinese)
-            "テスト",  # Unicode (Japanese)
-            "über-cool",  # Unicode (German)
-            "my_test.chan-1",  # mixed separators
+            "project:team/abc",  # minimum stream length
+            "project:team/general",  # typical name
+            "project:team/dev-log",  # hyphens
+            "project:team/test.channel",  # dots
+            "project:team/test_channel",  # underscores
+            "project:team/" + "a" * 64,  # maximum stream length accepted by the regex
+            "project:team/ab1",  # starts with a letter, ends with a digit
+            "project:team/1starts-digit",  # stream may start with a digit
+            "project:team/my_test.chan-1",  # mixed separators
+            "self:alice/notebook",
+            "tenant:acme/roster",
         ],
     )
-    def test_valid_user_channel(self, name: str) -> None:
+    def test_valid_policy_stream(self, name: str) -> None:
         validate_channel_name(name)
+
+    # --- Invalid: plain names ---
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "abc",
+            "general",
+            "dev-log",
+            "a" * 64,
+            "UPPERCASE",
+            "café",
+            "中文频道",
+        ],
+    )
+    def test_plain_names_are_rejected(self, name: str) -> None:
+        _assert_rejected(name)
 
     # --- Invalid: length ---
 
     @pytest.mark.parametrize(
         "name",
         [
-            "",  # empty
-            "a",  # 1 char
-            "ab",  # 2 chars
-            "a" * 65,  # over max
-            "a" * 128,  # way over max
+            "",
+            "/",
+            "project:team/",
+            "/stream",
+            "project:" + "a" * 65 + "/stream",
+            "project:team/" + "a" * 65,
+            "project:" + "a" * 100 + "/" + "b" * 100,
         ],
     )
     def test_reject_bad_length(self, name: str) -> None:
         _assert_rejected(name)
 
-    # --- Invalid: start character ---
+    # --- Invalid: bad namespace ---
 
     @pytest.mark.parametrize(
         "name",
         [
-            "1starts-digit",
-            "-starts-hyphen",
-            ".starts-dot",
-            "_starts-under",
+            "team/stream",  # bare namespace without a template prefix
+            "project:1team/stream",  # namespace starts with a digit
+            "project:-team/stream",  # namespace starts with a hyphen
+            "project:.team/stream",  # namespace starts with a dot
+            "project:_team/stream",  # namespace starts with an underscore
+            "project:team-/stream",  # namespace ends with a hyphen
+            "project:team./stream",  # namespace ends with a dot
+            "project:team_/stream",  # namespace ends with an underscore
+            "project:team--name/stream",  # consecutive hyphens
+            "project:TEAM/stream",  # uppercase namespace
+            "project:has spaces/stream",
+            "project:team:other/stream",  # unknown colon prefix
+            "self:/stream",  # empty self user
+            "self:Alice/stream",  # invalid user id
+            "tenant:/stream",  # empty tenant account
+            "tenant:ACME/stream",  # uppercase account
         ],
     )
-    def test_reject_bad_start(self, name: str) -> None:
+    def test_reject_bad_namespace(self, name: str) -> None:
         _assert_rejected(name)
 
-    # --- Invalid: trailing special characters ---
+    # --- Invalid: bad stream ---
 
     @pytest.mark.parametrize(
         "name",
         [
-            "abc-",  # trailing hyphen
-            "abc.",  # trailing dot
-            "abc_",  # trailing underscore
+            "project:team/test::double",
+            "project:team/test..double",
+            "project:team/has spaces",
+            "project:team/has\ttab",
+            "project:team/UPPER",
+            "project:team/stream:",
         ],
     )
-    def test_reject_trailing_special(self, name: str) -> None:
-        _assert_rejected(name)
-
-    # --- Invalid: format ---
-
-    @pytest.mark.parametrize(
-        "name",
-        [
-            "UPPERCASE",
-            "has spaces",
-            "has\ttab",
-            "test::double",  # consecutive colons (won't match anyway)
-            "test--double",  # consecutive hyphens
-            "test..double",  # consecutive dots
-            "test__double",  # consecutive underscores
-            "test.-mixed",  # consecutive mixed specials
-        ],
-    )
-    def test_reject_bad_format(self, name: str) -> None:
+    def test_reject_bad_stream(self, name: str) -> None:
         _assert_rejected(name)
 
     # --- Reserved prefixes pass name validation (auth enforced elsewhere) ---
@@ -116,50 +130,43 @@ class TestValidateChannelName:
         """
         validate_channel_name("broadcast:test")
 
-    # --- Valid system channels ---
+    # --- Valid structural channels ---
 
     @pytest.mark.parametrize(
         "name",
         [
             "_system:agents",
             "dm:alice:bob",
-            "notebook:elena",
-            "memory:elena",
             "broadcast:releases",
         ],
     )
-    def test_valid_system_channel(self, name: str) -> None:
+    def test_valid_structural_channel(self, name: str) -> None:
         validate_channel_name(name)
+
+    # --- Removed private prefixes ---
+
+    @pytest.mark.parametrize("name", ["notebook:elena", "memory:elena"])
+    def test_legacy_private_prefixes_are_rejected(self, name: str) -> None:
+        _assert_rejected(name)
 
     # --- Invalid: trailing newline ---
 
     @pytest.mark.parametrize(
         "name",
         [
-            "abc\n",  # plain user channel
-            "general\n",  # plain user channel
-            "_system:agents\n",  # system channel
-            "notebook:alice\n",  # reserved prefix
-            "broadcast:releases\n",  # reserved prefix
-            "dm:alice:bob\n",  # newline in a DM participant slot
+            "project:team/general\n",
+            "_system:agents\n",
+            "broadcast:releases\n",
+            "dm:alice:bob\n",
         ],
     )
     def test_reject_trailing_newline(self, name: str) -> None:
         """#384: a ``$`` anchor also matches before a trailing newline."""
         _assert_rejected(name)
 
-    # --- Boundary: exactly 64 chars ---
+    # --- Boundary: exactly 64 chars in the stream ---
 
-    def test_64_char_boundary(self) -> None:
-        """64 chars should be accepted (stated max), 65 rejected."""
-        validate_channel_name("a" * 64)
-        _assert_rejected("a" * 65)
-
-    # --- Trailing underscore consistency ---
-
-    def test_trailing_special_consistency(self) -> None:
-        """All trailing specials (hyphen, dot, underscore) should be rejected."""
-        for suffix in ["-", ".", "_"]:
-            name = "test" + suffix
-            with pytest.raises(OperationError):
-                validate_channel_name(name)
+    def test_stream_length_boundary(self) -> None:
+        """The stream segment accepts 64 chars; 65 is rejected."""
+        validate_channel_name("project:team/" + "a" * 64)
+        _assert_rejected("project:team/" + "a" * 65)

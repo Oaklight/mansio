@@ -44,7 +44,7 @@ def _register_delete_routes(app: App, ctx: RouteContext) -> None:
         settings=ctx.settings,
     )
 
-    @app.delete("/v1/channels/<channel_name>")
+    @app.delete("/v1/channels/<path:channel_name>")
     async def delete_channel(request: Request, channel_name: str = "") -> dict | tuple:
         if not channel_name:
             return _error("Bad Request", "Channel name required", 400)

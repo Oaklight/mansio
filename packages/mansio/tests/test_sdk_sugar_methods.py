@@ -213,8 +213,8 @@ class TestServerStability:
 
             # Server should still be healthy — verify with channel_list
             channels = client.channel_list()
-            assert "notebook:elena" in channels
-            assert "memory:elena" in channels
+            assert "self:elena/notebook" in channels
+            assert "self:elena/memory" in channels
 
             # Verify reads work too
             assert len(client.note_read()) == 1

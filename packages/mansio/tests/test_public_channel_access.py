@@ -4,7 +4,7 @@ Verifies:
 - Query on public channels returns all agents' messages (not just own)
 - SSE subscribe to public channels succeeds (no 403)
 - DM isolation: agents not in DM can't see messages
-- Private channel restrictions (notebook:, memory:) still enforced
+- Private record streams (``self:<user>/notebook`` and ``memory``) still enforced
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import threading
 import time
 
 import pytest
+from conftest import create_project_namespace, create_self_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import MemoryBackend
@@ -29,6 +30,19 @@ def auth_server(tmp_path):
     token_store = TokenStore(db_path)
 
     bus = Bus(backend=MemoryBackend())
+    for namespace, owner in (("dev", "alice"), ("shared", "agent-a"), ("multi", "listener")):
+        create_project_namespace(bus, namespace, owner=owner)
+    bus.create_channel("project:dev/general", "alice", visibility="public", namespace="project:dev")
+    bus.create_channel(
+        "project:shared/general", "agent-a", visibility="public", namespace="project:shared"
+    )
+    for stream in ("a", "b"):
+        bus.create_channel(
+            f"project:multi/{stream}", "listener", visibility="public", namespace="project:multi"
+        )
+    for user in ("milo", "target", "alice"):
+        create_self_namespace(bus, user)
+
     adapter = HttpAdapter(host="127.0.0.1", port=0, token_store=token_store)
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -40,9 +54,10 @@ def auth_server(tmp_path):
     host, port = adapter.address
     url = f"http://{host}:{port}"
 
-    yield url, token_store
+    yield url, token_store, bus
 
     server.shutdown()
+    bus.close()
 
 
 class TestPublicChannelQuery:
@@ -50,7 +65,7 @@ class TestPublicChannelQuery:
 
     def test_query_public_channel_shows_all_agents(self, auth_server) -> None:
         """Two agents post to a public channel; each should see both messages."""
-        url, store = auth_server
+        url, store, _bus = auth_server
 
         alice_token = store.create_token("alice", "Alice's token")["token"]
         bob_token = store.create_token("bob", "Bob's token")["token"]
@@ -58,17 +73,17 @@ class TestPublicChannelQuery:
         alice_t = HttpTransport(url, user_id="alice", token=alice_token)
         bob_t = HttpTransport(url, user_id="bob", token=bob_token)
 
-        alice_t.publish("dev-mansio", "alice", "chat", "hello from alice")
-        bob_t.publish("dev-mansio", "bob", "chat", "hello from bob")
+        alice_t.publish("project:dev/general", "alice", "chat", "hello from alice")
+        bob_t.publish("project:dev/general", "bob", "chat", "hello from bob")
 
         # Alice queries — should see both messages
-        alice_msgs = alice_t.query("dev-mansio", limit=100)
+        alice_msgs = alice_t.query("project:dev/general", limit=100)
         alice_senders = {m.sender for m in alice_msgs}
         assert "alice" in alice_senders, "Alice should see her own message"
         assert "bob" in alice_senders, "Alice should see Bob's message on public channel"
 
         # Bob queries — should also see both messages
-        bob_msgs = bob_t.query("dev-mansio", limit=100)
+        bob_msgs = bob_t.query("project:dev/general", limit=100)
         bob_senders = {m.sender for m in bob_msgs}
         assert "alice" in bob_senders, "Bob should see Alice's message on public channel"
         assert "bob" in bob_senders, "Bob should see his own message"
@@ -78,7 +93,7 @@ class TestPublicChannelQuery:
 
     def test_query_public_channel_message_count(self, auth_server) -> None:
         """Each agent should get the full message count on a public channel."""
-        url, store = auth_server
+        url, store, _bus = auth_server
 
         a_token = store.create_token("agent-a", "A")["token"]
         b_token = store.create_token("agent-b", "B")["token"]
@@ -88,13 +103,13 @@ class TestPublicChannelQuery:
         b_t = HttpTransport(url, user_id="agent-b", token=b_token)
         c_t = HttpTransport(url, user_id="agent-c", token=c_token)
 
-        a_t.publish("shared-channel", "agent-a", "chat", "msg-a")
-        b_t.publish("shared-channel", "agent-b", "chat", "msg-b")
-        c_t.publish("shared-channel", "agent-c", "chat", "msg-c")
+        a_t.publish("project:shared/general", "agent-a", "chat", "msg-a")
+        b_t.publish("project:shared/general", "agent-b", "chat", "msg-b")
+        c_t.publish("project:shared/general", "agent-c", "chat", "msg-c")
 
         # All three agents should see all three messages
         for transport, name in [(a_t, "agent-a"), (b_t, "agent-b"), (c_t, "agent-c")]:
-            msgs = transport.query("shared-channel", limit=100)
+            msgs = transport.query("project:shared/general", limit=100)
             assert len(msgs) == 3, f"{name} should see all 3 messages, got {len(msgs)}"
 
         a_t.close()
@@ -109,14 +124,14 @@ class TestPublicChannelSSE:
         """Subscribing to a public channel should not return 403."""
         from mansio._vendor.httpclient import Client as HttpClient
 
-        url, store = auth_server
+        url, store, _bus = auth_server
         token = store.create_token("listener", "Listener token")["token"]
 
         http = HttpClient(
             headers={"Authorization": f"Bearer {token}"},
         )
         # SSE subscribe — should return 200 with text/event-stream, not 403
-        resp = http.get(f"{url}/v1/subscribe?channel=dev-mansio", stream=True)
+        resp = http.get(f"{url}/v1/subscribe?channel=project:dev/general", stream=True)
         assert resp.status_code == 200, (
             f"Expected 200 for public channel SSE, got {resp.status_code}: {resp.text}"
         )
@@ -126,14 +141,14 @@ class TestPublicChannelSSE:
         """Subscribing to multiple public channels at once should succeed."""
         from mansio._vendor.httpclient import Client as HttpClient
 
-        url, store = auth_server
+        url, store, _bus = auth_server
         token = store.create_token("multi-sub", "Multi sub token")["token"]
 
         http = HttpClient(
             headers={"Authorization": f"Bearer {token}"},
         )
         resp = http.get(
-            f"{url}/v1/subscribe?channel=channel-a&channel=channel-b",
+            f"{url}/v1/subscribe?channel=project:multi/a&channel=project:multi/b",
             stream=True,
         )
         assert resp.status_code == 200, (
@@ -147,7 +162,7 @@ class TestDMIsolation:
 
     def test_dm_query_filters_non_participants(self, auth_server) -> None:
         """Agent not in a DM channel should not see its messages."""
-        url, store = auth_server
+        url, store, _bus = auth_server
 
         alice_token = store.create_token("alice", "Alice")["token"]
         bob_token = store.create_token("bob", "Bob")["token"]
@@ -178,7 +193,7 @@ class TestDMIsolation:
         """SSE subscribe to a DM channel should fail for non-participants."""
         from mansio._vendor.httpclient import Client as HttpClient
 
-        url, store = auth_server
+        url, store, _bus = auth_server
         token = store.create_token("eve", "Eve's token")["token"]
 
         http = HttpClient(
@@ -192,11 +207,11 @@ class TestDMIsolation:
 
 
 class TestPrivateChannelIsolation:
-    """notebook: and memory: channels must still enforce ownership."""
+    """``self`` notebook and memory record streams must enforce ownership."""
 
     def test_notebook_query_filtered_for_other_agent(self, auth_server) -> None:
         """Agent should not see messages in another agent's notebook via query."""
-        url, store = auth_server
+        url, store, _bus = auth_server
 
         milo_token = store.create_token("milo", "Milo")["token"]
         elena_token = store.create_token("elena", "Elena")["token"]
@@ -204,15 +219,15 @@ class TestPrivateChannelIsolation:
         milo_t = HttpTransport(url, user_id="milo", token=milo_token)
         elena_t = HttpTransport(url, user_id="elena", token=elena_token)
 
-        milo_t.publish("notebook:milo", "milo", "note", "milo's private note")
+        milo_t.publish("self:milo/notebook", "milo", "note", "milo's private note")
 
         # Milo sees his own note
-        milo_msgs = milo_t.query("notebook:milo", limit=100)
+        milo_msgs = milo_t.query("self:milo/notebook", limit=100)
         assert len(milo_msgs) == 1
 
         # Elena should be denied access to Milo's notebook — 403
         with pytest.raises(MansioAPIError) as exc_info:
-            elena_t.query("notebook:milo", limit=100)
+            elena_t.query("self:milo/notebook", limit=100)
         assert exc_info.value.status_code == 403
 
         milo_t.close()
@@ -222,13 +237,13 @@ class TestPrivateChannelIsolation:
         """SSE subscribe to another agent's memory channel should fail."""
         from mansio._vendor.httpclient import Client as HttpClient
 
-        url, store = auth_server
+        url, store, _bus = auth_server
         token = store.create_token("snooper", "Snooper")["token"]
 
         http = HttpClient(
             headers={"Authorization": f"Bearer {token}"},
         )
-        resp = http.get(f"{url}/v1/subscribe?channel=memory:target", stream=True)
+        resp = http.get(f"{url}/v1/subscribe?channel=self:target/memory", stream=True)
         assert resp.status_code == 403, (
             f"Expected 403 for non-owner memory subscribe, got {resp.status_code}"
         )
@@ -238,13 +253,13 @@ class TestPrivateChannelIsolation:
         """SSE subscribe to own notebook channel should succeed."""
         from mansio._vendor.httpclient import Client as HttpClient
 
-        url, store = auth_server
+        url, store, _bus = auth_server
         token = store.create_token("alice", "Alice")["token"]
 
         http = HttpClient(
             headers={"Authorization": f"Bearer {token}"},
         )
-        resp = http.get(f"{url}/v1/subscribe?channel=notebook:alice", stream=True)
+        resp = http.get(f"{url}/v1/subscribe?channel=self:alice/notebook", stream=True)
         assert resp.status_code == 200, (
             f"Expected 200 for own notebook subscribe, got {resp.status_code}"
         )

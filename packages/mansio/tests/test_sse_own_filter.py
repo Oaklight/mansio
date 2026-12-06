@@ -180,14 +180,35 @@ class TestNoBoundUser:
         assert sub.senders() == ["alice", "bob"]
 
     def test_no_auth_mode_filter_is_a_no_op(self, server_url) -> None:
-        with _Collector(f"{server_url}/v1/subscribe?channel=general&exclude_own=true") as sub:
+        status, data = _req(
+            server_url,
+            "/v1/namespaces",
+            None,
+            {"template": "project", "name": "test", "owner": "alice"},
+        )
+        assert status in (200, 201), data
+        status, data = _req(
+            server_url,
+            "/v1/channels",
+            None,
+            {
+                "name": "project:test/general",
+                "owner": "alice",
+                "visibility": "public",
+                "type": "log",
+            },
+        )
+        assert status == 201, data
+        with _Collector(
+            f"{server_url}/v1/subscribe?channel=project:test/general&exclude_own=true"
+        ) as sub:
             for sender in ("alice", "bob"):
                 status, data = _req(
                     server_url,
                     "/v1/publish",
                     None,
                     {
-                        "channel": "general",
+                        "channel": "project:test/general",
                         "sender": sender,
                         "msg_type": "chat",
                         "payload": f"from {sender}",

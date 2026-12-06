@@ -76,6 +76,7 @@ from mansio.adapters.routes import channel_admin as channel_admin_routes
 from mansio.adapters.routes import channels as channel_routes
 from mansio.adapters.routes import health as health_routes
 from mansio.adapters.routes import messages as message_routes
+from mansio.adapters.routes import namespaces as namespace_routes
 from mansio.adapters.routes import presence as presence_routes
 from mansio.adapters.routes import publish as publish_routes
 from mansio.adapters.routes import queue as queue_routes
@@ -449,12 +450,13 @@ class HttpAdapter:
             publish_routes,
             channel_routes,
             auth_routes,
+            channel_admin_routes,
             message_routes,
             registry_routes,
             queue_routes,
             presence_routes,
+            namespace_routes,
             subscription_routes,
-            channel_admin_routes,
             sse_routes,
         ):
             module.register(self._app, ctx)

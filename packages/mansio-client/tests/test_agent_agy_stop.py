@@ -42,7 +42,7 @@ def test_first_clean_stop_runs_the_watcher_and_continues() -> None:
         stdout=out,
         stderr=err,
         watcher=watcher,
-        channels=["coordination"],
+        channels=["project:example/coordination"],
         arm_at_head=True,
     )
 
@@ -54,7 +54,7 @@ def test_first_clean_stop_runs_the_watcher_and_continues() -> None:
     assert err.getvalue() == ""
     assert seen["poll_format"] == "plain"
     assert seen["runtime"] == "agy"
-    assert seen["channels"] == ["coordination"]
+    assert seen["channels"] == ["project:example/coordination"]
     assert seen["token"] is None
     assert seen["timeout"] == config.AGY_STOP_WAKE_TIMEOUT_SECONDS
     assert seen["interval"] == watch.DEFAULT_INTERVAL_SECONDS
@@ -236,13 +236,13 @@ def test_cli_wires_the_hidden_handler(monkeypatch: pytest.MonkeyPatch) -> None:
             "--timeout",
             "12",
             "--channels",
-            "coordination,tasks",
+            "project:example/coordination,project:example/tasks",
             "--arm-at-head",
         ]
     )
 
     assert seen == {
         "timeout": 12.0,
-        "channels": ["coordination", "tasks"],
+        "channels": ["project:example/coordination", "project:example/tasks"],
         "arm_at_head": True,
     }
