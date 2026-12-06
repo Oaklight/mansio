@@ -16,6 +16,7 @@ from mansio_client.mcp import (
     _TOOLS,
     _call_tool,
     _handle_request,
+    _ImplicitSession,
     _msg_to_dict,
     _SessionClients,
     _tool_agents,
@@ -1193,16 +1194,39 @@ class TestPresenceTools:
 
 
 class TestMcpSession(unittest.TestCase):
-    """The MCP process may only derive Claude Code's session variable."""
+    """The MCP process derives the runtime session from env or the handoff."""
 
     def test_claude_session_variable_is_used(self) -> None:
         with patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "claude-session"}, clear=True):
             assert resolve_mcp_session() == "claude-session"
 
-    def test_codex_variables_are_ignored(self) -> None:
+    def test_codex_session_variables_are_used(self) -> None:
         env = {"CODEX_SESSION_ID": "codex-session", "CODEX_THREAD_ID": "codex-thread"}
         with patch.dict(os.environ, env, clear=True):
-            assert resolve_mcp_session() is None
+            assert resolve_mcp_session() == "codex-session"
+
+    def test_codex_thread_id_is_the_older_fallback(self) -> None:
+        with patch.dict(os.environ, {"CODEX_THREAD_ID": "codex-thread"}, clear=True):
+            assert resolve_mcp_session() == "codex-thread"
+
+    def test_codex_handoff_is_used_when_env_is_empty(self) -> None:
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch(
+                "mansio_client.mcp.resolve_codex_session", return_value="handoff-session"
+            ) as handoff,
+        ):
+            assert resolve_mcp_session() == "handoff-session"
+        handoff.assert_called_once_with()
+
+    def test_environment_wins_over_the_handoff(self) -> None:
+        env = {"CODEX_THREAD_ID": "env-session"}
+        with (
+            patch.dict(os.environ, env, clear=True),
+            patch("mansio_client.mcp.resolve_codex_session") as handoff,
+        ):
+            assert resolve_mcp_session() == "env-session"
+        handoff.assert_not_called()
 
     def test_mansio_session_wins(self) -> None:
         env = {"MANSIO_SESSION_ID": "explicit", "CLAUDE_CODE_SESSION_ID": "claude-session"}
@@ -1216,6 +1240,27 @@ class TestMcpSession(unittest.TestCase):
     def test_invalid_explicit_argument_raises(self) -> None:
         with self.assertRaises(ValueError):
             resolve_mcp_session("not valid")
+
+
+class TestImplicitSession(unittest.TestCase):
+    """The lazy resolver retries until the runtime advertises a session."""
+
+    def test_missing_initial_value_is_retried_until_found(self) -> None:
+        with patch(
+            "mansio_client.mcp.resolve_mcp_session",
+            side_effect=[None, "later-session", "unused"],
+        ) as resolve:
+            implicit = _ImplicitSession()
+            assert implicit.get() is None
+            assert implicit.get() == "later-session"
+            assert implicit.get() == "later-session"
+        assert resolve.call_count == 2
+
+    def test_initial_value_skips_resolution(self) -> None:
+        with patch("mansio_client.mcp.resolve_mcp_session") as resolve:
+            implicit = _ImplicitSession("startup-session")
+            assert implicit.get() == "startup-session"
+        resolve.assert_not_called()
 
 
 class TestCallerSession(unittest.TestCase):
@@ -1256,6 +1301,43 @@ class TestCallerSession(unittest.TestCase):
         base.channel_poll.assert_not_called()
         session_client.channel_poll.assert_called_once_with("general", include_own=False)
         assert result[0]["id"] == "msg-1"
+
+    def test_implicit_session_switches_the_client(self) -> None:
+        base = MagicMock()
+        base.session_id = None
+        session_client = MagicMock()
+        session_client.channel_poll.return_value = []
+        factory = MagicMock(return_value=session_client)
+
+        _call_tool(
+            base,
+            "mansio_poll",
+            {"channel": "general"},
+            client_factory=factory,
+            implicit_session=lambda: "implicit-session",
+        )
+
+        factory.assert_called_once_with("implicit-session")
+        base.channel_poll.assert_not_called()
+
+    def test_explicit_session_beats_the_implicit_one(self) -> None:
+        base = MagicMock()
+        base.session_id = None
+        session_client = MagicMock()
+        session_client.channel_poll.return_value = []
+        factory = MagicMock(return_value=session_client)
+        implicit = MagicMock(return_value="implicit-session")
+
+        _call_tool(
+            base,
+            "mansio_poll",
+            {"channel": "general", "session_id": "hook-session"},
+            client_factory=factory,
+            implicit_session=implicit,
+        )
+
+        factory.assert_called_once_with("hook-session")
+        implicit.assert_not_called()
 
     def test_no_session_uses_the_base_client(self) -> None:
         base = MagicMock()

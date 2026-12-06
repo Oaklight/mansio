@@ -23,3 +23,9 @@ def _no_ambient_session(monkeypatch):
     """
     for name in _SESSION_ENV:
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_codex_state(monkeypatch, tmp_path):
+    """Keep Codex session handoff records out of the real user state dir."""
+    monkeypatch.setenv("MANSIO_CODEX_STATE_DIR", str(tmp_path / "codex-state"))

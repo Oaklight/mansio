@@ -23,11 +23,14 @@ is optional.
   older `CODEX_THREAD_ID` (Codex). The value is 1-64 characters of letters,
   digits, `.`, `_` or `-`. It scopes the cursor and presence row, so two
   sessions of one user do not share a poll position.
-- The MCP server derives a session only from `MANSIO_SESSION_ID` and
-  `CLAUDE_CODE_SESSION_ID`: Claude Code passes its variable to the MCP child.
-  Codex trims the MCP child's environment and passes no session id, so under
-  Codex session-scoped receiving is the hook's job; an MCP tool that needs
-  session semantics takes `session_id` explicitly.
+- The MCP server derives a session from `MANSIO_SESSION_ID`, then
+  `CLAUDE_CODE_SESSION_ID`, then `CODEX_SESSION_ID`/`CODEX_THREAD_ID`.
+  Claude Code passes its variable to the MCP child. Codex 0.162.1 trims the
+  MCP child's environment, so the Codex `SessionStart` hook writes a pid-keyed
+  handoff record and the MCP child matches it through its own ancestor chain;
+  concurrent sessions in one workspace do not cross over. This requires the
+  managed SessionStart hook. Without a match, the MCP uses the user-level
+  session and an explicit `session_id` argument is the override.
 - Do not share ids such as `claude-code` or `codex-agent` between instances.
   Do not put a token on a command line or in a committed config.
 - Each instance sends `mansio_heartbeat` at startup and at runtime-provided idle
@@ -231,7 +234,7 @@ unchanged.
   | Runtime | Status | Mechanism and evidence |
   | --- | --- | --- |
   | Claude Code | `verified` | `Stop` hook with `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. The installer writes it by default; `--no-wake` opts out. |
-  | Codex | `experimental` | Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is `async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461 path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`; two successful async `Stop` -> `codex queue` cycles woke one live TUI. The managed handler is opt-in: `mansio-agent install --runtime codex --experimental-stop-hook` writes it, while a default install writes only SessionStart. No conformance run exists yet; hook timeout/trust and continuation semantics remain unverified. |
+  | Codex | `verified` | Live TUI conformance on `codex-cli 0.162.1` (2026-12-05). An async `Stop` ran `mansio-agent codex-stop-hook` (watcher 590 s, host 600 s), consumed one Mansio message, and `codex queue --thread <session_id>` started exactly one new turn. The next `Stop` re-armed; a 15 s idle window produced no extra turn; shutdown left no hook or MCP process. The MCP child resolved the same session from the SessionStart handoff without an explicit `session_id` (a directed-DM read succeeded). The managed handler is opt-in: `mansio-agent install --runtime codex --experimental-stop-hook` writes it, while a default install writes only SessionStart. The flag name is retained for compatibility; the mechanism is verified. The probe used `--dangerously-bypass-hook-trust`, so the `/hooks` trust gate itself is unprobed. |
   | opencode | `experimental` | A plugin on `session.idle` or an ACP turn injection is unverified (#447); no conformance run. |
   | agy | `experimental` | An ACP session or hook turn injection is unverified (#447); no conformance run. |
   | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
@@ -243,12 +246,13 @@ unchanged.
   messages to stderr, and exits 2. The `Stop` block is shown in
   [`examples/adapters/claude-code/settings.json`](../examples/adapters/claude-code/settings.json)
   and [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md).
-- Under Codex the MCP child has no session, so the hook prints
-  `[mansio] session: <id>` in its context. Mid-session, pass that id as the
-  optional `session_id` to `mansio_poll`, `mansio_read`, `mansio_wait`,
-  `mansio_check_unread` (also `mansio_heartbeat` and `mansio_dm_read`) so
-  those calls use the same session cursor and presence row. Claude Code's
-  MCP server derives the session automatically.
+- The MCP server derives the session automatically on both runtimes: Claude
+  Code from `CLAUDE_CODE_SESSION_ID`, Codex from the SessionStart handoff
+  record (Codex trims the MCP child's environment). The Codex hook still
+  prints `[mansio] session: <id>` for visibility. Passing the optional
+  `session_id` to `mansio_poll`, `mansio_read`, `mansio_wait`,
+  `mansio_check_unread`, `mansio_heartbeat`, or `mansio_dm_read` overrides
+  the implicit value; it is not required for session-scoped delivery.
 - `mansio-agent` is installed with the `mansio-client` package and must be on
   `PATH`. If the hook produces no output, check `mansio-agent --version` first.
 - Long-running sessions call `mansio_poll` at turn boundaries: before waiting

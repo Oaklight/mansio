@@ -508,7 +508,7 @@ def test_install_codex_warns_that_idle_wake_is_experimental(
     _run(tmp_path, monkeypatch, "install", "codex", "--url", "http://x", "--id", "id-demo-1")
 
     error = capsys.readouterr().err
-    assert "idle wake for codex is experimental" in error
+    assert "idle wake for codex is opt-in" in error
     assert "codex queue" in error
     hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     assert "Stop" not in hooks.get("hooks", {})

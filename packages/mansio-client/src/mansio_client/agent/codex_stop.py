@@ -1,4 +1,4 @@
-"""Handle one experimental Codex ``Stop`` hook.
+"""Handle one Codex ``Stop`` hook.
 
 Codex runs a Stop command asynchronously after a turn.  Exit code 2 alone does
 not start a turn, so this handler waits with the shared watcher and, only after
@@ -106,9 +106,11 @@ def run(
         id; non-zero when the watcher or ``codex queue`` fails.
     """
     stream = sys.stderr if stderr is None else stderr
-    session_id = poll.read_hook_session_id(stdin)
+    payload = poll.read_hook_payload(stdin)
+    session_id = poll.payload_session_id(payload)
     if session_id is None:
         return 0
+    poll.remember_codex_session("codex", payload, session_id)
 
     resolved_timeout = _timeout(stream) if timeout is None else timeout
     if resolved_timeout is None:

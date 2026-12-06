@@ -51,7 +51,10 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--experimental-stop-hook",
         action="store_true",
-        help="Codex only: install the experimental async Stop -> codex queue hook",
+        help=(
+            "Codex only: install the opt-in async Stop -> codex queue hook "
+            "(verified on codex-cli 0.162.1; the flag name is retained)"
+        ),
     )
     install.add_argument(
         "--wake-channels",
@@ -111,7 +114,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     codex_stop_parser = sub.add_parser(
         "codex-stop-hook",
-        help="Internal: handle an experimental Codex Stop hook from stdin",
+        help="Internal: handle a Codex Stop hook from stdin",
     )
     codex_stop_parser.add_argument(
         "--timeout",
@@ -197,10 +200,10 @@ def _wake_config(
     if spec.name != "claude-code":
         if spec.name == "codex":
             print(
-                "warning: idle wake for codex is experimental "
-                "(async Stop -> `codex queue`; no conformance run); "
+                "warning: idle wake for codex is opt-in "
+                "(async Stop -> `codex queue`, verified on codex-cli 0.162.1); "
                 "installing SessionStart polling only. "
-                "Use --experimental-stop-hook to opt in.",
+                "Use --experimental-stop-hook to install the Stop hook.",
                 file=sys.stderr,
             )
         else:

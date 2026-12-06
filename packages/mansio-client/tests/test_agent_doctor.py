@@ -258,7 +258,7 @@ def test_doctor_fails_when_nothing_supplies_the_connection(
     assert "export MANSIO_USER_ID" in out
 
 
-def test_doctor_reports_codex_idle_wake_experimental(server: _StubServer) -> None:
+def test_doctor_reports_codex_idle_wake_verified(server: _StubServer) -> None:
     lines: list[str] = []
 
     code = doctor.run(
@@ -271,9 +271,10 @@ def test_doctor_reports_codex_idle_wake_experimental(server: _StubServer) -> Non
 
     assert code == 1
     text = "\n".join(lines)
-    assert "[FAIL] wake codex: experimental" in text
+    assert "[ok] wake codex: verified" in text
     assert "codex queue" in text
-    assert "no conformance run" in text
+    assert "0.162.1" in text
+    assert "[FAIL] wake codex hook: managed Stop hook is not installed" in text
 
 
 def test_doctor_accepts_declared_runtime_without_an_installer(
@@ -402,7 +403,7 @@ def test_doctor_reports_missing_experimental_codex_stop_hook(
 
     assert code == 1
     text = "\n".join(lines)
-    assert "[FAIL] wake codex hook: managed experimental Stop hook is not installed" in text
+    assert "[FAIL] wake codex hook: managed Stop hook is not installed" in text
     assert "--experimental-stop-hook" in text
 
 
@@ -437,8 +438,8 @@ def test_doctor_reports_installed_experimental_codex_stop_hook(
         cwd=tmp_path,
     )
 
-    assert code == 1
+    assert code == 0
     text = "\n".join(lines)
-    assert "[FAIL] wake codex: experimental" in text
-    assert "[ok] wake codex hook: managed experimental Stop hook installed" in text
+    assert "[ok] wake codex: verified" in text
+    assert "[ok] wake codex hook: managed Stop hook installed" in text
     assert "/hooks" in text

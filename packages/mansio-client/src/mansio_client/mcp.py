@@ -29,6 +29,7 @@ from mansio_core.types import (
 )
 
 from mansio_client import MansioClient
+from mansio_client.codex_session import resolve_codex_session
 from mansio_client.delivery import DEFAULT_WAIT_SECONDS, AgentDelivery
 from mansio_client.env import resolve_session_id, validate_session_id
 
@@ -50,8 +51,8 @@ _PERMISSION_DESCRIPTION = (
 _CALLER_SESSION_ARG: dict[str, Any] = {
     "type": "string",
     "description": (
-        "Caller's own runtime session id. Codex clients pass the value "
-        "printed by `mansio-agent poll`; Claude Code may omit it."
+        "Caller's own runtime session id. Claude Code and Codex advertise it "
+        "automatically; pass this only to override the runtime-provided value."
     ),
 }
 
@@ -1151,6 +1152,7 @@ def _call_tool(
     args: dict[str, Any],
     *,
     client_factory: Callable[[str], MansioClient] | None = None,
+    implicit_session: Callable[[], str | None] | None = None,
 ) -> Any:
     """Execute a tool and return its result.
 
@@ -1162,6 +1164,9 @@ def _call_tool(
             the delivery tools in `_CALLER_SESSION_TOOLS` consult it; the
             target semantics of `mansio_dm_send` and `mansio_user_status`
             keep their own `session_id` meaning.
+        implicit_session: Resolves the runtime session when the caller did
+            not pass one. It is consulted lazily because Codex starts the
+            MCP child before its SessionStart hook has written the handoff.
 
     Returns:
         Tool result (serializable).
@@ -1175,6 +1180,8 @@ def _call_tool(
         raise ValueError(f"Unknown tool: {name}")
     if name in _CALLER_SESSION_TOOLS:
         session_id = _caller_session_id(args)
+        if session_id is None and implicit_session is not None:
+            session_id = implicit_session()
         if session_id is not None and client_factory is not None:
             client = client_factory(session_id)
     return handler(client, args)
@@ -1212,6 +1219,7 @@ def _handle_request(
     req: dict[str, Any],
     *,
     client_factory: Callable[[str], MansioClient] | None = None,
+    implicit_session: Callable[[], str | None] | None = None,
 ) -> dict[str, Any] | None:
     """Process a single JSON-RPC request.
 
@@ -1219,6 +1227,8 @@ def _handle_request(
         client: Base MansioClient.
         req: Parsed JSON-RPC request dict.
         client_factory: Builds a client for a caller-supplied session; see
+            :func:`_call_tool`.
+        implicit_session: Lazily resolves the runtime session; see
             :func:`_call_tool`.
 
     Returns:
@@ -1252,7 +1262,13 @@ def _handle_request(
         tool_name = params.get("name", "")
         tool_args = params.get("arguments", {})
         try:
-            result = _call_tool(client, tool_name, tool_args, client_factory=client_factory)
+            result = _call_tool(
+                client,
+                tool_name,
+                tool_args,
+                client_factory=client_factory,
+                implicit_session=implicit_session,
+            )
             return _ok(
                 req_id,
                 {
@@ -1286,17 +1302,39 @@ def _handle_request(
 def resolve_mcp_session(session_id: str | None = None) -> str | None:
     """Resolve the runtime session for the MCP process.
 
-    Claude Code passes ``CLAUDE_CODE_SESSION_ID`` to the MCP child, so it
-    is used automatically (after an explicit ``MANSIO_SESSION_ID`` or the
-    ``--session-id`` flag).  Codex trims the MCP child's environment and
-    passes no session id, so ``CODEX_*`` variables are deliberately not
-    consulted here: under Codex the ``mansio-agent poll`` hook carries the
-    session, and a tool that needs session semantics takes ``session_id``
-    explicitly.
+    An explicit ``--session-id`` or ``MANSIO_SESSION_ID`` wins.  Otherwise
+    the runtime-neutral environment variables are consulted in order:
+    ``CLAUDE_CODE_SESSION_ID``, ``CODEX_SESSION_ID``, then the older
+    ``CODEX_THREAD_ID``.  Claude Code passes its variable to the MCP child.
+
+    Codex CLI 0.162.1 trims the MCP child environment and passes none of
+    those variables, so the final fallback reads the handoff record written
+    by the SessionStart hook (see :mod:`mansio_client.codex_session`).  The
+    record is matched to this process's ancestor chain, so two Codex
+    sessions in one workspace never share it.  No match means user-level
+    behavior; pass ``session_id`` explicitly to override.
     """
     if session_id is not None:
         return validate_session_id(session_id)
-    return resolve_session_id("claude")
+    return resolve_session_id() or resolve_codex_session()
+
+
+class _ImplicitSession:
+    """Resolve the runtime session lazily and cache it once advertised.
+
+    Codex starts the MCP child before the SessionStart hook has written the
+    handoff record.  Resolving at startup can therefore miss it; resolving
+    again on the first delivery tool call finds it.  A miss is not cached.
+    """
+
+    def __init__(self, initial: str | None = None) -> None:
+        self._value = initial
+
+    def get(self) -> str | None:
+        """Return the cached session, or resolve again while still unknown."""
+        if self._value is None:
+            self._value = resolve_mcp_session()
+        return self._value
 
 
 def serve(
@@ -1314,11 +1352,12 @@ def serve(
         user_id: Agent ID to connect as.
         token: Optional API token.
         display_name: Optional display name.
-        session_id: Optional runtime session. When omitted, only
-            ``MANSIO_SESSION_ID`` and ``CLAUDE_CODE_SESSION_ID`` are
-            consulted; see :func:`resolve_mcp_session`.
+        session_id: Optional runtime session. When omitted, the runtime
+            environment and the Codex SessionStart handoff are consulted;
+            see :func:`resolve_mcp_session`.
     """
     session_id = resolve_mcp_session(session_id)
+    implicit = _ImplicitSession(session_id)
     base = MansioClient(
         url,
         user_id,
@@ -1361,7 +1400,12 @@ def serve(
                 sys.stdout.flush()
                 continue
 
-            resp = _handle_request(base, req, client_factory=sessions.get)
+            resp = _handle_request(
+                base,
+                req,
+                client_factory=sessions.get,
+                implicit_session=implicit.get,
+            )
             if resp is not None:
                 sys.stdout.write(json.dumps(resp) + "\n")
                 sys.stdout.flush()
@@ -1407,9 +1451,9 @@ def main() -> None:
         "--session-id",
         default=env_or("MANSIO_SESSION_ID"),
         help=(
-            "Runtime session (or MANSIO_SESSION_ID, then "
-            "CLAUDE_CODE_SESSION_ID when set). Codex trims the MCP child's "
-            "environment, so pass this explicitly there"
+            "Runtime session. Defaults to MANSIO_SESSION_ID, then "
+            "CLAUDE_CODE_SESSION_ID or CODEX_* when present, then the Codex "
+            "SessionStart handoff. Pass this to override"
         ),
     )
     args = parser.parse_args()

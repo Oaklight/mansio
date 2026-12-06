@@ -207,7 +207,7 @@ def install(
     *token* is written only when the caller passes a value (``--write-token``).
     *wake* installs the managed Claude Code ``Stop`` hook; it is rejected for
     runtimes that do not declare a verified idle-wake path.  *codex_stop_hook*
-    installs the opt-in experimental Codex ``Stop`` handler.  A Codex install
+    installs the opt-in Codex ``Stop`` handler.  A Codex install
     without that flag leaves any existing managed Codex Stop hook untouched;
     ``uninstall`` removes it.
     """
@@ -216,7 +216,7 @@ def install(
             f"idle wake is not supported for {spec.name}; install only the polling hook"
         )
     if codex_stop_hook and spec.name != "codex":
-        raise config.ConfigError("the experimental Stop hook is supported only for codex")
+        raise config.ConfigError("the opt-in Stop hook is supported only for codex")
     if codex_stop_hook and wake is not None:
         raise config.ConfigError("use either the Claude wake hook or the Codex Stop hook")
 
@@ -332,5 +332,5 @@ def has_wake_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> 
 
 
 def has_codex_stop_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
-    """Whether the experimental Codex ``Stop`` hook is present."""
+    """Whether the opt-in Codex ``Stop`` hook is present."""
     return _has_managed_hook(spec, scope, "Stop", config.is_mansio_codex_stop_hook, cwd=cwd)

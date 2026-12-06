@@ -303,7 +303,7 @@ def test_unmanaged_host_warns_and_writes_no_stop_hook(
         ]
     )
 
-    assert "idle wake for codex is experimental" in capsys.readouterr().err
+    assert "idle wake for codex is opt-in" in capsys.readouterr().err
     hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     assert "Stop" not in hooks.get("hooks", {})
     assert not runtimes.has_wake_hook(runtimes.RUNTIMES["codex"], "project")
@@ -557,7 +557,7 @@ def test_fake_host_adapter_injects_a_wake_without_a_terminal(
 
 def test_runtime_matrix_declares_verified_and_experimental_hosts() -> None:
     assert wake.CAPABILITIES["claude-code"].status == "verified"
-    assert wake.CAPABILITIES["codex"].status == "experimental"
+    assert wake.CAPABILITIES["codex"].status == "verified"
     assert wake.CAPABILITIES["opencode"].status == "experimental"
     assert wake.CAPABILITIES["agy"].status == "experimental"
     assert wake.CAPABILITIES["generic"].status == "experimental"

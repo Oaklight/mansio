@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from mansio_client.client import MansioClient
+from mansio_client.codex_session import write_handoff
 from mansio_client.delivery import AgentDelivery
 from mansio_client.env import env_or, resolve_session_id, validate_session_id
 
@@ -24,13 +25,12 @@ def parse_channels(value: str | None) -> list[str] | None:
     return channels or None
 
 
-def read_hook_session_id(stream: Any | None = None) -> str | None:
-    """Return ``session_id`` from the SessionStart payload on stdin.
+def read_hook_payload(stream: Any | None = None) -> dict[str, Any] | None:
+    """Return the JSON object a SessionStart/Stop hook received on stdin.
 
     Claude Code and Codex write one JSON object to the hook's stdin.  A
     terminal is never read, so a manual ``mansio-agent poll`` does not wait
-    for input; an empty, non-JSON, or session-less payload returns ``None``
-    and lets the caller fall back to the environment.
+    for input; an empty or non-JSON payload returns ``None``.
     """
     source = sys.stdin if stream is None else stream
     try:
@@ -48,12 +48,46 @@ def read_hook_session_id(stream: Any | None = None) -> str | None:
         payload = json.loads(raw)
     except json.JSONDecodeError:
         return None
-    if not isinstance(payload, dict):
+    return payload if isinstance(payload, dict) else None
+
+
+def payload_session_id(payload: dict[str, Any] | None) -> str | None:
+    """Return a non-empty ``session_id`` string from a hook payload."""
+    if not payload:
         return None
     session_id = payload.get("session_id")
     if not isinstance(session_id, str) or not session_id:
         return None
     return session_id
+
+
+def read_hook_session_id(stream: Any | None = None) -> str | None:
+    """Return ``session_id`` from the SessionStart payload on stdin.
+
+    A terminal is never read, so a manual ``mansio-agent poll`` does not wait
+    for input; an empty, non-JSON, or session-less payload returns ``None``
+    and lets the caller fall back to the environment.
+    """
+    return payload_session_id(read_hook_payload(stream))
+
+
+def resolve_session_from_payload(
+    runtime: str | None,
+    payload: dict[str, Any] | None,
+) -> str | None:
+    """Resolve one poll's session from an already-read hook payload.
+
+    ``MANSIO_SESSION_ID`` wins when set, then the payload's ``session_id``,
+    then the runtime's environment variable.  An invalid payload value raises
+    instead of silently falling back, matching the fail-loud rule for
+    ``MANSIO_SESSION_ID``.
+    """
+    if os.environ.get("MANSIO_SESSION_ID"):
+        return resolve_session_id(runtime)
+    hook_session = payload_session_id(payload)
+    if hook_session is not None:
+        return validate_session_id(hook_session)
+    return resolve_session_id(runtime)
 
 
 def resolve_poll_session(runtime: str | None, stream: Any | None = None) -> str | None:
@@ -64,12 +98,32 @@ def resolve_poll_session(runtime: str | None, stream: Any | None = None) -> str 
     hook value raises instead of silently falling back, matching the
     fail-loud rule for ``MANSIO_SESSION_ID``.
     """
-    if os.environ.get("MANSIO_SESSION_ID"):
-        return resolve_session_id(runtime)
-    hook_session = read_hook_session_id(stream)
-    if hook_session is not None:
-        return validate_session_id(hook_session)
-    return resolve_session_id(runtime)
+    return resolve_session_from_payload(runtime, read_hook_payload(stream))
+
+
+def remember_codex_session(
+    runtime: str | None,
+    payload: dict[str, Any] | None,
+    session_id: str | None,
+) -> None:
+    """Write the Codex handoff record used by the MCP child.
+
+    Codex trims session variables from the MCP child environment, so the
+    SessionStart hook leaves a pid-keyed record that the MCP process can
+    match to its own parent.  The write is best-effort: a hook must still
+    deliver its poll output when the state directory is unwritable.
+    """
+    if runtime != "codex" or session_id is None:
+        return
+    workspace = None
+    if payload is not None:
+        candidate = payload.get("cwd")
+        if isinstance(candidate, str) and candidate:
+            workspace = candidate
+    try:
+        write_handoff(session_id, workspace or Path.cwd())
+    except (OSError, ValueError) as exc:
+        print(f"mansio-agent poll: cannot write Codex session handoff: {exc}", file=sys.stderr)
 
 
 def collect(client: Any, channels: list[str] | None) -> tuple[list[str], list[tuple[str, Any]]]:
@@ -156,7 +210,13 @@ def run(
         return 1
     try:
         runtime = poll_format if poll_format in ("claude", "codex") else None
-        session_id = resolve_poll_session(runtime, stdin)
+        if os.environ.get("MANSIO_SESSION_ID"):
+            payload = None
+            session_id = resolve_session_id(runtime)
+        else:
+            payload = read_hook_payload(stdin)
+            session_id = resolve_session_from_payload(runtime, payload)
+            remember_codex_session(runtime, payload, session_id)
         with MansioClient(url, user_id, token=token, session_id=session_id) as client:
             resolved, messages = collect(client, channels)
     except Exception as exc:
