@@ -8,7 +8,7 @@ authorization, use cases, Principal) and the network adapters live in
 
 from __future__ import annotations
 
-__version__ = "0.3.0.dev1"
+__version__ = "0.3.0"
 
 from mansio_core.types import (
     ALLOWED_PERMISSIONS,
