@@ -296,7 +296,13 @@ How it behaves:
   appears in a tmux command or the map file.
 - **Idle detection.** The last non-blank line of `capture-pane -p` must match
   the entry's `prompt_pattern`, which should match an *empty* prompt only, so
-  a half-typed draft is never overwritten. If `command` is set, the pane's
+  a half-typed draft is never overwritten. For a full-screen TUI that draws a
+  status bar below the input line (Claude Code), set `busy_pattern` (for
+  example `esc to interrupt`): the bridge then checks the whole captured tail
+  for the busy marker first and, only when it is absent, requires
+  `prompt_pattern` to match the line directly above the status bar (the live
+  prompt), not an earlier transcript line or a dialog. Either way
+  `prompt_pattern` must not match a draft. If `command` is set, the pane's
   `pane_current_command` must also match. A busy pane is skipped, the message
   stays pending, and checks back off (doubling, up to 60 s).
 - **One wake per message, rate limited.** A message is recorded only after
@@ -323,12 +329,23 @@ process holds one token, so it serves the one entry whose `user` matches
       "target": "work:0.1",
       "runtime": "claude",
       "prompt_pattern": "^>\\s*$",
+      "busy_pattern": "esc to interrupt",
       "command": "^(claude|node)$",
       "channels": ["dm:claude:tester2"]
     }
   }
 }
 ```
+
+`target` may be omitted (or `null`): the bridge then resolves the pane once,
+at startup, from the agent's presence metadata (`metadata.tmux.pane`, plus
+`socket` for a non-default server in the standard socket directory), so the
+map needs no hand-copied pane id. Only an **online** row from this host is
+used; with a session id only that session's row is considered, otherwise the
+newest row wins and several distinct panes for one user are refused as
+ambiguous. The resolved pane must still run in the metadata `cwd`.
+`doctor tmux` performs the same resolution. If the agent moves to a new pane,
+restart the bridge.
 
 `prompt_pattern` and `command` are examples: copy the real empty-prompt line
 of your agent and verify it with `doctor tmux` while the agent is idle.

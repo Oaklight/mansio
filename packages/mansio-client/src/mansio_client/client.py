@@ -106,6 +106,10 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
             in a loop. Detection never drops, delays, or changes a send; the
             callback runs inline after the send is accepted, so keep it
             short. Off by default.
+        announce: When True (default), connecting writes a presence
+            heartbeat. Tooling that borrows a user identity (the tmux
+            bridge, ``doctor``) passes False so it never overwrites the
+            agent's real presence metadata.
 
     Example::
 
@@ -136,6 +140,7 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         presence_auto: bool | None = None,
         presence_metadata: Mapping[str, Any] | None = None,
         heartbeat_min_interval: float = 0.0,
+        announce: bool = True,
     ) -> None:
         self._validate_user_id(user_id)
         self._user_id = user_id
@@ -167,7 +172,8 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         self._on_loop_suspected = on_loop_suspected
         self._loop_guard = _LoopGuard(user_id) if on_loop_suspected is not None else None
 
-        self._announce()
+        if announce:
+            self._announce()
         self._restore_cursors()
 
     @staticmethod

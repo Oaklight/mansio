@@ -449,6 +449,12 @@ class TestAnnounceSessionScope:
             ("s1", {"user_id": "alice", "metadata": {"display_name": "alice"}})
         ]
 
+    def test_announce_false_writes_no_presence(self, heartbeat_server) -> None:
+        host, port = heartbeat_server.server_address[:2]
+        client = MansioClient(f"http://{host}:{port}", "alice", presence_auto=False, announce=False)
+        client.close()
+        assert heartbeat_server.heartbeats == []
+
     def test_announce_without_session_sends_no_session_header(self, heartbeat_server) -> None:
         self._connect(heartbeat_server, None)
         assert [session for session, _ in heartbeat_server.heartbeats] == [None]

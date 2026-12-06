@@ -536,7 +536,9 @@ def test_run_pins_the_mapped_session_instead_of_the_environment(
     )
 
     assert code == 0
-    assert _FakeClient.constructed == [{"session_id": None, "derive_session_id": False}]
+    assert _FakeClient.constructed == [
+        {"session_id": None, "derive_session_id": False, "announce": False}
+    ]
 
 
 def test_missing_tmux_is_unsupported_and_touches_nothing(
@@ -702,3 +704,118 @@ def test_real_tmux_receives_exactly_the_fixed_line(
         assert expected in screen
     finally:
         subprocess.run([tmux_path, "kill-server"], check=False)
+
+
+def test_busy_pattern_handles_a_status_bar_below_the_prompt() -> None:
+    """Full-screen TUIs keep the prompt above a status bar; busy wins, then prompt."""
+    entry = _entry(prompt_pattern=r"^❯$", busy_pattern="esc to interrupt")
+    idle = _Tmux(screen="some output\n❯ \n⏵⏵ auto mode on\n")
+    busy = _Tmux(screen="❯ \nworking… (esc to interrupt)\n⏵⏵ auto mode on\n")
+    draft = _Tmux(screen="❯ half typed thought\n⏵⏵ auto mode on\n")
+    assert tmux_bridge.pane_state(idle, entry) == (True, "idle")
+    assert tmux_bridge.pane_state(busy, entry)[0] is False
+    assert tmux_bridge.pane_state(draft, entry)[0] is False
+
+
+def test_load_map_accepts_a_busy_pattern(tmp_path: Path) -> None:
+    entries = tmux_bridge.load_map(
+        _write_map(tmp_path / "map.json", busy_pattern="esc to interrupt")
+    )
+    assert entries["tester2"].busy_pattern is not None
+
+
+def test_auto_target_comes_from_presence_metadata() -> None:
+    rows = [
+        SimpleNamespace(
+            user_id="tester2",
+            session_id="s-1",
+            status="online",
+            last_seen="2026-01-01T00:00:00Z",
+            metadata={"cwd": "/work/x", "tmux": {"pane": "%7", "socket": "default"}},
+        )
+    ]
+    entry = _entry(session="s-1", target=None)
+    assert tmux_bridge.resolve_auto_target(rows, entry) == ("%7", "default", "/work/x")
+
+
+def test_auto_target_requires_tmux_metadata() -> None:
+    rows = [
+        SimpleNamespace(
+            user_id="tester2", session_id="", status="online", last_seen="x", metadata={}
+        )
+    ]
+    with pytest.raises(tmux_bridge.BridgeError, match="tmux pane metadata"):
+        tmux_bridge.resolve_auto_target(rows, _entry(target=None))
+
+
+def _row(
+    session_id: str, pane: str, *, status: str = "online", host: str | None = None, cwd: str = "/w"
+) -> SimpleNamespace:
+    metadata: dict[str, Any] = {"cwd": cwd, "tmux": {"pane": pane, "socket": "default"}}
+    if host is not None:
+        metadata["host"] = host
+    return SimpleNamespace(
+        user_id="tester2",
+        session_id=session_id,
+        status=status,
+        last_seen="2026-01-01",
+        metadata=metadata,
+    )
+
+
+def test_auto_target_prefers_the_requested_session() -> None:
+    rows = [_row("s-1", "%7"), _row("s-2", "%8")]
+    assert tmux_bridge.resolve_auto_target(rows, _entry(session="s-2", target=None))[0] == "%8"
+
+
+def test_auto_target_refuses_ambiguous_panes_without_a_session() -> None:
+    rows = [_row("s-1", "%7"), _row("s-2", "%8")]
+    with pytest.raises(tmux_bridge.BridgeError, match="several tmux panes"):
+        tmux_bridge.resolve_auto_target(rows, _entry(target=None))
+
+
+def test_auto_target_ignores_offline_rows() -> None:
+    rows = [_row("s-1", "%7", status="offline")]
+    with pytest.raises(tmux_bridge.BridgeError, match="tmux pane metadata"):
+        tmux_bridge.resolve_auto_target(rows, _entry(session="s-1", target=None))
+
+
+def test_auto_target_ignores_a_row_from_another_host() -> None:
+    rows = [_row("s-1", "%7", host="another-host")]
+    with pytest.raises(tmux_bridge.BridgeError, match="tmux pane metadata"):
+        tmux_bridge.resolve_auto_target(rows, _entry(session="s-1", target=None))
+
+
+def test_auto_target_ignores_an_unsafe_pane_value() -> None:
+    rows = [_row("s-1", "%7; rm -rf /")]
+    with pytest.raises(tmux_bridge.BridgeError, match="tmux pane metadata"):
+        tmux_bridge.resolve_auto_target(rows, _entry(session="s-1", target=None))
+
+
+def test_runner_passes_the_socket_to_tmux(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    def fake_run(args: list[str], **_: Any) -> SimpleNamespace:
+        seen.append(list(args))
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(tmux_bridge.subprocess, "run", fake_run)
+    runner = tmux_bridge.make_runner("/usr/bin/tmux", "default")
+    runner(["display-message", "-p", "-t", "%7", "#{pane_current_path}"])
+    assert seen[0][:3] == ["/usr/bin/tmux", "-L", "default"]
+
+
+def test_pane_path_mismatch_reports_not_found_and_difference() -> None:
+    entry = _entry(target="%7")
+    missing = tmux_bridge.TmuxResult(1, "", "can't find pane")
+    assert "cannot find" in (tmux_bridge._pane_path_mismatch(lambda a: missing, entry, "/w") or "")
+    wrong = tmux_bridge.TmuxResult(0, "/other\n", "")
+    assert "runs in" in (tmux_bridge._pane_path_mismatch(lambda a: wrong, entry, "/w") or "")
+    right = tmux_bridge.TmuxResult(0, "/w\n", "")
+    assert tmux_bridge._pane_path_mismatch(lambda a: right, entry, "/w") is None
+
+
+def test_a_dialog_is_not_treated_as_an_empty_prompt() -> None:
+    entry = _entry(prompt_pattern=r"^❯", busy_pattern="esc to interrupt")
+    dialog = _Tmux(screen="❯ 1. Yes\n2. No\nEnter to confirm\n")
+    assert tmux_bridge.pane_state(dialog, entry)[0] is False
