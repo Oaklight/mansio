@@ -92,6 +92,51 @@ class TestStore:
         store.create_account_key("acme", created_by="x")  # a revoked key frees a slot
         store.create_account_key("beta", created_by="x")  # the cap is per account
 
+    def test_the_active_key_cap_is_configurable(self, tmp_path):
+        path = str(tmp_path / "capped.db")
+        capped = TokenStore(path, max_account_keys=1)
+        capped.create_token("agent-one", account_id="acme")
+        capped.create_account_key("acme", created_by="x")
+        with pytest.raises(ValueError, match="1 active keys"):
+            capped.create_account_key("acme", created_by="x")
+        with pytest.raises(ValueError, match="positive integer"):
+            TokenStore(str(tmp_path / "zero.db"), max_account_keys=0)
+        with pytest.raises(ValueError, match="positive integer"):
+            TokenStore(str(tmp_path / "bool.db"), max_account_keys=True)
+
+    def test_rotate_replaces_the_secret_and_keeps_the_key(self, store):
+        created = store.create_account_key("acme", "ci", created_by="x")
+        store.validate_account_key(created["key"])
+        rotated, changed = store.rotate_account_key("acme", created["id"])
+        assert changed is True
+        assert rotated["id"] == created["id"] and rotated["label"] == "ci"
+        assert rotated["key"].startswith("act-") and rotated["key"] != created["key"]
+        assert rotated["last_used_at"] is None
+        assert store.validate_account_key(created["key"]).kind == "invalid"
+        assert store.validate_account_key(rotated["key"]).kind == "ok"
+        assert "key" not in store.list_account_keys("acme")[0]
+
+    def test_rotate_refuses_foreign_unknown_and_revoked_keys(self, store):
+        created = store.create_account_key("acme", created_by="x")
+        assert store.rotate_account_key("beta", created["id"]) is None
+        assert store.rotate_account_key("acme", "nonexistent") is None
+        store.revoke_account_key("acme", created["id"])
+        revoked, changed = store.rotate_account_key("acme", created["id"])
+        assert changed is False and revoked["revoked_at"] is not None
+        assert store.validate_account_key(created["key"]).kind == "invalid"
+
+    def test_create_account_and_refuse_duplicates(self, store):
+        account = store.create_account("gamma", "Gamma Corp", actor="root-id")
+        assert account["account_id"] == "gamma" and account["display_name"] == "Gamma Corp"
+        assert account["state"] == "active" and account["updated_by"] == "root-id"
+        with pytest.raises(ValueError, match="already exists"):
+            store.create_account("gamma", actor="root-id")
+        store.create_token("legacy-agent")
+        with pytest.raises(ValueError, match="already exists"):
+            store.create_account("legacy-agent", actor="root-id")  # implicit from its token
+        with pytest.raises(ValueError, match="lowercase"):
+            store.create_account("Bad_ID", actor="root-id")
+
     def test_unknown_account_and_long_label(self, store):
         with pytest.raises(ValueError, match="not found"):
             store.create_account_key("ghost-acct", created_by="x")
@@ -220,6 +265,59 @@ class TestTokenManage:
         )
         assert status == 400
         assert len(store.list_tokens()) == before
+
+    def test_get_account_returns_state_quotas_and_usage(self, api):
+        url, store, _, key = api
+        store.set_account_quotas("acme", {"max_tokens": 7})
+        status, body = _request(url, "/v1/account", key["key"])
+        assert status == 200
+        account = body["account"]
+        assert account["account_id"] == "acme" and account["state"] == "active"
+        assert account["max_tokens"] == 7
+        assert account["token_count"] >= 1 and account["user_count"] >= 1
+        assert "key" not in json.dumps(body) and "key_hash" not in json.dumps(body)
+
+    def test_rotate_a_token_closes_the_old_secret_and_shows_the_new_one_once(self, api):
+        url, store, bus, key = api
+        _, issued = _request(
+            url, "/v1/account/tokens", key["key"], "POST", {"user_id": "agent-one"}
+        )
+        token_id, old_secret = issued["token"]["id"], issued["token"]["token"]
+        status, rotated = _request(url, f"/v1/account/tokens/{token_id}/rotate", key["key"], "POST")
+        assert status == 200
+        new_secret = rotated["token"]["token"]
+        assert rotated["token"]["id"] == token_id and new_secret != old_secret
+        assert old_secret not in json.dumps(rotated)
+        for secret, expected in ((old_secret, 401), (new_secret, 200)):
+            status, _ = _request(
+                url,
+                "/v1/publish",
+                secret,
+                "POST",
+                {
+                    "channel": "general",
+                    "sender": "agent-one",
+                    "msg_type": "chat",
+                    "payload": "hi",
+                },
+            )
+            assert status == expected
+        listing = _request(url, "/v1/account/tokens", key["key"])[1]
+        assert all("token" not in t and "token_hash" not in t for t in listing["tokens"])
+        event = next(e for e in _audit(bus) if e.msg_type == "account_token_rotated")
+        payload = json.loads(event.payload)
+        assert payload["actor"] == key["id"] and payload["account_id"] == "acme"
+        assert event.metadata["key_id"] == key["id"]
+        assert payload["detail"]["token_id"] == token_id
+
+    def test_rotate_refuses_another_accounts_token(self, api):
+        url, store, _, key = api
+        beta_id = next(t["id"] for t in store.list_tokens() if t["account_id"] == "beta")
+        beta_before = next(t for t in store.list_tokens() if t["id"] == beta_id)
+        status, _ = _request(url, f"/v1/account/tokens/{beta_id}/rotate", key["key"], "POST")
+        assert status == 404
+        beta_after = next(t for t in store.list_tokens() if t["id"] == beta_id)
+        assert beta_after["token_prefix"] == beta_before["token_prefix"]
 
     # Every authenticated route of the HTTP adapter except /v1/account/*: the list
     # follows the route table (tests/test_http_route_table.py).
@@ -412,3 +510,99 @@ class TestAdminRoutes:
             root.post(f"{url}/api/accounts/acme/keys", json={}, headers=headers).status_code == 403
         )
         assert store.list_account_keys("acme") == []
+
+    def test_create_account_returns_one_key_and_refuses_duplicates(self, admin):
+        url, store, bus, root = admin
+        created = root.post(
+            f"{url}/api/accounts",
+            json={"account_id": "gamma", "display_name": "Gamma", "label": "first"},
+        )
+        assert created.status_code == 201
+        body = created.json()
+        assert body["account"]["account_id"] == "gamma"
+        assert body["account"]["display_name"] == "Gamma"
+        key = body["key"]
+        assert key["account_id"] == "gamma" and key["label"] == "first"
+        assert key["key"].startswith("act-")
+        assert store.validate_account_key(key["key"]).kind == "ok"
+        listed = root.get(f"{url}/api/accounts/gamma/keys").json()["keys"]
+        assert [k["id"] for k in listed] == [key["id"]]
+        assert key["key"] not in json.dumps(listed)
+        event = next(e for e in _audit(bus) if e.msg_type == "account_key_created")
+        assert json.loads(event.payload)["account_id"] == "gamma"
+        assert root.post(f"{url}/api/accounts", json={"account_id": "gamma"}).status_code == 409
+        assert root.post(f"{url}/api/accounts", json={"account_id": "Bad_ID"}).status_code == 400
+        assert root.post(f"{url}/api/accounts", json={"account_id": "delta"}).json()["key"]
+
+    def test_rotate_a_key_and_refuse_revoked_or_foreign_keys(self, admin):
+        url, store, bus, root = admin
+        key = root.post(f"{url}/api/accounts/acme/keys", json={"label": "ci"}).json()["key"]
+        rotated = root.post(f"{url}/api/accounts/acme/keys/{key['id']}/rotate")
+        assert rotated.status_code == 200
+        replacement = rotated.json()["key"]
+        assert replacement["id"] == key["id"] and replacement["label"] == "ci"
+        assert replacement["key"] != key["key"]
+        assert store.validate_account_key(key["key"]).kind == "invalid"
+        assert store.validate_account_key(replacement["key"]).kind == "ok"
+        assert replacement["key"] not in json.dumps(
+            root.get(f"{url}/api/accounts/acme/keys").json()
+        )
+        event = next(e for e in _audit(bus) if e.msg_type == "account_key_rotated")
+        assert event.metadata["key_id"] == key["id"]
+        assert json.loads(event.payload)["actor"] == store.get_admin_user_by_username("root")["id"]
+        beta_key = root.post(
+            f"{url}/api/accounts", json={"account_id": "beta", "label": "beta"}
+        ).json()["key"]
+        assert root.post(f"{url}/api/accounts/acme/keys/{beta_key['id']}/rotate").status_code == 404
+        root.delete(f"{url}/api/accounts/acme/keys/{key['id']}")
+        assert root.post(f"{url}/api/accounts/acme/keys/{key['id']}/rotate").status_code == 409
+
+    def test_an_account_admin_cannot_create_or_rotate_accounts_or_keys(self, admin):
+        url, store, _, root = admin
+        root.post(
+            f"{url}/api/admin-users",
+            json={"username": "bob", "password": "bob-password", "account_id": "acme"},
+        )
+        key = root.post(f"{url}/api/accounts/acme/keys", json={}).json()["key"]
+        bob = HttpClient()
+        bob.post(f"{url}/api/login", json={"username": "bob", "password": "bob-password"})
+        assert bob.post(f"{url}/api/accounts", json={"account_id": "gamma"}).status_code == 403
+        assert bob.post(f"{url}/api/accounts/acme/keys/{key['id']}/rotate").status_code == 403
+        assert store.validate_account_key(key["key"]).kind == "ok"
+        bob.close()
+
+    def test_new_tokens_bind_an_explicit_account_and_refuse_a_move(self, admin):
+        url, store, _, root = admin
+        created = root.post(
+            f"{url}/api/users", json={"user_id": "gamma-agent", "account_id": "gamma"}
+        )
+        assert created.status_code == 201
+        assert created.json()["token"]["account_id"] == "gamma"
+
+        implicit = root.post(f"{url}/api/tokens", json={"user_id": "agent-one"})
+        assert implicit.status_code == 201
+        assert implicit.json()["token"]["account_id"] == "acme"
+
+        explicit = root.post(
+            f"{url}/api/tokens", json={"user_id": "agent-one", "account_id": "acme"}
+        )
+        assert explicit.status_code == 201
+        assert explicit.json()["token"]["account_id"] == "acme"
+
+        moved = root.post(f"{url}/api/tokens", json={"user_id": "agent-one", "account_id": "beta"})
+        assert moved.status_code == 403
+        assert {t["account_id"] for t in store.list_user_tokens("agent-one")} == {"acme"}
+
+        root.post(
+            f"{url}/api/admin-users",
+            json={"username": "carol", "password": "carol-password", "account_id": "acme"},
+        )
+        carol = HttpClient()
+        carol.post(f"{url}/api/login", json={"username": "carol", "password": "carol-password"})
+        own = carol.post(f"{url}/api/tokens", json={"user_id": "agent-one", "account_id": "acme"})
+        assert own.status_code == 201 and own.json()["token"]["account_id"] == "acme"
+        foreign = carol.post(
+            f"{url}/api/tokens", json={"user_id": "agent-one", "account_id": "beta"}
+        )
+        assert foreign.status_code == 403
+        carol.close()

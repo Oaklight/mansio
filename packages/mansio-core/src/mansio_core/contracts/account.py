@@ -1,4 +1,4 @@
-"""Contracts of the account-key API (``/v1/account/tokens``).
+"""Contracts of the account-key API (``/v1/account``).
 
 An account key manages one account's agent tokens. The account is always the
 key's: a body or query that names another one is refused, and these documents
@@ -47,6 +47,13 @@ def parse_account_token_create(body: Any) -> AccountTokenCreateRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class AccountResult(WireResult):
+    """Response of ``GET /v1/account``: the key's account, quotas and usage."""
+
+    account: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class AccountTokensResult(WireResult):
     """Response of ``GET /v1/account/tokens`` (no secrets)."""
 
@@ -57,6 +64,18 @@ class AccountTokensResult(WireResult):
 @dataclass(frozen=True, slots=True)
 class AccountTokenCreatedResult(WireResult):
     """Response of ``POST /v1/account/tokens``; ``token`` carries the plaintext once."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    token: dict = field(default_factory=dict)
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AccountTokenRotatedResult(WireResult):
+    """Response of ``POST /v1/account/tokens/<id>/rotate``; token shown once."""
 
     _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
 

@@ -65,3 +65,23 @@ def register(app: App, ctx: RouteContext) -> None:
             return view.account_key_revoked(request.state.principal, account_id, key_id).to_dict()
         except OperationError as err:
             return operation_error(err)
+
+    @app.post("/api/accounts/<account_id>/keys/<key_id>/rotate")
+    def rotate_key(request: Any, account_id: str, key_id: str) -> dict | tuple:
+        return _rotate_key(request, view, ctx.token_store, account_id, key_id)
+
+
+def _rotate_key(
+    request: Any, view: Any, token_store: Any, account_id: str, key_id: str
+) -> dict | tuple:
+    """Rotate one key, showing the replacement secret once (root only)."""
+    if token_store is None:
+        return service_unavailable()
+    if not same_origin(request):
+        return operation_error(
+            OperationError("forbidden", "Cross-origin account key change is not allowed")
+        )
+    try:
+        return view.account_key_rotated(request.state.principal, account_id, key_id).to_dict()
+    except OperationError as err:
+        return operation_error(err)

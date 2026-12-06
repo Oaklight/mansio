@@ -67,6 +67,7 @@ class AccountKeyMixin:
 
     _conn: Any
     get_account: Any
+    max_account_keys: int
 
     def create_account_key(
         self, account_id: str, label: str = "", *, created_by: str
@@ -75,7 +76,7 @@ class AccountKeyMixin:
 
         Raises:
             ValueError: Unknown account, an over-long label, or the account
-                already has :data:`MAX_ACTIVE_KEYS` active keys.
+                already has :attr:`max_account_keys` active keys.
         """
         if len(label) > MAX_LABEL_LENGTH:
             raise ValueError(f"label must be at most {MAX_LABEL_LENGTH} characters")
@@ -91,9 +92,9 @@ class AccountKeyMixin:
                 "SELECT COUNT(*) FROM account_keys WHERE account_id = ? AND revoked_at IS NULL",
                 (account_id,),
             ).fetchone()[0]
-            if active >= MAX_ACTIVE_KEYS:
+            if active >= self.max_account_keys:
                 raise ValueError(
-                    f"account '{account_id}' already has {MAX_ACTIVE_KEYS} active keys"
+                    f"account '{account_id}' already has {self.max_account_keys} active keys"
                 )
             conn.execute(
                 "INSERT INTO account_keys (id, account_id, key_hash, key_prefix, label, scopes, "
@@ -160,6 +161,35 @@ class AccountKeyMixin:
         updated = self._account_key_row(key_id)
         assert updated is not None
         return updated, cursor.rowcount > 0
+
+    def rotate_account_key(
+        self, account_id: str, key_id: str
+    ) -> tuple[dict[str, Any], bool] | None:
+        """Replace an active key's secret and return ``(key, changed)``.
+
+        The key keeps its id, label and creation metadata. The old hash stops
+        validating immediately; the new plaintext is returned once. A key of
+        another account is unknown here. A revoked key cannot be rotated and
+        comes back with ``changed=False``.
+        """
+        current = self._account_key_row(key_id)
+        if current is None or current["account_id"] != account_id:
+            return None
+        if current["revoked_at"] is not None:
+            return current, False
+        new_key = f"{ACCOUNT_KEY_PREFIX}{secrets.token_hex(KEY_HEX_LEN // 2)}"
+        conn = self._conn()
+        cursor = conn.execute(
+            "UPDATE account_keys SET key_hash = ?, key_prefix = ?, last_used_at = NULL "
+            "WHERE id = ? AND revoked_at IS NULL",
+            (_hash_key(new_key), new_key[:KEY_DISPLAY_PREFIX_LEN], key_id),
+        )
+        conn.commit()
+        updated = self._account_key_row(key_id)
+        assert updated is not None
+        if cursor.rowcount == 0:
+            return updated, False
+        return {**updated, "key": new_key}, True
 
     def validate_account_key(self, key: str) -> AccountKeyValidation:
         """Check a presented key in constant time; ``last_used_at`` is set only for ``ok``.

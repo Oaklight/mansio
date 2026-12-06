@@ -45,6 +45,35 @@ export function parseErrorEnvelope(raw, document) {
     };
 }
 
+// POST /api/accounts
+
+/**
+ * @typedef {Object} AccountCreatedResult
+ * @property {boolean} ok
+ * @property {Object} account
+ * @property {Object} key
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountCreatedResult(raw) {
+    const document = 'POST /api/accounts';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'account', document);
+    expectType(obj.account, 'object', `${document}: account must be object`);
+    requireField(obj, 'key', document);
+    expectType(obj.key, 'object', `${document}: key must be object`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
 // POST /api/accounts/<account_id>/keys
 
 /**
@@ -91,6 +120,32 @@ export function parseAccountKeyRevokedResult(raw) {
     expectType(obj.key, 'object', `${document}: key must be object`);
     requireField(obj, 'changed', document);
     expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// POST /api/accounts/<account_id>/keys/<key_id>/rotate
+
+/**
+ * @typedef {Object} AccountKeyRotatedResult
+ * @property {boolean} ok
+ * @property {Object} key
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountKeyRotatedResult(raw) {
+    const document = 'POST /api/accounts/<account_id>/keys/<key_id>/rotate';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'key', document);
+    expectType(obj.key, 'object', `${document}: key must be object`);
     if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
         expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
     }

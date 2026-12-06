@@ -11,8 +11,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts.admin import (
+    AccountCreatedResult,
     AccountKeyCreatedResult,
     AccountKeyRevokedResult,
+    AccountKeyRotatedResult,
     AccountQuotaRequest,
     AccountQuotaResult,
     AccountStateRequest,
@@ -277,6 +279,16 @@ class AdminView:
             audit_error=report.audit_error,
         )
 
+    def account_key_rotated(
+        self, principal: Principal, account_id: str, key_id: str
+    ) -> AccountKeyRotatedResult:
+        report = key_operations.key_rotate(self._operations, principal, account_id, key_id)
+        return AccountKeyRotatedResult(
+            key=report.key,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
     # ── My agent (human as agent) ────────────────────────────────
 
     def my_agent(self, principal: Principal) -> AdminMyAgentResult:
@@ -408,6 +420,19 @@ class AdminView:
     def accounts(self, principal: Principal) -> AdminAccountsResult:
         return AdminAccountsResult(
             accounts=account_operations.account_list(self._operations, principal)
+        )
+
+    def account_created(
+        self, principal: Principal, account_id: str, display_name: str, label: str
+    ) -> AccountCreatedResult:
+        report = account_operations.account_create(
+            self._operations, principal, account_id, display_name, label
+        )
+        return AccountCreatedResult(
+            account=report.account,
+            key=report.key,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
         )
 
     def account(self, principal: Principal, account_id: str) -> AdminAccountResult:

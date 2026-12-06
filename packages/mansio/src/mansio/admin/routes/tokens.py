@@ -12,7 +12,13 @@ from mansio.operations import OperationError
 from mansio.operations import accounts as account_operations
 from mansio.quotas import QuotaExceeded
 
-from ._scope import account_owns_user, forbidden, scope_of, token_account
+from ._scope import (
+    account_owns_user,
+    forbidden,
+    resolve_token_account,
+    scope_of,
+    token_account,
+)
 from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
 
@@ -94,8 +100,14 @@ def _register_create_route(app: App, ctx: RouteContext) -> None:
         if scope is not None and not account_owns_user(token_store, payload.user_id or "", scope):
             return forbidden("Only root may create tokens for a new or another account's user")
         try:
+            account_id = resolve_token_account(
+                token_store, payload.user_id or "", payload.account_id, scope
+            )
+        except OperationError as err:
+            return operation_error(err)
+        try:
             entry = token_store.create_token(
-                user_id=payload.user_id, label=payload.label, account_id=scope
+                user_id=payload.user_id, label=payload.label, account_id=account_id
             )
         except QuotaExceeded as exc:
             account_operations.audit_quota_denial(

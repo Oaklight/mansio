@@ -17,7 +17,7 @@ from mansio.operations import OperationError
 from mansio.operations import accounts as account_operations
 from mansio.quotas import QuotaExceeded
 
-from ._scope import account_owns_user, forbidden, scope_of
+from ._scope import account_owns_user, forbidden, resolve_token_account, scope_of
 from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
 _ADMIN_ACTION_HEADER = "x-mansio-admin-action"
@@ -129,7 +129,11 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
         except ContractError as err:
             return err.as_error(), 400
         try:
-            entry = token_store.create_token(user_id=user_id, label=label, account_id=scope)
+            account_id = resolve_token_account(token_store, user_id, None, scope)
+        except OperationError as err:
+            return operation_error(err)
+        try:
+            entry = token_store.create_token(user_id=user_id, label=label, account_id=account_id)
         except QuotaExceeded as exc:
             account_operations.audit_quota_denial(
                 ctx.operations,
@@ -165,7 +169,11 @@ def _register_user_creation_route(app: App, ctx: RouteContext) -> None:
                 "message": f"User '{payload.user_id}' already exists",
             }, 409
         try:
-            entry = token_store.create_token(user_id=payload.user_id, label=payload.label)
+            entry = token_store.create_token(
+                user_id=payload.user_id,
+                label=payload.label,
+                account_id=payload.account_id or payload.user_id,
+            )
         except QuotaExceeded as exc:
             account_operations.audit_quota_denial(
                 ctx.operations,

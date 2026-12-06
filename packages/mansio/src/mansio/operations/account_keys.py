@@ -1,10 +1,11 @@
-"""Account key administration (root only): create, list and revoke an account's keys.
+"""Account key administration (root only): create, list, rotate and revoke an account's keys.
 
-The plaintext key is returned once by :func:`key_create` and never again; no
-other function returns it or its hash. At most
-:data:`mansio.account_key_store.MAX_ACTIVE_KEYS` keys are active per account.
-Changes are audited (``account_key_created`` / ``account_key_revoked``) with the
-caller as actor and the key id (never the key) in the detail.
+The plaintext key is returned once by :func:`key_create` or :func:`key_rotate`
+and never again; no other function returns it or its hash. At most
+:attr:`mansio.token_store.TokenStore.max_account_keys` keys are active per
+account (default 3). Changes are audited (``account_key_created``,
+``account_key_rotated``, ``account_key_revoked``) with the caller as actor and
+the key id (never the key) in the detail.
 """
 
 from __future__ import annotations
@@ -88,3 +89,29 @@ def key_revoke(
         key_id=key_id,
     )
     return KeyReport(key=key, audit_event_id=event_id, audit_error=error)
+
+
+def key_rotate(
+    ctx: OperationContext, principal: Principal, account_id: str, key_id: str
+) -> KeyReport:
+    """Rotate an active key; the old secret stops working immediately.
+
+    A key of another account or an unknown id is ``not_found``. A revoked key is
+    ``conflict``: it has no useful secret left to rotate.
+    """
+    require_admin(ctx, principal)
+    outcome = _store(ctx).rotate_account_key(account_id, key_id)
+    if outcome is None:
+        raise OperationError("not_found", f"Account key '{key_id}' not found")
+    key, changed = outcome
+    if not changed:
+        raise OperationError("conflict", f"Account key '{key_id}' is revoked")
+    event_id, error = write_event(
+        ctx,
+        principal,
+        "account_key_rotated",
+        account_id,
+        {"key_id": key_id},
+        key_id=key_id,
+    )
+    return KeyReport(key=key, changed=True, audit_event_id=event_id, audit_error=error)

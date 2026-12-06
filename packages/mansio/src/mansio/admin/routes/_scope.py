@@ -83,3 +83,41 @@ def account_owns_user(store: Any, user_id: str, account_id: str) -> bool:
     membership record of the identity model exists.
     """
     return bool(store.account_owns_user(user_id, account_id))
+
+
+def resolve_token_account(
+    store: Any,
+    user_id: str,
+    requested: str | None,
+    scope: str | None,
+) -> str:
+    """Pick the explicit account for a new agent token.
+
+    An account-bound admin user is confined to *scope*. Root or the legacy
+    admin session may pass *requested*, but an agent already in one account
+    cannot silently move to another. Without *requested*, an existing single
+    account wins; a brand-new user falls back to ``user_id`` (the legacy
+    default) so old clients keep working.
+
+    Raises:
+        OperationError: ``forbidden`` for another account or a move between
+            accounts, ``bad_request`` when the agent already spans accounts.
+    """
+    accounts = user_accounts(store, user_id)
+    if scope is not None:
+        if requested is not None and requested != scope:
+            raise OperationError("forbidden", "A new token must stay in your account")
+        return scope
+    if requested is not None:
+        if accounts and requested not in accounts:
+            raise OperationError(
+                "forbidden", f"User '{user_id}' already belongs to another account"
+            )
+        return requested
+    if len(accounts) == 1:
+        return next(iter(accounts))
+    if len(accounts) > 1:
+        raise OperationError(
+            "bad_request", f"User '{user_id}' has tokens in multiple accounts; pass account_id"
+        )
+    return user_id

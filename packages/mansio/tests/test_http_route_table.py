@@ -36,9 +36,11 @@ MODULE_ROUTES: list[tuple[Any, list[Route]]] = [
     (
         account_routes,
         [
+            (("GET",), r"^/v1/account$"),
             (("GET",), r"^/v1/account/tokens$"),
             (("POST",), r"^/v1/account/tokens$"),
             (("DELETE",), r"^/v1/account/tokens/([^/]+)$"),
+            (("POST",), r"^/v1/account/tokens/([^/]+)/rotate$"),
         ],
     ),
     (
@@ -131,7 +133,7 @@ def test_full_route_table_is_the_modules_in_order() -> None:
 
     expected = [route for _, routes in MODULE_ROUTES for route in routes]
     assert actual == expected
-    assert len(actual) == 29
+    assert len(actual) == 31
 
 
 @pytest.mark.parametrize(
