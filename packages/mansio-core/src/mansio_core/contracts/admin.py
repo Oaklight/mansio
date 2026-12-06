@@ -54,25 +54,45 @@ class PrefixCreateRequest:
 
 @dataclass(frozen=True, slots=True)
 class UserCreateRequest:
-    """Body of ``POST /api/users``."""
+    """Body of ``POST /api/users``.
+
+    ``account_id`` is the account the initial token belongs to; omitted keeps
+    the legacy default of ``user_id``.
+    """
 
     user_id: str
     label: str = "initial token"
+    account_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class TokenCreateRequest:
-    """Body of ``POST /api/tokens``."""
+    """Body of ``POST /api/tokens``.
+
+    ``account_id`` binds a new agent token to an explicit account. Omitted,
+    the route derives it from the user's existing tokens, or falls back to
+    ``user_id`` for a new agent (the legacy default for old clients).
+    """
 
     user_id: str | None = None
     label: str = ""
     supertoken: bool = False
+    account_id: str | None = None
 
 
 MAX_ACCOUNT_REASON = 500
 MAX_GROUP_NAME = 120
 ADMIN_USER_STATES = ("active", "disabled")
 ACCOUNT_QUOTA_KEYS = ("max_tokens", "max_owned_channels", "max_publish_per_minute")
+
+
+@dataclass(frozen=True, slots=True)
+class AccountCreateRequest:
+    """Body of ``POST /api/accounts`` (root only; returns one key once)."""
+
+    account_id: str
+    display_name: str = ""
+    label: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,7 +244,10 @@ def parse_user_create(body: Any) -> UserCreateRequest:
             "user_id must be 3-64 chars, lowercase alphanumeric + hyphens",
             field="user_id",
         )
-    return UserCreateRequest(user_id=user_id, label=_label(data, "initial token"))
+    account_id = _id_field(data, "account_id") if data.get("account_id") is not None else None
+    return UserCreateRequest(
+        user_id=user_id, label=_label(data, "initial token"), account_id=account_id
+    )
 
 
 def parse_token_create(body: Any) -> TokenCreateRequest:
@@ -233,10 +256,15 @@ def parse_token_create(body: Any) -> TokenCreateRequest:
     supertoken = data.get("supertoken", False)
     if not isinstance(supertoken, bool):
         raise ContractError("supertoken must be a boolean", field="supertoken")
+    account_id = _id_field(data, "account_id") if data.get("account_id") is not None else None
     user_id = data.get("user_id")
     if supertoken:
         if user_id is not None:
             raise ContractError("user_id must be omitted when supertoken is true", field="user_id")
+        if account_id is not None:
+            raise ContractError(
+                "account_id must be omitted when supertoken is true", field="account_id"
+            )
         return TokenCreateRequest(label=_label(data, ""), supertoken=True)
     if not isinstance(user_id, str) or not user_id.strip():
         raise ContractError("user_id must be a non-empty string", field="user_id")
@@ -246,7 +274,9 @@ def parse_token_create(body: Any) -> TokenCreateRequest:
             "user_id must be 3-64 chars, lowercase alphanumeric + hyphens",
             field="user_id",
         )
-    return TokenCreateRequest(user_id=user_id, label=_label(data, ""), supertoken=False)
+    return TokenCreateRequest(
+        user_id=user_id, label=_label(data, ""), supertoken=False, account_id=account_id
+    )
 
 
 def parse_deprovision(body: Any, user_id: str) -> DeprovisionRequest:
@@ -414,6 +444,28 @@ def parse_account_key_create(body: Any, account_id: str) -> AccountKeyCreateRequ
             f"label must be a string of at most {MAX_GROUP_NAME} characters", field="label"
         )
     return AccountKeyCreateRequest(account_id=account_id, label=label)
+
+
+def parse_account_create(body: Any) -> AccountCreateRequest:
+    """Parse ``POST /api/accounts``."""
+    data = _object(body)
+    account_id = data.get("account_id", "")
+    if not isinstance(account_id, str) or not is_valid_user_id(account_id.strip()):
+        raise ContractError(_ID_MESSAGE.format(name="account_id"), field="account_id")
+    display_name = data.get("display_name", "")
+    if not isinstance(display_name, str) or len(display_name) > MAX_GROUP_NAME:
+        raise ContractError(
+            f"display_name must be a string of at most {MAX_GROUP_NAME} characters",
+            field="display_name",
+        )
+    label = data.get("label", "")
+    if not isinstance(label, str) or len(label) > MAX_GROUP_NAME:
+        raise ContractError(
+            f"label must be a string of at most {MAX_GROUP_NAME} characters", field="label"
+        )
+    return AccountCreateRequest(
+        account_id=account_id.strip(), display_name=display_name, label=label
+    )
 
 
 def parse_roster_group(params: Mapping[str, Any]) -> bool:
@@ -938,6 +990,22 @@ class AdminAccountKeysResult(WireResult):
 
 
 @dataclass(frozen=True, slots=True)
+class AccountCreatedResult(WireResult):
+    """Response of ``POST /api/accounts``: the new account plus one key.
+
+    ``key`` carries the plaintext ``act-`` key under ``key.key``, this once.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    account: dict = field(default_factory=dict)
+    key: dict = field(default_factory=dict)
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class AccountKeyCreatedResult(WireResult):
     """Response of ``POST /api/accounts/<account_id>/keys``.
 
@@ -964,6 +1032,22 @@ class AccountKeyRevokedResult(WireResult):
     ok: bool = True
     key: dict = field(default_factory=dict)
     changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AccountKeyRotatedResult(WireResult):
+    """Response of ``POST /api/accounts/<account_id>/keys/<key_id>/rotate``.
+
+    ``key`` carries the replacement plaintext ``act-`` key, this once. The
+    key id, label and creation metadata stay; the old secret stops working.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    key: dict = field(default_factory=dict)
     audit_event_id: str | None = None
     audit_error: str | None = None
 

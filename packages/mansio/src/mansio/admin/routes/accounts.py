@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts import ContractError
-from mansio_core.contracts.admin import parse_account_quota, parse_account_state
+from mansio_core.contracts.admin import (
+    parse_account_create,
+    parse_account_quota,
+    parse_account_state,
+)
 
 from mansio.operations import OperationError
 
@@ -35,6 +39,10 @@ def register(app: App, ctx: RouteContext) -> None:
             return view.accounts(request.state.principal).to_dict()
         except OperationError as err:
             return operation_error(err)
+
+    @app.post("/api/accounts")
+    def create_account(request: Any) -> dict | tuple:
+        return _create_account(request, view, token_store)
 
     @app.get("/api/accounts/<account_id>")
     def get_account(request: Any, account_id: str) -> dict | tuple:
@@ -70,6 +78,27 @@ def register(app: App, ctx: RouteContext) -> None:
         return _change(request, account_id, disable=False)
 
     _register_quota_route(app, ctx)
+
+
+def _create_account(request: Any, view: Any, token_store: Any) -> dict | tuple:
+    """Create one account and its first key (root only)."""
+    if token_store is None:
+        return service_unavailable()
+    if not same_origin(request):
+        return operation_error(
+            OperationError("forbidden", "Cross-origin account creation is not allowed")
+        )
+    try:
+        dto = parse_account_create(json_body(request) if request.body else {})
+    except ContractError as err:
+        return err.as_error(), 400
+    try:
+        result = view.account_created(
+            request.state.principal, dto.account_id, dto.display_name, dto.label
+        )
+    except OperationError as err:
+        return operation_error(err)
+    return result.to_dict(), 201
 
 
 def _register_quota_route(app: App, ctx: RouteContext) -> None:

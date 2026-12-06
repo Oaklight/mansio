@@ -68,6 +68,16 @@ class AccountQuotaReport:
     audit_error: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class AccountCreateReport:
+    """Outcome of creating an account and its first key; ``key`` is plaintext once."""
+
+    account: dict[str, Any]
+    key: dict[str, Any]
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
 def _store(ctx: OperationContext):
     store = ctx.token_store
     if store is None:
@@ -102,6 +112,41 @@ def account_get(ctx: OperationContext, principal: Principal, account_id: str) ->
     if account is None:
         raise OperationError("not_found", f"Account '{account_id}' not found")
     return account
+
+
+def account_create(
+    ctx: OperationContext,
+    principal: Principal,
+    account_id: str,
+    display_name: str = "",
+    label: str = "",
+) -> AccountCreateReport:
+    """Create an account plus its first account key (root only).
+
+    The key is the only secret in the report and is never persisted in
+    plaintext. Creation is represented by the ``account_key_created`` audit
+    event, so an account cannot exist without at least one audited key.
+    """
+    from mansio.operations import account_keys as key_operations
+
+    require_admin(ctx, principal)
+    store = _store(ctx)
+    _check_id(account_id)
+    try:
+        account = store.create_account(
+            account_id,
+            display_name,
+            actor=_actor(principal),  # type: ignore[arg-type]
+        )
+    except ValueError as exc:
+        raise OperationError("conflict", str(exc)) from exc
+    key_report = key_operations.key_create(ctx, principal, account_id, label)
+    return AccountCreateReport(
+        account=account,
+        key=key_report.key,
+        audit_event_id=key_report.audit_event_id,
+        audit_error=key_report.audit_error,
+    )
 
 
 def account_disable(

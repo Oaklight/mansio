@@ -74,6 +74,17 @@ def _cast_presence_timeout(raw: str) -> int:
         raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
+def _cast_max_account_keys(raw: str) -> int:
+    """Validate a ``--max-account-keys`` value at parse time."""
+    try:
+        value = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError("max account keys must be an integer") from exc
+    if value < 1:
+        raise argparse.ArgumentTypeError("max account keys must be at least 1")
+    return value
+
+
 def _redact_token(token: str, head: int = 8, tail: int = 4) -> str:
     """Redact a token for safe logging, showing only head and tail.
 
@@ -180,6 +191,15 @@ def _build_parser() -> argparse.ArgumentParser:
             f"{_MAILDIR_TOKEN_DB_NAME!r} inside the --maildir directory. "
             "Required with --nats, which names no local directory to "
             "default into"
+        ),
+    )
+    serve.add_argument(
+        "--max-account-keys",
+        type=_cast_max_account_keys,
+        default=None,
+        metavar="N",
+        help=(
+            "Maximum active act- account keys per account (default: 3). Revoked keys do not count"
         ),
     )
     serve.add_argument(
@@ -632,13 +652,16 @@ def _create_token_store(args: argparse.Namespace, logger: Any) -> Any:
         )
         sys.exit(1)
 
+    from mansio.account_key_store import MAX_ACTIVE_KEYS
     from mansio.token_store import TokenStore
 
     # Independent of whatever directory-creation the message backend does —
     # a --maildir path or an explicit --token-db may name a directory that
     # doesn't exist yet.
     os.makedirs(os.path.dirname(token_db_path) or ".", exist_ok=True)
-    token_store = TokenStore(token_db_path)
+    token_store = TokenStore(
+        token_db_path, max_account_keys=args.max_account_keys or MAX_ACTIVE_KEYS
+    )
     token_count = len(token_store.list_tokens())
     if token_count > 0:
         logger.info("Token auth enabled", token_db=token_db_path, token_count=token_count)

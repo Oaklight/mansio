@@ -26,7 +26,7 @@ from typing import Any, Literal
 
 from mansio_core.types import is_valid_user_id
 
-from mansio.account_key_store import ACCOUNT_KEYS_DDL, AccountKeyMixin
+from mansio.account_key_store import ACCOUNT_KEYS_DDL, MAX_ACTIVE_KEYS, AccountKeyMixin
 from mansio.admin_user_store import ADMIN_USERS_DDL, AdminUserMixin
 from mansio.quotas import QuotaExceeded
 
@@ -126,6 +126,8 @@ class TokenStore(AdminUserMixin, AccountKeyMixin):
 
     Args:
         db_path: Path to the SQLite database file.
+        max_account_keys: Maximum active ``act-`` keys per account
+            (default 3). Revoked keys do not count.
 
     Example:
         >>> store = TokenStore("/data/mansio.db")
@@ -135,9 +137,16 @@ class TokenStore(AdminUserMixin, AccountKeyMixin):
         >>> assert result == "agent-alice"
     """
 
-    def __init__(self, db_path: str) -> None:
+    def __init__(self, db_path: str, *, max_account_keys: int = MAX_ACTIVE_KEYS) -> None:
+        if (
+            isinstance(max_account_keys, bool)
+            or not isinstance(max_account_keys, int)
+            or max_account_keys < 1
+        ):
+            raise ValueError("max_account_keys must be a positive integer")
         self._db_path = db_path
         self._local = threading.local()
+        self.max_account_keys = max_account_keys
         self._ensure_table()
 
     def _conn(self) -> sqlite3.Connection:
@@ -802,6 +811,45 @@ class TokenStore(AdminUserMixin, AccountKeyMixin):
             "updated_by": None,
         }
         return self._with_counts(entry)
+
+    def create_account(
+        self,
+        account_id: str,
+        display_name: str = "",
+        *,
+        actor: str | None = None,
+    ) -> dict[str, Any]:
+        """Create an explicit account row and return it.
+
+        An account that already has a row or tokens is not recreated; callers
+        get ``ValueError``. The table's state/ quota defaults apply: active and
+        unlimited.
+
+        Raises:
+            ValueError: If *account_id* is invalid or the account exists.
+        """
+        if not is_valid_user_id(account_id):
+            raise ValueError("account_id must be 3-64 chars, lowercase alphanumeric + hyphens")
+        if self.get_account(account_id) is not None:
+            raise ValueError(f"account '{account_id}' already exists")
+        now = _now_iso()
+        conn = self._conn()
+        try:
+            conn.execute(
+                "INSERT INTO accounts (account_id, display_name, created_at, updated_at, "
+                "updated_by) VALUES (?, ?, ?, ?, ?)",
+                (account_id, display_name, now, now, actor),
+            )
+            conn.commit()
+        except sqlite3.IntegrityError as exc:
+            conn.rollback()
+            raise ValueError(f"account '{account_id}' already exists") from exc
+        except BaseException:
+            conn.rollback()
+            raise
+        created = self.get_account(account_id)
+        assert created is not None
+        return created
 
     def list_accounts(self) -> list[dict[str, Any]]:
         """List every account, including ones that only tokens reference."""

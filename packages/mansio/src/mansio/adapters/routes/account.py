@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts import ContractError
 from mansio_core.contracts.account import (
+    AccountResult,
     AccountTokenCreatedResult,
     AccountTokenRevokedResult,
+    AccountTokenRotatedResult,
     AccountTokensResult,
     parse_account_token_create,
 )
@@ -34,6 +36,16 @@ def register(app: App, ctx: RouteContext) -> None:
         allow_unauthenticated=ctx.allow_unauthenticated,
         settings=ctx.settings,
     )
+
+    @app.get("/v1/account")
+    async def get_account(request: Request) -> dict | tuple:
+        try:
+            account = await asyncio.to_thread(
+                token_operations.account_info, operations, request.state.principal
+            )
+        except OperationError as err:
+            return _operation_error(err)
+        return AccountResult(account=account).to_dict()
 
     @app.get("/v1/account/tokens")
     async def list_account_tokens(request: Request) -> dict | tuple:
@@ -78,6 +90,20 @@ def register(app: App, ctx: RouteContext) -> None:
             return _operation_error(err)
         return AccountTokenRevokedResult(
             deleted=token_id,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        ).to_dict()
+
+    @app.post("/v1/account/tokens/<token_id>/rotate")
+    async def rotate_account_token(request: Request, token_id: str) -> dict | tuple:
+        try:
+            report = await asyncio.to_thread(
+                token_operations.rotate_token, operations, request.state.principal, token_id
+            )
+        except OperationError as err:
+            return _operation_error(err)
+        return AccountTokenRotatedResult(
+            token=report.token,
             audit_event_id=report.audit_event_id,
             audit_error=report.audit_error,
         ).to_dict()

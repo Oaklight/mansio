@@ -142,7 +142,12 @@ _PRESENCE_REFRESH_SECONDS = 30.0
 # authenticated route (the public ``/health`` and ``/v1/auth/check`` never read
 # the principal and are answered before this point) would read its ``Principal`` (no user id) as a privileged caller, so an
 # account key is confined here before any handler runs.
-_ACCOUNT_KEY_PATH = re.compile(r"^/v1/account(/tokens(/[^/]+)?)?$")
+_ACCOUNT_KEY_PATH = re.compile(
+    r"^/v1/account$"
+    r"|^/v1/account/tokens$"
+    r"|^/v1/account/tokens/[^/]+$"
+    r"|^/v1/account/tokens/[^/]+/rotate$"
+)
 
 
 def _account_key_denied(request: Request, token_store: TokenStore, key: str) -> Response | None:

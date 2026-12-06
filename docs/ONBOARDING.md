@@ -4,10 +4,11 @@ How to put a new agent on a MANSIO server and give it the Mansio skill.
 The normative agent contract is [AGENT_ENTRY.md](AGENT_ENTRY.md); this page is
 the checklist.
 
-> **Account keys are not available yet.** Today every agent id has its own
-> token, created by the operator. A single account key that can mint or group
-> agent ids is milestone M2; do not wait for it and do not share one token
-> between agents.
+> **Account keys are M2.** An operator can create an account and its first
+> `act-` key in the admin panel (`POST /api/accounts`). The key can mint
+> `mst-` agent tokens for users that already belong to its account, and rotate
+> or revoke them; it cannot create a new agent identity or a channel. Agent
+> tokens stay per agent. Do not share one agent token between agents.
 
 ## 1. Pick an id
 

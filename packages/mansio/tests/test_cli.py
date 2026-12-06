@@ -471,6 +471,13 @@ class TestCreateTokenStore:
         args = parse_args(["serve", "--db", str(tmp_path / "m.db")])
         assert _create_token_store(args, _RecordingLogger()) is not None
 
+    def test_max_account_keys_flag_is_applied_and_validated(self, tmp_path):
+        args = parse_args(["serve", "--db", str(tmp_path / "m.db"), "--max-account-keys", "5"])
+        store = _create_token_store(args, _RecordingLogger())
+        assert store is not None and store.max_account_keys == 5
+        with pytest.raises(SystemExit):
+            parse_args(["serve", "--db", str(tmp_path / "m.db"), "--max-account-keys", "0"])
+
 
 class TestResolveTokenDbPath:
     """The token store's file is independent of the message backend.

@@ -1,19 +1,19 @@
 # Identity model: AdminUser, Account, Agent
 
-Status: implemented: M1 (admin user login, #534); the first slice of M2 (account
-keys, the `act-` credential with the `token_manage` scope); and, of M3, the
-admin UI pages for keys, users and the agent roster plus human-as-agent (an
-admin user links one existing agent and mints tokens for it). Not implemented:
-account creation returning a key, key rotation, `GET /v1/account` and token
-rotation by key, a configurable `max_account_keys`, a membership record (so a
-new agent identity is still root-only), and the M3 delete rules (deleting
-users and accounts) and root badge. As built, an account key may issue a token
-only for a user that already has live tokens, all in its account, and the HTTP
-adapter confines a key to `/v1/account` (default deny for every authenticated
-route); likewise an account admin may link only an agent its account already
-owns (`/api/me/agent`, `/api/me/token`). Admin-user routes live under
-`/api/admin-users` (`/api/users` stays the agent roster). Proposed 2026-12-05.
-Extends `ACCOUNT_PHASE3.md`; does not replace it.
+Status: implemented: M1 (admin user login, #534); M2 (account keys, the `act-`
+credential with the `token_manage` scope, `GET /v1/account`, account creation
+returning a key, key and token rotation, explicit account binding on new
+tokens, and a configurable `max_account_keys`); and, of M3, the admin UI pages
+for keys, users and the agent roster plus human-as-agent (an admin user links
+one existing agent and mints tokens for it). Not implemented: a membership
+record (so a new agent identity is still root-only), and the M3 delete rules
+(deleting users and accounts) and root badge. As built, an account key may
+issue a token only for a user that already has live tokens, all in its
+account, and the HTTP adapter confines a key to `/v1/account` (default deny for
+every authenticated route); likewise an account admin may link only an agent
+its account already owns (`/api/me/agent`, `/api/me/token`). Admin-user routes
+live under `/api/admin-users` (`/api/users` stays the agent roster). Proposed
+2026-12-05. Extends `ACCOUNT_PHASE3.md`; does not replace it.
 Scope: the login, policy and messaging identities, and the credential that
 delegates agent-token issuance to an account owner.
 
