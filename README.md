@@ -11,13 +11,13 @@ python3 check.py .
 
 静态检查：
 
-- 10 个图，每个都以 `%%{init: {"layout": "elk"}}%%` 选择 ELK；
-- 唯一一对现状/目标（08 身份与会话）的节点集与边集完全一致；已统一的结构只保留一张图；
+- 12 个图，每个都以 `%%{init: {"layout": "elk"}}%%` 选择 ELK；
+- 10 节的现状/目标成对图（v0.4.0 层级）节点集与边集完全一致；08 仍是单张“现状 = 目标”图；
 - 图内不写行数。
 
 浏览器检查（headless Chromium，1500px 与 400px 各一次）：
 
-- 10/10 张图都生成 SVG，`data-mermaid-errors="0"`；
+- 12/12 张图都生成 SVG，`data-mermaid-errors="0"`；
 - ELK 实际加载（`data-elk="1"`）；
 - 页面不横向滚动（`data-overflow="0"`）。
 

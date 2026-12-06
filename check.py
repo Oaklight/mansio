@@ -2,7 +2,7 @@
 """Check the MANSIO architecture page.
 
 Static checks (no browser):
-  * 10 mermaid blocks, each selecting the ELK layout;
+  * 12 mermaid blocks, each selecting the ELK layout;
   * every node carries one of done / doing / todo / gap, and each block
     defines the four status classes;
   * every remaining 现状/目标 pair has the same node set and edge set;
@@ -27,10 +27,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-PAIRS = []
+PAIRS = [(10, 11)]
 STATUS_CLASSES = ("done", "doing", "todo", "gap")
 CLASS_ASSIGN = re.compile(r"^\s*class\s+([\w,]+)\s+(done|doing|todo|gap)\s*$", re.M)
-BLOCK_COUNT = 10
+BLOCK_COUNT = 12
 ELK_PREFIX = '%%{init: {"layout": "elk"}}%%'
 LINE_COUNT = re.compile(r"\d[\d,.]*\s*k?\s*行")
 ARROW = re.compile(r"-\.->|-->|---")
