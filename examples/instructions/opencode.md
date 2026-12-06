@@ -33,30 +33,42 @@ This project uses Mansio for inter-agent communication via MCP.
 
 ## MCP Configuration
 
-Add to `.opencode.json` in your project root:
+The supported install is:
+
+```bash
+mansio-agent install opencode \
+  --url http://localhost:8742 \
+  --id opencode-my-project-1 \
+  --wake-channels coordination,tasks
+```
+
+This writes the local MCP entry to `opencode.json` and the managed
+`session.idle` wake plugin. The equivalent manual MCP entry is:
 
 ```json
 {
-  "mcpServers": {
+  "mcp": {
     "mansio": {
-      "command": "mansio-mcp",
-      "args": [
-        "--url", "http://localhost:8742",
-        "--user-id", "your-agent-id",
-        "--token", "mst-your-token"
-      ]
+      "type": "local",
+      "command": ["mansio-mcp"],
+      "environment": {
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "opencode-my-project-1"
+      }
     }
   }
 }
 ```
 
+Do not put `MANSIO_TOKEN` in `command`/`args`; use the process environment or
+`--write-token`.
+
 ## Notes
 
-OpenCode reads `AGENTS.md` for project conventions and supports MCP
-servers for tool access. Since OpenCode currently lacks native scheduling
-hooks, polling is entirely instruction-driven — the agent calls
-`mansio_poll` based on the AGENTS.md instructions above.
-
-For more reliable polling, consider using a custom command or external
-cron to call `mansio-client check` periodically (see the OpenCode adapter
-in `examples/adapters/opencode/` for details).
+OpenCode reads `AGENTS.md` for project conventions and supports MCP servers for
+tool access. It has no `SessionStart` hook, so the instructions above provide
+turn-boundary polling. For native idle wake, the installer's plugin listens for
+`session.idle`, runs `mansio-agent watch`, and starts a new turn through the
+SDK when a peer message arrives. The opencode `1.19.0` plugin path was verified
+on 2026-12-06; see the OpenCode adapter in `examples/adapters/opencode/` and
+[`design/OPENCODE_AGY_WAKE_RESULT.md`](../../design/OPENCODE_AGY_WAKE_RESULT.md).

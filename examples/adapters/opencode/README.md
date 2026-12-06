@@ -2,31 +2,33 @@
 
 ## MCP Server
 
-Add mansio to the `mcp` section in `opencode.json` (project root or
-`~/.config/opencode/opencode.json`):
+`mansio-agent install opencode` writes both the MCP entry and the managed wake
+plugin. The equivalent manual `opencode.json` entry (project root or
+`~/.config/opencode/opencode.json`) is:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "mansio": {
-      "command": "mansio-mcp",
-      "args": [
-        "--url", "{env:MANSIO_URL}",
-        "--user-id", "{env:MANSIO_USER_ID}",
-        "--token", "{env:MANSIO_TOKEN}"
-      ]
+      "type": "local",
+      "command": ["mansio-mcp"],
+      "environment": {
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "opencode-mansio-1"
+      }
     }
   }
 }
 ```
 
-This makes all mansio tools available to OpenCode's agent.
+Put the token in the process environment or use `--write-token`. Do not put it
+in `command`/`args`: those values are visible in the process list.
 
 ## Push Polling — Custom Command
 
-OpenCode doesn't have a SessionStart hook, but custom commands can
-trigger polling on demand:
+OpenCode has no `SessionStart` hook, but custom commands can trigger polling on
+demand:
 
 ```jsonc
 {
@@ -47,50 +49,54 @@ opencode run "/mansio-check"
 
 See [`opencode.json`](opencode.json) for a combined configuration.
 
-## Idle Wake — Plugin (experimental)
+## Idle Wake — Managed Plugin (verified)
 
 opencode has no `SessionStart` hook, but a plugin can observe `session.idle`
-and start a new turn with the SDK. The wake plugin spawns
-`mansio-agent watch` for the opencode session; when the watcher exits `2`,
-its stderr (the normalized wake block) becomes the prompt.
-
-Copy [`wake-plugin.js`](wake-plugin.js) into the project and register it:
+and start a new turn through the SDK. `mansio-agent install opencode` writes
+the managed plugin to `.opencode/mansio-wake.js` (project scope) or
+`~/.config/opencode/mansio-wake.js` (user scope) and registers it in
+`opencode.json` as a tuple:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["./wake-plugin.js"]
+  "plugin": [
+    [
+      "/absolute/path/to/.opencode/mansio-wake.js",
+      { "timeout": 3600, "channels": "coordination,tasks" }
+    ]
+  ]
 }
 ```
 
-Start opencode with the Mansio connection and the channels to watch in its
-environment:
+The plugin spawns `mansio-agent watch` for the opencode session; when the
+watcher exits `2`, its stderr (the normalized wake block) becomes the prompt.
+The installer supplies an absolute path, so the plugin does not depend on the
+opencode working directory.
+
+Start opencode with the Mansio connection in its environment unless the
+installed config is used:
 
 ```bash
 export MANSIO_URL=http://localhost:8742
 export MANSIO_USER_ID=opencode-mansio-1
 export MANSIO_TOKEN=mst-...
-export MANSIO_WAKE_CHANNELS=coordination,tasks
 opencode
 ```
 
-The wake text is peer-authored: anyone who can publish to a watched channel
-can steer the next model turn. Watch only channels whose publishers you
-trust; keep untrusted senders out of the wake channel.
+The wake text is peer-authored: anyone who can publish to a watched channel can
+steer the next model turn. Watch only channels whose publishers you trust.
 
-Verified on opencode 1.19.0: a second identity sent a message to an idle
-session, the watcher exited `2`, and the plugin started a new turn containing
-that message. This is not a stable-support claim. See
-[`design/OPENCODE_AGY_WAKE_RESULT.md`](../../../design/OPENCODE_AGY_WAKE_RESULT.md)
-for the transcript and the known limits: the watcher is re-armed only by a
-later idle event, a session idle beyond the watcher timeout is not covered,
-self-sent messages do not wake, and the test used a headless `opencode serve`
-session rather than a TUI.
+Verified on opencode `1.19.0` (2026-12-06): a second identity sent a message to
+an idle headless `opencode serve` session, the watcher exited `2`, and the
+plugin started a new model turn containing that exact message. The TUI path and
+a session idle beyond the watcher timeout are not covered. Self-sent messages
+do not wake because the watcher uses `include_own=False`. See
+[`design/OPENCODE_AGY_WAKE_RESULT.md`](../../../design/OPENCODE_AGY_WAKE_RESULT.md).
 
-The token is read from the inherited environment. Never put it in the plugin
-source or in an `--token` argument. The MCP example above still uses the
-legacy token-in-`args` form; migrating that config is a separate A6 task, not
-part of this wake plugin.
+To install manually, copy [`wake-plugin.js`](wake-plugin.js) to the path used by
+the plugin tuple. Prefer `mansio-agent install opencode`; the installer merges
+the entry, writes the plugin, and removes only its own entries on uninstall.
 
 ## ACP
 
@@ -101,36 +107,30 @@ but ACP is not required for the plugin path.
 
 ## How It Works
 
-1. **MCP registration**: OpenCode starts `mansio-mcp` as a child
-   process, connecting via stdio JSON-RPC
-2. **On demand**: Use `/mansio-check` to poll, or call any mansio tool
-   directly during a session
-3. **Idle wake**: The optional plugin arms `mansio-agent watch` when the
-   session goes idle and injects the wake block as a new turn
-4. **Automation**: Combine with an external cron job or wrapper script
-   to poll periodically:
-
-   ```bash
-   # crontab -e
-   */5 * * * * cd /path/to/project && opencode run "Use mansio_poll to check for new messages" --quiet
-   ```
+1. **MCP registration**: OpenCode starts `mansio-mcp` as a child process.
+2. **On demand**: Use `/mansio-check` to poll, or call any Mansio tool during a
+   session.
+3. **Idle wake**: On `session.idle`, the managed plugin arms
+   `mansio-agent watch` and injects the wake block as a new turn.
+4. **Automation**: Combine with an external cron job or wrapper script to poll
+   periodically.
 
 ## Environment Variables
 
-| Variable           | Description             | Default                  |
-|--------------------|-------------------------|--------------------------|
-| `MANSIO_URL`       | Mansio server URL       | `http://localhost:8742`  |
-| `MANSIO_USER_ID`   | Agent identity          | _(required)_             |
-| `MANSIO_TOKEN`     | Auth token (`mst-...`)  | _(required)_             |
-| `MANSIO_WAKE_CHANNELS` | Channels for the wake plugin (comma-separated) | _(plugin disabled)_ |
-| `MANSIO_WAKE_TIMEOUT`  | Watcher timeout in seconds | `3600`               |
-| `MANSIO_WAKE_INTERVAL` | Watcher poll interval in seconds | `1`           |
-| `MANSIO_WAKE_LOG`      | Status log path for the wake plugin | _(disabled)_   |
+| Variable | Description | Default |
+| --- | --- | --- |
+| `MANSIO_URL` | Mansio server URL | `http://localhost:8742` |
+| `MANSIO_USER_ID` | Agent identity | _(required)_ |
+| `MANSIO_TOKEN` | Auth token (`mst-...`) | _(required unless installed)_ |
+| `MANSIO_WAKE_CHANNELS` | Fallback channels when the plugin tuple has none | _(all non-system)_ |
+| `MANSIO_WAKE_TIMEOUT` | Fallback watcher timeout | `3600` |
+| `MANSIO_WAKE_INTERVAL` | Watcher poll interval | `1` |
+| `MANSIO_WAKE_LOG` | Status log path for the plugin | _(disabled)_ |
 
 ## Tips
 
-- OpenCode supports `{env:VAR}` substitution in config — no need to
-  hardcode credentials
-- Place project-specific config in `opencode.json` at the repo root;
-  global config goes in `~/.config/opencode/opencode.json`
-- Project config overrides global config for conflicting keys
+- OpenCode supports `{env:VAR}` substitution in config for cases where a
+  literal value is not needed.
+- Project config is `opencode.json` at the repo root; global config is
+  `~/.config/opencode/opencode.json`.
+- Project config overrides global config for conflicting keys.

@@ -7,6 +7,7 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
 import stat
 import tempfile
@@ -25,6 +26,12 @@ WAKE_HOST_TIMEOUT_SECONDS = 86400.0
 CODEX_STOP_HOOK_COMMAND = "mansio-agent codex-stop-hook"
 CODEX_STOP_WAKE_TIMEOUT_SECONDS = 590.0
 CODEX_STOP_HOST_TIMEOUT_SECONDS = 600.0
+OPENCODE_PLUGIN_NAME = "mansio-wake.js"
+OPENCODE_WAKE_TIMEOUT_SECONDS = 3600.0
+AGY_STOP_HOOK_COMMAND = "mansio-agent agy-stop-hook"
+AGY_HOOK_NAME = "mansio-wake"
+AGY_STOP_WAKE_TIMEOUT_SECONDS = 20.0
+AGY_STOP_HOST_TIMEOUT_SECONDS = 30.0
 
 USER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
 _TOKEN_RE = re.compile(r'(MANSIO_TOKEN"?\s*[=:]\s*)"[^"]*"')
@@ -140,6 +147,16 @@ def write_if_changed(
     return WriteResult(path=path, changed=True, diff=diff, backup=backup)
 
 
+def remove_file(path: Path, *, dry_run: bool = False) -> WriteResult:
+    """Remove one managed file, or describe the removal in dry-run mode."""
+    if not path.exists():
+        return WriteResult(path=path, changed=False, diff="")
+    diff = f"--- {path}\n+++ /dev/null\n"
+    if not dry_run:
+        path.unlink()
+    return WriteResult(path=path, changed=True, diff=diff)
+
+
 def load_json(path: Path) -> dict:
     """Load a JSON object, treating a missing or empty file as ``{}``."""
     if not path.exists():
@@ -202,9 +219,24 @@ def is_mansio_codex_stop_hook(hook: object) -> bool:
     return stripped == CODEX_STOP_HOOK_COMMAND or stripped.startswith(CODEX_STOP_HOOK_COMMAND + " ")
 
 
+def is_mansio_agy_stop_hook(hook: object) -> bool:
+    """Whether *hook* is the installer-managed agy Stop handler."""
+    if not isinstance(hook, dict):
+        return False
+    command = hook.get("command")
+    if not isinstance(command, str):
+        return False
+    stripped = command.strip()
+    return stripped == AGY_STOP_HOOK_COMMAND or stripped.startswith(AGY_STOP_HOOK_COMMAND + " ")
+
+
 def is_mansio_any_wake_hook(hook: object) -> bool:
     """Whether *hook* is any installer-managed Stop wake hook."""
-    return is_mansio_wake_hook(hook) or is_mansio_codex_stop_hook(hook)
+    return (
+        is_mansio_wake_hook(hook)
+        or is_mansio_codex_stop_hook(hook)
+        or is_mansio_agy_stop_hook(hook)
+    )
 
 
 def _format_seconds(value: float) -> str:
@@ -408,6 +440,207 @@ def merge_codex_stop_hook(root: dict) -> None:
 def remove_codex_stop_hooks(root: dict) -> None:
     """Remove only the managed Codex ``Stop`` hook."""
     _remove_managed_hooks(root, "Stop", is_managed=is_mansio_codex_stop_hook)
+
+
+def _same_path(left: str, right: Path) -> bool:
+    """Compare two paths without requiring either one to exist."""
+    try:
+        return Path(left).expanduser().resolve() == right.expanduser().resolve()
+    except OSError:
+        return Path(left).expanduser() == right.expanduser()
+
+
+def _is_opencode_plugin(entry: object, plugin_path: Path) -> bool:
+    """Whether one ``plugin`` entry points at *plugin_path*."""
+    if isinstance(entry, str):
+        return _same_path(entry, plugin_path)
+    if isinstance(entry, (list, tuple)) and entry and isinstance(entry[0], str):
+        return _same_path(entry[0], plugin_path)
+    return False
+
+
+def is_managed_opencode_plugin(entry: object, plugin_path: Path) -> bool:
+    """Return whether one opencode plugin entry is the managed wake plugin."""
+    return _is_opencode_plugin(entry, plugin_path)
+
+
+def opencode_plugin_entry(
+    plugin_path: Path, options: dict[str, object] | None = None
+) -> list[object]:
+    """Build the managed opencode plugin tuple."""
+    return [str(plugin_path), dict(options or {})]
+
+
+def _merge_opencode_plugin(
+    root: dict, plugin_path: Path, options: dict[str, object] | None
+) -> None:
+    """Insert or replace the managed plugin entry, preserving foreign entries."""
+    plugins = root.setdefault("plugin", [])
+    if not isinstance(plugins, list):
+        raise ConfigError("'plugin' must be an array")
+    entry = opencode_plugin_entry(plugin_path, options)
+    kept: list[object] = []
+    placed = False
+    for current in plugins:
+        if _is_opencode_plugin(current, plugin_path):
+            if not placed:
+                kept.append(entry)
+                placed = True
+            continue
+        kept.append(current)
+    if not placed:
+        kept.append(entry)
+    root["plugin"] = kept
+
+
+def _remove_opencode_plugin(root: dict, plugin_path: Path | None) -> None:
+    """Remove only the managed opencode plugin entry."""
+    if plugin_path is None:
+        return
+    plugins = root.get("plugin")
+    if not isinstance(plugins, list):
+        return
+    kept = [entry for entry in plugins if not _is_opencode_plugin(entry, plugin_path)]
+    if kept:
+        root["plugin"] = kept
+    else:
+        root.pop("plugin", None)
+
+
+def merge_opencode_settings(
+    root: dict,
+    *,
+    url: str,
+    user_id: str,
+    token: str | None,
+    plugin_path: Path | None,
+    plugin_options: dict[str, object] | None = None,
+    install_plugin: bool = True,
+) -> None:
+    """Insert or update the MCP entry and managed idle-wake plugin."""
+    servers = root.setdefault("mcp", {})
+    if not isinstance(servers, dict):
+        raise ConfigError("'mcp' must be an object")
+    entry = servers.get(MCP_NAME)
+    if not isinstance(entry, dict):
+        entry = {}
+    environment = entry.get("environment")
+    if not isinstance(environment, dict):
+        environment = {}
+
+    entry["type"] = "local"
+    entry["command"] = ["mansio-mcp"]
+    environment["MANSIO_URL"] = url
+    environment["MANSIO_USER_ID"] = user_id
+    if token is None:
+        environment.pop("MANSIO_TOKEN", None)
+    else:
+        environment["MANSIO_TOKEN"] = token
+    entry["environment"] = environment
+    servers[MCP_NAME] = entry
+
+    if plugin_path is None:
+        _remove_opencode_plugin(root, None)
+    elif install_plugin:
+        _merge_opencode_plugin(root, plugin_path, plugin_options)
+    else:
+        _remove_opencode_plugin(root, plugin_path)
+
+
+def remove_opencode_settings(root: dict, *, plugin_path: Path | None = None) -> None:
+    """Remove the MANSIO MCP entry and managed wake plugin."""
+    servers = root.get("mcp")
+    if isinstance(servers, dict):
+        servers.pop(MCP_NAME, None)
+        if not servers:
+            root.pop("mcp", None)
+    _remove_opencode_plugin(root, plugin_path)
+
+
+def merge_agy_mcp(root: dict, *, url: str, user_id: str, token: str | None) -> None:
+    """Insert or update the global agy MCP entry."""
+    servers = root.setdefault("mcpServers", {})
+    if not isinstance(servers, dict):
+        raise ConfigError("'mcpServers' must be an object")
+    entry = servers.get(MCP_NAME)
+    if not isinstance(entry, dict):
+        entry = {}
+    env = entry.get("env")
+    if not isinstance(env, dict):
+        env = {}
+
+    entry["command"] = "mansio-mcp"
+    entry["args"] = []
+    env["MANSIO_URL"] = url
+    env["MANSIO_USER_ID"] = user_id
+    if token is None:
+        env.pop("MANSIO_TOKEN", None)
+    else:
+        env["MANSIO_TOKEN"] = token
+    entry["env"] = env
+    servers[MCP_NAME] = entry
+
+
+def remove_agy_mcp(root: dict) -> None:
+    """Remove only the MANSIO agy MCP entry."""
+    servers = root.get("mcpServers")
+    if isinstance(servers, dict):
+        servers.pop(MCP_NAME, None)
+        if not servers:
+            root.pop("mcpServers", None)
+
+
+def agy_stop_hook_entry(wake: WakeHookConfig) -> dict:
+    """Build the managed agy ``Stop`` handler entry."""
+    argv = [
+        "mansio-agent",
+        "agy-stop-hook",
+        "--timeout",
+        _format_seconds(wake.watch_timeout),
+    ]
+    channels = wake.channels.strip() if isinstance(wake.channels, str) else ""
+    if channels:
+        argv.extend(["--channels", channels])
+    if wake.arm_at_head:
+        argv.append("--arm-at-head")
+    timeout: int | float = wake.host_timeout
+    if float(wake.host_timeout).is_integer():
+        timeout = int(wake.host_timeout)
+    return {"type": "command", "command": shlex.join(argv), "timeout": timeout}
+
+
+def merge_agy_stop_hook(root: dict, wake: WakeHookConfig) -> None:
+    """Insert or replace the managed agy ``Stop`` handler.
+
+    A managed handler found under an older hook name is removed so the
+    installer converges on exactly one handler while preserving foreign
+    handlers and unrelated events.
+    """
+    remove_agy_stop_hooks(root)
+    hook = root.setdefault(AGY_HOOK_NAME, {})
+    if not isinstance(hook, dict):
+        raise ConfigError(f"hook {AGY_HOOK_NAME!r} must be an object")
+    handlers = hook.setdefault("Stop", [])
+    if not isinstance(handlers, list):
+        raise ConfigError(f"hook {AGY_HOOK_NAME!r}.Stop must be an array")
+    handlers.append(agy_stop_hook_entry(wake))
+
+
+def remove_agy_stop_hooks(root: dict) -> None:
+    """Remove only installer-managed agy ``Stop`` handlers."""
+    for name, hook in list(root.items()):
+        if not isinstance(hook, dict):
+            continue
+        handlers = hook.get("Stop")
+        if not isinstance(handlers, list):
+            continue
+        kept = [handler for handler in handlers if not is_mansio_agy_stop_hook(handler)]
+        if kept:
+            hook["Stop"] = kept
+        else:
+            hook.pop("Stop", None)
+            if not hook:
+                root.pop(name, None)
 
 
 def merge_claude_settings(

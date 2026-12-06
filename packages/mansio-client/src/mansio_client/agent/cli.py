@@ -10,7 +10,7 @@ from mansio_client import __version__
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
-from . import codex_stop, config, doctor, poll, runtimes, tmux_bridge, wake, watch
+from . import agy_stop, codex_stop, config, doctor, poll, runtimes, tmux_bridge, wake, watch
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -52,7 +52,7 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--no-wake",
         action="store_true",
-        help="Do not install the runtime's Stop wake hook (Claude asyncRewake or Codex Stop)",
+        help="Do not install the runtime's managed wake path (Claude, Codex, opencode or agy)",
     )
     install.add_argument(
         "--experimental-stop-hook",
@@ -70,8 +70,13 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--wake-timeout",
         type=float,
-        default=config.WAKE_TIMEOUT_SECONDS,
-        help=f"Watcher lifetime in seconds (default: {config.WAKE_TIMEOUT_SECONDS:g})",
+        default=None,
+        help=(
+            "Watcher lifetime in seconds "
+            f"(default: Claude {config.WAKE_TIMEOUT_SECONDS:g}, "
+            f"opencode {config.OPENCODE_WAKE_TIMEOUT_SECONDS:g}, "
+            f"agy {config.AGY_STOP_WAKE_TIMEOUT_SECONDS:g})"
+        ),
     )
     install.add_argument(
         "--wake-host-timeout",
@@ -127,6 +132,25 @@ def _build_parser() -> argparse.ArgumentParser:
         type=float,
         default=None,
         help="Watcher lifetime (default: MANSIO_WAKE_TIMEOUT or 590)",
+    )
+
+    agy_stop_parser = sub.add_parser(
+        "agy-stop-hook",
+        help="Internal: handle an agy Stop hook from stdin",
+    )
+    agy_stop_parser.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help="Watcher lifetime (default: MANSIO_WAKE_TIMEOUT or 20)",
+    )
+    agy_stop_parser.add_argument(
+        "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
+    )
+    agy_stop_parser.add_argument(
+        "--arm-at-head",
+        action="store_true",
+        help="On first arm per conversation, skip the existing backlog",
     )
 
     bridge_parser = sub.add_parser(
@@ -189,6 +213,7 @@ def main(argv: list[str] | None = None) -> None:
         "poll": _poll,
         "watch": _watch,
         "codex-stop-hook": _codex_stop_hook,
+        "agy-stop-hook": _agy_stop_hook,
         "tmux-bridge": _tmux_bridge,
         "doctor": _doctor,
         "uninstall": _uninstall,
@@ -201,27 +226,36 @@ def main(argv: list[str] | None = None) -> None:
 def _wake_config(
     args: argparse.Namespace, spec: runtimes.RuntimeSpec
 ) -> config.WakeHookConfig | None:
-    """Build the wake hook config, or warn when the runtime cannot wake."""
+    """Build the runtime-specific wake config, or warn when unsupported."""
     if args.no_wake:
         return None
     if spec.name == "codex":
         # The native wake is the async Stop -> codex queue hook, installed
         # separately; _install enables it unless --no-wake is given.
         return None
-    if spec.name != "claude-code":
+    if spec.name not in ("claude-code", "opencode", "agy"):
         print(
             f"warning: no managed idle-wake installer for {spec.name}; "
             "installing SessionStart polling only",
             file=sys.stderr,
         )
         return None
+    defaults = {
+        "claude-code": (config.WAKE_TIMEOUT_SECONDS, True),
+        "opencode": (config.OPENCODE_WAKE_TIMEOUT_SECONDS, False),
+        "agy": (config.AGY_STOP_WAKE_TIMEOUT_SECONDS, False),
+    }
+    default_watch, default_arm = defaults[spec.name]
+    watch_timeout = default_watch if args.wake_timeout is None else args.wake_timeout
     host_timeout = args.wake_host_timeout
     if host_timeout is None:
-        host_timeout = args.wake_timeout + 10
+        host_timeout = watch_timeout + 10
     return config.WakeHookConfig(
+        poll_format=spec.poll_format,
         channels=args.wake_channels,
-        watch_timeout=args.wake_timeout,
+        watch_timeout=watch_timeout,
         host_timeout=host_timeout,
+        arm_at_head=default_arm,
     )
 
 
@@ -378,6 +412,12 @@ def _print_next_steps(
     if spec.name == "codex":
         print(f"  {step}. review the hook in Codex with /hooks before it runs")
         step += 1
+    elif spec.name == "opencode":
+        print(f"  {step}. restart opencode so it loads the managed wake plugin")
+        step += 1
+    elif spec.name == "agy":
+        print(f"  {step}. review the installed agy Stop hook before running the agent")
+        step += 1
     print(f"  {step}. run: mansio-agent doctor")
 
 
@@ -401,6 +441,14 @@ def _watch(args: argparse.Namespace) -> int:
 
 def _codex_stop_hook(args: argparse.Namespace) -> int:
     return codex_stop.run(timeout=args.timeout)
+
+
+def _agy_stop_hook(args: argparse.Namespace) -> int:
+    return agy_stop.run(
+        timeout=args.timeout,
+        channels=poll.parse_channels(args.channels),
+        arm_at_head=args.arm_at_head,
+    )
 
 
 def _tmux_bridge(args: argparse.Namespace) -> int:

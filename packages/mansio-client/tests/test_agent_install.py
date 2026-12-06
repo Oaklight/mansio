@@ -747,3 +747,365 @@ def test_install_blank_env_user_id_is_ignored(
     _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x")
     data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"].startswith("claude-code-")
+
+
+def _opencode_plugins(data: dict, plugin: Path) -> list[object]:
+    return [
+        entry
+        for entry in data.get("plugin", [])
+        if config.is_managed_opencode_plugin(entry, plugin)
+    ]
+
+
+def _agy_stop_handlers(data: dict) -> list[dict]:
+    return [
+        handler
+        for hook in data.values()
+        if isinstance(hook, dict)
+        for handler in hook.get("Stop", [])
+        if config.is_mansio_agy_stop_hook(handler)
+    ]
+
+
+def test_install_opencode_project_writes_mcp_plugin_and_options(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "opencode",
+        "--url",
+        "http://localhost:8742",
+        "--id",
+        "opencode-demo-1",
+        "--wake-channels",
+        "coordination,tasks",
+        "--wake-timeout",
+        "90",
+    )
+
+    data = json.loads((tmp_path / "opencode.json").read_text(encoding="utf-8"))
+    entry = data["mcp"]["mansio"]
+    assert entry["type"] == "local"
+    assert entry["command"] == ["mansio-mcp"]
+    assert entry["environment"] == {
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "opencode-demo-1",
+    }
+    plugin = tmp_path / ".opencode" / config.OPENCODE_PLUGIN_NAME
+    assert plugin.read_text(encoding="utf-8") == runtimes.opencode_wake_plugin_text()
+    assert _opencode_plugins(data, plugin) == [
+        [str(plugin), {"timeout": 90, "channels": "coordination,tasks"}]
+    ]
+    assert runtimes.has_opencode_wake_plugin(runtimes.RUNTIMES["opencode"], "project")
+
+
+def test_install_opencode_user_scope_uses_the_user_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "opencode",
+        "--scope",
+        "user",
+        "--url",
+        "http://x",
+        "--id",
+        "opencode-demo-1",
+    )
+
+    data = json.loads((home / ".config" / "opencode" / "opencode.json").read_text(encoding="utf-8"))
+    plugin = home / ".config" / "opencode" / config.OPENCODE_PLUGIN_NAME
+    assert plugin.exists()
+    assert _opencode_plugins(data, plugin) == [
+        [str(plugin), {"timeout": config.OPENCODE_WAKE_TIMEOUT_SECONDS}]
+    ]
+    assert runtimes.has_opencode_wake_plugin(runtimes.RUNTIMES["opencode"], "user")
+    assert not (tmp_path / "opencode.json").exists()
+
+
+def test_install_opencode_is_idempotent_and_uninstall_preserves_foreign_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    path = tmp_path / "opencode.json"
+    path.write_text(
+        json.dumps(
+            {
+                "mcp": {"other": {"type": "local", "command": ["other-mcp"]}},
+                "plugin": ["foreign-plugin"],
+                "theme": "keep",
+            }
+        ),
+        encoding="utf-8",
+    )
+    args = (
+        "install",
+        "opencode",
+        "--url",
+        "http://x",
+        "--id",
+        "opencode-demo-1",
+    )
+    _run(tmp_path, monkeypatch, *args)
+    plugin = tmp_path / ".opencode" / config.OPENCODE_PLUGIN_NAME
+    before = path.read_text(encoding="utf-8")
+    plugin_before = plugin.read_text(encoding="utf-8")
+    path.with_name("opencode.json.bak").unlink()
+
+    _run(tmp_path, monkeypatch, *args)
+
+    assert path.read_text(encoding="utf-8") == before
+    assert plugin.read_text(encoding="utf-8") == plugin_before
+    assert not path.with_name("opencode.json.bak").exists()
+
+    _run(tmp_path, monkeypatch, "uninstall", "opencode")
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["mcp"] == {"other": {"type": "local", "command": ["other-mcp"]}}
+    assert data["plugin"] == ["foreign-plugin"]
+    assert data["theme"] == "keep"
+    assert not plugin.exists()
+    assert not runtimes.has_opencode_wake_plugin(runtimes.RUNTIMES["opencode"], "project")
+
+
+def test_install_opencode_no_wake_omits_the_plugin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "opencode",
+        "--url",
+        "http://x",
+        "--id",
+        "opencode-demo-1",
+        "--no-wake",
+    )
+
+    data = json.loads((tmp_path / "opencode.json").read_text(encoding="utf-8"))
+    assert "plugin" not in data
+    assert not (tmp_path / ".opencode" / config.OPENCODE_PLUGIN_NAME).exists()
+    assert data["mcp"]["mansio"]["command"] == ["mansio-mcp"]
+
+
+def test_install_opencode_keeps_the_token_out_of_plugin_options(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    token = "secret-opencode-token"
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "opencode",
+        "--url",
+        "http://x",
+        "--id",
+        "opencode-demo-1",
+        "--token",
+        token,
+        "--write-token",
+    )
+
+    data = json.loads((tmp_path / "opencode.json").read_text(encoding="utf-8"))
+    plugin_text = (tmp_path / ".opencode" / config.OPENCODE_PLUGIN_NAME).read_text(encoding="utf-8")
+    assert data["mcp"]["mansio"]["environment"]["MANSIO_TOKEN"] == token
+    assert token not in json.dumps(data["plugin"])
+    assert token not in plugin_text
+    assert "--token" not in plugin_text
+
+
+def test_install_agy_project_writes_user_mcp_and_project_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "agy",
+        "--url",
+        "http://localhost:8742",
+        "--id",
+        "agy-demo-1",
+        "--wake-channels",
+        "coordination,tasks",
+        "--wake-timeout",
+        "12",
+    )
+
+    mcp = json.loads((home / ".gemini" / "config" / "mcp_config.json").read_text(encoding="utf-8"))
+    entry = mcp["mcpServers"]["mansio"]
+    assert entry["command"] == "mansio-mcp"
+    assert entry["args"] == []
+    assert entry["env"] == {
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "agy-demo-1",
+    }
+    hooks = json.loads((tmp_path / ".agents" / "hooks.json").read_text(encoding="utf-8"))
+    assert _agy_stop_handlers(hooks) == [
+        {
+            "type": "command",
+            "command": ("mansio-agent agy-stop-hook --timeout 12 --channels coordination,tasks"),
+            "timeout": 22,
+        }
+    ]
+    assert runtimes.has_agy_stop_hook(runtimes.RUNTIMES["agy"], "project")
+    assert not (tmp_path / ".gemini").exists()
+
+
+def test_install_agy_user_scope_writes_the_user_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "agy",
+        "--scope",
+        "user",
+        "--url",
+        "http://x",
+        "--id",
+        "agy-demo-1",
+    )
+
+    hooks = json.loads((home / ".gemini" / "config" / "hooks.json").read_text(encoding="utf-8"))
+    assert _agy_stop_handlers(hooks) == [
+        {
+            "type": "command",
+            "command": (
+                f"mansio-agent agy-stop-hook --timeout {config.AGY_STOP_WAKE_TIMEOUT_SECONDS:g}"
+            ),
+            "timeout": config.AGY_STOP_HOST_TIMEOUT_SECONDS,
+        }
+    ]
+    assert runtimes.has_agy_stop_hook(runtimes.RUNTIMES["agy"], "user")
+    assert not (tmp_path / ".agents").exists()
+
+
+def test_install_agy_is_idempotent_and_uninstall_preserves_foreign_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    mcp_path = home / ".gemini" / "config" / "mcp_config.json"
+    mcp_path.parent.mkdir(parents=True)
+    mcp_path.write_text(
+        json.dumps({"mcpServers": {"other": {"command": "other-mcp"}}}, indent=2),
+        encoding="utf-8",
+    )
+    hooks_path = tmp_path / ".agents" / "hooks.json"
+    hooks_path.parent.mkdir()
+    hooks_path.write_text(
+        json.dumps(
+            {
+                "foreign-hook": {"Stop": [{"type": "command", "command": "foreign-stop"}]},
+                "mansio-wake": {
+                    "Stop": [{"type": "command", "command": "mansio-agent agy-stop-hook"}]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    args = (
+        "install",
+        "agy",
+        "--url",
+        "http://x",
+        "--id",
+        "agy-demo-1",
+    )
+    _run(tmp_path, monkeypatch, *args)
+    mcp_before = mcp_path.read_text(encoding="utf-8")
+    hooks_before = hooks_path.read_text(encoding="utf-8")
+    mcp_path.with_name("mcp_config.json.bak").unlink()
+    hooks_path.with_name("hooks.json.bak").unlink()
+
+    _run(tmp_path, monkeypatch, *args)
+
+    assert mcp_path.read_text(encoding="utf-8") == mcp_before
+    assert hooks_path.read_text(encoding="utf-8") == hooks_before
+    assert not mcp_path.with_name("mcp_config.json.bak").exists()
+    assert not hooks_path.with_name("hooks.json.bak").exists()
+
+    _run(tmp_path, monkeypatch, "uninstall", "agy")
+
+    mcp = json.loads(mcp_path.read_text(encoding="utf-8"))
+    hooks = json.loads(hooks_path.read_text(encoding="utf-8"))
+    assert mcp == {"mcpServers": {"other": {"command": "other-mcp"}}}
+    assert hooks == {"foreign-hook": {"Stop": [{"type": "command", "command": "foreign-stop"}]}}
+    assert not runtimes.has_agy_stop_hook(runtimes.RUNTIMES["agy"], "project")
+
+
+def test_install_agy_no_wake_omits_and_removes_the_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    args = ("install", "agy", "--url", "http://x", "--id", "agy-demo-1")
+    _run(tmp_path, monkeypatch, *args, "--no-wake")
+
+    hooks_path = tmp_path / ".agents" / "hooks.json"
+    hooks = json.loads(hooks_path.read_text(encoding="utf-8"))
+    assert _agy_stop_handlers(hooks) == []
+    assert (home / ".gemini" / "config" / "mcp_config.json").exists()
+
+    _run(tmp_path, monkeypatch, *args)
+    assert _agy_stop_handlers(json.loads(hooks_path.read_text(encoding="utf-8")))
+
+    _run(tmp_path, monkeypatch, *args, "--no-wake")
+    assert _agy_stop_handlers(json.loads(hooks_path.read_text(encoding="utf-8"))) == []
+
+
+def test_install_agy_keeps_the_token_out_of_the_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    token = "secret-agy-token"
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "agy",
+        "--url",
+        "http://x",
+        "--id",
+        "agy-demo-1",
+        "--token",
+        token,
+        "--write-token",
+    )
+
+    mcp = json.loads((home / ".gemini" / "config" / "mcp_config.json").read_text(encoding="utf-8"))
+    hooks = json.loads((tmp_path / ".agents" / "hooks.json").read_text(encoding="utf-8"))
+    assert mcp["mcpServers"]["mansio"]["env"]["MANSIO_TOKEN"] == token
+    assert token not in json.dumps(hooks)
+    assert "--token" not in json.dumps(hooks)

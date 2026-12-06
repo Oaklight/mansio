@@ -58,17 +58,33 @@ CAPABILITIES: dict[str, WakeCapability] = {
     ),
     "opencode": WakeCapability(
         runtime="opencode",
-        status="experimental",
-        mechanism="plugin on `session.idle` or an ACP turn injection",
-        evidence="#447 path is unverified; no conformance run",
-        evidence_date="2026-12-05",
+        status="verified",
+        mechanism=(
+            "managed plugin on `session.idle` -> `mansio-agent watch` -> "
+            "`client.session.prompt` in the same session"
+        ),
+        evidence=(
+            "T75 live conformance on opencode 1.19.0 (2026-12-06): an idle "
+            "headless `opencode serve` session consumed a peer message through "
+            "`mansio-agent watch` and produced a new model turn containing that "
+            "message; TUI and long-idle re-arm remain unverified"
+        ),
+        evidence_date="2026-12-06",
     ),
     "agy": WakeCapability(
         runtime="agy",
-        status="experimental",
-        mechanism="ACP session or hook turn injection",
-        evidence="#447 path is unverified; no conformance run",
-        evidence_date="2026-12-05",
+        status="verified",
+        mechanism=(
+            "managed `Stop` hook -> `mansio-agent agy-stop-hook` -> "
+            '`mansio-agent watch` -> `{"decision":"continue","reason":...}`'
+        ),
+        evidence=(
+            "T75 live conformance on agy 1.5.25 (2026-12-06): project and user "
+            "`Stop` hooks consumed a peer message and produced a second model "
+            "turn in the same conversation; the handler guards on "
+            "`executionNum == 0`. This is turn-boundary wake, not true idle wake"
+        ),
+        evidence_date="2026-12-06",
     ),
     "generic": WakeCapability(
         runtime="generic",

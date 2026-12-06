@@ -2,10 +2,10 @@
 
 `mansio-agent` is the agent-side installer shipped with `mansio-client`. It
 registers the `mansio-mcp` MCP server and a session-start polling hook in a
-supported agent runtime, adds the Claude Code idle-wake hook and the Codex
-Stop hook, and can diagnose the connection and wake capability. Both wake
-paths are verified; the flag name `--experimental-stop-hook` is retained as an
-alias. It never imports the server package.
+supported agent runtime, adds the native idle-wake path for Claude Code,
+Codex, opencode and agy, and can diagnose the connection and wake capability.
+All four wake paths are verified; the Codex flag name `--experimental-stop-hook`
+is retained as an alias. It never installs or imports the server package.
 
 ```bash
 pip install mansio-client
@@ -18,8 +18,11 @@ mansio-agent --help
 | --- | --- | --- |
 | `claude-code` | `./.claude/settings.json` | `~/.claude/settings.json` |
 | `codex` | `./.codex/config.toml` + `./.codex/hooks.json` | `~/.codex/config.toml` + `~/.codex/hooks.json` |
+| `opencode` | `./opencode.json` + `./.opencode/mansio-wake.js` | `~/.config/opencode/opencode.json` + `~/.config/opencode/mansio-wake.js` |
+| `agy` | `./.agents/hooks.json`; MCP always `~/.gemini/config/mcp_config.json` | `~/.gemini/config/hooks.json`; MCP `~/.gemini/config/mcp_config.json` |
 
-`--scope` defaults to `project`.
+`--scope` defaults to `project`. agy's MCP configuration is global, so the
+installer writes it to the user path even for a project-scoped hook.
 
 ## Install
 
@@ -38,6 +41,18 @@ mansio-agent install codex --scope user \
 mansio-agent install --runtime codex --scope user \
   --url https://mansio-api.example.com --no-wake
 
+# opencode, project scope: MCP entry plus the managed session.idle plugin
+mansio-agent install opencode \
+  --url https://mansio-api.example.com \
+  --id opencode-my-project-1 \
+  --wake-channels dm:opencode:peer,coordination
+
+# agy, project hook scope: global MCP entry plus the managed Stop handler
+mansio-agent install agy \
+  --url https://mansio-api.example.com \
+  --id agy-my-project-1 \
+  --wake-channels dm:agy:peer,coordination
+
 # Claude Code without the idle-wake hook
 mansio-agent install claude-code --url https://mansio-api.example.com --no-wake
 
@@ -48,13 +63,14 @@ mansio-agent install claude-code --url https://mansio-api.example.com \
 
 What install writes:
 
-- an `mcpServers.mansio` entry (Claude Code JSON) or
-  `[mcp_servers.mansio]` + `[mcp_servers.mansio.env]` tables (Codex TOML) with
-  `command = "mansio-mcp"`, empty `args`, and an `env` block holding
-  `MANSIO_URL` and `MANSIO_USER_ID`;
+- an MCP entry for `mansio-mcp`: `mcpServers.mansio` (Claude Code, agy),
+  `[mcp_servers.mansio]` + `[mcp_servers.mansio.env]` (Codex TOML), or
+  `mcp.mansio` with `type: "local"` and a `command` array (opencode). The
+  entry carries `MANSIO_URL` and `MANSIO_USER_ID` in its env/environment map;
 - a `SessionStart` command hook running
   `mansio-agent poll --format claude` (or `--format codex`) under the
-  `startup|resume` matcher;
+  `startup|resume` matcher for Claude Code and Codex. opencode has no
+  `SessionStart` hook;
 - for Claude Code, a managed `Stop` hook with `asyncRewake` running
   `mansio-agent watch --format claude`. The default watcher timeout is 86390 s
   and the host timeout is 86400 s; `--arm-at-head` is included so the first
@@ -70,6 +86,20 @@ What install writes:
   600 s. Neither the token nor message content appears in the hook command.
   The handler is verified on `codex-cli 0.162.1` (2026-12-05). A later reinstall
   keeps the managed Stop hook; `--no-wake` and `uninstall` remove it.
+- for opencode, a managed `session.idle` plugin at
+  `.opencode/mansio-wake.js` (project) or
+  `~/.config/opencode/mansio-wake.js` (user), registered as a plugin tuple.
+  The tuple carries `timeout`, optional `channels`, and optional `armAtHead`.
+  The plugin runs `mansio-agent watch` with the opencode session id and calls
+  `client.session.prompt` only on watcher exit 2. Default watcher timeout is
+  3600 s. `--no-wake` omits the plugin.
+- for agy, a managed `Stop` handler under the hook name `mansio-wake`, running
+  `mansio-agent agy-stop-hook`. Project scope writes `.agents/hooks.json`;
+  user scope writes `~/.gemini/config/hooks.json`; the MCP entry is always
+  written to `~/.gemini/config/mcp_config.json`. The handler waits only on
+  `executionNum == 0`, uses a 20 s watcher inside a 30 s host timeout, and
+  prints `{"decision":"continue","reason":...}` only on exit 2. `--no-wake`
+  omits and removes the handler.
 
 The runtime must pass the MCP `env` block through to `mansio-mcp`. When it does
 not, start the runtime with `MANSIO_URL` and `MANSIO_USER_ID` exported.
@@ -144,8 +174,8 @@ mansio-agent poll --channels general,inbox --format plain
 
 ## Wake watcher
 
-`mansio-agent watch` is the optional long-running command for a Claude Code
-`Stop` hook with `asyncRewake`:
+`mansio-agent watch` is the long-running command behind the native wake paths.
+Claude Code runs it from a `Stop` hook with `asyncRewake`:
 
 ```bash
 mansio-agent watch --format claude --channels coordination,tasks,reviews
@@ -262,10 +292,11 @@ readable through `mansio_read`/`mansio-client read`.
 ## tmux wake bridge (experimental, temporary)
 
 `mansio-agent tmux-bridge` wakes an idle agent that runs inside a tmux pane.
-It is an optional, client-side stopgap for runtimes without a verified native
-idle wake (for example opencode, agy, or generic); Codex's native `Stop` +
-`codex queue` path is verified. It is **not** native parity and is not installed
-by `mansio-agent install`. tmux is an external program found with
+It is an optional, client-side fallback for a runtime without a usable native
+wake path in that session (for example generic, or a host configuration that
+cannot load its native hook/plugin). The native paths for Claude Code, Codex,
+opencode, and agy are verified and preferred. The bridge is **not** native
+parity and is not installed by `mansio-agent install`. tmux is an external program found with
 `shutil.which("tmux")`; it is never imported, vendored, or required. Without
 it the command prints `unsupported` and exits 1 without touching anything.
 
@@ -386,8 +417,11 @@ whether the managed Stop hook is installed; its status is `verified` on
 `codex-cli 0.162.1`. A runtime is `verified` only after a real idle-wake
 conformance run; any other status fails the check. `doctor codex` passes the
 capability check, and fails the hook check until
-`mansio-agent install --runtime codex` writes the managed entry. `doctor opencode`, `doctor agy`, and `doctor generic`
-report their declared `experimental` status without a managed installer.
+`mansio-agent install --runtime codex` writes the managed entry.
+`doctor opencode` checks for the managed plugin and `doctor agy` checks for the
+managed `mansio-agent agy-stop-hook` handler; both are verified on the versions
+recorded in [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md).
+`doctor generic` reports `experimental` without a managed installer.
 `unsupported` is reserved for a runtime with no known native path.
 
 `doctor --json` prints one object (`ok`, `checks`, `notes`) instead of text
@@ -408,15 +442,18 @@ command hooks.
 ```bash
 mansio-agent uninstall claude-code --scope user
 mansio-agent uninstall codex --dry-run
+mansio-agent uninstall opencode
+mansio-agent uninstall agy --scope user
 ```
 
 Uninstall removes only the `mansio` MCP entry, hooks whose command starts with
-`mansio-agent poll`, the Claude Code `mansio-agent watch` hook, and the
-installer-managed Codex `mansio-agent codex-stop-hook` hook. Everything else
-in the file is preserved. It does not
-restore or overwrite the `.bak` copy, and it does not delete the one-shot
-`--arm-at-head` marker; a later reinstall for the same session keeps the
-already-armed position.
+`mansio-agent poll`, the Claude Code `mansio-agent watch` hook, the
+installer-managed Codex `mansio-agent codex-stop-hook` hook, the agy
+`mansio-agent agy-stop-hook` handler, and the managed opencode plugin file and
+plugin entry. Everything else in the file is preserved. It does not restore or
+overwrite the `.bak` copy, and it does not delete the one-shot `--arm-at-head`
+marker; a later reinstall for the same session keeps the already-armed
+position.
 
 ## Generated config shapes
 
@@ -510,3 +547,70 @@ The installer writes the table form. An inline or dotted
 `mcp_servers.mansio = {...}` is rejected with an error naming the expected
 tables. On Python 3.11+ the edited TOML is parsed before and after the edit;
 an unparsable result is never written.
+
+opencode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "mansio": {
+      "type": "local",
+      "command": ["mansio-mcp"],
+      "environment": {
+        "MANSIO_URL": "https://mansio-api.example.com",
+        "MANSIO_USER_ID": "opencode-my-project-1"
+      }
+    }
+  },
+  "plugin": [
+    [
+      "/absolute/path/to/.opencode/mansio-wake.js",
+      {
+        "timeout": 3600,
+        "channels": "dm:opencode:peer,coordination"
+      }
+    ]
+  ]
+}
+```
+
+`plugin` is a list; the managed entry is a two-element tuple whose first
+element is the absolute plugin path and whose second is an options object.
+`--arm-at-head` adds `"armAtHead": true`. The managed plugin is omitted with
+`--no-wake`.
+
+agy (`~/.gemini/config/mcp_config.json` and `.agents/hooks.json`):
+
+```json
+{
+  "mcpServers": {
+    "mansio": {
+      "command": "mansio-mcp",
+      "args": [],
+      "env": {
+        "MANSIO_URL": "https://mansio-api.example.com",
+        "MANSIO_USER_ID": "agy-my-project-1"
+      }
+    }
+  }
+}
+```
+
+```json
+{
+  "mansio-wake": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "mansio-agent agy-stop-hook --timeout 20 --channels dm:agy:peer,coordination",
+        "timeout": 30
+      }
+    ]
+  }
+}
+```
+
+The agy MCP entry is always global. `--scope project` (the default) writes
+`.agents/hooks.json`; `--scope user` writes
+`~/.gemini/config/hooks.json`. The managed handler is omitted with
+`--no-wake`.

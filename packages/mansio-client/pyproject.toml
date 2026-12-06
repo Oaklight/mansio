@@ -47,5 +47,8 @@ version = { attr = "mansio_client.__version__" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"mansio_client.agent" = ["*.js"]
+
 [tool.zerodep]
 vendor-dir = "src/mansio_client/_vendor"

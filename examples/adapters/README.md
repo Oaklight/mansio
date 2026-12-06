@@ -38,10 +38,11 @@ Every adapter provides two integration points:
 | Hermes      | Native     | `config.yaml`    | Cron/pulse job        | P2       |
 | OpenClaw    | Via skill  | Cron system      | Cron agentTurn        | P2       |
 | Pi          | Native     | `/routine`       | Routine command       | P2       |
-| OpenCode    | Native     | Plugins          | MCP + idle plugin (exp.) | P3    |
+| OpenCode    | Native     | Plugins          | MCP + verified idle plugin | P3    |
 
-OpenCode's idle plugin is experimental: it is verified on opencode 1.19.0
-against a headless server, not a stable-support claim. See
+OpenCode's idle plugin is verified on opencode 1.19.0 against a headless
+server; TUI injection and idle beyond the watcher timeout remain unverified.
+See
 [`opencode/README.md`](opencode/README.md) and
 [`design/OPENCODE_AGY_WAKE_RESULT.md`](../../design/OPENCODE_AGY_WAKE_RESULT.md).
 
