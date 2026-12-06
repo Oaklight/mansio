@@ -355,6 +355,7 @@ def _watch_session(
             user_id,
             token=token,
             session_id=session_id,
+            announce=False,
         ) as client:
             delivery = AgentDelivery(client)
             if arm_at_head and not _arm_marker_exists(user_id, session_id):

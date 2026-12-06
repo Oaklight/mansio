@@ -300,8 +300,9 @@ How it behaves:
   status bar below the input line (Claude Code), set `busy_pattern` (for
   example `esc to interrupt`): the bridge then checks the whole captured tail
   for the busy marker first and, only when it is absent, requires
-  `prompt_pattern` to match somewhere in the tail. Either way `prompt_pattern`
-  must not match a draft. If `command` is set, the pane's
+  `prompt_pattern` to match the line directly above the status bar (the live
+  prompt), not an earlier transcript line or a dialog. Either way
+  `prompt_pattern` must not match a draft. If `command` is set, the pane's
   `pane_current_command` must also match. A busy pane is skipped, the message
   stays pending, and checks back off (doubling, up to 60 s).
 - **One wake per message, rate limited.** A message is recorded only after
@@ -336,12 +337,15 @@ process holds one token, so it serves the one entry whose `user` matches
 }
 ```
 
-`target` may be omitted (or `null`): the bridge then resolves the pane from
-the agent's presence metadata (`metadata.tmux.pane`, plus `socket` for a
-non-default server in the standard socket directory), so the map needs no
-hand-copied pane id. The agent must have heartbeated at least once while
-inside tmux; a session id in the entry narrows the row, otherwise the
-user-level row is preferred. `doctor tmux` performs the same resolution.
+`target` may be omitted (or `null`): the bridge then resolves the pane once,
+at startup, from the agent's presence metadata (`metadata.tmux.pane`, plus
+`socket` for a non-default server in the standard socket directory), so the
+map needs no hand-copied pane id. Only an **online** row from this host is
+used; with a session id only that session's row is considered, otherwise the
+newest row wins and several distinct panes for one user are refused as
+ambiguous. The resolved pane must still run in the metadata `cwd`.
+`doctor tmux` performs the same resolution. If the agent moves to a new pane,
+restart the bridge.
 
 `prompt_pattern` and `command` are examples: copy the real empty-prompt line
 of your agent and verify it with `doctor tmux` while the agent is idle.

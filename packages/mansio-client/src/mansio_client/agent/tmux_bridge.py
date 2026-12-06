@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -265,15 +266,23 @@ def resolve_auto_target(rows: Any, entry: MapEntry) -> tuple[str, str | None, st
         BridgeError: If no row carries a usable tmux pane, or the rows are
             ambiguous.
     """
+    host_name = socket.gethostname()
     candidates: list[tuple[str, tuple[str, str | None, str | None]]] = []
     for row in rows:
         if getattr(row, "user_id", None) != entry.user:
+            continue
+        # Only a live row: an offline row's pane id is probably stale (tmux
+        # reuses pane ids after a server restart).
+        if getattr(row, "status", None) != "online":
             continue
         if entry.session is not None and (getattr(row, "session_id", "") or None) != entry.session:
             continue
         metadata = getattr(row, "metadata", None) or {}
         tmux = metadata.get("tmux") if isinstance(metadata, dict) else None
         if not isinstance(tmux, dict):
+            continue
+        row_host = metadata.get("host")
+        if isinstance(row_host, str) and row_host and row_host != host_name:
             continue
         pane = tmux.get("pane")
         if not isinstance(pane, str) or not _PANE_RE.match(pane):
@@ -374,11 +383,13 @@ def pane_state(run: Runner, entry: MapEntry) -> tuple[bool, str]:
     if entry.busy_pattern is not None:
         # Full-screen TUIs put a status bar below the input line, so the last
         # line never matches the prompt.  A busy marker anywhere in the tail
-        # wins; otherwise the prompt must still be visible.  The prompt pattern
-        # must match the *empty* prompt only, or a draft would be overwritten.
+        # wins; otherwise the live prompt must be the line directly above the
+        # status bar.  Matching anywhere in the tail would accept a transcript
+        # line or a dialog ("1. Yes") and overwrite a draft.  The prompt
+        # pattern must match the *empty* prompt only.
         if any(entry.busy_pattern.search(line) for line in tail):
             return False, "pane reports a running turn"
-        if any(entry.prompt_pattern.search(line) for line in tail):
+        if len(tail) >= 2 and entry.prompt_pattern.search(tail[-2]):
             return True, "idle"
         return False, "prompt not found"
     if entry.prompt_pattern.search(tail[-1]):
@@ -741,7 +752,9 @@ def _pane_path_mismatch(active: Runner, entry: MapEntry, meta_cwd: str | None) -
     if meta_cwd is None:
         return None
     probe = active(["display-message", "-p", "-t", entry.target, "#{pane_current_path}"])
-    if probe.returncode == 0 and probe.stdout.strip() == meta_cwd:
+    if probe.returncode != 0:
+        return f"tmux cannot find {entry.target}: {probe.stderr.strip()}"
+    if probe.stdout.strip() == meta_cwd:
         return None
     return f"pane {entry.target} runs in {probe.stdout.strip()!r}, presence reported {meta_cwd!r}"
 
