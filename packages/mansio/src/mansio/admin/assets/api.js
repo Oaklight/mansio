@@ -4,8 +4,10 @@
 import {
     ContractMismatch,
     parseAccountCreatedResult,
+    parseAccountDeletedResult,
     parseAccountKeyCreatedResult,
     parseAccountKeyRevokedResult,
+    parseAccountKeyRotatedResult,
     parseAccountPasswordResult,
     parseAccountQuotaResult,
     parseAccountStateResult,
@@ -261,6 +263,20 @@ export class AdminAPI {
         return { key: toAccountKey(data.key), changed: data.changed, audit_error: data.audit_error ?? null };
     }
 
+    /** Replace an active key's secret; the returned `secret` is shown once. */
+    async rotateAccountKey(accountId, keyId) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}/keys/${encodeURIComponent(keyId)}/rotate`;
+        const data = parseAccountKeyRotatedResult(
+            await this.request(path, { method: 'POST' }),
+        );
+        const { key: secret, ...rest } = data.key;
+        return {
+            key: toAccountKey(rest),
+            secret: typeof secret === 'string' ? secret : '',
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
     // ── Account login ──────────────────────────────────────────
 
     async me() {
@@ -309,14 +325,32 @@ export class AdminAPI {
         return { token: toCreatedToken(data.token), audit_error: data.audit_error ?? null };
     }
 
-    async createAccount({ accountId, username, password }) {
+    /**
+     * Create an account. With `username` and `password` it gets a panel login;
+     * without them it is loginless and the response carries its first key once.
+     */
+    async createAccount({ accountId, username = '', password = '', displayName = '', label = '' }) {
+        const body = { account_id: accountId };
+        if (username) {
+            body.username = username;
+            body.password = password;
+        } else {
+            body.display_name = displayName;
+            body.label = label;
+        }
         const data = parseAccountCreatedResult(
-            await this.request('/api/accounts', {
-                method: 'POST',
-                body: JSON.stringify({ account_id: accountId, username, password }),
-            }),
+            await this.request('/api/accounts', { method: 'POST', body: JSON.stringify(body) }),
         );
-        return { account: toAccount(data.account), audit_error: data.audit_error ?? null };
+        if (!data.key) {
+            return { account: toAccount(data.account), key: null, secret: '', audit_error: data.audit_error ?? null };
+        }
+        const { key: secret, ...rest } = data.key;
+        return {
+            account: toAccount(data.account),
+            key: toAccountKey(rest),
+            secret: typeof secret === 'string' ? secret : '',
+            audit_error: data.audit_error ?? null,
+        };
     }
 
     async changeAccountPassword(accountId, { newPassword, currentPassword = null }) {
@@ -399,10 +433,17 @@ export class AdminAPI {
         return { accounts: data.accounts.map((account) => toAccount(account)) };
     }
 
+    /** Create an account and return its first key; the key is shown once. */
     async getAccount(accountId) {
         const path = `/api/accounts/${encodeURIComponent(accountId)}`;
         const data = parseAdminAccountResult(await this.request(path));
         return { account: toAccount(data.account) };
+    }
+
+    /** Delete an account, or disable it when active agent tokens remain. */
+    async deleteAccount(accountId) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}`;
+        return parseAccountDeletedResult(await this.request(path, { method: 'DELETE' }));
     }
 
     async setAccountState(accountId, action, { reason = '', dryRun = false } = {}) {

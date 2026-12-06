@@ -572,6 +572,72 @@ class TestAdminRoutes:
         assert store.validate_account_key(key["key"]).kind == "ok"
         bob.close()
 
+    def test_delete_removes_an_account_without_agent_tokens(self, admin):
+        url, store, bus, root = admin
+        created = root.post(
+            f"{url}/api/accounts",
+            json={
+                "account_id": "gamma",
+                "username": "gamma-admin",
+                "password": "gamma-password",
+            },
+        )
+        assert created.status_code == 201
+        key = root.post(f"{url}/api/accounts/gamma/keys", json={"label": "first"}).json()["key"]
+        gamma = HttpClient()
+        assert (
+            gamma.post(
+                f"{url}/api/login",
+                json={"username": "gamma-admin", "password": "gamma-password"},
+            ).status_code
+            == 200
+        )
+        deleted = root.delete(f"{url}/api/accounts/gamma")
+        assert deleted.status_code == 200
+        body = deleted.json()
+        assert body["deleted"] is True and body["disabled"] is False
+        assert body["keys_deleted"] == 1
+        assert root.get(f"{url}/api/accounts/gamma").status_code == 404
+        assert store.get_account("gamma") is None
+        assert store.get_login("gamma") is None
+        assert store.list_account_keys("gamma") == []
+        assert store.validate_account_key(key["key"]).kind == "invalid"
+        assert gamma.get(f"{url}/api/me").status_code == 401
+        event = next(e for e in _audit(bus) if e.msg_type == "account_deleted")
+        assert event.metadata["account_id"] == "gamma"
+        assert json.loads(event.payload)["detail"]["keys_deleted"] == 1
+        assert root.delete(f"{url}/api/accounts/gamma").status_code == 404
+        assert root.delete(f"{url}/api/accounts/root").status_code == 403
+        gamma.close()
+
+    def test_delete_with_agent_tokens_disables_instead(self, admin):
+        url, store, bus, root = admin
+        key = root.post(f"{url}/api/accounts/acme/keys", json={}).json()["key"]
+        deleted = root.delete(f"{url}/api/accounts/acme")
+        assert deleted.status_code == 200
+        body = deleted.json()
+        assert body["deleted"] is False and body["disabled"] is True
+        assert body["tokens_affected"] == 1 and body["keys_deleted"] == 0
+        account = store.get_account("acme")
+        assert account["state"] == "disabled" and account["token_count"] == 1
+        assert [item["id"] for item in store.list_account_keys("acme")] == [key["id"]]
+        assert store.validate_account_key(key["key"]).kind == "disabled"
+        event = next(e for e in _audit(bus) if e.msg_type == "account_disabled")
+        assert event.metadata["account_id"] == "acme"
+        assert json.loads(event.payload)["detail"]["requested"] == "delete"
+
+    def test_delete_is_root_only_and_same_origin(self, admin):
+        url, store, _, root = admin
+        store.create_login("acme", "alice", "alice-password")
+        alice = HttpClient()
+        alice.post(f"{url}/api/login", json={"username": "alice", "password": "alice-password"})
+        assert alice.delete(f"{url}/api/accounts/acme").status_code == 403
+        assert store.get_account("acme") is not None
+        alice.close()
+        cross = root.delete(f"{url}/api/accounts/acme", headers={"Origin": "http://evil.example"})
+        assert cross.status_code == 403
+        assert store.get_account("acme") is not None
+
     def test_new_tokens_bind_an_explicit_account_and_refuse_a_move(self, admin):
         url, store, _, root = admin
         created = root.post(

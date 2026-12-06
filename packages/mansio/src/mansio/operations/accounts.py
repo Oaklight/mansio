@@ -33,6 +33,7 @@ from mansio_core.contracts.admin import (
 )
 from mansio_core.types import is_valid_user_id
 
+from mansio.account_login_store import ROOT_ACCOUNT_ID
 from mansio.operations import OperationContext, OperationError
 from mansio.operations.admin import require_account_admin, require_admin
 from mansio.principal import Principal
@@ -74,6 +75,23 @@ class AccountCreateReport:
 
     account: dict[str, Any]
     key: dict[str, Any]
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AccountDeleteReport:
+    """Outcome of a non-forced account delete.
+
+    An account with agent tokens is disabled instead of deleted; ``disabled``
+    is true and ``tokens_affected`` is non-zero in that case.
+    """
+
+    account_id: str
+    deleted: bool
+    disabled: bool = False
+    tokens_affected: int = 0
+    keys_deleted: int = 0
     audit_event_id: str | None = None
     audit_error: str | None = None
 
@@ -147,6 +165,81 @@ def account_create(
         audit_event_id=key_report.audit_event_id,
         audit_error=key_report.audit_error,
     )
+
+
+def account_delete(
+    ctx: OperationContext, principal: Principal, account_id: str
+) -> AccountDeleteReport:
+    """Delete an account, or disable it when agent tokens still belong to it.
+
+    Root only. The store refuses to remove an account that any agent token
+    references; this operation then applies the same disable used by the state
+    route. When the delete succeeds, the account row (including its panel
+    login) and its keys are removed. The root account is never deleted.
+    """
+    require_admin(ctx, principal)
+    store = _store(ctx)
+    _check_id(account_id)
+    if account_id == ROOT_ACCOUNT_ID:
+        raise OperationError("forbidden", "The root account cannot be deleted")
+    outcome = store.delete_account(account_id)
+    if outcome is None:
+        raise OperationError("not_found", f"Account '{account_id}' not found")
+    if outcome.deleted:
+        report = AccountDeleteReport(
+            account_id=account_id,
+            deleted=True,
+            keys_deleted=outcome.keys_deleted,
+        )
+        try:
+            event_id = _write_audit(
+                ctx.bus,
+                principal.actor,
+                "account_deleted",
+                account_id,
+                {"keys_deleted": outcome.keys_deleted},
+            )
+        except Exception as exc:  # noqa: BLE001 - the delete is applied; report, do not undo
+            return replace(report, audit_error=f"{type(exc).__name__}: {exc}")
+        return replace(report, audit_event_id=event_id)
+
+    reason = "Account has agent tokens; disabled instead of deleted"
+    previous_state = store.get_account(account_id)
+    if previous_state is None:
+        raise OperationError("not_found", f"Account '{account_id}' not found")
+    state_outcome = store.set_account_state(
+        account_id,
+        "disabled",
+        reason=reason,
+        actor=_actor(principal),  # type: ignore[arg-type]
+    )
+    if state_outcome is None:
+        raise OperationError("not_found", f"Account '{account_id}' not found")
+    _, changed = state_outcome
+    report = AccountDeleteReport(
+        account_id=account_id,
+        deleted=False,
+        disabled=True,
+        tokens_affected=outcome.tokens_affected,
+    )
+    if not changed:
+        return report
+    try:
+        event_id = _write_audit(
+            ctx.bus,
+            principal.actor,
+            "account_disabled",
+            account_id,
+            {
+                "reason": reason,
+                "previous": previous_state["state"],
+                "requested": "delete",
+                "tokens_affected": outcome.tokens_affected,
+            },
+        )
+    except Exception as exc:  # noqa: BLE001 - the change is applied; report, do not undo
+        return replace(report, audit_error=f"{type(exc).__name__}: {exc}")
+    return replace(report, audit_event_id=event_id)
 
 
 def account_disable(

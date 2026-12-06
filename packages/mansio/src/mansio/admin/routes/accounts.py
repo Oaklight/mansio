@@ -51,6 +51,8 @@ def register(app: App, ctx: RouteContext) -> None:
         except OperationError as err:
             return operation_error(err)
 
+    _register_delete_route(app, ctx)
+
     def _change(request: Any, account_id: str, *, disable: bool) -> dict | tuple:
         if token_store is None:
             return service_unavailable()
@@ -88,6 +90,30 @@ def _refusal(token_store: Any, request: Any) -> tuple | None:
             OperationError("forbidden", "Cross-origin account change is not allowed")
         )
     return None
+
+
+def _register_delete_route(app: App, ctx: RouteContext) -> None:
+    """Register the root-only, non-forced account delete."""
+    view = ctx.view
+    token_store = ctx.token_store
+    auth = ctx.auth
+
+    @app.delete("/api/accounts/<account_id>")
+    def delete_account(request: Any, account_id: str) -> dict | tuple:
+        if token_store is None:
+            return service_unavailable()
+        if not same_origin(request):
+            return operation_error(
+                OperationError("forbidden", "Cross-origin account deletion is not allowed")
+            )
+        try:
+            result = view.account_deleted(request.state.principal, account_id)
+        except OperationError as err:
+            return operation_error(err)
+        if result.deleted and auth is not None:
+            # The account row and its login are gone; end every session it had.
+            auth.revoke_account_sessions(account_id)
+        return result.to_dict()
 
 
 def _register_login_routes(app: App, ctx: RouteContext) -> None:

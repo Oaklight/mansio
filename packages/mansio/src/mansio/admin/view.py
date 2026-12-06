@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from mansio_core.contracts.admin import (
     AccountCreatedResult,
     AccountCreateRequest,
+    AccountDeletedResult,
     AccountKeyCreatedResult,
     AccountKeyRevokedResult,
     AccountKeyRotatedResult,
@@ -413,6 +414,18 @@ class AdminView:
     def accounts(self, principal: Principal) -> AdminAccountsResult:
         return AdminAccountsResult(
             accounts=account_operations.account_list(self._operations, principal)
+        )
+
+    def account_deleted(self, principal: Principal, account_id: str) -> AccountDeletedResult:
+        report = account_operations.account_delete(self._operations, principal, account_id)
+        return AccountDeletedResult(
+            account_id=report.account_id,
+            deleted=report.deleted,
+            disabled=report.disabled,
+            tokens_affected=report.tokens_affected,
+            keys_deleted=report.keys_deleted,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
         )
 
     def account(self, principal: Principal, account_id: str) -> AdminAccountResult:

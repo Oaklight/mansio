@@ -120,7 +120,7 @@ test('key helpers count active keys and enforce the cap', () => {
     assert.match(accountsView.keyCreateBlockedReason(full), /at most 3 active keys/);
 });
 
-test('the keys section lists keys without a secret and offers create and revoke', async () => {
+test('the keys section lists keys without a secret and offers create, rotate and revoke', async () => {
     const original = api.listAccountKeys;
     api.listAccountKeys = async () => ({
         keys: [rawKey({ id: 'a' }), rawKey({ id: 'b', label: 'old', revoked_at: '2026-01-02T00:00:00Z' })].map(toAccountKey),
@@ -132,6 +132,7 @@ test('the keys section lists keys without a secret and offers create and revoke'
         assert.match(text, /act-1a2b/);
         assert.match(text, /revoked/);
         assert.match(text, /New key/);
+        assert.match(text, /Rotate/);
         assert.match(text, /Revoke/);
         assert.doesNotMatch(text, /act-[0-9a-f]{20}/);
     } finally {
