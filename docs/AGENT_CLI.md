@@ -374,9 +374,13 @@ Checks, one line each, with a fix hint on failure:
    installed config (project, then user) — and the server is reachable.
 3. `/v1/auth/check` reports the auth mode; a required server needs a token.
 4. The channel list is readable with the current token.
-5. A heartbeat is accepted, and the token is bound to the configured id
-   (`token/id binding`). A 403 fails with the server's message, which names the
-   bound id, and a hint to reinstall with `--id <that id>`.
+5. A heartbeat is accepted (the current presence metadata is read first and
+   sent back unchanged, so doctor does not clear it), and the token is bound to
+   the configured id (`token/id binding`). Only a 403 whose message says the
+   token is "bound to" another id fails as a binding mismatch, with a hint to
+   reinstall with `--id <that id>`. Any other failure, including a 403 for a
+   disabled account, prints the server message as a heartbeat failure without
+   that hint.
 6. The presence roster (`mansio_agents`) is readable.
 
 With a runtime argument, doctor also reports the declared idle-wake status

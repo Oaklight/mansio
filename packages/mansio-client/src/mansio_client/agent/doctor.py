@@ -35,11 +35,16 @@ def _binary_check(name: str) -> Check:
 
 
 def _heartbeat_checks(transport: HttpTransport, user_id: str | None) -> list[Check]:
-    """Heartbeat as *user_id*; a 403 means the token is bound to another id."""
+    """Heartbeat as *user_id*; a "bound to" 403 means the token is for another id.
+
+    A heartbeat without metadata replaces the stored row's metadata, so the
+    current metadata is read first and sent back unchanged.
+    """
     if not user_id:
         return [Check("heartbeat", False, "MANSIO_USER_ID is not set", "export MANSIO_USER_ID=...")]
     try:
-        transport.heartbeat(user_id)
+        current = transport.user_status(user_id)
+        transport.heartbeat(user_id, current.metadata if current else None)
     except NotImplementedError:
         return [
             Check(
@@ -50,7 +55,7 @@ def _heartbeat_checks(transport: HttpTransport, user_id: str | None) -> list[Che
             )
         ]
     except MansioAPIError as exc:
-        if exc.status_code == 403:
+        if exc.status_code == 403 and "bound to" in str(exc):
             return [
                 Check(
                     "token/id binding",
@@ -60,7 +65,7 @@ def _heartbeat_checks(transport: HttpTransport, user_id: str | None) -> list[Che
                     "mansio-agent install <runtime> --id <that id>",
                 )
             ]
-        return [Check("heartbeat", False, str(exc), "check the token")]
+        return [Check("heartbeat", False, str(exc), "check the token and the account state")]
     except Exception as exc:
         return [Check("heartbeat", False, f"{type(exc).__name__}: {exc}", "check the token")]
     return [

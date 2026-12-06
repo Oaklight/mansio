@@ -274,7 +274,7 @@ def _install(args: argparse.Namespace) -> int:
         return _error(error)
 
     existing = runtimes.read_user_id(spec, args.scope)
-    requested = args.user_id or env_or("MANSIO_USER_ID")
+    requested = (args.user_id or env_or("MANSIO_USER_ID") or "").strip()
     if requested:
         if not config.is_valid_user_id(requested):
             return _error(f"invalid user id {requested!r}; expected {config.USER_ID_RE.pattern}")

@@ -58,6 +58,16 @@ class _Handler(BaseHTTPRequestHandler):
             if not self._authorized():
                 return self._json({"error": "Unauthorized"}, 401)
             return self._json({"channels": ["general", "inbox"]})
+        if self.path.startswith("/v1/presence/"):
+            if not self._authorized():
+                return self._json({"error": "Unauthorized"}, 401)
+            user = self.path.split("?")[0].rsplit("/", 1)[1]
+            row = self.server.rows.get(user)
+            if row is None:
+                return self._json({"error": "not found"}, 404)
+            return self._json(
+                {"user_id": user, "status": "online", "last_seen": "2026-01-01T00:00:00Z", **row}
+            )
         if self.path.startswith("/v1/presence"):
             if not self._authorized():
                 return self._json({"error": "Unauthorized"}, 401)
@@ -76,31 +86,40 @@ class _Handler(BaseHTTPRequestHandler):
         return self._json({"error": "not found"}, 404)
 
     def do_POST(self) -> None:
-        if self.path == "/v1/presence/heartbeat":
-            if not self._authorized():
-                return self._json({"error": "Unauthorized"}, 401)
-            if self.server.bound_user is not None:
-                length = int(self.headers.get("Content-Length", "0"))
-                requested = json.loads(self.rfile.read(length) or b"{}").get("user_id")
-                if requested != self.server.bound_user:
-                    return self._json(
-                        {
-                            "error": "Forbidden",
-                            "message": (
-                                f"Token bound to '{self.server.bound_user}', "
-                                f"cannot heartbeat as '{requested}'"
-                            ),
-                        },
-                        403,
-                    )
-            return self._json({})
-        return self._json({"error": "not found"}, 404)
+        if self.path != "/v1/presence/heartbeat":
+            return self._json({"error": "not found"}, 404)
+        if not self._authorized():
+            return self._json({"error": "Unauthorized"}, 401)
+        length = int(self.headers.get("Content-Length", "0"))
+        body = json.loads(self.rfile.read(length) or b"{}")
+        requested = body.get("user_id")
+        if self.server.disabled:
+            return self._json({"error": "account_disabled", "message": "disabled"}, 403)
+        if self.server.bound_user not in (None, requested):
+            return self._json(
+                {
+                    "error": "Forbidden",
+                    "message": (
+                        f"Token bound to '{self.server.bound_user}', "
+                        f"cannot heartbeat as '{requested}'"
+                    ),
+                },
+                403,
+            )
+        # Like the server: an absent metadata replaces the row's metadata.
+        self.server.rows[requested] = {"metadata": body.get("metadata")}
+        return self._json({})
 
 
 class _StubServer(ThreadingHTTPServer):
     auth_mode = "disabled"
     expected_token: str | None = None
     bound_user: str | None = None
+    disabled = False
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.rows: dict[str, dict] = {}
 
 
 @pytest.fixture()
@@ -162,6 +181,24 @@ def test_doctor_binding_pass_and_fail(server: _StubServer) -> None:
     assert "Token bound to 'agent-1'" in text
     assert "--id" in text
     assert TOKEN not in text
+
+
+def test_doctor_403_not_binding_has_no_reinstall_hint(server: _StubServer) -> None:
+    server.disabled = True
+    lines: list[str] = []
+    code = doctor.run(url=_url(server), user_id="agent-1", token=None, out=lines.append)
+    text = "\n".join(lines)
+    assert code == 1
+    assert "[FAIL] heartbeat" in text
+    assert "token/id binding" not in text
+    assert "--id" not in text
+
+
+def test_doctor_keeps_presence_metadata(server: _StubServer) -> None:
+    server.rows["agent-1"] = {"metadata": {"role": "reviewer"}}
+    code = doctor.run(url=_url(server), user_id="agent-1", token=None, out=lambda _: None)
+    assert code == 0
+    assert server.rows["agent-1"]["metadata"] == {"role": "reviewer"}
 
 
 def test_doctor_disabled_auth(server: _StubServer) -> None:

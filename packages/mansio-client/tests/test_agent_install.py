@@ -708,3 +708,12 @@ def test_install_id_precedence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setenv("MANSIO_USER_ID", "env-agent-2")
     _run(tmp_path, monkeypatch, *base)
     assert installed_id() == "env-agent-2"  # env beats the installed value
+
+
+def test_install_blank_env_user_id_is_ignored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MANSIO_USER_ID", "   ")
+    _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x")
+    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"].startswith("claude-code-")
