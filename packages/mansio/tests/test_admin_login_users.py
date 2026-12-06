@@ -185,10 +185,13 @@ class TestMigration:
             conn.commit()
 
         store = TokenStore(str(path))
-        assert store.get_login("root")["role"] == "root"
-        assert store.get_login("acme")["username"] == "alice"
-        assert store.get_login("acme")["agent_id"] == "agent-one"
-        assert store.get_login("acme")["state"] == "disabled"
+        root = store.get_login("root")
+        alice = store.get_login("acme")
+        assert root is not None and root["role"] == "root"
+        assert alice is not None
+        assert alice["username"] == "alice"
+        assert alice["agent_id"] == "agent-one"
+        assert alice["state"] == "disabled"
         assert store.verify_login("alice", ALICE_PASSWORD) is None  # disabled
         assert store.verify_login("root", "root-password") is not None
         tables = {
