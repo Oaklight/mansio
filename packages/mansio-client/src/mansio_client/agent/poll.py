@@ -13,7 +13,8 @@ from mansio_client.codex_session import write_handoff
 from mansio_client.delivery import AgentDelivery
 from mansio_client.env import env_or, resolve_session_id, validate_session_id
 
-from . import config, runtimes
+from . import config, runtimes, tag
+from .tier import Tier
 
 
 def parse_channels(value: str | None) -> list[str] | None:
@@ -158,12 +159,17 @@ def format_context(
     channels: list[str],
     messages: list[tuple[str, Any]],
     session_id: str | None = None,
+    *,
+    tier: Tier | str | None = None,
 ) -> str:
     """Render the hook context text.
 
     A resolved runtime session is printed as its own line so the agent
-    runtime knows which session id to pass back on later tool calls.
+    runtime knows which session id to pass back on later tool calls.  With
+    *tier*, messages use locally generated tags and tier-sized injection.
     """
+    if tier is not None and messages:
+        return tag.format_tagged_wakeup(messages, tier, session_id)
     if not channels:
         text = "[mansio] No channels found."
     elif not messages:
@@ -201,6 +207,7 @@ def run(
     runtime: str | None = None,
     cwd: Path | None = None,
     stdin: Any | None = None,
+    tier: Tier | str | None = None,
 ) -> int:
     """Run one poll. Returns a process exit code.
 
@@ -231,5 +238,5 @@ def run(
         print(f"mansio-agent poll: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 
-    print(render(poll_format, format_context(resolved, messages, session_id)))
+    print(render(poll_format, format_context(resolved, messages, session_id, tier=tier)))
     return 0

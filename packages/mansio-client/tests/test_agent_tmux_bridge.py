@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from mansio_client.agent import cli, tmux_bridge
+from mansio_client.agent import cli, tmux_bridge, wake
 
 _ENV_NAMES = (
     "MANSIO_URL",
@@ -819,3 +819,23 @@ def test_a_dialog_is_not_treated_as_an_empty_prompt() -> None:
     entry = _entry(prompt_pattern=r"^❯", busy_pattern="esc to interrupt")
     dialog = _Tmux(screen="❯ 1. Yes\n2. No\nEnter to confirm\n")
     assert tmux_bridge.pane_state(dialog, entry)[0] is False
+
+
+def test_tmux_wake_route_uses_a_fixed_line_and_enqueue_ack() -> None:
+    native_calls: list[str] = []
+    typed: list[str] = []
+    handlers = {
+        "native_turn": lambda: native_calls.append("native"),
+        "tmux": lambda: typed.append(tmux_bridge.wake_text(CHANNEL, ID1)),
+    }
+
+    decision, receipt = wake.dispatch(
+        {"wake": "tmux", "tier_support": []},
+        message_id=ID1,
+        handlers=handlers,
+    )
+
+    assert native_calls == []
+    assert decision.path == "tmux"
+    assert receipt.state == "enqueued"
+    assert typed == [f"Mansio: new message in {CHANNEL} id={ID1}. Call mansio_read and handle it."]

@@ -22,7 +22,8 @@ from mansio_client.client import MansioClient
 from mansio_client.delivery import AgentDelivery
 from mansio_client.env import validate_session_id
 
-from . import poll, runtimes, wake
+from . import poll, runtimes, tag, wake
+from .tier import Tier
 
 WAKE_EXIT_CODE = wake.WAKE_EXIT_CODE
 WATCHER_BUSY_EXIT_CODE = 3
@@ -292,26 +293,23 @@ def wait_for_messages(
 
 
 def _safe_text(value: object, *, limit: int = MAX_MESSAGE_CHARS) -> str:
-    """Escape terminal control characters and cap one message field."""
-    text = str(value)
-    truncated = len(text) > limit
-    if truncated:
-        text = text[:limit]
-    escaped = "".join(
-        char
-        if char in "\n\t" or char.isprintable()
-        else f"\\x{ord(char):04x}"
-        if ord(char) <= 0xFFFF
-        else f"\\U{ord(char):08x}"
-        for char in text
-    )
-    if truncated:
-        escaped += "…[truncated]"
-    return escaped
+    """Escape terminal control characters, forged tags, and cap a field."""
+    return tag._safe_text(value, limit=limit)
 
 
-def format_wakeup(messages: list[tuple[str, Any]], session_id: str | None = None) -> str:
-    """Render the text that an ``asyncRewake`` hook shows to the agent."""
+def format_wakeup(
+    messages: list[tuple[str, Any]],
+    session_id: str | None = None,
+    *,
+    tier: Tier | str | None = None,
+) -> str:
+    """Render the text that an ``asyncRewake`` hook shows to the agent.
+
+    Without *tier* the legacy wake text is unchanged.  With it, the shared
+    tag renderer applies the tier's injection size and dedupes by id.
+    """
+    if tier is not None:
+        return tag.format_tagged_wakeup(messages, tier, session_id)
     lines = [
         f"[mansio] Wakeup: {len(messages)} new message(s) were consumed.",
         "Handle them before stopping. Use mansio_read for older history.",
@@ -394,6 +392,7 @@ def run(
     stderr: Any | None = None,
     sleep: Sleep = time.sleep,
     monotonic: Monotonic = time.monotonic,
+    tier: Tier | str | None = None,
 ) -> int:
     """Run one watcher and return an ``asyncRewake``-compatible exit code.
 
@@ -419,6 +418,8 @@ def run(
         cwd: Directory used for installed-config lookup.
         stdin: Hook stdin stream for the runtime session id.
         stderr: Stream for wake context and errors.
+        tier: Optional tier; when set, the wake text uses local tags and the
+            tier's injection size instead of the legacy body rendering.
         sleep: Sleep implementation, injected by tests.
         monotonic: Clock implementation, injected by tests.
     """
@@ -473,4 +474,4 @@ def run(
         return WATCHER_BUSY_EXIT_CODE
     if not messages:
         return 0
-    return host.inject(messages, resolved_session, stream=stream)
+    return host.inject(messages, resolved_session, stream=stream, tier=tier)

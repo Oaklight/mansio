@@ -6,11 +6,22 @@ import argparse
 import sys
 from pathlib import Path
 
-from mansio_client import __version__
+from mansio_client import MansioClient, __version__
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
-from . import agy_stop, codex_stop, config, doctor, poll, runtimes, tmux_bridge, wake, watch
+from . import (
+    agy_stop,
+    codex_stop,
+    config,
+    doctor,
+    file_surface,
+    poll,
+    runtimes,
+    tmux_bridge,
+    wake,
+    watch,
+)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -58,6 +69,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--no-wake",
         action="store_true",
         help="Do not install the runtime's managed wake path (Claude, Codex, opencode or agy)",
+    )
+    install.add_argument(
+        "--no-mcp",
+        action="store_true",
+        help=(
+            "Skip MCP registration; write the hook, local config and CLI skill instead "
+            "(the runtime manifest may already require this)"
+        ),
     )
     install.add_argument(
         "--experimental-stop-hook",
@@ -200,6 +219,38 @@ def _build_parser() -> argparse.ArgumentParser:
     bridge_parser.add_argument("--once", action="store_true", help="Run one poll cycle and exit")
     bridge_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
 
+    file_parser = sub.add_parser(
+        "file-bridge",
+        help="Sync workspace .mansio/inbox.jsonl and outbox.jsonl with the bus",
+    )
+    file_parser.add_argument(
+        "--workspace", default=".", help="Workspace root that contains .mansio (default: .)"
+    )
+    file_parser.add_argument(
+        "--channels", default=None, help="Comma-separated channels to poll (default: agents)"
+    )
+    file_parser.add_argument(
+        "--runtime",
+        choices=sorted(runtimes.RUNTIMES),
+        default=None,
+        help="Read the connection from this runtime's installed config",
+    )
+    file_parser.add_argument("--url", default=None, help="Server URL (or MANSIO_URL)")
+    file_parser.add_argument(
+        "--id", dest="user_id", default=None, help="User id (or MANSIO_USER_ID)"
+    )
+    file_parser.add_argument(
+        "--session-id", default=None, help="Explicit session id for the bridge client"
+    )
+    file_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
+    file_parser.add_argument(
+        "--interval", type=float, default=1.0, help="Seconds between cycles (default: 1)"
+    )
+    file_parser.add_argument(
+        "--timeout", type=float, default=0.0, help="Seconds to run, or 0 until canceled"
+    )
+    file_parser.add_argument("--once", action="store_true", help="Run one cycle and exit")
+
     doctor_parser = sub.add_parser("doctor", help="Check the installation and connection")
     doctor_parser.add_argument(
         "target",
@@ -235,6 +286,7 @@ def main(argv: list[str] | None = None) -> None:
         "codex-stop-hook": _codex_stop_hook,
         "agy-stop-hook": _agy_stop_hook,
         "tmux-bridge": _tmux_bridge,
+        "file-bridge": _file_bridge,
         "doctor": _doctor,
         "uninstall": _uninstall,
     }
@@ -247,7 +299,7 @@ def _wake_config(
     args: argparse.Namespace, spec: runtimes.RuntimeSpec
 ) -> config.WakeHookConfig | None:
     """Build the runtime-specific wake config, or warn when unsupported."""
-    if args.no_wake:
+    if args.no_wake or spec.name == "file":
         return None
     if spec.name == "codex":
         # The native wake is the async Stop -> codex queue hook, installed
@@ -352,6 +404,7 @@ def _install(args: argparse.Namespace) -> int:
             wake=wake,
             codex_stop_hook=spec.name == "codex" and not args.no_wake,
             channels=args.channels,
+            mcp=False if args.no_mcp else None,
             dry_run=args.dry_run,
         )
     except ValueError as exc:
@@ -371,6 +424,7 @@ def _install(args: argparse.Namespace) -> int:
             spec,
             token_written=token_for_write is not None,
             token_available=token_for_api is not None,
+            mcp_enabled=spec.manifest.mcp and not args.no_mcp,
         )
     return 0
 
@@ -420,16 +474,26 @@ def _print_results(results: list[config.WriteResult], *, dry_run: bool) -> None:
 
 
 def _print_next_steps(
-    spec: runtimes.RuntimeSpec, *, token_written: bool, token_available: bool
+    spec: runtimes.RuntimeSpec,
+    *,
+    token_written: bool,
+    token_available: bool,
+    mcp_enabled: bool = True,
 ) -> None:
     print("next steps:")
     step = 1
     if token_written:
-        print(f"  {step}. token written to the config env block")
+        target = "config env block" if mcp_enabled else "local config"
+        print(f"  {step}. token written to the {target}")
     else:
         suffix = "" if token_available else " (no token was provided)"
         print(f"  {step}. export MANSIO_TOKEN in the environment that launches the agent{suffix}")
     step += 1
+    if spec.name == "file" or not mcp_enabled:
+        print(f"  {step}. discover tools in .mansio/SKILL.md or with mansio-client --format json")
+        step += 1
+        print(f"  {step}. bridge files with: mansio-agent file-bridge --once")
+        step += 1
     if spec.name == "codex":
         print(f"  {step}. review the hook in Codex with /hooks before it runs")
         step += 1
@@ -482,6 +546,36 @@ def _tmux_bridge(args: argparse.Namespace) -> int:
         timeout=args.timeout,
         once=args.once,
     )
+
+
+def _file_bridge(args: argparse.Namespace) -> int:
+    """Run the local file bridge for one cycle or until timeout."""
+    url, user_id = runtimes.resolve_connection(
+        "plain", url=args.url, user_id=args.user_id, runtime=args.runtime
+    )
+    if not url or not user_id:
+        return _error("--url and --id are required (or MANSIO_URL and MANSIO_USER_ID)")
+    channels = poll.parse_channels(args.channels) or [config.DEFAULT_CHANNEL]
+    token = runtimes.resolve_token("plain", token=args.token, runtime=args.runtime)
+    try:
+        client = MansioClient(url, user_id, token=token, session_id=args.session_id)
+    except (ValueError, MansioAPIError) as exc:
+        return _error(str(exc))
+    try:
+        result = file_surface.bridge_loop(
+            client,
+            Path(args.workspace),
+            channels=channels,
+            interval=args.interval,
+            timeout=args.timeout,
+            once=args.once,
+        )
+    except (ValueError, OSError) as exc:
+        return _error(str(exc))
+    finally:
+        client.close()
+    print(f"published: {result.published} received: {result.received}")
+    return 0
 
 
 def _doctor(args: argparse.Namespace) -> int:

@@ -257,3 +257,26 @@ the bridge does not consult the agent's cursor.
   `--dangerously-bypass-hook-trust`.
 - Inbound MCP notification delivery for Codex (native wake uses `codex queue`).
 - Changes to the stable MCP tool surface or the admin UI.
+
+## Wake routing and acknowledgement
+
+When a message needs an idle session, try the paths in this order and stop at
+the first one that works for that runtime and session:
+
+1. native turn injection: a gated `sendMessage`, `turn/steer` or `turn/start`;
+2. hook re-arm: `asyncRewake`, `codex queue`, or a plugin idle handler;
+3. local daemon with a socket or queue bridge;
+4. scheduled wake or in-agent polling;
+5. tmux/PTY `send-keys` typing;
+6. `next_turn_only`: a tagged id pointer read at the next prompt.
+
+The tmux bridge stays non-consuming and keeps its draft check. It does not
+advance the agent cursor, and it never types into a pane with a non-empty
+input line.
+
+An enqueue ACK is not a processed ACK. `turn/started` or an HTTP response only
+proves that the host accepted the injection. Only `turn/completed` or an
+explicit echo from the agent proves that the message was processed. A delivery
+that fails after enqueue stays pending. Never auto-retry side effects on that
+failure; a replay may run work twice. Use a queue with explicit ack when the
+work needs at-least-once semantics.

@@ -8,7 +8,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from mansio_client.agent import cli, watch
+from mansio_client.agent import cli, wake, watch
+from mansio_client.agent.tier import Tier
 from mansio_client.delivery import AgentDelivery
 
 _ENV_NAMES = (
@@ -512,3 +513,146 @@ def test_skip_backlog_reports_a_channel_error_once(capsys: pytest.CaptureFixture
     err = capsys.readouterr().err
     assert err.count("cannot arm general") == 1
     assert "backend down" in err
+
+
+def test_tier_opt_in_renders_local_tags_and_pointer() -> None:
+    messages = [("agents", _message("m1", payload="secret-body"))]
+    legacy = watch.format_wakeup(messages, "s1")
+    tagged = watch.format_wakeup(messages, "s1", tier=Tier.NEXT_TURN)
+    assert "secret-body" in legacy
+    assert "secret-body" not in tagged
+    assert "[mansio:v1 tier=nextTurn id=m1 ch=agents from=alice session=s1]" in tagged
+
+
+def test_watch_run_with_tier_uses_tagged_injection(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _connection(monkeypatch)
+    clock = _Clock()
+    _fake_client(monkeypatch, {"general": [[], [_message("m1", payload="full-body")]]})
+
+    code = watch.run(
+        poll_format="claude",
+        channels=None,
+        token=None,
+        timeout=2,
+        interval=1,
+        stdin=_TtyStream(),
+        sleep=clock.sleep,
+        monotonic=clock.monotonic,
+        tier=Tier.STEER,
+    )
+
+    captured = capsys.readouterr()
+    assert code == watch.WAKE_EXIT_CODE
+    assert "[mansio:v1 tier=steer id=m1" in captured.err
+    assert "full-body" in captured.err
+
+
+def test_enqueue_ack_is_not_a_processed_ack() -> None:
+    receipt = wake.Receipt("m1")
+    receipt.enqueue()
+    assert receipt.state == "enqueued"
+    assert receipt.is_pending
+    assert not receipt.is_processed
+    with pytest.raises(ValueError):
+        receipt.processed("enqueued")
+    receipt.processed("turn/completed")
+    assert receipt.is_processed
+    assert receipt.processed_by == "turn/completed"
+    receipt.enqueue()
+    assert receipt.state == "processed"
+
+
+def test_explicit_echo_marks_processed() -> None:
+    receipt = wake.Receipt("m1")
+    receipt.processed("echo")
+    assert receipt.is_processed
+    assert receipt.processed_by == "echo"
+
+
+def test_failed_delivery_stays_pending() -> None:
+    ledger = wake.ReceiptLedger()
+    ledger.enqueue("m1")
+    failed = ledger.fail("m1", "tmux not ready")
+    assert failed.state == "failed"
+    assert failed.is_pending
+    assert [item.message_id for item in ledger.pending()] == ["m1"]
+    ledger.processed("m1", "turn/completed")
+    assert ledger.is_processed("m1")
+    assert ledger.pending() == []
+
+
+def test_route_prefers_the_declared_path_then_falls_back() -> None:
+    manifest = SimpleNamespace(wake="hook_rearm", tier_support=frozenset({"aside"}))
+    handlers = {"native_turn": lambda: None, "hook_rearm": lambda: None, "poll": lambda: None}
+    assert wake.route(manifest, handlers=handlers).path == "hook_rearm"
+
+    handlers = {"native_turn": lambda: None, "tmux": lambda: None}
+    assert wake.route({"wake": "tmux"}, handlers=handlers).path == "tmux"
+    assert wake.route({"wake": "native_turn"}, handlers={"poll": lambda: None}).path == (
+        "scheduled"
+    )
+    assert wake.route(None, handlers={}).path == "next_turn_only"
+
+
+def test_dispatch_never_retries_a_failed_side_effect() -> None:
+    calls: list[str] = []
+    ledger = wake.ReceiptLedger()
+
+    def handler() -> None:
+        calls.append("attempt")
+        raise RuntimeError("queue down")
+
+    decision, receipt = wake.dispatch(
+        {"wake": "native_turn"},
+        message_id="m1",
+        handlers={"native_turn": handler},
+        ledger=ledger,
+    )
+    assert decision.path == "native_turn"
+    assert calls == ["attempt"]
+    assert receipt.state == "failed"
+    assert [item.message_id for item in ledger.pending()] == ["m1"]
+    ledger.processed("m1", "turn/completed")
+    assert calls == ["attempt"]
+
+
+def test_deliver_tagged_advances_dedupe_only_after_success() -> None:
+    seen: set[str] = set()
+    attempts: list[str] = []
+
+    def deliver(text: str) -> None:
+        attempts.append(text)
+        if "id=m2" in text and sum("id=m2" in item for item in attempts) == 1:
+            raise RuntimeError("host busy")
+
+    messages = [
+        ("agents", _message("m1", payload="first")),
+        ("agents", _message("m2", payload="second")),
+    ]
+    ledger = wake.deliver_tagged(
+        messages,
+        tier=Tier.ASIDE,
+        session_id="s1",
+        deliver=deliver,
+        seen=seen,
+    )
+    assert seen == {"m1"}
+    assert ledger.receipt("m1").state == "enqueued"
+    assert ledger.receipt("m2").state == "failed"
+    assert sorted(item.message_id for item in ledger.pending()) == ["m1", "m2"]
+
+    again = wake.deliver_tagged(
+        messages,
+        tier=Tier.ASIDE,
+        session_id="s1",
+        deliver=deliver,
+        ledger=ledger,
+        seen=seen,
+    )
+    assert again.receipt("m1").state == "enqueued"
+    assert again.receipt("m2").state == "enqueued"
+    assert seen == {"m1", "m2"}
+    assert sum("id=m1" in item for item in attempts) == 1
+    assert sum("id=m2" in item for item in attempts) == 2

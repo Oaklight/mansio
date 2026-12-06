@@ -1159,3 +1159,117 @@ def test_install_agy_keeps_the_token_out_of_the_hook(
     assert mcp["mcpServers"]["mansio"]["env"]["MANSIO_TOKEN"] == token
     assert token not in json.dumps(hooks)
     assert "--token" not in json.dumps(hooks)
+
+
+def test_install_file_runtime_skips_mcp_and_writes_local_artifacts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "file",
+        "--url",
+        "http://localhost:8742",
+        "--id",
+        "file-demo-1",
+        "--token",
+        "secret-file-token",
+        "--write-token",
+    )
+    local_path = tmp_path / ".mansio" / "config.json"
+    local = json.loads(local_path.read_text(encoding="utf-8"))
+    assert local["MANSIO_URL"] == "http://localhost:8742"
+    assert local["MANSIO_USER_ID"] == "file-demo-1"
+    assert local["MANSIO_TOKEN"] == "secret-file-token"
+    assert local["tool_surface"] == "file"
+    assert local["session_src"] == "local_config"
+    assert local["tier_support"] == ["nextTurn"]
+    assert local["wake"] == "next_turn_only"
+    assert stat.S_IMODE(local_path.stat().st_mode) == 0o600
+
+    hooks = json.loads((tmp_path / ".mansio" / "hooks.json").read_text(encoding="utf-8"))
+    assert hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"] == (
+        "mansio-agent poll --format plain"
+    )
+    skill = (tmp_path / ".mansio" / "SKILL.md").read_text(encoding="utf-8")
+    assert "mansio_send" in skill
+    assert "Exit codes: 0 ok, 2 bad arguments, 3 auth/connection, 4 operation error." in skill
+    assert (
+        runtimes.read_user_id(runtimes.RUNTIMES["file"], "project", cwd=tmp_path) == "file-demo-1"
+    )
+    assert runtimes.resolve_connection("plain", cwd=tmp_path) == (
+        "http://localhost:8742",
+        "file-demo-1",
+    )
+
+
+def test_file_install_is_idempotent_and_preserves_foreign_hooks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hooks_path = tmp_path / ".mansio" / "hooks.json"
+    hooks_path.parent.mkdir(parents=True)
+    hooks_path.write_text(
+        json.dumps({"hooks": {"SessionStart": [{"hooks": [{"command": "foreign"}]}]}}),
+        encoding="utf-8",
+    )
+    args = ("install", "file", "--url", "http://x", "--id", "file-demo-1")
+    _run(tmp_path, monkeypatch, *args)
+    config_text = (tmp_path / ".mansio" / "config.json").read_text(encoding="utf-8")
+    hooks_text = hooks_path.read_text(encoding="utf-8")
+    skill_text = (tmp_path / ".mansio" / "SKILL.md").read_text(encoding="utf-8")
+    hooks_path.with_name("hooks.json.bak").unlink()
+
+    _run(tmp_path, monkeypatch, *args)
+
+    assert (tmp_path / ".mansio" / "config.json").read_text(encoding="utf-8") == config_text
+    assert hooks_path.read_text(encoding="utf-8") == hooks_text
+    assert (tmp_path / ".mansio" / "SKILL.md").read_text(encoding="utf-8") == skill_text
+    assert not hooks_path.with_name("hooks.json.bak").exists()
+    hooks = json.loads(hooks_text)
+    commands = [
+        hook.get("command") for group in hooks["hooks"]["SessionStart"] for hook in group["hooks"]
+    ]
+    assert "foreign" in commands
+    assert commands.count("mansio-agent poll --format plain") == 1
+
+
+def test_install_no_mcp_skips_registration_but_keeps_hook_and_skill(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "claude-code",
+        "--url",
+        "http://x",
+        "--id",
+        "id-demo-1",
+        "--no-mcp",
+    )
+    settings = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert "mcpServers" not in settings
+    assert settings["hooks"]["SessionStart"][0]["hooks"][0]["command"] == (
+        "mansio-agent poll --format claude"
+    )
+    assert (tmp_path / ".mansio" / "config.json").exists()
+    assert "mansio_send" in (tmp_path / ".mansio" / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_uninstall_file_removes_local_artifacts_and_preserves_foreign_hooks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hooks_path = tmp_path / ".mansio" / "hooks.json"
+    hooks_path.parent.mkdir(parents=True)
+    hooks_path.write_text(
+        json.dumps({"hooks": {"Stop": [{"hooks": [{"command": "foreign-stop"}]}]}}),
+        encoding="utf-8",
+    )
+    _run(tmp_path, monkeypatch, "install", "file", "--url", "http://x", "--id", "file-demo-1")
+    _run(tmp_path, monkeypatch, "uninstall", "file")
+
+    assert not (tmp_path / ".mansio" / "config.json").exists()
+    assert not (tmp_path / ".mansio" / "SKILL.md").exists()
+    hooks = json.loads(hooks_path.read_text(encoding="utf-8"))
+    assert hooks == {"hooks": {"Stop": [{"hooks": [{"command": "foreign-stop"}]}]}}
