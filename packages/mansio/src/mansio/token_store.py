@@ -125,6 +125,19 @@ class TokenValidation:
     token_hash: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class AccountDeleteOutcome:
+    """Result of attempting to delete an account row and its account-owned records.
+
+    ``deleted`` is false when agent tokens still belong to the account; those
+    tokens are counted in ``tokens_affected`` and nothing is changed.
+    """
+
+    deleted: bool
+    tokens_affected: int = 0
+    keys_deleted: int = 0
+
+
 class TokenStore(AccountLoginMixin, AccountKeyMixin):
     """SQLite-backed agent token store.
 
@@ -825,6 +838,44 @@ class TokenStore(AccountLoginMixin, AccountKeyMixin):
             "updated_by": None,
         }
         return self._with_counts(entry)
+
+    def delete_account(self, account_id: str) -> AccountDeleteOutcome | None:
+        """Delete an account row and its keys when it has no agent tokens.
+
+        This is the non-forced delete used by the admin UI. If any agent token
+        still belongs to the account, nothing changes and the outcome reports
+        that token count so the caller can disable the account instead.
+
+        Returns:
+            The outcome, or ``None`` when the account does not exist.
+        """
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT 1 FROM accounts WHERE account_id = ?", (account_id,)
+            ).fetchone()
+            tokens = conn.execute(
+                "SELECT COUNT(*) FROM tokens "
+                "WHERE user_id IS NOT NULL AND COALESCE(account_id, user_id) = ?",
+                (account_id,),
+            ).fetchone()[0]
+            if tokens:
+                conn.rollback()
+                return AccountDeleteOutcome(deleted=False, tokens_affected=tokens)
+            if row is None:
+                conn.rollback()
+                return None
+            keys_deleted = conn.execute(
+                "DELETE FROM account_keys WHERE account_id = ?", (account_id,)
+            ).rowcount
+            conn.execute("DELETE FROM quota_windows WHERE account_id = ?", (account_id,))
+            conn.execute("DELETE FROM accounts WHERE account_id = ?", (account_id,))
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+        return AccountDeleteOutcome(deleted=True, keys_deleted=keys_deleted)
 
     def create_account(
         self,

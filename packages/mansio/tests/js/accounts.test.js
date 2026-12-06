@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 
-import { installDom, textOf } from './dom_stub.js';
+import { buttonByText, installDom, textOf } from './dom_stub.js';
 
 const dom = installDom();
 const { ContractMismatch } = await import('../../src/mansio/admin/assets/contracts.js');
-const { toAccount, toGroup } = await import('../../src/mansio/admin/assets/models.js');
+const { toAccount, toAccountKey, toGroup } = await import(
+    '../../src/mansio/admin/assets/models.js'
+);
 const { AdminAPI } = await import('../../src/mansio/admin/assets/api.js');
 const {
     accountMatches,
@@ -14,6 +16,7 @@ const {
     parseQuotaInput,
     quotaSummary,
     render,
+    validateNewAccount,
 } = await import('../../src/mansio/admin/assets/views/accounts.js');
 
 function rawAccount(overrides = {}) {
@@ -80,6 +83,32 @@ function quotaResult(overrides = {}) {
     };
 }
 
+function rawKey(overrides = {}) {
+    return {
+        id: 'k1',
+        account_id: 'gamma',
+        key_prefix: 'act-1a2b',
+        label: 'first',
+        scopes: 'token_manage',
+        created_at: '2026-01-01T00:00:00Z',
+        created_by: 'root-id',
+        last_used_at: null,
+        revoked_at: null,
+        key: 'act-' + '1'.repeat(48),
+        ...overrides,
+    };
+}
+
+function createdResult(overrides = {}) {
+    return {
+        ok: true,
+        account: rawAccount({ account_id: 'gamma', display_name: 'Gamma' }),
+        key: rawKey(),
+        audit_event_id: 'evt-7',
+        ...overrides,
+    };
+}
+
 test('toAccount and toGroup field-check, null quotas, and deep-freeze rows', () => {
     const account = toAccount(rawAccount());
     assert.equal(Object.isFrozen(account), true);
@@ -115,9 +144,27 @@ test('admin account and group API methods use exact paths, bodies, same-origin',
         calls.push({ url, method, options });
         const path = new URL(url).pathname;
         let body;
-        if (path === '/api/accounts') body = { accounts: [rawAccount()] };
-        else if (path === '/api/accounts/acme') body = { account: rawAccount() };
-        else if (path === '/api/accounts/acme/disable') body = stateResult();
+        if (path === '/api/accounts' && method === 'GET') body = { accounts: [rawAccount()] };
+        else if (path === '/api/accounts' && method === 'POST') body = createdResult();
+        else if (path === '/api/accounts/gamma/keys/k1/rotate' && method === 'POST') {
+            body = {
+                ok: true,
+                key: rawKey({ key: 'act-' + '2'.repeat(48) }),
+                audit_event_id: 'evt-8',
+            };
+        } else if (path === '/api/accounts/gamma' && method === 'DELETE') {
+            body = {
+                ok: true,
+                account_id: 'gamma',
+                deleted: true,
+                disabled: false,
+                tokens_affected: 0,
+                keys_deleted: 1,
+                audit_event_id: 'evt-9',
+            };
+        } else if (path === '/api/accounts/acme' && method === 'GET') {
+            body = { account: rawAccount() };
+        } else if (path === '/api/accounts/acme/disable') body = stateResult();
         else if (path === '/api/accounts/acme/quota') body = quotaResult();
         else if (path === '/api/groups' && method === 'GET') {
             body = { groups: [rawGroup({ members: null })] };
@@ -165,6 +212,18 @@ test('admin account and group API methods use exact paths, bodies, same-origin',
         assert.equal(state.changed, true);
         assert.equal(state.audit_event_id, 'evt-1');
         assert.equal((await api.setAccountQuota('acme', { max_tokens: 8 })).account.max_tokens, 8);
+        const made = await api.createAccount({
+            accountId: 'gamma',
+            displayName: 'Gamma',
+            label: 'first',
+        });
+        assert.equal(made.account.account_id, 'gamma');
+        assert.equal(made.secret, 'act-' + '1'.repeat(48));
+        assert.equal('key' in made.key, false);
+        const rotated = await api.rotateAccountKey('gamma', 'k1');
+        assert.equal(rotated.secret, 'act-' + '2'.repeat(48));
+        assert.equal(rotated.key.id, 'k1');
+        assert.equal((await api.deleteAccount('gamma')).deleted, true);
         assert.equal((await api.listGroups({ accountId: 'acme' })).groups[0].group_id, 'team-a');
         assert.equal((await api.getGroup('team-a')).group.members[0], 'alice');
         assert.equal(
@@ -189,6 +248,25 @@ test('admin account and group API methods use exact paths, bodies, same-origin',
         );
         assert.ok(
             calls.some((call) => call.url.endsWith('/api/groups?account_id=acme')),
+        );
+        const accountCreate = calls.find(
+            (call) => call.url.endsWith('/api/accounts') && call.method === 'POST',
+        );
+        assert.equal(
+            accountCreate.options.body,
+            JSON.stringify({ account_id: 'gamma', display_name: 'Gamma', label: 'first' }),
+        );
+        assert.ok(
+            calls.some(
+                (call) =>
+                    call.url.endsWith('/api/accounts/gamma/keys/k1/rotate') &&
+                    call.method === 'POST',
+            ),
+        );
+        assert.ok(
+            calls.some(
+                (call) => call.url.endsWith('/api/accounts/gamma') && call.method === 'DELETE',
+            ),
         );
     } finally {
         globalThis.fetch = originalFetch;
@@ -220,6 +298,48 @@ test('account renderer shows list quotas and detail actions', async () => {
         assert.match(detailText, /Quotas/);
         assert.match(detailText, /Max tokens/);
         assert.match(detailText, /Disable/);
+    } finally {
+        Object.assign(api, original);
+    }
+});
+
+test('root sees create-account and delete-account controls; account admins do not', async () => {
+    const { api } = await import('../../src/mansio/admin/assets/api.js');
+    const original = {
+        me: api.me,
+        listAccounts: api.listAccounts,
+        getAccount: api.getAccount,
+        listAccountKeys: api.listAccountKeys,
+    };
+    const ctx = { refresh: () => {}, navigate: () => {} };
+    api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
+    api.getAccount = async () => ({ account: toAccount(rawAccount()) });
+    api.listAccountKeys = async () => ({ keys: [toAccountKey(rawKey({ account_id: 'acme' }))] });
+    try {
+        api.me = async () => ({
+            id: 'r',
+            username: 'root',
+            role: 'root',
+            account_id: null,
+            legacy: false,
+        });
+        const root = await render({ id: 'acme' }, ctx);
+        assert.ok(buttonByText(root.main, 'Create account'));
+        assert.match(textOf(root.detail), /Delete account/);
+        buttonByText(root.main, 'Create account').listeners.click[0]();
+        assert.equal(dom.document.body.querySelectorAll('input').length, 3);
+        buttonByText(dom.document.body, 'Cancel').listeners.click[0]();
+
+        api.me = async () => ({
+            id: 'a',
+            username: 'alice',
+            role: 'admin',
+            account_id: 'acme',
+            legacy: false,
+        });
+        const limited = await render({ id: 'acme' }, ctx);
+        assert.equal(buttonByText(limited.main, 'Create account'), null);
+        assert.doesNotMatch(textOf(limited.detail), /Delete account/);
     } finally {
         Object.assign(api, original);
     }

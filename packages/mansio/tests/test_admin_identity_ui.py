@@ -33,7 +33,9 @@ def server(tmp_path):
 def test_the_accounts_view_is_served_and_wired(server):
     with urllib.request.urlopen(f"{server}/assets/views/accounts.js", timeout=5) as resp:
         assert resp.status == 200 and "javascript" in resp.headers["Content-Type"]
-        assert "validateNewAccount" in resp.read().decode()
+        source = resp.read().decode()
+        assert "validateNewAccount" in source and "Delete account" in source
+        assert "rotateAccountKey" in source
     with urllib.request.urlopen(f"{server}/assets/app.js", timeout=5) as resp:
         app = resp.read().decode()
     assert "views/accounts.js" in app

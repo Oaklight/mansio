@@ -39,6 +39,7 @@ SERVE_UI = [
     (("POST",), r"^/api/tokens/([^/]+)/rotate$"),
     (("GET",), r"^/api/accounts$"),
     (("GET",), r"^/api/accounts/([^/]+)$"),
+    (("DELETE",), r"^/api/accounts/([^/]+)$"),
     (("POST",), r"^/api/accounts/([^/]+)/disable$"),
     (("POST",), r"^/api/accounts/([^/]+)/enable$"),
     (("GET",), r"^/api/me$"),

@@ -4,22 +4,23 @@ Status: implemented: M1 (account login); M2 (account keys, the `act-`
 credential with the `token_manage` scope, `GET /v1/account`, account creation
 returning a key, key and token rotation, explicit account binding on new
 tokens, and a configurable `max_account_keys`); M3 (the admin UI pages for
-keys, users and the agent roster, plus human-as-agent: an account login links
-one existing agent and mints tokens for it); and the account-login merge
-(2026-12-06): **`admin_users` is gone**, and the panel login is a property of
-the `accounts` row. One account has one login, and an account may exist
-without one (the pre-merge rows). The bus identity keeps the wire field
-`user_id`; the planned `user_id` → `agent_id` rename is cancelled, because
-"user" now names the bus identity again and "account" names the login.
+keys, users and the agent roster, human-as-agent: an account login links one
+existing agent and mints tokens for it, the root badge, create-account and
+key-rotate controls, and the non-forced account delete rule); and the
+account-login merge (2026-12-06): **`admin_users` is gone**, and the panel
+login is a property of the `accounts` row. One account has one login, and an
+account may exist without one (the pre-merge rows). The bus identity keeps the
+wire field `user_id`; the planned `user_id` → `agent_id` rename is cancelled,
+because "user" now names the bus identity again and "account" names the login.
 
 Not implemented: a membership record (so a new agent identity is still
-root-only), and the M3 delete rules (deleting users and accounts) and root
-badge. As built, an account key may issue a token only for a user that already
-has live tokens, all in its account, and the HTTP adapter confines a key to
-`/v1/account` (default deny for every other authenticated route); likewise an
-account login may link only an agent its account already owns (`/api/me/agent`,
-`/api/me/token`). Admin account routes live under `/api/accounts`
-(`/api/users` is the bus-user roster).
+root-only) and forced account deletion (delete is non-forced: live agent
+tokens make it a disable). As built, an account key may issue a token only for
+a user that already has live tokens, all in its account, and the HTTP adapter
+confines a key to `/v1/account` (default deny for every other authenticated
+route); likewise an account login may link only an agent its account already
+owns (`/api/me/agent`, `/api/me/token`). Admin account routes live under
+`/api/accounts` (`/api/users` is the bus-user roster).
 Scope: the login, policy and messaging identities, and the credential that
 delegates agent-token issuance to an account owner.
 
@@ -157,11 +158,9 @@ account login exists. The auth matrix tests are extended for:
 Admin (session):
 
 ```
-POST   /api/accounts                      root: create an account + login
+POST   /api/accounts                      root: create a login-backed account (or a key-only account)
 GET    /api/accounts[/{id}]               account-scoped for a login; all for root
-POST   /api/accounts/{id}/password        self (current password) or root
-POST   /api/accounts/{id}/disable|enable  root
-POST   /api/accounts/{id}/quota           root
+DELETE /api/accounts/{id}                 root: no agent tokens => delete; else disable
 POST   /api/accounts/{id}/keys            create key (value shown once)
 GET    /api/accounts/{id}/keys            list keys (no secret)
 DELETE /api/accounts/{id}/keys/{kid}      revoke
@@ -190,9 +189,11 @@ Events on `_system:audit`, envelope `audit_version: 1`, actor = account id or
 account-key id:
 
 `account_login_created|password_changed`, `panel_login_denied`,
-`account_agent_linked|unlinked`,
+`account_agent_linked|unlinked`, `account_deleted`,
 `account_key_created|revoked|rotated`, `account_token_issued|revoked|rotated`,
 `account_disabled|enabled|quota_set|quota_denied`.
+An account delete that would strand agent tokens emits `account_disabled` with
+`detail.requested = "delete"` instead.
 
 Login denials coalesce per (username, client ip) per minute with
 `detail.suppressed`, mirroring the account/token denial audits. Events never
@@ -217,11 +218,14 @@ login; rotating a key revokes the old hash immediately.
 
 ### M3 — Admin UI and human-as-agent (done)
 
-Accounts / Users / Groups / Tokens / Prefixes in the panel; account key
-management (show once); the login section and password change on the account
-detail; link/unlink my user; "my user token" creation. The retired "Admin
-users" page is gone; the former "Agents" page is now **Users** (bus
-identities).
+Accounts / Users / Groups / Tokens / Prefixes in the panel; account create
+(one-time key reveal when no login is requested); account key management (show
+once, rotate, revoke); the login section and password change on the account
+detail; link/unlink my user; "my user token"; root badge; delete rules in the
+UI. The retired "Admin users" page is gone; the former "Agents" page is now
+**Users** (bus identities). An account delete is root-only and non-forced: with
+agent tokens present it disables the account instead, while a deletable
+account loses its keys and its login.
 
 ### M4 — Cancelled
 

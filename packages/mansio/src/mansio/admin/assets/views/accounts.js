@@ -565,6 +565,54 @@ async function revokeKey(account, key, onRevoked) {
     }
 }
 
+async function rotateKey(account, key, onRotated) {
+    const confirmed = await confirmAction(
+        `Rotate key ${key.key_prefix}\u2026${key.label ? ` (${key.label})` : ''}? The old secret stops working at once.`,
+        { title: 'Rotate account key', confirmLabel: 'Rotate' },
+    );
+    if (!confirmed) return;
+    try {
+        const result = await api.rotateAccountKey(account.account_id, key.id);
+        revealToken(result.secret, `Rotated key ${result.key.key_prefix}\u2026`, {
+            title: 'Account key rotated',
+            noun: 'key',
+        });
+        onRotated();
+    } catch (error) {
+        toast(error.message || 'Failed to rotate key', 'error');
+    }
+}
+
+async function deleteAccount(account, ctx) {
+    const remaining = formatCount(account.token_count);
+    const message = account.token_count
+        ? `Account ${account.account_id} still has ${remaining} agent token(s). Deleting it will disable the account instead and leave those tokens in place. Continue?`
+        : `Delete account ${account.account_id}? Its account keys and panel login are removed. Agent history is never deleted.`;
+    const confirmed = await confirmAction(message, {
+        title: 'Delete account',
+        confirmLabel: account.token_count ? 'Disable instead' : 'Delete account',
+    });
+    if (!confirmed) return;
+    try {
+        const result = await api.deleteAccount(account.account_id);
+        if (result.audit_error) {
+            toast(`Changed, but audit failed: ${result.audit_error}`, 'error');
+        }
+        if (result.deleted) {
+            toast(`Account ${account.account_id} deleted`);
+            ctx.navigate('accounts');
+            return;
+        }
+        toast(
+            `Account disabled: ${formatCount(result.tokens_affected)} agent token(s) remain.`,
+            'error',
+        );
+        ctx.refresh();
+    } catch (error) {
+        toast(error.message || 'Failed to delete account', 'error');
+    }
+}
+
 /**
  * The "Account keys" section of the detail pane. Keys are root-only: a 403
  * means the signed-in admin is bound to an account, which sees no key list.
@@ -614,11 +662,19 @@ export async function keysSection(account, ctx) {
                     render: (key) =>
                         key.revoked_at
                             ? null
-                            : button({
-                                  label: 'Revoke',
-                                  variant: 'danger',
-                                  onClick: () => revokeKey(account, key, () => ctx.refresh()),
-                              }),
+                            : el(
+                                  'div',
+                                  { className: 'chip-row' },
+                                  button({
+                                      label: 'Rotate',
+                                      onClick: () => rotateKey(account, key, () => ctx.refresh()),
+                                  }),
+                                  button({
+                                      label: 'Revoke',
+                                      variant: 'danger',
+                                      onClick: () => revokeKey(account, key, () => ctx.refresh()),
+                                  }),
+                              ),
                 },
             ],
             rows: keys,
@@ -634,7 +690,7 @@ async function accountDetail(accountId, ctx, me) {
         const editQuotas = () => quotaDialog(account, () => ctx.refresh());
         const actions = [{ label: 'Edit quotas', icon: 'settings', onClick: editQuotas }];
         if (canToggle(account, me)) {
-            actions.unshift({
+            actions.push({
                 label: account.state === 'disabled' ? 'Enable' : 'Disable',
                 variant: account.state === 'disabled' ? 'primary' : 'danger',
                 icon: account.state === 'disabled' ? 'check' : 'alert',
@@ -646,6 +702,14 @@ async function accountDetail(accountId, ctx, me) {
                 label: 'Change password',
                 icon: 'key',
                 onClick: () => passwordDialog(account, me, () => ctx.refresh()),
+            });
+        }
+        if (me && me.role === 'root' && account.account_id !== 'root') {
+            actions.push({
+                label: 'Delete account',
+                variant: 'danger',
+                icon: 'trash',
+                onClick: () => deleteAccount(account, ctx),
             });
         }
         return detailPane({
@@ -741,7 +805,6 @@ export async function render(route, ctx) {
     } catch (error) {
         return { main: errorState(error, () => ctx.refresh()), detail: null };
     }
-
     const results = el('div', {});
     const renderResults = () => {
         const filtered = accounts.filter((account) => accountMatches(account));
@@ -755,7 +818,12 @@ export async function render(route, ctx) {
                                   el(
                                       'div',
                                       {},
-                                      el('strong', { className: 'mono', text: account.account_id }),
+                                      el(
+                                          'div',
+                                          {},
+                                          el('strong', { className: 'mono', text: account.account_id }),
+                                          account.role === 'root' ? statusPill('root') : null,
+                                      ),
                                       account.display_name
                                           ? el('div', { className: 'muted', text: account.display_name })
                                           : null,

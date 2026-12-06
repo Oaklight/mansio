@@ -949,6 +949,28 @@ class AdminAccountKeysResult(WireResult):
 
 
 @dataclass(frozen=True, slots=True)
+class AccountDeletedResult(WireResult):
+    """Response of ``DELETE /api/accounts/<account_id>``.
+
+    ``deleted`` is true when the account row (and with it its login and keys)
+    was removed. An account with active agent tokens is disabled instead:
+    then ``deleted`` is false, ``disabled`` is true, and ``tokens_affected``
+    says why.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    account_id: str = ""
+    deleted: bool = False
+    disabled: bool = False
+    tokens_affected: int = 0
+    keys_deleted: int = 0
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class AccountKeyCreatedResult(WireResult):
     """Response of ``POST /api/accounts/<account_id>/keys``.
 

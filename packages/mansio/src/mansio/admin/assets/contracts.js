@@ -75,6 +75,44 @@ export function parseAccountCreatedResult(raw) {
     return Object.freeze({ ...obj });
 }
 
+// DELETE /api/accounts/<account_id>
+
+/**
+ * @typedef {Object} AccountDeletedResult
+ * @property {boolean} ok
+ * @property {string} account_id
+ * @property {boolean} deleted
+ * @property {boolean} disabled
+ * @property {number} tokens_affected
+ * @property {number} keys_deleted
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountDeletedResult(raw) {
+    const document = 'DELETE /api/accounts/<account_id>';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'account_id', document);
+    expectType(obj.account_id, 'string', `${document}: account_id must be string`);
+    requireField(obj, 'deleted', document);
+    expectType(obj.deleted, 'boolean', `${document}: deleted must be boolean`);
+    requireField(obj, 'disabled', document);
+    expectType(obj.disabled, 'boolean', `${document}: disabled must be boolean`);
+    requireField(obj, 'tokens_affected', document);
+    expectType(obj.tokens_affected, 'number', `${document}: tokens_affected must be number`);
+    requireField(obj, 'keys_deleted', document);
+    expectType(obj.keys_deleted, 'number', `${document}: keys_deleted must be number`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
 // POST /api/accounts/<account_id>/keys
 
 /**

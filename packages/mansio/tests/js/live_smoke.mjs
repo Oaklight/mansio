@@ -44,7 +44,25 @@ const revoked = await api.revokeAccountKey('acme', created.key.id);
 assert.equal(revoked.changed, true);
 assert.ok((await api.listAccountKeys('acme')).keys[0].revoked_at);
 
-// Accounts are the panel logins.
+// A loginless account can be created with its first key; rotate and delete it.
+const gamma = await api.createAccount({ accountId: 'gamma', displayName: 'Gamma', label: 'first' });
+assert.equal(gamma.account.account_id, 'gamma');
+assert.match(gamma.secret, /^act-[0-9a-f]{48}$/);
+assert.equal(gamma.key.label, 'first');
+const gammaRotated = await api.rotateAccountKey('gamma', gamma.key.id);
+assert.equal(gammaRotated.key.id, gamma.key.id);
+assert.match(gammaRotated.secret, /^act-[0-9a-f]{48}$/);
+assert.notEqual(gammaRotated.secret, gamma.secret);
+assert.ok((await api.listAccounts()).accounts.some((account) => account.account_id === 'gamma'));
+const gammaDeleted = await api.deleteAccount('gamma');
+assert.equal(gammaDeleted.deleted, true);
+assert.equal(gammaDeleted.keys_deleted, 1);
+assert.equal(
+    (await api.listAccounts()).accounts.some((account) => account.account_id === 'gamma'),
+    false,
+);
+
+// Attaching a login to an existing loginless account makes it a panel login.
 const made = await api.createAccount({ accountId: 'acme', username: 'alice', password: 'alice-password' });
 assert.equal(made.account.role, 'admin');
 assert.equal(made.account.account_id, 'acme');
