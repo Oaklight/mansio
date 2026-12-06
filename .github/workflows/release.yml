@@ -4,9 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release (e.g. 0.1.0)"
+        description: "Version to release (e.g. 0.3.0)"
         required: true
         type: string
+      targets:
+        description: "Packages to publish"
+        required: true
+        type: choice
+        default: both
+        options:
+          - both
+          - core
+          - server
 
 jobs:
   prepare:
@@ -21,18 +30,31 @@ jobs:
           python-version: "3.12"
 
       - name: Verify version matches package
+        env:
+          TARGETS: ${{ inputs.targets }}
         run: |
-          PKG_VER=$(python -c "import re; m=re.search(r'__version__\s*=\s*\"(.+?)\"', open('packages/mansio/src/mansio/__init__.py').read()); print(m.group(1))")
-          echo "Package version: $PKG_VER"
-          echo "Requested version: ${{ inputs.version }}"
-          [ "$PKG_VER" = "${{ inputs.version }}" ] || \
-            (echo "::error::Version mismatch: __init__.py has $PKG_VER but release requested ${{ inputs.version }}"; exit 1)
-          CORE_VER=$(python -c "import re; m=re.search(r'__version__\s*=\s*\"(.+?)\"', open('packages/mansio-core/src/mansio_core/__init__.py').read()); print(m.group(1))")
-          echo "Core version: $CORE_VER"
-          [ "$CORE_VER" = "${{ inputs.version }}" ] || \
-            (echo "::error::Core version mismatch: __init__.py has $CORE_VER but release requested ${{ inputs.version }}"; exit 1)
+          if [ "$TARGETS" != "server" ]; then
+            CORE_VER=$(python -c "import re; m=re.search(r'__version__\s*=\s*\"(.+?)\"', open('packages/mansio-core/src/mansio_core/__init__.py').read()); print(m.group(1))")
+            echo "Core version: $CORE_VER"
+            echo "Requested version: ${{ inputs.version }}"
+            [ "$CORE_VER" = "${{ inputs.version }}" ] || \
+              (echo "::error::Core version mismatch: __init__.py has $CORE_VER but release requested ${{ inputs.version }}"; exit 1)
+          fi
+          if [ "$TARGETS" != "core" ]; then
+            PKG_VER=$(python -c "import re; m=re.search(r'__version__\s*=\s*\"(.+?)\"', open('packages/mansio/src/mansio/__init__.py').read()); print(m.group(1))")
+            echo "Package version: $PKG_VER"
+            echo "Requested version: ${{ inputs.version }}"
+            [ "$PKG_VER" = "${{ inputs.version }}" ] || \
+              (echo "::error::Version mismatch: __init__.py has $PKG_VER but release requested ${{ inputs.version }}"; exit 1)
+          fi
+          if [ "$TARGETS" = "server" ]; then
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "https://pypi.org/pypi/mansio-core/${{ inputs.version }}/json")
+            [ "$CODE" = "200" ] || \
+              (echo "::error::mansio-core ${{ inputs.version }} is not on PyPI; run the Release workflow with targets=core first"; exit 1)
+          fi
 
       - name: Create and push git tag
+        if: inputs.targets != 'core'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -47,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: v${{ inputs.version }}
+          ref: ${{ inputs.targets == 'core' && github.sha || format('v{0}', inputs.version) }}
 
       - uses: actions/setup-python@v6
         with:
@@ -56,14 +78,17 @@ jobs:
       - name: Build wheel + sdist
         run: |
           pip install --upgrade pip build
-          python -m build packages/mansio-core/ && python -m build packages/mansio/
+          if [ "${{ inputs.targets }}" != "server" ]; then python -m build packages/mansio-core/; fi
+          if [ "${{ inputs.targets }}" != "core" ]; then python -m build packages/mansio/; fi
 
       - name: Publish mansio-core to PyPI
+        if: inputs.targets != 'server'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: packages/mansio-core/dist/
 
       - name: Publish mansio to PyPI
+        if: inputs.targets != 'core'
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: packages/mansio/dist/
@@ -75,10 +100,12 @@ jobs:
           path: |
             packages/mansio/dist/*
             packages/mansio-core/dist/*
+          if-no-files-found: warn
           retention-days: 7
 
   docker:
     needs: build-publish
+    if: inputs.targets != 'core'
     uses: ./.github/workflows/docker.yml
     with:
       tag: ${{ inputs.version }}
@@ -88,6 +115,7 @@ jobs:
 
   github-release:
     needs: [build-publish, docker]
+    if: inputs.targets != 'core'
     runs-on: ubuntu-latest
     permissions:
       contents: write

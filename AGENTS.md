@@ -441,13 +441,18 @@ server-only or client-only release is only valid when the matching
 
 1. Bump `__version__` in `packages/mansio-core/src/mansio_core/__init__.py`
    **and** `packages/mansio/src/mansio/__init__.py` — the workflow verifies
-   both match the requested version before tagging.
+   each package it publishes matches the requested version.
 2. ```bash
-   gh workflow run "Release" --repo Oaklight/mansio -f version=X.Y.Z
+   gh workflow run "Release" --repo Oaklight/mansio -f version=X.Y.Z -f targets=both
    ```
-   This tags `vX.Y.Z`, builds both wheels, publishes `mansio-core` then
-   `mansio` to PyPI, triggers the Docker build, and creates the GitHub
-   Release.
+   `targets` is `both` (default), `core` or `server`. `both` tags `vX.Y.Z`,
+   builds both wheels, publishes `mansio-core` then `mansio` to PyPI, triggers
+   the Docker build, and creates the GitHub Release. `core` publishes only
+   `mansio-core` (no tag, Docker image or GitHub Release). `server` publishes
+   only `mansio`, verifies that the matching `mansio-core` version is already
+   on PyPI, then tags and releases as usual. `Test Release` takes the same
+   `targets` input against TestPyPI. The client is not a target: it keeps its
+   own workflow and version train.
 
 ### Client (`Release mansio-client` workflow)
 
