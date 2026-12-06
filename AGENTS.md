@@ -41,10 +41,14 @@ kind; every other kind carries none. `ADMIN_USER` (a logged-in admin-panel
 user: `admin_user_id`, optional `account_id`, none = root) and `ACCOUNT_KEY`
 (an account-scoped credential: required `account_id`, not "privileged") are
 reserved scaffolding for the identity model (M1/M2): no adapter produces
-them yet, `require_admin` and the other kind-based gates reject them, and
+them yet, neither is `is_privileged`, and kind-based gates must be taught
+about them explicitly in M1/M2. Two gates are pinned fail-closed today:
+`require_admin` and `require_privileged` reject them, and `cursors._owner`
+only lets `SUPERTOKEN`, `ADMIN` and `NO_AUTH` name another user.
 `test_http_auth_matrix.py` pins that every kind is either produced or
-reserved. Operations that treat `principal.user_id is None` as "any user"
-must be taught about `ACCOUNT_KEY` explicitly when M2 lands. An unexpected token-validation result raises instead of
+reserved. Other operations that treat `principal.user_id is None` as "any
+user" are unreachable for these kinds today and must be audited when they
+are first produced. An unexpected token-validation result raises instead of
 falling back to a privileged principal — there is no silent escalation path.
 
 ### Sessions

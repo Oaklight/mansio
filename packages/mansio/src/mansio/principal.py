@@ -149,9 +149,15 @@ class Principal:
 
         This says what the identity is, not what it may do: ``NO_AUTH`` is
         privileged only where the operation context allows unauthenticated
-        access. An ``ACCOUNT_KEY`` is bound to one account, so it is not
-        privileged: operations that treat ``user_id is None`` as "any user"
-        must be taught about it explicitly (identity model M2), never reach
-        it by accident.
+        access. ``ACCOUNT_KEY`` (bound to one account) and ``ADMIN_USER``
+        (a panel user whose reach the identity model has yet to define) are
+        deliberately **not** privileged: gates built on this property reject
+        them until M1/M2 grant them something explicitly, so they can never
+        reach an "any user" path by accident.
         """
-        return self.kind not in (PrincipalKind.USER, PrincipalKind.ACCOUNT_KEY)
+        return self.kind in (
+            PrincipalKind.SUPERTOKEN,
+            PrincipalKind.ADMIN,
+            PrincipalKind.SERVICE,
+            PrincipalKind.NO_AUTH,
+        )

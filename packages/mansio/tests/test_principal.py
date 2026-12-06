@@ -56,7 +56,9 @@ class TestPrincipalConstructors:
         )
         bound = Principal.admin_user("adm-2", account_id="account-a")
         assert bound.account_id == "account-a"
-        assert bound.is_privileged
+        # Not privileged until the identity model (M1) grants it something.
+        assert not root.is_privileged
+        assert not bound.is_privileged
 
     def test_account_key_constructor(self) -> None:
         key = Principal.account_key("account-a")
