@@ -55,6 +55,24 @@ def _owner(ctx: OperationContext, principal: Principal, requested: str | None) -
     return requested
 
 
+def _ownerless(ctx: OperationContext, principal: Principal) -> bool:
+    """Return whether a privileged caller may address a subscription by id.
+
+    A scoped caller always resolves through :func:`_owner`; a privileged one
+    may omit ``user_id`` for an id-addressed operation, and the operation
+    then looks the owner up from the subscription row itself.
+    """
+    if principal.user_id is not None:
+        return False
+    if principal.kind not in _SUBSCRIPTION_PRIVILEGED_KINDS:
+        raise OperationError(
+            "forbidden", "Subscription endpoints are not available to this credential"
+        )
+    if principal.kind is PrincipalKind.NO_AUTH and not ctx.allow_unauthenticated:
+        raise OperationError("forbidden", "Subscription endpoints require authentication")
+    return True
+
+
 def _unsupported(exc: NotImplementedError) -> OperationError:
     """Map a backend without subscription storage to a wire error."""
     return OperationError(
@@ -97,10 +115,12 @@ def list_subscriptions(
 
 
 def get(ctx: OperationContext, principal: Principal, sub_id: str) -> Subscription:
-    """Return one subscription owned by the caller."""
-    user_id = _owner(ctx, principal, None)
+    """Return one subscription owned by the caller (privileged: by id)."""
     try:
-        sub = ctx.bus.get_subscription(sub_id, user_id)
+        if _ownerless(ctx, principal):
+            sub = ctx.bus.find_subscription(sub_id)
+        else:
+            sub = ctx.bus.get_subscription(sub_id, _owner(ctx, principal, None))
     except NotImplementedError as exc:
         raise _unsupported(exc) from exc
     if sub is None:
@@ -115,9 +135,15 @@ def advance(
     dto: SubscriptionAdvanceRequest,
 ) -> Subscription:
     """Advance one subscription's cursor; a lower cursor is ignored."""
-    user_id = _owner(ctx, principal, dto.user_id)
     try:
-        sub = ctx.bus.advance_subscription(sub_id, user_id, dto.cursor)
+        if dto.user_id is None and _ownerless(ctx, principal):
+            found = ctx.bus.find_subscription(sub_id)
+            if found is None:
+                raise OperationError("not_found", f"Subscription '{sub_id}' not found")
+            sub = ctx.bus.advance_subscription(sub_id, found.user_id, dto.cursor)
+        else:
+            user_id = _owner(ctx, principal, dto.user_id)
+            sub = ctx.bus.advance_subscription(sub_id, user_id, dto.cursor)
     except NotImplementedError as exc:
         raise _unsupported(exc) from exc
     if sub is None:
@@ -126,10 +152,15 @@ def advance(
 
 
 def delete(ctx: OperationContext, principal: Principal, sub_id: str) -> bool:
-    """Delete one subscription owned by the caller."""
-    user_id = _owner(ctx, principal, None)
+    """Delete one subscription owned by the caller (privileged: by id)."""
     try:
-        deleted = ctx.bus.delete_subscription(sub_id, user_id)
+        if _ownerless(ctx, principal):
+            found = ctx.bus.find_subscription(sub_id)
+            if found is None:
+                raise OperationError("not_found", f"Subscription '{sub_id}' not found")
+            deleted = ctx.bus.delete_subscription(sub_id, found.user_id)
+        else:
+            deleted = ctx.bus.delete_subscription(sub_id, _owner(ctx, principal, None))
     except NotImplementedError as exc:
         raise _unsupported(exc) from exc
     if not deleted:

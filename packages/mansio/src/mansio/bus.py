@@ -32,7 +32,7 @@ from mansio.backend_ports import (
     SubscriptionStore,
     Watchable,
 )
-from mansio.backends import SQLiteBackend
+from mansio.backends import MemoryBackend, SQLiteBackend
 from mansio.metrics import MetricsCollector
 from mansio.system_policy import CompactionPolicy, system_channel_policy
 
@@ -112,6 +112,13 @@ class Bus:
         self._watch_lock = threading.Lock()
         self._ensured_channels: set[str] = set()
         self._metrics = MetricsCollector()
+        # Backends without persistent subscription storage (Maildir, NATS)
+        # still serve /v1/subscriptions from an in-process store, so the
+        # client has one API on every backend. Positions live only as long
+        # as this Bus; they are not persisted.
+        self._subscription_fallback: MemoryBackend | None = (
+            None if isinstance(self._backend, SubscriptionStore) else MemoryBackend()
+        )
 
     @property
     def backend(self) -> Backend:
@@ -914,11 +921,11 @@ class Bus:
         return isinstance(self._backend, Deletable)
 
     def _require_subscriptions(self) -> SubscriptionStore:
-        if not isinstance(self._backend, SubscriptionStore):
-            raise NotImplementedError(
-                f"{type(self._backend).__name__} does not implement SubscriptionStore"
-            )
-        return self._backend
+        if isinstance(self._backend, SubscriptionStore):
+            return self._backend
+        if self._subscription_fallback is None:
+            self._subscription_fallback = MemoryBackend()
+        return self._subscription_fallback
 
     def create_or_get_subscription(
         self,
@@ -944,6 +951,14 @@ class Bus:
             NotImplementedError: If backend is not a SubscriptionStore.
         """
         return self._require_subscriptions().get_subscription(sub_id, user_id)
+
+    def find_subscription(self, sub_id: str) -> Subscription | None:
+        """Return one subscription by id without an owner filter.
+
+        Only a privileged caller uses this; adapters and operations resolve
+        ownership first.
+        """
+        return self._require_subscriptions().find_subscription(sub_id)
 
     def list_subscriptions(self, user_id: str, session_id: str | None = None) -> list[Subscription]:
         """Return subscriptions owned by *user_id*.

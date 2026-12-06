@@ -27,7 +27,7 @@ SHARED_CHANNELS = (
     "dm:agent-alice:agent-bob",
     "project:alpha",
 )
-OWNED_CHANNELS = {"broadcast:ops", "project:alpha"}
+OWNED_CHANNELS = {"broadcast:ops", "project:alpha", "queue:tasks"}
 DM_CHANNEL = "dm:agent-alice:agent-bob"
 SELF_DM_CHANNEL = "dm:agent-alice:agent-alice"
 

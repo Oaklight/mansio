@@ -468,6 +468,9 @@ def _migrate_v5_to_v6(conn: sqlite3.Connection) -> None:
     """Replace poll cursors with subscriptions and add channel stream types."""
     conn.executescript(_SUBSCRIPTIONS_DDL)
     conn.execute("DROP TABLE IF EXISTS user_cursors")
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if "channels" not in tables:
+        return
     columns = {row[1] for row in conn.execute("PRAGMA table_info(channels)").fetchall()}
     if "type" not in columns:
         conn.execute("ALTER TABLE channels ADD COLUMN type TEXT NOT NULL DEFAULT 'log'")
@@ -1395,7 +1398,8 @@ class SQLiteBackend(
                 chunk = names[start : start + _ACCESS_QUERY_CHUNK]
                 placeholders = ",".join("?" * len(chunk))
                 rows = self._conn.execute(
-                    f"SELECT name, owner, visibility FROM channels WHERE name IN ({placeholders})",
+                    f"SELECT name, owner, visibility, type FROM channels "
+                    f"WHERE name IN ({placeholders})",
                     chunk,
                 ).fetchall()
                 acl_rows = self._conn.execute(
@@ -1403,12 +1407,15 @@ class SQLiteBackend(
                     f"WHERE {_EFFECTIVE_ACL_MATCH} AND channel IN ({placeholders})",
                     [user_id, user_id, *chunk],
                 ).fetchall()
-                meta = {row[0]: (row[1], row[2]) for row in rows}
+                meta = {row[0]: (row[1], row[2], row[3]) for row in rows}
                 perms: dict[str, list[str]] = {}
                 for row in acl_rows:
                     perms.setdefault(row[0], []).append(row[1])
                 for name in chunk:
-                    owner, visibility = meta.get(name, (None, None))
+                    owner, visibility, stream_type = meta.get(name, (None, None, "log"))
+                    if stream_type == "record":
+                        result[name] = owner == user_id
+                        continue
                     result[name] = _any_allowed(
                         owner, visibility, perms.get(name, []), user_id, required
                     )
@@ -1581,6 +1588,14 @@ class SQLiteBackend(
                 f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions "
                 "WHERE id = ? AND user_id = ?",
                 (sub_id, user_id),
+            ).fetchone()
+        return None if row is None else self._subscription_from_row(row)
+
+    def find_subscription(self, sub_id: str) -> Subscription | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {self._SUBSCRIPTION_COLUMNS} FROM subscriptions WHERE id = ?",
+                (sub_id,),
             ).fetchone()
         return None if row is None else self._subscription_from_row(row)
 

@@ -14,7 +14,6 @@ from mansio.adapters.http import HttpAdapter
 from mansio.backends import MemoryBackend, SQLiteBackend
 from mansio.bus import Bus
 from mansio.token_store import TokenStore
-from mansio_core.types import ChannelMeta
 
 A1, A2 = "01a2-0001", "01a2-0002"
 
@@ -159,15 +158,7 @@ class TestIsolationAndAuthz:
 
     def test_record_stream_is_owner_only(self, subscription_server) -> None:
         url, tok, bus = subscription_server
-        bus.create_channel(
-            ChannelMeta(
-                name="notes",
-                owner="alice",
-                visibility="public",
-                created_at="2026-01-01T00:00:00+00:00",
-                type="record",
-            )
-        )
+        bus.create_channel("notes", "alice", stream_type="record")
         assert _create(url, tok["alice"], stream="notes")[0] == 200
         assert _create(url, tok["bob"], stream="notes")[0] == 403
 

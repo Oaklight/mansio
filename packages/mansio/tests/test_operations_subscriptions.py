@@ -7,14 +7,13 @@ from mansio.authz import ChannelAuthorizer
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio.operations import OperationContext, OperationError
-from mansio.operations.subscriptions import advance, create, delete, get, list
+from mansio.operations.subscriptions import advance, create, delete, get, list_subscriptions
 from mansio.principal import Principal
 from mansio_core.contracts import (
     SubscriptionAdvanceRequest,
     SubscriptionCreateRequest,
     SubscriptionListRequest,
 )
-from mansio_core.types import ChannelMeta
 
 A1, A2 = "01a2-0001", "01a2-0002"
 
@@ -47,19 +46,22 @@ class TestOwnerGate:
     def test_no_auth_requires_the_override_and_a_user(self) -> None:
         ctx = _ctx(_bus(), allow_unauthenticated=False)
         with pytest.raises(OperationError) as exc:
-            list(ctx, Principal.no_auth(), SubscriptionListRequest(user_id="alice"))
+            list_subscriptions(ctx, Principal.no_auth(), SubscriptionListRequest(user_id="alice"))
         assert exc.value.kind == "forbidden"
 
         ctx = _ctx(_bus(), allow_unauthenticated=True)
-        assert list(ctx, Principal.no_auth(), SubscriptionListRequest(user_id="alice")) == []
+        assert (
+            list_subscriptions(ctx, Principal.no_auth(), SubscriptionListRequest(user_id="alice"))
+            == []
+        )
         with pytest.raises(OperationError) as exc:
-            list(ctx, Principal.no_auth(), SubscriptionListRequest())
+            list_subscriptions(ctx, Principal.no_auth(), SubscriptionListRequest())
         assert exc.value.kind == "bad_request"
 
     @pytest.mark.parametrize("principal", [Principal.supertoken(), Principal.admin()])
     def test_privileged_kinds_may_name_a_user(self, principal: Principal) -> None:
         ctx = _ctx(_bus())
-        assert list(ctx, principal, SubscriptionListRequest(user_id="alice")) == []
+        assert list_subscriptions(ctx, principal, SubscriptionListRequest(user_id="alice")) == []
 
 
 class TestCreate:
@@ -73,14 +75,7 @@ class TestCreate:
 
     def test_create_requires_read_access(self) -> None:
         bus = _bus()
-        bus.create_channel(
-            ChannelMeta(
-                name="secret",
-                owner="alice",
-                visibility="private",
-                created_at="2026-01-01T00:00:00+00:00",
-            )
-        )
+        bus.create_channel("secret", "alice", visibility="private")
         ctx = _ctx(bus)
         with pytest.raises(OperationError) as exc:
             create(ctx, Principal.user("bob"), SubscriptionCreateRequest(stream="secret"))
@@ -88,15 +83,7 @@ class TestCreate:
 
     def test_record_stream_owner_may_subscribe(self) -> None:
         bus = _bus()
-        bus.create_channel(
-            ChannelMeta(
-                name="notes",
-                owner="alice",
-                visibility="public",
-                created_at="2026-01-01T00:00:00+00:00",
-                type="record",
-            )
-        )
+        bus.create_channel("notes", "alice", stream_type="record")
         ctx = _ctx(bus)
         sub = create(ctx, Principal.user("alice"), SubscriptionCreateRequest(stream="notes"))
         assert sub.stream == "notes"
@@ -142,9 +129,14 @@ class TestListSessions:
         create(_ctx(bus, session_id="s2"), alice, SubscriptionCreateRequest(stream="dev"))
 
         assert [
-            s.stream for s in list(_ctx(bus, session_id="s1"), alice, SubscriptionListRequest())
+            s.stream
+            for s in list_subscriptions(
+                _ctx(bus, session_id="s1"), alice, SubscriptionListRequest()
+            )
         ] == ["general"]
-        assert {s.stream for s in list(_ctx(bus), alice, SubscriptionListRequest())} == {
+        assert {
+            s.stream for s in list_subscriptions(_ctx(bus), alice, SubscriptionListRequest())
+        } == {
             "general",
             "dev",
         }

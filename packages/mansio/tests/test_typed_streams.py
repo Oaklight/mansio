@@ -108,14 +108,8 @@ class TestPublishQueueRules:
 
     def test_queue_publish_on_log_or_record_raises(self) -> None:
         bus = Bus(backend=MemoryBackend())
-        bus.create_channel(
-            ChannelMeta(name="log", owner="alice", visibility="public", created_at=NOW)
-        )
-        bus.create_channel(
-            ChannelMeta(
-                name="record", owner="alice", visibility="public", created_at=NOW, type="record"
-            )
-        )
+        bus.create_channel("log", "alice")
+        bus.create_channel("record", "alice", stream_type="record")
         with pytest.raises(ValueError):
             bus.publish("log", "alice", "text", "x", queue=True)
         with pytest.raises(ValueError):
@@ -139,14 +133,8 @@ class TestPublishQueueRules:
 class TestQueueClaimTyping:
     def test_bus_refuses_to_claim_from_log_or_record(self) -> None:
         bus = Bus(backend=MemoryBackend())
-        bus.create_channel(
-            ChannelMeta(name="log", owner="alice", visibility="public", created_at=NOW)
-        )
-        bus.create_channel(
-            ChannelMeta(
-                name="record", owner="alice", visibility="public", created_at=NOW, type="record"
-            )
-        )
+        bus.create_channel("log", "alice")
+        bus.create_channel("record", "alice", stream_type="record")
         with pytest.raises(ValueError):
             bus.queue_claim("log", "alice")
         with pytest.raises(ValueError):
@@ -154,9 +142,7 @@ class TestQueueClaimTyping:
 
     def test_operations_maps_log_claim_to_bad_request(self) -> None:
         bus = Bus(backend=MemoryBackend())
-        bus.create_channel(
-            ChannelMeta(name="log", owner="alice", visibility="public", created_at=NOW)
-        )
+        bus.create_channel("log", "alice")
         with pytest.raises(OperationError) as exc:
             claim(_ctx(bus), Principal.user("bob"), QueueClaimRequest(channel="log"))
         assert exc.value.kind == "bad_request"
@@ -165,11 +151,7 @@ class TestQueueClaimTyping:
 class TestRecordAccess:
     def test_record_is_owner_only_even_with_acl(self) -> None:
         bus = Bus(backend=MemoryBackend())
-        bus.create_channel(
-            ChannelMeta(
-                name="record", owner="alice", visibility="public", created_at=NOW, type="record"
-            )
-        )
+        bus.create_channel("record", "alice", stream_type="record")
         bus.add_acl_entry(
             ACLEntry(
                 channel="record",
@@ -187,15 +169,7 @@ class TestRecordAccess:
 
     def test_log_uses_policy_and_allows_acl_sharing(self) -> None:
         bus = Bus(backend=MemoryBackend())
-        bus.create_channel(
-            ChannelMeta(
-                name="shared",
-                owner="alice",
-                visibility="private",
-                created_at=NOW,
-                type="log",
-            )
-        )
+        bus.create_channel("shared", "alice", visibility="private")
         bus.add_acl_entry(
             ACLEntry(
                 channel="shared",

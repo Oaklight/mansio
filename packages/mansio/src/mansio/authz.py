@@ -10,7 +10,6 @@ no-auth mode bypass these checks at the adapter, because they have no
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
@@ -492,21 +491,11 @@ class ChannelAuthorizer:
             Mapping of channel name to the answer
             :meth:`can_list_channel` would give for that name.
         """
-        record_owners: dict[str, str] = {}
-        with contextlib.suppress(NotImplementedError):
-            record_owners = {
-                meta.name: meta.owner
-                for meta in self._bus.list_channels_meta()
-                if meta.type == "record"
-            }
-
         result: dict[str, bool] = {}
         public: list[str] = []
         for channel in channels:
             if is_private_channel(channel) or channel.startswith("_system:"):
                 result[channel] = self.can_read(user_id, channel, session_id=session_id)
-            elif channel in record_owners:
-                result[channel] = record_owners[channel] == user_id
             else:
                 public.append(channel)
         if public:

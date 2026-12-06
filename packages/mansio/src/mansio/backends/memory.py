@@ -677,6 +677,10 @@ class MemoryBackend(
             sub = self._subscriptions.get(sub_id)
             return sub if sub is not None and sub.user_id == user_id else None
 
+    def find_subscription(self, sub_id: str) -> Subscription | None:
+        with self._lock:
+            return self._subscriptions.get(sub_id)
+
     def list_subscriptions(self, user_id: str, session_id: str | None = None) -> list[Subscription]:
         with self._lock:
             return sorted(
@@ -903,6 +907,9 @@ class MemoryBackend(
         meta: ChannelMeta | None, permissions: list[str], user_id: str, required: str
     ) -> bool:
         """Allow when ``access_allowed`` allows for any applicable permission."""
+        if meta is not None and meta.type == "record":
+            # A record stream's reader set is owner-only; ACL cannot widen it.
+            return meta.owner == user_id
         owner = meta.owner if meta is not None else None
         visibility = meta.visibility if meta is not None else None
         if not permissions:

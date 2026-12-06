@@ -186,7 +186,9 @@ class TestFilteredSubscriptions:
         assert len(client._subscriptions) == 2
         task_id = client._subscription_index[("ch", "pull", '{"kind":"task"}')]
         status_id = client._subscription_index[("ch", "pull", '{"kind":"status"}')]
-        assert _cursor_of(server, task_id) == "04"
+        # The cursor is a scan high-water mark: it advances to the last
+        # message in the page, including messages another filter matched.
+        assert _cursor_of(server, task_id) == "05"
         assert _cursor_of(server, status_id) == "05"
 
         server.add(_message("06", "task"))
@@ -194,7 +196,7 @@ class TestFilteredSubscriptions:
 
         assert [message.id for message in client.channel_poll("ch", kind="task")] == ["06"]
         assert [message.id for message in client.channel_poll("ch", kind="status")] == ["07"]
-        assert _cursor_of(server, task_id) == "06"
+        assert _cursor_of(server, task_id) == "07"
         assert _cursor_of(server, status_id) == "07"
 
     def test_filtered_poll_skips_nonmatching_and_does_not_repeat_them(self) -> None:
@@ -284,7 +286,7 @@ class TestUnreadAndClose:
         server.add(_message("03", "task"))
         assert client.check_unread() == {"ch": 1, "other": 1}
         assert client.check_unread() == {"ch": 1, "other": 1}
-        assert _cursor_of(server, "sub-1") == "01"
+        assert _cursor_of(server, "sub-1") == "02"
 
     def test_close_retries_a_failed_advance(self) -> None:
         server = _FakeServer([_message("01", "task"), _message("02", "task")])

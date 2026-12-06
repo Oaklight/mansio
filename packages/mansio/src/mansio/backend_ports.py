@@ -755,6 +755,15 @@ class SubscriptionStore(Protocol):
         """Return one subscription owned by *user_id*, or ``None``."""
         ...
 
+    def find_subscription(self, sub_id: str) -> Subscription | None:
+        """Return one subscription by id, regardless of owner.
+
+        This is the ownerless lookup a privileged caller uses when it
+        addresses a subscription by id only. Scoped callers must go through
+        :meth:`get_subscription`.
+        """
+        ...
+
     def list_subscriptions(self, user_id: str, session_id: str | None = None) -> list[Subscription]:
         """Return subscriptions owned by *user_id*.
 
