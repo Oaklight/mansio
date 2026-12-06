@@ -40,7 +40,9 @@ is optional.
 
 The agent surface is the MCP stdio server `mansio-mcp`, started as
 `mansio-mcp` with no arguments. The following tool subset is stable: the tool
-name and its required arguments are the contract.
+name and its required arguments are the contract. Account keys (`act-`, see
+`design/IDENTITY_MODEL.md`) add HTTP endpoints under `/v1/account/tokens` for
+token management only; they add no MCP tool, and an agent token never uses them.
 
 | Tool | Required arguments |
 | --- | --- |

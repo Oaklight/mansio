@@ -1,6 +1,13 @@
 # Identity model: AdminUser, Account, Agent
 
-Status: proposed (2026-12-05). Extends `ACCOUNT_PHASE3.md`; does not replace it.
+Status: M1 (admin user login, #534) and the first slice of M2 (account keys,
+`act-` credential with the `token_manage` scope) are implemented; account
+creation returning a key, key rotation, `GET /v1/account` and token rotation by
+key, `max_account_keys` configurability and M3 are not. As built, an account key
+may issue a token only for a user that already has live tokens, all in its
+account (a new user id is root-only), and the HTTP adapter confines a key to
+`/v1/account` (default deny). Proposed 2026-12-05. Extends `ACCOUNT_PHASE3.md`;
+does not replace it.
 Scope: the login, policy and messaging identities, and the credential that
 delegates agent-token issuance to an account owner.
 

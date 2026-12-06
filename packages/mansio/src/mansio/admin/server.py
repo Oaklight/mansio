@@ -20,6 +20,7 @@ from mansio.operations import OperationContext
 from mansio.principal import Principal
 
 from .auth import SessionAuth
+from .routes import account_keys as account_key_routes
 from .routes import accounts as account_routes
 from .routes import admin_users as admin_user_routes
 from .routes import auth as auth_routes
@@ -418,6 +419,7 @@ class AdminServer:
             user_routes,
             token_routes,
             account_routes,
+            account_key_routes,
             group_routes,
             admin_user_routes,
         ):

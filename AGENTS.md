@@ -111,7 +111,8 @@ use `session_id` for the target.
 ### Operations
 
 `mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
-`presence`, `cursors`, `streams`, `admin`, `admin_users`, `accounts`, `groups`) is the use-case layer: every function takes
+`presence`, `cursors`, `streams`, `admin`, `admin_users`, `account_keys`,
+`account_tokens`, `accounts`, `groups`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
 `allow_unauthenticated`, `session_id`), a `Principal`, and a request DTO,
 and returns a result DTO or raises `OperationError(kind, message)`. A route
@@ -140,6 +141,15 @@ keys, expire and are size-capped, so they never retain an `OperationContext`,
 that every denial re-arms; a denial arriving during an in-flight audit is
 carried forward, and flushed at the next minute boundary even if no further
 denial comes, not dropped.
+An account key (`act-` plus 48 hex, `account_keys` table, SHA-256 only, shown
+once) authenticates as `PrincipalKind.ACCOUNT_KEY` with the key id as audit
+actor. The HTTP adapter confines it to `/v1/account/tokens` (default deny; every
+other route answers 403 before a handler runs) and it can issue, list and revoke
+only its own account's agent tokens, for users that already have live tokens in
+that account (`TokenStore.account_owns_user`). Root creates, lists and revokes
+keys at `/api/accounts/<id>/keys` (at most 3 active per account); a disabled
+account blocks its keys.
+
 Admin panel logins are `admin_users` rows in the token store database (scrypt
 passwords, roles `root` and `admin`; `admin` is bound to one account). On
 startup, if the table is empty, `root` is created from the configured admin

@@ -58,6 +58,7 @@ Sessions:
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 from typing import TYPE_CHECKING
 
@@ -65,7 +66,9 @@ from mansio_core.types import is_valid_session_id
 
 from mansio._vendor.httpserver import App, JSONResponse, Response, StreamingResponse
 from mansio._vendor.structlog import get_logger
+from mansio.account_key_store import ACCOUNT_KEY_PREFIX
 from mansio.adapters.routes import RouteContext
+from mansio.adapters.routes import account as account_routes
 from mansio.adapters.routes import auth as auth_routes
 from mansio.adapters.routes import channel_admin as channel_admin_routes
 from mansio.adapters.routes import channels as channel_routes
@@ -135,6 +138,35 @@ def _principal_from_validation(result: str | tuple[str, str | None] | None) -> P
 # client to one write per interval.
 _PRESENCE_REFRESH_SECONDS = 30.0
 
+# The only paths an account key (``act-``) may call. Default deny: every other
+# route would read its ``Principal`` (no user id) as a privileged caller, so an
+# account key is confined here before any handler runs.
+_ACCOUNT_KEY_PATH = re.compile(r"^/v1/account(/tokens(/[^/]+)?)?$")
+
+
+def _account_key_denied(request: Request, token_store: TokenStore, key: str) -> Response | None:
+    """Authenticate an ``act-`` key and confine it to ``/v1/account``; ``None`` allows."""
+    validation = token_store.validate_account_key(key)
+    if validation.kind == "disabled":
+        return JSONResponse(
+            _error_body("account_disabled", "This account is disabled"), status_code=403
+        )
+    if validation.kind != "ok" or validation.account_id is None:
+        return JSONResponse(
+            _error_body("Unauthorized", "Invalid or expired token"),
+            status_code=401,
+            headers={"WWW-Authenticate": 'Bearer realm="mansio"'},
+        )
+    if not _ACCOUNT_KEY_PATH.match(request.path):
+        return JSONResponse(
+            _error_body("Forbidden", "An account key may only manage account tokens"),
+            status_code=403,
+        )
+    request.state.principal = Principal.account_key(validation.account_id, validation.key_id)
+    request.state.token_id = None
+    request.state.token_hash = None
+    return None
+
 
 def _parse_session_state(request: Request) -> Response | None:
     """Store the request's session on its state, or return a 400 response.
@@ -177,13 +209,19 @@ async def _authenticate_request(
             status_code=403,
         )
 
+    auth_header = request.headers.get("authorization", "")
+    scheme, _, presented = auth_header.partition(" ")
+    if scheme.lower() == "bearer" and presented.startswith(ACCOUNT_KEY_PREFIX):
+        # An account key can mint the first agent token, so it is checked before
+        # the "no tokens configured" gate below.
+        return await asyncio.to_thread(_account_key_denied, request, token_store, presented)
+
     if not await asyncio.to_thread(token_store.has_tokens):
         return JSONResponse(
             _error_body("Forbidden", _NO_TOKENS_MESSAGE),
             status_code=403,
         )
 
-    auth_header = request.headers.get("authorization", "")
     if not auth_header:
         return JSONResponse(
             _error_body("Unauthorized", "Missing Authorization header"),
@@ -399,6 +437,7 @@ class HttpAdapter:
         )
         for module in (
             health_routes,
+            account_routes,
             publish_routes,
             channel_routes,
             auth_routes,

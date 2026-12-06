@@ -45,6 +45,61 @@ export function parseErrorEnvelope(raw, document) {
     };
 }
 
+// POST /api/accounts/<account_id>/keys
+
+/**
+ * @typedef {Object} AccountKeyCreatedResult
+ * @property {boolean} ok
+ * @property {Object} key
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountKeyCreatedResult(raw) {
+    const document = 'POST /api/accounts/<account_id>/keys';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'key', document);
+    expectType(obj.key, 'object', `${document}: key must be object`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// DELETE /api/accounts/<account_id>/keys/<key_id>
+
+/**
+ * @typedef {Object} AccountKeyRevokedResult
+ * @property {boolean} ok
+ * @property {Object} key
+ * @property {boolean} changed
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountKeyRevokedResult(raw) {
+    const document = 'DELETE /api/accounts/<account_id>/keys/<key_id>';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'key', document);
+    expectType(obj.key, 'object', `${document}: key must be object`);
+    requireField(obj, 'changed', document);
+    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
 // POST /api/accounts/<account_id>/quota
 
 /**
@@ -121,6 +176,21 @@ export function parseAccountStateResult(raw) {
     if (obj.audit_error !== undefined && obj.audit_error !== null) {
         expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
     }
+    return Object.freeze({ ...obj });
+}
+
+// GET /api/accounts/<account_id>/keys
+
+/**
+ * @typedef {Object} AdminAccountKeysResult
+ * @property {Array<Object>} keys
+ */
+
+export function parseAdminAccountKeysResult(raw) {
+    const document = 'GET /api/accounts/<account_id>/keys';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'keys', document);
+    expectType(obj.keys, 'array', `${document}: keys must be array`);
     return Object.freeze({ ...obj });
 }
 

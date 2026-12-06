@@ -78,4 +78,4 @@ def account_owns_user(store: Any, user_id: str, account_id: str) -> bool:
     (channel ACLs, notebook, DMs). Only root may create a new user, until the
     membership record of the identity model exists.
     """
-    return user_accounts(store, user_id) == {account_id}
+    return bool(store.account_owns_user(user_id, account_id))
