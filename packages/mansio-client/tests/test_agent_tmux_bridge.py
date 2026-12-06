@@ -536,7 +536,9 @@ def test_run_pins_the_mapped_session_instead_of_the_environment(
     )
 
     assert code == 0
-    assert _FakeClient.constructed == [{"session_id": None, "derive_session_id": False}]
+    assert _FakeClient.constructed == [
+        {"session_id": None, "derive_session_id": False, "announce": False}
+    ]
 
 
 def test_missing_tmux_is_unsupported_and_touches_nothing(
@@ -720,3 +722,22 @@ def test_load_map_accepts_a_busy_pattern(tmp_path: Path) -> None:
         _write_map(tmp_path / "map.json", busy_pattern="esc to interrupt")
     )
     assert entries["tester2"].busy_pattern is not None
+
+
+def test_auto_target_comes_from_presence_metadata() -> None:
+    rows = [
+        SimpleNamespace(
+            user_id="tester2",
+            session_id="s-1",
+            last_seen="2026-01-01T00:00:00Z",
+            metadata={"cwd": "/work/x", "tmux": {"pane": "%7", "socket": "default"}},
+        )
+    ]
+    entry = _entry(session="s-1", target=None)
+    assert tmux_bridge.resolve_auto_target(rows, entry) == ("%7", "default", "/work/x")
+
+
+def test_auto_target_requires_tmux_metadata() -> None:
+    rows = [SimpleNamespace(user_id="tester2", session_id="", last_seen="x", metadata={})]
+    with pytest.raises(tmux_bridge.BridgeError, match="tmux pane metadata"):
+        tmux_bridge.resolve_auto_target(rows, _entry(target=None))

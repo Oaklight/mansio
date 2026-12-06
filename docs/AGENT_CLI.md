@@ -336,6 +336,13 @@ process holds one token, so it serves the one entry whose `user` matches
 }
 ```
 
+`target` may be omitted (or `null`): the bridge then resolves the pane from
+the agent's presence metadata (`metadata.tmux.pane`, plus `socket` for a
+non-default server in the standard socket directory), so the map needs no
+hand-copied pane id. The agent must have heartbeated at least once while
+inside tmux; a session id in the entry narrows the row, otherwise the
+user-level row is preferred. `doctor tmux` performs the same resolution.
+
 `prompt_pattern` and `command` are examples: copy the real empty-prompt line
 of your agent and verify it with `doctor tmux` while the agent is idle.
 `doctor tmux` checks the binary, the map, the target pane, that the entry's

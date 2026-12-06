@@ -29,7 +29,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -55,6 +55,8 @@ WAKE_TEMPLATE = "Mansio: new message in {channel} id={message_id}. Call mansio_r
 _CHANNEL_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.:-]{1,198}[A-Za-z0-9_]\Z")
 _MESSAGE_ID_RE = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 _TARGET_RE = re.compile(r"^[A-Za-z0-9_%@$][A-Za-z0-9_.:%@$+-]{0,127}\Z")
+_PANE_RE = re.compile(r"^%[0-9]+\Z")
+_SOCKET_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z")
 _ENTRY_KEYS = {
     "user",
     "session",
@@ -82,7 +84,7 @@ class MapEntry:
     name: str
     user: str
     session: str | None
-    target: str
+    target: str | None
     runtime: str
     prompt_pattern: re.Pattern[str]
     busy_pattern: re.Pattern[str] | None
@@ -161,8 +163,9 @@ def _parse_entry(name: str, raw: object) -> MapEntry:
             raise BridgeError(f"{name}: session must be a string or null")
 
     target = raw.get("target")
-    if not isinstance(target, str) or not valid_target(target):
+    if target is not None and (not isinstance(target, str) or not valid_target(target)):
         raise BridgeError(f"{name}: target must be a plain tmux target such as %3 or work:1.0")
+    # ``null``/absent target: resolve the pane from presence metadata at start.
 
     runtime = raw.get("runtime")
     if runtime not in _RUNTIMES:
@@ -245,6 +248,57 @@ def select_entry(entries: dict[str, MapEntry], name: str | None, user_id: str | 
     return entry
 
 
+def resolve_auto_target(rows: Any, entry: MapEntry) -> tuple[str, str | None, str | None]:
+    """Resolve a map entry's pane from presence metadata.
+
+    Uses the ``tmux`` block (``pane`` and optional ``socket`` basename) that
+    the client writes into its presence metadata.  With a session id only that
+    session's row is considered.  Without one, every row for the user is
+    considered; if they disagree on the pane the target is ambiguous (a user
+    can run several sessions), so the entry must name a session or a target.
+
+    Returns:
+        ``(target, socket_name, cwd)``; *cwd* is the metadata working
+        directory, used by the caller to corroborate the pane.
+
+    Raises:
+        BridgeError: If no row carries a usable tmux pane, or the rows are
+            ambiguous.
+    """
+    candidates: list[tuple[str, tuple[str, str | None, str | None]]] = []
+    for row in rows:
+        if getattr(row, "user_id", None) != entry.user:
+            continue
+        if entry.session is not None and (getattr(row, "session_id", "") or None) != entry.session:
+            continue
+        metadata = getattr(row, "metadata", None) or {}
+        tmux = metadata.get("tmux") if isinstance(metadata, dict) else None
+        if not isinstance(tmux, dict):
+            continue
+        pane = tmux.get("pane")
+        if not isinstance(pane, str) or not _PANE_RE.match(pane):
+            continue
+        socket_name = tmux.get("socket")
+        if not isinstance(socket_name, str) or not _SOCKET_RE.match(socket_name):
+            socket_name = None
+        cwd = metadata.get("cwd") if isinstance(metadata, dict) else None
+        if not isinstance(cwd, str):
+            cwd = None
+        candidates.append((getattr(row, "last_seen", "") or "", (pane, socket_name, cwd)))
+    if not candidates:
+        raise BridgeError(
+            f"{entry.name}: no presence row for user {entry.user!r}"
+            + (f" session {entry.session!r}" if entry.session else "")
+            + " with tmux pane metadata; start the agent inside tmux or set target explicitly"
+        )
+    if entry.session is None and len({c[0] for _, c in candidates}) > 1:
+        raise BridgeError(
+            f"{entry.name}: presence for {entry.user!r} reports several tmux panes; "
+            "set session or target explicitly"
+        )
+    return max(candidates, key=lambda item: item[0])[1]
+
+
 # ── tmux ────────────────────────────────────────────────────────────────
 
 
@@ -253,13 +307,19 @@ def tmux_available() -> str | None:
     return shutil.which("tmux")
 
 
-def make_runner(tmux_path: str) -> Runner:
-    """Return a runner that calls tmux with an argument list, never a shell."""
+def make_runner(tmux_path: str, socket_name: str | None = None) -> Runner:
+    """Return a runner that calls tmux with an argument list, never a shell.
+
+    *socket_name* (the socket basename from presence metadata) is passed as
+    ``-L`` so a non-default tmux server in the standard socket directory is
+    reached; a socket outside that directory cannot be addressed this way.
+    """
+    prefix = [tmux_path, *(["-L", socket_name] if socket_name else [])]
 
     def run(args: list[str]) -> TmuxResult:
         try:
             proc = subprocess.run(
-                [tmux_path, *args],
+                [*prefix, *args],
                 capture_output=True,
                 text=True,
                 timeout=TMUX_TIMEOUT_SECONDS,
@@ -593,7 +653,7 @@ def run(
         print(f"mansio-agent tmux-bridge: {exc}", file=stream)
         return 1
 
-    active = runner if runner is not None else make_runner(tmux_path)
+    active = runner
     try:
         with watcher_lock(entry.user, entry.session) as acquired:
             if not acquired:
@@ -609,7 +669,28 @@ def run(
                 token=token,
                 session_id=entry.session,
                 derive_session_id=False,
+                announce=False,
             ) as client:
+                socket_name = None
+                meta_cwd = None
+                if entry.target is None:
+                    target, socket_name, meta_cwd = resolve_auto_target(client.users(), entry)
+                    entry = replace(entry, target=target)
+                if active is None:
+                    active = make_runner(tmux_path, socket_name)
+                if meta_cwd is not None:
+                    probe = active(
+                        ["display-message", "-p", "-t", entry.target, "#{pane_current_path}"]
+                    )
+                    if probe.returncode != 0:
+                        raise BridgeError(
+                            f"tmux cannot find {entry.target}: {probe.stderr.strip()}"
+                        )
+                    if probe.stdout.strip() != meta_cwd:
+                        raise BridgeError(
+                            f"{entry.name}: pane {entry.target} runs in {probe.stdout.strip()!r}, "
+                            f"but presence reported {meta_cwd!r}; set target explicitly"
+                        )
                 return run_loop(
                     entry,
                     ClientSource(client),
@@ -627,6 +708,42 @@ def run(
         detail = config.redact(str(exc), (token,) if token else ())
         print(f"mansio-agent tmux-bridge: {type(exc).__name__}: {detail}", file=stream)
         return 1
+
+
+def _resolve_for_doctor(
+    url: str | None,
+    user_id: str | None,
+    entry: MapEntry,
+    token: str | None,
+) -> tuple[MapEntry, str | None, str | None] | str:
+    """Resolve an auto target for ``doctor``; returns an error string on failure."""
+    if not (url and user_id and entry.user == user_id):
+        return "cannot resolve target: connection or identity is not set"
+    try:
+        with MansioClient(
+            url,
+            entry.user,
+            token=token,
+            session_id=entry.session,
+            derive_session_id=False,
+            announce=False,
+        ) as client:
+            target, socket_name, meta_cwd = resolve_auto_target(client.users(), entry)
+    except BridgeError as exc:
+        return str(exc)
+    except Exception as exc:  # noqa: BLE001 - doctor reports, never crashes
+        return f"{type(exc).__name__}: {exc}"
+    return replace(entry, target=target), socket_name, meta_cwd
+
+
+def _pane_path_mismatch(active: Runner, entry: MapEntry, meta_cwd: str | None) -> str | None:
+    """Return an error when the resolved pane runs in a different directory."""
+    if meta_cwd is None:
+        return None
+    probe = active(["display-message", "-p", "-t", entry.target, "#{pane_current_path}"])
+    if probe.returncode == 0 and probe.stdout.strip() == meta_cwd:
+        return None
+    return f"pane {entry.target} runs in {probe.stdout.strip()!r}, presence reported {meta_cwd!r}"
 
 
 # ── doctor ──────────────────────────────────────────────────────────────
@@ -672,14 +789,28 @@ def doctor(
     except BridgeError as exc:
         record("entry", False, str(exc))
         return _emit(results, out, token)
-    record("entry", True, f"{entry.name} -> {entry.target} ({entry.runtime})")
+    record("entry", True, f"{entry.name} -> {entry.target or 'auto'} ({entry.runtime})")
 
     if user_id and entry.user == user_id:
         record("identity", True, f"user {user_id}")
     else:
         record("identity", False, f"entry maps {entry.user!r} but MANSIO_USER_ID is {user_id!r}")
 
-    active = runner if runner is not None else make_runner(tmux_path)
+    socket_name = None
+    meta_cwd = None
+    if entry.target is None:
+        resolved = _resolve_for_doctor(url, user_id, entry, token)
+        if isinstance(resolved, str):
+            record("target", False, resolved)
+            return _emit(results, out, token)
+        entry, socket_name, meta_cwd = resolved
+        record("target_source", True, f"presence metadata ({entry.target})")
+
+    active = runner if runner is not None else make_runner(tmux_path, socket_name)
+    mismatch = _pane_path_mismatch(active, entry, meta_cwd)
+    if mismatch is not None:
+        record("target", False, mismatch)
+        return _emit(results, out, token)
     listed = active(["list-panes", "-t", entry.target, "-F", "#{pane_id} #{pane_dead}"])
     if listed.returncode != 0:
         record("target", False, f"tmux cannot find {entry.target}: {listed.stderr.strip()}")
@@ -724,6 +855,7 @@ def _default_source(entry: MapEntry, url: str, token: str | None) -> MessageSour
         token=token,
         session_id=entry.session,
         derive_session_id=False,
+        announce=False,
     )
     return ClientSource(client)
 
