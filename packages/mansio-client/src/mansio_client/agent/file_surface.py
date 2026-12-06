@@ -240,16 +240,23 @@ def bridge_once(
     client: Any,
     workspace: Path | str,
     *,
-    channels: Iterable[str] = ("agents",),
+    channels: Iterable[str] | None = None,
 ) -> BridgeResult:
     """Run one outbox-to-bus and bus-to-inbox sync cycle.
 
     Outbox records are published with their file id in message metadata and
     marked as bridged, so a replay cannot republish them. Bus messages are
     written into the inbox keyed by bus message id, so a repeated poll cannot
-    duplicate them.
+    duplicate them. ``channels=None`` polls every visible non-system stream;
+    there is no implicit channel name.
     """
     inbox, outbox = paths(workspace)
+    if channels is None:
+        channels = [
+            channel
+            for channel in client.channel_list(include_system=False)
+            if isinstance(channel, str)
+        ]
     published = 0
     for message in pending(outbox):
         metadata = dict(message.metadata)
@@ -285,7 +292,7 @@ def bridge_loop(
     client: Any,
     workspace: Path | str,
     *,
-    channels: Iterable[str] = ("agents",),
+    channels: Iterable[str] | None = None,
     interval: float = 1.0,
     timeout: float = 0.0,
     once: bool = False,
@@ -296,8 +303,8 @@ def bridge_loop(
 
     The last cycle's counts are returned; messages stay in the JSONL files
     after the loop exits, so a later loop can resume without losing them.
+    ``channels=None`` polls every visible non-system stream.
     """
-    channels = tuple(channels)
     deadline = None if timeout <= 0 else time.monotonic() + timeout
     result = BridgeResult()
     while True:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
 from mansio.authz import ChannelAuthorizer
 from mansio.backends import MemoryBackend
@@ -30,7 +32,7 @@ BOB = "bob"
 
 
 @pytest.fixture(params=("memory", "sqlite"))
-def bus(request, tmp_path) -> Bus:
+def bus(request, tmp_path) -> Iterator[Bus]:
     backend = (
         MemoryBackend()
         if request.param == "memory"
@@ -61,7 +63,11 @@ def _project(bus: Bus, name: str = "team", owner: str = ALICE):
 
 
 def _streams(bus: Bus, namespace: str) -> dict[str, object]:
-    return {meta.stream: meta for meta in bus.list_channels_meta() if meta.namespace == namespace}
+    return {
+        meta.stream: meta
+        for meta in bus.list_channels_meta()
+        if meta.namespace == namespace and meta.stream is not None
+    }
 
 
 class TestProjectTemplate:

@@ -22,7 +22,7 @@ def test_install_parser_has_no_mcp_and_file_runtime() -> None:
 
 def test_file_bridge_parser_accepts_sync_flags() -> None:
     args = _build_parser().parse_args(
-        ["file-bridge", "--workspace", ".", "--channels", "agents", "--once"]
+        ["file-bridge", "--workspace", ".", "--channels", "project:example/general", "--once"]
     )
     assert args.workspace == "."
     assert args.once is True
@@ -38,6 +38,9 @@ class FakeClient:
         return "bus-1"
 
     def channel_poll(self, channel: str) -> list[Message]:
+        return []
+
+    def channel_list(self, *, detail: bool = False, include_system: bool = False) -> list[str]:
         return []
 
     def close(self) -> None:

@@ -6,8 +6,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from mansio_client import MansioClient, __version__
 from mansio_core.types import split_namespace_stream
+
+from mansio_client import MansioClient, __version__
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
@@ -252,7 +253,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--workspace", default=".", help="Workspace root that contains .mansio (default: .)"
     )
     file_parser.add_argument(
-        "--channels", default=None, help="Comma-separated channels to poll (default: agents)"
+        "--channels", default=None, help="Comma-separated channels to poll (default: all visible)"
     )
     file_parser.add_argument(
         "--runtime",
@@ -596,13 +597,19 @@ def _file_bridge(args: argparse.Namespace) -> int:
     )
     if not url or not user_id:
         return _error("--url and --id are required (or MANSIO_URL and MANSIO_USER_ID)")
-    channels = poll.parse_channels(args.channels) or [config.DEFAULT_CHANNEL]
+    channels = poll.parse_channels(args.channels)
     token = runtimes.resolve_token("plain", token=args.token, runtime=args.runtime)
     try:
         client = MansioClient(url, user_id, token=token, session_id=args.session_id)
     except (ValueError, MansioAPIError) as exc:
         return _error(str(exc))
     try:
+        if channels is None:
+            channels = [
+                channel
+                for channel in client.channel_list(detail=False, include_system=False)
+                if isinstance(channel, str)
+            ]
         result = file_surface.bridge_loop(
             client,
             Path(args.workspace),

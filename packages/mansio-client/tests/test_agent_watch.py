@@ -534,12 +534,14 @@ def test_skip_backlog_reports_a_channel_error_once(capsys: pytest.CaptureFixture
 
 
 def test_tier_opt_in_renders_local_tags_and_pointer() -> None:
-    messages = [("agents", _message("m1", payload="secret-body"))]
+    messages = [("project:example/general", _message("m1", payload="secret-body"))]
     legacy = watch.format_wakeup(messages, "s1")
     tagged = watch.format_wakeup(messages, "s1", tier=Tier.NEXT_TURN)
     assert "secret-body" in legacy
     assert "secret-body" not in tagged
-    assert "[mansio:v1 tier=nextTurn id=m1 ch=agents from=alice session=s1]" in tagged
+    assert (
+        "[mansio:v1 tier=nextTurn id=m1 ch=project:example/general from=alice session=s1]" in tagged
+    )
 
 
 def test_watch_run_with_tier_uses_tagged_injection(
@@ -547,7 +549,10 @@ def test_watch_run_with_tier_uses_tagged_injection(
 ) -> None:
     _connection(monkeypatch)
     clock = _Clock()
-    _fake_client(monkeypatch, {"general": [[], [_message("m1", payload="full-body")]]})
+    _fake_client(
+        monkeypatch,
+        {"project:example/general": [[], [_message("m1", payload="full-body")]]},
+    )
 
     code = watch.run(
         poll_format="claude",
