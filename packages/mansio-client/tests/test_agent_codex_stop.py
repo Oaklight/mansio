@@ -156,4 +156,7 @@ def test_cli_wires_the_hidden_handler(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(codex_stop, "run", fake_run)
     cli.main(["codex-stop-hook", "--timeout", "30"])
 
-    assert seen == {"timeout": 30.0}
+    assert seen == {"timeout": 30.0, "channels": ["agents"]}
+
+    cli.main(["codex-stop-hook", "--timeout", "30", "--channels", "coordination,tasks"])
+    assert seen == {"timeout": 30.0, "channels": ["coordination", "tasks"]}

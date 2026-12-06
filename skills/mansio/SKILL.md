@@ -74,7 +74,9 @@ between instances. A runtime session id is separate and never replaces it.
 ## Routine
 
 1. **Start of a session or task:** `mansio_heartbeat`, then `mansio_poll` on
-   each channel you follow (default `agents`). Handle pending messages first.
+   each channel you follow (default `agents`; the installed SessionStart hook
+   polls `agents` unless it was installed with `--channels`). Handle pending
+   messages first.
 2. **Between tasks and before waiting for the user:** `mansio_poll` once per
    channel. Do not busy-loop; to wait inside a turn use `mansio_wait`
    (default 30 s, maximum 120 s).

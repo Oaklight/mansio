@@ -50,6 +50,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--create-channel", action="store_true", help="Create --channel through the API"
     )
     install.add_argument(
+        "--channels",
+        default=None,
+        help="Comma-separated channels pinned in the poll and wake hooks (default: agents)",
+    )
+    install.add_argument(
         "--no-wake",
         action="store_true",
         help="Do not install the runtime's managed wake path (Claude, Codex, opencode or agy)",
@@ -138,6 +143,9 @@ def _build_parser() -> argparse.ArgumentParser:
     codex_stop_parser = sub.add_parser(
         "codex-stop-hook",
         help="Internal: handle a Codex Stop hook from stdin",
+    )
+    codex_stop_parser.add_argument(
+        "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
     )
     codex_stop_parser.add_argument(
         "--timeout",
@@ -264,7 +272,7 @@ def _wake_config(
         host_timeout = watch_timeout + 10
     return config.WakeHookConfig(
         poll_format=spec.poll_format,
-        channels=args.wake_channels,
+        channels=args.wake_channels if args.wake_channels is not None else args.channels,
         watch_timeout=watch_timeout,
         host_timeout=host_timeout,
         arm_at_head=default_arm,
@@ -343,6 +351,7 @@ def _install(args: argparse.Namespace) -> int:
             token=token_for_write,
             wake=wake,
             codex_stop_hook=spec.name == "codex" and not args.no_wake,
+            channels=args.channels,
             dry_run=args.dry_run,
         )
     except ValueError as exc:
@@ -452,7 +461,7 @@ def _watch(args: argparse.Namespace) -> int:
 
 
 def _codex_stop_hook(args: argparse.Namespace) -> int:
-    return codex_stop.run(timeout=args.timeout)
+    return codex_stop.run(timeout=args.timeout, channels=poll.parse_channels(args.channels))
 
 
 def _agy_stop_hook(args: argparse.Namespace) -> int:

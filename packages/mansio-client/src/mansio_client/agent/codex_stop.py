@@ -88,6 +88,7 @@ def run(
     stderr: Any | None = None,
     timeout: float | None = None,
     arm_at_head: bool = False,
+    channels: list[str] | None = None,
     watcher: Watcher | None = None,
     queue: Queue | None = None,
 ) -> int:
@@ -120,7 +121,7 @@ def run(
     queue_runner = _queue_wake if queue is None else queue
     code = watch_runner(
         poll_format="codex",
-        channels=poll.parse_channels(None),
+        channels=channels if channels is not None else poll.parse_channels(None),
         token=None,
         timeout=resolved_timeout,
         interval=watch.DEFAULT_INTERVAL_SECONDS,
