@@ -5,7 +5,7 @@ import test, { after } from 'node:test';
 import { buttonByText, installDom, textOf } from './dom_stub.js';
 
 const dom = installDom();
-const { toAccount, toAccountKey, toAdminUser, toUser } = await import(
+const { toAccount, toAccountKey, toAdminUser, toLinkedAgent, toUser } = await import(
     '../../src/mansio/admin/assets/models.js'
 );
 const { api, ApiError } = await import('../../src/mansio/admin/assets/api.js');
@@ -236,7 +236,13 @@ test('root resetting another user sees no current-password field', () => {
 });
 
 test('user-facing strings render real characters, not escape sequences', async () => {
-    const original = { me: api.me, listAdminUsers: api.listAdminUsers, listAccounts: api.listAccounts };
+    const original = {
+        me: api.me,
+        listAdminUsers: api.listAdminUsers,
+        listAccounts: api.listAccounts,
+        getMyAgent: api.getMyAgent,
+    };
+    api.getMyAgent = async () => ({ agent: null });
     api.me = async () => ({ id: 'r', username: 'root', role: 'root', account_id: null, legacy: false });
     api.listAdminUsers = async () => ({ users: [toAdminUser(rawAdminUser())] });
     api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
@@ -266,7 +272,13 @@ test('the roster account filter falls back to all when its account is gone', () 
 });
 
 test('the admin users page lists users and the detail never shows a password', async () => {
-    const original = { me: api.me, listAdminUsers: api.listAdminUsers, listAccounts: api.listAccounts };
+    const original = {
+        me: api.me,
+        listAdminUsers: api.listAdminUsers,
+        listAccounts: api.listAccounts,
+        getMyAgent: api.getMyAgent,
+    };
+    api.getMyAgent = async () => ({ agent: null });
     api.me = async () => ({ id: 'r', username: 'root', role: 'root', account_id: null, legacy: false });
     api.listAdminUsers = async () => ({ users: [toAdminUser(rawAdminUser())] });
     api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
@@ -286,16 +298,86 @@ test('the admin users page lists users and the detail never shows a password', a
 });
 
 test('a non-root admin sees an explanation instead of the user list', async () => {
-    const original = { me: api.me, listAdminUsers: api.listAdminUsers };
+    const original = { me: api.me, listAdminUsers: api.listAdminUsers, getMyAgent: api.getMyAgent };
+    api.getMyAgent = async () => ({ agent: toLinkedAgent({ user_id: 'agent-one', token_count: 1, accounts: ['acme'] }) });
     api.me = async () => ({ id: 'u1', username: 'alice', role: 'admin', account_id: 'acme', legacy: false });
     api.listAdminUsers = async () => {
         throw new ApiError(403, 'Forbidden', 'forbidden');
     };
     try {
         const result = await adminUsers.render({ id: null }, ctx);
-        assert.match(textOf(result.main), /managed by root/);
+        const text = textOf(result.main);
+        assert.match(text, /managed by root/);
+        // an account admin still manages its own agent
+        assert.match(text, /My agent/);
+        assert.match(text, /agent-one/);
+        assert.match(text, /Create my agent token/);
     } finally {
         Object.assign(api, original);
+    }
+});
+
+test('agent link helpers', () => {
+    assert.equal(adminUsers.agentLinkProblem('agent-one'), null);
+    assert.match(adminUsers.agentLinkProblem('Bad Id'), /Agent ID/);
+    assert.match(adminUsers.agentLinkProblem(''), /Agent ID/);
+    const agent = toLinkedAgent({ user_id: 'agent-one', token_count: 2, accounts: ['acme'] });
+    assert.equal(adminUsers.agentSummary(agent), 'agent-one \u00b7 2 token(s) \u00b7 acme');
+    assert.equal(adminUsers.tokenBlockedReason(agent), null);
+    assert.match(adminUsers.tokenBlockedReason(null), /Link an agent first/);
+    assert.match(adminUsers.tokenBlockedReason({ ...agent, token_count: 0 }), /no live tokens/);
+    assert.match(
+        adminUsers.tokenBlockedReason({ ...agent, accounts: ['acme', 'beta'] }),
+        /several accounts/,
+    );
+    assert.throws(() => toLinkedAgent({ user_id: 'x', token_count: 0, accounts: [1] }));
+});
+
+test('the link dialog prefills the linked agent and the token is never prefilled', () => {
+    const body = dom.document.body;
+    adminUsers.linkDialog(() => {}, 'agent-one');
+    const input = body.querySelectorAll('input')[0];
+    assert.equal(input.value, 'agent-one');
+    buttonByText(body, 'Cancel').listeners.click[0]();
+    adminUsers.linkDialog(() => {});
+    assert.equal(body.querySelectorAll('input')[0].value, '');
+    buttonByText(body, 'Cancel').listeners.click[0]();
+});
+
+test('the My agent card disables the token button for a multi-account agent', async () => {
+    const original = api.getMyAgent;
+    api.getMyAgent = async () => ({
+        agent: toLinkedAgent({ user_id: 'agent-one', token_count: 2, accounts: ['acme', 'beta'] }),
+    });
+    try {
+        const card = await adminUsers.myAgentCard(ctx);
+        assert.equal(buttonByText(card, 'Create my agent token').disabled, true);
+        assert.match(textOf(card), /several accounts/);
+    } finally {
+        api.getMyAgent = original;
+    }
+});
+
+test('the My agent card shows the link state and disables the token button without one', async () => {
+    const original = api.getMyAgent;
+    try {
+        api.getMyAgent = async () => ({ agent: null });
+        const none = textOf(await adminUsers.myAgentCard(ctx));
+        assert.match(none, /No agent linked/);
+        assert.match(none, /Link agent/);
+        assert.match(none, /Link an agent first/);
+        api.getMyAgent = async () => ({
+            agent: toLinkedAgent({ user_id: 'agent-one', token_count: 1, accounts: ['acme'] }),
+        });
+        const linked = await adminUsers.myAgentCard(ctx);
+        const text = textOf(linked);
+        assert.match(text, /agent-one \u00b7 1 token\(s\) \u00b7 acme/);
+        assert.match(text, /Change agent/);
+        assert.match(text, /Unlink/);
+        assert.equal(buttonByText(linked, 'Create my agent token').disabled, false);
+        assert.doesNotMatch(text, /mst-/);
+    } finally {
+        api.getMyAgent = original;
     }
 });
 

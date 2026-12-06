@@ -56,6 +56,10 @@ SERVE_UI = [
     (("POST",), r"^/api/admin\-users$"),
     (("PATCH",), r"^/api/admin\-users/([^/]+)$"),
     (("POST",), r"^/api/admin\-users/([^/]+)/password$"),
+    (("GET",), r"^/api/me/agent$"),
+    (("PUT",), r"^/api/me/agent$"),
+    (("DELETE",), r"^/api/me/agent$"),
+    (("POST",), r"^/api/me/token$"),
 ]
 
 

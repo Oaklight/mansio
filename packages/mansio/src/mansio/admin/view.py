@@ -32,6 +32,7 @@ from mansio_core.contracts.admin import (
     AdminMeResult,
     AdminMessagesQuery,
     AdminMessagesResult,
+    AdminMyAgentResult,
     AdminPrefixCreatedResult,
     AdminPrefixDeletedResult,
     AdminPrefixesResult,
@@ -56,6 +57,8 @@ from mansio_core.contracts.admin import (
     AdminUserStateRequest,
     AdminUserTokensResult,
     AdminUserUpdatedResult,
+    AgentLinkedResult,
+    AgentUnlinkedResult,
     DeprovisionRequest,
     DeprovisionResult,
     GroupCreatedResult,
@@ -64,6 +67,7 @@ from mansio_core.contracts.admin import (
     GroupMemberAddedResult,
     GroupMemberRemovedResult,
     GroupMemberRequest,
+    MyTokenCreatedResult,
 )
 
 from mansio.operations import OperationContext
@@ -72,6 +76,7 @@ from mansio.operations import accounts as account_operations
 from mansio.operations import admin as admin_operations
 from mansio.operations import admin_users as admin_user_operations
 from mansio.operations import groups as group_operations
+from mansio.operations import human_agent as human_agent_operations
 
 if TYPE_CHECKING:
     from mansio.principal import Principal
@@ -271,6 +276,31 @@ class AdminView:
             audit_event_id=report.audit_event_id,
             audit_error=report.audit_error,
         )
+
+    # ── My agent (human as agent) ────────────────────────────────
+
+    def my_agent(self, principal: Principal) -> AdminMyAgentResult:
+        return AdminMyAgentResult(
+            agent=human_agent_operations.agent_get(self._operations, principal)
+        )
+
+    def agent_linked(self, principal: Principal, user_id: str) -> AgentLinkedResult:
+        agent, changed, event_id, error = human_agent_operations.agent_link(
+            self._operations, principal, user_id
+        )
+        return AgentLinkedResult(
+            agent=agent, changed=changed, audit_event_id=event_id, audit_error=error
+        )
+
+    def agent_unlinked(self, principal: Principal) -> AgentUnlinkedResult:
+        changed, event_id, error = human_agent_operations.agent_unlink(self._operations, principal)
+        return AgentUnlinkedResult(changed=changed, audit_event_id=event_id, audit_error=error)
+
+    def my_token_created(self, principal: Principal, label: str) -> MyTokenCreatedResult:
+        token, event_id, error = human_agent_operations.agent_token(
+            self._operations, principal, label
+        )
+        return MyTokenCreatedResult(token=token, audit_event_id=event_id, audit_error=error)
 
     # ── Admin users ──────────────────────────────────────────────
 

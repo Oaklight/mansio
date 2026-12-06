@@ -27,6 +27,7 @@ from .routes import auth as auth_routes
 from .routes import channels as channel_routes
 from .routes import config as config_routes
 from .routes import groups as group_routes
+from .routes import me_agent as me_agent_routes
 from .routes import messages as message_routes
 from .routes import prefixes as prefix_routes
 from .routes import stats as stats_routes
@@ -343,7 +344,7 @@ class AdminServer:
         auth = self._auth
         cors_headers = {
             "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+            "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
             "Access-Control-Allow-Headers": ("Content-Type, Authorization, X-Mansio-Admin-Action"),
         }
 
@@ -422,5 +423,6 @@ class AdminServer:
             account_key_routes,
             group_routes,
             admin_user_routes,
+            me_agent_routes,
         ):
             module.register(self._app, ctx)

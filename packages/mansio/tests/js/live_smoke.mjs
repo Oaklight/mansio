@@ -58,6 +58,22 @@ await assert.rejects(
     (error) => error instanceof ApiError && error.status === 403,
 );
 
+// Human as agent: link an existing agent, mint a token for it, unlink.
+assert.equal((await api.getMyAgent()).agent, null);
+const linked = await api.linkMyAgent('agent-one');
+assert.equal(linked.agent.user_id, 'agent-one');
+assert.deepEqual(linked.agent.accounts, ['acme']);
+assert.equal((await api.me()).agent_id, 'agent-one');
+const mine = await api.createMyToken('laptop');
+assert.match(mine.token.token, /^mst-[0-9a-f]{48}$/);
+assert.equal(JSON.stringify(await api.getMyAgent()).includes(mine.token.token), false);
+await assert.rejects(
+    api.linkMyAgent('no-such-agent'),
+    (error) => error instanceof ApiError && error.status === 404,
+);
+assert.equal((await api.unlinkMyAgent()).changed, true);
+assert.equal((await api.getMyAgent()).agent, null);
+
 // Agent roster carries the account and the presence metadata.
 const roster = await api.listUsers();
 const agent = roster.users.find((u) => u.user_id === 'agent-one');

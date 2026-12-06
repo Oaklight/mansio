@@ -231,6 +231,21 @@ class AdminUserMixin:
         stored = row["password_hash"] if row is not None else _DUMMY_HASH
         return verify_password(password, stored) and row is not None
 
+    def set_admin_agent(self, admin_user_id: str, agent_id: str | None) -> dict[str, Any] | None:
+        """Set or clear the agent an admin user is linked to; ``None`` if the user is unknown.
+
+        The link is a plain reference: the caller decides whether *agent_id* may be
+        linked (the store does not look at tokens or accounts).
+        """
+        conn = self._conn()
+        now = datetime.now(timezone.utc).isoformat()
+        cursor = conn.execute(
+            "UPDATE admin_users SET agent_id = ?, updated_at = ? WHERE id = ?",
+            (agent_id, now, admin_user_id),
+        )
+        conn.commit()
+        return self.get_admin_user(admin_user_id) if cursor.rowcount > 0 else None
+
     def set_admin_password(self, admin_user_id: str, new_password: str) -> bool:
         """Set a new password (policy-checked); return False if the user is unknown."""
         check_password_policy(new_password)

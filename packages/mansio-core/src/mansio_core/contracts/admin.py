@@ -122,6 +122,20 @@ class AdminUserPasswordRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class AgentLinkRequest:
+    """Body of ``PUT /api/me/agent``."""
+
+    user_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class MyTokenRequest:
+    """Body of ``POST /api/me/token``."""
+
+    label: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class AccountKeyCreateRequest:
     """Body of ``POST /api/accounts/<account_id>/keys``."""
 
@@ -370,6 +384,23 @@ def parse_admin_user_password(body: Any) -> AdminUserPasswordRequest:
         new_password=_string(data, "new_password") or "",
         current_password=_string(data, "current_password", required=False),
     )
+
+
+def parse_agent_link(body: Any) -> AgentLinkRequest:
+    """Parse ``PUT /api/me/agent``."""
+    data = _object(body)
+    return AgentLinkRequest(user_id=_id_field(data, "user_id"))
+
+
+def parse_my_token(body: Any) -> MyTokenRequest:
+    """Parse ``POST /api/me/token``."""
+    data = _object(body)
+    label = data.get("label", "")
+    if not isinstance(label, str) or len(label) > MAX_GROUP_NAME:
+        raise ContractError(
+            f"label must be a string of at most {MAX_GROUP_NAME} characters", field="label"
+        )
+    return MyTokenRequest(label=label)
 
 
 def parse_account_key_create(body: Any, account_id: str) -> AccountKeyCreateRequest:
@@ -933,5 +964,49 @@ class AccountKeyRevokedResult(WireResult):
     ok: bool = True
     key: dict = field(default_factory=dict)
     changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdminMyAgentResult(WireResult):
+    """Response of ``GET /api/me/agent``; ``agent`` is null when none is linked."""
+
+    agent: dict | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AgentLinkedResult(WireResult):
+    """Response of ``PUT /api/me/agent``; ``changed`` is false when already linked."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    agent: dict = field(default_factory=dict)
+    changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AgentUnlinkedResult(WireResult):
+    """Response of ``DELETE /api/me/agent``; ``changed`` is false when nothing was linked."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    changed: bool = False
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MyTokenCreatedResult(WireResult):
+    """Response of ``POST /api/me/token``; ``token.token`` is the plaintext, this once."""
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    token: dict = field(default_factory=dict)
     audit_event_id: str | None = None
     audit_error: str | None = None

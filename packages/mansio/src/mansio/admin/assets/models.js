@@ -82,6 +82,11 @@ import { ContractMismatch } from './contracts.js';
  * @property {string|null} last_used_at
  * @property {string|null} revoked_at
  *
+ * @typedef {Object} LinkedAgent
+ * @property {string} user_id
+ * @property {number} token_count
+ * @property {Array<string>} accounts
+ *
  * @typedef {Object} AdminUser
  * @property {string} id
  * @property {string} username
@@ -377,6 +382,17 @@ export function toAccountKey(raw) {
         created_by: stringOf(raw, 'created_by', document),
         last_used_at: optionalString(raw, 'last_used_at', document),
         revoked_at: optionalString(raw, 'revoked_at', document),
+    });
+}
+
+/** @returns {LinkedAgent} */
+export function toLinkedAgent(raw) {
+    const document = 'linked agent entry';
+    checkObject(raw, document);
+    return Object.freeze({
+        user_id: stringOf(raw, 'user_id', document),
+        token_count: numberField(raw, 'token_count', document),
+        accounts: stringArray(raw, 'accounts', document),
     });
 }
 
