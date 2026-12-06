@@ -39,6 +39,20 @@ def test_http_date_negative_and_garbage_values() -> None:
         assert parse_retry_after(bad, now=now) is None
 
 
+def test_a_response_without_headers_still_raises_the_api_error() -> None:
+    body = json.dumps({"message": "missing"}).encode()
+    bare = SimpleNamespace(status_code=404, content=body, json=lambda: json.loads(body))
+    with pytest.raises(MansioAPIError) as failure:
+        HttpTransport._check_response(bare)
+    assert failure.value.status_code == 404 and failure.value.retry_after is None
+    # A mock-like headers object returns non-strings: treated as no header.
+    mocked = MagicMock(status_code=429, content=b"")
+    mocked.json.return_value = {}
+    with pytest.raises(MansioAPIError) as failure:
+        HttpTransport._check_response(mocked)
+    assert failure.value.retry_after is None
+
+
 def test_the_mcp_tool_error_text_includes_the_hint() -> None:
     client = MagicMock()
     client.channel_list.side_effect = MansioAPIError(429, "slow down", retry_after=6.2)

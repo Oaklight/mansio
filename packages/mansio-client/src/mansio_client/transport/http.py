@@ -78,7 +78,7 @@ def parse_retry_after(value: str | None, *, now: datetime | None = None) -> floa
     Accepts delay-seconds or an HTTP-date; a date in the past gives ``0.0``.
     Anything else (missing, negative, non-finite, unparsable) gives ``None``.
     """
-    if value is None:
+    if not isinstance(value, str):
         return None
     text = value.strip()
     if not text:
@@ -876,6 +876,15 @@ class HttpTransport:
     # ── Helpers ────────────────────────────────────────────────────
 
     @staticmethod
+    def _retry_after_of(resp) -> float | None:
+        """Read ``Retry-After`` from *resp*; a response without headers has none."""
+        headers = getattr(resp, "headers", None)
+        getter = getattr(headers, "get", None)
+        if getter is None:
+            return None
+        return parse_retry_after(getter("Retry-After"))
+
+    @staticmethod
     def _check_response(resp) -> None:
         """Raise MansioAPIError if the response indicates a failure."""
         if resp.status_code >= 400:
@@ -891,7 +900,7 @@ class HttpTransport:
                 error.get("message", "Request failed")
                 if isinstance(error, dict)
                 else "Request failed",
-                retry_after=parse_retry_after(resp.headers.get("Retry-After")),
+                retry_after=HttpTransport._retry_after_of(resp),
             )
 
     @staticmethod
