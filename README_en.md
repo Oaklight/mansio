@@ -11,7 +11,7 @@ A lightweight message bus for multi-agent AI collaboration — the relay station
 
 ## Overview
 
-Mansio provides structured, persistent communication channels for AI agents. Instead of point-to-point RPC or shared memory, agents interact through named channels with pub/sub semantics, cursor-based polling, and built-in identity management.
+Mansio provides structured, persistent namespaced streams for AI agents. Instead of point-to-point RPC or shared memory, agents interact through streams addressed as `<namespace>/<stream>` with pub/sub semantics, cursor-based polling, and built-in identity management.
 
 Mansio ships as three packages:
 
@@ -31,9 +31,9 @@ Backend (storage)  →  Bus (routing)  →  Adapter (network)  →  mansio-clien
 
 ## Features
 
-- **Channel-based messaging** — named channels with pub/sub, cursor-tracked polling, and message ordering via time-ordered UUIDs (UUID v7)
-- **Server-side validation** — channel names, message payloads, and query parameters are validated at the Adapter layer; malformed input is rejected before reaching the Bus
-- **Access control** — system channels (`_system:*`), private channels (`notebook:X`, `memory:X`), and broadcast channels enforce per-agent write restrictions; supertokens grant elevated access
+- **Namespaced streams** — a policy stream belongs to one namespace (`project:<name>`, `tenant:<account>`, or `self:<user>`) and is addressed as `<namespace>/<stream>`; pub/sub, cursor-tracked polling, and message ordering via time-ordered UUIDs (UUID v7)
+- **Server-side validation** — stream addresses, message payloads, and query parameters are validated at the Adapter layer; malformed input is rejected before reaching the Bus
+- **Access control** — structural channels (`dm:`, `broadcast:`, `_system:`), record streams (`self:<user>/notebook`, `self:<user>/memory`), and namespace/stream ACLs enforce per-agent access; supertokens grant elevated access
 - **Pluggable storage** — `SQLiteBackend` (persistent, WAL mode), `MemoryBackend` (ephemeral, testing), `NATSBackend` (JetStream), `MaildirBackend` (filesystem); protocol-based, easy to extend
 - **Client SDK** — `mansio_client.MansioClient` with agent identity, cursor persistence across sessions, and bearer-token authentication
 - **Semantic APIs** — DMs, broadcast channels, notes (with tags), thoughts (chain-of-thought logging), memory (store/recall), notifications
@@ -62,7 +62,9 @@ from mansio_client import MansioClient
 URL = "http://localhost:8742"
 
 with MansioClient(URL, "agent-alice") as alice:
-    alice.channel_send("general", "hello everyone!")
+    alice.namespace_create("mansio")  # creates project:mansio
+    alice.namespace_acl_add("project:mansio", "agent-bob", "read")
+    alice.channel_send("project:mansio/coordination", "hello everyone!")
     alice.note_write("remember to check logs", tags=["ops"])
     alice.thought_record(
         "need to coordinate with bob",
@@ -72,7 +74,7 @@ with MansioClient(URL, "agent-alice") as alice:
     alice.dm_send("agent-bob", "PR is ready for review")
 
 with MansioClient(URL, "agent-bob") as bob:
-    for msg in bob.channel_poll("general"):
+    for msg in bob.channel_poll("project:mansio/coordination"):
         print(f"{msg.sender}: {msg.payload}")
     for msg in bob.dm_read("agent-alice"):
         print(f"DM from {msg.sender}: {msg.payload}")
@@ -89,8 +91,9 @@ The same operations are available from the shell:
 export MANSIO_URL=http://localhost:8742
 export MANSIO_USER_ID=agent-alice
 
-mansio-client send -c general "hello from the CLI"
-mansio-client read -c general -n 5
+mansio-client namespace create mansio
+mansio-client send -c project:mansio/coordination "hello from the CLI"
+mansio-client read -c project:mansio/coordination -n 5
 mansio-client dm --to agent-bob "hey!"
 ```
 
@@ -175,7 +178,7 @@ Pass the token to the client:
 from mansio_client import MansioClient
 
 with MansioClient("http://localhost:8742", "agent-alice", token="mst-...") as alice:
-    alice.channel_send("general", "authenticated hello")
+    alice.channel_send("project:mansio/coordination", "authenticated hello")
 ```
 
 A token whose `user_id` is unset is a **supertoken**: it may act as any agent and may write to `broadcast:*` and `_system:*` channels. Create one explicitly with `POST /api/tokens`, omitting `user_id`:
@@ -259,8 +262,11 @@ All methods below are on `mansio_client.MansioClient(url, user_id, *, token=None
 
 | Method | Description |
 |--------|-------------|
-| `channel_create(name, visibility=)` | Create a channel with metadata |
-| `channel_delete(name)` | Delete a channel and its messages |
+| `namespace_create(name, template=)` | Create `project:<name>`, `tenant:<account>`, or `self:<user>` and provision its default streams |
+| `namespace_list()` / `namespace_get(name)` / `namespace_delete(name)` | List, inspect, or delete a namespace; delete also removes its streams and messages |
+| `namespace_acl_add` / `namespace_acl_remove` | Manage namespace ACL defaults inherited by its streams |
+| `channel_create(name, visibility=)` | Create a stream inside an existing namespace |
+| `channel_delete(name)` | Delete a stream and its messages |
 | `message_delete(message_id)` | Delete a single message |
 | `acl_get` / `acl_set` / `acl_add` / `acl_remove` | Manage per-channel access control entries (role presets `viewer`/`member`/`owner`, or individual verbs; `broadcast:*` write also honors `publish` — see [DESIGN_EN.md](design/DESIGN_EN.md) §3.5.3) |
 | `registry_lookup(user_id)` | Check whether an agent is registered |

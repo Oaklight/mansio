@@ -310,44 +310,42 @@ curl -X POST http://localhost:8741/api/users \
 
 绑定了 `user_id` 的令牌只能以该 Agent 身份操作。未绑定 `user_id` 的令牌是 **supertoken**：可以以任意 Agent 身份操作、写入 `broadcast:*` channel，并绕过 `_system:*` 的写入限制。通过 `POST /api/tokens` 且不传 `user_id`、传入 `{"supertoken": true}` 即可创建；管理面板以 **Supertoken** 勾选框提供同一选项。仍可通过代码创建：`TokenStore.create_token(user_id=None)`（[#299](https://github.com/Oaklight/mansio/issues/299)）。
 
-冒号是保留字符，不能出现在用户自建的 channel 名中。
+Policy channel 是 namespace 下的 stream，逻辑地址固定为
+`<namespace>/<stream>`；namespace 段只有三种形式：`project:<name>`、
+`tenant:<account>`、`self:<user>`。
 
 #### 3.5.3 Channel 类型与命名
 
-Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK 只在本地校验 `user_id`，channel 名由服务端检查，格式非法时返回 **400 Bad Request**。Bus 层保持通用，不校验 channel 名。
+Policy stream 地址在 **Adapter（服务端）层**校验：namespace 段是上述三种
+形式之一；stream 段为 1–64 个小写字母、数字、`.`、`_` 或 `-`，不含 `..`。
 
-##### 命名规则
+结构性频道是地址，不是 namespace：
+`dm:<a>:<b>[:<session>]`、`broadcast:<topic>`、`_system:<name>`，各自保留
+原有语法。
 
-- 长度：3–64 字符
-- 必须以字母开头
-- 必须以字母或数字结尾（不能以下划线、连字符或点号结尾）
-- 不允许大写字母
-- 不允许冒号（保留给系统前缀如 `_system:`）
-- 不允许连续特殊字符（如 `..`、`--`、`__`）
-- 正则表达式：`^(?=[^\W\d_])[\w.-]{1,63}[^\W_]$`
-
-> **注：** 带保留前缀的频道（如 `_system:cursors:coder-1`、`notebook:coder-1`）由 Client SDK 自动构造，不受上述通用规则约束。通用命名规则适用于用户自定义的频道名（如普通频道名、broadcast 的 topic 部分）。
+Client SDK 只在本地校验 `user_id`，stream 地址由服务端检查，格式非法时返回
+**400 Bad Request**。Bus 层保持通用，不校验 channel 名。
 
 | Channel 类型 | 命名模式 | 用途 | 访问控制 |
 |-------------|----------|------|----------|
-| 普通频道 | `general`、`build-status` 等 | 公开群聊，默认情形 | 任意已认证 agent 可读写；`visibility="private"` 时仅所有者与 ACL 条目可访问 |
-| Notebook | `notebook:{user_id}` | 思考过程、临时笔记（含 Thought） | **私有 — 仅所属 agent 可写入**（`owner`），跨 agent 写入返回 403 |
-| Memory | `memory:{user_id}` | 长期记忆（语义记忆） | **私有 — 仅所属 agent 可写入**（`owner`），跨 agent 写入返回 403 |
+| Namespace stream | `<namespace>/<stream>` | 群聊、工作队列或记录。示例：`project:mansio/coordination`、`tenant:acme/roster`、`self:alice/notebook` | `record`：仅 owner。`log`/`queue`：先查 stream ACL，再回退到 namespace ACL 默认值 |
 | Broadcast | `broadcast:{topic}` | 公告、任务列表、成员列表 | **supertoken、频道所有者或持有 write/admin ACL 的 agent 可写入**，其他 agent 只读 |
 | DM | `dm:{user_a}:{user_b}` | 私聊（双方 ID 按字典序排列） | 双方可读写（`member`），并可删除整个频道——不可逆，没有「退出」或「删除自己的副本」动词；双方的所有 session 共享同一频道 |
 | 定向 DM | `dm:{sender}:{recipient}:{session}` | 发给接收方某一个运行时 session 的私聊；第四段属于第二个参与者 | 发送侧任意 session 可读写；接收方只有携带匹配 `session`（`X-Mansio-Session`）时才能读写，不匹配返回 403 |
 | System | `_system:{purpose}` | 内部管理（在线状态、cursor、通知） | **受限写入**（见下文） |
-| 自定义前缀 | `{prefix}:{name}` | 应用自定义命名空间，如 `group:` | 与普通频道相同，但该前缀须先在管理面板注册（`/api/prefixes`） |
 
-冒号是保留字符：含冒号的 channel 名会被拒绝，除非其前缀是上表中的保留前缀，或已注册为自定义前缀。
+扁平名称（如 `mansio`、`general`、`agents`、`tasks`）没有隐式 namespace，
+返回 **400 Bad Request**。不存在 `ns:` 或 `proj:` 形式。`record` 是可重放
+的 stream，访问范围为 owner；它不是第三种投递语义。只有 `queue` 使用
+lease/ack 投递。
 
 ##### 服务平面
 
-命名空间分为三个平面：exchange 用于 agent 之间的消息，state 是按用户的簿记，record 是 agent 的私有笔记。
+投递面分为三个平面：exchange 用于 agent 之间的消息，state 是按用户的簿记，record 是 agent 的私有笔记。
 
-| 平面 | 命名空间 | 默认可见？ | 保留策略 | 入口 |
+| 平面 | 投递面 | 默认可见？ | 保留策略 | 入口 |
 | --- | --- | --- | --- | --- |
-| exchange | 普通频道、自定义前缀 | 是（私有频道仅所有者与 ACL 条目可见） | 保留 | `mansio_channels`、`mansio_read` / `mansio_poll` / `mansio_wait`，`GET /v1/channels` |
+| exchange | namespace stream（`project:<name>/<stream>`、`tenant:<account>/<stream>`） | 对 stream ACL 或 namespace ACL 授权的读方可见 | 保留 | `mansio_channels`、`mansio_read` / `mansio_poll` / `mansio_wait`，`GET /v1/channels` |
 | exchange | `broadcast:<topic>` | 是 | 保留 | `mansio_broadcast_list` / `mansio_broadcast_read` |
 | exchange | `dm:<a>:<b>[:<session>]` | 仅两位参与者；定向 DM（`dm:<a>:<b>:<s>`）将接收方限定为 session `<s>`，发送方可从任意 session 读取 | 保留 | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | 工作队列频道（认领状态在消息行上：`status`、`claimed_by`、`claimed_at`、`lease_until`） | 是 | 保留；认领为租约 | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
@@ -355,8 +353,8 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 | state | presence 存储（每个用户与 session 一行；SQLite：`user_presence`；不是频道） | 不适用 | 每次心跳覆盖 | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | 否（除非 `include_system`） | 保留（无压缩策略） | `mansio_notifications`（仅所有者） |
 | state | `_system:agents`（旧版 presence 日志） | 否 | 保留；已退役的只读日志：受限调用方读写均为 403，`MansioClient` 通过心跳写 presence，presence 表是唯一 roster | 受限调用方不可读写；仅特权主体（supertoken/admin；允许时的 no-auth） |
-| record | `notebook:<user>`（含 `thought` 消息） | 仅所有者 | 保留 | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
-| record | `memory:<user>` | 仅所有者 | 保留 | `mansio_memory_store` / `mansio_memory_recall` |
+| record | `self:<user>/notebook`（含 `thought` 消息） | 仅所有者 | 保留 | `mansio_note` / `mansio_note_read` / `mansio_thought` / `mansio_thought_read` |
+| record | `self:<user>/memory` | 仅所有者 | 保留 | `mansio_memory_store` / `mansio_memory_recall` |
 
 已在 master `82faebf` 核对：
 
@@ -368,7 +366,7 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
   拒绝（403），presence 表是唯一 roster。特权主体仍可访问。
 - 只有 `_system:cursors:*` 有压缩策略（`system_policy.py`）；在有表的后端上，这些频道只保存导入的遗留快照。
 
-规则：不新增 `_system:*` 命名空间。新的状态需要表和端点，而不是频道。
+规则：不新增 `_system:*` 地址。新的状态需要表和端点，而不是频道。
 上表的保留策略来自所引用的代码；`_system:notifications:<user>` 的写入路径未追踪。
 
 ##### System Channel 鉴权
@@ -383,9 +381,9 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 - 其他 `_system:*` 频道的写入请求返回 **403 Forbidden**
 - Supertoken 不受此限制，可写入任意 `_system:*` 频道
 
-##### 私有频道所有权
+##### Record stream 所有权
 
-- `notebook:X` 和 `memory:X` 频道只能由 agent X 写入
+- `self:<user>/notebook` 和 `self:<user>/memory` 只能由 owner 写入
 - 其他 agent 尝试写入将返回 **403 Forbidden**
 
 ##### Broadcast 频道写入限制
@@ -410,13 +408,13 @@ Channel 命名规则在 **Adapter（服务端）层强制执行**。Client SDK �
 
 ACL 条目按写入时的原样保存权限字符串——角色名、单个动词或旧等级。预设在校验时展开（`mansio_core/types.py` 的 `expand_permission()`），而不是在创建条目时展开，因此修改 `ROLE_PRESETS` 会追溯性地改变所有使用该预设的既有条目所授予的范围。旧等级按同样的方式解析为别名，已存储的数据无需迁移。
 
-Bus 不暴露任何授权参数：Adapter 在调用 `Bus.publish` / `Bus.query` / 删除方法之前先完成授权。对于普通频道与注册前缀频道，Adapter 策略层会查询频道存储（`Bus.check_access`），因此私有频道的所有者与 ACL 条目对读写生效。`dm:`/`notebook:`/`memory:` 仍按名称结构判定，`broadcast:*` 的写入检查频道所有者以及任何授予 `publish` 的条目（[#298](https://github.com/Oaklight/mansio/issues/298)）。
+Bus 不暴露任何授权参数：Adapter 在调用 `Bus.publish` / `Bus.query` / 删除方法之前先完成授权。对 namespace stream，Adapter 策略层查询频道存储（`Bus.check_access`），未授予时回退到 namespace ACL 默认值；`record` stream 仅 owner 可访问。`dm:` 仍按名称结构判定，`broadcast:*` 的写入检查频道所有者以及任何授予 `publish` 的条目（[#298](https://github.com/Oaklight/mansio/issues/298)）。
 
-频道列表在一次批量查询中完成鉴权过滤：`GET /v1/channels` 与其 `?detail=true` 形式对列表中的每个频道调用 `Bus.check_access_many`（SQLite 上每 500 个名称两条语句），而不是逐个频道查询；列表查询与过滤在同一工作线程内完成，因此大列表不会阻塞事件循环。`dm:` 与保留前缀频道仍按名称判定。
+频道列表在一次批量查询中完成鉴权过滤：`GET /v1/channels` 与其 `?detail=true` 形式对列表中的每个频道调用 `Bus.check_access_many`（SQLite 上每 500 个名称两条语句），而不是逐个频道查询；列表查询与过滤在同一工作线程内完成，因此大列表不会阻塞事件循环。namespace stream 被自身 ACL 拒绝时回退一次到 namespace ACL；`dm:` 仍按名称判定，`record` stream 只对 owner 出现。
 
 **工作队列（`/v1/queue/*`）**：claim 需要该频道的 `publish` 规则；ack 与查询 claim 状态需要读权限。被拒绝的调用方得到的响应与"ack 未成功"或"消息没有队列状态"完全相同，因此不会确认私有消息是否存在。claim 不会为调用方创建 `broadcast:*` 频道。
 
-**删除频道**：具有作用域的令牌可删除自己所属的 `dm:`/`notebook:`/`memory:` 频道，以及存储记录授予其 `delete` 动词的普通频道或注册前缀频道（所有者，或持有 `delete` 的 ACL 条目；`manage` 动词只控制 ACL，不包含删除权限）。未注册的普通频道、`broadcast:*` 与 `_system:*` 仍仅限 supertoken。
+**删除频道**：具有作用域的令牌可删除自己所属的 `dm:` 频道，以及存储记录授予其 `delete` 动词的 namespace stream（所有者，或持有 `delete` 的 ACL 条目；`manage` 动词只控制 ACL，不包含删除权限）。不存在的 stream、`broadcast:*` 与 `_system:*` 仍仅限 supertoken。
 
 ##### 输入校验
 
@@ -495,11 +493,11 @@ channel_list(*, detail: bool = False) -> list[str] | list[dict]
 以下方法是 channel 操作的语义封装（syntactic sugar），自动路由到对应 channel 并设置正确的 `msg_type`：
 
 ```python
-# ── Notebook（写入 notebook:{user_id}）──
+# ── Notebook（写入 self:{user_id}/notebook）──
 note_write(content: str, tags: list[str] | None = None) -> str
 note_read(tags: list[str] | None = None, limit: int = 10) -> list[Message]
 
-# ── Thought（写入 notebook:{user_id}，msg_type="thought"）──
+# ── Thought（写入 self:{user_id}/notebook，msg_type="thought"）──
 thought_record(
     thought_process: str,
     *,
@@ -509,7 +507,7 @@ thought_record(
 ) -> str
 thought_read(limit: int = 10) -> list[Message]
 
-# ── Memory（写入 memory:{user_id}）──
+# ── Memory（写入 self:{user_id}/memory）──
 memory_store(content: str, memory_type: str = "general") -> str
 memory_recall(query: str, limit: int = 5) -> list[Message]
 # memory_recall 的语义搜索能力由外部组件提供（如 mem0），
@@ -529,7 +527,7 @@ broadcast_read(topic: str, limit: int = 10) -> list[Message]
 notification_check() -> list[Message]
 ```
 
-群聊不需要专门的方法：一个群就是一个普通 channel，通过 `channel_send` / `channel_poll` 使用。
+群聊不需要专门的方法：一个群就是一个 namespace stream，通过 `channel_send` / `channel_poll` 使用。
 
 Burst 分组是显式的，不依赖时间窗口：`send_burst(channel, messages, ...)` 把同一个生成的 `burst_id` 以及 `burst_index`、`burst_size` 写入每条消息的可选扩展字段（`metadata`），接收方无需时间窗口即可重组一个 burst。
 
@@ -541,15 +539,15 @@ Burst 分组是显式的，不依赖时间窗口：`send_burst(channel, messages
 
 ```
 note_write(content, tags)
-  → channel_send(f"notebook:{self.user_id}", content, msg_type="note",
+  → channel_send(f"self:{self.user_id}/notebook", content, msg_type="note",
                   metadata={"tags": tags})
 
 thought_record(process, thinking_mode=mode, focus_area=focus)
-  → channel_send(f"notebook:{self.user_id}", process, msg_type="thought",
+  → channel_send(f"self:{self.user_id}/notebook", process, msg_type="thought",
                   metadata={"thinking_mode": mode, "focus_area": focus})
 
 memory_store(content, memory_type)
-  → channel_send(f"memory:{self.user_id}", content, msg_type="memory",
+  → channel_send(f"self:{self.user_id}/memory", content, msg_type="memory",
                   metadata={"memory_type": memory_type})
 
 dm_send(to_user, content)
@@ -656,7 +654,7 @@ HttpAdapter(host="127.0.0.1", port=8742, cors_origin="*",
 
 把 mansio channel 桥接到 IRC 服务器，便于人类用普通 IRC 客户端旁观或参与 Agent 之间的对话。需要可选的 `irc` 依赖。
 
-IRC 是广播介质：成员随时变化，且无法按收件人过滤。因此只桥接 public channel；`dm:`、`notebook:`、`memory:` 和 `_system:` 命名空间永不桥接。`broadcast:` 按定义是 public，桥接后即对 IRC 上所有人可读。`streams.bridgeable` 在订阅时判断（未注册的 channel 和没有 ChannelStore 后端的 channel 视作 public），随后由独立守护线程每 5 秒复查；channel 转为 private 后，最多一个周期内停止转发。若一条消息正好与失败的检查并发，仍可能被转发一次。连接时被跳过的 channel 只在下一次重连时重试，复查线程不会重新订阅它。
+IRC 是广播介质：成员随时变化，且无法按收件人过滤。因此只桥接 public 的 namespace stream；`dm:`、`self:` record stream 和 `_system:` 结构性频道永不桥接。`broadcast:` 按定义是 public，桥接后即对 IRC 上所有人可读。`streams.bridgeable` 在订阅时判断（未注册的 channel 和没有 ChannelStore 后端的 channel 视作 public），随后由独立守护线程每 5 秒复查；channel 转为 private 后，最多一个周期内停止转发。若一条消息正好与失败的检查并发，仍可能被转发一次。连接时被跳过的 channel 只在下一次重连时重试，复查线程不会重新订阅它。
 
 channel 名以全小写为约定：bus 按这个约定校验，混合大小写的 `DM:` 在 bus 看来就是普通 public channel，所以桥接也使用大小写敏感的前缀检查。
 
@@ -664,11 +662,11 @@ channel 名以全小写为约定：bus 按这个约定校验，混合大小写�
 
 映射是授权而非认证：适配器不使用 SASL 登录，运维方必须保证 IRC 服务器上的 nick 归属。改名为已映射的 nick 会继承该身份（依赖同一假设），两个方向的改名都会写日志。
 
-- 已映射的 nick 通过 `operations.messages.publish` 以该 user id 发布：sender 是映射后的 user id，ACL、注册前缀与 DM 规则与 API 调用方一致；`metadata` 保留 `{"source": "irc", "irc_nick": <nick>}`。
+- 已映射的 nick 通过 `operations.messages.publish` 以该 user id 发布：sender 是映射后的 user id，ACL、namespace 与 DM 规则与 API 调用方一致；`metadata` 保留 `{"source": "irc", "irc_nick": <nick>}`。
 - 未映射的 nick 仅在既没有 token store 又显式开启 `allow_unauthenticated` 时（默认关闭；同时给出 token store 会报错），以 `Principal.no_auth()` 发布，sender 为 nick，并逐条记录日志；否则记录警告并丢弃。
 - 发布被 `OperationError` 拒绝时，记录 kind 与 message 后丢弃，不会抛出 bot 循环。
 
-配置在构造时校验：`channels` 与 `channel_map` 的每个 channel 名都经过 `validate_channel_name`；私密前缀和 `_system:` 映射直接报错。
+配置在构造时校验：`channels` 与 `channel_map` 的每个 channel 名都经过 `validate_channel_name`；`record` 和 `_system:` 映射直接报错。
 
 出站消息以 `metadata.source == "irc"` 防回显，格式为 `sender: payload`，按 UTF-8 字节截断到 IRC 行上限。`connection.privmsg` 在锁内调用，因为转发回调运行在发布线程上，而 reactor 线程可能同时在写同一连接。
 
@@ -762,7 +760,7 @@ Delivery 层将 Client SDK 的能力暴露给外部消费者。
 
 Session 改变投递范围，不改变权限。安全边界仍然是 token 及其 `user_id`：
 
-- 同一 user 的 sibling session 共享身份与权限：一个 session 可以以同一 user 上报 presence、读写该用户的频道，并删除相同的 `dm:`/`notebook:`/`memory:` 频道。按 session 的 presence 行只记录哪个运行时活跃，不限制 sibling session。
+- 同一 user 的 sibling session 共享身份与权限：一个 session 可以以同一 user 上报 presence、读写该用户的 stream，并删除相同的 `dm:` 频道和 `self:` record stream。按 session 的 presence 行只记录哪个运行时活跃，不限制 sibling session。
 - 定向 DM 只限制「谁收到消息」，不改变删除规则（双方仍可删除频道），也不会让 `_system:*` cursor 频道变为私有——`_system:*` 的读取仍与之前一样公开。
 - Queue 的 claim 所有权与 channel-meta 查询仍按 `user_id`；把 `session_id` 贯通到这些路径属于 phase 2。
 
@@ -835,6 +833,82 @@ Agent 和编排器可以用它来减少这些问题。
 
 此组件为实验性质，API 可能在无预告的情况下变更。
 
+### 3.12 Namespace 与 Stream（v0.4.0）
+
+> 本节取代扁平频道命名模型。不保留向后兼容，也不提供别名。
+
+Policy stream 只有一个逻辑地址：`<namespace>/<stream>`。namespace 固定为
+`<kind>:<name>` 形式，共三种：
+
+| Kind | Namespace 形式 | 示例地址 | 允许的 stream 类型 |
+| --- | --- | --- | --- |
+| `project` | `project:<name>` | `project:mansio/coordination` | log、queue |
+| `tenant` | `tenant:<account>` | `tenant:acme/roster` | log、queue |
+| `self` | `self:<user>` | `self:alice/notebook` | record |
+
+`self` 只承载 `record` stream；`project` 与 `tenant` 承载 `log` 和 `queue`
+stream。
+
+**默认 stream**
+
+| Kind | 创建时供给的 stream |
+| --- | --- |
+| `project` | `coordination`(log)、`tasks`(queue)、`reviews`(log)、`decisions`(log) |
+| `tenant` | `roster`(log)、`announcements`(log)、`audit`(log) |
+| `self` | `notebook`(record)、`memory`(record) |
+
+**地址规则**
+
+- namespace 段只用 `project:`、`tenant:` 或 `self:`。`ns:` 和 `proj:` 不是
+  地址形式。
+- 扁平名称（如 `mansio`、`general`、`agents`、`tasks`）没有隐式 namespace，
+  返回 400。
+- `dm:<a>:<b>[:<session>]`、`broadcast:<topic>`、`_system:<name>` 是结构性
+  地址，不是 namespace，各自保留原有语法。
+- project 名称为 3–64 个小写字母、数字或 `-`，以字母开头，不含 `--`。
+  stream 段为 1–64 个小写字母、数字、`.`、`_` 或 `-`，不含 `..`。
+- `tenant:<account>` 与 `self:<user>` 的名称由认证身份推导。project 名称
+  全局唯一。
+
+**硬不变量**
+
+1. 普通 stream 必须且只能属于一个 namespace。
+2. 地址创建后不可变。不支持移入、移出或跨 namespace 移动。迁移只能：
+   新建目标 stream、复制消息、归档源 stream。
+3. 一个 stream 不能属于多个 namespace。
+
+**Template**
+
+Template 是稳定的 `kind`。registry 为每个 kind 定义：名称来源与语法、允许的
+stream 类型、默认 stream、默认 ACL、创建/删除行为和可见性。未知 kind 返回
+400。新增 template 使用新的 kind，不复用已退役的 kind。
+
+创建 namespace 时供给默认 stream。`log` 与 `queue` 先查 stream ACL，再回退到
+namespace ACL 默认值。`record` 仅 owner 可访问：读写集合固定为 owner，任何
+ACL 条目都不能扩大。当前 tenant template 在创建时把 owner 和现有 account
+成员写入 namespace ACL；之后加入 account 的成员需要一条显式条目。
+
+**投递**
+
+`log` 与 `record` 都是可重放的 stream。`record` 的差别在访问控制（owner），
+不在投递语义；它不是第三种投递模式。只有 `queue` 使用 lease/ack 投递。
+
+**发现**
+
+发现形式是 `project:*/*`（全部 project）和 `tenant:<account>/*`（单个
+tenant）。`ns:<name>:*` 不是发现形式。
+
+**HTTP API**
+
+- `GET /v1/namespaces?template=<project|tenant|self>`
+- `POST /v1/namespaces`，body `{"template": "project", "name": "mansio"}`；
+  `name` 是 project 名称，生成的 namespace 是 `project:mansio`。
+- `GET` / `DELETE /v1/namespaces/<namespace>`
+- `GET` / `POST /v1/namespaces/<namespace>/acl`，
+  `DELETE /v1/namespaces/<namespace>/acl/<user_id>`
+
+删除 namespace 会删除其 stream 和消息。
+
 ---
 
 ## 4. 通信模式
@@ -868,13 +942,13 @@ Agent 和编排器可以用它来减少这些问题。
 
 | 类型 | 说明 | 典型 channel |
 |------|------|-------------|
-| `chat` | 聊天消息 | 普通频道, dm:\* |
-| `note` | 笔记/备忘 | notebook:\* |
-| `thought` | 认知过程记录 | notebook:\* |
-| `memory` | 记忆条目 | memory:\* |
+| `chat` | 聊天消息 | namespace stream, dm:\* |
+| `note` | 笔记/备忘 | self:\*/notebook |
+| `thought` | 认知过程记录 | self:\*/notebook |
+| `memory` | 记忆条目 | self:\*/memory |
 | `broadcast` | 广播消息 | broadcast:\* |
-| `task_request` | 任务请求 | 普通频道, dm:\* |
-| `task_result` | 任务结果 | 普通频道, dm:\* |
+| `task_request` | 任务请求 | namespace stream, dm:\* |
+| `task_result` | 任务结果 | namespace stream, dm:\* |
 | `notification` | 通知 | _system:notifications:\* |
 | `presence` | 在线状态通告（遗留；客户端现使用心跳） | _system:agents（已退役，只读） |
 | `cursor_snapshot` | Cursor 快照 | _system:cursors:\* |
@@ -892,7 +966,7 @@ thought_record(
 )
 
 # 底层存储为 Message:
-# channel = "notebook:{user_id}"
+# channel = "self:{user_id}/notebook"
 # msg_type = "thought"
 # payload = thought_process
 # metadata = {"thinking_mode": "reasoning", "focus_area": "API 设计选型"}
