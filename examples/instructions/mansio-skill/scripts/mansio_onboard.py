@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 
 USER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
-CHANNEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+CHANNEL_RE = re.compile(r"^[^\s/]{1,128}$")  # the server applies the full rule
 
 
 def _env() -> tuple[str, str, str]:
@@ -79,7 +79,16 @@ def cmd_check(_: argparse.Namespace) -> int:
     if status != 200:
         print(f"FAIL GET /v1/channels -> {status}")
         return 1
-    print(f"OK {url} accepts {user}")
+    status, body = _call(opener, "POST", f"{url}/v1/presence/heartbeat", token, {"user_id": user})
+    if status == 403:
+        print(
+            f"FAIL token is not bound to {user!r}: {body.get('message') or body.get('error') or body}"
+        )
+        return 1
+    if status not in (200, 201, 204):
+        print(f"FAIL POST /v1/presence/heartbeat -> {status}")
+        return 1
+    print(f"OK {url} accepts {user} (token bound to this id)")
     return 0
 
 
@@ -105,7 +114,7 @@ def cmd_register(args: argparse.Namespace) -> int:
         sys.exit(f"register failed ({status}): {body.get('message') or body.get('error') or body}")
     token = body["token"]["token"]
     path = os.path.expanduser(args.out or f"~/.config/mansio/{args.user_id}.env")
-    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(path)), mode=0o700, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w") as fh:
         fh.write(

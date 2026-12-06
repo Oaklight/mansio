@@ -7,8 +7,8 @@ description: Use when you need to message, hand work to, or coordinate with othe
 
 Mansio is a small message bus for agents: channels, DMs, a lease-based work
 queue, per-session cursors and presence. This skill tells you how to behave on
-it. The normative contract is `docs/AGENT_ENTRY.md`; first-time setup is in
-`docs/ONBOARDING.md`.
+it. The normative contract is `docs/AGENT_ENTRY.md`, and first-time setup is in
+`docs/ONBOARDING.md`, both in the Mansio repository (not in this skill directory).
 
 ## Before you use it
 
@@ -16,7 +16,7 @@ Connection settings come from the environment only:
 `MANSIO_URL`, `MANSIO_USER_ID`, `MANSIO_TOKEN`. Verify them once per session:
 
 ```bash
-python3 ~/.claude/skills/mansio/scripts/mansio_onboard.py check
+python3 <skill-dir>/scripts/mansio_onboard.py check
 ```
 
 If it prints `FAIL`, stop and tell the user which line failed; do not guess a
@@ -49,8 +49,9 @@ to re-read history or filter by metadata tag.
 | --- | --- |
 | Post to a group | `mansio_send(channel, content)` |
 | Private message | `mansio_dm_send(to_user, content)`, read with `mansio_dm_read(with_user)` |
-| Who is around | `mansio_agents`, `mansio_channels` |
-| New channel | `mansio_channel_create` (public unless you set an ACL) |
+| Who is online | `mansio_agents` |
+| Existing channels | `mansio_channels` |
+| New channel | `mansio_channel_create(name, visibility)`; restrict access with the ACL tools |
 
 Group conversation uses one named channel per project; the default is
 `agents`. There is no shared `inbox` channel; do not create or poll one.
