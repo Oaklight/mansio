@@ -558,11 +558,13 @@ def test_fake_host_adapter_injects_a_wake_without_a_terminal(
 def test_runtime_matrix_declares_verified_and_experimental_hosts() -> None:
     assert wake.CAPABILITIES["claude-code"].status == "verified"
     assert wake.CAPABILITIES["codex"].status == "verified"
-    assert wake.CAPABILITIES["opencode"].status == "experimental"
-    assert wake.CAPABILITIES["agy"].status == "experimental"
+    assert wake.CAPABILITIES["opencode"].status == "verified"
+    assert wake.CAPABILITIES["agy"].status == "verified"
     assert wake.CAPABILITIES["generic"].status == "experimental"
     assert "codex queue" in wake.CAPABILITIES["codex"].summary()
     assert "no per-turn Stop" not in wake.CAPABILITIES["codex"].summary()
+    assert "client.session.prompt" in wake.CAPABILITIES["opencode"].summary()
+    assert "executionNum == 0" in wake.CAPABILITIES["agy"].summary()
 
 
 def test_managed_stop_hook_survives_json_round_trip() -> None:

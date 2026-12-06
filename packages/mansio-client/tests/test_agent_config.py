@@ -405,3 +405,185 @@ def test_remove_codex_stop_hooks_preserves_foreign_hooks() -> None:
     hooks = [hook for group in root["hooks"]["Stop"] for hook in group["hooks"]]
     assert hooks == [{"type": "command", "command": "foreign-stop"}]
     assert not config.is_mansio_any_wake_hook(hooks[0])
+
+
+def test_merge_opencode_settings_preserves_foreign_entries_and_is_idempotent(
+    tmp_path: Path,
+) -> None:
+    plugin = tmp_path / "mansio-wake.js"
+    root = {
+        "mcp": {
+            "other": {"type": "local", "command": ["other-mcp"]},
+            "mansio": {
+                "type": "local",
+                "command": ["old-command"],
+                "environment": {"KEEP": "yes", "MANSIO_TOKEN": "old-token"},
+            },
+        },
+        "plugin": [
+            "foreign-plugin",
+            [str(plugin), {"stale": True}],
+            [str(plugin), {"duplicate": True}],
+        ],
+        "theme": "keep",
+    }
+
+    config.merge_opencode_settings(
+        root,
+        url="http://localhost:8742",
+        user_id="opencode-demo-1",
+        token=None,
+        plugin_path=plugin,
+        plugin_options={"timeout": 3600},
+    )
+    first = json.dumps(root, sort_keys=True)
+    config.merge_opencode_settings(
+        root,
+        url="http://localhost:8742",
+        user_id="opencode-demo-1",
+        token=None,
+        plugin_path=plugin,
+        plugin_options={"timeout": 3600},
+    )
+
+    assert json.dumps(root, sort_keys=True) == first
+    assert root["theme"] == "keep"
+    assert root["mcp"]["other"] == {"type": "local", "command": ["other-mcp"]}
+    entry = root["mcp"]["mansio"]
+    assert entry["type"] == "local"
+    assert entry["command"] == ["mansio-mcp"]
+    assert entry["environment"] == {
+        "KEEP": "yes",
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "opencode-demo-1",
+    }
+    managed = [item for item in root["plugin"] if config.is_managed_opencode_plugin(item, plugin)]
+    assert managed == [[str(plugin), {"timeout": 3600}]]
+    assert root["plugin"].count("foreign-plugin") == 1
+
+
+def test_remove_opencode_settings_removes_only_the_managed_plugin(tmp_path: Path) -> None:
+    plugin = tmp_path / "mansio-wake.js"
+    root = {
+        "mcp": {"mansio": {"command": ["mansio-mcp"]}, "other": {"command": ["x"]}},
+        "plugin": ["foreign-plugin", [str(plugin), {"timeout": 1}]],
+    }
+
+    config.remove_opencode_settings(root, plugin_path=plugin)
+
+    assert root == {
+        "mcp": {"other": {"command": ["x"]}},
+        "plugin": ["foreign-plugin"],
+    }
+
+
+def test_merge_and_remove_agy_mcp_preserve_other_servers() -> None:
+    root = {
+        "mcpServers": {
+            "other": {"command": "other-mcp"},
+            "mansio": {"command": "old", "env": {"KEEP": "yes", "MANSIO_TOKEN": "old"}},
+        },
+        "theme": "keep",
+    }
+
+    config.merge_agy_mcp(root, url="http://localhost:8742", user_id="agy-demo-1", token=None)
+    first = json.dumps(root, sort_keys=True)
+    config.merge_agy_mcp(root, url="http://localhost:8742", user_id="agy-demo-1", token=None)
+
+    assert json.dumps(root, sort_keys=True) == first
+    assert root["mcpServers"]["other"] == {"command": "other-mcp"}
+    entry = root["mcpServers"]["mansio"]
+    assert entry["command"] == "mansio-mcp"
+    assert entry["args"] == []
+    assert entry["env"] == {
+        "KEEP": "yes",
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "agy-demo-1",
+    }
+
+    config.remove_agy_mcp(root)
+    assert root["mcpServers"] == {"other": {"command": "other-mcp"}}
+    assert root["theme"] == "keep"
+
+
+def test_merge_agy_stop_hook_is_idempotent_and_preserves_foreign_handlers() -> None:
+    root = {
+        "other-hook": {
+            "Stop": [
+                {"type": "command", "command": "foreign-stop"},
+                {"type": "command", "command": "mansio-agent agy-stop-hook --timeout 1"},
+            ]
+        },
+        "mansio-wake": {
+            "Stop": [
+                {"type": "command", "command": "mansio-agent agy-stop-hook"},
+                {"type": "command", "command": "mansio-agent agy-stop-hook --timeout 2"},
+            ],
+            "SessionStart": [{"type": "command", "command": "keep"}],
+        },
+    }
+    wake = config.WakeHookConfig(
+        channels="coordination,tasks", watch_timeout=20, host_timeout=30, arm_at_head=False
+    )
+
+    config.merge_agy_stop_hook(root, wake)
+    first = json.dumps(root, sort_keys=True)
+    config.merge_agy_stop_hook(root, wake)
+
+    assert json.dumps(root, sort_keys=True) == first
+    managed = [
+        handler
+        for hook in root.values()
+        for handler in hook.get("Stop", [])
+        if config.is_mansio_agy_stop_hook(handler)
+    ]
+    assert managed == [
+        {
+            "type": "command",
+            "command": ("mansio-agent agy-stop-hook --timeout 20 --channels coordination,tasks"),
+            "timeout": 30,
+        }
+    ]
+    assert {"type": "command", "command": "foreign-stop"} in root["other-hook"]["Stop"]
+    assert root["mansio-wake"]["SessionStart"] == [{"type": "command", "command": "keep"}]
+
+
+def test_remove_agy_stop_hooks_removes_only_managed_handlers() -> None:
+    root = {
+        "other-hook": {
+            "Stop": [
+                {"type": "command", "command": "foreign-stop"},
+                {"type": "command", "command": "mansio-agent agy-stop-hook --timeout 1"},
+            ]
+        },
+        "mansio-wake": {
+            "Stop": [{"type": "command", "command": "mansio-agent agy-stop-hook"}],
+        },
+        "keep-hook": {"Stop": [{"type": "command", "command": "foreign-keep"}]},
+    }
+
+    config.remove_agy_stop_hooks(root)
+
+    assert root == {
+        "other-hook": {"Stop": [{"type": "command", "command": "foreign-stop"}]},
+        "keep-hook": {"Stop": [{"type": "command", "command": "foreign-keep"}]},
+    }
+    assert config.is_mansio_any_wake_hook(
+        {"type": "command", "command": "mansio-agent agy-stop-hook --timeout 1"}
+    )
+
+
+def test_agy_stop_hook_command_is_shell_quoted_and_has_no_token() -> None:
+    wake = config.WakeHookConfig(
+        channels="coordination,tasks with space",
+        watch_timeout=20,
+        host_timeout=30,
+        arm_at_head=False,
+    )
+    entry = config.agy_stop_hook_entry(wake)
+
+    assert entry["command"] == (
+        "mansio-agent agy-stop-hook --timeout 20 --channels 'coordination,tasks with space'"
+    )
+    assert "MANSIO_TOKEN" not in entry["command"]
+    assert "secret" not in entry["command"]

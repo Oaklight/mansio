@@ -1,8 +1,9 @@
 # Coordinator Wakeup
 
-Status: Claude Code is verified; the installer now writes the `Stop` hook by
-default. Verified against Claude Code 2.1.299 and Codex CLI 0.162.1 on
-2026-12-05. This document describes the gap, the host options, the
+Status: Claude Code, Codex, opencode, and agy have verified native wake
+paths; the installer writes the managed path for each. Verified against Claude
+Code 2.1.299, Codex CLI 0.162.1, opencode 1.19.0, and agy 1.5.25 (2026-12-05
+and 2026-12-06). This document describes the gap, the host options, the
 runtime-neutral contract, and the implementation in `mansio-agent watch`.
 
 ## Problem
@@ -29,12 +30,12 @@ The wake *effect* is the same for every runtime: a message starts one turn in
 an idle session within a declared bound, with the message id, channel, sender,
 and payload reachable. The mechanism differs and must be evidence-backed.
 
-| Runtime | Status | Mechanism and evidence (2026-12-05) |
+| Runtime | Status | Mechanism and evidence (2026-12-06) |
 | --- | --- | --- |
 | Claude Code | `verified` | Managed `Stop` + `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. Installer writes it unless `--no-wake` is passed. |
 | Codex | `verified` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent codex-stop-hook` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. Live TUI conformance on `codex-cli 0.162.1` (2026-12-05): one hook-injected queued turn, no wake loop after 15 s idle, clean shutdown, and implicit MCP session from the SessionStart handoff. The managed handler is installed by default with `mansio-agent install --runtime codex`; `--no-wake` omits it, and `--experimental-stop-hook` is a retained alias. |
-| opencode | `experimental` | Plugin `session.idle` / ACP path from #447 is unverified; no conformance run. |
-| agy | `experimental` | ACP session or hook path from #447 is unverified; no conformance run. |
+| opencode | `verified` | Managed plugin on `session.idle` -> `mansio-agent watch --session-id <opencode sessionID>` -> `client.session.prompt` on exit 2. Live probe on opencode `1.19.0` (2026-12-06) observed a peer message consumed by the watcher and a new model turn containing it. Headless `opencode serve`; TUI injection and idle beyond the watcher timeout remain unverified. |
+| agy | `verified` | Managed `Stop` handler -> `mansio-agent agy-stop-hook` -> `mansio-agent watch` -> `{"decision":"continue","reason":...}`. The handler waits only when `executionNum == 0` and the turn ended cleanly. Live probe on agy `1.5.25` (2026-12-06) exercised project and user hook paths and produced a second turn with the peer message. Turn-boundary only; an already-idle session has no `Stop` event. |
 | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
 
 A runtime is `verified` only after its wake path passes conformance:
@@ -123,6 +124,35 @@ unfinished background hooks at session end, the T67 probe used
 `--dangerously-bypass-hook-trust` so the `/hooks` trust gate itself is unprobed,
 and new hooks need `/hooks` trust review. See
 [`design/CODEX_NATIVE_WAKE.md`](CODEX_NATIVE_WAKE.md).
+
+**opencode.** opencode 1.19.0 has no `SessionStart` hook, but a plugin receives
+`session.idle` with the opencode `sessionID`. `mansio-agent install opencode`
+writes a managed plugin to `.opencode/mansio-wake.js` (project) or
+`~/.config/opencode/mansio-wake.js` (user), registers it through the `plugin`
+tuple with the watcher options, and writes the local MCP entry under `mcp`.
+On idle, the plugin starts `mansio-agent watch --format plain --session-id
+<sessionID>`; on exit 2 it calls `client.session.prompt` with the escaped wake
+block. The live probe on 2026-12-06 observed a peer message arrive, the watcher
+exit 2, and a new model turn containing that message. The verified probe used
+a headless `opencode serve` session. A TUI-owned session, and a session that
+stays idle past the watcher timeout with no later idle event, are not covered.
+`--no-wake` omits the plugin. See
+[`design/OPENCODE_AGY_WAKE_RESULT.md`](OPENCODE_AGY_WAKE_RESULT.md).
+
+**agy.** agy 1.5.25 runs `Stop` hooks synchronously and supplies
+`conversationId`, `executionNum`, `fullyIdle`, and `terminationReason`.
+`mansio-agent install agy` writes the user-level MCP config at
+`~/.gemini/config/mcp_config.json` and a managed `Stop` handler in the selected
+hook scope: project `.agents/hooks.json` or user
+`~/.gemini/config/hooks.json`. The handler is
+`mansio-agent agy-stop-hook`; it waits only for `executionNum == 0` on a clean
+turn, runs a short watcher (20 s by default, below agy's 30 s hook limit), and
+prints `{"decision":"continue","reason":...}` only on exit 2. The 2026-12-06
+probe verified both hook paths: a peer message reached the watcher and the
+conversation produced a second model turn containing it. This is a
+turn-boundary wake; if the session is already idle there is no `Stop` event to
+trigger it. True idle wake for agy still needs an ACP client or an external
+supervisor.
 
 ## Cursor and delivery guarantees
 

@@ -232,14 +232,14 @@ unchanged.
     `install` warns when it cannot write a verified wake hook, and
     `doctor <runtime>` fails visibly for anything not `verified`;
   - a capability that is not `verified` is declared, never emulated silently.
-- **Runtime matrix** (evidence date 2026-12-05):
+- **Runtime matrix** (evidence date 2026-12-06):
 
   | Runtime | Status | Mechanism and evidence |
   | --- | --- | --- |
   | Claude Code | `verified` | `Stop` hook with `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. The installer writes it by default; `--no-wake` opts out. |
   | Codex | `verified` | Live TUI conformance on `codex-cli 0.162.1` (2026-12-05). An async `Stop` ran `mansio-agent codex-stop-hook` (watcher 590 s, host 600 s), consumed one Mansio message, and `codex queue --thread <session_id>` started exactly one new turn. The next `Stop` re-armed; a 15 s idle window produced no extra turn; shutdown left no hook or MCP process. The MCP child resolved the same session from the SessionStart handoff without an explicit `session_id` (a directed-DM read succeeded). The managed handler is written by a default `mansio-agent install --runtime codex`, next to SessionStart; `--no-wake` omits it and `--experimental-stop-hook` is a retained alias. The mechanism is verified. The probe used `--dangerously-bypass-hook-trust`, so the `/hooks` trust gate itself is unprobed. |
-  | opencode | `experimental` | A plugin on `session.idle` or an ACP turn injection is unverified (#447); no conformance run. |
-  | agy | `experimental` | An ACP session or hook turn injection is unverified (#447); no conformance run. |
+  | opencode | `verified` | Live conformance on opencode `1.19.0` (2026-12-06). The installer writes a managed plugin plus `mcp.mansio`; on `session.idle` the plugin runs `mansio-agent watch` for the opencode `sessionID`, and on exit 2 calls `client.session.prompt` with the wake block. The probe observed a new model turn containing the exact peer message. Verified with a headless `opencode serve` session; TUI injection and a session that remains idle past the watcher timeout are unverified. `--no-wake` omits the plugin. |
+  | agy | `verified` | Live conformance on agy `1.5.25` (2026-12-06). The installer writes `mcpServers.mansio` and a managed `Stop` handler running `mansio-agent agy-stop-hook`; the handler guards on `executionNum == 0` and turns a watcher exit 2 into `{"decision":"continue","reason":...}`. Both project `.agents/hooks.json` and user `~/.gemini/config/hooks.json` were exercised; the model produced a second turn containing the exact peer message. This is turn-boundary wake, not true idle wake: a session already idle has no `Stop` event. |
   | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
 
 - Claude Code's installer writes both the `SessionStart` poll and the managed

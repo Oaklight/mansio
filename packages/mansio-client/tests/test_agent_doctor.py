@@ -27,9 +27,13 @@ _ENV_NAMES = (
 
 
 @pytest.fixture(autouse=True)
-def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+def _clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     for name in _ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.chdir(tmp_path)
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -364,8 +368,8 @@ def test_doctor_reports_codex_idle_wake_verified(
     assert "[FAIL] wake codex hook: managed Stop hook is not installed" in text
 
 
-def test_doctor_accepts_declared_runtime_without_an_installer(
-    server: _StubServer,
+def test_doctor_reports_verified_opencode_and_missing_plugin(
+    tmp_path: Path, server: _StubServer
 ) -> None:
     lines: list[str] = []
 
@@ -375,16 +379,18 @@ def test_doctor_accepts_declared_runtime_without_an_installer(
         token=None,
         runtime="opencode",
         out=lines.append,
+        cwd=tmp_path,
     )
 
     assert code == 1
     text = "\n".join(lines)
-    assert "[FAIL] wake opencode: experimental" in text
+    assert "[ok] wake opencode: verified" in text
     assert "session.idle" in text
+    assert "[FAIL] wake opencode plugin: managed wake plugin is not configured" in text
 
 
 def test_cli_doctor_accepts_the_opencode_target(
-    server: _StubServer, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, server: _StubServer, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with pytest.raises(SystemExit) as exc:
         cli.main(["doctor", "opencode", "--url", _url(server), "--id", "agent-1"])
@@ -392,7 +398,70 @@ def test_cli_doctor_accepts_the_opencode_target(
     assert exc.value.code == 1
     out = capsys.readouterr().out
     assert "unknown doctor target" not in out
-    assert "[FAIL] wake opencode: experimental" in out
+    assert "[ok] wake opencode: verified" in out
+    assert "[FAIL] wake opencode plugin" in out
+    assert not (tmp_path / ".opencode").exists()
+
+
+def test_doctor_reports_installed_opencode_wake_plugin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
+) -> None:
+    cli.main(["install", "opencode", "--url", _url(server), "--id", "agent-1"])
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="opencode",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 0
+    text = "\n".join(lines)
+    assert "[ok] wake opencode: verified" in text
+    assert "[ok] wake opencode plugin: managed wake plugin configured" in text
+
+
+def test_doctor_reports_verified_agy_and_missing_hook(tmp_path: Path, server: _StubServer) -> None:
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="agy",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 1
+    text = "\n".join(lines)
+    assert "[ok] wake agy: verified" in text
+    assert "executionNum == 0" in text
+    assert "[FAIL] wake agy hook: managed Stop hook is not installed" in text
+
+
+def test_doctor_reports_installed_agy_wake_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
+) -> None:
+    cli.main(["install", "agy", "--url", _url(server), "--id", "agent-1"])
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="agy",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 0
+    text = "\n".join(lines)
+    assert "[ok] wake agy: verified" in text
+    assert "[ok] wake agy hook: managed Stop hook installed" in text
 
 
 def test_doctor_reports_the_verified_claude_wake_hook(
@@ -476,7 +545,7 @@ def test_doctor_reports_missing_codex_stop_hook(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    (tmp_path / "home").mkdir()
+    (tmp_path / "home").mkdir(exist_ok=True)
     lines: list[str] = []
 
     code = doctor.run(
@@ -498,7 +567,7 @@ def test_doctor_reports_installed_experimental_codex_stop_hook(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    (tmp_path / "home").mkdir()
+    (tmp_path / "home").mkdir(exist_ok=True)
     monkeypatch.chdir(tmp_path)
     cli.main(
         [

@@ -1,124 +1,93 @@
 /**
- * Minimal Mansio idle-wake plugin for opencode.
+ * Mansio idle-wake plugin for opencode.
  *
- * Verified against opencode 1.19.0 on 2026-12-05. See
- * design/OPENCODE_AGY_WAKE_RESULT.md for the probe transcript and limits.
+ * This is the reference copy of the plugin written by
+ * `mansio-agent install opencode` (`mansio_client.agent/opencode_wake.js`).
+ * Prefer the installer; it writes the file and registers the plugin tuple.
  *
- * On `session.idle`, spawn `mansio-agent watch` for exactly this opencode
- * session. When the watcher exits with code 2, its stderr is a normalized
- * Mansio wake block; pass it to `client.session.prompt` to start a new turn in
- * the same idle session.
+ * On `session.idle`, spawn `mansio-agent watch` for that opencode session.
+ * Exit code 2 carries the normalized wake block on stderr; pass it to
+ * `client.session.prompt` to start a new turn in the same session.
  *
- * Trust boundary: the wake text is peer-authored. Anyone who can publish to a
- * watched channel can steer the injected model turn. Watch only channels whose
- * publishers are trusted; do not mix untrusted senders into a wake channel.
+ * The token stays in the inherited environment or the MCP `environment` map.
+ * It is never written into this file or passed in a command-line argument.
  *
- * Required environment:
- *   MANSIO_WAKE_CHANNELS   Comma-separated channels, e.g. coordination,tasks
- *
- * Optional environment:
- *   MANSIO_WAKE_TIMEOUT    Watcher timeout in seconds (default: 3600)
- *   MANSIO_WAKE_INTERVAL   Poll interval in seconds (default: 1)
- *   MANSIO_WAKE_LOG        Append-only status log path (default: disabled)
- *
- * MANSIO_URL, MANSIO_USER_ID, and MANSIO_TOKEN are inherited from the
- * opencode process environment and read by mansio-agent. Never put the token
- * in the plugin source or in a command-line argument.
- *
- * Limits:
- * - A watcher is armed only by a `session.idle` event. If the session sits
- *   idle past MANSIO_WAKE_TIMEOUT with no later idle event, a new message is
- *   not seen. Set a long timeout or add a re-arm loop.
- * - The injected turn ends with another `session.idle`. `armed` is cleared as
- *   soon as the watcher exits, before the prompt resolves, so it does not
- *   suppress a watcher on that idle. The shared cursor is what prevents the
- *   consumed batch from being delivered twice; the new watcher simply waits.
- *   A production plugin should still guard against re-waking on its own turn.
- * - The watcher ignores the agent's own messages (`include_own=False`), so a
- *   single-identity self-test will never wake.
- * - This was tested with a headless `opencode serve` session, not a TUI.
- * - There is no automated test for this example; the evidence is the manual
- *   probe in design/OPENCODE_AGY_WAKE_RESULT.md.
+ * Trust boundary: wake text is peer-authored. Anyone who can publish to a
+ * watched channel can steer the injected model turn.
  */
 
 import fs from "node:fs";
 import { spawn } from "node:child_process";
 
-const CHANNELS = (process.env.MANSIO_WAKE_CHANNELS || "").trim();
-const TIMEOUT = process.env.MANSIO_WAKE_TIMEOUT || "3600";
-const INTERVAL = process.env.MANSIO_WAKE_INTERVAL || "1";
-const LOG = process.env.MANSIO_WAKE_LOG || "";
-
-/** Sessions that currently have a watcher process. */
-const armed = new Set();
-
-function log(line) {
-  if (!LOG) return;
-  try {
-    fs.appendFileSync(LOG, `${new Date().toISOString()} ${line}\n`);
-  } catch {
-    // A status log must never break the wake path.
-  }
+function stringOption(options, key, envName, fallback) {
+  const value = options[key] ?? process.env[envName];
+  if (Array.isArray(value)) return value.join(",");
+  if (value === undefined || value === null) return fallback;
+  return String(value).trim();
 }
 
-function watch(sessionID) {
-  const child = spawn(
-    "mansio-agent",
-    [
-      "watch",
-      "--format",
-      "plain",
-      "--channels",
-      CHANNELS,
-      "--timeout",
-      TIMEOUT,
-      "--interval",
-      INTERVAL,
-      "--session-id",
-      sessionID,
-    ],
-    {
-      env: process.env,
-      stdio: ["ignore", "ignore", "pipe"],
-    },
-  );
-
-  let stderr = "";
-  child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (chunk) => {
-    stderr += chunk;
-  });
-  return { child, stderr: () => stderr };
+function boolOption(options, key, envName, fallback) {
+  const value = options[key] ?? process.env[envName];
+  if (value === undefined || value === null) return fallback;
+  if (typeof value === "boolean") return value;
+  return ["1", "true", "yes", "on"].includes(String(value).trim().toLowerCase());
 }
 
-export const MansioWakePlugin = async ({ client }) => {
-  if (!CHANNELS) {
-    log("disabled: MANSIO_WAKE_CHANNELS is empty");
+export const MansioWakePlugin = async ({ client }, options = {}) => {
+  const channels = stringOption(options, "channels", "MANSIO_WAKE_CHANNELS", "");
+  const timeout = stringOption(options, "timeout", "MANSIO_WAKE_TIMEOUT", "3600");
+  const interval = stringOption(options, "interval", "MANSIO_WAKE_INTERVAL", "1");
+  const armAtHead = boolOption(options, "armAtHead", "MANSIO_WAKE_ARM_AT_HEAD", false);
+  const logPath = stringOption(options, "log", "MANSIO_WAKE_LOG", "");
+  const armed = new Set();
+
+  function log(line) {
+    if (!logPath) return;
+    try {
+      fs.appendFileSync(logPath, `${new Date().toISOString()} ${line}\n`);
+    } catch {
+      // A status log must never break the wake path.
+    }
   }
+
+  function watchArgs(sessionID) {
+    const args = ["watch", "--format", "plain"];
+    if (channels) args.push("--channels", channels);
+    args.push("--timeout", timeout, "--interval", interval);
+    if (armAtHead) args.push("--arm-at-head");
+    args.push("--session-id", sessionID);
+    return args;
+  }
+
   return {
     event: async ({ event }) => {
-      if (event.type !== "session.idle" || !CHANNELS) return;
+      if (event.type !== "session.idle") return;
       const sessionID = (event.properties || {}).sessionID;
       if (!sessionID || armed.has(sessionID)) return;
 
       armed.add(sessionID);
       log(`watcher start ${sessionID}`);
-      const { child, stderr } = watch(sessionID);
-
+      const child = spawn("mansio-agent", watchArgs(sessionID), {
+        env: process.env,
+        stdio: ["ignore", "ignore", "pipe"],
+      });
+      let stderr = "";
+      child.stderr.setEncoding("utf8");
+      child.stderr.on("data", (chunk) => {
+        stderr += chunk;
+      });
       child.on("error", (err) => {
         armed.delete(sessionID);
         log(`watcher error ${sessionID}: ${err}`);
       });
-
       child.on("exit", async (code) => {
         armed.delete(sessionID);
-        const text = stderr();
-        log(`watcher exit ${sessionID} code=${code} stderr_len=${text.length}`);
-        if (code !== 2 || !text.trim()) return;
+        log(`watcher exit ${sessionID} code=${code} stderr_len=${stderr.length}`);
+        if (code !== 2 || !stderr.trim()) return;
         try {
           await client.session.prompt({
             path: { id: sessionID },
-            body: { parts: [{ type: "text", text }] },
+            body: { parts: [{ type: "text", text: stderr }] },
           });
           log(`wake prompt ok ${sessionID}`);
         } catch (err) {

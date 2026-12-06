@@ -216,6 +216,37 @@ def _wake_checks(runtime: str, cwd: Path | None) -> list[Check]:
                     (None if installed else "run: mansio-agent install --runtime codex"),
                 )
             )
+        elif runtime == "opencode":
+            installed = any(
+                runtimes.has_opencode_wake_plugin(spec, scope, cwd=cwd)
+                for scope in ("project", "user")
+            )
+            if verified and not installed:
+                checks.append(
+                    Check(
+                        "wake opencode plugin",
+                        False,
+                        "managed wake plugin is not configured",
+                        "run: mansio-agent install opencode",
+                    )
+                )
+            elif installed:
+                checks.append(Check("wake opencode plugin", True, "managed wake plugin configured"))
+        elif runtime == "agy":
+            installed = any(
+                runtimes.has_agy_stop_hook(spec, scope, cwd=cwd) for scope in ("project", "user")
+            )
+            if verified and not installed:
+                checks.append(
+                    Check(
+                        "wake agy hook",
+                        False,
+                        "managed Stop hook is not installed",
+                        "run: mansio-agent install agy",
+                    )
+                )
+            elif installed:
+                checks.append(Check("wake agy hook", True, "managed Stop hook installed"))
         else:
             installed = any(
                 runtimes.has_wake_hook(spec, scope, cwd=cwd) for scope in ("project", "user")
