@@ -51,6 +51,24 @@ All five driver registrations and the CLI fallback are covered by
 `未验证 / unverified`: run a real session and record its test name and date
 before changing the status column above.
 
+## Acceptance probe harness
+
+`mansio-agent wake-probe --runtime <name> --session-id <id>` is a **dry run** by
+default: it validates the profile, renders an echo-token probe message and writes a
+`skipped` evidence row. Nothing is injected into a CLI and no model call is made.
+
+Adding `--live` calls the registered wake driver once, then waits for the host's
+acknowledgement (echo file or `turn/completed`). An enqueue result alone is
+**not** a pass: the evidence row records `failed` with `ack_source="none"`. Evidence
+is 0600 JSONL under `MANSIO_WAKE_PROBE_DIR` or
+`XDG_STATE_HOME/mansio/wake-probe`, with `runtime`, `test_name`, UTC `date`,
+`outcome`, `route`, `driver`, `ack_source` and `detail`. Use `--evidence-dir` to
+override the location.
+
+A live probe needs credentials, a live session and explicit user consent; none
+has been run for this matrix. To promote a row from `未验证 / unverified`, run the
+probe, keep its evidence file, and record the test name, date and outcome here.
+
 ## Engineering acceptance checklist
 
 Every item is unchecked and `未验证 / unverified` until its test name and

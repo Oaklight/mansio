@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 import uuid
+from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 
 from mansio_core.types import split_namespace_stream
@@ -25,6 +28,8 @@ from . import (
     tmux_bridge,
     wake,
     wake_drivers,
+    wake_probe,
+    wake_probe_profiles,
     watch,
 )
 
@@ -208,6 +213,28 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     wake_parser.add_argument("--format", choices=["json", "text"], default="text")
 
+    probe_parser = sub.add_parser(
+        "wake-probe",
+        help="Opt-in idle-wake acceptance probe with evidence output (no live call by default)",
+    )
+    probe_parser.add_argument(
+        "--runtime", required=True, help="Runtime to probe (see the acceptance matrix)"
+    )
+    probe_parser.add_argument("--session-id", default=None, help="Existing runtime session id")
+    probe_parser.add_argument("--message", default=None, help="Probe body; generated when omitted")
+    probe_parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Call the real driver; without this flag the probe is a dry run",
+    )
+    probe_parser.add_argument(
+        "--timeout", type=float, default=60.0, help="Acknowledgement wait in seconds"
+    )
+    probe_parser.add_argument(
+        "--evidence-dir", default=None, help="Override the evidence directory"
+    )
+    probe_parser.add_argument("--format", choices=["json", "text"], default="text")
+
     codex_stop_parser = sub.add_parser(
         "codex-stop-hook",
         help="Internal: handle a Codex Stop hook from stdin",
@@ -333,6 +360,7 @@ def main(argv: list[str] | None = None) -> None:
         "poll": _poll,
         "watch": _watch,
         "wake": _wake,
+        "wake-probe": _wake_probe,
         "codex-stop-hook": _codex_stop_hook,
         "agy-stop-hook": _agy_stop_hook,
         "tmux-bridge": _tmux_bridge,
@@ -666,6 +694,75 @@ def _wake(args: argparse.Namespace) -> int:
     else:
         print(f"{decision.path}: {status}: {detail}")
     return 0 if ok else 4
+
+
+class EchoFileAckWaiter:
+    """Wait for a probe token to appear in a host-specific echo file."""
+
+    def __init__(
+        self,
+        path: Path,
+        token: str,
+        *,
+        sleep: Callable[[float], None] = time.sleep,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._path = path
+        self._token = token
+        self._sleep = sleep
+        self._monotonic = monotonic
+
+    def wait(self, session_id: str | None, timeout: float) -> str | None:
+        """Return ``echo`` when the token is found, or ``None`` on timeout."""
+        deadline = None if timeout <= 0 else self._monotonic() + timeout
+        while True:
+            try:
+                text = self._path.read_text(encoding="utf-8")
+            except (OSError, UnicodeError):
+                text = ""
+            if self._token in text:
+                return "echo"
+            remaining = None if deadline is None else deadline - self._monotonic()
+            if remaining is not None and remaining <= 0:
+                return None
+            self._sleep(0.5 if remaining is None else min(0.5, remaining))
+
+
+def _wake_probe(args: argparse.Namespace) -> int:
+    """Run one opt-in wake probe and persist its evidence row."""
+    try:
+        profile = wake_probe_profiles.profile_for(args.runtime)
+    except config.ConfigError as exc:
+        return _error(str(exc))
+    session_id = args.session_id or env_or("MANSIO_SESSION_ID")
+    if not session_id:
+        return _error("--session-id or MANSIO_SESSION_ID is required")
+
+    token = uuid.uuid4().hex[:12]
+    text = args.message or f"[mansio wake probe] Reply with exactly {token}"
+    echo_path = profile.echo_path_builder(session_id, Path.cwd())
+    waiter = EchoFileAckWaiter(echo_path, token)
+    evidence_dir = Path(args.evidence_dir) if args.evidence_dir else None
+    evidence = wake_probe.run_probe(
+        args.runtime,
+        session_id=session_id,
+        text=text,
+        live=args.live,
+        driver=wake_drivers.get_driver(args.runtime),
+        ack_waiter=waiter,
+        timeout=args.timeout,
+        evidence_dir=evidence_dir,
+    )
+    path = wake_probe.append_evidence(
+        evidence,
+        path=evidence_dir / "evidence.jsonl" if evidence_dir is not None else None,
+    )
+    if args.format == "json":
+        print(json.dumps(asdict(evidence), ensure_ascii=False))
+    else:
+        print(f"{evidence.outcome}: {evidence.runtime} {evidence.ack_source}: {evidence.detail}")
+    print(f"evidence: {path}", file=sys.stderr)
+    return 0 if evidence.outcome in ("passed", "skipped") else 4
 
 
 def _codex_stop_hook(args: argparse.Namespace) -> int:
