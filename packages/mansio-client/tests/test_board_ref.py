@@ -242,10 +242,10 @@ def test_envelope_rejects_mismatched_key_and_change():
 
 
 def test_resolve_channel():
-    assert resolve_channel("KAN", {"KAN": "kan-tasks"}) == "kan-tasks"
-    assert resolve_channel("kan", {"KAN": "kan-tasks"}) == "kan-tasks"
-    assert resolve_channel("OPS", {"KAN": "kan-tasks"}) == "tasks"
-    assert resolve_channel("OPS") == "tasks"
+    assert resolve_channel("KAN", {"KAN": "project:kan/tasks"}) == "project:kan/tasks"
+    assert resolve_channel("kan", {"KAN": "project:kan/tasks"}) == "project:kan/tasks"
+    assert resolve_channel("OPS", {"KAN": "project:kan/tasks"}) == "project:ops/tasks"
+    assert resolve_channel("OPS") == "project:ops/tasks"
 
 
 def test_notify_publishes_to_project_channel_without_title():
@@ -258,11 +258,11 @@ def test_notify_publishes_to_project_channel_without_title():
         event_key=ek,
         rev=REV,
         hint={"from": "a", "to": "b"},
-        channel_map={"KAN": "kan-tasks"},
+        channel_map={"KAN": "project:kan/tasks"},
     )
     assert mid == "id-1"
     channel, text, msg_type, meta, intent = c.sent[0]
-    assert (channel, msg_type, intent) == ("kan-tasks", "notification", "FYI_ONLY")
+    assert (channel, msg_type, intent) == ("project:kan/tasks", "notification", "FYI_ONLY")
     assert text == "board:KAN/KAN-12 status: a -> b"
     assert meta["origin"] == "board"
 
@@ -273,9 +273,9 @@ def test_dedupe_skips_repeat():
     assert notify_board_event(c, "board:KAN/KAN-12", "edit", event_key=ek, rev=REV)
     assert notify_board_event(c, "board:KAN/KAN-12", "edit", event_key=ek, rev=REV) is None
     assert len(c.sent) == 1
-    assert already_announced(c, "tasks", "board:KAN/KAN-12", ek)
+    assert already_announced(c, "project:kan/tasks", "board:KAN/KAN-12", ek)
     assert not already_announced(
-        c, "tasks", "board:KAN/KAN-12", entry_event_key("board:KAN/KAN-12", "z")
+        c, "project:kan/tasks", "board:KAN/KAN-12", entry_event_key("board:KAN/KAN-12", "z")
     )
 
 
@@ -283,7 +283,7 @@ def test_assignment_dm_uses_channel_send_with_requires_response():
     c = FakeClient()
     ek = entry_event_key("board:KAN/KAN-12", REV)
     notify_board_event(c, "board:KAN/KAN-12", "assignee", event_key=ek, rev=REV, to="claude")
-    assert [s[0] for s in c.sent] == ["tasks", "dm:claude:tester2"]
+    assert [s[0] for s in c.sent] == ["project:kan/tasks", "dm:claude:tester2"]
     assert [s[4] for s in c.sent] == ["FYI_ONLY", "REQUIRES_RESPONSE"]
     assert c.sent[1][2] == "notification"
     # rerun re-sends neither
@@ -299,14 +299,14 @@ def test_dm_only_missing_when_project_message_already_sent():
     ek = entry_event_key("board:KAN/KAN-12", REV)
     notify_board_event(c, "board:KAN/KAN-12", "created", event_key=ek, rev=REV)
     assert notify_board_event(c, "board:KAN/KAN-12", "created", event_key=ek, rev=REV, to="claude")
-    assert [s[0] for s in c.sent] == ["tasks", "dm:claude:tester2"]
+    assert [s[0] for s in c.sent] == ["project:kan/tasks", "dm:claude:tester2"]
 
 
 def test_invalid_assignee_goes_to_project_channel_only():
     c = FakeClient()
     ek = entry_event_key("board:KAN/KAN-12", REV)
     notify_board_event(c, "board:KAN/KAN-12", "assignee", event_key=ek, rev=REV, to="Some One!")
-    assert [s[0] for s in c.sent] == ["tasks"]
+    assert [s[0] for s in c.sent] == ["project:kan/tasks"]
 
 
 def test_non_assignment_dm_is_fyi():
@@ -371,8 +371,8 @@ def test_dedupe_window_saturates_and_explicit_limit_keeps_event():
 
     # The default window sees only the newest 50, so the first key is evicted
     # and a rerun re-publishes it.
-    assert not already_announced(c, "tasks", ref, keys[0])
-    assert already_announced(c, "tasks", ref, keys[0], limit=51)
+    assert not already_announced(c, "project:kan/tasks", ref, keys[0])
+    assert already_announced(c, "project:kan/tasks", ref, keys[0], limit=51)
     assert (
         notify_board_event(c, ref, "edit", event_key=keys[0], rev="rev-00", dedupe_limit=100)
         is None
@@ -387,7 +387,7 @@ def test_dedupe_limit_must_be_positive():
     ref = "board:KAN/KAN-12"
     ek = entry_event_key(ref, REV)
     with pytest.raises(ValueError):
-        already_announced(c, "tasks", ref, ek, limit=0)
+        already_announced(c, "project:kan/tasks", ref, ek, limit=0)
     with pytest.raises(ValueError):
         notify_board_event(c, ref, "edit", event_key=ek, rev=REV, dedupe_limit=0)
 

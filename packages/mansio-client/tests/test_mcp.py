@@ -39,7 +39,7 @@ def _make_msg(**overrides: Any) -> Message:
     """Create a Message with sensible defaults."""
     defaults = {
         "id": "msg-1",
-        "channel": "general",
+        "channel": "project:example/general",
         "sender": "user-a",
         "msg_type": "chat",
         "payload": "hello",
@@ -56,7 +56,7 @@ def _make_msg(**overrides: Any) -> Message:
 def _make_acl_entry(**overrides: Any) -> ACLEntry:
     """Create an ACLEntry with sensible defaults."""
     defaults = {
-        "channel": "general",
+        "channel": "project:example/general",
         "user_id": "user-a",
         "permission": "write",
         "granted_at": "2026-01-01T00:00:00Z",
@@ -163,7 +163,10 @@ class TestHandleRequest(unittest.TestCase):
         assert resp["error"]["code"] == -32601
 
     def test_tools_call_success(self) -> None:
-        self.client.channel_list.return_value = ["general", "random"]
+        self.client.channel_list.return_value = [
+            "project:example/general",
+            "project:example/random",
+        ]
         resp = _handle_request(
             self.client,
             {
@@ -179,7 +182,7 @@ class TestHandleRequest(unittest.TestCase):
         assert len(content) == 1
         assert content[0]["type"] == "text"
         data = json.loads(content[0]["text"])
-        assert data == ["general", "random"]
+        assert data == ["project:example/general", "project:example/random"]
 
     def test_tools_call_unknown_tool(self) -> None:
         resp = _handle_request(
@@ -238,13 +241,13 @@ class TestCallTool(unittest.TestCase):
             self.client,
             "mansio_send",
             {
-                "channel": "general",
+                "channel": "project:example/general",
                 "content": "hello",
             },
         )
         assert result == {"message_id": "msg-42"}
         self.client.channel_send.assert_called_once_with(
-            "general",
+            "project:example/general",
             "hello",
             msg_type="chat",
             metadata=None,
@@ -258,13 +261,13 @@ class TestCallTool(unittest.TestCase):
             self.client,
             "mansio_send",
             {
-                "channel": "general",
+                "channel": "project:example/general",
                 "content": "hello",
                 "metadata": {"correlation_id": "c-1", "priority": "high"},
             },
         )
         self.client.channel_send.assert_called_once_with(
-            "general",
+            "project:example/general",
             "hello",
             msg_type="chat",
             metadata={"correlation_id": "c-1", "priority": "high"},
@@ -278,14 +281,14 @@ class TestCallTool(unittest.TestCase):
             self.client,
             "mansio_send",
             {
-                "channel": "general",
+                "channel": "project:example/general",
                 "content": "reply",
                 "parent_id": "msg-1",
                 "msg_type": "note",
             },
         )
         self.client.channel_send.assert_called_once_with(
-            "general",
+            "project:example/general",
             "reply",
             msg_type="note",
             metadata=None,
@@ -299,13 +302,13 @@ class TestCallTool(unittest.TestCase):
             self.client,
             "mansio_send",
             {
-                "channel": "general",
+                "channel": "project:example/general",
                 "content": "ping",
                 "intent": "REQUIRES_RESPONSE",
             },
         )
         self.client.channel_send.assert_called_once_with(
-            "general",
+            "project:example/general",
             "ping",
             msg_type="chat",
             metadata=None,
@@ -315,11 +318,11 @@ class TestCallTool(unittest.TestCase):
 
     def test_read(self) -> None:
         self.client.channel_read.return_value = [_make_msg()]
-        result = _call_tool(self.client, "mansio_read", {"channel": "general"})
+        result = _call_tool(self.client, "mansio_read", {"channel": "project:example/general"})
         assert len(result) == 1
         assert result[0]["id"] == "msg-1"
         self.client.channel_read.assert_called_once_with(
-            "general",
+            "project:example/general",
             limit=10,
             after=None,
             order="newest",
@@ -333,10 +336,10 @@ class TestCallTool(unittest.TestCase):
         _call_tool(
             self.client,
             "mansio_read",
-            {"channel": "general", "after": "msg-100"},
+            {"channel": "project:example/general", "after": "msg-100"},
         )
         self.client.channel_read.assert_called_once_with(
-            "general",
+            "project:example/general",
             limit=10,
             after="msg-100",
             order="newest",
@@ -406,18 +409,22 @@ class TestCallTool(unittest.TestCase):
 
     def test_poll(self) -> None:
         self.client.channel_poll.return_value = [_make_msg()]
-        result = _call_tool(self.client, "mansio_poll", {"channel": "general"})
+        result = _call_tool(self.client, "mansio_poll", {"channel": "project:example/general"})
         assert len(result) == 1
-        self.client.channel_poll.assert_called_once_with("general", include_own=False)
+        self.client.channel_poll.assert_called_once_with(
+            "project:example/general", include_own=False
+        )
 
     def test_poll_with_include_own(self) -> None:
         self.client.channel_poll.return_value = []
         _call_tool(
             self.client,
             "mansio_poll",
-            {"channel": "general", "include_own": True},
+            {"channel": "project:example/general", "include_own": True},
         )
-        self.client.channel_poll.assert_called_once_with("general", include_own=True)
+        self.client.channel_poll.assert_called_once_with(
+            "project:example/general", include_own=True
+        )
 
     def test_read_forwards_tag_filters(self) -> None:
         self.client.channel_read.return_value = []
@@ -425,7 +432,7 @@ class TestCallTool(unittest.TestCase):
             self.client,
             "mansio_read",
             {
-                "channel": "general",
+                "channel": "project:example/general",
                 "kind": "task",
                 "project": "mansio",
                 "task": "01a2",
@@ -435,7 +442,7 @@ class TestCallTool(unittest.TestCase):
             },
         )
         self.client.channel_read.assert_called_once_with(
-            "general",
+            "project:example/general",
             limit=10,
             after=None,
             order="newest",
@@ -639,15 +646,21 @@ class TestCallTool(unittest.TestCase):
         self.client.broadcast_read.assert_called_once_with("news", limit=5)
 
     def test_check_unread(self) -> None:
-        self.client.check_unread.return_value = {"general": 2, "dev": 1}
+        self.client.check_unread.return_value = {
+            "project:example/general": 2,
+            "project:example/dev": 1,
+        }
         result = _call_tool(self.client, "mansio_check_unread", {})
-        assert result == {"unread": {"general": 2, "dev": 1}, "total_unread": 3}
+        assert result == {
+            "unread": {"project:example/general": 2, "project:example/dev": 1},
+            "total_unread": 3,
+        }
         self.client.check_unread.assert_called_once_with(include_own=False)
 
     def test_check_unread_include_own(self) -> None:
-        self.client.check_unread.return_value = {"general": 1}
+        self.client.check_unread.return_value = {"project:example/general": 1}
         result = _call_tool(self.client, "mansio_check_unread", {"include_own": True})
-        assert result == {"unread": {"general": 1}, "total_unread": 1}
+        assert result == {"unread": {"project:example/general": 1}, "total_unread": 1}
         self.client.check_unread.assert_called_once_with(include_own=True)
 
     def test_notifications(self) -> None:
@@ -783,11 +796,11 @@ class TestCallTool(unittest.TestCase):
             _make_acl_entry(user_id="user-a", permission="admin"),
             _make_acl_entry(user_id="user-b", permission="read"),
         ]
-        result = _call_tool(self.client, "mansio_acl_get", {"channel": "general"})
+        result = _call_tool(self.client, "mansio_acl_get", {"channel": "project:example/general"})
         assert len(result) == 2
         assert result[0]["user_id"] == "user-a"
         assert result[0]["permission"] == "admin"
-        self.client.acl_get.assert_called_once_with("general")
+        self.client.acl_get.assert_called_once_with("project:example/general")
 
     def test_acl_set(self) -> None:
         self.client.acl_set.return_value = 2
@@ -795,7 +808,7 @@ class TestCallTool(unittest.TestCase):
             self.client,
             "mansio_acl_set",
             {
-                "channel": "general",
+                "channel": "project:example/general",
                 "entries": [
                     {"user_id": "user-a", "permission": "admin"},
                     {"user_id": "user-b"},
@@ -809,21 +822,21 @@ class TestCallTool(unittest.TestCase):
         result = _call_tool(
             self.client,
             "mansio_acl_add",
-            {"channel": "general", "user_id": "user-b", "permission": "write"},
+            {"channel": "project:example/general", "user_id": "user-b", "permission": "write"},
         )
         assert result["user_id"] == "user-b"
         assert result["permission"] == "write"
-        self.client.acl_add.assert_called_once_with("general", "user-b", "write")
+        self.client.acl_add.assert_called_once_with("project:example/general", "user-b", "write")
 
     def test_acl_remove(self) -> None:
         self.client.acl_remove.return_value = True
         result = _call_tool(
             self.client,
             "mansio_acl_remove",
-            {"channel": "general", "user_id": "user-b"},
+            {"channel": "project:example/general", "user_id": "user-b"},
         )
         assert result == {"status": "ok"}
-        self.client.acl_remove.assert_called_once_with("general", "user-b")
+        self.client.acl_remove.assert_called_once_with("project:example/general", "user-b")
 
     def test_registry_lookup(self) -> None:
         self.client.registry_lookup.return_value = True
@@ -943,7 +956,7 @@ class TestAclPermissionVocabulary(unittest.TestCase):
                 "params": {
                     "name": "mansio_acl_add",
                     "arguments": {
-                        "channel": "general",
+                        "channel": "project:example/general",
                         "user_id": "user-a",
                         "permission": "bogus",
                     },
@@ -1316,13 +1329,15 @@ class TestCallerSession(unittest.TestCase):
         result = _call_tool(
             base,
             "mansio_poll",
-            {"channel": "general", "session_id": "hook-session"},
+            {"channel": "project:example/general", "session_id": "hook-session"},
             client_factory=factory,
         )
 
         factory.assert_called_once_with("hook-session")
         base.channel_poll.assert_not_called()
-        session_client.channel_poll.assert_called_once_with("general", include_own=False)
+        session_client.channel_poll.assert_called_once_with(
+            "project:example/general", include_own=False
+        )
         assert result[0]["id"] == "msg-1"
 
     def test_implicit_session_switches_the_client(self) -> None:
@@ -1335,7 +1350,7 @@ class TestCallerSession(unittest.TestCase):
         _call_tool(
             base,
             "mansio_poll",
-            {"channel": "general"},
+            {"channel": "project:example/general"},
             client_factory=factory,
             implicit_session=lambda: "implicit-session",
         )
@@ -1354,7 +1369,7 @@ class TestCallerSession(unittest.TestCase):
         _call_tool(
             base,
             "mansio_poll",
-            {"channel": "general", "session_id": "hook-session"},
+            {"channel": "project:example/general", "session_id": "hook-session"},
             client_factory=factory,
             implicit_session=implicit,
         )
@@ -1368,10 +1383,12 @@ class TestCallerSession(unittest.TestCase):
         base.channel_poll.return_value = []
         factory = MagicMock()
 
-        _call_tool(base, "mansio_poll", {"channel": "general"}, client_factory=factory)
+        _call_tool(
+            base, "mansio_poll", {"channel": "project:example/general"}, client_factory=factory
+        )
 
         factory.assert_not_called()
-        base.channel_poll.assert_called_once_with("general", include_own=False)
+        base.channel_poll.assert_called_once_with("project:example/general", include_own=False)
 
     def test_dm_send_target_session_keeps_its_meaning(self) -> None:
         base = MagicMock()
@@ -1399,7 +1416,7 @@ class TestCallerSession(unittest.TestCase):
             "method": "tools/call",
             "params": {
                 "name": "mansio_poll",
-                "arguments": {"channel": "general", "session_id": "not valid"},
+                "arguments": {"channel": "project:example/general", "session_id": "not valid"},
             },
         }
 
@@ -1466,13 +1483,13 @@ class TestCallerSession(unittest.TestCase):
         first = _call_tool(
             base,
             "mansio_poll",
-            {"channel": "general", "session_id": "s1"},
+            {"channel": "project:example/general", "session_id": "s1"},
             client_factory=pool.get,
         )
         second = _call_tool(
             base,
             "mansio_poll",
-            {"channel": "general", "session_id": "s1"},
+            {"channel": "project:example/general", "session_id": "s1"},
             client_factory=pool.get,
         )
 

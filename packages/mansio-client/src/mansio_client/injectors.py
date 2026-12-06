@@ -11,7 +11,7 @@ Usage::
 
     client = MansioClient(url, user_id, token=token)
     injector = ClaudeCodeInjector(project_dir=".")
-    sub_ids = client.listen(["general", "inbox"], injector)
+    sub_ids = client.listen(["project:example/general", "project:example/inbox"], injector)
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ class MailboxInjector:
     Example::
 
         injector = MailboxInjector("/tmp/mansio-inbox.jsonl")
-        client.listen(["general"], injector)
+        client.listen(["project:example/general"], injector)
     """
 
     def __init__(self, path: str, *, max_lines: int = 0) -> None:
@@ -173,7 +173,7 @@ class ClaudeCodeInjector(MailboxInjector):
     Example::
 
         injector = ClaudeCodeInjector(project_dir="/home/user/myproject")
-        client.listen(["general"], injector)
+        client.listen(["project:example/general"], injector)
     """
 
     def __init__(self, project_dir: str = ".", *, max_lines: int = 500) -> None:
@@ -198,7 +198,7 @@ class OpenClawInjector:
     Example::
 
         injector = OpenClawInjector("/home/agent/.openclaw/workspace/memory/mansio")
-        client.listen(["general"], injector)
+        client.listen(["project:example/general"], injector)
     """
 
     def __init__(self, directory: str = "workspace/memory/mansio") -> None:
@@ -270,7 +270,7 @@ class WebhookInjector:
             "https://hooks.slack.com/services/T.../B.../xxx",
             headers={"Content-Type": "application/json"},
         )
-        client.listen(["alerts"], injector)
+        client.listen(["project:example/alerts"], injector)
     """
 
     def __init__(

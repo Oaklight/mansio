@@ -19,7 +19,6 @@ MCP_NAME = "mansio"
 HOOK_TIMEOUT_SECONDS = 15
 HOOK_MATCHER = "startup|resume"
 MANAGED_COMMAND_PREFIX = "mansio-agent poll"
-DEFAULT_CHANNEL = "agents"
 WAKE_COMMAND = "mansio-agent"
 WAKE_COMMAND_PREFIX = "mansio-agent watch"
 WAKE_TIMEOUT_SECONDS = 86390.0
@@ -313,7 +312,7 @@ def hook_command(poll_format: str, channels: str | None = None) -> str:
     """Return the managed hook command for *poll_format*.
 
     *channels* pins the subscription in the hook command itself; without it the
-    hook uses the poll default (``agents``).
+    hook polls every visible non-``_system:`` stream.
     """
     command = f"{MANAGED_COMMAND_PREFIX} --format {poll_format}"
     if channels:

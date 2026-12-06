@@ -85,13 +85,13 @@ class SemanticMixin:
     def note_write(self: ClientState, content: str, tags: list[str] | None = None) -> str:
         metadata = {"tags": tags} if tags else None
         return self.channel_send(
-            f"notebook:{self._user_id}", content, msg_type="note", metadata=metadata
+            self._self_stream("notebook"), content, msg_type="note", metadata=metadata
         )
 
     def note_read(
         self: ClientState, tags: list[str] | None = None, limit: int = 10
     ) -> list[Message]:
-        msgs = self.channel_read(f"notebook:{self._user_id}", limit=limit)
+        msgs = self.channel_read(self._self_stream("notebook"), limit=limit)
         if tags is None:
             return [m for m in msgs if m.msg_type == "note"]
         return [
@@ -113,26 +113,26 @@ class SemanticMixin:
         if focus_area:
             metadata["focus_area"] = focus_area
         return self.channel_send(
-            f"notebook:{self._user_id}",
+            self._self_stream("notebook"),
             thought_process,
             msg_type="thought",
             metadata=metadata or None,
         )
 
     def thought_read(self: ClientState, limit: int = 10) -> list[Message]:
-        msgs = self.channel_read(f"notebook:{self._user_id}", limit=limit)
+        msgs = self.channel_read(self._self_stream("notebook"), limit=limit)
         return [m for m in msgs if m.msg_type == "thought"]
 
     def memory_store(self: ClientState, content: str, memory_type: str = "general") -> str:
         return self.channel_send(
-            f"memory:{self._user_id}",
+            self._self_stream("memory"),
             content,
             msg_type="memory",
             metadata={"memory_type": memory_type},
         )
 
     def memory_recall(self: ClientState, query: str, limit: int = 5) -> list[Message]:
-        msgs = self.channel_read(f"memory:{self._user_id}", limit=limit * 5)
+        msgs = self.channel_read(self._self_stream("memory"), limit=limit * 5)
         memories = [m for m in msgs if m.msg_type == "memory"]
         if query:
             memories = [m for m in memories if query.lower() in m.payload.lower()]

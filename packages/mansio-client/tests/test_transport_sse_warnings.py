@@ -15,10 +15,10 @@ from mansio_core.transport import WarningSource
 
 _MESSAGE_DATA = json.dumps(
     {
-        "channel": "general",
+        "channel": "project:example/general",
         "message": {
             "id": "msg-1",
-            "channel": "general",
+            "channel": "project:example/general",
             "sender": "agent-b",
             "msg_type": "chat",
             "payload": "hi",
@@ -97,10 +97,12 @@ class TestWarningHistory:
 
         transport.warning_callback = boom
         transport._handle_warning_record(
-            warning_event_to_json(WarningEvent(kind="truncated", count=500, channel="general"))
+            warning_event_to_json(
+                WarningEvent(kind="truncated", count=500, channel="project:example/general")
+            )
         )
         assert transport.recent_warnings == (
-            WarningEvent(kind="truncated", count=500, channel="general"),
+            WarningEvent(kind="truncated", count=500, channel="project:example/general"),
         )
 
 
@@ -129,7 +131,7 @@ def test_client_owns_warning_history(monkeypatch: pytest.MonkeyPatch, caplog) ->
     assert callback is not None
     assert client.recent_warnings == ()
 
-    warning = WarningEvent(kind="truncated", count=500, channel="general")
+    warning = WarningEvent(kind="truncated", count=500, channel="project:example/general")
     with caplog.at_level(logging.WARNING, logger="mansio_client.client"):
         callback(warning)
 

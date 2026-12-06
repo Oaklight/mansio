@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from mansio_client.agent.config import is_valid_user_id
 from mansio_client.client import MansioClient
 
-DEFAULT_CHANNEL = "tasks"
+DEFAULT_STREAM = "tasks"
 ORIGIN = "board"
 NOTIFICATION_INTENT = "FYI_ONLY"
 ACTION_INTENT = "REQUIRES_RESPONSE"
@@ -153,14 +153,18 @@ def resolve_channel(
     project: str,
     channel_map: Mapping[str, str] | None = None,
     *,
-    default: str = DEFAULT_CHANNEL,
+    default: str = DEFAULT_STREAM,
 ) -> str:
-    """Project channel from the shared map; unmapped projects use *default*."""
+    """Return the project's canonical ``project:<name>/<stream>`` address.
+
+    A mapped project returns its mapping value, which must already be a full
+    stream address.  An unmapped project gets ``project:<name>/tasks``.
+    """
     if channel_map:
         for key, channel in channel_map.items():
             if key.upper() == project.upper():
                 return channel
-    return default
+    return f"project:{project.lower()}/{default}"
 
 
 def assignee_dm_channel(client: MansioClient, assignee: str | None) -> str | None:
@@ -289,7 +293,8 @@ def notify_board_event(
 ) -> str | None:
     """Publish one board notification; return its id, or ``None`` if skipped.
 
-    The project channel is *channel*, else the map, else ``tasks``.  When *to*
+    The project channel is *channel*, else the map, else the project's
+    ``project:<name>/tasks`` stream.  When *to*
     is a valid user id the same envelope is also sent to the DM channel via
     ``channel_send`` (``dm_send`` cannot carry an intent); the returned id is
     the DM's then.  Every destination is checked for an existing

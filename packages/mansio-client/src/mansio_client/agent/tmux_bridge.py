@@ -53,7 +53,7 @@ WAKE_TEMPLATE = "Mansio: new message in {channel} id={message_id}. Call mansio_r
 
 # ASCII only: a channel or id that could carry a control sequence, a shell
 # metacharacter, or a tmux key name is refused rather than escaped.
-_CHANNEL_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.:-]{1,198}[A-Za-z0-9_]\Z")
+_CHANNEL_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.:/-]{1,198}[A-Za-z0-9_]\Z")
 _MESSAGE_ID_RE = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 _TARGET_RE = re.compile(r"^[A-Za-z0-9_%@$][A-Za-z0-9_.:%@$+-]{0,127}\Z")
 _PANE_RE = re.compile(r"^%[0-9]+\Z")

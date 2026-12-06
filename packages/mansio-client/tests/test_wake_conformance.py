@@ -358,17 +358,17 @@ def test_install_publish_wake_cursor_advance_uninstall(
 def test_normalized_wake_payload(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("MANSIO_TOKEN", "super-secret-token")
     message = _Message("m1", payload="hello\x1b[31m", intent="REQUIRES_RESPONSE")
-    server = _FakeServer({"general": [message]})
+    server = _FakeServer({"project:example/general": [message]})
 
     code, stderr, clock = _run_watcher(
-        monkeypatch, server, session_id="sess-a", channels=["general"]
+        monkeypatch, server, session_id="sess-a", channels=["project:example/general"]
     )
     host = FakeHost()
 
     assert host.deliver(code, stderr) is True
     text = host.wakes[0]
     assert text.startswith("[mansio] Wakeup: 1 new message(s) were consumed.")
-    assert "--- #general id=m1 intent=REQUIRES_RESPONSE ---" in text
+    assert "--- #project:example/general id=m1 intent=REQUIRES_RESPONSE ---" in text
     assert "alice: hello\\x001b[31m" in text
     assert "[mansio] session: sess-a" in text
     assert "super-secret-token" not in text
@@ -377,14 +377,17 @@ def test_normalized_wake_payload(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 
 
 def test_wake_latency_is_bounded_by_interval(monkeypatch: pytest.MonkeyPatch) -> None:
-    server = _FakeServer({"general": []})
-    server.arrivals["general"] = [[], [_Message("m1", payload="after one interval")]]
+    server = _FakeServer({"project:example/general": []})
+    server.arrivals["project:example/general"] = [
+        [],
+        [_Message("m1", payload="after one interval")],
+    ]
 
     code, stderr, clock = _run_watcher(
         monkeypatch,
         server,
         session_id="sess-a",
-        channels=["general"],
+        channels=["project:example/general"],
         timeout=5,
         interval=1,
     )
@@ -396,13 +399,13 @@ def test_wake_latency_is_bounded_by_interval(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_quiet_run_exits_at_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    server = _FakeServer({"general": []})
+    server = _FakeServer({"project:example/general": []})
 
     code, stderr, clock = _run_watcher(
         monkeypatch,
         server,
         session_id="sess-a",
-        channels=["general"],
+        channels=["project:example/general"],
         timeout=3,
         interval=1,
     )
@@ -436,58 +439,58 @@ def test_session_scoped_dm_wakes_only_the_matching_session(
 def test_one_cursor_advance_and_one_wake_per_message(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = _FakeServer({"general": [_Message("m1"), _Message("m2")]})
+    server = _FakeServer({"project:example/general": [_Message("m1"), _Message("m2")]})
     host = FakeHost()
 
     code, stderr, _ = _run_watcher(
-        monkeypatch, server, session_id="sess-a", channels=["general"], timeout=3
+        monkeypatch, server, session_id="sess-a", channels=["project:example/general"], timeout=3
     )
     assert host.deliver(code, stderr) is True
     text = host.wakes[0]
     assert text.count("id=m1") == 1
     assert text.count("id=m2") == 1
-    assert server.cursors[("sess-a", "general")] == 1
-    assert server.cursor_history == [("sess-a", "general", "m2")]
+    assert server.cursors[("sess-a", "project:example/general")] == 1
+    assert server.cursor_history == [("sess-a", "project:example/general", "m2")]
 
     code_again, stderr_again, _ = _run_watcher(
-        monkeypatch, server, session_id="sess-a", channels=["general"], timeout=1
+        monkeypatch, server, session_id="sess-a", channels=["project:example/general"], timeout=1
     )
 
     assert code_again == 0
     assert stderr_again == ""
     assert host.wakes == [text]
-    assert server.cursor_history == [("sess-a", "general", "m2")]
+    assert server.cursor_history == [("sess-a", "project:example/general", "m2")]
 
 
 def test_one_message_produces_one_wake_and_one_cursor_advance(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = _FakeServer({"general": [_Message("m1")]})
+    server = _FakeServer({"project:example/general": [_Message("m1")]})
 
     first_code, first_stderr, _ = _run_watcher(
-        monkeypatch, server, session_id="session-2", channels=["general"]
+        monkeypatch, server, session_id="session-2", channels=["project:example/general"]
     )
     assert first_code == watch.WAKE_EXIT_CODE
     assert first_stderr.count("id=m1") == 1
-    assert server.cursor_history == [("session-2", "general", "m1")]
+    assert server.cursor_history == [("session-2", "project:example/general", "m1")]
 
     second_code, second_stderr, _ = _run_watcher(
-        monkeypatch, server, session_id="session-2", channels=["general"], timeout=1
+        monkeypatch, server, session_id="session-2", channels=["project:example/general"], timeout=1
     )
     assert second_code == 0
     assert second_stderr == ""
-    assert server.cursor_history == [("session-2", "general", "m1")]
+    assert server.cursor_history == [("session-2", "project:example/general", "m1")]
 
 
 def test_arm_at_head_does_not_emit_the_backlog(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = _FakeServer({"general": [_Message("old", payload="old payload")]})
+    server = _FakeServer({"project:example/general": [_Message("old", payload="old payload")]})
     original_skip = watch.skip_backlog
 
     def skip_then_arrive(delivery, channels, *, stderr=None):
         ok = original_skip(delivery, channels, stderr=stderr)
-        server.channels["general"].append(_Message("new", payload="new payload"))
+        server.channels["project:example/general"].append(_Message("new", payload="new payload"))
         return ok
 
     monkeypatch.setattr(watch, "skip_backlog", skip_then_arrive)
@@ -496,7 +499,7 @@ def test_arm_at_head_does_not_emit_the_backlog(
         monkeypatch,
         server,
         session_id="sess-a",
-        channels=["general"],
+        channels=["project:example/general"],
         timeout=5,
         arm_at_head=True,
     )
@@ -506,7 +509,7 @@ def test_arm_at_head_does_not_emit_the_backlog(
     text = host.wakes[0]
     assert "new payload" in text
     assert "old payload" not in text
-    assert server.cursors[("sess-a", "general")] == 1
+    assert server.cursors[("sess-a", "project:example/general")] == 1
     assert clock.now == 0
     assert watch._arm_marker_path("conformance-agent", "sess-a").exists()
 
@@ -514,7 +517,7 @@ def test_arm_at_head_does_not_emit_the_backlog(
 def test_busy_watcher_fails_visibly(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MANSIO_URL", "http://localhost:8742")
     monkeypatch.setenv("MANSIO_USER_ID", "conformance-agent")
-    server = _FakeServer({"general": [_Message("m1")]})
+    server = _FakeServer({"project:example/general": [_Message("m1")]})
     monkeypatch.setattr(watch, "MansioClient", server.client)
     clock = _Clock()
     stderr = io.StringIO()
@@ -523,7 +526,7 @@ def test_busy_watcher_fails_visibly(monkeypatch: pytest.MonkeyPatch) -> None:
         assert acquired
         code = watch.run(
             poll_format="plain",
-            channels=["general"],
+            channels=["project:example/general"],
             token=None,
             timeout=1,
             interval=1,
@@ -545,9 +548,11 @@ def test_busy_watcher_fails_visibly(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_fake_host_adapter_injects_a_wake_without_a_terminal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    server = _FakeServer({"general": [_Message("m1", payload="wake me")]})
+    server = _FakeServer({"project:example/general": [_Message("m1", payload="wake me")]})
 
-    code, stderr, _ = _run_watcher(monkeypatch, server, session_id="sess-a", channels=["general"])
+    code, stderr, _ = _run_watcher(
+        monkeypatch, server, session_id="sess-a", channels=["project:example/general"]
+    )
     host = FakeHost()
 
     assert host.deliver(code, stderr) is True
@@ -584,14 +589,14 @@ def test_host_adapter_only_resolves_identity_and_injects_the_payload() -> None:
     host = wake.host_for("claude")
     stream = _WriteStream()
     code = host.inject(
-        [("general", _Message("m1", payload="hello", intent=None))],
+        [("project:example/general", _Message("m1", payload="hello", intent=None))],
         "session-1",
         stream=stream,
     )
 
     assert host.name == "claude"
     assert code == wake.WAKE_EXIT_CODE
-    assert "#general id=m1" in stream.text
+    assert "#project:example/general id=m1" in stream.text
     assert "[mansio] session: session-1" in stream.text
 
 

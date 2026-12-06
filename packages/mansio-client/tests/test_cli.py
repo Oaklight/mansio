@@ -65,20 +65,22 @@ class TestIntentFlags:
     def test_send_intent_flag(self, monkeypatch):
         monkeypatch.delenv("MANSIO_URL", raising=False)
         parser = _build_parser()
-        args = parser.parse_args(["send", "-c", "general", "--intent", "FYI_ONLY", "hello"])
+        args = parser.parse_args(
+            ["send", "-c", "project:example/general", "--intent", "FYI_ONLY", "hello"]
+        )
         assert args.intent == "FYI_ONLY"
         assert args.message == "hello"
 
     def test_send_intent_defaults_to_none(self, monkeypatch):
         monkeypatch.delenv("MANSIO_URL", raising=False)
         parser = _build_parser()
-        args = parser.parse_args(["send", "-c", "general", "hello"])
+        args = parser.parse_args(["send", "-c", "project:example/general", "hello"])
         assert args.intent is None
 
     def test_read_intent_flag(self, monkeypatch):
         monkeypatch.delenv("MANSIO_URL", raising=False)
         parser = _build_parser()
-        args = parser.parse_args(["read", "-c", "general", "--intent", "FYI_ONLY"])
+        args = parser.parse_args(["read", "-c", "project:example/general", "--intent", "FYI_ONLY"])
         assert args.intent == "FYI_ONLY"
 
 
@@ -88,7 +90,7 @@ class TestMsgDict:
     def test_includes_optional_fields(self):
         msg = Message(
             id="msg-1",
-            channel="general",
+            channel="project:example/general",
             sender="user-a",
             msg_type="chat",
             payload="hello",
@@ -105,7 +107,7 @@ class TestMsgDict:
     def test_omits_absent_optional_fields(self):
         msg = Message(
             id="msg-1",
-            channel="general",
+            channel="project:example/general",
             sender="user-a",
             msg_type="chat",
             payload="hello",
@@ -177,22 +179,22 @@ class TestIncludeOwnFlags:
 
     def test_poll_default_excludes_own(self):
         parser = _build_parser()
-        args = parser.parse_args(["poll", "-c", "general"])
+        args = parser.parse_args(["poll", "-c", "project:example/general"])
         assert args.include_own is False
 
     def test_poll_include_own(self):
         parser = _build_parser()
-        args = parser.parse_args(["poll", "-c", "general", "--include-own"])
+        args = parser.parse_args(["poll", "-c", "project:example/general", "--include-own"])
         assert args.include_own is True
 
     def test_read_default_excludes_own(self):
         parser = _build_parser()
-        args = parser.parse_args(["read", "-c", "general"])
+        args = parser.parse_args(["read", "-c", "project:example/general"])
         assert args.include_own is False
 
     def test_read_include_own(self):
         parser = _build_parser()
-        args = parser.parse_args(["read", "-c", "general", "--include-own"])
+        args = parser.parse_args(["read", "-c", "project:example/general", "--include-own"])
         assert args.include_own is True
 
 
@@ -201,12 +203,12 @@ class TestFollowFlag:
 
     def test_poll_follow_defaults_to_false(self):
         parser = _build_parser()
-        args = parser.parse_args(["poll", "-c", "general"])
+        args = parser.parse_args(["poll", "-c", "project:example/general"])
         assert args.follow is False
 
     def test_poll_follow_is_parsed(self):
         parser = _build_parser()
-        args = parser.parse_args(["poll", "-c", "general", "--follow"])
+        args = parser.parse_args(["poll", "-c", "project:example/general", "--follow"])
         assert args.follow is True
 
 
@@ -216,12 +218,14 @@ class TestAclPermissionVocabulary:
     @pytest.mark.parametrize("permission", sorted(ALLOWED_PERMISSIONS))
     def test_permission_value_parses(self, permission):
         parser = _build_parser()
-        args = parser.parse_args(["acl", "add", "general", "user-a", "--permission", permission])
+        args = parser.parse_args(
+            ["acl", "add", "project:example/general", "user-a", "--permission", permission]
+        )
         assert args.permission == permission
 
     def test_default_is_read(self):
         parser = _build_parser()
-        args = parser.parse_args(["acl", "add", "general", "user-a"])
+        args = parser.parse_args(["acl", "add", "project:example/general", "user-a"])
         assert args.permission == "read"
 
     def test_help_names_presets_and_legacy_levels(self, capsys):
@@ -235,6 +239,8 @@ class TestAclPermissionVocabulary:
     def test_bogus_value_rejected(self, capsys):
         parser = _build_parser()
         with pytest.raises(SystemExit) as exc:
-            parser.parse_args(["acl", "add", "general", "user-a", "--permission", "bogus"])
+            parser.parse_args(
+                ["acl", "add", "project:example/general", "user-a", "--permission", "bogus"]
+            )
         assert exc.value.code == 2
         assert "invalid choice" in capsys.readouterr().err

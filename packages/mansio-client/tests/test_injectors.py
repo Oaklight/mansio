@@ -29,7 +29,7 @@ from mansio_core.types import Message
 def _make_msg(
     *,
     msg_id: str = "01234567-0000-0000-0000-000000000000",
-    channel: str = "general",
+    channel: str = "project:example/general",
     sender: str = "agent-a",
     msg_type: str = "chat",
     payload: str = "hello world",
@@ -94,7 +94,7 @@ class TestMailboxInjector:
         data = json.loads(lines[0])
         assert data["sender"] == "agent-a"
         assert data["payload"] == "hello world"
-        assert data["channel"] == "general"
+        assert data["channel"] == "project:example/general"
 
     def test_inject_appends(self, tmp_path):
         path = str(tmp_path / "inbox.jsonl")
@@ -265,14 +265,14 @@ class TestOpenClawInjector:
         directory = str(tmp_path / "mansio")
         injector = OpenClawInjector(directory)
 
-        injector.inject(_make_msg(sender="agent-a", channel="general"))
+        injector.inject(_make_msg(sender="agent-a", channel="project:example/general"))
 
         files = os.listdir(directory)
         assert len(files) == 1
         assert files[0].startswith("mansio_")
         assert files[0].endswith(".md")
         assert "agent-a" in files[0]  # hyphens preserved by _safe_filename
-        assert "general" in files[0]
+        assert "project_example_general" in files[0]
 
     def test_markdown_format(self, tmp_path):
         directory = str(tmp_path / "mansio")
@@ -447,7 +447,7 @@ class TestHelpers:
         msg = _make_msg()
         d = _msg_to_dict(msg)
         assert d["id"] == msg.id
-        assert d["channel"] == "general"
+        assert d["channel"] == "project:example/general"
         assert d["sender"] == "agent-a"
         assert d["msg_type"] == "chat"
         assert d["payload"] == "hello world"
@@ -503,13 +503,20 @@ class TestClientListen:
             ]
 
             injector = MailboxInjector(str(tmp_path / "inbox.jsonl"))
-            sub_ids = client.listen(["general", "inbox", "alerts"], injector)
+            sub_ids = client.listen(
+                ["project:example/general", "project:example/inbox", "project:example/alerts"],
+                injector,
+            )
 
         assert sub_ids == ["sub-1", "sub-2", "sub-3"]
         assert client._transport.subscribe.call_count == 3
         # Verify channels
         channels_called = [call.args[0] for call in client._transport.subscribe.call_args_list]
-        assert channels_called == ["general", "inbox", "alerts"]
+        assert channels_called == [
+            "project:example/general",
+            "project:example/inbox",
+            "project:example/alerts",
+        ]
         # Verify callback is injector.inject
         for call in client._transport.subscribe.call_args_list:
             assert call.args[1] == injector.inject

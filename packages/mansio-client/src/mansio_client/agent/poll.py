@@ -13,24 +13,22 @@ from mansio_client.codex_session import write_handoff
 from mansio_client.delivery import AgentDelivery
 from mansio_client.env import env_or, resolve_session_id, validate_session_id
 
-from . import config, runtimes, tag
+from . import runtimes, tag
 from .tier import Tier
 
 
 def parse_channels(value: str | None) -> list[str] | None:
     """Parse ``--channels`` or ``MANSIO_CHANNELS`` into a list.
 
-    Without a value the subscription is the default channel (``agents``), not
-    every visible channel: a hook must not inject another project's traffic.
-    Pass ``*`` to poll every non-``_system:`` channel.
+    Without a value, ``None`` means every visible non-``_system:`` stream.
+    There is no implicit channel: v0.4 has no global default, only namespaces
+    and their streams. Pass ``*`` for the same all-visible behavior.
     """
     raw = value if value is not None else env_or("MANSIO_CHANNELS")
-    if raw is None:
-        return [config.DEFAULT_CHANNEL]
-    if raw.strip() == "*":
+    if raw is None or raw.strip() == "*":
         return None
     channels = [part.strip() for part in raw.split(",") if part.strip()]
-    return channels or [config.DEFAULT_CHANNEL]
+    return channels or None
 
 
 def read_hook_payload(stream: Any | None = None) -> dict[str, Any] | None:

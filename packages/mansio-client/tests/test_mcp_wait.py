@@ -40,7 +40,7 @@ class _FakeClient:
 def _message(payload: str = "hello") -> Message:
     return Message(
         id="msg-1",
-        channel="agents",
+        channel="project:example/agents",
         sender="codex-mansio-2",
         msg_type="chat",
         payload=payload,
@@ -58,18 +58,18 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> _Clock:
 def test_returns_messages_as_soon_as_they_arrive(clock: _Clock) -> None:
     client = _FakeClient([[], [_message()]])
 
-    result = _tool_wait(client, {"channel": "agents", "timeout_seconds": 5})
+    result = _tool_wait(client, {"channel": "project:example/agents", "timeout_seconds": 5})
 
     assert result["timed_out"] is False
     assert [message["payload"] for message in result["messages"]] == ["hello"]
     assert clock.sleeps == [1.0]
-    assert client.calls == [("agents", False), ("agents", False)]
+    assert client.calls == [("project:example/agents", False), ("project:example/agents", False)]
 
 
 def test_times_out_exactly_at_the_deadline(clock: _Clock) -> None:
     client = _FakeClient([])
 
-    result = _tool_wait(client, {"channel": "agents", "timeout_seconds": 3})
+    result = _tool_wait(client, {"channel": "project:example/agents", "timeout_seconds": 3})
 
     assert result == {"messages": [], "timed_out": True}
     assert clock.sleeps == [1.0, 1.0, 1.0]
@@ -80,7 +80,7 @@ def test_times_out_exactly_at_the_deadline(clock: _Clock) -> None:
 def test_default_timeout_is_30_seconds(clock: _Clock) -> None:
     client = _FakeClient([])
 
-    result = _tool_wait(client, {"channel": "agents"})
+    result = _tool_wait(client, {"channel": "project:example/agents"})
 
     assert result["timed_out"] is True
     assert len(clock.sleeps) == 30
@@ -90,7 +90,7 @@ def test_default_timeout_is_30_seconds(clock: _Clock) -> None:
 def test_zero_timeout_polls_once(clock: _Clock) -> None:
     client = _FakeClient([])
 
-    result = _tool_wait(client, {"channel": "agents", "timeout_seconds": 0})
+    result = _tool_wait(client, {"channel": "project:example/agents", "timeout_seconds": 0})
 
     assert result["timed_out"] is True
     assert clock.sleeps == []
@@ -102,7 +102,7 @@ def test_rejects_a_timeout_above_the_maximum(clock: _Clock, timeout: int) -> Non
     client = _FakeClient([])
 
     with pytest.raises(ValueError, match="at most 120"):
-        _tool_wait(client, {"channel": "agents", "timeout_seconds": timeout})
+        _tool_wait(client, {"channel": "project:example/agents", "timeout_seconds": timeout})
 
     assert client.calls == []
     assert clock.sleeps == []
@@ -112,15 +112,17 @@ def test_rejects_a_negative_timeout(clock: _Clock) -> None:
     client = _FakeClient([])
 
     with pytest.raises(ValueError, match="non-negative"):
-        _tool_wait(client, {"channel": "agents", "timeout_seconds": -1})
+        _tool_wait(client, {"channel": "project:example/agents", "timeout_seconds": -1})
 
 
 def test_passes_include_own(clock: _Clock) -> None:
     client = _FakeClient([[_message()]])
 
-    _tool_wait(client, {"channel": "agents", "timeout_seconds": 5, "include_own": True})
+    _tool_wait(
+        client, {"channel": "project:example/agents", "timeout_seconds": 5, "include_own": True}
+    )
 
-    assert client.calls == [("agents", True)]
+    assert client.calls == [("project:example/agents", True)]
 
 
 def test_dispatch_and_schema() -> None:
@@ -136,7 +138,9 @@ def test_dispatch_and_schema() -> None:
 def test_call_tool_returns_the_wait_shape(clock: _Clock) -> None:
     client = _FakeClient([[_message("via dispatch")]])
 
-    result = _call_tool(client, "mansio_wait", {"channel": "agents", "timeout_seconds": 5})
+    result = _call_tool(
+        client, "mansio_wait", {"channel": "project:example/agents", "timeout_seconds": 5}
+    )
 
     assert result["timed_out"] is False
     assert result["messages"][0]["payload"] == "via dispatch"

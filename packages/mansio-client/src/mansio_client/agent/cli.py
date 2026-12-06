@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from mansio_client import MansioClient, __version__
+from mansio_core.types import split_namespace_stream
 from mansio_client.env import env_or
 from mansio_client.transport import HttpTransport, MansioAPIError
 
@@ -22,6 +23,24 @@ from . import (
     wake,
     watch,
 )
+
+
+def _is_stream_address(channel: str) -> bool:
+    """Return True for a full ``kind:name/stream`` address, e.g. ``project:mansio/notes``."""
+    if any(char.isspace() for char in channel):
+        return False
+    parsed = split_namespace_stream(channel)
+    if parsed is None:
+        return False
+    namespace, stream = parsed
+    kind, sep, name = namespace.partition(":")
+    return (
+        sep == ":"
+        and kind in {"project", "tenant", "self"}
+        and bool(name)
+        and bool(stream)
+        and "/" not in namespace
+    )
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -51,19 +70,25 @@ def _build_parser() -> argparse.ArgumentParser:
             "then a generated id"
         ),
     )
-    install.add_argument("--channel", default="agents", help="Default channel (default: agents)")
+    install.add_argument(
+        "--channel",
+        default=None,
+        help=("Stream for --create-channel, e.g. project:mansio/notes (required with that flag)"),
+    )
     install.add_argument("--token", default=None, help="API token; written only with --write-token")
     install.add_argument(
         "--token-env", action="store_true", help="Read the token from MANSIO_TOKEN"
     )
     install.add_argument("--write-token", action="store_true", help="Write --token into the config")
     install.add_argument(
-        "--create-channel", action="store_true", help="Create --channel through the API"
+        "--create-channel",
+        action="store_true",
+        help="Create the full --channel stream address through the API",
     )
     install.add_argument(
         "--channels",
         default=None,
-        help="Comma-separated channels pinned in the poll and wake hooks (default: agents)",
+        help="Comma-separated stream addresses pinned in the poll and wake hooks (default: all visible)",
     )
     install.add_argument(
         "--no-wake",
@@ -89,7 +114,7 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--wake-channels",
         default=None,
-        help="Comma-separated channels for the wake watcher (default: all non-system)",
+        help="Comma-separated stream addresses for the wake watcher (default: all non-system)",
     )
     install.add_argument(
         "--wake-timeout",
@@ -112,7 +137,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     poll_parser = sub.add_parser("poll", help="Poll for unread messages (hook command)")
     poll_parser.add_argument(
-        "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
+        "--channels", default=None, help="Comma-separated stream addresses (or MANSIO_CHANNELS)"
     )
     poll_parser.add_argument("--format", choices=["claude", "codex", "plain"], default="plain")
     poll_parser.add_argument(
@@ -128,7 +153,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Wait for messages and exit 2 to wake an asyncRewake hook",
     )
     watch_parser.add_argument(
-        "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
+        "--channels", default=None, help="Comma-separated stream addresses (or MANSIO_CHANNELS)"
     )
     watch_parser.add_argument("--format", choices=["claude", "codex", "plain"], default="plain")
     watch_parser.add_argument(
@@ -164,7 +189,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Internal: handle a Codex Stop hook from stdin",
     )
     codex_stop_parser.add_argument(
-        "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
+        "--channels", default=None, help="Comma-separated stream addresses (or MANSIO_CHANNELS)"
     )
     codex_stop_parser.add_argument(
         "--timeout",
@@ -184,7 +209,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Watcher lifetime (default: MANSIO_WAKE_TIMEOUT or 20)",
     )
     agy_stop_parser.add_argument(
-        "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
+        "--channels", default=None, help="Comma-separated stream addresses (or MANSIO_CHANNELS)"
     )
     agy_stop_parser.add_argument(
         "--arm-at-head",
@@ -389,6 +414,16 @@ def _install(args: argparse.Namespace) -> int:
         used = runtimes.used_user_ids(spec)
         user_id = config.generate_user_id(spec.name, config.project_slug(Path.cwd()), used)
 
+    if args.create_channel and not args.channel:
+        return _error(
+            "--create-channel requires --channel '<namespace>/<stream>', e.g. project:mansio/notes"
+        )
+    if args.create_channel and not _is_stream_address(args.channel):
+        return _error(
+            f"invalid --channel {args.channel!r}; expected <namespace>/<stream>, "
+            "e.g. project:mansio/notes"
+        )
+
     try:
         wake = _wake_config(args, spec)
     except config.ConfigError as exc:
@@ -430,6 +465,12 @@ def _install(args: argparse.Namespace) -> int:
 
 
 def _create_channel(url: str, user_id: str, token: str | None, channel: str) -> int:
+    if not _is_stream_address(channel):
+        print(
+            f"channel '{channel}': expected <namespace>/<stream>, e.g. project:mansio/notes",
+            file=sys.stderr,
+        )
+        return 1
     transport = HttpTransport(url, user_id=user_id, token=token)
     try:
         transport.channel_create(channel, user_id)

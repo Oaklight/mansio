@@ -353,6 +353,8 @@ def test_create_channel_403_is_reported(
             "http://x",
             "--id",
             "claude-code-demo-1",
+            "--channel",
+            "project:demo/tasks",
             "--create-channel",
         )
     assert exc.value.code == 1
@@ -421,14 +423,14 @@ def test_install_pins_the_subscription_in_claude_hooks(
         "--id",
         "id-demo-1",
         "--channels",
-        "coordination,tasks",
+        "project:example/coordination,project:example/tasks",
     )
 
     data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
     poll = data["hooks"]["SessionStart"][0]["hooks"][0]
-    assert poll["command"].endswith("--channels coordination,tasks")
+    assert poll["command"].endswith("--channels project:example/coordination,project:example/tasks")
     wake = _wake_hooks(data)[0]
-    assert "coordination,tasks" in wake["args"]
+    assert "project:example/coordination,project:example/tasks" in wake["args"]
 
 
 def test_install_pins_the_subscription_in_codex_hooks(
@@ -444,14 +446,14 @@ def test_install_pins_the_subscription_in_codex_hooks(
         "--id",
         "id-demo-1",
         "--channels",
-        "dev-acme",
+        "project:dev-acme/tasks",
     )
 
     hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     poll = hooks["hooks"]["SessionStart"][0]["hooks"][0]
-    assert poll["command"].endswith("--channels dev-acme")
+    assert poll["command"].endswith("--channels project:dev-acme/tasks")
     stop = hooks["hooks"]["Stop"][0]["hooks"][0]
-    assert stop["command"].endswith("--channels dev-acme")
+    assert stop["command"].endswith("--channels project:dev-acme/tasks")
 
 
 def test_install_no_wake_omits_the_stop_hook(
@@ -503,7 +505,7 @@ def test_install_wake_channels_and_timeouts_are_written(
         "--id",
         "id-demo-1",
         "--wake-channels",
-        "dm:claude:peer,coordination",
+        "dm:claude:peer,project:example/coordination",
         "--wake-timeout",
         "30",
         "--wake-host-timeout",
@@ -517,7 +519,7 @@ def test_install_wake_channels_and_timeouts_are_written(
         "--format",
         "claude",
         "--channels",
-        "dm:claude:peer,coordination",
+        "dm:claude:peer,project:example/coordination",
         "--timeout",
         "30",
         "--arm-at-head",
@@ -833,7 +835,7 @@ def test_install_opencode_project_writes_mcp_plugin_and_options(
         "--id",
         "opencode-demo-1",
         "--wake-channels",
-        "coordination,tasks",
+        "project:example/coordination,project:example/tasks",
         "--wake-timeout",
         "90",
     )
@@ -849,7 +851,10 @@ def test_install_opencode_project_writes_mcp_plugin_and_options(
     plugin = tmp_path / ".opencode" / config.OPENCODE_PLUGIN_NAME
     assert plugin.read_text(encoding="utf-8") == runtimes.opencode_wake_plugin_text()
     assert _opencode_plugins(data, plugin) == [
-        [str(plugin), {"timeout": 90, "channels": "coordination,tasks"}]
+        [
+            str(plugin),
+            {"timeout": 90, "channels": "project:example/coordination,project:example/tasks"},
+        ]
     ]
     assert runtimes.has_opencode_wake_plugin(runtimes.RUNTIMES["opencode"], "project")
 
@@ -999,7 +1004,7 @@ def test_install_agy_project_writes_user_mcp_and_project_hook(
         "--id",
         "agy-demo-1",
         "--wake-channels",
-        "coordination,tasks",
+        "project:example/coordination,project:example/tasks",
         "--wake-timeout",
         "12",
     )
@@ -1016,7 +1021,10 @@ def test_install_agy_project_writes_user_mcp_and_project_hook(
     assert _agy_stop_handlers(hooks) == [
         {
             "type": "command",
-            "command": ("mansio-agent agy-stop-hook --timeout 12 --channels coordination,tasks"),
+            "command": (
+                "mansio-agent agy-stop-hook --timeout 12 "
+                "--channels project:example/coordination,project:example/tasks"
+            ),
             "timeout": 22,
         }
     ]

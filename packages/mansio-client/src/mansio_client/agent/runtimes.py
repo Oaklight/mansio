@@ -482,8 +482,8 @@ def install(
     *codex_stop_hook* installs the Codex async ``Stop`` handler, which is the
     default; an explicit ``--no-wake`` removes a previously installed managed
     hook. ``uninstall`` removes it too. *channels* pins the subscription in the
-    SessionStart hook and the Codex Stop handler; without it they use the poll
-    default (``agents``).
+    SessionStart hook and the Codex Stop handler; without it they poll every
+    visible non-``_system:`` stream.
 
     *mcp* overrides the manifest's ``mcp`` flag. When MCP is disabled the
     installer skips MCP registration but still writes the SessionStart hook,

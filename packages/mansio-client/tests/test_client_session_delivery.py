@@ -174,8 +174,10 @@ class TestSubscriptionRestore:
     def test_restore_loads_ids_index_and_persisted_cursors(self) -> None:
         transport = _SubscriptionListTransport(
             [
-                _subscription_doc("s1", "general", cursor="m2"),
-                _subscription_doc("s2", "ops", cursor="m3", filter={"kind": "task"}),
+                _subscription_doc("s1", "project:example/general", cursor="m2"),
+                _subscription_doc(
+                    "s2", "project:example/ops", cursor="m3", filter={"kind": "task"}
+                ),
             ]
         )
         client = _client(session_id="s1")
@@ -186,8 +188,10 @@ class TestSubscriptionRestore:
         assert set(client._subscriptions) == {"s1", "s2"}
         assert client._subscriptions["s2"].filter == {"kind": "task"}
         assert client._persisted == {"s1": "m2", "s2": "m3"}
-        assert client._subscription_index[("general", "pull", "")] == "s1"
-        assert client._subscription_index[("ops", "pull", '{"kind":"task"}')] == "s2"
+        assert client._subscription_index[("project:example/general", "pull", "")] == "s1"
+        assert (
+            client._subscription_index[("project:example/ops", "pull", '{"kind":"task"}')] == "s2"
+        )
         assert transport.users == ["alice"]
 
     def test_restore_failure_propagates(self) -> None:

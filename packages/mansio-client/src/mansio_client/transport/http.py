@@ -525,6 +525,7 @@ class HttpTransport:
             visibility=data["visibility"],
             created_at=data["created_at"],
             type=data.get("type", "log"),
+            namespace=data.get("namespace"),
         )
 
     def channel_delete(self, name: str) -> int:
@@ -611,6 +612,84 @@ class HttpTransport:
         """
         resp = self._http.delete(
             f"{self._base_url}/v1/channels/{urllib.parse.quote(channel, safe='')}/acl/{urllib.parse.quote(user_id, safe='')}"
+        )
+        self._check_response(resp)
+        return True
+
+    # ── Namespaces ────────────────────────────────────────────────
+
+    def namespace_create(self, name: str | None = None, template: str = "project") -> dict:
+        """Create a namespace and provision its template streams.
+
+        ``self`` and ``tenant`` namespaces are ensure-like on the server:
+        repeating the request returns the existing namespace unchanged.
+        """
+        body: dict = {"template": template}
+        if name is not None:
+            body["name"] = name
+        resp = self._http.post(f"{self._base_url}/v1/namespaces", json=body)
+        self._check_response(resp)
+        return resp.json()["namespace"]
+
+    def namespace_list(self, template: str | None = None) -> list[dict]:
+        """Return namespaces visible to the caller, optionally by template."""
+        url = f"{self._base_url}/v1/namespaces"
+        if template is not None:
+            url += "?" + urllib.parse.urlencode({"template": template})
+        resp = self._http.get(url)
+        self._check_response(resp)
+        return list(resp.json().get("namespaces", []))
+
+    def namespace_get(self, name: str) -> dict:
+        """Return one namespace's wire document."""
+        resp = self._http.get(f"{self._base_url}/v1/namespaces/{urllib.parse.quote(name, safe='')}")
+        self._check_response(resp)
+        return resp.json()["namespace"]
+
+    def namespace_delete(self, name: str) -> bool:
+        """Delete a namespace, its streams and their messages."""
+        resp = self._http.delete(
+            f"{self._base_url}/v1/namespaces/{urllib.parse.quote(name, safe='')}"
+        )
+        self._check_response(resp)
+        return bool(resp.json()["deleted"])
+
+    def namespace_acl_get(self, name: str) -> list[ACLEntry]:
+        """Return a namespace's default ACL entries."""
+        resp = self._http.get(
+            f"{self._base_url}/v1/namespaces/{urllib.parse.quote(name, safe='')}/acl"
+        )
+        self._check_response(resp)
+        return [
+            ACLEntry(
+                channel=e["channel"],
+                user_id=e["user_id"],
+                permission=e["permission"],
+                granted_at=e.get("granted_at", ""),
+                granted_by=e.get("granted_by"),
+            )
+            for e in resp.json()["acl"]
+        ]
+
+    def namespace_acl_add(self, name: str, user_id: str, permission: str = "read") -> ACLEntry:
+        """Add or update one namespace ACL default."""
+        resp = self._http.post(
+            f"{self._base_url}/v1/namespaces/{urllib.parse.quote(name, safe='')}/acl",
+            json={"user_id": user_id, "permission": permission},
+        )
+        self._check_response(resp)
+        entry = resp.json()["entry"]
+        return ACLEntry(
+            channel=entry["channel"],
+            user_id=entry["user_id"],
+            permission=entry["permission"],
+        )
+
+    def namespace_acl_remove(self, name: str, user_id: str) -> bool:
+        """Remove one namespace ACL default."""
+        resp = self._http.delete(
+            f"{self._base_url}/v1/namespaces/{urllib.parse.quote(name, safe='')}/acl/"
+            f"{urllib.parse.quote(user_id, safe='')}"
         )
         self._check_response(resp)
         return True

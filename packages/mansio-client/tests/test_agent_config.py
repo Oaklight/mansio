@@ -523,7 +523,10 @@ def test_merge_agy_stop_hook_is_idempotent_and_preserves_foreign_handlers() -> N
         },
     }
     wake = config.WakeHookConfig(
-        channels="coordination,tasks", watch_timeout=20, host_timeout=30, arm_at_head=False
+        channels="project:example/coordination,project:example/tasks",
+        watch_timeout=20,
+        host_timeout=30,
+        arm_at_head=False,
     )
 
     config.merge_agy_stop_hook(root, wake)
@@ -540,7 +543,10 @@ def test_merge_agy_stop_hook_is_idempotent_and_preserves_foreign_handlers() -> N
     assert managed == [
         {
             "type": "command",
-            "command": ("mansio-agent agy-stop-hook --timeout 20 --channels coordination,tasks"),
+            "command": (
+                "mansio-agent agy-stop-hook --timeout 20 "
+                "--channels project:example/coordination,project:example/tasks"
+            ),
             "timeout": 30,
         }
     ]
@@ -575,7 +581,7 @@ def test_remove_agy_stop_hooks_removes_only_managed_handlers() -> None:
 
 def test_agy_stop_hook_command_is_shell_quoted_and_has_no_token() -> None:
     wake = config.WakeHookConfig(
-        channels="coordination,tasks with space",
+        channels="project:example/coordination,project:example/tasks with space",
         watch_timeout=20,
         host_timeout=30,
         arm_at_head=False,
@@ -583,7 +589,8 @@ def test_agy_stop_hook_command_is_shell_quoted_and_has_no_token() -> None:
     entry = config.agy_stop_hook_entry(wake)
 
     assert entry["command"] == (
-        "mansio-agent agy-stop-hook --timeout 20 --channels 'coordination,tasks with space'"
+        "mansio-agent agy-stop-hook --timeout 20 "
+        "--channels 'project:example/coordination,project:example/tasks with space'"
     )
     assert "MANSIO_TOKEN" not in entry["command"]
     assert "secret" not in entry["command"]

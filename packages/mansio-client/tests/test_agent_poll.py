@@ -57,17 +57,17 @@ class _FakeClient:
         pass
 
     def channel_list(self, *, detail: bool = False, include_system: bool = False) -> list[str]:
-        return ["general", "_system:agents"]
+        return ["project:example/general", "_system:agents"]
 
     def channel_poll(self, channel: str, *, include_own: bool = False) -> list:
         self.polled.append(channel)
-        if channel == "general":
+        if channel == "project:example/general":
             return [SimpleNamespace(sender="alice", payload="hello")]
         return []
 
 
 def test_parse_channels() -> None:
-    assert poll.parse_channels(None) == ["agents"]
+    assert poll.parse_channels(None) is None
     assert poll.parse_channels(" a, b, ,c ") == ["a", "b", "c"]
     assert poll.parse_channels("*") is None
 
@@ -79,11 +79,12 @@ def test_parse_channels_reads_environment(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_format_context_cases() -> None:
     assert poll.format_context([], []) == "[mansio] No channels found."
-    assert poll.format_context(["general"], []) == "[mansio] No new messages."
+    assert poll.format_context(["project:example/general"], []) == "[mansio] No new messages."
     context = poll.format_context(
-        ["general"], [("general", SimpleNamespace(sender="alice", payload="hello"))]
+        ["project:example/general"],
+        [("project:example/general", SimpleNamespace(sender="alice", payload="hello"))],
     )
-    assert "--- #general ---" in context
+    assert "--- #project:example/general ---" in context
     assert "alice: hello" in context
 
 
@@ -99,9 +100,9 @@ def test_render_shapes() -> None:
 def test_collect_skips_system_channels() -> None:
     client = _FakeClient("http://x", "agent-1")
     channels, messages = poll.collect(client, None)
-    assert channels == ["general"]
-    assert client.polled == ["general"]
-    assert messages[0][0] == "general"
+    assert channels == ["project:example/general"]
+    assert client.polled == ["project:example/general"]
+    assert messages[0][0] == "project:example/general"
 
 
 def test_run_with_fake_client(
@@ -116,7 +117,7 @@ def test_run_with_fake_client(
     assert code == 0
     payload = json.loads(capsys.readouterr().out)
     context = payload["hookSpecificOutput"]["additionalContext"]
-    assert "general" in context
+    assert "project:example/general" in context
     assert "alice: hello" in context
 
 
@@ -443,13 +444,13 @@ def test_invalid_hook_session_fails_loudly(
 
 def test_format_context_prints_the_session_line() -> None:
     assert (
-        poll.format_context(["general"], [], session_id="hook-session")
+        poll.format_context(["project:example/general"], [], session_id="hook-session")
         == "[mansio] No new messages.\n[mansio] session: hook-session"
     )
 
 
 def test_format_context_omits_the_session_line_without_a_session() -> None:
-    assert poll.format_context(["general"], []) == "[mansio] No new messages."
+    assert poll.format_context(["project:example/general"], []) == "[mansio] No new messages."
 
 
 def test_hook_context_tells_the_runtime_its_session(
