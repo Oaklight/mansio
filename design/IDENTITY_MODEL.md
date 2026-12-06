@@ -1,13 +1,19 @@
 # Identity model: AdminUser, Account, Agent
 
-Status: M1 (admin user login, #534) and the first slice of M2 (account keys,
-`act-` credential with the `token_manage` scope) are implemented; account
-creation returning a key, key rotation, `GET /v1/account` and token rotation by
-key, `max_account_keys` configurability and M3 are not. As built, an account key
-may issue a token only for a user that already has live tokens, all in its
-account (a new user id is root-only), and the HTTP adapter confines a key to
-`/v1/account` (default deny for every authenticated route). Proposed 2026-12-05. Extends `ACCOUNT_PHASE3.md`;
-does not replace it.
+Status: implemented: M1 (admin user login, #534); the first slice of M2 (account
+keys, the `act-` credential with the `token_manage` scope); and, of M3, the
+admin UI pages for keys, users and the agent roster plus human-as-agent (an
+admin user links one existing agent and mints tokens for it). Not implemented:
+account creation returning a key, key rotation, `GET /v1/account` and token
+rotation by key, a configurable `max_account_keys`, a membership record (so a
+new agent identity is still root-only), and the M3 delete rules (deleting
+users and accounts) and root badge. As built, an account key may issue a token
+only for a user that already has live tokens, all in its account, and the HTTP
+adapter confines a key to `/v1/account` (default deny for every authenticated
+route); likewise an account admin may link only an agent its account already
+owns (`/api/me/agent`, `/api/me/token`). Admin-user routes live under
+`/api/admin-users` (`/api/users` stays the agent roster). Proposed 2026-12-05.
+Extends `ACCOUNT_PHASE3.md`; does not replace it.
 Scope: the login, policy and messaging identities, and the credential that
 delegates agent-token issuance to an account owner.
 
@@ -131,6 +137,10 @@ GET    /api/users                         AdminUser roster (not agents)
 POST   /api/users                         create user (+ optional agent link)
 PATCH  /api/users/{id}                    role/state/agent link
 POST   /api/users/{id}/password           self or root
+GET    /api/me/agent                      my linked agent, or null
+PUT    /api/me/agent                      link an agent my account already owns
+DELETE /api/me/agent                      unlink
+POST   /api/me/token                      token for my linked agent (shown once)
 ```
 
 Account key (`Authorization: Bearer act-...`):
@@ -153,6 +163,7 @@ New events on `_system:audit`, envelope `audit_version: 1`, actor = admin user
 id or account-key id:
 
 `admin_user_created|updated|password_changed|login_denied`,
+`admin_user_agent_linked|unlinked`,
 `account_key_created|revoked|rotated`, `account_token_issued|revoked|rotated`.
 
 Login denials coalesce per (username, client ip) per minute with

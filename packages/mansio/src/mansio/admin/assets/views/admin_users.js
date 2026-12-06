@@ -10,6 +10,7 @@ import { navigate } from '../router.js';
 import {
     button,
     card,
+    confirmAction,
     dataTable,
     detailPane,
     el,
@@ -23,6 +24,7 @@ import {
     textField,
     toast,
 } from '../ui.js';
+import { revealToken } from './tokens.js';
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 256;
@@ -70,6 +72,136 @@ export function nextState(user) {
 /** Whether the signed-in user may disable this one (never root, never itself). */
 export function canToggle(user, me) {
     return me.role === 'root' && user.role !== 'root' && user.id !== me.id;
+}
+
+const AGENT_ID_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
+
+/** Why an agent id cannot be submitted, or null. The server checks ownership. */
+export function agentLinkProblem(userId) {
+    return AGENT_ID_RE.test(userId || '') ? null : 'Agent ID must be 3-64 chars, lowercase letters, digits and hyphens.';
+}
+
+/** One line describing a linked agent. */
+export function agentSummary(agent) {
+    const accounts = agent.accounts.length ? agent.accounts.join(', ') : 'no account';
+    return `${agent.user_id} \u00b7 ${agent.token_count} token(s) \u00b7 ${accounts}`;
+}
+
+/** Why "create my agent token" is unavailable, or null. */
+export function tokenBlockedReason(agent) {
+    if (!agent) return 'Link an agent first.';
+    if (agent.token_count === 0) return 'The linked agent has no live tokens; ask root.';
+    if (agent.accounts.length !== 1) {
+        return 'The linked agent has tokens in several accounts; a token cannot be issued for it.';
+    }
+    return null;
+}
+
+export function linkDialog(onLinked, current = '') {
+    const userId = textField({ label: 'Agent ID', placeholder: 'agent-alice', value: current });
+    let dialog;
+    dialog = modal({
+        title: 'Link my agent',
+        body: [
+            userId,
+            el('p', {
+                className: 'muted',
+                text: 'You can link only an agent that already belongs to your account. Root creates new agents.',
+            }),
+        ],
+        actions: [
+            { label: 'Cancel', onClick: () => dialog.close() },
+            {
+                label: 'Link',
+                variant: 'primary',
+                onClick: async () => {
+                    const id = userId.querySelector('input').value.trim();
+                    const problem = agentLinkProblem(id);
+                    if (problem) {
+                        toast(problem, 'error');
+                        return;
+                    }
+                    try {
+                        const result = await api.linkMyAgent(id);
+                        dialog.close();
+                        if (result.audit_error) {
+                            toast(`Linked, but audit failed: ${result.audit_error}`, 'error');
+                        } else {
+                            toast(result.changed ? `Linked ${id}` : `${id} is already linked`);
+                        }
+                        onLinked();
+                    } catch (error) {
+                        toast(error.message || 'Failed to link agent', 'error');
+                    }
+                },
+            },
+        ],
+    });
+    dialog.open();
+}
+
+async function createMyToken(agent, ctx) {
+    try {
+        const result = await api.createMyToken('');
+        revealToken(result.token.token, `Token for ${agent.user_id}`);
+        ctx.refresh();
+    } catch (error) {
+        toast(error.message || 'Failed to create token', 'error');
+    }
+}
+
+async function unlinkAgent(agent, ctx) {
+    const confirmed = await confirmAction(`Unlink ${agent.user_id}? Its tokens keep working.`, {
+        title: 'Unlink agent',
+        confirmLabel: 'Unlink',
+    });
+    if (!confirmed) return;
+    try {
+        const result = await api.unlinkMyAgent();
+        if (result.audit_error) {
+            toast(`Unlinked, but audit failed: ${result.audit_error}`, 'error');
+        } else {
+            toast('Agent unlinked');
+        }
+        ctx.refresh();
+    } catch (error) {
+        toast(error.message || 'Failed to unlink agent', 'error');
+    }
+}
+
+/** The "My agent" card: the linked agent, link/unlink and a token for it. */
+export async function myAgentCard(ctx) {
+    let agent = null;
+    try {
+        ({ agent } = await api.getMyAgent());
+    } catch (error) {
+        return card('My agent', el('p', { className: 'muted', text: error.message }));
+    }
+    const blocked = tokenBlockedReason(agent);
+    return card(
+        'My agent',
+        [
+            agent
+                ? el('p', { className: 'mono', text: agentSummary(agent) })
+                : el('p', { className: 'muted', text: 'No agent linked.' }),
+            el(
+                'div',
+                { className: 'chip-row' },
+                button({
+                    label: agent ? 'Change agent' : 'Link agent',
+                    onClick: () => linkDialog(() => ctx.refresh(), agent ? agent.user_id : ''),
+                }),
+                agent ? button({ label: 'Unlink', onClick: () => unlinkAgent(agent, ctx) }) : null,
+                button({
+                    label: 'Create my agent token',
+                    variant: 'primary',
+                    disabled: blocked !== null,
+                    onClick: () => createMyToken(agent, ctx),
+                }),
+            ),
+            blocked ? el('p', { className: 'muted', text: blocked }) : null,
+        ],
+    );
 }
 
 /** A password field whose value is cleared by `wipe()`. */
@@ -235,17 +367,31 @@ function userDetail(user, me, ctx) {
 }
 
 export async function render(route, ctx) {
-    let users;
+    let users = null;
     let me;
     try {
         me = await api.me();
+    } catch (error) {
+        return { main: errorState(error, () => ctx.refresh()), detail: null };
+    }
+    const mine = me.legacy ? null : await myAgentCard(ctx);
+    try {
         ({ users } = await api.listAdminUsers());
     } catch (error) {
-        const denied = error instanceof ApiError && error.status === 403;
+        if (!(error instanceof ApiError && error.status === 403)) {
+            return { main: errorState(error, () => ctx.refresh()), detail: null };
+        }
+    }
+    if (users === null) {
+        // An account admin cannot list or create users, but may manage its own agent.
         return {
-            main: denied
-                ? emptyState('Admin users are managed by root', 'Your account admin role cannot list or create users.')
-                : errorState(error, () => ctx.refresh()),
+            main: el(
+                'div',
+                {},
+                pageHeader('Users', { subtitle: `signed in as ${me.username}` }),
+                mine,
+                emptyState('Admin users are managed by root', 'Your account admin role cannot list or create users.'),
+            ),
             detail: null,
         };
     }
@@ -270,6 +416,7 @@ export async function render(route, ctx) {
                 },
             ],
         }),
+        mine,
         card(
             'Admin users',
             dataTable({

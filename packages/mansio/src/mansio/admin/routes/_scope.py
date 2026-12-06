@@ -22,6 +22,10 @@ ACCOUNT_ADMIN_ROUTES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (method, re.compile(pattern))
     for method, pattern in (
         ("GET", r"^/api/me$"),
+        ("GET", r"^/api/me/agent$"),
+        ("PUT", r"^/api/me/agent$"),
+        ("DELETE", r"^/api/me/agent$"),
+        ("POST", r"^/api/me/token$"),
         ("GET", r"^/api/auth-check$"),
         ("GET", r"^/api/accounts$"),
         ("GET", r"^/api/accounts/[^/]+$"),

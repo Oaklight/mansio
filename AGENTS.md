@@ -112,7 +112,7 @@ use `session_id` for the target.
 
 `mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
 `presence`, `cursors`, `streams`, `admin`, `admin_users`, `account_keys`,
-`account_tokens`, `accounts`, `groups`) is the use-case layer: every function takes
+`account_tokens`, `human_agent`, `accounts`, `groups`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
 `allow_unauthenticated`, `session_id`), a `Principal`, and a request DTO,
 and returns a result DTO or raises `OperationError(kind, message)`. A route
@@ -163,6 +163,10 @@ admin reads only its own account. The admin UI shows them on the **Users** page
 (route `admin-users`; root creates, disables and resets), keeps the agent roster
 on **Agents** (route `users`, with presence metadata and an account filter), and
 lists an account's keys in the Accounts detail (secret shown once, never stored).
+An admin user may link one agent that already belongs to its account (root: any agent
+with live tokens) and mint tokens for it: `GET`/`PUT`/`DELETE /api/me/agent`,
+`POST /api/me/token` (a tokenless or foreign id is refused, so the link cannot
+claim a new identity; the "My agent" card on the Users page drives it).
 Routes: `GET /api/me`, `/api/admin-users`
 (roster, create, `PATCH` state, `POST .../password`). See
 `design/IDENTITY_MODEL.md` (M1).

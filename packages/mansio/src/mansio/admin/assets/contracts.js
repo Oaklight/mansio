@@ -451,6 +451,22 @@ export function parseAdminMessagesResult(raw) {
     return Object.freeze({ ...obj });
 }
 
+// GET /api/me/agent
+
+/**
+ * @typedef {Object} AdminMyAgentResult
+ * @property {Object|null} [agent]
+ */
+
+export function parseAdminMyAgentResult(raw) {
+    const document = 'GET /api/me/agent';
+    const obj = expectObject(raw, document);
+    if (obj.agent !== undefined && obj.agent !== null) {
+        expectType(obj.agent, 'object', `${document}: agent must be object`);
+    }
+    return Object.freeze({ ...obj });
+}
+
 // POST /api/prefixes
 
 /**
@@ -871,6 +887,61 @@ export function parseAdminUsersResult(raw) {
     return Object.freeze({ ...obj });
 }
 
+// PUT /api/me/agent
+
+/**
+ * @typedef {Object} AgentLinkedResult
+ * @property {boolean} ok
+ * @property {Object} agent
+ * @property {boolean} changed
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAgentLinkedResult(raw) {
+    const document = 'PUT /api/me/agent';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'agent', document);
+    expectType(obj.agent, 'object', `${document}: agent must be object`);
+    requireField(obj, 'changed', document);
+    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// DELETE /api/me/agent
+
+/**
+ * @typedef {Object} AgentUnlinkedResult
+ * @property {boolean} ok
+ * @property {boolean} changed
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAgentUnlinkedResult(raw) {
+    const document = 'DELETE /api/me/agent';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'changed', document);
+    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
 // POST /api/users/<user_id>/deprovision
 
 /**
@@ -1036,6 +1107,32 @@ export function parseGroupMemberRemovedResult(raw) {
     expectType(obj.user_id, 'string', `${document}: user_id must be string`);
     requireField(obj, 'changed', document);
     expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// POST /api/me/token
+
+/**
+ * @typedef {Object} MyTokenCreatedResult
+ * @property {boolean} ok
+ * @property {Object} token
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseMyTokenCreatedResult(raw) {
+    const document = 'POST /api/me/token';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'token', document);
+    expectType(obj.token, 'object', `${document}: token must be object`);
     if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
         expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
     }

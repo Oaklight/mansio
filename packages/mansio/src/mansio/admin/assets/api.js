@@ -14,6 +14,9 @@ import {
     parseAdminChannelsResult,
     parseAdminConfigResult,
     parseAdminMeResult,
+    parseAdminMyAgentResult,
+    parseAgentLinkedResult,
+    parseAgentUnlinkedResult,
     parseAdminGroupResult,
     parseAdminGroupsResult,
     parseAdminMessagesResult,
@@ -41,6 +44,7 @@ import {
     parseGroupDeletedResult,
     parseGroupMemberAddedResult,
     parseGroupMemberRemovedResult,
+    parseMyTokenCreatedResult,
 } from './contracts.js';
 import {
     toAccount,
@@ -52,6 +56,7 @@ import {
     toConfig,
     toCreatedToken,
     toGroup,
+    toLinkedAgent,
     toMessage,
     toPrefix,
     toQuotaSnapshot,
@@ -269,8 +274,43 @@ export class AdminAPI {
             username: typeof user.username === 'string' ? user.username : null,
             role: typeof user.role === 'string' ? user.role : 'admin',
             account_id: typeof user.account_id === 'string' ? user.account_id : null,
+            agent_id: typeof user.agent_id === 'string' ? user.agent_id : null,
             legacy: user.legacy === true,
         };
+    }
+
+    // ── My agent (human as agent) ──────────────────────────────
+
+    async getMyAgent() {
+        const data = parseAdminMyAgentResult(await this.request('/api/me/agent'));
+        return { agent: data.agent ? toLinkedAgent(data.agent) : null };
+    }
+
+    async linkMyAgent(userId) {
+        const data = parseAgentLinkedResult(
+            await this.request('/api/me/agent', {
+                method: 'PUT',
+                body: JSON.stringify({ user_id: userId }),
+            }),
+        );
+        return {
+            agent: toLinkedAgent(data.agent),
+            changed: data.changed,
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
+    async unlinkMyAgent() {
+        const data = parseAgentUnlinkedResult(await this.request('/api/me/agent', { method: 'DELETE' }));
+        return { changed: data.changed, audit_error: data.audit_error ?? null };
+    }
+
+    /** The returned `token.token` is the plaintext, shown once; do not store it. */
+    async createMyToken(label) {
+        const data = parseMyTokenCreatedResult(
+            await this.request('/api/me/token', { method: 'POST', body: JSON.stringify({ label }) }),
+        );
+        return { token: toCreatedToken(data.token), audit_error: data.audit_error ?? null };
     }
 
     async listAdminUsers() {
