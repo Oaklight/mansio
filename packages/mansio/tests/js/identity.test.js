@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test, { after } from 'node:test';
 
-import { installDom, textOf } from './dom_stub.js';
+import { buttonByText, installDom, textOf } from './dom_stub.js';
 
 const dom = installDom();
 const { toAccount, toAccountKey, toAdminUser, toUser } = await import(
@@ -193,6 +194,75 @@ test('role labels and the state toggle rules', () => {
     assert.equal(adminUsers.canToggle(root, me), false);
     assert.equal(adminUsers.canToggle(alice, { id: 'u1', role: 'admin' }), false);
     assert.equal(adminUsers.canToggle(alice, { id: 'x', role: 'admin' }), false);
+});
+
+test('password fields are masked, autocomplete-hinted, start empty and are wiped', () => {
+    const field = adminUsers.passwordField('New password', 'new-password');
+    assert.equal(field.input.getAttribute('type'), 'password');
+    assert.equal(field.input.getAttribute('autocomplete'), 'new-password');
+    assert.equal(field.input.value, '');
+    field.input.value = 'typed-secret';
+    field.wipe();
+    assert.equal(field.input.value, '');
+});
+
+test('the password dialog has masked empty inputs and clears them when closed', () => {
+    const me = { id: 'u1', role: 'admin' };
+    const user = toAdminUser(rawAdminUser());
+    const ownBody = dom.document.body;
+    adminUsers.passwordDialog(user, me, () => {});
+    const inputs = ownBody.querySelectorAll('input');
+    assert.equal(inputs.length, 3); // current, new, confirm: it is my own password
+    assert.deepEqual(
+        inputs.map((input) => [input.getAttribute('type'), input.getAttribute('autocomplete'), input.value]),
+        [
+            ['password', 'current-password', ''],
+            ['password', 'new-password', ''],
+            ['password', 'new-password', ''],
+        ],
+    );
+    inputs.forEach((input, index) => (input.value = `secret-${index}`));
+    buttonByText(ownBody, 'Cancel').listeners.click[0]();
+    assert.deepEqual(inputs.map((input) => input.value), ['', '', '']);
+    assert.equal(ownBody.querySelectorAll('input').length, 0); // the dialog is gone
+});
+
+test('root resetting another user sees no current-password field', () => {
+    const body = dom.document.body;
+    adminUsers.passwordDialog(toAdminUser(rawAdminUser()), { id: 'r', role: 'root' }, () => {});
+    const inputs = body.querySelectorAll('input');
+    assert.equal(inputs.length, 2);
+    buttonByText(body, 'Cancel').listeners.click[0]();
+});
+
+test('user-facing strings render real characters, not escape sequences', async () => {
+    const original = { me: api.me, listAdminUsers: api.listAdminUsers, listAccounts: api.listAccounts };
+    api.me = async () => ({ id: 'r', username: 'root', role: 'root', account_id: null, legacy: false });
+    api.listAdminUsers = async () => ({ users: [toAdminUser(rawAdminUser())] });
+    api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
+    try {
+        const result = await adminUsers.render({ id: null }, ctx);
+        const text = textOf(result.main);
+        assert.match(text, /1 admin user\(s\) \u00b7 signed in as root/);
+        assert.doesNotMatch(text, /\\u[0-9a-f]{4}/i);
+    } finally {
+        Object.assign(api, original);
+    }
+});
+
+test('no view source contains a double-escaped unicode sequence', () => {
+    const dir = new URL('../../src/mansio/admin/assets/views/', import.meta.url);
+    for (const name of readdirSync(dir)) {
+        const source = readFileSync(new URL(name, dir), 'utf8');
+        assert.doesNotMatch(source, /\\\\u[0-9a-fA-F]{4}/, `${name} has a double-escaped \\u sequence`);
+    }
+});
+
+test('the roster account filter falls back to all when its account is gone', () => {
+    assert.equal(usersView.resolveAccountFilter('all', ['acme']), 'all');
+    assert.equal(usersView.resolveAccountFilter('acme', ['acme', 'beta']), 'acme');
+    assert.equal(usersView.resolveAccountFilter('gone', ['acme']), 'all');
+    assert.equal(usersView.resolveAccountFilter('gone', []), 'all');
 });
 
 test('the admin users page lists users and the detail never shows a password', async () => {

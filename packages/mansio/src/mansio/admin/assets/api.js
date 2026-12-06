@@ -267,7 +267,7 @@ export class AdminAPI {
         return {
             id: typeof user.id === 'string' ? user.id : null,
             username: typeof user.username === 'string' ? user.username : null,
-            role: typeof user.role === 'string' ? user.role : 'root',
+            role: typeof user.role === 'string' ? user.role : 'admin',
             account_id: typeof user.account_id === 'string' ? user.account_id : null,
             legacy: user.legacy === true,
         };

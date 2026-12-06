@@ -55,6 +55,11 @@ export function accountChoices(users) {
     return [...new Set(users.map((user) => user.account_id).filter(Boolean))].sort();
 }
 
+/** The stored filter, or ``'all'`` when that account is no longer in the roster. */
+export function resolveAccountFilter(selected, choices) {
+    return selected === 'all' || choices.includes(selected) ? selected : 'all';
+}
+
 /** Roster rows of one account, or all of them. */
 export function filterByAccount(users, account) {
     return account === 'all' ? users : users.filter((user) => user.account_id === account);
@@ -210,6 +215,7 @@ export async function render(route, ctx) {
         return { main: errorState(error, () => ctx.refresh()), detail: null };
     }
 
+    filters.account = resolveAccountFilter(filters.account, accountChoices(data.users));
     const main = el(
         'div',
         {},

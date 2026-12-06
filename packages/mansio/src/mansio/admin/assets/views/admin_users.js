@@ -73,10 +73,10 @@ export function canToggle(user, me) {
 }
 
 /** A password field whose value is cleared by `wipe()`. */
-function passwordField(label, autocomplete) {
+export function passwordField(label, autocomplete) {
     const field = textField({ label, type: 'password' });
     const input = field.querySelector('input');
-    input.autocomplete = autocomplete;
+    input.setAttribute('autocomplete', autocomplete);
     return { field, input, wipe: () => (input.value = '') };
 }
 
@@ -101,7 +101,7 @@ function createDialog(accounts, onCreated) {
             account,
             el('p', {
                 className: 'muted',
-                text: 'An account admin can sign in, read its own account and manage that account\\u2019s agent tokens.',
+                text: 'An account admin can sign in, read its own account and manage that account\u2019s agent tokens.',
             }),
         ],
         onClose: () => password.wipe(),
@@ -136,7 +136,7 @@ function createDialog(accounts, onCreated) {
     dialog.open();
 }
 
-function passwordDialog(user, me, onChanged) {
+export function passwordDialog(user, me, onChanged) {
     const needsCurrent = user.id === me.id;
     const current = needsCurrent ? passwordField('Current password', 'current-password') : null;
     const next = passwordField('New password', 'new-password');
@@ -260,7 +260,7 @@ export async function render(route, ctx) {
         'div',
         {},
         pageHeader('Users', {
-            subtitle: `${users.length} admin user(s) \\u00b7 signed in as ${me.username || 'root (legacy session)'}`,
+            subtitle: `${users.length} admin user(s) \u00b7 signed in as ${me.username || 'root (legacy session)'}`,
             actions: [
                 {
                     label: 'Create user',
