@@ -9,6 +9,22 @@ Verifies:
 
 from __future__ import annotations
 
+import pytest
+from conftest import http_create_channel, http_create_namespace
+
+_META_CHANNEL = "project:test/meta"
+_BIG_META_CHANNEL = "project:test/metasize"
+
+
+@pytest.fixture(autouse=True)
+def _metadata_streams(server_url):
+    status, _ = http_create_namespace(server_url, name="test", owner="tester")
+    assert status == 201
+    for channel in (_META_CHANNEL, _BIG_META_CHANNEL):
+        status, _ = http_create_channel(server_url, channel, owner="tester")
+        assert status == 201
+    return server_url
+
 
 class TestMetadataTypeValidation:
     """Metadata must be a dict if provided."""
@@ -17,7 +33,7 @@ class TestMetadataTypeValidation:
         return http.post(
             f"{url}/v1/publish",
             json={
-                "channel": "test-meta",
+                "channel": _META_CHANNEL,
                 "sender": "tester",
                 "msg_type": "chat",
                 "payload": "test payload",
@@ -82,7 +98,7 @@ class TestMetadataTypeValidation:
         resp = http.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-meta",
+                "channel": _META_CHANNEL,
                 "sender": "tester",
                 "msg_type": "chat",
                 "payload": "test payload",
@@ -107,7 +123,7 @@ class TestMetadataSizeLimit:
         return http.post(
             f"{url}/v1/publish",
             json={
-                "channel": "test-metasize",
+                "channel": _BIG_META_CHANNEL,
                 "sender": "tester",
                 "msg_type": "chat",
                 "payload": "test",

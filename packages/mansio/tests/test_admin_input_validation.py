@@ -87,7 +87,7 @@ class TestAdminPublishValidation:
 
     def _body(self, **overrides) -> dict:
         body = {
-            "channel": "general",
+            "channel": "broadcast:admin",
             "sender": "admin-agent",
             "msg_type": "text",
             "payload": "hi",

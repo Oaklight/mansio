@@ -5,6 +5,10 @@ server derives from the token, the visibility and manage gates, and the
 denial bodies that avoid confirming a private object exists — is what the
 M6c move into ``operations.channels/acl/queue/presence`` must preserve.
 No assertion depends on routing internals.
+
+Policy streams live at ``<namespace>/<stream>``.  Per-channel HTTP routes
+cannot address that slash form yet, so namespace-level routes carry the ACL
+and deletion cases while channel meta uses a structural DM name.
 """
 
 from __future__ import annotations
@@ -13,7 +17,12 @@ import http.client
 import json
 import urllib.parse
 
-QUEUE_CHANNEL = "queue-lane"
+from conftest import http_create_namespace
+
+PROJECT_ID = "team"
+NAMESPACE = "project:team"
+LOG = f"{NAMESPACE}/coordination"
+QUEUE_CHANNEL = f"{NAMESPACE}/tasks"
 
 
 def _req(
@@ -50,6 +59,11 @@ def _supertoken(store) -> str:
     return store.create_token(user_id=None, label="parity supertoken")["token"]
 
 
+def _project(url: str, token: str, name: str = PROJECT_ID, owner: str | None = None) -> None:
+    status, data = http_create_namespace(url, token, template="project", name=name, owner=owner)
+    assert status == 201, data
+
+
 def _create(url: str, token: str, name: str, **extra) -> tuple[int, dict]:
     body = {"name": name, "type": "log", **extra}
     return _req(f"{url}/v1/channels", "POST", token, body)
@@ -66,18 +80,18 @@ def _publish(url: str, token: str, sender: str, channel: str, **extra) -> str:
     return data["message_id"]
 
 
-def _add_acl(url: str, token: str, channel: str, user_id: str, permission: str) -> None:
+def _add_namespace_acl(url: str, token: str, namespace: str, user_id: str, permission: str) -> None:
     status, data = _req(
-        f"{url}/v1/channels/{channel}/acl",
+        f"{url}/v1/namespaces/{namespace}/acl",
         "POST",
         token,
         {"user_id": user_id, "permission": permission},
     )
-    assert status == 201, data
+    assert status == 200, data
 
 
-def _acl_entries(url: str, token: str, channel: str) -> dict[str, dict]:
-    status, data = _req(f"{url}/v1/channels/{channel}/acl", "GET", token)
+def _namespace_acl(url: str, token: str, namespace: str) -> dict[str, dict]:
+    status, data = _req(f"{url}/v1/namespaces/{namespace}/acl", "GET", token)
     assert status == 200, data
     return {entry["user_id"]: entry for entry in data["acl"]}
 
@@ -88,8 +102,9 @@ def _acl_entries(url: str, token: str, channel: str) -> dict[str, dict]:
 def test_scoped_create_forces_the_token_user_as_owner(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
+    _project(url, tok["alice"])
 
-    status, data = _create(url, tok["alice"], "team", owner="bob")
+    status, data = _create(url, tok["alice"], "project:team/ops", owner="bob")
 
     assert status == 201, data
     owner = data["channel"]["owner"]
@@ -101,14 +116,19 @@ def test_supertoken_create_requires_and_records_an_explicit_owner(mansio_server)
     url, store, _bus, _server = mansio_server
     supertoken = _supertoken(store)
 
-    status, data = _create(url, supertoken, "team")
+    status, data = _create(url, supertoken, "project:team/ops")
     assert status == 400, data
     assert data == {
         "error": "Bad Request",
         "message": "'owner' is required for supertoken/no-auth",
     }
 
-    status, data = _create(url, supertoken, "team", owner="operator")
+    status, data = _create(url, supertoken, "project:team/ops", owner="operator")
+    assert status == 404, data
+    assert data == {"error": "Not Found", "message": "Namespace 'project:team' not found"}
+
+    _project(url, supertoken, owner="operator")
+    status, data = _create(url, supertoken, "project:team/ops", owner="operator")
     assert status == 201, data
     assert data["channel"]["owner"] == "operator"
 
@@ -117,9 +137,9 @@ def test_private_listing_uses_the_read_rule_in_both_modes(mansio_server) -> None
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
     supertoken = _supertoken(store)
-    assert _create(url, tok["alice"], "ops", visibility="private")[0] == 201
-    _publish(url, tok["alice"], "alice", "ops")
-    _add_acl(url, tok["alice"], "ops", "bob", "viewer")
+    _project(url, tok["alice"])
+    _publish(url, tok["alice"], "alice", LOG)
+    _add_namespace_acl(url, tok["alice"], NAMESPACE, "bob", "viewer")
 
     def visible(token: str, detail: bool) -> set[str]:
         suffix = "?detail=true" if detail else ""
@@ -128,46 +148,47 @@ def test_private_listing_uses_the_read_rule_in_both_modes(mansio_server) -> None
         return {ch["name"] if isinstance(ch, dict) else ch for ch in data["channels"]}
 
     for detail in (False, True):
-        assert "ops" not in visible(tok["eve"], detail), detail
-        assert "ops" in visible(tok["bob"], detail), detail
-        assert "ops" in visible(supertoken, detail), detail
+        assert LOG not in visible(tok["eve"], detail), detail
+        assert LOG in visible(tok["bob"], detail), detail
+        assert LOG in visible(supertoken, detail), detail
 
 
 def test_channel_meta_hides_a_private_channel_from_an_outsider(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
-    assert _create(url, tok["alice"], "ops", visibility="private")[0] == 201
-    _add_acl(url, tok["alice"], "ops", "bob", "viewer")
+    dm = "dm:alice:bob"
+    _publish(url, tok["alice"], "alice", dm)
 
-    status, denied = _req(f"{url}/v1/channels/ops/meta", "GET", tok["eve"])
+    status, denied = _req(f"{url}/v1/channels/{dm}/meta", "GET", tok["eve"])
     assert status == 404, denied
-    assert denied == {"error": "Not Found", "message": "Channel 'ops' not found"}
+    assert denied == {"error": "Not Found", "message": f"Channel '{dm}' not found"}
 
     unknown_status, unknown = _req(f"{url}/v1/channels/missing-lane/meta", "GET", tok["eve"])
     assert unknown_status == 404
     assert unknown == {"error": "Not Found", "message": "Channel 'missing-lane' not found"}
 
-    status, data = _req(f"{url}/v1/channels/ops/meta", "GET", tok["bob"])
+    status, data = _req(f"{url}/v1/channels/{dm}/meta", "GET", tok["bob"])
     assert status == 200, data
-    assert data["channel"]["name"] == "ops"
+    assert data["channel"]["name"] == dm
+    assert data["channel"]["type"] == "log"
 
 
 def test_delete_channel_is_owner_only(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
-    assert _create(url, tok["alice"], "ops")[0] == 201
-    _publish(url, tok["alice"], "alice", "ops")
+    _project(url, tok["alice"])
+    _publish(url, tok["alice"], "alice", LOG)
 
-    status, data = _req(f"{url}/v1/channels/ops", "DELETE", tok["bob"])
+    status, data = _req(f"{url}/v1/namespaces/{NAMESPACE}", "DELETE", tok["bob"])
     assert status == 403, data
     assert data == {
         "error": "Forbidden",
-        "message": "Scoped tokens cannot delete shared channels",
+        "message": "Agent 'bob' lacks manage permission on 'project:team'",
     }
 
-    status, data = _req(f"{url}/v1/channels/ops", "DELETE", tok["alice"])
+    status, data = _req(f"{url}/v1/namespaces/{NAMESPACE}", "DELETE", tok["alice"])
     assert status == 200, data
-    assert data == {"deleted": 1, "channel": "ops"}
+    assert data == {"deleted": True, "namespace": NAMESPACE}
 
 
 def test_delete_missing_channel_keeps_the_caller_specific_status(mansio_server) -> None:
@@ -175,19 +196,13 @@ def test_delete_missing_channel_keeps_the_caller_specific_status(mansio_server) 
     tok = _tokens(store)
     supertoken = _supertoken(store)
 
-    status, data = _req(f"{url}/v1/channels/ghost-lane", "DELETE", tok["bob"])
-    assert status == 403, data
-    assert data == {
-        "error": "Forbidden",
-        "message": "Scoped tokens cannot delete shared channels",
-    }
-
-    status, data = _req(f"{url}/v1/channels/ghost-lane", "DELETE", supertoken)
+    status, data = _req(f"{url}/v1/namespaces/ghost-lane", "DELETE", tok["bob"])
     assert status == 404, data
-    assert data == {
-        "error": "Not Found",
-        "message": "Channel 'ghost-lane' not found or already empty",
-    }
+    assert data == {"error": "Not Found", "message": "Namespace 'ghost-lane' not found"}
+
+    status, data = _req(f"{url}/v1/namespaces/ghost-lane", "DELETE", supertoken)
+    assert status == 404, data
+    assert data == {"error": "Not Found", "message": "Namespace 'ghost-lane' not found"}
 
 
 # ── ACL ─────────────────────────────────────────────────────────────────
@@ -196,69 +211,54 @@ def test_delete_missing_channel_keeps_the_caller_specific_status(mansio_server) 
 def test_scoped_acl_writes_record_the_caller_as_grantor(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
-    assert _create(url, tok["alice"], "ops")[0] == 201
+    _project(url, tok["alice"])
 
-    _add_acl(url, tok["alice"], "ops", "bob", "viewer")
-    assert _acl_entries(url, tok["alice"], "ops")["bob"]["granted_by"] == "alice"
+    _add_namespace_acl(url, tok["alice"], NAMESPACE, "bob", "viewer")
+    assert _namespace_acl(url, tok["alice"], NAMESPACE)["bob"]["granted_by"] == "alice"
 
-    status, data = _req(
-        f"{url}/v1/channels/ops/acl",
-        "PUT",
-        tok["alice"],
-        {"acl": [{"user_id": "carol", "permission": "member"}]},
-    )
-    assert status == 200, data
-    assert data == {"status": "ok", "count": 1}
-    assert _acl_entries(url, tok["alice"], "ops")["carol"]["granted_by"] == "alice"
+    _add_namespace_acl(url, tok["alice"], NAMESPACE, "carol", "member")
+    carol = _namespace_acl(url, tok["alice"], NAMESPACE)["carol"]
+    assert carol["granted_by"] == "alice"
+    assert carol["permission"] == "member"
 
 
 def test_supertoken_acl_writes_record_no_grantor(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     supertoken = _supertoken(store)
-    assert _create(url, supertoken, "ops", owner="operator")[0] == 201
+    _project(url, supertoken, owner="operator")
 
-    _add_acl(url, supertoken, "ops", "bob", "viewer")
-    assert _acl_entries(url, supertoken, "ops")["bob"]["granted_by"] is None
+    _add_namespace_acl(url, supertoken, NAMESPACE, "bob", "viewer")
+    assert _namespace_acl(url, supertoken, NAMESPACE)["bob"]["granted_by"] is None
 
-    status, data = _req(
-        f"{url}/v1/channels/ops/acl",
-        "PUT",
-        supertoken,
-        {"acl": [{"user_id": "carol", "permission": "member"}]},
-    )
-    assert status == 200, data
-    assert _acl_entries(url, supertoken, "ops")["carol"]["granted_by"] is None
+    _add_namespace_acl(url, supertoken, NAMESPACE, "carol", "member")
+    carol = _namespace_acl(url, supertoken, NAMESPACE)["carol"]
+    assert carol["granted_by"] is None
+    assert carol["permission"] == "member"
 
 
 def test_acl_access_uses_the_manage_gate(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
-    assert _create(url, tok["alice"], "ops", visibility="private")[0] == 201
-    _add_acl(url, tok["alice"], "ops", "bob", "viewer")
+    _project(url, tok["alice"])
+    _add_namespace_acl(url, tok["alice"], NAMESPACE, "bob", "viewer")
 
     add = {"user_id": "carol", "permission": "member"}
-    status, data = _req(f"{url}/v1/channels/ops/acl", "POST", tok["bob"], add)
+    status, data = _req(f"{url}/v1/namespaces/{NAMESPACE}/acl", "POST", tok["bob"], add)
     assert status == 403, data
     assert data == {
         "error": "Forbidden",
-        "message": "Agent 'bob' lacks manage permission on 'ops'",
+        "message": "Agent 'bob' lacks manage permission on 'project:team'",
     }
 
-    status, data = _req(f"{url}/v1/channels/ops/acl", "GET", tok["bob"])
-    assert status == 403, data
-    assert data == {
-        "error": "Forbidden",
-        "message": "Agent 'bob' lacks manage permission on 'ops'",
-    }
+    status, data = _req(f"{url}/v1/namespaces/{NAMESPACE}/acl", "GET", tok["bob"])
+    assert status == 200, data
+    assert {entry["user_id"] for entry in data["acl"]} == {"alice", "bob"}
 
-    status, data = _req(f"{url}/v1/channels/ops/acl", "GET", tok["eve"])
-    assert status == 403, data
-    assert data == {
-        "error": "Forbidden",
-        "message": "Agent 'eve' lacks manage permission on 'ops'",
-    }
+    status, data = _req(f"{url}/v1/namespaces/{NAMESPACE}/acl", "GET", tok["eve"])
+    assert status == 404, data
+    assert data == {"error": "Not Found", "message": "Namespace 'project:team' not found"}
 
-    assert _acl_entries(url, tok["alice"], "ops")["bob"]["permission"] == "viewer"
+    assert _namespace_acl(url, tok["alice"], NAMESPACE)["bob"]["permission"] == "viewer"
 
 
 # ── Queue ───────────────────────────────────────────────────────────────
@@ -267,6 +267,7 @@ def test_acl_access_uses_the_manage_gate(mansio_server) -> None:
 def test_scoped_claim_ignores_the_body_claimed_by(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
+    _project(url, tok["alice"])
     _publish(url, tok["alice"], "alice", QUEUE_CHANNEL, queue=True)
 
     status, data = _req(
@@ -285,6 +286,7 @@ def test_supertoken_claim_requires_and_records_the_explicit_claimer(mansio_serve
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
     supertoken = _supertoken(store)
+    _project(url, tok["alice"])
     _publish(url, tok["alice"], "alice", QUEUE_CHANNEL, queue=True)
 
     status, data = _req(
@@ -310,9 +312,8 @@ def test_supertoken_claim_requires_and_records_the_explicit_claimer(mansio_serve
 def test_queue_status_denial_is_the_no_state_body(mansio_server) -> None:
     url, store, _bus, _server = mansio_server
     tok = _tokens(store)
-    status, data = _create(url, tok["alice"], "private-queue", visibility="private", type="queue")
-    assert status == 201, data
-    message_id = _publish(url, tok["alice"], "alice", "private-queue", queue=True)
+    _project(url, tok["alice"])
+    message_id = _publish(url, tok["alice"], "alice", QUEUE_CHANNEL, queue=True)
 
     # The state exists and is visible to a participant.
     status, data = _req(f"{url}/v1/queue/status?message_id={message_id}", "GET", tok["alice"])

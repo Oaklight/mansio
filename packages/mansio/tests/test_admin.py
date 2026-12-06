@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 
 import pytest
+from conftest import create_project_namespace
 from mansio.backends import MemoryBackend, SQLiteBackend
 from mansio.bus import Bus, SQLiteBus
 
@@ -388,11 +389,15 @@ class TestAdminAPI:
 
     def test_publish_message(self, server_url):
         url, bus = server_url
+        create_project_namespace(bus, "test", owner="admin")
+        bus.create_channel(
+            "project:test/general", "admin", visibility="public", namespace="project:test"
+        )
         result = self._post(
             url,
             "/api/messages",
             {
-                "channel": "test",
+                "channel": "project:test/general",
                 "sender": "admin",
                 "msg_type": "text",
                 "payload": "hello from admin",
@@ -403,7 +408,7 @@ class TestAdminAPI:
         assert result["message_id"]
 
         # Verify message was stored
-        msgs = bus.query("test")
+        msgs = bus.query("project:test/general")
         assert len(msgs) == 1
         assert msgs[0].payload == "hello from admin"
 

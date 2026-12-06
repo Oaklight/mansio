@@ -16,6 +16,7 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    Namespace,
     Subscription,
     UserPresence,
     metadata_matches,
@@ -412,8 +413,12 @@ class ChannelStore(Protocol):
         """Return channel metadata, or None if the channel is not registered."""
         ...
 
-    def list_channels_meta(self) -> list[ChannelMeta]:
-        """Return metadata for all registered channels."""
+    def list_channels_meta(self, namespace: str | None = None) -> list[ChannelMeta]:
+        """Return metadata for all registered channels.
+
+        Args:
+            namespace: When set, return only streams of that namespace.
+        """
         ...
 
     def update_channel(
@@ -516,6 +521,57 @@ class ChannelStore(Protocol):
             Mapping of channel name to the same answer
             :meth:`check_access` would return for that name.
         """
+        ...
+
+
+@runtime_checkable
+class NamespaceStore(Protocol):
+    """Optional capability: namespaces, template streams, and namespace ACL.
+
+    A namespace is the policy and provisioning boundary above a stream.
+    Backends that implement it own the namespace rows and the namespace-level
+    ACL defaults that streams inherit.
+    """
+
+    def create_namespace(self, namespace: Namespace) -> None:
+        """Create a namespace and its default streams atomically.
+
+        Args:
+            namespace: Namespace row. ``default_streams`` are provisioned by
+                the implementation with owner ``namespace.owner``, private
+                visibility, and the template's stream type.
+
+        Raises:
+            ValueError: If the namespace already exists.
+        """
+        ...
+
+    def get_namespace(self, name: str) -> Namespace | None:
+        """Return one namespace, or ``None``."""
+        ...
+
+    def list_namespaces(self) -> list[Namespace]:
+        """Return every namespace, sorted by name."""
+        ...
+
+    def delete_namespace(self, name: str) -> bool:
+        """Delete a namespace, its streams, and their messages."""
+        ...
+
+    def get_namespace_acl(self, namespace: str) -> list[ACLEntry]:
+        """Return ACL defaults for *namespace* (``ACLEntry.channel`` holds it)."""
+        ...
+
+    def add_namespace_acl_entry(self, entry: ACLEntry) -> None:
+        """Add or update one namespace ACL entry."""
+        ...
+
+    def remove_namespace_acl_entry(self, namespace: str, user_id: str) -> bool:
+        """Remove one namespace ACL entry."""
+        ...
+
+    def check_namespace_access(self, namespace: str, user_id: str, required: str = "read") -> bool:
+        """Check the namespace-level default permission for *user_id*."""
         ...
 
 

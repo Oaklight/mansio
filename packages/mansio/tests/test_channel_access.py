@@ -10,11 +10,14 @@ from __future__ import annotations
 import threading
 import time
 
+from conftest import create_self_namespace
 from mansio import MansioServer
 from mansio.adapters.http import HttpAdapter
 from mansio.authz import is_channel_member
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
+
+NOTEBOOK = "self:alice/notebook"
 
 # ──────────────────────────────────────────────
 # Unit tests for is_channel_member (#249)
@@ -24,11 +27,9 @@ from mansio.bus import Bus
 class TestIsChannelMember:
     """is_channel_member must use structural parsing, not substring match."""
 
-    def test_notebook_owner_matches(self) -> None:
-        assert is_channel_member("alice", "notebook:alice") is True
-
-    def test_memory_owner_matches(self) -> None:
-        assert is_channel_member("bob", "memory:bob") is True
+    def test_self_stream_is_not_a_member_channel(self) -> None:
+        """Record streams are owner-only by type, not by membership."""
+        assert is_channel_member("alice", NOTEBOOK) is False
 
     def test_dm_participant_a_matches(self) -> None:
         assert is_channel_member("alice", "dm:alice:bob") is True
@@ -38,31 +39,23 @@ class TestIsChannelMember:
 
     # --- False-positive regressions (#249) ---
 
-    def test_notebook_prefix_does_not_match_as_user(self) -> None:
-        """User 'notebook' must NOT match channel 'notebook:alice'."""
-        assert is_channel_member("notebook", "notebook:alice") is False
-
-    def test_memory_prefix_does_not_match_as_user(self) -> None:
-        """User 'memory' must NOT match channel 'memory:bob'."""
-        assert is_channel_member("memory", "memory:bob") is False
-
     def test_dm_prefix_does_not_match_as_user(self) -> None:
         """User 'dm' must NOT match channel 'dm:alice:bob'."""
         assert is_channel_member("dm", "dm:alice:bob") is False
 
-    def test_unrelated_user_does_not_match_notebook(self) -> None:
-        assert is_channel_member("eve", "notebook:alice") is False
+    def test_unrelated_user_does_not_match_self_stream(self) -> None:
+        assert is_channel_member("eve", NOTEBOOK) is False
 
     def test_unrelated_user_does_not_match_dm(self) -> None:
         assert is_channel_member("eve", "dm:alice:bob") is False
 
-    def test_substring_user_does_not_match_notebook(self) -> None:
-        """User 'ali' must NOT match channel 'notebook:alice'."""
-        assert is_channel_member("ali", "notebook:alice") is False
+    def test_substring_user_does_not_match_self_stream(self) -> None:
+        """User 'ali' must NOT match channel 'self:alice/notebook'."""
+        assert is_channel_member("ali", NOTEBOOK) is False
 
     def test_public_channel_returns_false(self) -> None:
         """Non-private channels always return False (not a member concept)."""
-        assert is_channel_member("alice", "general") is False
+        assert is_channel_member("alice", "project:team/coordination") is False
 
 
 # ──────────────────────────────────────────────
@@ -104,19 +97,20 @@ class TestQueryPrivateChannelAccess:
             eve_token = store.create_token("eve", "Eve")["token"]
 
             # Populate alice's private notebook
-            bus.publish("notebook:alice", "alice", "note", "secret note 1")
-            bus.publish("notebook:alice", "alice", "note", "secret note 2")
-            bus.publish("notebook:alice", "alice", "note", "secret note 3")
+            create_self_namespace(bus, "alice")
+            bus.publish(NOTEBOOK, "alice", "note", "secret note 1")
+            bus.publish(NOTEBOOK, "alice", "note", "secret note 2")
+            bus.publish(NOTEBOOK, "alice", "note", "secret note 3")
 
             http_eve = HttpClient(headers={"Authorization": f"Bearer {eve_token}"})
-            resp = http_eve.get(f"{url}/v1/query?channel=notebook:alice")
+            resp = http_eve.get(f"{url}/v1/query?channel={NOTEBOOK}")
             assert resp.status_code == 403
             body = resp.json()
             assert body["error"] == "Forbidden"
 
             # Alice CAN query her own notebook
             http_alice = HttpClient(headers={"Authorization": f"Bearer {alice_token}"})
-            resp = http_alice.get(f"{url}/v1/query?channel=notebook:alice")
+            resp = http_alice.get(f"{url}/v1/query?channel={NOTEBOOK}")
             assert resp.status_code == 200
             body = resp.json()
             assert body["count"] == 3
@@ -153,10 +147,11 @@ class TestQueryPrivateChannelAccess:
             eve_token = store.create_token("eve", "Eve")["token"]
 
             for i in range(5):
-                bus.publish("notebook:alice", "alice", "note", f"note {i}")
+                create_self_namespace(bus, "alice")
+                bus.publish(NOTEBOOK, "alice", "note", f"note {i}")
 
             http_eve = HttpClient(headers={"Authorization": f"Bearer {eve_token}"})
-            resp = http_eve.get(f"{url}/v1/query?channel=notebook:alice")
+            resp = http_eve.get(f"{url}/v1/query?channel={NOTEBOOK}")
             assert resp.status_code == 403
             body = resp.json()
             # The response must NOT contain a "total" key
@@ -174,10 +169,11 @@ class TestQueryPrivateChannelAccess:
             super_token = store.create_token(user_id=None, label="admin")["token"]
             store.create_token("alice", "Alice")
 
-            bus.publish("notebook:alice", "alice", "note", "secret")
+            create_self_namespace(bus, "alice")
+            bus.publish(NOTEBOOK, "alice", "note", "secret")
 
             http_admin = HttpClient(headers={"Authorization": f"Bearer {super_token}"})
-            resp = http_admin.get(f"{url}/v1/query?channel=notebook:alice")
+            resp = http_admin.get(f"{url}/v1/query?channel={NOTEBOOK}")
             assert resp.status_code == 200
         finally:
             server.shutdown()

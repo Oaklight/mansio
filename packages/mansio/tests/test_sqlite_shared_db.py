@@ -16,6 +16,7 @@ import time
 import urllib.parse
 
 import pytest
+from conftest import create_project_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import SQLiteBackend
@@ -51,6 +52,7 @@ def shared_db_server(tmp_path):
     backend = SQLiteBackend(db_path)
     token_store = TokenStore(db_path)
     bus = Bus(backend=backend)
+    create_project_namespace(bus, "dup-issue", owner="alice")
     adapter = HttpAdapter(host="127.0.0.1", port=0, token_store=token_store)
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -70,10 +72,14 @@ def test_duplicate_create_does_not_block_authenticated_requests(shared_db_server
     url, store = shared_db_server
     token = store.create_token(user_id="alice", label="alice test token")["token"]
 
-    status, first = _req(f"{url}/v1/channels", "POST", token, {"name": "dup", "type": "log"})
+    status, first = _req(
+        f"{url}/v1/channels", "POST", token, {"name": "project:dup-issue/dup", "type": "log"}
+    )
     assert status == 201, first
 
-    status, conflict = _req(f"{url}/v1/channels", "POST", token, {"name": "dup", "type": "log"})
+    status, conflict = _req(
+        f"{url}/v1/channels", "POST", token, {"name": "project:dup-issue/dup", "type": "log"}
+    )
     assert status == 409, conflict
     assert conflict["error"] == "Conflict"
     assert "already exists" in conflict["message"]

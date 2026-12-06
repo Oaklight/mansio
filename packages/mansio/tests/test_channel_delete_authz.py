@@ -16,6 +16,14 @@ import json
 import urllib.parse
 
 import pytest
+from conftest import http_create_namespace
+
+CHANNEL = "project:team/ops"
+
+
+def _project(url: str, token: str | None, name: str, owner: str | None = None) -> None:
+    status, data = http_create_namespace(url, token, name=name, owner=owner)
+    assert status == 201, data
 
 
 def _req(url: str, method: str, token: str | None = None, body: dict | None = None):
@@ -75,45 +83,48 @@ class TestOwnerCanDelete:
     def test_owner_deletes_plain_channel(self, mansio_server, visibility: str) -> None:
         url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "team", visibility=visibility)
-        _publish(url, tok["alice"], "alice", "team")
+        _project(url, tok["alice"], "team")
+        _create(url, tok["alice"], CHANNEL, visibility=visibility)
+        _publish(url, tok["alice"], "alice", CHANNEL)
 
-        status, data = _delete(url, tok["alice"], "team")
+        status, data = _delete(url, tok["alice"], CHANNEL)
 
         assert status == 200, data
-        assert data == {"deleted": 1, "channel": "team"}
-        assert bus.get_channel_meta("team") is None
+        assert data == {"deleted": 1, "channel": CHANNEL}
+        assert bus.get_channel_meta(CHANNEL) is None
 
     def test_acl_owner_preset_can_delete(self, mansio_server) -> None:
         url, store, _bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "team")
-        _publish(url, tok["alice"], "alice", "team")
+        _project(url, tok["alice"], "team")
+        _create(url, tok["alice"], CHANNEL)
+        _publish(url, tok["alice"], "alice", CHANNEL)
         status, data = _req(
-            f"{url}/v1/channels/team/acl",
+            f"{url}/v1/channels/{CHANNEL}/acl",
             "POST",
             tok["alice"],
             {"user_id": "bob", "permission": "owner"},
         )
         assert status == 201, data
 
-        status, data = _delete(url, tok["bob"], "team")
+        status, data = _delete(url, tok["bob"], CHANNEL)
         assert status == 200, data
 
     def test_acl_delete_verb_can_delete(self, mansio_server) -> None:
         url, store, _bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "team")
-        _publish(url, tok["alice"], "alice", "team")
+        _project(url, tok["alice"], "team")
+        _create(url, tok["alice"], CHANNEL)
+        _publish(url, tok["alice"], "alice", CHANNEL)
         status, data = _req(
-            f"{url}/v1/channels/team/acl",
+            f"{url}/v1/channels/{CHANNEL}/acl",
             "POST",
             tok["alice"],
             {"user_id": "bob", "permission": "delete"},
         )
         assert status == 201, data
 
-        status, data = _delete(url, tok["bob"], "team")
+        status, data = _delete(url, tok["bob"], CHANNEL)
         assert status == 200, data
 
 
@@ -122,28 +133,30 @@ class TestNonOwnerIsDenied:
         """``manage`` controls the ACL; deletion needs ``delete``/``owner``."""
         url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "team")
-        _publish(url, tok["alice"], "alice", "team")
+        _project(url, tok["alice"], "team")
+        _create(url, tok["alice"], CHANNEL)
+        _publish(url, tok["alice"], "alice", CHANNEL)
         status, data = _req(
-            f"{url}/v1/channels/team/acl",
+            f"{url}/v1/channels/{CHANNEL}/acl",
             "POST",
             tok["alice"],
             {"user_id": "bob", "permission": "manage"},
         )
         assert status == 201, data
 
-        status, data = _delete(url, tok["bob"], "team")
+        status, data = _delete(url, tok["bob"], CHANNEL)
         assert status == 403, data
         assert data["message"] == SHARED_DENIAL
-        assert bus.get_channel_meta("team") is not None
+        assert bus.get_channel_meta(CHANNEL) is not None
 
     def test_member_and_stranger_keep_the_existing_denial(self, mansio_server) -> None:
         url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "team", visibility="private")
-        _publish(url, tok["alice"], "alice", "team")
+        _project(url, tok["alice"], "team")
+        _create(url, tok["alice"], CHANNEL, visibility="private")
+        _publish(url, tok["alice"], "alice", CHANNEL)
         status, data = _req(
-            f"{url}/v1/channels/team/acl",
+            f"{url}/v1/channels/{CHANNEL}/acl",
             "POST",
             tok["alice"],
             {"user_id": "bob", "permission": "member"},
@@ -151,20 +164,20 @@ class TestNonOwnerIsDenied:
         assert status == 201, data
 
         for user in ("bob", "eve"):
-            status, data = _delete(url, tok[user], "team")
+            status, data = _delete(url, tok[user], CHANNEL)
             assert status == 403, data
             assert data["message"] == SHARED_DENIAL
 
         # Nothing was removed.
-        assert bus.get_channel_meta("team") is not None
+        assert bus.get_channel_meta(CHANNEL) is not None
 
     def test_unregistered_plain_channel_stays_denied(self, mansio_server) -> None:
         url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        _publish(url, tok["alice"], "alice", "work")
-        assert bus.get_channel_meta("work") is None
+        _project(url, tok["alice"], "team")
+        assert bus.get_channel_meta(CHANNEL) is None
 
-        status, data = _delete(url, tok["alice"], "work")
+        status, data = _delete(url, tok["alice"], CHANNEL)
         assert status == 403, data
         assert data["message"] == SHARED_DENIAL
 
@@ -192,22 +205,24 @@ class TestUnchangedRules:
     def test_supertoken_still_deletes(self, mansio_server) -> None:
         url, store, _bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "team", visibility="private")
-        _publish(url, tok["alice"], "alice", "team")
+        _project(url, tok["alice"], "team")
+        _create(url, tok["alice"], CHANNEL, visibility="private")
+        _publish(url, tok["alice"], "alice", CHANNEL)
         supertoken = store.create_token(user_id=None, label="super")["token"]
 
-        status, data = _delete(url, supertoken, "team")
+        status, data = _delete(url, supertoken, CHANNEL)
         assert status == 200, data
 
     def test_no_auth_still_deletes(self, server_url) -> None:
+        _project(server_url, None, "team", owner="alice")
         status, data = _req(
             f"{server_url}/v1/channels",
             "POST",
             None,
-            {"name": "team", "owner": "alice", "visibility": "private", "type": "log"},
+            {"name": CHANNEL, "owner": "alice", "visibility": "private", "type": "log"},
         )
         assert status == 201, data
-        _publish(server_url, None, "alice", "team")
+        _publish(server_url, None, "alice", CHANNEL)
 
-        status, data = _delete(server_url, None, "team")
+        status, data = _delete(server_url, None, CHANNEL)
         assert status == 200, data

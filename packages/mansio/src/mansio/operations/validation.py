@@ -21,7 +21,14 @@ from mansio_core.contracts import (
     RESOURCE_TERMINAL_STATUSES,
     RESOURCE_VALUES,
 )
-from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION, is_valid_user_id
+from mansio_core.types import (
+    TAG_KINDS,
+    TAG_SCHEMA_VERSION,
+    is_valid_project_namespace_name,
+    is_valid_stream_name,
+    is_valid_user_id,
+    split_namespace_stream,
+)
 
 from mansio.authz import (
     DM_NAME_EXPECTED,
@@ -37,15 +44,12 @@ if TYPE_CHECKING:
     from mansio.token_store import TokenStore
 
 # Channel naming rules:
-# - User channels: 3-64 chars, must contain a letter, start with [a-z],
-#   end with [a-z0-9], no consecutive special chars
-# - System/auto channels (_system:, dm:, notebook:, memory:, broadcast:)
-#   are exempt from user rules — validated separately
-# User channels: no colons (reserved for system prefixes), Unicode letters OK
-# End anchor [^\W_] = letters/digits (no trailing underscore)
-_USER_CHANNEL_RE = re.compile(r"^(?=[^\W\d_])[\w.-]{1,63}[^\W_]\Z")
-_NO_CONSECUTIVE_SPECIALS = re.compile(r"[._-]{2}")
-_RESERVED_PREFIXES = ("_system:", "dm:", "notebook:", "memory:", "broadcast:")
+# - Policy streams: ``<namespace>/<stream>``; the namespace is a project
+#   name, ``self:<user>`` or ``tenant:<account>``, and the stream segment is
+#   lowercase letters, digits, ``.``, ``_`` and ``-``.
+# - System/structural namespaces (_system:, dm:, broadcast:) are exempt from
+#   the user rules and validated separately.
+_RESERVED_PREFIXES = ("_system:", "dm:", "broadcast:")
 # Reserved names carry generated segments: a directed DM is
 # ``dm:<64>:<64>:<64>`` (197 chars), so the generic system limit is 200.
 _SYSTEM_CHANNEL_RE = re.compile(r"^[\w_][\w:.-]{1,198}[\w]\Z")
@@ -468,7 +472,9 @@ def validate_channel_name(channel: str, token_store: TokenStore | None = None) -
     """Raise ``OperationError`` unless *channel* is a valid name.
 
     The message text is the one the HTTP API has always returned; the
-    adapter owns the status mapping.
+    adapter owns the status mapping. Policy streams must be
+    ``<namespace>/<stream>``; plain names are rejected because there is no
+    implicit namespace.
     """
     if invalid_dm_name(channel):
         raise OperationError("bad_request", DM_NAME_EXPECTED)
@@ -478,6 +484,23 @@ def validate_channel_name(channel: str, token_store: TokenStore | None = None) -
     if is_reserved:
         if not _SYSTEM_CHANNEL_RE.match(channel):
             raise OperationError("bad_request", "Invalid system channel name")
+        return
+
+    parsed = split_namespace_stream(channel)
+    if parsed is not None:
+        namespace, stream = parsed
+        if len(channel) < 3 or len(channel) > 200:
+            raise OperationError("bad_request", "Invalid stream name length")
+        if not _valid_namespace_name(namespace):
+            raise OperationError(
+                "bad_request",
+                "Namespace must be 'project:<name>', 'self:<user>' or 'tenant:<account>'",
+            )
+        if not is_valid_stream_name(stream):
+            raise OperationError(
+                "bad_request",
+                "Stream name must be 1-64 chars of lowercase letters, digits, '.', '_' or '-'",
+            )
         return
 
     # Check for custom registered prefix (channel contains colon)
@@ -492,18 +515,19 @@ def validate_channel_name(channel: str, token_store: TokenStore | None = None) -
             f"Prefix '{prefix}:' is not registered. Register custom prefixes via admin panel.",
         )
 
-    # Plain user channel — no colons
-    if len(channel) < 3 or not _USER_CHANNEL_RE.match(channel):
-        raise OperationError(
-            "bad_request",
-            "Channel name must be 3-64 chars, start with letter, end with letter/digit, "
-            "lowercase, no colons (use registered prefixes for namespaced channels)",
-        )
-    if not any(c.isalpha() for c in channel):
-        raise OperationError("bad_request", "Channel name must contain at least one letter")
-    if channel != channel.lower():
-        raise OperationError("bad_request", "Channel name must be lowercase")
-    if _NO_CONSECUTIVE_SPECIALS.search(channel):
-        raise OperationError(
-            "bad_request", "Channel name cannot contain consecutive special characters"
-        )
+    raise OperationError(
+        "bad_request",
+        "Channel name must be '<namespace>/<stream>'; plain names are not namespaced",
+    )
+
+
+def _valid_namespace_name(namespace: str) -> bool:
+    """Return True for ``project:``, ``self:`` or ``tenant:`` names."""
+    if namespace.startswith("project:"):
+        return is_valid_project_namespace_name(namespace[len("project:") :])
+    if namespace.startswith("self:"):
+        return is_valid_user_id(namespace[len("self:") :])
+    if namespace.startswith("tenant:"):
+        account = namespace[len("tenant:") :]
+        return bool(account) and account == account.lower() and ":" not in account
+    return False

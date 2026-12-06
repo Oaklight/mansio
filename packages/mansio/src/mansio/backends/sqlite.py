@@ -22,8 +22,11 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    Namespace,
     Subscription,
     UserPresence,
+    namespace_stream_name,
+    permission_allows,
 )
 
 from mansio._vendor.retry import retry
@@ -35,6 +38,7 @@ from mansio.backend_ports import (
     Compactable,
     Deletable,
     GroupStore,
+    NamespaceStore,
     Presenceable,
     SubscriptionStore,
 )
@@ -86,7 +90,25 @@ def _decode_filter(value: str) -> dict | None:
 logger = get_logger(__name__)
 
 # Current schema version — bump when the schema changes.
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
+
+_NAMESPACES_DDL = """\
+CREATE TABLE IF NOT EXISTS namespaces (
+    name TEXT PRIMARY KEY,
+    template TEXT NOT NULL,
+    owner TEXT,
+    account_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS namespace_acl (
+    namespace TEXT NOT NULL REFERENCES namespaces(name) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    permission TEXT NOT NULL DEFAULT 'viewer',
+    granted_at TEXT NOT NULL,
+    granted_by TEXT,
+    PRIMARY KEY (namespace, user_id)
+);
+"""
 
 _SUBSCRIPTIONS_DDL = """\
 CREATE TABLE IF NOT EXISTS subscriptions (
@@ -167,12 +189,14 @@ CREATE TABLE IF NOT EXISTS user_presence (
 );
 """
     + _SUBSCRIPTIONS_DDL
+    + _NAMESPACES_DDL
     + """CREATE TABLE IF NOT EXISTS channels (
     name TEXT PRIMARY KEY,
     owner TEXT NOT NULL,
     visibility TEXT NOT NULL DEFAULT 'public',
     created_at TEXT NOT NULL,
-    type TEXT NOT NULL DEFAULT 'log'
+    type TEXT NOT NULL DEFAULT 'log',
+    namespace TEXT REFERENCES namespaces(name) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS channel_acl (
     channel TEXT NOT NULL REFERENCES channels(name) ON DELETE CASCADE,
@@ -479,17 +503,39 @@ def _migrate_v5_to_v6(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migrate_v6_to_v7(conn: sqlite3.Connection) -> None:
+    """Add namespaces and the ``channels.namespace`` column."""
+    conn.executescript(_NAMESPACES_DDL)
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if "channels" not in tables:
+        return
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(channels)").fetchall()}
+    if "namespace" not in columns:
+        conn.execute(
+            "ALTER TABLE channels ADD COLUMN namespace TEXT "
+            "REFERENCES namespaces(name) ON DELETE CASCADE"
+        )
+
+
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
     4: _migrate_v3_to_v4,
     5: _migrate_v4_to_v5,
     6: _migrate_v5_to_v6,
+    7: _migrate_v6_to_v7,
 }
 
 
 class SQLiteBackend(
-    Backend, Presenceable, SubscriptionStore, Compactable, Deletable, ChannelStore, GroupStore
+    Backend,
+    Presenceable,
+    SubscriptionStore,
+    Compactable,
+    Deletable,
+    ChannelStore,
+    NamespaceStore,
+    GroupStore,
 ):
     """SQLite-backed message backend.
 
@@ -1215,9 +1261,17 @@ class SQLiteBackend(
         with self._lock, self._conn:
             try:
                 self._conn.execute(
-                    "INSERT INTO channels (name, owner, visibility, created_at, type) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (meta.name, meta.owner, meta.visibility, meta.created_at, stream_type),
+                    "INSERT INTO channels "
+                    "(name, owner, visibility, created_at, type, namespace) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        meta.name,
+                        meta.owner,
+                        meta.visibility,
+                        meta.created_at,
+                        stream_type,
+                        meta.namespace,
+                    ),
                 )
             except sqlite3.IntegrityError as exc:
                 # Only the channel INSERT means "already exists"; an ACL
@@ -1234,7 +1288,8 @@ class SQLiteBackend(
     def get_channel(self, name: str) -> ChannelMeta | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT name, owner, visibility, created_at, type FROM channels WHERE name = ?",
+                "SELECT name, owner, visibility, created_at, type, namespace "
+                "FROM channels WHERE name = ?",
                 (name,),
             ).fetchone()
             if row is None:
@@ -1245,13 +1300,22 @@ class SQLiteBackend(
                 visibility=row[2],
                 created_at=row[3],
                 type=row[4],
+                namespace=row[5],
             )
 
-    def list_channels_meta(self) -> list[ChannelMeta]:
+    def list_channels_meta(self, namespace: str | None = None) -> list[ChannelMeta]:
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT name, owner, visibility, created_at, type FROM channels ORDER BY name"
-            ).fetchall()
+            if namespace is None:
+                rows = self._conn.execute(
+                    "SELECT name, owner, visibility, created_at, type, namespace "
+                    "FROM channels ORDER BY name"
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT name, owner, visibility, created_at, type, namespace "
+                    "FROM channels WHERE namespace = ? ORDER BY name",
+                    (namespace,),
+                ).fetchall()
             return [
                 ChannelMeta(
                     name=r[0],
@@ -1259,6 +1323,7 @@ class SQLiteBackend(
                     visibility=r[2],
                     created_at=r[3],
                     type=r[4],
+                    namespace=r[5],
                 )
                 for r in rows
             ]
@@ -1363,6 +1428,159 @@ class SQLiteBackend(
             )
             self._conn.commit()
             return cursor.rowcount > 0
+
+    # ── Namespaces ────────────────────────────────────────────
+
+    def create_namespace(self, namespace: Namespace) -> None:
+        stream_types = ("log", "queue", "record")
+        if namespace.template not in ("project", "tenant", "self"):
+            raise ValueError(f"Unknown namespace template '{namespace.template}'")
+        if namespace.template == "self" and not namespace.owner:
+            raise ValueError("A self namespace requires an owner")
+        owner = namespace.owner or namespace.account_id or "_system"
+        with self._lock, self._conn:
+            try:
+                self._conn.execute(
+                    "INSERT INTO namespaces (name, template, owner, account_id, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        namespace.name,
+                        namespace.template,
+                        namespace.owner,
+                        namespace.account_id,
+                        namespace.created_at,
+                    ),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise ValueError(f"Namespace '{namespace.name}' already exists") from exc
+            for stream, stream_type in namespace.default_streams:
+                if stream_type not in stream_types:
+                    raise ValueError(f"Unknown stream type '{stream_type}'")
+                channel = namespace_stream_name(namespace.name, stream)
+                try:
+                    self._conn.execute(
+                        "INSERT INTO channels "
+                        "(name, owner, visibility, created_at, type, namespace) "
+                        "VALUES (?, ?, 'private', ?, ?, ?)",
+                        (channel, owner, namespace.created_at, stream_type, namespace.name),
+                    )
+                except sqlite3.IntegrityError as exc:
+                    raise ValueError(f"Channel '{channel}' already exists") from exc
+                if namespace.template == "self":
+                    self._conn.execute(
+                        "INSERT INTO channel_acl "
+                        "(channel, user_id, permission, granted_at, granted_by) "
+                        "VALUES (?, ?, 'owner', ?, ?)",
+                        (channel, owner, namespace.created_at, owner),
+                    )
+
+    def get_namespace(self, name: str) -> Namespace | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT name, template, owner, account_id, created_at "
+                "FROM namespaces WHERE name = ?",
+                (name,),
+            ).fetchone()
+        if row is None:
+            return None
+        return Namespace(
+            name=row[0],
+            template=row[1],
+            owner=row[2],
+            account_id=row[3],
+            created_at=row[4],
+        )
+
+    def list_namespaces(self) -> list[Namespace]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT name, template, owner, account_id, created_at FROM namespaces ORDER BY name"
+            ).fetchall()
+        return [
+            Namespace(
+                name=r[0],
+                template=r[1],
+                owner=r[2],
+                account_id=r[3],
+                created_at=r[4],
+            )
+            for r in rows
+        ]
+
+    def delete_namespace(self, name: str) -> bool:
+        with self._lock, self._conn:
+            rows = self._conn.execute(
+                "SELECT name FROM channels WHERE namespace = ?", (name,)
+            ).fetchall()
+            channels = [row[0] for row in rows]
+            for channel in channels:
+                self._conn.execute("DELETE FROM messages WHERE channel = ?", (channel,))
+                self._conn.execute("DELETE FROM subscriptions WHERE stream = ?", (channel,))
+            self._conn.execute("DELETE FROM channels WHERE namespace = ?", (name,))
+            self._conn.execute("DELETE FROM namespace_acl WHERE namespace = ?", (name,))
+            cursor = self._conn.execute("DELETE FROM namespaces WHERE name = ?", (name,))
+            return cursor.rowcount > 0
+
+    def get_namespace_acl(self, namespace: str) -> list[ACLEntry]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT namespace, user_id, permission, granted_at, granted_by "
+                "FROM namespace_acl WHERE namespace = ? ORDER BY user_id",
+                (namespace,),
+            ).fetchall()
+        return [
+            ACLEntry(
+                channel=r[0],
+                user_id=r[1],
+                permission=r[2],
+                granted_at=r[3],
+                granted_by=r[4],
+            )
+            for r in rows
+        ]
+
+    def add_namespace_acl_entry(self, entry: ACLEntry) -> None:
+        with self._lock:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO namespace_acl "
+                "(namespace, user_id, permission, granted_at, granted_by) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (
+                    entry.channel,
+                    entry.user_id,
+                    entry.permission,
+                    entry.granted_at,
+                    entry.granted_by,
+                ),
+            )
+            self._conn.commit()
+
+    def remove_namespace_acl_entry(self, namespace: str, user_id: str) -> bool:
+        with self._lock:
+            cursor = self._conn.execute(
+                "DELETE FROM namespace_acl WHERE namespace = ? AND user_id = ?",
+                (namespace, user_id),
+            )
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def check_namespace_access(self, namespace: str, user_id: str, required: str = "read") -> bool:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT owner FROM namespaces WHERE name = ?", (namespace,)
+            ).fetchone()
+            if row is None:
+                return False
+            if row[0] == user_id:
+                return True
+            permissions = [
+                r[0]
+                for r in self._conn.execute(
+                    "SELECT permission FROM namespace_acl WHERE namespace = ? AND user_id = ?",
+                    (namespace, user_id),
+                ).fetchall()
+            ]
+        return any(permission_allows(permission, required) for permission in permissions)
 
     def check_access(self, channel: str, user_id: str, required: str = "read") -> bool:
         with self._lock:

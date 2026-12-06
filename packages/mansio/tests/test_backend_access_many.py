@@ -146,9 +146,9 @@ def test_can_list_channels_matches_can_read(bus: Bus) -> None:
         *CHANNELS,
         "dm:reader-agent:stranger",  # unregistered DM, reader is a participant
         "dm:someone:else",  # unregistered DM, reader is not
-        "notebook:reader-agent",  # reader's own namespace
-        "notebook:other",  # someone else's namespace
-        "_system:agents",  # unregistered public name
+        "_system:notifications:reader-agent",  # reader's own system channel
+        "_system:notifications:other",  # someone else's system channel
+        "_system:agents",  # retired public name
     ]
     many = authz.can_list_channels(READER, names)
     assert set(many) == set(names)
@@ -159,8 +159,8 @@ def test_can_list_channels_matches_can_read(bus: Bus) -> None:
     # Unregistered private names are decided by name, not by the store.
     assert many["dm:reader-agent:stranger"] is True
     assert many["dm:someone:else"] is False
-    assert many["notebook:reader-agent"] is True
-    assert many["notebook:other"] is False
+    assert many["_system:notifications:reader-agent"] is True
+    assert many["_system:notifications:other"] is False
 
 
 def test_sqlite_chunks_large_list_in_few_statements(tmp_path) -> None:

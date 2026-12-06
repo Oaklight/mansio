@@ -11,12 +11,18 @@ import time
 from pathlib import Path
 
 import pytest
+from conftest import create_project_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 
 SCRIPT_PATH = Path(__file__).resolve().parents[3] / "examples" / "adapters" / "poll-mansio.sh"
+PROJECT_ID = "poll"
+POLL_NAMESPACE = "project:poll"
+GENERAL = f"{POLL_NAMESPACE}/general"
+ALPHA = f"{POLL_NAMESPACE}/alpha"
+BETA = f"{POLL_NAMESPACE}/beta"
 
 
 @pytest.fixture(autouse=True)
@@ -30,6 +36,14 @@ def _clear_mansio_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture()
 def http_server_url():
     bus = Bus(backend=MemoryBackend())
+    create_project_namespace(bus, PROJECT_ID, owner="test-agent")
+    for channel in (GENERAL, ALPHA, BETA):
+        bus.create_channel(
+            channel,
+            "test-agent",
+            visibility="public",
+            namespace=POLL_NAMESPACE,
+        )
     adapter = HttpAdapter(host="127.0.0.1", port=0, allow_unauthenticated=True)
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -78,7 +92,7 @@ class TestPollScript:
                 "sender-agent",
                 "send",
                 "-c",
-                "general",
+                GENERAL,
                 "hello from test",
             ],
             capture_output=True,
@@ -105,7 +119,7 @@ class TestPollScript:
     def test_specific_channels(self, http_server_url: str) -> None:
         """MANSIO_CHANNELS limits which channels are polled."""
         # Send to two channels
-        for ch in ("alpha", "beta"):
+        for ch in (ALPHA, BETA):
             subprocess.run(
                 [
                     sys.executable,
@@ -132,14 +146,14 @@ class TestPollScript:
                 **os.environ,
                 "MANSIO_URL": http_server_url,
                 "MANSIO_USER_ID": "poll-agent",
-                "MANSIO_CHANNELS": "alpha",
+                "MANSIO_CHANNELS": ALPHA,
             },
         )
         assert result.returncode == 0, f"stderr: {result.stderr}"
         output = json.loads(result.stdout.strip())
         ctx = output["hookSpecificOutput"]["additionalContext"]
-        assert "msg in alpha" in ctx
-        assert "msg in beta" not in ctx
+        assert f"msg in {ALPHA}" in ctx
+        assert f"msg in {BETA}" not in ctx
 
     def test_bad_server_url_fails(self) -> None:
         """Script fails visibly when the server is unreachable."""

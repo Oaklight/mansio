@@ -8,10 +8,18 @@ from __future__ import annotations
 
 import urllib.parse
 
+import pytest
+from conftest import http_create_channel, http_create_namespace
 from mansio.backends import MemoryBackend
 from mansio.backends.memory import MemoryBackend as MemoryBackendDirect
 from mansio.backends.sqlite import SQLiteBackend
 from mansio.bus import Bus
+
+_NS = "intent"
+_PUBLISH_STREAM = "project:intent/test-intent"
+_FILTER_STREAM = "project:intent/test-intent-filter"
+_NONE_STREAM = "project:intent/test-intent-none"
+_TRANSPORT_STREAM = "project:intent/test-intent-transport"
 
 # ── MemoryBackend ─────────────────────────────────────────────
 
@@ -22,55 +30,55 @@ class TestMemoryBackendIntent:
     def test_intent_round_trips(self):
         backend = MemoryBackendDirect()
         bus = Bus(backend=backend)
-        bus.publish("ch", "agent", "text", "hello", intent="FYI_ONLY")
+        bus.publish("project:intent/ch", "agent", "text", "hello", intent="FYI_ONLY")
 
-        msgs = backend.query("ch")
+        msgs = backend.query("project:intent/ch")
         assert len(msgs) == 1
         assert msgs[0].intent == "FYI_ONLY"
 
     def test_intent_none_by_default(self):
         backend = MemoryBackendDirect()
         bus = Bus(backend=backend)
-        bus.publish("ch", "agent", "text", "hello")
+        bus.publish("project:intent/ch", "agent", "text", "hello")
 
-        msgs = backend.query("ch")
+        msgs = backend.query("project:intent/ch")
         assert msgs[0].intent is None
 
     def test_query_filter_by_intent(self):
         backend = MemoryBackendDirect()
         bus = Bus(backend=backend)
-        bus.publish("ch", "a", "text", "fyi", intent="FYI_ONLY")
-        bus.publish("ch", "b", "text", "question", intent="DIRECT_QUESTION")
-        bus.publish("ch", "c", "text", "plain")
+        bus.publish("project:intent/ch", "a", "text", "fyi", intent="FYI_ONLY")
+        bus.publish("project:intent/ch", "b", "text", "question", intent="DIRECT_QUESTION")
+        bus.publish("project:intent/ch", "c", "text", "plain")
 
-        result = backend.query("ch", intent="DIRECT_QUESTION")
+        result = backend.query("project:intent/ch", intent="DIRECT_QUESTION")
         assert len(result) == 1
         assert result[0].payload == "question"
 
     def test_query_filter_intent_no_match(self):
         backend = MemoryBackendDirect()
         bus = Bus(backend=backend)
-        bus.publish("ch", "a", "text", "hello", intent="FYI_ONLY")
+        bus.publish("project:intent/ch", "a", "text", "hello", intent="FYI_ONLY")
 
-        result = backend.query("ch", intent="REQUIRES_RESPONSE")
+        result = backend.query("project:intent/ch", intent="REQUIRES_RESPONSE")
         assert result == []
 
     def test_multiple_intents_coexist(self):
         backend = MemoryBackendDirect()
         bus = Bus(backend=backend)
-        bus.publish("ch", "a", "text", "msg1", intent="FYI_ONLY")
-        bus.publish("ch", "b", "text", "msg2", intent="REQUIRES_RESPONSE")
-        bus.publish("ch", "c", "text", "msg3", intent="PASS_FLOOR")
-        bus.publish("ch", "d", "text", "msg4")  # no intent
+        bus.publish("project:intent/ch", "a", "text", "msg1", intent="FYI_ONLY")
+        bus.publish("project:intent/ch", "b", "text", "msg2", intent="REQUIRES_RESPONSE")
+        bus.publish("project:intent/ch", "c", "text", "msg3", intent="PASS_FLOOR")
+        bus.publish("project:intent/ch", "d", "text", "msg4")  # no intent
 
-        all_msgs = backend.query("ch")
+        all_msgs = backend.query("project:intent/ch")
         assert len(all_msgs) == 4
 
-        fyi = backend.query("ch", intent="FYI_ONLY")
+        fyi = backend.query("project:intent/ch", intent="FYI_ONLY")
         assert len(fyi) == 1
         assert fyi[0].payload == "msg1"
 
-        resp = backend.query("ch", intent="REQUIRES_RESPONSE")
+        resp = backend.query("project:intent/ch", intent="REQUIRES_RESPONSE")
         assert len(resp) == 1
         assert resp[0].payload == "msg2"
 
@@ -78,12 +86,12 @@ class TestMemoryBackendIntent:
         """Intent and thread_id filters compose correctly."""
         backend = MemoryBackendDirect()
         bus = Bus(backend=backend)
-        root_id = bus.publish("ch", "a", "text", "root", intent="DIRECT_QUESTION")
-        bus.publish("ch", "b", "text", "reply", intent="FYI_ONLY", parent_id=root_id)
-        bus.publish("ch", "c", "text", "other", intent="FYI_ONLY")
+        root_id = bus.publish("project:intent/ch", "a", "text", "root", intent="DIRECT_QUESTION")
+        bus.publish("project:intent/ch", "b", "text", "reply", intent="FYI_ONLY", parent_id=root_id)
+        bus.publish("project:intent/ch", "c", "text", "other", intent="FYI_ONLY")
 
         # Filter by thread + intent
-        result = backend.query("ch", thread_id=root_id, intent="FYI_ONLY")
+        result = backend.query("project:intent/ch", thread_id=root_id, intent="FYI_ONLY")
         assert len(result) == 1
         assert result[0].payload == "reply"
 
@@ -97,9 +105,9 @@ class TestSQLiteBackendIntent:
     def test_intent_round_trips(self):
         backend = SQLiteBackend()
         bus = Bus(backend=backend)
-        bus.publish("ch", "agent", "text", "hello", intent="REQUIRES_RESPONSE")
+        bus.publish("project:intent/ch", "agent", "text", "hello", intent="REQUIRES_RESPONSE")
 
-        msgs = backend.query("ch")
+        msgs = backend.query("project:intent/ch")
         assert len(msgs) == 1
         assert msgs[0].intent == "REQUIRES_RESPONSE"
         backend.close()
@@ -107,20 +115,20 @@ class TestSQLiteBackendIntent:
     def test_intent_none_by_default(self):
         backend = SQLiteBackend()
         bus = Bus(backend=backend)
-        bus.publish("ch", "agent", "text", "hello")
+        bus.publish("project:intent/ch", "agent", "text", "hello")
 
-        msgs = backend.query("ch")
+        msgs = backend.query("project:intent/ch")
         assert msgs[0].intent is None
         backend.close()
 
     def test_query_filter_by_intent(self):
         backend = SQLiteBackend()
         bus = Bus(backend=backend)
-        bus.publish("ch", "a", "text", "fyi", intent="FYI_ONLY")
-        bus.publish("ch", "b", "text", "question", intent="DIRECT_QUESTION")
-        bus.publish("ch", "c", "text", "plain")
+        bus.publish("project:intent/ch", "a", "text", "fyi", intent="FYI_ONLY")
+        bus.publish("project:intent/ch", "b", "text", "question", intent="DIRECT_QUESTION")
+        bus.publish("project:intent/ch", "c", "text", "plain")
 
-        result = backend.query("ch", intent="DIRECT_QUESTION")
+        result = backend.query("project:intent/ch", intent="DIRECT_QUESTION")
         assert len(result) == 1
         assert result[0].payload == "question"
         backend.close()
@@ -130,10 +138,10 @@ class TestSQLiteBackendIntent:
         backend = SQLiteBackend()
         bus = Bus(backend=backend)
         for i in range(5):
-            bus.publish("ch", "a", "text", f"fyi-{i}", intent="FYI_ONLY")
-        bus.publish("ch", "b", "text", "noise")
+            bus.publish("project:intent/ch", "a", "text", f"fyi-{i}", intent="FYI_ONLY")
+        bus.publish("project:intent/ch", "b", "text", "noise")
 
-        result = backend.query("ch", intent="FYI_ONLY", limit=2, offset=2)
+        result = backend.query("project:intent/ch", intent="FYI_ONLY", limit=2, offset=2)
         assert len(result) == 2
         assert [m.payload for m in result] == ["fyi-2", "fyi-3"]
         backend.close()
@@ -141,7 +149,7 @@ class TestSQLiteBackendIntent:
     def test_intent_survives_get_message(self):
         backend = SQLiteBackend()
         bus = Bus(backend=backend)
-        msg_id = bus.publish("ch", "a", "text", "hello", intent="PASS_FLOOR")
+        msg_id = bus.publish("project:intent/ch", "a", "text", "hello", intent="PASS_FLOOR")
 
         msg = backend.get_message(msg_id)
         assert msg is not None
@@ -157,16 +165,16 @@ class TestBusQueryIntent:
 
     def test_query_filter_intent(self):
         with Bus(backend=MemoryBackend()) as bus:
-            bus.publish("ch", "a", "text", "fyi", intent="FYI_ONLY")
-            bus.publish("ch", "b", "text", "q", intent="DIRECT_QUESTION")
+            bus.publish("project:intent/ch", "a", "text", "fyi", intent="FYI_ONLY")
+            bus.publish("project:intent/ch", "b", "text", "q", intent="DIRECT_QUESTION")
 
-            msgs = bus.query("ch", intent="FYI_ONLY")
+            msgs = bus.query("project:intent/ch", intent="FYI_ONLY")
             assert len(msgs) == 1
             assert msgs[0].payload == "fyi"
 
     def test_publish_intent_round_trip(self):
         with Bus(backend=MemoryBackend()) as bus:
-            msg_id = bus.publish("ch", "a", "text", "hello", intent="PASS_FLOOR")
+            msg_id = bus.publish("project:intent/ch", "a", "text", "hello", intent="PASS_FLOOR")
             msg = bus.get_message(msg_id)
             assert msg is not None
             assert msg.intent == "PASS_FLOOR"
@@ -178,6 +186,15 @@ class TestBusQueryIntent:
 class TestHttpAdapterIntent:
     """Test intent via HTTP publish and query endpoints."""
 
+    @pytest.fixture(autouse=True)
+    def _streams(self, server_url):
+        status, _ = http_create_namespace(server_url, name=_NS, owner="agent")
+        assert status == 201
+        for stream in (_PUBLISH_STREAM, _FILTER_STREAM, _NONE_STREAM, _TRANSPORT_STREAM):
+            status, _ = http_create_channel(server_url, stream, owner="agent")
+            assert status == 201
+        return server_url
+
     def test_publish_with_intent(self, server_url):
         from mansio._vendor.httpclient import Client
 
@@ -185,7 +202,7 @@ class TestHttpAdapterIntent:
         resp = client.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-intent",
+                "channel": _PUBLISH_STREAM,
                 "sender": "agent",
                 "msg_type": "text",
                 "payload": "hello",
@@ -197,7 +214,7 @@ class TestHttpAdapterIntent:
         msg_id = data["message_id"]
 
         # Query back
-        params = urllib.parse.urlencode({"channel": "test-intent"})
+        params = urllib.parse.urlencode({"channel": _PUBLISH_STREAM})
         resp = client.get(f"{server_url}/v1/query?{params}")
         data = resp.json()
         client.close()
@@ -214,7 +231,7 @@ class TestHttpAdapterIntent:
             client.post(
                 f"{server_url}/v1/publish",
                 json={
-                    "channel": "test-intent-filter",
+                    "channel": _FILTER_STREAM,
                     "sender": "agent",
                     "msg_type": "text",
                     "payload": f"msg-{intent}",
@@ -222,9 +239,7 @@ class TestHttpAdapterIntent:
                 },
             )
 
-        params = urllib.parse.urlencode(
-            {"channel": "test-intent-filter", "intent": "DIRECT_QUESTION"}
-        )
+        params = urllib.parse.urlencode({"channel": _FILTER_STREAM, "intent": "DIRECT_QUESTION"})
         resp = client.get(f"{server_url}/v1/query?{params}")
         data = resp.json()
         client.close()
@@ -239,14 +254,14 @@ class TestHttpAdapterIntent:
         client.post(
             f"{server_url}/v1/publish",
             json={
-                "channel": "test-intent-none",
+                "channel": _NONE_STREAM,
                 "sender": "agent",
                 "msg_type": "text",
                 "payload": "plain",
             },
         )
 
-        params = urllib.parse.urlencode({"channel": "test-intent-none"})
+        params = urllib.parse.urlencode({"channel": _NONE_STREAM})
         resp = client.get(f"{server_url}/v1/query?{params}")
         data = resp.json()
         client.close()
@@ -260,13 +275,13 @@ class TestHttpAdapterIntent:
         from mansio_client.transport import HttpTransport
 
         transport = HttpTransport(server_url)
-        transport.publish("test-intent-transport", "agent", "text", "hello", intent="PASS_FLOOR")
+        transport.publish(_TRANSPORT_STREAM, "agent", "text", "hello", intent="PASS_FLOOR")
 
-        result = transport.query("test-intent-transport")
+        result = transport.query(_TRANSPORT_STREAM)
         assert len(result) == 1
         assert result[0].intent == "PASS_FLOOR"
 
         # Filter
-        empty = transport.query("test-intent-transport", intent="FYI_ONLY")
+        empty = transport.query(_TRANSPORT_STREAM, intent="FYI_ONLY")
         assert empty == []
         transport.close()

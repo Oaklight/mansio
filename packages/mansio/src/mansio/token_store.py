@@ -1048,7 +1048,7 @@ class TokenStore(AccountLoginMixin, AccountKeyMixin):
 
     # ── Channel Prefix Management ─────────────────────────────────
 
-    _BUILTIN_PREFIXES = frozenset({"_system", "dm", "notebook", "memory", "broadcast"})
+    _BUILTIN_PREFIXES = frozenset({"_system", "dm", "broadcast"})
 
     def list_prefixes(self) -> list[dict[str, Any]]:
         """List all registered custom channel prefixes."""

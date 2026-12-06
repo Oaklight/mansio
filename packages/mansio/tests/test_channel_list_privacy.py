@@ -9,6 +9,7 @@ from __future__ import annotations
 import threading
 import time
 
+from conftest import create_self_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import MemoryBackend
@@ -97,24 +98,30 @@ class TestChannelListPrivacy:
             milo_token = store.create_token("milo", "Milo")["token"]
             elena_token = store.create_token("elena", "Elena")["token"]
 
-            bus.publish("notebook:milo", "milo", "note", "private note")
-            bus.publish("notebook:elena", "elena", "note", "my note")
-            bus.publish("general", "milo", "chat", "public msg")
+            create_self_namespace(bus, "milo")
+            create_self_namespace(bus, "elena")
+            bus.publish("self:milo/notebook", "milo", "note", "private note")
+            bus.publish("self:elena/notebook", "elena", "note", "my note")
+            bus.publish("broadcast:general", "milo", "chat", "public msg")
 
             http_milo = HttpClient(headers={"Authorization": f"Bearer {milo_token}"})
             http_elena = HttpClient(headers={"Authorization": f"Bearer {elena_token}"})
 
             resp = http_milo.get(f"{url}/v1/channels")
             milo_channels = resp.json()["channels"]
-            assert "notebook:milo" in milo_channels
-            assert "notebook:elena" not in milo_channels, "Milo should not see Elena's notebook"
-            assert "general" in milo_channels
+            assert "self:milo/notebook" in milo_channels
+            assert "self:elena/notebook" not in milo_channels, (
+                "Milo should not see Elena's notebook"
+            )
+            assert "broadcast:general" in milo_channels
 
             resp = http_elena.get(f"{url}/v1/channels")
             elena_channels = resp.json()["channels"]
-            assert "notebook:elena" in elena_channels
-            assert "notebook:milo" not in elena_channels, "Elena should not see Milo's notebook"
-            assert "general" in elena_channels
+            assert "self:elena/notebook" in elena_channels
+            assert "self:milo/notebook" not in elena_channels, (
+                "Elena should not see Milo's notebook"
+            )
+            assert "broadcast:general" in elena_channels
 
             http_milo.close()
             http_elena.close()
@@ -130,21 +137,27 @@ class TestChannelListPrivacy:
             alice_token = store.create_token("alice", "Alice")["token"]
             bob_token = store.create_token("bob", "Bob")["token"]
 
-            bus.publish("memory:alice", "alice", "memory", "my memories")
-            bus.publish("memory:bob", "bob", "memory", "bob memories")
+            create_self_namespace(bus, "alice")
+            create_self_namespace(bus, "bob")
+            bus.publish("self:alice/memory", "alice", "memory", "my memories")
+            bus.publish("self:bob/memory", "bob", "memory", "bob memories")
 
             http_alice = HttpClient(headers={"Authorization": f"Bearer {alice_token}"})
             http_bob = HttpClient(headers={"Authorization": f"Bearer {bob_token}"})
 
             resp = http_alice.get(f"{url}/v1/channels")
             alice_channels = resp.json()["channels"]
-            assert "memory:alice" in alice_channels
-            assert "memory:bob" not in alice_channels, "Alice should not see Bob's memory channel"
+            assert "self:alice/memory" in alice_channels
+            assert "self:bob/memory" not in alice_channels, (
+                "Alice should not see Bob's memory channel"
+            )
 
             resp = http_bob.get(f"{url}/v1/channels")
             bob_channels = resp.json()["channels"]
-            assert "memory:bob" in bob_channels
-            assert "memory:alice" not in bob_channels, "Bob should not see Alice's memory channel"
+            assert "self:bob/memory" in bob_channels
+            assert "self:alice/memory" not in bob_channels, (
+                "Bob should not see Alice's memory channel"
+            )
 
             http_alice.close()
             http_bob.close()
@@ -160,7 +173,7 @@ class TestChannelListPrivacy:
             a_token = store.create_token("agent-a", "A")["token"]
             b_token = store.create_token("agent-b", "B")["token"]
 
-            bus.publish("dev-mansio", "agent-a", "chat", "hello")
+            bus.publish("broadcast:dev-mansio", "agent-a", "chat", "hello")
             bus.publish("_system:agents", "agent-a", "system", "heartbeat")
             bus.publish("_system:cursors:agent-a", "agent-a", "cursor_snapshot", "{}")
             bus.publish("broadcast:news", "agent-a", "chat", "news")
@@ -169,7 +182,7 @@ class TestChannelListPrivacy:
                 http = HttpClient(headers={"Authorization": f"Bearer {token}"})
                 resp = http.get(f"{url}/v1/channels")
                 channels = resp.json()["channels"]
-                assert "dev-mansio" in channels
+                assert "broadcast:dev-mansio" in channels
                 assert "_system:agents" not in channels
                 assert "_system:cursors:agent-a" not in channels
                 assert "broadcast:news" in channels
@@ -200,13 +213,13 @@ class TestChannelListPrivacy:
 
         try:
             bus.publish("dm:alice:bob", "alice", "chat", "dm")
-            bus.publish("public", "alice", "chat", "public")
+            bus.publish("broadcast:public", "alice", "chat", "broadcast:public")
 
             http = HttpClient()
             resp = http.get(f"{url}/v1/channels")
             channels = resp.json()["channels"]
             assert "dm:alice:bob" in channels
-            assert "public" in channels
+            assert "broadcast:public" in channels
             http.close()
         finally:
             server.shutdown()

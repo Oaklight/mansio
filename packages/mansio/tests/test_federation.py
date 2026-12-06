@@ -23,17 +23,46 @@ import threading
 import time
 
 import pytest
+from conftest import create_project_namespace
 from mansio import MansioServer
 from mansio.adapters import HttpAdapter
 from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio_client import MansioClient
 from mansio_client.federation import FederationLink
+from mansio_core.types import project_namespace_name
+
+_FED_NS = "fed"
+_FED_CHANNEL_NS = project_namespace_name(_FED_NS)
+_FED_STREAMS = (
+    "project:fed/shared",
+    "project:fed/echo-test",
+    "project:fed/meta-test",
+    "project:fed/stoptest",
+    "project:fed/remote-only",
+    "project:fed/remote-ch",
+    "project:fed/outage",
+    "project:fed/backfill",
+    "project:fed/resume",
+)
+
+
+def _prepare_bus(bus: Bus) -> None:
+    """Provision the namespaced federation streams."""
+    create_project_namespace(bus, _FED_NS, owner="agent-a")
+    for stream in _FED_STREAMS:
+        bus.ensure_channel(
+            stream,
+            "agent-a",
+            visibility="public",
+            namespace=_FED_CHANNEL_NS,
+        )
 
 
 def _start_server():
     """Start a MansioServer on a random port, return (url, server)."""
     bus = Bus(backend=MemoryBackend())
+    _prepare_bus(bus)
     adapter = HttpAdapter(host="127.0.0.1", port=0, allow_unauthenticated=True)
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -88,15 +117,15 @@ class TestPullReplication:
 
     def test_message_flows_remote_to_local(self, linked) -> None:
         link, client_a, client_b = linked
-        link.replicate(["shared"], mode="pull")
+        link.replicate(["project:fed/shared"], mode="pull")
         time.sleep(0.5)  # let SSE connect
 
         # Publish on remote (instance-b)
-        client_b.channel_send("shared", "hello from b")
+        client_b.channel_send("project:fed/shared", "hello from b")
         time.sleep(1.0)  # let SSE deliver + bridge
 
         # Should appear on local (instance-a)
-        msgs = client_a.channel_read("shared", limit=10)
+        msgs = client_a.channel_read("project:fed/shared", limit=10)
         bridged = [m for m in msgs if m.payload == "hello from b"]
         assert len(bridged) == 1
         assert bridged[0].metadata["bridged"] is True
@@ -105,15 +134,15 @@ class TestPullReplication:
 
     def test_local_message_does_not_flow_to_remote(self, linked) -> None:
         link, client_a, client_b = linked
-        link.replicate(["shared"], mode="pull")
+        link.replicate(["project:fed/shared"], mode="pull")
         time.sleep(0.5)
 
         # Publish on local (instance-a)
-        client_a.channel_send("shared", "local only")
+        client_a.channel_send("project:fed/shared", "local only")
         time.sleep(1.0)
 
         # Should NOT appear on remote (instance-b)
-        msgs = client_b.channel_read("shared", limit=10)
+        msgs = client_b.channel_read("project:fed/shared", limit=10)
         bridged = [m for m in msgs if m.payload == "local only"]
         assert len(bridged) == 0
 
@@ -123,15 +152,15 @@ class TestPushReplication:
 
     def test_message_flows_local_to_remote(self, linked) -> None:
         link, client_a, client_b = linked
-        link.replicate(["shared"], mode="push")
+        link.replicate(["project:fed/shared"], mode="push")
         time.sleep(0.5)
 
         # Publish on local (instance-a)
-        client_a.channel_send("shared", "hello from a")
+        client_a.channel_send("project:fed/shared", "hello from a")
         time.sleep(1.0)
 
         # Should appear on remote (instance-b)
-        msgs = client_b.channel_read("shared", limit=10)
+        msgs = client_b.channel_read("project:fed/shared", limit=10)
         bridged = [m for m in msgs if m.payload == "hello from a"]
         assert len(bridged) == 1
         assert bridged[0].metadata["bridged"] is True
@@ -139,15 +168,15 @@ class TestPushReplication:
 
     def test_remote_message_does_not_flow_to_local(self, linked) -> None:
         link, client_a, client_b = linked
-        link.replicate(["shared"], mode="push")
+        link.replicate(["project:fed/shared"], mode="push")
         time.sleep(0.5)
 
         # Publish on remote (instance-b)
-        client_b.channel_send("shared", "remote only")
+        client_b.channel_send("project:fed/shared", "remote only")
         time.sleep(1.0)
 
         # Should NOT appear on local (instance-a)
-        msgs = client_a.channel_read("shared", limit=10)
+        msgs = client_a.channel_read("project:fed/shared", limit=10)
         bridged = [m for m in msgs if m.payload == "remote only"]
         assert len(bridged) == 0
 
@@ -157,21 +186,21 @@ class TestBidirectionalReplication:
 
     def test_messages_flow_both_ways(self, linked) -> None:
         link, client_a, client_b = linked
-        link.replicate(["shared"], mode="bidirectional")
+        link.replicate(["project:fed/shared"], mode="bidirectional")
         time.sleep(0.5)
 
         # Publish on remote → appears on local
-        client_b.channel_send("shared", "from b")
+        client_b.channel_send("project:fed/shared", "from b")
         time.sleep(1.0)
 
-        msgs_a = client_a.channel_read("shared", limit=10)
+        msgs_a = client_a.channel_read("project:fed/shared", limit=10)
         assert any(m.payload == "from b" for m in msgs_a)
 
         # Publish on local → appears on remote
-        client_a.channel_send("shared", "from a")
+        client_a.channel_send("project:fed/shared", "from a")
         time.sleep(1.0)
 
-        msgs_b = client_b.channel_read("shared", limit=10)
+        msgs_b = client_b.channel_read("project:fed/shared", limit=10)
         assert any(m.payload == "from a" for m in msgs_b)
 
 
@@ -183,21 +212,21 @@ class TestAntiLoop:
 
     def test_no_infinite_loop_bidirectional(self, linked) -> None:
         link, client_a, client_b = linked
-        link.replicate(["echo-test"], mode="bidirectional")
+        link.replicate(["project:fed/echo-test"], mode="bidirectional")
         time.sleep(0.5)
 
         # Send one message from b
-        client_b.channel_send("echo-test", "ping")
+        client_b.channel_send("project:fed/echo-test", "ping")
         time.sleep(2.0)  # generous wait to catch any loops
 
         # On instance-a: should have exactly 1 bridged copy
-        msgs_a = client_a.channel_read("echo-test", limit=100)
+        msgs_a = client_a.channel_read("project:fed/echo-test", limit=100)
         pings_a = [m for m in msgs_a if m.payload == "ping"]
         assert len(pings_a) == 1
         assert pings_a[0].metadata["bridged"] is True
 
         # On instance-b: should have exactly 1 original (not re-bridged back)
-        msgs_b = client_b.channel_read("echo-test", limit=100)
+        msgs_b = client_b.channel_read("project:fed/echo-test", limit=100)
         pings_b = [m for m in msgs_b if m.payload == "ping"]
         assert len(pings_b) == 1
         # The original should NOT have bridged metadata
@@ -206,19 +235,19 @@ class TestAntiLoop:
     def test_bridged_metadata_skipped(self, linked) -> None:
         """Manually publishing a message with bridged=True should not be forwarded."""
         link, client_a, client_b = linked
-        link.replicate(["meta-test"], mode="pull")
+        link.replicate(["project:fed/meta-test"], mode="pull")
         time.sleep(0.5)
 
         # Publish an already-bridged message on remote
         client_b.channel_send(
-            "meta-test",
+            "project:fed/meta-test",
             "already bridged",
             metadata={"bridged": True, "source_instance": "elsewhere"},
         )
         time.sleep(1.0)
 
         # Should NOT appear on local
-        msgs_a = client_a.channel_read("meta-test", limit=10)
+        msgs_a = client_a.channel_read("project:fed/meta-test", limit=10)
         bridged = [m for m in msgs_a if m.payload == "already bridged"]
         assert len(bridged) == 0
 
@@ -231,23 +260,23 @@ class TestStopReplication:
 
     def test_stop_halts_flow(self, linked) -> None:
         link, client_a, client_b = linked
-        link.replicate(["stoptest"], mode="pull")
+        link.replicate(["project:fed/stoptest"], mode="pull")
         time.sleep(0.5)
 
         # Message flows before stop
-        client_b.channel_send("stoptest", "before stop")
+        client_b.channel_send("project:fed/stoptest", "before stop")
         time.sleep(1.0)
-        msgs = client_a.channel_read("stoptest", limit=10)
+        msgs = client_a.channel_read("project:fed/stoptest", limit=10)
         assert any(m.payload == "before stop" for m in msgs)
 
         # Stop replication
-        link.stop_replication(["stoptest"])
+        link.stop_replication(["project:fed/stoptest"])
         time.sleep(0.3)
 
         # Message after stop should NOT flow
-        client_b.channel_send("stoptest", "after stop")
+        client_b.channel_send("project:fed/stoptest", "after stop")
         time.sleep(1.0)
-        msgs = client_a.channel_read("stoptest", limit=10)
+        msgs = client_a.channel_read("project:fed/stoptest", limit=10)
         assert not any(m.payload == "after stop" for m in msgs)
 
     def test_stop_all(self, linked) -> None:
@@ -277,26 +306,26 @@ class TestRouting:
         link, client_a, client_b = linked
 
         # Publish directly on remote
-        client_b.channel_send("remote-only", "secret data")
+        client_b.channel_send("project:fed/remote-only", "secret data")
 
         # Read via routing (no local copy)
-        msgs = link.route_read("remote-only", limit=10)
+        msgs = link.route_read("project:fed/remote-only", limit=10)
         assert len(msgs) >= 1
         assert any(m.payload == "secret data" for m in msgs)
 
         # Should NOT be on local
-        local_msgs = client_a.channel_read("remote-only", limit=10)
+        local_msgs = client_a.channel_read("project:fed/remote-only", limit=10)
         assert not any(m.payload == "secret data" for m in local_msgs)
 
     def test_route_send(self, linked) -> None:
         link, client_a, client_b = linked
 
         # Send via routing to remote
-        msg_id = link.route_send("remote-ch", "routed message")
+        msg_id = link.route_send("project:fed/remote-ch", "routed message")
         assert msg_id
 
         # Should appear on remote
-        msgs = client_b.channel_read("remote-ch", limit=10)
+        msgs = client_b.channel_read("project:fed/remote-ch", limit=10)
         assert any(m.payload == "routed message" for m in msgs)
 
 
@@ -389,6 +418,7 @@ def _free_port() -> int:
 def _start_server_on(port: int, bus: Bus | None = None):
     """Start a MansioServer on *port*, reusing *bus* if given."""
     bus = bus if bus is not None else Bus(backend=MemoryBackend())
+    _prepare_bus(bus)
     adapter = HttpAdapter(host="127.0.0.1", port=port, allow_unauthenticated=True)
     server = MansioServer(bus)
     server.add_adapter(adapter)
@@ -436,18 +466,18 @@ class TestDeliveryGaps:
         link = _fast_link(client_a, client_b)
         server_b_restarted = None
         try:
-            link.replicate(["outage"], mode="push")
+            link.replicate(["project:fed/outage"], mode="push")
             time.sleep(0.5)
 
             server_b.shutdown()
             time.sleep(0.5)
 
-            client_a.channel_send("outage", "sent during outage")
+            client_a.channel_send("project:fed/outage", "sent during outage")
             time.sleep(1.0)
 
             server_b_restarted, _ = _start_server_on(port_b, bus=bus_b)
 
-            found = _wait_for_payload(client_b, "outage", "sent during outage", 20.0)
+            found = _wait_for_payload(client_b, "project:fed/outage", "sent during outage", 20.0)
             assert len(found) == 1
             assert found[0].metadata["bridged"] is True
             assert found[0].metadata["source_instance"] == "instance-a"
@@ -464,13 +494,15 @@ class TestDeliveryGaps:
         url_b, server_b = _start_server()
         client_a = MansioClient(url_a, "agent-a")
         client_b = MansioClient(url_b, "agent-b")
-        client_a.channel_send("backfill", "sent before the bridge existed")
+        client_a.channel_send("project:fed/backfill", "sent before the bridge existed")
 
         link = _fast_link(client_a, client_b)
         try:
-            link.replicate(["backfill"], mode="push")
+            link.replicate(["project:fed/backfill"], mode="push")
 
-            found = _wait_for_payload(client_b, "backfill", "sent before the bridge existed", 20.0)
+            found = _wait_for_payload(
+                client_b, "project:fed/backfill", "sent before the bridge existed", 20.0
+            )
             assert len(found) == 1
             assert found[0].metadata["original_sender"] == "agent-a"
         finally:
@@ -488,19 +520,19 @@ class TestDeliveryGaps:
         client_b = MansioClient(url_b, "agent-b")
         try:
             first = _fast_link(client_a, client_b)
-            first.replicate(["resume"], mode="push")
-            client_a.channel_send("resume", "before restart")
-            assert _wait_for_payload(client_b, "resume", "before restart", 20.0)
+            first.replicate(["project:fed/resume"], mode="push")
+            client_a.channel_send("project:fed/resume", "before restart")
+            assert _wait_for_payload(client_b, "project:fed/resume", "before restart", 20.0)
             first.close()
 
-            client_a.channel_send("resume", "after restart")
+            client_a.channel_send("project:fed/resume", "after restart")
 
             second = _fast_link(client_a, client_b)
-            second.replicate(["resume"], mode="push")
-            assert _wait_for_payload(client_b, "resume", "after restart", 20.0)
+            second.replicate(["project:fed/resume"], mode="push")
+            assert _wait_for_payload(client_b, "project:fed/resume", "after restart", 20.0)
             second.close()
 
-            msgs = client_b.channel_read("resume", limit=100)
+            msgs = client_b.channel_read("project:fed/resume", limit=100)
             assert [m.payload for m in msgs] == ["before restart", "after restart"]
         finally:
             client_a.close()

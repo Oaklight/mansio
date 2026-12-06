@@ -13,6 +13,9 @@ import urllib.parse
 
 from mansio._vendor.httpclient import Client as HttpClient
 
+_NS = "session"
+_GENERAL = f"project:{_NS}/general"
+
 
 def _http(url: str, token: str, session: str | None = None) -> HttpClient:
     headers = {"Authorization": f"Bearer {token}"}
@@ -86,7 +89,7 @@ class TestSessionHeader:
         assert "X-Mansio-Session" in allowed
 
 
-def _subscribe(http: HttpClient, url: str, stream: str = "general", mode: str = "pull"):
+def _subscribe(http: HttpClient, url: str, stream: str = _GENERAL, mode: str = "pull"):
     return http.post(f"{url}/v1/subscriptions", json={"stream": stream, "mode": mode})
 
 
@@ -358,8 +361,22 @@ class TestDirectedDMListing:
         bob_plain = _http(url, token_b)
         assert (
             alice.post(
+                f"{url}/v1/namespaces",
+                json={"template": "project", "name": _NS, "owner": "alice"},
+            ).status_code
+            == 201
+        )
+        assert (
+            alice.post(
+                f"{url}/v1/namespaces/project:{_NS}/acl",
+                json={"user_id": "bob", "permission": "member"},
+            ).status_code
+            == 200
+        )
+        assert (
+            alice.post(
                 f"{url}/v1/channels",
-                json={"name": "general", "type": "log"},
+                json={"name": _GENERAL, "type": "log"},
             ).status_code
             == 201
         )
@@ -370,7 +387,7 @@ class TestDirectedDMListing:
             ).status_code
             == 201
         )
-        assert _publish(alice, url, "general", "alice", "hello").status_code == 200
+        assert _publish(alice, url, _GENERAL, "alice", "hello").status_code == 200
         assert _publish(alice, url, "dm:alice:bob:b1", "alice", "for b1").status_code == 200
         return (url, token_b, alice, alice_plain, bob_b1, bob_b2, bob_plain)
 
@@ -395,7 +412,7 @@ class TestDirectedDMListing:
                 assert "dm:alice:bob:b1" in listed(alice, detail=detail)
                 assert "dm:alice:bob:b1" in listed(alice_plain, detail=detail)
                 # Other channels keep their existing visibility.
-                assert "general" in listed(bob_b2, detail=detail)
+                assert _GENERAL in listed(bob_b2, detail=detail)
         finally:
             for http in (alice, alice_plain, bob_b1, bob_b2, bob_plain):
                 http.close()
@@ -422,5 +439,5 @@ class TestDirectedDMListing:
             client.close()
 
         assert "dm:alice:bob:b1" not in channels
-        assert [channel for channel, _message in found] == ["general"]
+        assert [channel for channel, _message in found] == [_GENERAL]
         assert "skipping" not in capsys.readouterr().err

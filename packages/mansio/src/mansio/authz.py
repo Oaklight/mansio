@@ -18,6 +18,7 @@ from mansio_core.types import (
     is_valid_user_id,
     normalize_required,
     permission_allows,
+    split_namespace_stream,
 )
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
 
     from mansio.bus import Bus
 
-PRIVATE_CHANNEL_PREFIXES = ("notebook:", "memory:")
+PRIVATE_CHANNEL_PREFIXES: tuple[str, ...] = ()
 DM_PREFIX = "dm:"
 ARCHIVE_OWNER = "_system:archive"
 DM_NAME_EXPECTED = (
@@ -97,40 +98,28 @@ def dm_channel_error(channel: str) -> str | None:
 
 
 def is_private_channel(channel: str) -> bool:
-    """Return True if *channel* is a DM or private-prefix channel.
+    """Return True if *channel* is a DM.
 
-    Private channels are ``dm:*``, ``notebook:*``, and ``memory:*``.
-    Everything else (plain channels, ``_system:``, ``broadcast:``, and
-    registered prefixes) is public.
+    Policy streams (including ``self`` record streams) are private by
+    namespace and stream type, not by a name prefix; their access rule is
+    decided from channel metadata.
 
     Any name starting with ``dm:`` is private, including a malformed one.
     The input paths reject malformed names, but a row that already exists
     (or a caller that does not go through those paths) must not become
     public: no scoped token is a member, so only the sender is involved.
     """
-    if channel.startswith(DM_PREFIX):
-        return True
-    return any(channel.startswith(p) for p in PRIVATE_CHANNEL_PREFIXES)
+    return channel.startswith(DM_PREFIX)
 
 
 def is_channel_member(user_id: str, channel: str) -> bool:
-    """Check if *user_id* is an owner/participant of a private channel.
+    """Check if *user_id* is a participant of a DM channel.
 
-    Ownership is determined by structural parsing, not substring matching,
-    to prevent false positives (e.g. user ``notebook`` must not match
-    ``notebook:alice``).
-
-    - ``notebook:<owner>`` / ``memory:<owner>`` → the owner segment
     - ``dm:<A>:<B>`` → exactly A and B
     """
     if channel.startswith(DM_PREFIX):
         participants = dm_participants(channel)
         return participants is not None and user_id in participants
-
-    for prefix in PRIVATE_CHANNEL_PREFIXES:
-        if channel.startswith(prefix):
-            return user_id == channel[len(prefix) :]
-
     return False
 
 
@@ -292,13 +281,19 @@ class ChannelAuthorizer:
     def _check_access(self, user_id: str, channel: str, verb: str) -> bool:
         """Ask the channel store whether *user_id* holds *verb* on *channel*.
 
-        Backends without ``ChannelStore`` have no owner, visibility, or ACL
-        rows, so every channel is public there.  ``Bus.check_access`` already
-        answers True for them; the ``NotImplementedError`` guard keeps that
+        A namespace-scoped stream falls back to the namespace ACL when its
+        own channel ACL does not grant the verb. Backends without
+        ``ChannelStore`` have no owner, visibility, or ACL rows, so every
+        channel is public there; the ``NotImplementedError`` guard keeps that
         behavior if a store-backed method surfaces the same error.
         """
         try:
-            return self._bus.check_access(channel, user_id, verb)
+            if self._bus.check_access(channel, user_id, verb):
+                return True
+            meta = self._bus.get_channel_meta(channel)
+            if meta is None or meta.namespace is None:
+                return False
+            return self._bus.check_namespace_access(meta.namespace, user_id, verb)
         except NotImplementedError:
             return True
 
@@ -338,15 +333,16 @@ class ChannelAuthorizer:
             )
 
         meta = self._channel_meta(channel)
+        if meta is None and split_namespace_stream(channel) is not None:
+            return (
+                f"Stream '{channel}' does not exist; create it in its namespace before publishing"
+            )
 
         if is_private_channel(channel):
             if meta is not None and meta.owner == ARCHIVE_OWNER:
                 return f"Channel '{channel}' is archived and read-only"
             if is_channel_member(user_id, channel):
                 return _directed_dm_denial(user_id, channel, session_id)
-            if channel.startswith(PRIVATE_CHANNEL_PREFIXES):
-                owner = channel.split(":", 1)[1]
-                return f"Channel '{channel}' belongs to agent '{owner}'"
             return f"Channel '{channel}' is private"
 
         if meta is not None and meta.type == "record" and meta.owner != user_id:
@@ -372,9 +368,8 @@ class ChannelAuthorizer:
         """Return a denial message if *user_id* may not create *channel*'s row.
 
         Applies the structural rules of the private namespaces, the same way
-        :meth:`publish_denial` does: an agent may create a ``notebook:`` or
-        ``memory:`` namespace only for itself, and a ``dm:`` name only when it
-        is one of the two participants.  ``_system:`` names are reserved for
+        :meth:`publish_denial` does: a ``dm:`` name is allowed only for one
+        of the two participants. ``_system:`` names are reserved for
         supertokens and no-auth callers, which never reach this method.
 
         A ``broadcast:`` topic is reserved for its first publisher: a scoped
@@ -382,7 +377,9 @@ class ChannelAuthorizer:
         creating one directly is denied.  A supertoken or no-auth caller may
         pre-create a topic and set its owner explicitly.
 
-        Plain channels stay open to every scoped token.
+        Every policy stream must be ``<namespace>/<stream>``. A plain name is
+        denied: there is no implicit namespace. Creating a stream in an
+        existing namespace requires the namespace owner or ``manage``.
         """
         if channel.startswith("_system:"):
             return f"Channel '{channel}' is reserved for system use"
@@ -390,11 +387,27 @@ class ChannelAuthorizer:
         if channel.startswith("broadcast:"):
             return f"Channel '{channel}' is reserved for its first publisher"
 
-        if is_private_channel(channel) and not is_channel_member(user_id, channel):
-            if channel.startswith(PRIVATE_CHANNEL_PREFIXES):
-                owner = channel.split(":", 1)[1]
-                return f"Channel '{channel}' belongs to agent '{owner}'"
-            return f"Channel '{channel}' is private"
+        if is_private_channel(channel):
+            if not is_channel_member(user_id, channel):
+                return f"Channel '{channel}' is private"
+            return None
+
+        parsed = split_namespace_stream(channel)
+        if parsed is None:
+            return (
+                f"Channel '{channel}' is not namespaced; create streams as '<namespace>/<stream>'"
+            )
+        namespace, _stream = parsed
+        try:
+            ns = self._bus.get_namespace(namespace)
+        except NotImplementedError:
+            return "Namespaces are not supported by this backend"
+        if ns is None:
+            return f"Namespace '{namespace}' does not exist"
+        if user_id != ns.owner and not self._bus.check_namespace_access(
+            namespace, user_id, "manage"
+        ):
+            return f"Token for '{user_id}' cannot create streams in namespace '{namespace}'"
 
         return None
 
@@ -479,7 +492,8 @@ class ChannelAuthorizer:
         the legacy presence log. A ``record`` stream appears only for its
         owner. Every other name is resolved in one
         ``Bus.check_access_many`` call, so listing a channel set costs a
-        fixed number of backend round trips instead of one per channel.
+        fixed number of backend round trips instead of one per channel; a
+        stream denied there falls back once to its namespace ACL.
 
         Args:
             user_id: Agent whose listing is being filtered.
@@ -503,6 +517,13 @@ class ChannelAuthorizer:
                 result.update(self._bus.check_access_many(public, user_id, "read"))
             except NotImplementedError:
                 result.update({channel: True for channel in public})
+            for channel in public:
+                if result.get(channel):
+                    continue
+                meta = self._channel_meta(channel)
+                if meta is None or meta.namespace is None or meta.type == "record":
+                    continue
+                result[channel] = self._bus.check_namespace_access(meta.namespace, user_id, "read")
         return result
 
     # ── delete ───────────────────────────────────────────────
@@ -530,9 +551,13 @@ class ChannelAuthorizer:
         if channel.startswith("broadcast:"):
             return "Scoped tokens cannot delete shared channels"
         try:
-            registered = self._bus.get_channel_meta(channel) is not None
+            meta = self._bus.get_channel_meta(channel)
+            registered = meta is not None
         except NotImplementedError:
+            meta = None
             registered = False
+        if meta is not None and meta.type == "record" and meta.owner != user_id:
+            return f"Channel '{channel}' is a record stream owned by '{meta.owner}'"
         if registered and self._check_access(user_id, channel, "delete"):
             return None
         return "Scoped tokens cannot delete shared channels"
@@ -549,7 +574,7 @@ class ChannelAuthorizer:
 
     def can_manage_acl(self, user_id: str, channel: str) -> bool:
         """True if *user_id* holds the ``manage`` verb on *channel*."""
-        try:
-            return self._bus.check_access(channel, user_id, "manage")
-        except NotImplementedError:
-            return False
+        meta = self._channel_meta(channel)
+        if meta is not None and meta.type == "record":
+            return meta.owner == user_id
+        return self._check_access(user_id, channel, "manage")

@@ -227,7 +227,12 @@ class TestTokenManage:
             "/v1/publish",
             agent,
             "POST",
-            {"channel": "general", "sender": "agent-one", "msg_type": "chat", "payload": "hi"},
+            {
+                "channel": "broadcast:agents",
+                "sender": "agent-one",
+                "msg_type": "chat",
+                "payload": "hi",
+            },
         )
         assert status == 200
         status, denied = _request(
@@ -296,7 +301,7 @@ class TestTokenManage:
                 secret,
                 "POST",
                 {
-                    "channel": "general",
+                    "channel": "broadcast:agents",
                     "sender": "agent-one",
                     "msg_type": "chat",
                     "payload": "hi",

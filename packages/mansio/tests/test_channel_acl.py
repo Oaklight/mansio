@@ -7,6 +7,7 @@ import threading
 import time
 
 import pytest
+from conftest import create_project_namespace, create_self_namespace
 from mansio.adapters.http import HttpAdapter
 from mansio.backend_ports import ChannelStore
 from mansio.backends import MemoryBackend, SQLiteBackend
@@ -409,21 +410,22 @@ class TestSugarAutoCreation:
         assert user_ids == {"alice", "bob"}
         assert {e.permission for e in acl} == {"member"}
 
-    def test_notebook_auto_create(self, bus):
-        bus.publish("notebook:alice", "alice", "text", "note")
-        meta = bus.get_channel_meta("notebook:alice")
+    def test_self_notebook_is_provisioned_record(self, bus):
+        create_self_namespace(bus, "alice")
+        meta = bus.get_channel_meta("self:alice/notebook")
         assert meta is not None
         assert meta.visibility == "private"
         assert meta.owner == "alice"
         assert meta.type == "record"
-        acl = bus.get_acl("notebook:alice")
+        assert meta.namespace == "self:alice"
+        acl = bus.get_acl("self:alice/notebook")
         assert len(acl) == 1
         assert acl[0].user_id == "alice"
         assert acl[0].permission == "owner"
 
-    def test_memory_auto_create(self, bus):
-        bus.publish("memory:alice", "alice", "text", "mem")
-        meta = bus.get_channel_meta("memory:alice")
+    def test_self_memory_is_provisioned_record(self, bus):
+        create_self_namespace(bus, "alice")
+        meta = bus.get_channel_meta("self:alice/memory")
         assert meta is not None
         assert meta.visibility == "private"
         assert meta.owner == "alice"
@@ -723,20 +725,22 @@ class TestHttpChannelACL:
 
     def test_create_channel(self, http_client):
         base, bus = http_client
+        create_project_namespace(bus, "team", "alice")
         status, data = self._req(
             "POST",
             f"{base}/v1/channels",
             {
-                "name": "team",
+                "name": "project:team/ops",
                 "owner": "alice",
                 "visibility": "private",
                 "type": "log",
             },
         )
         assert status == 201
-        assert data["channel"]["name"] == "team"
+        assert data["channel"]["name"] == "project:team/ops"
         assert data["channel"]["owner"] == "alice"
         assert data["channel"]["visibility"] == "private"
+        assert data["channel"]["namespace"] == "project:team"
 
     def test_create_channel_missing_name(self, http_client):
         base, _ = http_client
@@ -744,10 +748,13 @@ class TestHttpChannelACL:
         assert status == 400
 
     def test_create_channel_duplicate(self, http_client):
-        base, _ = http_client
-        self._req("POST", f"{base}/v1/channels", {"name": "ch", "owner": "a", "type": "log"})
+        base, bus = http_client
+        create_project_namespace(bus, "team", "alice")
+        self._req(
+            "POST", f"{base}/v1/channels", {"name": "project:team/ops", "owner": "a", "type": "log"}
+        )
         status, data = self._req(
-            "POST", f"{base}/v1/channels", {"name": "ch", "owner": "b", "type": "log"}
+            "POST", f"{base}/v1/channels", {"name": "project:team/ops", "owner": "b", "type": "log"}
         )
         assert status == 409
 

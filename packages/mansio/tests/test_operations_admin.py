@@ -296,7 +296,7 @@ class TestEveryOperationRequiresAdmin:
 class TestAdminPublish:
     def test_admin_publish_skips_sender_and_acl_checks(self, ctx, bus) -> None:
         dto = PublishRequest(
-            channel="general",
+            channel="broadcast:general",
             sender="someone-else",
             msg_type="text",
             payload="hello",

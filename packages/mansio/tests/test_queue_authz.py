@@ -62,15 +62,18 @@ def _publish(url: str, token: str, sender: str, channel: str, payload: str) -> s
     return data["message_id"]
 
 
-def _private_queue(bus, name: str = "secret-queue") -> str:
+def _private_queue(bus, name: str = "project:team/secret-queue") -> str:
     """Create a private queue stream readable and writable by bob."""
+    from conftest import create_project_namespace
     from mansio_core.types import ACLEntry
 
+    create_project_namespace(bus, "team", owner="alice")
     bus.create_channel(
         name,
         "alice",
         visibility="private",
         stream_type="queue",
+        namespace="project:team",
         acl=[ACLEntry(name, "bob", "member")],
     )
     return name
@@ -153,11 +156,23 @@ class TestPrivateQueue:
 
 class TestPublicQueue:
     def test_any_token_can_claim(self, mansio_server) -> None:
-        url, store, _bus, _server = mansio_server
-        tok = _tokens(store)
-        message_id = _publish(url, tok["alice"], "alice", "work", "a task")
+        url, store, bus, _server = mansio_server
+        from conftest import create_project_namespace
 
-        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["eve"], {"channel": "work"})
+        create_project_namespace(bus, "team", owner="alice")
+        bus.create_channel(
+            "project:team/work",
+            "alice",
+            visibility="public",
+            stream_type="queue",
+            namespace="project:team",
+        )
+        tok = _tokens(store)
+        message_id = _publish(url, tok["alice"], "alice", "project:team/work", "a task")
+
+        status, data = _req(
+            f"{url}/v1/queue/claim", "POST", tok["eve"], {"channel": "project:team/work"}
+        )
         assert status == 200, data
         assert data["claimed"] is True
         assert data["result"]["message"]["id"] == message_id
@@ -205,11 +220,18 @@ class TestSuperTokenAndNoAuth:
 
     def test_no_auth_mode_keeps_bypass(self, server_url) -> None:
         status, data = _req(
+            f"{server_url}/v1/namespaces",
+            "POST",
+            None,
+            {"template": "project", "name": "team", "owner": "alice"},
+        )
+        assert status in (200, 201), data
+        status, data = _req(
             f"{server_url}/v1/channels",
             "POST",
             None,
             {
-                "name": "secret-queue",
+                "name": "project:team/secret-queue",
                 "owner": "alice",
                 "visibility": "private",
                 "type": "queue",
@@ -221,7 +243,7 @@ class TestSuperTokenAndNoAuth:
             "POST",
             None,
             {
-                "channel": "secret-queue",
+                "channel": "project:team/secret-queue",
                 "sender": "alice",
                 "msg_type": "task",
                 "payload": "anon task",
@@ -234,7 +256,7 @@ class TestSuperTokenAndNoAuth:
             f"{server_url}/v1/queue/claim",
             "POST",
             None,
-            {"channel": "secret-queue", "claimed_by": "anyone"},
+            {"channel": "project:team/secret-queue", "claimed_by": "anyone"},
         )
         assert status == 200, data
         assert data["claimed"] is True
@@ -244,13 +266,23 @@ class TestSuperTokenAndNoAuth:
     "channel,expected",
     [
         ("dm:alice:bob", False),
-        ("notebook:alice", False),
-        ("work", True),
+        ("self:alice/notebook", False),
+        ("project:team/work", True),
     ],
 )
 def test_claim_denial_follows_channel_structure(mansio_server, channel, expected) -> None:
+    from conftest import create_project_namespace
     from mansio.authz import ChannelAuthorizer
 
     _url, _store, bus, _server = mansio_server
+    if channel == "project:team/work":
+        create_project_namespace(bus, "team", owner="alice")
+        bus.create_channel(
+            "project:team/work",
+            "alice",
+            visibility="public",
+            stream_type="queue",
+            namespace="project:team",
+        )
     authz = ChannelAuthorizer(bus)
     assert (authz.claim_denial("eve", channel) is None) is expected

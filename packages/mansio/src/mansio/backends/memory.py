@@ -19,9 +19,12 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    Namespace,
     Subscription,
     UserPresence,
     metadata_matches,
+    namespace_stream_name,
+    permission_allows,
 )
 
 from mansio.authz import access_allowed
@@ -31,6 +34,7 @@ from mansio.backend_ports import (
     Compactable,
     Deletable,
     GroupStore,
+    NamespaceStore,
     Presenceable,
     SubscriptionStore,
     claim_selector_matches,
@@ -75,7 +79,14 @@ def _normalized_filter(filter: dict | None) -> dict | None:
 
 
 class MemoryBackend(
-    Backend, Presenceable, SubscriptionStore, Compactable, Deletable, ChannelStore, GroupStore
+    Backend,
+    Presenceable,
+    SubscriptionStore,
+    Compactable,
+    Deletable,
+    ChannelStore,
+    NamespaceStore,
+    GroupStore,
 ):
     """In-memory message backend for testing.
 
@@ -93,6 +104,9 @@ class MemoryBackend(
         self._subscriptions: dict[str, Subscription] = {}
         self._channels: dict[str, ChannelMeta] = {}
         self._acl: dict[str, dict[str, ACLEntry]] = defaultdict(dict)  # channel → {agent → entry}
+        self._namespaces: dict[str, Namespace] = {}
+        # namespace → {user → ACL entry}
+        self._namespace_acl: dict[str, dict[str, ACLEntry]] = defaultdict(dict)
         self._groups: dict[str, ACLGroup] = {}
         self._group_members: dict[str, set[str]] = defaultdict(set)  # group → {user}
 
@@ -837,9 +851,12 @@ class MemoryBackend(
         with self._lock:
             return self._channels.get(name)
 
-    def list_channels_meta(self) -> list[ChannelMeta]:
+    def list_channels_meta(self, namespace: str | None = None) -> list[ChannelMeta]:
         with self._lock:
-            return sorted(self._channels.values(), key=lambda c: c.name)
+            metas = self._channels.values()
+            if namespace is not None:
+                metas = [meta for meta in metas if meta.namespace == namespace]
+            return sorted(metas, key=lambda c: c.name)
 
     def update_channel(
         self,
@@ -886,6 +903,99 @@ class MemoryBackend(
         with self._lock:
             entries = self._acl.get(channel, {})
             return entries.pop(user_id, None) is not None
+
+    # ── Namespaces ────────────────────────────────────────────
+
+    def create_namespace(self, namespace: Namespace) -> None:
+        if namespace.template not in ("project", "tenant", "self"):
+            raise ValueError(f"Unknown namespace template '{namespace.template}'")
+        if namespace.template == "self" and not namespace.owner:
+            raise ValueError("A self namespace requires an owner")
+        owner = namespace.owner or namespace.account_id or "_system"
+        provisioned = []
+        for stream, stream_type in namespace.default_streams:
+            _validate_stream_type(stream_type)
+            channel = namespace_stream_name(namespace.name, stream)
+            provisioned.append(
+                (
+                    channel,
+                    ChannelMeta(
+                        name=channel,
+                        owner=owner,
+                        visibility="private",
+                        created_at=namespace.created_at,
+                        type=stream_type,
+                        namespace=namespace.name,
+                    ),
+                )
+            )
+        with self._lock:
+            if namespace.name in self._namespaces:
+                raise ValueError(f"Namespace '{namespace.name}' already exists")
+            for channel, _meta in provisioned:
+                if channel in self._channels:
+                    raise ValueError(f"Channel '{channel}' already exists")
+            self._namespaces[namespace.name] = namespace
+            for channel, meta in provisioned:
+                self._channels[channel] = meta
+                if namespace.template == "self":
+                    self._acl[channel][owner] = ACLEntry(
+                        channel=channel,
+                        user_id=owner,
+                        permission="owner",
+                        granted_at=namespace.created_at,
+                        granted_by=owner,
+                    )
+
+    def get_namespace(self, name: str) -> Namespace | None:
+        with self._lock:
+            return self._namespaces.get(name)
+
+    def list_namespaces(self) -> list[Namespace]:
+        with self._lock:
+            return sorted(self._namespaces.values(), key=lambda ns: ns.name)
+
+    def delete_namespace(self, name: str) -> bool:
+        with self._lock:
+            if name not in self._namespaces:
+                return False
+            channels = [ch for ch, meta in self._channels.items() if meta.namespace == name]
+            for channel in channels:
+                self._channels.pop(channel, None)
+                self._acl.pop(channel, None)
+                for subscription_id in [
+                    sub_id for sub_id, sub in self._subscriptions.items() if sub.stream == channel
+                ]:
+                    self._subscriptions.pop(subscription_id, None)
+                for message in self._messages.pop(channel, []):
+                    self._messages_by_id.pop(message.id, None)
+                    self._queue_status_map.pop(message.id, None)
+            del self._namespaces[name]
+            self._namespace_acl.pop(name, None)
+            return True
+
+    def get_namespace_acl(self, namespace: str) -> list[ACLEntry]:
+        with self._lock:
+            return sorted(self._namespace_acl.get(namespace, {}).values(), key=lambda e: e.user_id)
+
+    def add_namespace_acl_entry(self, entry: ACLEntry) -> None:
+        with self._lock:
+            self._namespace_acl[entry.channel][entry.user_id] = entry
+
+    def remove_namespace_acl_entry(self, namespace: str, user_id: str) -> bool:
+        with self._lock:
+            entries = self._namespace_acl.get(namespace, {})
+            return entries.pop(user_id, None) is not None
+
+    def check_namespace_access(self, namespace: str, user_id: str, required: str = "read") -> bool:
+        with self._lock:
+            ns = self._namespaces.get(namespace)
+            if ns is None:
+                return False
+            if ns.owner == user_id:
+                return True
+            entry = self._namespace_acl.get(namespace, {}).get(user_id)
+        return entry is not None and permission_allows(entry.permission, required)
 
     def check_access(self, channel: str, user_id: str, required: str = "read") -> bool:
         with self._lock:

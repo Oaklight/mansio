@@ -18,6 +18,7 @@ import threading
 from typing import Any
 
 import pytest
+from conftest import create_self_namespace
 from mansio.backends import MemoryBackend
 from mansio.backends.sqlite import SQLiteBackend
 from mansio.bus import Bus
@@ -369,17 +370,19 @@ class TestHttpDeletionAuth:
 
     def test_scoped_token_can_delete_own_private_channel(self, authed_client):
         base_url, bus, _, agent_token, _ = authed_client
-        bus.publish("notebook:agent-a", "agent-a", "note", "my note")
+        create_self_namespace(bus, "agent-a")
+        bus.publish("self:agent-a/notebook", "agent-a", "note", "my note")
         status, data = self._request(
-            "DELETE", f"{base_url}/v1/channels/notebook:agent-a", token=agent_token
+            "DELETE", f"{base_url}/v1/channels/self:agent-a/notebook", token=agent_token
         )
         assert status == 200
 
     def test_scoped_token_cannot_delete_others_private_channel(self, authed_client):
         base_url, bus, _, agent_token, _ = authed_client
-        bus.publish("notebook:agent-b", "agent-b", "note", "not yours")
+        create_self_namespace(bus, "agent-b")
+        bus.publish("self:agent-b/notebook", "agent-b", "note", "not yours")
         status, data = self._request(
-            "DELETE", f"{base_url}/v1/channels/notebook:agent-b", token=agent_token
+            "DELETE", f"{base_url}/v1/channels/self:agent-b/notebook", token=agent_token
         )
         assert status == 403
 

@@ -7,6 +7,7 @@ import urllib.parse
 from typing import cast
 
 import pytest
+from conftest import http_create_channel, http_create_namespace
 from mansio.backends import MaildirBackend, MemoryBackend, SQLiteBackend
 from mansio.bus import Bus
 
@@ -151,27 +152,40 @@ class TestMetadataTagQueryMaildir(_TagQueryChecks):
 
 
 class TestMetadataTagQueryHTTP:
+    @pytest.fixture()
+    def tag_server(self, server_url):
+        status, _ = http_create_namespace(server_url, name="tags", owner="alice")
+        assert status in (200, 201)
+        status, _ = http_create_channel(server_url, "project:tags/main", owner="alice")
+        assert status == 201
+        return server_url
+
     def _publish(self, http, server_url, metadata: dict | None) -> None:
-        body = {"channel": "tags", "sender": "alice", "msg_type": "task", "payload": "x"}
+        body = {
+            "channel": "project:tags/main",
+            "sender": "alice",
+            "msg_type": "task",
+            "payload": "x",
+        }
         if metadata is not None:
             body["metadata"] = metadata
         resp = http.post(f"{server_url}/v1/publish", json=body)
         assert resp.status_code == 200, f"publish failed: {resp.status_code} {resp.text}"
 
-    def test_query_passes_tag_filters(self, server_url) -> None:
+    def test_query_passes_tag_filters(self, tag_server) -> None:
         from mansio._vendor.httpclient import Client as HttpClient
 
         http = HttpClient()
-        self._publish(http, server_url, TAG_METADATA)
+        self._publish(http, tag_server, TAG_METADATA)
         self._publish(
             http,
-            server_url,
+            tag_server,
             {"kind": "task", "project": "other", "task": "01a2", "schema_version": 1},
         )
-        self._publish(http, server_url, None)
+        self._publish(http, tag_server, None)
 
         params = {
-            "channel": "tags",
+            "channel": "project:tags/main",
             "kind": "task",
             "project": "mansio",
             "task": "01a2",
@@ -180,7 +194,7 @@ class TestMetadataTagQueryHTTP:
             "schema_version": "1",
         }
         resp = http.get(
-            f"{server_url}/v1/query?{urllib.parse.urlencode(params)}",
+            f"{tag_server}/v1/query?{urllib.parse.urlencode(params)}",
         )
         assert resp.status_code == 200
         data = resp.json()
@@ -198,18 +212,18 @@ class TestMetadataTagQueryHTTP:
             {"kind": "resource.result", "schema_version": 1, "job_id": "job-1"},
         ],
     )
-    def test_invalid_control_metadata_is_rejected(self, server_url, metadata) -> None:
+    def test_invalid_control_metadata_is_rejected(self, tag_server, metadata) -> None:
         from mansio._vendor.httpclient import Client as HttpClient
 
         http = HttpClient()
         body = {
-            "channel": "tags",
+            "channel": "project:tags/main",
             "sender": "alice",
             "msg_type": "chat",
             "payload": "x",
             "metadata": metadata,
         }
-        resp = http.post(f"{server_url}/v1/publish", json=body)
+        resp = http.post(f"{tag_server}/v1/publish", json=body)
         assert resp.status_code == 400
         http.close()
 
@@ -222,11 +236,11 @@ class TestMetadataTagQueryHTTP:
             {"schema_version": "x"},
         ],
     )
-    def test_invalid_tag_filters_are_rejected(self, server_url, params) -> None:
+    def test_invalid_tag_filters_are_rejected(self, tag_server, params) -> None:
         from mansio._vendor.httpclient import Client as HttpClient
 
         http = HttpClient()
-        query = {"channel": "tags", **params}
-        resp = http.get(f"{server_url}/v1/query", params=query)
+        query = {"channel": "project:tags/main", **params}
+        resp = http.get(f"{tag_server}/v1/query", params=query)
         assert resp.status_code == 400
         http.close()

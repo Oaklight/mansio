@@ -67,6 +67,7 @@ from mansio_core.contracts.admin import (
     GroupMemberRequest,
     MyTokenCreatedResult,
 )
+from mansio_core.types import split_namespace_stream
 
 from mansio.operations import OperationContext
 from mansio.operations import account_keys as key_operations
@@ -110,6 +111,7 @@ class AdminView:
                     "message_count": summary.message_count,
                     "sender_count": summary.sender_count,
                     "subscription_count": summary.subscription_count,
+                    "namespace": _namespace_of(summary.name),
                     **_stream_type_fields(summary.type),
                     "last_message_time": summary.last_message_time,
                 }
@@ -129,6 +131,7 @@ class AdminView:
             last_message_time=detail.last_message_time,
         ).to_dict()
         document.update(_stream_type_fields(detail.type))
+        document["namespace"] = _namespace_of(detail.name)
         return document
 
     def messages(self, principal: Principal, query: AdminMessagesQuery) -> AdminMessagesResult:
@@ -481,6 +484,12 @@ class AdminView:
             audit_event_id=report.audit_event_id,
             already_deprovisioned=report.already_deprovisioned,
         )
+
+
+def _namespace_of(stream_name: str) -> str | None:
+    """Return the namespace of a policy stream, or ``None`` for a structural name."""
+    parsed = split_namespace_stream(stream_name)
+    return parsed[0] if parsed is not None else None
 
 
 def _stream_type_fields(stream_type: str) -> dict[str, str]:

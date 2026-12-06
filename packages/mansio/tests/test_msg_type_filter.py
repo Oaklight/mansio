@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+from conftest import http_create_channel, http_create_namespace
 from mansio.backends import MemoryBackend, SQLiteBackend
 from mansio.bus import Bus
 
@@ -99,6 +101,15 @@ class TestMsgTypeFilterSQLiteBackend:
 class TestMsgTypeFilterHTTP:
     """msg_type filter via /v1/query HTTP endpoint."""
 
+    @pytest.fixture()
+    def msg_server(self, server_url):
+        status, _ = http_create_namespace(server_url, name="types", owner="alice")
+        assert status in (200, 201)
+        for stream in ("filter", "alltype", "nomatch"):
+            status, _ = http_create_channel(server_url, f"project:types/{stream}", owner="alice")
+            assert status == 201
+        return server_url
+
     def _publish(self, http, server_url, channel, sender, msg_type, payload):
         resp = http.post(
             f"{server_url}/v1/publish",
@@ -106,7 +117,7 @@ class TestMsgTypeFilterHTTP:
         )
         assert resp.status_code == 200, f"publish failed: {resp.status_code} {resp.text}"
 
-    def test_query_with_msg_type(self, server_url):
+    def test_query_with_msg_type(self, msg_server):
         from mansio._vendor.httpclient import Client as HttpClient
 
         http = HttpClient()
@@ -115,9 +126,9 @@ class TestMsgTypeFilterHTTP:
             ("task", "do stuff"),
             ("note", "remember this"),
         ]:
-            self._publish(http, server_url, "testfilter", "alice", msg_type, payload)
+            self._publish(http, msg_server, "project:types/filter", "alice", msg_type, payload)
 
-        resp = http.get(f"{server_url}/v1/query?channel=testfilter&msg_type=task")
+        resp = http.get(f"{msg_server}/v1/query?channel=project:types/filter&msg_type=task")
         assert resp.status_code == 200
         data = resp.json()
         assert data["count"] == 1
@@ -125,7 +136,7 @@ class TestMsgTypeFilterHTTP:
         assert data["messages"][0]["payload"] == "do stuff"
         http.close()
 
-    def test_query_without_msg_type_returns_all(self, server_url):
+    def test_query_without_msg_type_returns_all(self, msg_server):
         from mansio._vendor.httpclient import Client as HttpClient
 
         http = HttpClient()
@@ -134,20 +145,20 @@ class TestMsgTypeFilterHTTP:
             ("task", "do2"),
             ("note", "note2"),
         ]:
-            self._publish(http, server_url, "testalltype", "alice", msg_type, payload)
+            self._publish(http, msg_server, "project:types/alltype", "alice", msg_type, payload)
 
-        resp = http.get(f"{server_url}/v1/query?channel=testalltype")
+        resp = http.get(f"{msg_server}/v1/query?channel=project:types/alltype")
         assert resp.status_code == 200
         assert resp.json()["count"] == 3
         http.close()
 
-    def test_query_msg_type_no_matches(self, server_url):
+    def test_query_msg_type_no_matches(self, msg_server):
         from mansio._vendor.httpclient import Client as HttpClient
 
         http = HttpClient()
-        self._publish(http, server_url, "testnomatch", "alice", "chat", "hello")
+        self._publish(http, msg_server, "project:types/nomatch", "alice", "chat", "hello")
 
-        resp = http.get(f"{server_url}/v1/query?channel=testnomatch&msg_type=nonexistent")
+        resp = http.get(f"{msg_server}/v1/query?channel=project:types/nomatch&msg_type=nonexistent")
         assert resp.status_code == 200
         data = resp.json()
         assert data["count"] == 0

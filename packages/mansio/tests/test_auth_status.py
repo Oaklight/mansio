@@ -135,7 +135,7 @@ class TestUnauthenticatedOptOut:
     def test_publish_accepted_with_opt_out(self, server_url):
         body = json.dumps(
             {
-                "channel": "general",
+                "channel": "broadcast:hello",
                 "sender": "anyone",
                 "msg_type": "chat",
                 "payload": "hello",

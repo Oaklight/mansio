@@ -62,8 +62,8 @@ def _run_publish_round_trip(server_url_and_store) -> None:
     url, token_store = server_url_and_store
 
     client = make_client(url, token_store, user_id="agent-a")
-    client.channel_send("general", "hello from a token-authenticated client")
-    messages = client.channel_read("general")
+    client.channel_send("dm:agent-a:agent-b", "hello from a token-authenticated client")
+    messages = client.channel_read("dm:agent-a:agent-b")
     assert any(m.payload == "hello from a token-authenticated client" for m in messages)
     client.close()
 

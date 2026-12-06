@@ -25,7 +25,7 @@ from mansio_core.contracts import (
     PublishRequest,
     QueryRequest,
 )
-from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION, Message
+from mansio_core.types import TAG_KINDS, TAG_SCHEMA_VERSION, ChannelMeta, Message
 
 
 def _message(message_id: str, channel: str, sender: str) -> Message:
@@ -99,6 +99,16 @@ class _FakeBus:
     def message_count(self, channel: str) -> int:
         return self.total
 
+    def get_channel_meta(self, name: str) -> ChannelMeta | None:
+        return ChannelMeta(
+            name=name,
+            owner="agent-1",
+            visibility="public",
+            created_at="2026-01-01T00:00:00Z",
+            type="log",
+            namespace=name.split("/", 1)[0] if "/" in name else None,
+        )
+
     def get_message(self, message_id: str) -> Message | None:
         return self.get_message_result
 
@@ -146,7 +156,7 @@ def ctx(bus: _FakeBus, authz: _FakeAuthz) -> OperationContext:
 
 def _publish_dto(**overrides) -> PublishRequest:
     values = {
-        "channel": "agents",
+        "channel": "project:test/agents",
         "sender": "agent-1",
         "msg_type": "chat",
         "payload": "hello",
@@ -1038,18 +1048,22 @@ class TestQuery:
     def test_denies_a_channel_the_token_cannot_read(self, ctx, bus, authz) -> None:
         authz.can_read_result = False
         with pytest.raises(OperationError) as exc:
-            query(ctx, Principal.user("agent-1"), QueryRequest(channel="private-room"))
+            query(ctx, Principal.user("agent-1"), QueryRequest(channel="project:private/room"))
         assert exc.value.kind == "forbidden"
-        assert exc.value.message == "Token for 'agent-1' cannot query channel 'private-room'"
+        assert (
+            exc.value.message == "Token for 'agent-1' cannot query channel 'project:private/room'"
+        )
         assert bus.query_calls == []
 
     def test_filters_a_scoped_caller_to_involved_messages(self, ctx, bus) -> None:
-        visible = _message("m1", "notebook:agent-2", "agent-1")
-        hidden = _message("m2", "notebook:agent-2", "agent-3")
+        visible = _message("m1", "dm:agent-2:agent-1:sess-1", "agent-1")
+        hidden = _message("m2", "dm:agent-2:agent-1:sess-1", "agent-3")
         bus.query_result = [visible, hidden]
         bus.total = 2
 
-        outcome = query(ctx, Principal.user("agent-1"), QueryRequest(channel="notebook:agent-2"))
+        outcome = query(
+            ctx, Principal.user("agent-1"), QueryRequest(channel="dm:agent-2:agent-1:sess-1")
+        )
 
         assert [m.id for m in outcome.messages] == ["m1"]
         assert outcome.total == 2
@@ -1059,7 +1073,7 @@ class TestQuery:
             _message("m1", "dm:agent-1:agent-2", "agent-1"),
             _message("m2", "dm:agent-1:agent-2", "agent-3"),
         ]
-        outcome = query(ctx, Principal.supertoken(), QueryRequest(channel="agents"))
+        outcome = query(ctx, Principal.supertoken(), QueryRequest(channel="project:test/agents"))
         assert len(outcome.messages) == 2
         assert authz.calls == []
 
@@ -1077,7 +1091,7 @@ class TestDeleteMessage:
         assert exc.value.message == "Message 'm1' not found"
 
     def test_denies_a_message_the_token_does_not_own(self, ctx, bus, authz) -> None:
-        bus.get_message_result = _message("m1", "agents", "agent-2")
+        bus.get_message_result = _message("m1", "project:test/agents", "agent-2")
         authz.can_delete_result = False
         with pytest.raises(OperationError) as exc:
             delete_message(ctx, Principal.user("agent-1"), DeleteMessageRequest("m1"))
@@ -1088,7 +1102,7 @@ class TestDeleteMessage:
         assert bus.deleted_message_ids == []
 
     def test_deletes_the_message(self, ctx, bus, authz) -> None:
-        bus.get_message_result = _message("m1", "agents", "agent-1")
+        bus.get_message_result = _message("m1", "project:test/agents", "agent-1")
         outcome = delete_message(ctx, Principal.user("agent-1"), DeleteMessageRequest("m1"))
         assert outcome.message_id == "m1"
         assert bus.deleted_message_ids == ["m1"]
@@ -1171,7 +1185,9 @@ class TestCleanup:
 class TestCompact:
     def test_requires_a_privileged_principal(self, ctx) -> None:
         with pytest.raises(OperationError) as exc:
-            compact(ctx, Principal.user("agent-1"), AdminCompactRequest(channel="agents"))
+            compact(
+                ctx, Principal.user("agent-1"), AdminCompactRequest(channel="project:test/agents")
+            )
         assert exc.value.kind == "forbidden"
 
     def test_returns_the_removed_count(self, ctx, bus) -> None:
@@ -1179,15 +1195,17 @@ class TestCompact:
         result = compact(
             ctx,
             Principal.supertoken(),
-            AdminCompactRequest(channel="agents", max_messages=10, keep_latest_per_sender=True),
+            AdminCompactRequest(
+                channel="project:test/agents", max_messages=10, keep_latest_per_sender=True
+            ),
         )
-        assert result.channel == "agents"
+        assert result.channel == "project:test/agents"
         assert result.messages_removed == 7
 
     def test_a_backend_without_compaction_leaves_the_error_to_the_adapter(self, ctx, bus) -> None:
         bus.compact_error = NotImplementedError
         with pytest.raises(NotImplementedError):
-            compact(ctx, Principal.supertoken(), AdminCompactRequest(channel="agents"))
+            compact(ctx, Principal.supertoken(), AdminCompactRequest(channel="project:test/agents"))
 
 
 class TestDirectedDMWarning:
