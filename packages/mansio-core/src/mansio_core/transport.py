@@ -77,7 +77,9 @@ class Transport(Protocol):
         """List channels with messages; ``_system:*`` only with *include_system*."""
         ...
 
-    def channel_create(self, name: str, owner: str, visibility: str = "public") -> dict:
+    def channel_create(
+        self, name: str, owner: str, visibility: str = "public", stream_type: str = "log"
+    ) -> dict:
         """Create a channel. Returns the channel document."""
         ...
 
@@ -139,22 +141,28 @@ class Transport(Protocol):
         """
         ...
 
-    # ── Cursors ───────────────────────────────────────────────────
+    # ── Subscriptions ─────────────────────────────────────────────
 
-    def cursors_get(self, user_id: str) -> dict[str, str] | None:
-        """Return the caller's effective ``channel -> message id`` map.
-
-        ``None`` means the server has no cursor endpoint; the caller falls
-        back to the legacy ``_system:cursors:*`` channel.
-        """
+    def subscriptions_list(self, user_id: str) -> list[dict]:
+        """Return the caller's subscriptions."""
         ...
 
-    def cursors_put(self, user_id: str, cursors: dict[str, str]) -> dict[str, str] | None:
-        """Merge *cursors* into the stored map and return the merged map.
+    def subscription_create(
+        self,
+        user_id: str,
+        stream: str,
+        mode: str = "pull",
+        filter: dict | None = None,
+    ) -> dict:
+        """Create or return the subscription for ``(stream, mode, filter)``."""
+        ...
 
-        The larger message id wins per channel.  ``None`` means the server
-        has no cursor endpoint.
-        """
+    def subscription_advance(self, subscription_id: str, cursor: str) -> dict:
+        """Advance one subscription's scan high-water mark."""
+        ...
+
+    def subscription_delete(self, subscription_id: str) -> bool:
+        """Delete one subscription. Returns whether it existed."""
         ...
 
     # ── Presence ──────────────────────────────────────────────────

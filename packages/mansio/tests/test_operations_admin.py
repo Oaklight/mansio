@@ -79,6 +79,12 @@ class _FakeBus:
     def channels(self) -> list[str]:
         return list(self.channel_names)
 
+    def list_channels_meta(self):
+        return []
+
+    def get_channel_meta(self, _name: str):
+        return None
+
     def query(self, channel: str, limit: int = 100) -> list[Message]:
         self.query_calls.append((channel, limit))
         return self.messages_by_channel.get(channel, [])

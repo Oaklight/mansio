@@ -70,10 +70,10 @@ def test_duplicate_create_does_not_block_authenticated_requests(shared_db_server
     url, store = shared_db_server
     token = store.create_token(user_id="alice", label="alice test token")["token"]
 
-    status, first = _req(f"{url}/v1/channels", "POST", token, {"name": "dup"})
+    status, first = _req(f"{url}/v1/channels", "POST", token, {"name": "dup", "type": "log"})
     assert status == 201, first
 
-    status, conflict = _req(f"{url}/v1/channels", "POST", token, {"name": "dup"})
+    status, conflict = _req(f"{url}/v1/channels", "POST", token, {"name": "dup", "type": "log"})
     assert status == 409, conflict
     assert conflict["error"] == "Conflict"
     assert "already exists" in conflict["message"]

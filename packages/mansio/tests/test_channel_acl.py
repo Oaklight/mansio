@@ -403,6 +403,7 @@ class TestSugarAutoCreation:
         meta = bus.get_channel_meta("dm:alice:bob")
         assert meta is not None
         assert meta.visibility == "private"
+        assert meta.type == "log"
         acl = bus.get_acl("dm:alice:bob")
         user_ids = {e.user_id for e in acl}
         assert user_ids == {"alice", "bob"}
@@ -414,6 +415,7 @@ class TestSugarAutoCreation:
         assert meta is not None
         assert meta.visibility == "private"
         assert meta.owner == "alice"
+        assert meta.type == "record"
         acl = bus.get_acl("notebook:alice")
         assert len(acl) == 1
         assert acl[0].user_id == "alice"
@@ -425,12 +427,14 @@ class TestSugarAutoCreation:
         assert meta is not None
         assert meta.visibility == "private"
         assert meta.owner == "alice"
+        assert meta.type == "record"
 
     def test_broadcast_auto_create(self, bus):
         bus.publish("broadcast:news", "system", "text", "alert")
         meta = bus.get_channel_meta("broadcast:news")
         assert meta is not None
         assert meta.visibility == "public"
+        assert meta.type == "log"
 
     def test_system_auto_create(self, bus):
         bus.publish("_system:events", "system", "text", "evt")
@@ -438,6 +442,7 @@ class TestSugarAutoCreation:
         assert meta is not None
         assert meta.owner == "_system"
         assert meta.visibility == "public"
+        assert meta.type == "log"
 
     def test_user_channel_no_auto_create(self, bus):
         bus.publish("general", "alice", "text", "hi")
@@ -725,6 +730,7 @@ class TestHttpChannelACL:
                 "name": "team",
                 "owner": "alice",
                 "visibility": "private",
+                "type": "log",
             },
         )
         assert status == 201
@@ -739,8 +745,10 @@ class TestHttpChannelACL:
 
     def test_create_channel_duplicate(self, http_client):
         base, _ = http_client
-        self._req("POST", f"{base}/v1/channels", {"name": "ch", "owner": "a"})
-        status, data = self._req("POST", f"{base}/v1/channels", {"name": "ch", "owner": "b"})
+        self._req("POST", f"{base}/v1/channels", {"name": "ch", "owner": "a", "type": "log"})
+        status, data = self._req(
+            "POST", f"{base}/v1/channels", {"name": "ch", "owner": "b", "type": "log"}
+        )
         assert status == 409
 
     # ── Channel metadata ──

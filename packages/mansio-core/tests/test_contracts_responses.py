@@ -7,6 +7,7 @@ fails here.
 
 from __future__ import annotations
 
+import pytest
 from mansio_core.contracts import (
     ACLAddEntry,
     ACLAddResult,
@@ -142,7 +143,11 @@ class TestQueryAndChannels:
 class TestChannelsAndAcl:
     def test_channel_meta(self) -> None:
         meta = ChannelMeta(
-            name="general", owner="alice", visibility="public", created_at="2026-01-01"
+            name="general",
+            owner="alice",
+            visibility="public",
+            created_at="2026-01-01",
+            type="queue",
         )
         assert ChannelResult(channel=meta).to_dict() == {
             "channel": {
@@ -150,8 +155,42 @@ class TestChannelsAndAcl:
                 "owner": "alice",
                 "visibility": "public",
                 "created_at": "2026-01-01",
+                "type": "queue",
+                "delivery": "lease",
+                "access": "policy",
             }
         }
+
+    def test_channel_meta_defaults_to_log(self) -> None:
+        meta = ChannelMeta(
+            name="general", owner="alice", visibility="public", created_at="2026-01-01"
+        )
+        assert meta.type == "log"
+        channel = ChannelResult(channel=meta).to_dict()["channel"]
+        assert channel["type"] == "log"
+        assert channel["delivery"] == "replay"
+        assert channel["access"] == "policy"
+
+    @pytest.mark.parametrize(
+        ("stream_type", "delivery", "access"),
+        [
+            ("log", "replay", "policy"),
+            ("queue", "lease", "policy"),
+            ("record", "replay", "owner"),
+        ],
+    )
+    def test_channel_meta_delivery_and_access_match_type(
+        self, stream_type: str, delivery: str, access: str
+    ) -> None:
+        meta = ChannelMeta(
+            name="general",
+            owner="alice",
+            visibility="public",
+            created_at="2026-01-01",
+            type=stream_type,
+        )
+        assert meta.delivery == delivery
+        assert meta.access == access
 
     def test_acl_list(self) -> None:
         entry = ACLEntry(

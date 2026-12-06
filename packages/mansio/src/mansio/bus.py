@@ -11,17 +11,25 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, overload
 
-from mansio_core.types import ACLEntry, ACLGroup, ChannelMeta, ClaimResult, Message, UserPresence
+from mansio_core.types import (
+    ACLEntry,
+    ACLGroup,
+    ChannelMeta,
+    ClaimResult,
+    Message,
+    Subscription,
+    UserPresence,
+)
 
 from mansio._vendor.structlog import get_logger
 from mansio.backend_ports import (
     Backend,
     ChannelStore,
     Compactable,
-    CursorStore,
     Deletable,
     GroupStore,
     Presenceable,
+    SubscriptionStore,
     Watchable,
 )
 from mansio.backends import SQLiteBackend
@@ -134,7 +142,7 @@ class Bus:
         payload: str,
         metadata: dict | None = None,
         *,
-        queue: bool = False,
+        queue: bool | None = None,
         parent_id: str | None = None,
         intent: str | None = None,
     ) -> str:
@@ -149,6 +157,11 @@ class Bus:
             msg_type: Application-defined type string.
             payload: Message content.
             metadata: Optional extra fields.
+            queue: Queue delivery. ``None`` leaves the choice to the channel
+                type: a queue stream is stored as a queue item and a log or
+                record stream is stored normally. ``True`` on a log or record
+                stream raises ``ValueError``; ``False`` on a queue stream
+                raises ``ValueError``.
             parent_id: Optional ID of the message being replied to.
                 Server auto-computes ``thread_id`` from the parent.
             intent: Optional intent label for semantic filtering.
@@ -160,9 +173,10 @@ class Bus:
         logged and does not abort the publish or reach the other subscribers.
 
         Raises:
-            ValueError: If a field has the wrong type or is empty, or if
+            ValueError: If a field has the wrong type or is empty, if
                 parent_id references a non-existent message or a message in
-                a different channel.
+                a different channel, or if *queue* conflicts with the
+                channel's delivery type.
         """
         for name, value in (
             ("channel", channel),
@@ -178,27 +192,14 @@ class Bus:
         if metadata is not None and not isinstance(metadata, dict):
             raise ValueError("metadata must be a dict or None")
 
-        # Auto-create channel metadata for sugar prefixes
-        if isinstance(self._backend, ChannelStore):
-            self._ensure_sugar_channel(channel, sender)
+        # Auto-create channel metadata for sugar prefixes, then resolve the
+        # channel's delivery type. A queue publish to an unregistered channel
+        # creates the channel as a queue stream.
+        queue = self._resolve_queue_delivery(channel, sender, queue)
 
         msg_id = _uuid7()
         timestamp = _now_iso()
-
-        # Resolve threading fields
-        thread_id: str | None = None
-        if parent_id is not None:
-            parent = self._backend.get_message(parent_id)
-            if parent is None:
-                raise ValueError(f"parent_id '{parent_id}' not found")
-            if parent.channel != channel:
-                raise ValueError(
-                    f"parent_id '{parent_id}' belongs to channel "
-                    f"'{parent.channel}', not '{channel}'"
-                )
-            # thread_id = parent's thread_id if it's already in a thread,
-            # otherwise the parent is the root → use parent's id
-            thread_id = parent.thread_id if parent.thread_id else parent_id
+        thread_id = self._thread_id_for(channel, parent_id)
 
         msg = Message(
             id=msg_id,
@@ -227,6 +228,63 @@ class Bus:
         self._notify(channel, msg)
 
         return msg_id
+
+    def _resolve_queue_delivery(self, channel: str, sender: str, queue: bool | None) -> bool:
+        """Resolve whether a publish is stored as a queue item.
+
+        A channel created from a queue publish is a queue stream. An explicit
+        ``queue`` that conflicts with the channel's type is an error.
+
+        Args:
+            channel: Target channel name.
+            sender: Agent ID of the sender, used when auto-creating a stream.
+            queue: Caller's queue choice, or ``None`` to follow the stream.
+
+        Returns:
+            Whether the message is stored as a queue item.
+
+        Raises:
+            ValueError: If *queue* conflicts with the channel's stream type.
+        """
+        if not isinstance(self._backend, ChannelStore):
+            return bool(queue)
+        self._ensure_sugar_channel(channel, sender)
+        meta = self._backend.get_channel(channel)
+        if meta is None and queue is True:
+            meta = self.ensure_channel(channel, sender, stream_type="queue")
+        stream_type = meta.type if meta is not None else "log"
+        if queue is True and stream_type in ("log", "record"):
+            raise ValueError(
+                f"Channel '{channel}' is a {stream_type} stream; queue publish is not allowed"
+            )
+        if queue is False and stream_type == "queue":
+            raise ValueError(f"Channel '{channel}' is a queue stream; publish with queue=True")
+        return stream_type == "queue" if queue is None else queue
+
+    def _thread_id_for(self, channel: str, parent_id: str | None) -> str | None:
+        """Derive the thread id from *parent_id*, validating it first.
+
+        Args:
+            channel: Channel the new message will be stored in.
+            parent_id: Parent message id, or ``None`` for a root message.
+
+        Returns:
+            The thread id, or ``None`` when there is no parent.
+
+        Raises:
+            ValueError: If the parent is missing or belongs to another channel.
+        """
+        if parent_id is None:
+            return None
+        parent = self._backend.get_message(parent_id)
+        if parent is None:
+            raise ValueError(f"parent_id '{parent_id}' not found")
+        if parent.channel != channel:
+            raise ValueError(
+                f"parent_id '{parent_id}' belongs to channel '{parent.channel}', not '{channel}'"
+            )
+        # The parent is the root unless it already belongs to a thread.
+        return parent.thread_id or parent_id
 
     def query(
         self,
@@ -444,7 +502,20 @@ class Bus:
         assignee: str | None = None,
         owner: str | None = None,
     ) -> ClaimResult | None:
-        """Atomically claim the oldest unclaimed/lease-expired message."""
+        """Atomically claim the oldest unclaimed/lease-expired message.
+
+        Only a declared queue stream may be claimed. An unregistered channel
+        is left to the backend (a backend without ``ChannelStore`` has no
+        type to check).
+        """
+        try:
+            meta = self.get_channel_meta(channel)
+        except NotImplementedError:
+            meta = None
+        if meta is not None and meta.type != "queue":
+            raise ValueError(
+                f"Channel '{channel}' is a {meta.type} stream; only queue streams can be claimed"
+            )
         return self._backend.queue_claim(
             channel,
             claimed_by,
@@ -482,11 +553,12 @@ class Bus:
     def _ensure_sugar_channel(self, channel: str, sender: str) -> None:
         """Auto-create channel metadata for well-known prefixes.
 
-        - ``dm:alice:bob`` → private, owner = sender, ACL = both agents (member)
-        - ``notebook:alice`` → private, owner = alice, ACL = owner-only (owner)
-        - ``memory:alice`` → private, owner = alice, ACL = owner-only (owner)
-        - ``broadcast:*`` → public, owner = sender
-        - ``_system:*`` → public, owner = ``_system``
+        - ``dm:alice:bob`` → private, ``log`` delivery, owner = sender,
+          ACL = both agents (member): a DM has two readers.
+        - ``notebook:alice`` → private, ``record`` (owner-only), ACL = owner.
+        - ``memory:alice`` → private, ``record`` (owner-only), ACL = owner.
+        - ``broadcast:*`` → public, ``log``, owner = sender
+        - ``_system:*`` → public, ``log``, owner = ``_system``
         """
         if channel in self._ensured_channels:
             return
@@ -501,21 +573,48 @@ class Bus:
 
         if channel.startswith("dm:"):
             parts = channel.split(":")
-            agents = sorted(parts[1:])  # canonicalize
+            # ``dm:<sender>:<recipient>[:<session>]`` — the optional session
+            # scopes delivery, not the reader set, so only the two agent ids
+            # belong in the ACL.
+            agents = sorted(parts[1:3])  # canonicalize
             acl = [
                 ACLEntry(channel=channel, user_id=a, permission="member", granted_at=now)
                 for a in agents
             ]
-            meta = ChannelMeta(name=channel, owner=sender, visibility="private", created_at=now)
+            meta = ChannelMeta(
+                name=channel,
+                owner=sender,
+                visibility="private",
+                created_at=now,
+                type="log",
+            )
         elif channel.startswith(("notebook:", "memory:")):
             owner = channel.split(":", 1)[1]
-            meta = ChannelMeta(name=channel, owner=owner, visibility="private", created_at=now)
+            meta = ChannelMeta(
+                name=channel,
+                owner=owner,
+                visibility="private",
+                created_at=now,
+                type="record",
+            )
             acl = [ACLEntry(channel=channel, user_id=owner, permission="owner", granted_at=now)]
         elif channel.startswith("broadcast:"):
-            meta = ChannelMeta(name=channel, owner=sender, visibility="public", created_at=now)
+            meta = ChannelMeta(
+                name=channel,
+                owner=sender,
+                visibility="public",
+                created_at=now,
+                type="log",
+            )
             acl = None
         elif channel.startswith("_system:"):
-            meta = ChannelMeta(name=channel, owner="_system", visibility="public", created_at=now)
+            meta = ChannelMeta(
+                name=channel,
+                owner="_system",
+                visibility="public",
+                created_at=now,
+                type="log",
+            )
             acl = None
         else:
             # Regular user channels — no auto-creation
@@ -540,6 +639,7 @@ class Bus:
         owner: str,
         *,
         visibility: str = "public",
+        stream_type: str = "log",
         acl: list[ACLEntry] | None = None,
     ) -> ChannelMeta:
         """Create a channel with explicit metadata.
@@ -548,6 +648,7 @@ class Bus:
             name: Channel name.
             owner: Agent ID of the channel creator.
             visibility: ``"public"`` or ``"private"``.
+            stream_type: Delivery type: ``"log"``, ``"queue"`` or ``"record"``.
             acl: Optional initial ACL entries.
 
         Returns:
@@ -555,10 +656,16 @@ class Bus:
 
         Raises:
             NotImplementedError: If backend is not ChannelStore.
-            ValueError: If the channel already exists.
+            ValueError: If the channel already exists or the type is unknown.
         """
         cs = self._require_channel_store()
-        meta = ChannelMeta(name=name, owner=owner, visibility=visibility, created_at=_now_iso())
+        meta = ChannelMeta(
+            name=name,
+            owner=owner,
+            visibility=visibility,
+            created_at=_now_iso(),
+            type=stream_type,
+        )
         cs.create_channel(meta, acl)
         return meta
 
@@ -568,12 +675,13 @@ class Bus:
         owner: str,
         *,
         visibility: str = "public",
+        stream_type: str = "log",
         acl: list[ACLEntry] | None = None,
     ) -> ChannelMeta:
         """Get or create a channel. Idempotent.
 
         If the channel already exists, returns existing metadata
-        (ignores the owner/visibility/acl arguments).
+        (ignores the owner/visibility/type/acl arguments).
 
         Returns:
             The ChannelMeta (existing or newly created).
@@ -582,7 +690,13 @@ class Bus:
         existing = cs.get_channel(name)
         if existing is not None:
             return existing
-        meta = ChannelMeta(name=name, owner=owner, visibility=visibility, created_at=_now_iso())
+        meta = ChannelMeta(
+            name=name,
+            owner=owner,
+            visibility=visibility,
+            created_at=_now_iso(),
+            type=stream_type,
+        )
         try:
             cs.create_channel(meta, acl)
         except ValueError:
@@ -604,7 +718,12 @@ class Bus:
         return self._require_channel_store().list_channels_meta()
 
     def update_channel(
-        self, name: str, *, visibility: str | None = None, owner: str | None = None
+        self,
+        name: str,
+        *,
+        visibility: str | None = None,
+        owner: str | None = None,
+        stream_type: str | None = None,
     ) -> bool:
         """Update channel metadata; return False when the channel is unknown.
 
@@ -612,7 +731,7 @@ class Bus:
             NotImplementedError: If backend is not ChannelStore.
         """
         return self._require_channel_store().update_channel(
-            name, visibility=visibility, owner=owner
+            name, visibility=visibility, owner=owner, stream_type=stream_type
         )
 
     def check_access(self, channel: str, user_id: str, required: str = "read") -> bool:
@@ -777,12 +896,12 @@ class Bus:
         dl = self._require_deletable()
         return dl.delete_message(message_id)
 
-    # ── Cursors (optional — CursorStore backends only) ───────
+    # ── Subscriptions (optional — SubscriptionStore backends only) ─
 
     @property
-    def cursors_supported(self) -> bool:
-        """Whether the backend persists poll cursors in a table."""
-        return isinstance(self._backend, CursorStore)
+    def subscriptions_supported(self) -> bool:
+        """Whether the backend persists subscriptions."""
+        return isinstance(self._backend, SubscriptionStore)
 
     @property
     def supports_newest_order(self) -> bool:
@@ -794,44 +913,77 @@ class Bus:
         """Whether the backend supports deleting whole channels."""
         return isinstance(self._backend, Deletable)
 
-    def _require_cursors(self) -> CursorStore:
-        if not isinstance(self._backend, CursorStore):
+    def _require_subscriptions(self) -> SubscriptionStore:
+        if not isinstance(self._backend, SubscriptionStore):
             raise NotImplementedError(
-                f"{type(self._backend).__name__} does not implement CursorStore"
+                f"{type(self._backend).__name__} does not implement SubscriptionStore"
             )
         return self._backend
 
-    def get_cursors(self, user_id: str, session_id: str = "") -> dict[str, str]:
-        """Return the stored cursor map of ``(user_id, session_id)``.
+    def create_or_get_subscription(
+        self,
+        user_id: str,
+        session_id: str,
+        stream: str,
+        mode: str,
+        filter: dict | None,
+    ) -> Subscription:
+        """Return the matching subscription, creating it when absent.
 
         Raises:
-            NotImplementedError: If backend is not a CursorStore.
+            NotImplementedError: If backend is not a SubscriptionStore.
         """
-        return self._require_cursors().get_cursors(user_id, session_id)
+        return self._require_subscriptions().create_or_get_subscription(
+            user_id, session_id, stream, mode, filter
+        )
 
-    def put_cursors(self, user_id: str, session_id: str, cursors: dict[str, str]) -> dict[str, str]:
-        """Merge *cursors* into the stored map and return the merged map.
+    def get_subscription(self, sub_id: str, user_id: str) -> Subscription | None:
+        """Return one subscription owned by *user_id*.
 
         Raises:
-            NotImplementedError: If backend is not a CursorStore.
+            NotImplementedError: If backend is not a SubscriptionStore.
         """
-        return self._require_cursors().put_cursors(user_id, session_id, cursors)
+        return self._require_subscriptions().get_subscription(sub_id, user_id)
 
-    def cursor_sessions(self, user_id: str) -> list[str]:
-        """Return sorted session ids with stored cursor rows for *user_id*.
+    def list_subscriptions(self, user_id: str, session_id: str | None = None) -> list[Subscription]:
+        """Return subscriptions owned by *user_id*.
 
         Raises:
-            NotImplementedError: If backend is not a CursorStore.
+            NotImplementedError: If backend is not a SubscriptionStore.
         """
-        return self._require_cursors().cursor_sessions(user_id)
+        return self._require_subscriptions().list_subscriptions(user_id, session_id)
 
-    def delete_cursors(self, user_id: str, session_id: str | None = None) -> int:
-        """Delete stored cursors for one user or one of their sessions.
+    def advance_subscription(self, sub_id: str, user_id: str, cursor: str) -> Subscription | None:
+        """Advance one subscription's cursor; forward-only.
 
         Raises:
-            NotImplementedError: If backend is not a CursorStore.
+            NotImplementedError: If backend is not a SubscriptionStore.
         """
-        return self._require_cursors().delete_cursors(user_id, session_id)
+        return self._require_subscriptions().advance_subscription(sub_id, user_id, cursor)
+
+    def delete_subscription(self, sub_id: str, user_id: str) -> bool:
+        """Delete one subscription owned by *user_id*.
+
+        Raises:
+            NotImplementedError: If backend is not a SubscriptionStore.
+        """
+        return self._require_subscriptions().delete_subscription(sub_id, user_id)
+
+    def delete_subscriptions(self, user_id: str, session_id: str | None = None) -> int:
+        """Delete subscriptions for one user or one of their sessions.
+
+        Raises:
+            NotImplementedError: If backend is not a SubscriptionStore.
+        """
+        return self._require_subscriptions().delete_subscriptions(user_id, session_id)
+
+    def subscription_sessions(self, user_id: str) -> list[str]:
+        """Return sorted session ids with subscriptions for *user_id*.
+
+        Raises:
+            NotImplementedError: If backend is not a SubscriptionStore.
+        """
+        return self._require_subscriptions().subscription_sessions(user_id)
 
     # ── Presence (optional — Presenceable backends only) ─────
 

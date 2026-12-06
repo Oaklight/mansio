@@ -194,12 +194,64 @@ class ChannelMeta:
         owner: Agent ID of the channel creator.
         visibility: ``"public"`` or ``"private"``.
         created_at: ISO 8601 timestamp of channel creation.
+        type: Delivery role — ``"log"``, ``"queue"`` or ``"record"``.
     """
 
     name: str
     owner: str
     visibility: str  # "public" | "private"
     created_at: str
+    type: str = "log"
+
+    @property
+    def delivery(self) -> str:
+        """Delivery guarantee implied by :attr:`type`.
+
+        ``log`` and ``record`` are both replayable append-only streams;
+        ``queue`` is the only type with lease/ack delivery.  The difference
+        between ``log`` and ``record`` is :attr:`access`, not delivery.
+        """
+        return "lease" if self.type == "queue" else "replay"
+
+    @property
+    def access(self) -> str:
+        """Reader/writer set implied by :attr:`type`.
+
+        ``record`` fixes both sets to the owner; every other type is governed
+        by namespace defaults and ACL entries.
+        """
+        return "owner" if self.type == "record" else "policy"
+
+
+STREAM_TYPES = ("log", "queue", "record")
+SUBSCRIPTION_MODES = ("pull", "queue", "stream")
+
+
+@dataclass(frozen=True, slots=True)
+class Subscription:
+    """One consumer position on one stream.
+
+    Attributes:
+        id: Server-generated subscription id.
+        user_id: Owner.
+        session_id: Runtime session, or ``""`` for the user-level row.
+        stream: Stream (channel) name.
+        mode: ``"pull"``, ``"queue"`` or ``"stream"``.
+        filter: Query filters applied by the server, or ``None``.
+        cursor: Scan high-water mark (last message id examined).
+        created_at: ISO 8601 timestamp.
+        updated_at: ISO 8601 timestamp.
+    """
+
+    id: str
+    user_id: str
+    session_id: str
+    stream: str
+    mode: str
+    filter: dict | None
+    cursor: str
+    created_at: str
+    updated_at: str
 
 
 @dataclass(frozen=True, slots=True)

@@ -46,13 +46,25 @@ def _tokens(store) -> dict[str, str]:
 
 
 def _create(url: str, token: str | None, name: str, **extra) -> tuple[int, dict]:
-    body = {"name": name, **extra}
+    stream_type = "record" if name.startswith(("notebook:", "memory:")) else "log"
+    body = {"name": name, "type": stream_type, **extra}
     return _req(f"{url}/v1/channels", "POST", token, body)
 
 
 def _publish(url: str, token: str, user: str, channel: str) -> tuple[int, dict]:
     body = {"channel": channel, "sender": user, "msg_type": "text", "payload": "hello"}
     return _req(f"{url}/v1/publish", "POST", token, body)
+
+
+class TestChannelTypeRequired:
+    def test_missing_type_is_a_client_error(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        tokens = _tokens(store)
+
+        status, data = _req(f"{url}/v1/channels", "POST", tokens["alice"], {"name": "team"})
+
+        assert status == 400, data
+        assert "type" in data["message"]
 
 
 class TestScopedTokenIsDenied:

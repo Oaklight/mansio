@@ -10,6 +10,7 @@ no-auth mode bypass these checks at the adapter, because they have no
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
@@ -21,7 +22,7 @@ from mansio_core.types import (
 )
 
 if TYPE_CHECKING:
-    from mansio_core.types import Message
+    from mansio_core.types import ChannelMeta, Message
 
     from mansio.bus import Bus
 
@@ -243,52 +244,33 @@ def _system_channel_denial(
     channel: str,
     msg_type: str,
     session_id: str | None,
-    *,
-    cursor_table: bool = False,
 ) -> str | None:
     """Decide a scoped write to the ``_system:`` namespace.
 
-    With a cursor table (phase 3) the legacy ``_system:cursors:*`` channels are
-    closed to scoped writers: positions go through ``PUT /v1/cursors``. The
-    server's own rollback mirror publishes without this check. Backends
-    without a table keep the legacy channel as their only store.
-
-    The legacy presence log ``_system:agents`` is retired and read-only for
-    scoped writers; presence goes through ``/v1/presence/heartbeat``.
-    Privileged principals bypass this helper entirely.
+    The legacy ``_system:cursors:*`` channels are closed permanently; stream
+    positions live in subscriptions. The legacy presence log
+    ``_system:agents`` is retired and read-only as well. Privileged
+    principals bypass this helper entirely.
     """
-    own_cursors = f"_system:cursors:{user_id}"
+    del user_id, msg_type, session_id
     if channel == "_system:agents":
         return (
             "Channel '_system:agents' is retired and read-only; "
             "write presence through /v1/presence/heartbeat"
         )
-    is_own = channel == own_cursors or (
-        session_id is not None and channel == f"{own_cursors}:{session_id}"
-    )
-    if is_own and cursor_table:
-        return f"Channel '{channel}' is closed; write cursors through /v1/cursors"
-    if is_own:
-        return None
     return f"Channel '{channel}' is reserved for system use"
 
 
 def _system_read_allowed(user_id: str, channel: str) -> bool:
     """Return True if *user_id* may read system channel *channel*.
 
-    Two system namespaces are user state: a scoped caller may read only its
-    own ``_system:cursors:<user>`` channels (including the session-suffixed
-    form) and its own ``_system:notifications:<user>`` channel.  The legacy
-    presence log ``_system:agents`` and every other system channel stay
-    closed to scoped callers; privileged principals bypass authorization
-    entirely and never reach this helper.
+    One system namespace is user state: a scoped caller may read its own
+    ``_system:notifications:<user>`` channel. Legacy cursor channels, the
+    retired presence log ``_system:agents`` and every other system channel
+    stay closed to scoped callers; privileged principals bypass
+    authorization entirely and never reach this helper.
     """
-    if channel == f"_system:notifications:{user_id}":
-        return True
-    if channel == "_system:agents":
-        return False
-    own_cursors = f"_system:cursors:{user_id}"
-    return channel == own_cursors or channel.startswith(f"{own_cursors}:")
+    return channel == f"_system:notifications:{user_id}"
 
 
 def _directed_dm_denial(user_id: str, channel: str, session_id: str | None) -> str | None:
@@ -321,6 +303,13 @@ class ChannelAuthorizer:
         except NotImplementedError:
             return True
 
+    def _channel_meta(self, channel: str) -> ChannelMeta | None:
+        """Return channel metadata, or ``None`` when the backend has none."""
+        try:
+            return self._bus.get_channel_meta(channel)
+        except NotImplementedError:
+            return None
+
     # ── publish ──────────────────────────────────────────────
 
     def publish_denial(
@@ -333,20 +322,13 @@ class ChannelAuthorizer:
     ) -> str | None:
         """Return a denial message if *user_id* may not publish, else None.
 
-        *session_id* lets a client write its own session-scoped cursor
-        channel and enforces the target-session rule of a directed DM. On a
-        backend with a cursor table the legacy ``_system:cursors:*`` channels
-        are closed to scoped writers (phase 3); without one they stay writable.
-        The retired ``_system:agents`` log is always denied.
+        *session_id* enforces the target-session rule of a directed DM.
+        A ``record`` stream is owner-only: ACL entries cannot widen it. A
+        ``log`` stream uses the namespace, visibility and ACL rules. The
+        retired ``_system:agents`` log is always denied.
         """
         if channel.startswith("_system:"):
-            return _system_channel_denial(
-                user_id,
-                channel,
-                msg_type,
-                session_id,
-                cursor_table=self._bus.cursors_supported,
-            )
+            return _system_channel_denial(user_id, channel, msg_type, session_id)
 
         if channel.startswith("broadcast:"):
             if broadcast_write_allowed(self._bus, channel, user_id):
@@ -356,11 +338,9 @@ class ChannelAuthorizer:
                 "and agents granted write access"
             )
 
+        meta = self._channel_meta(channel)
+
         if is_private_channel(channel):
-            try:
-                meta = self._bus.get_channel_meta(channel)
-            except NotImplementedError:
-                meta = None
             if meta is not None and meta.owner == ARCHIVE_OWNER:
                 return f"Channel '{channel}' is archived and read-only"
             if is_channel_member(user_id, channel):
@@ -369,6 +349,9 @@ class ChannelAuthorizer:
                 owner = channel.split(":", 1)[1]
                 return f"Channel '{channel}' belongs to agent '{owner}'"
             return f"Channel '{channel}' is private"
+
+        if meta is not None and meta.type == "record" and meta.owner != user_id:
+            return f"Channel '{channel}' is a record stream owned by '{meta.owner}'"
 
         # Plain and registered-prefix channels: owner, visibility, and ACL
         # live in the channel store, so the structural rules alone cannot
@@ -446,15 +429,14 @@ class ChannelAuthorizer:
     # ── read ─────────────────────────────────────────────────
 
     def can_read(self, user_id: str, channel: str, *, session_id: str | None = None) -> bool:
-        """True if *user_id* may read *channel* (public or a member).
+        """True if *user_id* may read *channel*.
 
         ``_system:`` names are user state and never fall through to the
-        channel store: only the caller's own cursor and notification
-        channels are readable.
-        Private-prefix and ``dm:`` channels are decided by name.  In a
-        directed DM the target participant needs the matching *session_id*;
-        every other reader is decided as before.  Plain and
-        registered-prefix channels consult the channel store, which enforces
+        channel store: only the caller's own notification channel is
+        readable. Private-prefix and ``dm:`` channels are decided by name.
+        In a directed DM the target participant needs the matching
+        *session_id*. A ``record`` stream is owner-only; ACL entries cannot
+        widen it. A ``log`` stream consults the channel store, which enforces
         ``visibility`` and ACL entries.
         """
         if channel.startswith("_system:"):
@@ -463,6 +445,9 @@ class ChannelAuthorizer:
             if channel.startswith(DM_PREFIX):
                 return dm_reader_allowed(user_id, channel, session_id)
             return is_channel_member(user_id, channel)
+        meta = self._channel_meta(channel)
+        if meta is not None and meta.type == "record":
+            return meta.owner == user_id
         return self._check_access(user_id, channel, "read")
 
     def can_view_message(
@@ -490,9 +475,10 @@ class ChannelAuthorizer:
         a directed DM follows the same target-session rule as reading it:
         the target session sees the channel, the target's other sessions and
         a sessionless client do not, and the sender side sees it from any
-        session.  ``_system:`` names are routed through :meth:`can_read` too,
-        so a listing never reveals another user's cursor channels or the
-        legacy presence log.  Every other name is resolved in one
+        session. ``_system:`` names are routed through :meth:`can_read` too,
+        so a listing never reveals another user's notification channel or
+        the legacy presence log. A ``record`` stream appears only for its
+        owner. Every other name is resolved in one
         ``Bus.check_access_many`` call, so listing a channel set costs a
         fixed number of backend round trips instead of one per channel.
 
@@ -506,11 +492,21 @@ class ChannelAuthorizer:
             Mapping of channel name to the answer
             :meth:`can_list_channel` would give for that name.
         """
+        record_owners: dict[str, str] = {}
+        with contextlib.suppress(NotImplementedError):
+            record_owners = {
+                meta.name: meta.owner
+                for meta in self._bus.list_channels_meta()
+                if meta.type == "record"
+            }
+
         result: dict[str, bool] = {}
         public: list[str] = []
         for channel in channels:
             if is_private_channel(channel) or channel.startswith("_system:"):
                 result[channel] = self.can_read(user_id, channel, session_id=session_id)
+            elif channel in record_owners:
+                result[channel] = record_owners[channel] == user_id
             else:
                 public.append(channel)
         if public:

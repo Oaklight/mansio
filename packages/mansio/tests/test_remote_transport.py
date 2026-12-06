@@ -668,7 +668,7 @@ class TestSystemChannelAuth:
                 "Authorization": f"Bearer {token}",
             }
         )
-        # Only own state channels are writable; another user's cursor channel is forbidden.
+        # Every legacy cursor channel is closed, including another user's.
         resp = http.post(
             f"{url}/v1/publish",
             json={
@@ -695,13 +695,13 @@ class TestSystemChannelAuth:
         assert resp2.status_code == 403
         http.close()
 
-    def test_own_system_cursors_closed_with_a_cursor_table(self, auth_server) -> None:
-        """Phase 3: positions go through /v1/cursors, not the legacy channel."""
+    def test_own_system_cursors_closed(self, auth_server) -> None:
+        """Legacy cursor channels are permanently closed; use /v1/subscriptions."""
         url, store = auth_server
         token = store.create_token("cursor-agent", "Cursor agent's token")["token"]
 
         transport = HttpTransport(url, user_id="cursor-agent", token=token)
-        with pytest.raises(Exception, match="closed"):
+        with pytest.raises(Exception, match="reserved for system use"):
             transport.publish(
                 "_system:cursors:cursor-agent", "cursor-agent", "cursor_snapshot", "{}"
             )

@@ -53,14 +53,27 @@ def claim(
                 "forbidden", f"Token for '{user_id}' cannot claim tasks assigned to another user"
             )
 
-    return ctx.bus.queue_claim(
-        dto.channel,
-        claimed_by,
-        lease_seconds=dto.lease_seconds,
-        message_id=dto.message_id,
-        assignee=dto.assignee,
-        owner=user_id,
-    )
+    try:
+        meta = ctx.bus.get_channel_meta(dto.channel)
+    except NotImplementedError:
+        meta = None
+    if meta is not None and meta.type != "queue":
+        raise OperationError(
+            "bad_request",
+            f"Channel '{dto.channel}' is a {meta.type} stream; only queue streams can be claimed",
+        )
+
+    try:
+        return ctx.bus.queue_claim(
+            dto.channel,
+            claimed_by,
+            lease_seconds=dto.lease_seconds,
+            message_id=dto.message_id,
+            assignee=dto.assignee,
+            owner=user_id,
+        )
+    except ValueError as exc:
+        raise OperationError("bad_request", str(exc)) from exc
 
 
 def ack(ctx: OperationContext, principal: Principal, dto: QueueAckRequest) -> ClaimResult | None:

@@ -44,9 +44,12 @@ def _tokens(store) -> dict[str, str]:
     }
 
 
-def _create(url: str, token: str, name: str, visibility: str) -> None:
+def _create(url: str, token: str, name: str, visibility: str, stream_type: str = "log") -> None:
     status, data = _req(
-        f"{url}/v1/channels", "POST", token, {"name": name, "visibility": visibility}
+        f"{url}/v1/channels",
+        "POST",
+        token,
+        {"name": name, "visibility": visibility, "type": stream_type},
     )
     assert status == 201, data
 
@@ -140,7 +143,7 @@ class TestPrivatePlainChannel:
     def test_queue_claim_uses_the_same_rule(self, mansio_server) -> None:
         url, store, _bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "ops", "private")
+        _create(url, tok["alice"], "ops", "private", stream_type="queue")
         status, _data = _req(
             f"{url}/v1/publish",
             "POST",
@@ -164,8 +167,8 @@ class TestPrivatePlainChannel:
     ) -> None:
         url, store, _bus, _server = mansio_server
         tok = _tokens(store)
-        _create(url, tok["alice"], "ops", "private")
-        _create(url, tok["eve"], "eve-lane", "public")
+        _create(url, tok["alice"], "ops", "private", stream_type="queue")
+        _create(url, tok["eve"], "eve-lane", "public", stream_type="queue")
         status, data = _req(
             f"{url}/v1/publish",
             "POST",
@@ -235,7 +238,7 @@ class TestSuperTokenAndNoAuth:
             f"{server_url}/v1/channels",
             "POST",
             None,
-            {"name": "ops", "owner": "alice", "visibility": "private"},
+            {"name": "ops", "owner": "alice", "visibility": "private", "type": "log"},
         )
         assert status == 201, data
         status, _data = _req(

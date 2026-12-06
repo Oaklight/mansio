@@ -62,22 +62,35 @@ def _publish(url: str, token: str, sender: str, channel: str, payload: str) -> s
     return data["message_id"]
 
 
-class TestPrivateDmQueue:
+def _private_queue(bus, name: str = "secret-queue") -> str:
+    """Create a private queue stream readable and writable by bob."""
+    from mansio_core.types import ACLEntry
+
+    bus.create_channel(
+        name,
+        "alice",
+        visibility="private",
+        stream_type="queue",
+        acl=[ACLEntry(name, "bob", "member")],
+    )
+    return name
+
+
+class TestPrivateQueue:
     def test_stranger_cannot_claim_or_see_state(self, mansio_server) -> None:
-        url, store, _bus, _server = mansio_server
+        url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        message_id = _publish(url, tok["alice"], "alice", "dm:alice:bob", "secret-for-bob")
+        channel = _private_queue(bus)
+        message_id = _publish(url, tok["alice"], "alice", channel, "secret-for-bob")
 
         # Query is already denied.
-        status, _data = _req(f"{url}/v1/query?channel=dm:alice:bob", "GET", tok["eve"])
+        status, _data = _req(f"{url}/v1/query?channel={channel}", "GET", tok["eve"])
         assert status == 403
 
         # Claim used to return the payload even though query was denied.
-        status, data = _req(
-            f"{url}/v1/queue/claim", "POST", tok["eve"], {"channel": "dm:alice:bob"}
-        )
+        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["eve"], {"channel": channel})
         assert status == 403, data
-        assert "private" in data["message"]
+        assert "cannot publish" in data["message"]
         assert "secret-for-bob" not in json.dumps(data)
 
         status, data = _req(f"{url}/v1/queue/ack", "POST", tok["eve"], {"message_id": message_id})
@@ -96,13 +109,12 @@ class TestPrivateDmQueue:
         assert data["status"]["status"] == "unclaimed"
 
     def test_participants_claim_ack_and_read_state(self, mansio_server) -> None:
-        url, store, _bus, _server = mansio_server
+        url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        message_id = _publish(url, tok["alice"], "alice", "dm:alice:bob", "for bob")
+        channel = _private_queue(bus)
+        message_id = _publish(url, tok["alice"], "alice", channel, "for bob")
 
-        status, data = _req(
-            f"{url}/v1/queue/claim", "POST", tok["bob"], {"channel": "dm:alice:bob"}
-        )
+        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["bob"], {"channel": channel})
         assert status == 200, data
         assert data["claimed"] is True
         assert data["result"]["message"]["payload"] == "for bob"
@@ -121,16 +133,15 @@ class TestPrivateDmQueue:
         assert data["status"]["status"] == "completed"
 
     def test_only_the_lessee_can_ack(self, mansio_server) -> None:
-        url, store, _bus, _server = mansio_server
+        url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        message_id = _publish(url, tok["alice"], "alice", "dm:alice:bob", "task")
+        channel = _private_queue(bus)
+        message_id = _publish(url, tok["alice"], "alice", channel, "task")
 
-        status, data = _req(
-            f"{url}/v1/queue/claim", "POST", tok["alice"], {"channel": "dm:alice:bob"}
-        )
+        status, data = _req(f"{url}/v1/queue/claim", "POST", tok["alice"], {"channel": channel})
         assert status == 200, data
 
-        # bob is a participant and may read, but alice holds the lease.
+        # bob may read the queue, but alice holds the lease.
         status, data = _req(f"{url}/v1/queue/ack", "POST", tok["bob"], {"message_id": message_id})
         assert status == 200
         assert data == {"acked": False}
@@ -174,16 +185,17 @@ class TestBroadcastClaimDoesNotCreate:
 
 class TestSuperTokenAndNoAuth:
     def test_supertoken_keeps_bypass(self, mansio_server) -> None:
-        url, store, _bus, _server = mansio_server
+        url, store, bus, _server = mansio_server
         tok = _tokens(store)
-        message_id = _publish(url, tok["alice"], "alice", "dm:alice:bob", "dm task")
+        channel = _private_queue(bus)
+        message_id = _publish(url, tok["alice"], "alice", channel, "private task")
         supertoken = store.create_token(user_id=None, label="super")["token"]
 
         status, data = _req(
             f"{url}/v1/queue/claim",
             "POST",
             supertoken,
-            {"channel": "dm:alice:bob", "claimed_by": "ops"},
+            {"channel": channel, "claimed_by": "ops"},
         )
         assert status == 200, data
         assert data["claimed"] is True
@@ -193,11 +205,23 @@ class TestSuperTokenAndNoAuth:
 
     def test_no_auth_mode_keeps_bypass(self, server_url) -> None:
         status, data = _req(
+            f"{server_url}/v1/channels",
+            "POST",
+            None,
+            {
+                "name": "secret-queue",
+                "owner": "alice",
+                "visibility": "private",
+                "type": "queue",
+            },
+        )
+        assert status == 201, data
+        status, data = _req(
             f"{server_url}/v1/publish",
             "POST",
             None,
             {
-                "channel": "dm:alice:bob",
+                "channel": "secret-queue",
                 "sender": "alice",
                 "msg_type": "task",
                 "payload": "anon task",
@@ -210,7 +234,7 @@ class TestSuperTokenAndNoAuth:
             f"{server_url}/v1/queue/claim",
             "POST",
             None,
-            {"channel": "dm:alice:bob", "claimed_by": "anyone"},
+            {"channel": "secret-queue", "claimed_by": "anyone"},
         )
         assert status == 200, data
         assert data["claimed"] is True

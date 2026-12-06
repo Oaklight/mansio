@@ -21,6 +21,7 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    Subscription,
     UserPresence,
     is_valid_session_id,
     is_valid_user_id,
@@ -33,7 +34,6 @@ from mansio_client.coalesce import (
     CoalesceMixin,
     _Coalescer,
 )
-from mansio_client.cursors import CursorMixin
 from mansio_client.loop import (
     _LOOP_CLOCK as _LOOP_CLOCK,
 )
@@ -49,6 +49,7 @@ from mansio_client.presence import (
 )
 from mansio_client.resource import ResourceMixin
 from mansio_client.semantic import SemanticMixin
+from mansio_client.subscriptions import SubscriptionMixin
 from mansio_client.transport import create_transport
 
 _log = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ class BurstSendError(RuntimeError):
         self.failed_index = failed_index
 
 
-class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, ResourceMixin):
+class MansioClient(SubscriptionMixin, LoopMixin, CoalesceMixin, SemanticMixin, ResourceMixin):
     """Stateful agent client for a remote mansio server.
 
     Args:
@@ -94,8 +95,8 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         session_id: Runtime session. When omitted, the value is read from
             ``MANSIO_SESSION_ID`` or the host runtime's variable
             (``CLAUDE_CODE_SESSION_ID``, ``CODEX_SESSION_ID``, then
-            ``CODEX_THREAD_ID``). The server scopes cursors, presence and
-            directed DMs to it.
+            ``CODEX_THREAD_ID``). The server scopes subscriptions, presence
+            and directed DMs to it.
         derive_session_id: When True (default), an omitted *session_id* is
             read from the environment. When False, only an explicit value
             is used; the environment is ignored. The MCP server passes
@@ -166,7 +167,8 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         self._warnings_lock = threading.Lock()
         if isinstance(self._transport, WarningSource):
             self._transport.warning_callback = self._on_transport_warning
-        self._cursors: dict[str, str] = {}
+        self._subscriptions: dict[str, Subscription] = {}
+        self._subscription_index: dict[tuple[str, str, str], str] = {}
         self._persisted: dict[str, str] = {}
         self._coalescers: dict[str, _Coalescer] = {}
         self._on_loop_suspected = on_loop_suspected
@@ -174,7 +176,7 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
 
         if announce:
             self._announce()
-        self._restore_cursors()
+        self._restore_subscriptions()
 
     @staticmethod
     def _validate_user_id(user_id: str) -> None:
@@ -248,7 +250,7 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         )
 
     def close(self) -> None:
-        """Release resources, retrying any cursor write that failed.
+        """Release resources, retrying any subscription advance that failed.
 
         Pending coalesced batches are dropped: the client is closing, so
         no callback is delivered after ``close()`` returns.
@@ -256,7 +258,7 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         for coalescer in self._coalescers.values():
             coalescer.close(flush=False)
         self._coalescers.clear()
-        self._save_cursors()
+        self._flush_subscription_advances()
         self._transport.close()
 
     def __enter__(self) -> MansioClient:
@@ -485,50 +487,6 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
             return msgs
         return [m for m in msgs if m.sender != self._user_id]
 
-    def channel_poll(
-        self,
-        channel: str,
-        *,
-        include_own: bool = False,
-        kind: str | None = None,
-        project: str | None = None,
-        task: str | None = None,
-        assignee: str | None = None,
-        reviewer: str | None = None,
-        schema_version: int | None = None,
-    ) -> list[Message]:
-        """Return messages on *channel* since this user's last poll.
-
-        Messages this user sent are omitted by default; pass
-        ``include_own=True`` to receive them. The cursor advances past
-        every new message, including the user's own.
-
-        Tag filters are deliberately rejected on poll in phase 1. A filtered
-        page cannot advance the shared per-channel cursor without skipping
-        non-matching messages that fall between the old cursor and the last
-        match. Use :meth:`channel_read` for tag queries; per-filter cursors
-        are a follow-up.
-
-        The new position is written to the server before returning, so
-        it survives a client that never gets to call :meth:`close`.
-        """
-        if any(
-            value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
-        ):
-            raise ValueError(
-                "tag filters are not supported on channel_poll in phase 1; "
-                "use channel_read for tag queries (per-filter cursors are a follow-up)"
-            )
-        cursor = self._cursors.get(channel)
-        msgs = self._transport.query(channel, after=cursor)
-        self._remember_messages(msgs)
-        if msgs:
-            self._cursors[channel] = msgs[-1].id
-            self._save_cursors()
-        if include_own:
-            return msgs
-        return [m for m in msgs if m.sender != self._user_id]
-
     @overload
     def channel_list(self) -> list[str]: ...
     @overload
@@ -566,6 +524,12 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         msg_type: str = "task",
         metadata: dict | None = None,
     ) -> str:
+        """Publish a claimable task.
+
+        The server creates the channel as a queue stream when *channel* does
+        not exist yet, so this works without a separate
+        :meth:`channel_create` call.
+        """
         return self._transport.publish(
             channel, self._user_id, msg_type, content, metadata, queue=True
         )
@@ -663,16 +627,31 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
 
     # ── Channel Management ────────────────────────────────────────
 
-    def channel_create(self, name: str, visibility: str = "public") -> dict:
-        """Create a channel owned by this user."""
-        return self._transport.channel_create(name, self._user_id, visibility)
+    def channel_create(
+        self,
+        name: str,
+        visibility: str = "public",
+        stream_type: str = "log",
+    ) -> dict:
+        """Create a channel owned by this user.
+
+        Args:
+            name: Channel name.
+            visibility: ``"public"`` or ``"private"``.
+            stream_type: Stream preset: ``"log"``, ``"queue"`` or
+                ``"record"``. The server derives delivery and access from
+                it; ``record`` is replay with owner-only access.
+        """
+        return self._transport.channel_create(
+            name, self._user_id, visibility, stream_type=stream_type
+        )
 
     def channel_delete(self, name: str) -> int:
         """Delete a channel. Returns number of messages deleted."""
         return self._transport.channel_delete(name)
 
     def channel_meta(self, channel: str) -> ChannelMeta:
-        """Return a channel's metadata (owner, visibility, created_at).
+        """Return a channel's metadata (owner, visibility, created_at, type).
 
         Raises:
             MansioAPIError: if the channel does not exist or the caller may

@@ -104,8 +104,8 @@ logger = logging.getLogger(__name__)
 # Maximum IRC message length (RFC 2812: 512 bytes including CRLF)
 _MAX_IRC_LINE = 400  # leave room for protocol overhead
 
-# Cursor and presence channels; unregistered, so visibility alone would not
-# keep them off the bridge.
+# System channels; unregistered, so visibility alone would not keep them off
+# the bridge.
 _SYSTEM_PREFIX = "_system:"
 
 # How often a bridged channel is re-checked against the visibility rule.

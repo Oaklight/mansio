@@ -174,10 +174,10 @@ class TestChannelListPrivacy:
                 assert "_system:cursors:agent-a" not in channels
                 assert "broadcast:news" in channels
                 opted_in = http.get(f"{url}/v1/channels?include_system=true").json()["channels"]
-                # The presence log stays closed to scoped callers; only the
-                # caller's own cursor channel is system state they may see.
+                # Legacy cursor channels and the presence log stay closed to
+                # scoped callers even when include_system widens the namespace.
                 assert "_system:agents" not in opted_in
-                assert ("_system:cursors:agent-a" in opted_in) is (token == a_token)
+                assert "_system:cursors:agent-a" not in opted_in
                 http.close()
         finally:
             server.shutdown()

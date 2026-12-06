@@ -10,7 +10,7 @@ import threading
 import warnings
 from typing import NoReturn
 
-from mansio_core.types import ALLOWED_PERMISSIONS
+from mansio_core.types import ALLOWED_PERMISSIONS, STREAM_TYPES
 
 from mansio_client import MansioAPIError, MansioClient, __version__
 from mansio_client._vendor.httpclient import HttpClientError
@@ -122,6 +122,16 @@ def _build_parser() -> argparse.ArgumentParser:
     ch_create = sub.add_parser("channel-create", help="Create a channel")
     ch_create.add_argument("name")
     ch_create.add_argument("--visibility", default="public", choices=["public", "private"])
+    ch_create.add_argument(
+        "--type",
+        default="log",
+        dest="stream_type",
+        choices=list(STREAM_TYPES),
+        help=(
+            "Stream preset: log (replay, policy access), queue (lease, policy "
+            "access) or record (replay, owner-only access)"
+        ),
+    )
 
     ch_delete = sub.add_parser("channel-delete", help="Delete a channel")
     ch_delete.add_argument("name")
@@ -319,7 +329,9 @@ def _cmd_memory(args: argparse.Namespace, client: MansioClient) -> None:
 
 
 def _cmd_channel_create(args: argparse.Namespace, client: MansioClient) -> None:
-    result = client.channel_create(args.name, visibility=args.visibility)
+    result = client.channel_create(
+        args.name, visibility=args.visibility, stream_type=args.stream_type
+    )
     print(json.dumps(result, ensure_ascii=False))
 
 

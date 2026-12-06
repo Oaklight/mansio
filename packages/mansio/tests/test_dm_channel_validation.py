@@ -208,7 +208,7 @@ class TestHttpRejectsMalformedDm:
         status, data = _http_req(
             "POST",
             f"{base}/v1/channels",
-            {"name": channel, "owner": "alice"},
+            {"name": channel, "owner": "alice", "type": "log"},
         )
         assert status == 400, data
         assert "Invalid dm channel name" in data["message"]
@@ -237,7 +237,7 @@ class TestHttpAcceptsWellFormedDm:
         status, data = _http_req(
             "POST",
             f"{base}/v1/channels",
-            {"name": "dm:alice:bob", "owner": "alice", "visibility": "private"},
+            {"name": "dm:alice:bob", "owner": "alice", "visibility": "private", "type": "log"},
         )
         assert status == 201, data
         assert data["channel"]["name"] == "dm:alice:bob"
@@ -253,6 +253,7 @@ class TestHttpAcceptsWellFormedDm:
                 "name": "dm:agent-1:agent-2",
                 "owner": "agent-1",
                 "visibility": "private",
+                "type": "log",
             },
         )
         assert status == 201, data

@@ -81,10 +81,16 @@ class _FakeBus:
     def channels_detail(self) -> list[dict]:
         return self.details
 
-    def create_channel(self, name: str, owner: str, visibility: str = "public") -> ChannelMeta:
+    def create_channel(
+        self,
+        name: str,
+        owner: str,
+        visibility: str = "public",
+        stream_type: str = "log",
+    ) -> ChannelMeta:
         if self.create_error is not None:
             raise self.create_error
-        self.created = (name, owner, visibility)
+        self.created = (name, owner, visibility, stream_type)
         return self.create_result
 
     def get_channel_meta(self, channel: str) -> ChannelMeta | None:
@@ -167,7 +173,15 @@ class TestCreateChannel:
             ctx, Principal.user("agent-1"), ChannelCreateRequest(name="team", owner="agent-2")
         )
         assert meta is bus.create_result
-        assert bus.created == ("team", "agent-1", "public")
+        assert bus.created == ("team", "agent-1", "public", "log")
+
+    def test_forwards_the_stream_type(self, ctx, bus) -> None:
+        create_channel(
+            ctx,
+            Principal.user("agent-1"),
+            ChannelCreateRequest(name="team", type="queue"),
+        )
+        assert bus.created == ("team", "agent-1", "public", "queue")
 
     def test_a_create_denial_is_forbidden(self, ctx, bus, authz) -> None:
         authz.create_denial_result = "no create for you"
@@ -188,7 +202,7 @@ class TestCreateChannel:
         create_channel(
             ctx, Principal.supertoken(), ChannelCreateRequest(name="team", owner="operator")
         )
-        assert bus.created == ("team", "operator", "public")
+        assert bus.created == ("team", "operator", "public", "log")
 
     def test_a_malformed_dm_name_is_bad_request(self, ctx, bus) -> None:
         with pytest.raises(OperationError) as exc:

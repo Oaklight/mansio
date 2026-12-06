@@ -42,13 +42,6 @@ def _cast_log_level(raw: str) -> str:
     return level
 
 
-def _cast_switch(raw: str) -> bool:
-    """Parse a boolean environment value with the settings vocabulary."""
-    from mansio.settings import validate_setting_value
-
-    return bool(validate_setting_value("legacy_cursor_mirror", raw))
-
-
 # Environment fallbacks used by the effective-configuration panel. An
 # explicit CLI flag always wins over these values.
 _ENV_DEFAULTS = {
@@ -56,11 +49,6 @@ _ENV_DEFAULTS = {
     "host": ("MANSIO_HOST", str, None),
     "db": ("MANSIO_DB", str, None),
     "log_level": ("MANSIO_LOG_LEVEL", _cast_log_level, "INFO"),
-    "legacy_cursor_mirror": (
-        "MANSIO_LEGACY_CURSOR_MIRROR",
-        _cast_switch,
-        False,
-    ),
 }
 
 
@@ -276,16 +264,6 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Presence roster TTL, 30-3600 (default: 120; live-editable through admin)",
     )
     serve.add_argument(
-        "--legacy-cursor-mirror",
-        action="store_true",
-        default=argparse.SUPPRESS,
-        help=(
-            "Also mirror cursor writes to the legacy _system:cursors:* channels, a "
-            "rollback for old clients (default: off; env MANSIO_LEGACY_CURSOR_MIRROR; "
-            "live-editable)"
-        ),
-    )
-    serve.add_argument(
         "--irc",
         metavar="HOST:PORT",
         default=None,
@@ -423,27 +401,6 @@ def _create_bus(args: argparse.Namespace, logger: Any) -> Any:
         sys.exit(1)
     logger.info("Bus started", backend="sqlite", db=db_path)
     return bus
-
-
-def _import_legacy_cursors(bus: Any, logger: Any) -> None:
-    """Fold legacy cursor snapshots into the cursor table at startup (idempotent).
-
-    Failure policy: log and keep serving. The import is idempotent and runs
-    again on the next start, a failure loses no data (legacy channels are never
-    touched), and refusing to start would turn a backend hiccup in a
-    convenience migration into an outage. Until it succeeds, positions that
-    exist only in a legacy snapshot are not visible, so clients replay from
-    their stored table position.
-    """
-    from mansio.operations.cursors import import_legacy_cursors
-
-    try:
-        channels = import_legacy_cursors(bus)
-    except Exception as exc:  # noqa: BLE001 - startup must not die on a migration step
-        logger.error("Legacy cursor import failed; serving without it", error=str(exc))
-        return
-    if channels:
-        logger.info("Imported legacy cursor snapshots", channels=channels)
 
 
 def _is_off_host(host: str) -> bool:
@@ -980,9 +937,6 @@ def _create_runtime_settings(args: argparse.Namespace, admin_password: str | Non
             "presence_timeout_seconds", args.presence_timeout_seconds
         )
 
-    if sources.get("legacy_cursor_mirror") == "cli":
-        cli_values["legacy_cursor_mirror"] = True
-
     settings_file = (
         args.settings_file or os.environ.get("MANSIO_SETTINGS_FILE") or "mansio-settings.json"
     )
@@ -1022,7 +976,6 @@ def _cmd_serve(args: argparse.Namespace) -> None:
     runtime_settings = _create_runtime_settings(args, admin_password)
     runtime_settings.apply()
     bus = _create_bus(args, logger)
-    _import_legacy_cursors(bus, logger)
     token_store = _create_token_store(args, logger)
 
     http_adapter = _start_http_adapter(args, bus, token_store, logger, runtime_settings)

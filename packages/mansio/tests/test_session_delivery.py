@@ -1,8 +1,8 @@
-"""Session-directed delivery: header, cursors, presence, directed DMs.
+"""Session-directed delivery: header, subscriptions, presence, directed DMs.
 
 The server reads an optional ``X-Mansio-Session`` header.  It is not
 identity: the token still decides *who* the caller is.  A session scopes
-the caller's cursor channel and presence row, and a directed DM
+the caller's subscription and presence rows, and a directed DM
 (``dm:<sender>:<recipient>:<session>``) is readable by the recipient's
 other sessions only when they carry the same session.
 """
@@ -86,14 +86,79 @@ class TestSessionHeader:
         assert "X-Mansio-Session" in allowed
 
 
-class TestCursorChannels:
+def _subscribe(http: HttpClient, url: str, stream: str = "general", mode: str = "pull"):
+    return http.post(f"{url}/v1/subscriptions", json={"stream": stream, "mode": mode})
+
+
+def _subscriptions(http: HttpClient, url: str):
+    return http.get(f"{url}/v1/subscriptions")
+
+
+class TestSubscriptionSessions:
+    def test_no_session_uses_the_user_level_row(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        http = _http(url, _token(store, "alice"))
+        try:
+            response = _subscribe(http, url)
+            assert response.status_code == 200
+            subscription = response.json()["subscription"]
+            assert subscription["session_id"] == ""
+        finally:
+            http.close()
+
+    def test_sessions_get_separate_subscriptions(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        s1 = _http(url, _token(store, "alice"), "s1")
+        s2 = _http(url, _token(store, "alice"), "s2")
+        no_session = _http(url, _token(store, "alice"))
+        try:
+            sub1 = _subscribe(s1, url).json()["subscription"]
+            sub2 = _subscribe(s2, url).json()["subscription"]
+            assert sub1["id"] != sub2["id"]
+            assert sub1["session_id"] == "s1"
+            assert sub2["session_id"] == "s2"
+
+            assert [row["id"] for row in _subscriptions(s1, url).json()["subscriptions"]] == [
+                sub1["id"]
+            ]
+            assert [row["id"] for row in _subscriptions(s2, url).json()["subscriptions"]] == [
+                sub2["id"]
+            ]
+            assert {
+                row["id"] for row in _subscriptions(no_session, url).json()["subscriptions"]
+            } == {
+                sub1["id"],
+                sub2["id"],
+            }
+        finally:
+            s1.close()
+            s2.close()
+            no_session.close()
+
+    def test_another_user_cannot_advance_the_subscription(self, mansio_server) -> None:
+        url, store, _bus, _server = mansio_server
+        alice = _http(url, _token(store, "alice"), "s1")
+        bob = _http(url, _token(store, "bob"), "s1")
+        try:
+            subscription = _subscribe(alice, url).json()["subscription"]
+            response = bob.post(
+                f"{url}/v1/subscriptions/{subscription['id']}/advance",
+                json={"cursor": "msg-1"},
+            )
+            assert response.status_code == 404
+        finally:
+            alice.close()
+            bob.close()
+
+
+class TestLegacyCursorChannels:
     def test_no_session_writes_a_legacy_cursor_channel(self, mansio_server) -> None:
         url, store, _bus, _server = mansio_server
         token = _token(store, "alice")
         s1 = _http(url, token, "s1")
         s2 = _http(url, token, "s2")
         try:
-            # Phase 3: the legacy channels are closed to scoped writers.
+            # Phase 4: the legacy channels are closed to scoped writers.
             for session, channel in (
                 (s1, "_system:cursors:alice:s1"),
                 (s2, "_system:cursors:alice:s2"),
@@ -291,11 +356,17 @@ class TestDirectedDMListing:
         bob_b1 = _http(url, token_b, "b1")
         bob_b2 = _http(url, token_b, "b2")
         bob_plain = _http(url, token_b)
-        assert alice.post(f"{url}/v1/channels", json={"name": "general"}).status_code == 201
         assert (
             alice.post(
                 f"{url}/v1/channels",
-                json={"name": "dm:alice:bob:b1", "visibility": "private"},
+                json={"name": "general", "type": "log"},
+            ).status_code
+            == 201
+        )
+        assert (
+            alice.post(
+                f"{url}/v1/channels",
+                json={"name": "dm:alice:bob:b1", "visibility": "private", "type": "log"},
             ).status_code
             == 201
         )

@@ -69,7 +69,10 @@ def _seed_private_planes(url: str, store, bus) -> dict[str, str]:
     bus.publish("notebook:bob", "bob", "chat", "bob notes")
     bus.publish("memory:bob", "bob", "chat", "bob memory")
     status, data = _req(
-        f"{url}/v1/channels", "POST", tok["bob"], {"name": "ops", "visibility": "private"}
+        f"{url}/v1/channels",
+        "POST",
+        tok["bob"],
+        {"name": "ops", "visibility": "private", "type": "log"},
     )
     assert status == 201, data
     bus.publish("ops", "bob", "chat", "private plain")
@@ -81,16 +84,14 @@ def _seed_private_planes(url: str, store, bus) -> dict[str, str]:
 class TestSystemOptInIsNotABypass:
     """``include_system=true`` widens only ``_system:*``; other rules still decide."""
 
-    def test_cursor_channel_follows_the_opt_in_and_presence_log_stays_closed(
-        self, mansio_server
-    ) -> None:
+    def test_legacy_cursor_channels_stay_closed_even_with_opt_in(self, mansio_server) -> None:
         url, store, bus, _server = mansio_server
         tok = _seed_private_planes(url, store, bus)
 
         assert "_system:cursors:bob" not in _names(url, tok["bob"])
         assert "_system:cursors:bob" not in _detail_names(url, tok["bob"])
-        assert "_system:cursors:bob" in _names(url, tok["bob"], "?include_system=true")
-        assert "_system:cursors:bob" in _detail_names(url, tok["bob"], "?include_system=true")
+        assert "_system:cursors:bob" not in _names(url, tok["bob"], "?include_system=true")
+        assert "_system:cursors:bob" not in _detail_names(url, tok["bob"], "?include_system=true")
         # ``_system:agents`` is a legacy presence log, not user state: the
         # include_system opt-in does not make it readable by scoped callers.
         assert "_system:agents" not in _names(url, tok["bob"], "?include_system=true")
@@ -137,24 +138,23 @@ class TestSystemOptInIsNotABypass:
         bus.publish("_system:cursors:alice", "alice", "cursor_snapshot", "{}")
         bus.publish("_system:notifications:alice", "bob", "notification", "for alice")
 
-        # (channel, owner, expected owner status)
-        planes = [
-            ("_system:cursors:bob", "bob", 200),
-            ("_system:cursors:alice", "alice", 200),
-            ("_system:notifications:alice", "alice", 200),
-            ("_system:agents", "bob", 403),
-        ]
-        for plane, owner, owner_status in planes:
+        # Legacy cursor channels and the retired presence log are closed to
+        # every scoped caller, including the user named in the channel.
+        for plane in ("_system:cursors:bob", "_system:cursors:alice", "_system:agents"):
             quoted = urllib.parse.quote(plane, safe="")
-            other = "alice" if owner == "bob" else "bob"
-            status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok[owner])
-            assert status == owner_status, data
-            status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok[other])
-            assert status == 403, data
+            for user in ("alice", "bob"):
+                status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok[user])
+                assert status == 403, data
+
+        quoted = urllib.parse.quote("_system:notifications:alice", safe="")
+        status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok["alice"])
+        assert status == 200, data
+        status, data = _req(f"{url}/v1/query?channel={quoted}", "GET", tok["bob"])
+        assert status == 403, data
 
         listed = _names(url, tok["alice"], "?include_system=true")
-        assert {"_system:cursors:alice", "_system:notifications:alice"} <= set(listed)
-        assert not {"_system:cursors:bob", "_system:agents"} & set(listed)
+        assert "_system:notifications:alice" in listed
+        assert not {"_system:cursors:alice", "_system:cursors:bob", "_system:agents"} & set(listed)
 
         supertoken = store.create_token(user_id=None, label="system test")["token"]
         quoted = urllib.parse.quote("_system:agents", safe="")

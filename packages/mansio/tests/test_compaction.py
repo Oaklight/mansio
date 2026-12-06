@@ -1,9 +1,8 @@
-"""Tests for system channel compaction.
+"""Tests for backend compaction.
 
-Verifies that _system:cursors:* channels are automatically compacted
-to prevent unbounded growth.
-
-Closes #46.
+The retired cursor-snapshot channels are gone, so the system policy no longer
+compacts anything on publish; these tests cover the explicit ``compact()`` API
+and that ordinary publishing leaves messages intact.
 """
 
 from __future__ import annotations
@@ -33,39 +32,15 @@ def backend_and_bus(request, tmp_path):
 
 
 class TestRegularChannelsUnaffected:
-    """system_channel_policy only acts on recognized system channel prefixes."""
+    """Publishing does not compact any channel."""
 
     def test_non_system_channels_not_compacted(self, bus):
-        """Regular channels are unaffected by compaction logic."""
+        """Regular channels are unaffected by the publish policy."""
         for i in range(10):
             bus.publish("general", "agent-a", "text", f"msg-{i}")
 
         msgs = bus.query("general", limit=1000)
         assert len(msgs) == 10
-
-
-class TestCursorCompaction:
-    """_system:cursors:* keeps only the latest snapshot."""
-
-    def test_cursor_saves_collapse(self, bus):
-        """Repeated cursor saves leave only the latest."""
-        ch = "_system:cursors:agent-x"
-        for i in range(10):
-            bus.publish(ch, "agent-x", "cursor_snapshot", f'{{"cursor": {i}}}')
-
-        msgs = bus.query(ch, limit=1000)
-        assert len(msgs) == 1
-        assert '"cursor": 9' in msgs[0].payload
-
-    def test_different_cursor_channels_independent(self, bus):
-        """Each agent's cursor channel compacts independently."""
-        for agent in ("alpha", "beta"):
-            ch = f"_system:cursors:{agent}"
-            for i in range(5):
-                bus.publish(ch, agent, "cursor_snapshot", f'{{"n": {i}}}')
-
-        assert len(bus.query("_system:cursors:alpha", limit=100)) == 1
-        assert len(bus.query("_system:cursors:beta", limit=100)) == 1
 
 
 class TestCompactMethodDirect:

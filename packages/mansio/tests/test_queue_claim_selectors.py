@@ -7,6 +7,7 @@ is eligible, and the unclaimed-or-lease-expired rule still applies.
 from __future__ import annotations
 
 import pytest
+from mansio.backend_ports import ChannelStore
 from mansio.backends import MaildirBackend, MemoryBackend, SQLiteBackend
 from mansio.bus import Bus
 
@@ -101,8 +102,15 @@ class TestClaimByMessageId:
         assert bus.queue_ack(msg_id, "worker-1") is None
 
     def test_regular_message_is_not_claimable_by_id(self, bus):
+        typed = isinstance(bus.backend, ChannelStore)
+        if typed:
+            bus.create_channel("jobs", "admin", stream_type="log")
         msg_id = bus.publish("jobs", "admin", "task", "not a queue row")
-        assert bus.queue_claim("jobs", "worker", message_id=msg_id) is None
+        if typed:
+            with pytest.raises(ValueError):
+                bus.queue_claim("jobs", "worker", message_id=msg_id)
+        else:
+            assert bus.queue_claim("jobs", "worker", message_id=msg_id) is None
 
 
 class TestClaimByAssignee:

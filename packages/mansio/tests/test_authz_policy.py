@@ -56,9 +56,9 @@ class TestRead:
         assert not authz.can_read("eve", "dm:alice:bob")
         assert not authz.can_list_channel("eve", "dm:alice:bob")
 
-    def test_system_cursor_channels_are_owner_scoped(self, authz) -> None:
-        assert authz.can_read("alice", "_system:cursors:alice")
-        assert authz.can_read("alice", "_system:cursors:alice:s1")
+    def test_legacy_cursor_channels_are_closed_to_everyone(self, authz) -> None:
+        assert not authz.can_read("alice", "_system:cursors:alice")
+        assert not authz.can_read("alice", "_system:cursors:alice:s1")
         assert not authz.can_read("bob", "_system:cursors:alice")
         assert not authz.can_read("bob", "_system:cursors:alice:s1")
         assert not authz.can_read("alice", "_system:agents")
@@ -79,7 +79,7 @@ class TestRead:
         ]
         assert authz.can_list_channels("alice", names) == {
             "general": True,
-            "_system:cursors:alice": True,
+            "_system:cursors:alice": False,
             "_system:cursors:bob": False,
             "_system:notifications:alice": True,
             "_system:agents": False,
@@ -87,7 +87,7 @@ class TestRead:
         assert authz.can_list_channels("bob", names) == {
             "general": True,
             "_system:cursors:alice": False,
-            "_system:cursors:bob": True,
+            "_system:cursors:bob": False,
             "_system:notifications:alice": False,
             "_system:agents": False,
         }
@@ -109,10 +109,9 @@ class TestPublish:
     def test_system_channels(self, authz) -> None:
         assert not authz.can_publish("milo", "_system:agents", "presence")
         assert not authz.can_publish("milo", "_system:agents", "chat")
-        # Phase 3: a bus with a cursor table closes the legacy channels.
         assert not authz.can_publish("milo", "_system:cursors:milo")
         assert authz.publish_denial("milo", "_system:cursors:milo", "cursor_snapshot") == (
-            "Channel '_system:cursors:milo' is closed; write cursors through /v1/cursors"
+            "Channel '_system:cursors:milo' is reserved for system use"
         )
         assert not authz.can_publish("milo", "_system:cursors:other")
         retired = (
@@ -122,15 +121,15 @@ class TestPublish:
         assert authz.publish_denial("milo", "_system:agents", "presence") == retired
         assert authz.publish_denial("milo", "_system:agents", "chat") == retired
 
-    def test_tableless_backend_keeps_its_own_cursor_channels_writable(self, tmp_path) -> None:
+    def test_tableless_backend_still_closes_legacy_cursor_channels(self, tmp_path) -> None:
         from mansio.backends import MaildirBackend
 
         maildir = Bus(MaildirBackend(str(tmp_path / "maildir")))
         try:
-            assert not maildir.cursors_supported
+            assert not maildir.subscriptions_supported
             policy = ChannelAuthorizer(maildir)
-            assert policy.can_publish("milo", "_system:cursors:milo")
-            assert policy.can_publish("milo", "_system:cursors:milo:s1", session_id="s1")
+            assert not policy.can_publish("milo", "_system:cursors:milo")
+            assert not policy.can_publish("milo", "_system:cursors:milo:s1", session_id="s1")
             assert not policy.can_publish("milo", "_system:cursors:other")
         finally:
             maildir.close()

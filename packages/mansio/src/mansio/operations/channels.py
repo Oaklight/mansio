@@ -133,7 +133,9 @@ def create_channel(
         _check_owned_channel_quota(ctx, principal, principal.account_id)
 
     try:
-        return ctx.bus.create_channel(dto.name, owner, visibility=dto.visibility)
+        return ctx.bus.create_channel(
+            dto.name, owner, visibility=dto.visibility, stream_type=dto.type
+        )
     except ValueError as exc:
         raise OperationError("conflict", str(exc)) from exc
 

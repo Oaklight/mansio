@@ -129,7 +129,7 @@ def make(monkeypatch):
     monkeypatch.setenv("MANSIO_RUNTIME", "claude")
     recorder = _Recorder()
     monkeypatch.setattr(client_module, "create_transport", lambda *a, **k: recorder)
-    monkeypatch.setattr(MansioClient, "_restore_cursors", lambda self: None)
+    monkeypatch.setattr(MansioClient, "_restore_subscriptions", lambda self: None)
 
     def factory(**kwargs):
         kwargs.setdefault("derive_session_id", False)

@@ -59,6 +59,9 @@ class _FakeBus:
     def get_message(self, message_id: str) -> Message | None:
         return self.message
 
+    def get_channel_meta(self, _channel: str):
+        return None
+
     def queue_claim(
         self,
         channel: str,

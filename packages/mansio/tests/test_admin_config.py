@@ -319,28 +319,26 @@ class TestAdminConfigRoutes:
         saved = json.loads((tmp_path / "settings.json").read_text())
         assert saved["values"]["log_level"] == "WARNING"
 
-    def test_patch_boolean_setting_persists_and_flips_runtime(self, admin_api, tmp_path):
+    def test_patch_log_level_persists_and_flips_runtime(self, admin_api, tmp_path):
         url, runtime, http = admin_api
         before = http.get(f"{url}/api/config").json()
-        before_field = next(
-            field for field in before["fields"] if field["key"] == "legacy_cursor_mirror"
-        )
-        assert (before_field["value"], before_field["value_type"]) == ("false", "boolean")
+        before_field = next(field for field in before["fields"] if field["key"] == "log_level")
+        assert before_field["value_type"] == "string"
 
         response = http.patch(
             f"{url}/api/config",
-            json={"values": {"legacy_cursor_mirror": True}},
+            json={"values": {"log_level": "ERROR"}},
             headers={"X-Mansio-Admin-Action": "config", "Origin": url},
         )
 
         assert response.status_code == 200
         after_field = next(
-            field for field in response.json()["fields"] if field["key"] == "legacy_cursor_mirror"
+            field for field in response.json()["fields"] if field["key"] == "log_level"
         )
-        assert (after_field["value"], after_field["value_type"]) == ("true", "boolean")
-        assert runtime.legacy_cursor_mirror is True
+        assert after_field["value"] == "ERROR"
+        assert runtime.log_level == "ERROR"
         saved = json.loads((tmp_path / "settings.json").read_text())
-        assert saved["values"]["legacy_cursor_mirror"] is True
+        assert saved["values"]["log_level"] == "ERROR"
 
     def test_patch_rejects_cli_locked_field(self, tmp_path):
         bus = Bus(backend=MemoryBackend())

@@ -43,11 +43,12 @@ def _tokens(store) -> dict[str, str]:
 
 
 def _create(url: str, token: str, name: str, visibility: str = "private") -> None:
+    stream_type = "record" if name.startswith(("notebook:", "memory:")) else "log"
     status, data = _req(
         f"{url}/v1/channels",
         "POST",
         token,
-        {"name": name, "visibility": visibility},
+        {"name": name, "visibility": visibility, "type": stream_type},
     )
     assert status == 201, data
 
@@ -111,7 +112,7 @@ class TestChannelMetaAuthz:
             f"{server_url}/v1/channels",
             "POST",
             None,
-            {"name": "notebook:alice", "owner": "alice", "visibility": "private"},
+            {"name": "notebook:alice", "owner": "alice", "visibility": "private", "type": "record"},
         )
         assert status == 201, data
 
