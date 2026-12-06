@@ -68,6 +68,29 @@ import { ContractMismatch } from './contracts.js';
  * @property {string|null} last_active
  * @property {string} status
  * @property {string|null} last_seen
+ * @property {string|null} account_id
+ * @property {Object<string, any>|null} presence_metadata
+ *
+ * @typedef {Object} AccountKey
+ * @property {string} id
+ * @property {string} account_id
+ * @property {string} key_prefix
+ * @property {string} label
+ * @property {string} scopes
+ * @property {string} created_at
+ * @property {string} created_by
+ * @property {string|null} last_used_at
+ * @property {string|null} revoked_at
+ *
+ * @typedef {Object} AdminUser
+ * @property {string} id
+ * @property {string} username
+ * @property {string} role
+ * @property {string|null} account_id
+ * @property {string} state
+ * @property {string} created_at
+ * @property {string} updated_at
+ * @property {string|null} last_login_at
  *
  * @typedef {Object} Account
  * @property {string} account_id
@@ -188,6 +211,15 @@ function stringArray(raw, name, document) {
         fail(document, `${name} must be an array of strings`);
     }
     return Object.freeze(value.slice());
+}
+
+function optionalObject(raw, name, document) {
+    const value = raw[name];
+    if (value === undefined || value === null) return null;
+    if (typeof value !== 'object' || Array.isArray(value)) {
+        fail(document, `${name} must be an object or null`);
+    }
+    return Object.freeze({ ...value });
 }
 
 function objectOf(raw, name, document) {
@@ -326,6 +358,41 @@ export function toUser(raw) {
         last_active: optionalString(raw, 'last_active', document),
         status: typeof raw.status === 'string' ? raw.status : 'unknown',
         last_seen: optionalString(raw, 'last_seen', document),
+        account_id: optionalString(raw, 'account_id', document),
+        presence_metadata: optionalObject(raw, 'presence_metadata', document),
+    });
+}
+
+/** @returns {AccountKey} */
+export function toAccountKey(raw) {
+    const document = 'account key entry';
+    checkObject(raw, document);
+    return Object.freeze({
+        id: stringOf(raw, 'id', document),
+        account_id: stringOf(raw, 'account_id', document),
+        key_prefix: stringOf(raw, 'key_prefix', document),
+        label: stringOf(raw, 'label', document),
+        scopes: stringOf(raw, 'scopes', document),
+        created_at: stringOf(raw, 'created_at', document),
+        created_by: stringOf(raw, 'created_by', document),
+        last_used_at: optionalString(raw, 'last_used_at', document),
+        revoked_at: optionalString(raw, 'revoked_at', document),
+    });
+}
+
+/** @returns {AdminUser} */
+export function toAdminUser(raw) {
+    const document = 'admin user entry';
+    checkObject(raw, document);
+    return Object.freeze({
+        id: stringOf(raw, 'id', document),
+        username: stringOf(raw, 'username', document),
+        role: stringOf(raw, 'role', document),
+        account_id: optionalString(raw, 'account_id', document),
+        state: stringOf(raw, 'state', document),
+        created_at: stringOf(raw, 'created_at', document),
+        updated_at: stringOf(raw, 'updated_at', document),
+        last_login_at: optionalString(raw, 'last_login_at', document),
     });
 }
 

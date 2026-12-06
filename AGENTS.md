@@ -159,7 +159,11 @@ password and the database is authoritative afterwards; a password-only login
 (the existing form) logs in as `root`. A session carries the admin user id
 (`PrincipalKind.ADMIN_USER`), is re-read on every request, and its id is the
 audit `actor` (`Principal.actor`). Root manages everything; an account-bound
-admin reads only its own account. Routes: `GET /api/me`, `/api/admin-users`
+admin reads only its own account. The admin UI shows them on the **Users** page
+(route `admin-users`; root creates, disables and resets), keeps the agent roster
+on **Agents** (route `users`, with presence metadata and an account filter), and
+lists an account's keys in the Accounts detail (secret shown once, never stored).
+Routes: `GET /api/me`, `/api/admin-users`
 (roster, create, `PATCH` state, `POST .../password`). See
 `design/IDENTITY_MODEL.md` (M1).
 

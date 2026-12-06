@@ -3,13 +3,17 @@
 
 import {
     ContractMismatch,
+    parseAccountKeyCreatedResult,
+    parseAccountKeyRevokedResult,
     parseAccountQuotaResult,
     parseAccountStateResult,
+    parseAdminAccountKeysResult,
     parseAdminAccountResult,
     parseAdminAccountsResult,
     parseAdminChannelDetail,
     parseAdminChannelsResult,
     parseAdminConfigResult,
+    parseAdminMeResult,
     parseAdminGroupResult,
     parseAdminGroupsResult,
     parseAdminMessagesResult,
@@ -23,10 +27,14 @@ import {
     parseAdminTokenCreatedResult,
     parseAdminTokenRotatedResult,
     parseAdminTokensResult,
+    parseAdminUserCreatedResult,
     parseAdminUserDeletedResult,
     parseAdminUserDetailResult,
+    parseAdminUserPasswordResult,
     parseAdminUserRegisteredResult,
+    parseAdminUserRosterResult,
     parseAdminUserTokensResult,
+    parseAdminUserUpdatedResult,
     parseAdminUsersResult,
     parseErrorEnvelope,
     parseGroupCreatedResult,
@@ -36,6 +44,8 @@ import {
 } from './contracts.js';
 import {
     toAccount,
+    toAccountKey,
+    toAdminUser,
     toBucket,
     toChannelDetail,
     toChannelSummary,
@@ -221,9 +231,96 @@ export class AdminAPI {
 
     // ── Users ──────────────────────────────────────────────────
 
+    // ── Account keys (root only) ───────────────────────────────
+
+    async listAccountKeys(accountId) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}/keys`;
+        const data = parseAdminAccountKeysResult(await this.request(path));
+        return { keys: data.keys.map((key) => toAccountKey(key)) };
+    }
+
+    /** The returned `secret` is the plaintext key, shown once; do not store it. */
+    async createAccountKey(accountId, label) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}/keys`;
+        const data = parseAccountKeyCreatedResult(
+            await this.request(path, { method: 'POST', body: JSON.stringify({ label }) }),
+        );
+        const { key: secret, ...rest } = data.key;
+        return {
+            key: toAccountKey(rest),
+            secret: typeof secret === 'string' ? secret : '',
+            audit_error: data.audit_error ?? null,
+        };
+    }
+
+    async revokeAccountKey(accountId, keyId) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}/keys/${encodeURIComponent(keyId)}`;
+        const data = parseAccountKeyRevokedResult(await this.request(path, { method: 'DELETE' }));
+        return { key: toAccountKey(data.key), changed: data.changed, audit_error: data.audit_error ?? null };
+    }
+
+    // ── Admin users ────────────────────────────────────────────
+
+    async me() {
+        const data = parseAdminMeResult(await this.request('/api/me'));
+        const user = data.user;
+        return {
+            id: typeof user.id === 'string' ? user.id : null,
+            username: typeof user.username === 'string' ? user.username : null,
+            role: typeof user.role === 'string' ? user.role : 'admin',
+            account_id: typeof user.account_id === 'string' ? user.account_id : null,
+            legacy: user.legacy === true,
+        };
+    }
+
+    async listAdminUsers() {
+        const data = parseAdminUserRosterResult(await this.request('/api/admin-users'));
+        return { users: data.users.map((user) => toAdminUser(user)) };
+    }
+
+    async createAdminUser({ username, password, accountId }) {
+        const data = parseAdminUserCreatedResult(
+            await this.request('/api/admin-users', {
+                method: 'POST',
+                body: JSON.stringify({ username, password, account_id: accountId }),
+            }),
+        );
+        return { user: toAdminUser(data.user), audit_error: data.audit_error ?? null };
+    }
+
+    async setAdminUserState(adminUserId, state) {
+        const path = `/api/admin-users/${encodeURIComponent(adminUserId)}`;
+        const data = parseAdminUserUpdatedResult(
+            await this.request(path, { method: 'PATCH', body: JSON.stringify({ state }) }),
+        );
+        return { user: toAdminUser(data.user), changed: data.changed };
+    }
+
+    async changeAdminPassword(adminUserId, { newPassword, currentPassword = null }) {
+        const path = `/api/admin-users/${encodeURIComponent(adminUserId)}/password`;
+        const body = { new_password: newPassword };
+        if (currentPassword) body.current_password = currentPassword;
+        const data = parseAdminUserPasswordResult(
+            await this.request(path, { method: 'POST', body: JSON.stringify(body) }),
+        );
+        return { user_id: data.user_id, audit_error: data.audit_error ?? null };
+    }
+
     async listUsers() {
-        const data = parseAdminUsersResult(await this.request('/api/users'));
-        return { users: data.users.map((user) => toUser(user)), enabled: data.enabled };
+        // The grouped form carries each user's account; the default rows do not.
+        const data = parseAdminUsersResult(await this.request('/api/users?group=account'));
+        const accountOf = new Map();
+        for (const group of Array.isArray(data.groups) ? data.groups : []) {
+            for (const member of Array.isArray(group.users) ? group.users : []) {
+                accountOf.set(member.user_id, group.account_id);
+            }
+        }
+        return {
+            users: data.users.map((user) =>
+                toUser({ ...user, account_id: accountOf.get(user.user_id) ?? null }),
+            ),
+            enabled: data.enabled,
+        };
     }
 
     async registerUser(userId, label) {
@@ -243,6 +340,10 @@ export class AdminAPI {
             tokens: data.tokens.map((token) => toToken(token)),
             status: data.status,
             last_seen: data.last_seen ?? null,
+            presence_metadata:
+                data.presence_metadata && typeof data.presence_metadata === 'object'
+                    ? Object.freeze({ ...data.presence_metadata })
+                    : null,
         };
     }
 

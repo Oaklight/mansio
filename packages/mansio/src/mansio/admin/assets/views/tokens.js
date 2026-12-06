@@ -18,10 +18,16 @@ import {
     toast,
 } from '../ui.js';
 
-/** One-time reveal dialog. Shared with the Users screen. */
-export function revealToken(value, label) {
+/**
+ * One-time reveal dialog. Shared with the Users and Accounts screens.
+ *
+ * The secret lives only in this dialog's DOM and in the copy handler's closure;
+ * it is never logged, stored or written to the URL, and closing the dialog drops
+ * it.
+ */
+export function revealToken(value, label, { title = 'Token created', noun = 'token' } = {}) {
     const dialog = modal({
-        title: 'Token created',
+        title,
         body: [
             el('div', { className: 'token-reveal' }, [
                 el('div', { className: 'token-reveal-label', text: label }),
@@ -33,7 +39,7 @@ export function revealToken(value, label) {
                         onClick: async () => {
                             try {
                                 await copyText(value);
-                                toast('Token copied to clipboard');
+                                toast(`${noun[0].toUpperCase()}${noun.slice(1)} copied to clipboard`);
                             } catch {
                                 toast('Could not copy — select and copy manually', 'error');
                             }
@@ -41,7 +47,10 @@ export function revealToken(value, label) {
                     }),
                 ]),
             ]),
-            el('p', { className: 'muted', text: 'Copy it now; the value is not shown again.' }),
+            el('p', {
+                className: 'muted',
+                text: `Copy it now; the ${noun} is shown only once and cannot be retrieved later.`,
+            }),
         ],
         actions: [{ label: 'Dismiss', variant: 'primary', onClick: () => dialog.close() }],
     });

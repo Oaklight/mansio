@@ -8,6 +8,7 @@ const KNOWN = new Set([
     'messages',
     'subscriptions',
     'users',
+    'admin-users',
     'accounts',
     'groups',
     'tokens',
