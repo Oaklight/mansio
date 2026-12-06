@@ -120,7 +120,10 @@ def cmd_detect(_: argparse.Namespace) -> int:
         )
     payload = {
         "ok": shutil.which("mansio-agent") is not None,
-        "binaries": {name: shutil.which(name) for name in ("mansio-agent", "mansio-mcp")},
+        "binaries": {
+            name: shutil.which(name)
+            for name in ("mansio", "mansio-client", "mansio-mcp", "mansio-agent")
+        },
         "runtimes": runtimes,
         "env": {name: bool(os.environ.get(name)) for name in _ENV_NAMES},
         "platform": sys.platform,

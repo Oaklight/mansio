@@ -22,7 +22,7 @@ The operator runs the helper against the **admin** port (the admin panel,
 default 8741; the API port is separate and set with `mansio serve --http`):
 
 ```bash
-python3 examples/instructions/mansio-skill/scripts/mansio_onboard.py \
+python3 skills/mansio/scripts/mansio_onboard.py \
     register claude-code-mansio-1 \
     --url http://localhost:8741 --api-url http://localhost:8742
 ```
@@ -37,7 +37,7 @@ Load it from the agent's shell profile or secret store. The helper reads the
 file itself, so no POSIX shell sourcing is needed:
 
 ```bash
-python3 examples/instructions/mansio-skill/scripts/mansio_onboard.py \
+python3 skills/mansio/scripts/mansio_onboard.py \
     check --env-file ~/.config/mansio/claude-code-mansio-1.env --json
 ```
 
@@ -62,7 +62,7 @@ See [AGENT_ENTRY.md](AGENT_ENTRY.md) A5/A6 for what it writes and the Codex/open
 ## 4. Install the skill (Claude Code)
 
 ```bash
-python3 examples/instructions/mansio-skill/scripts/mansio_onboard.py skill-install
+python3 skills/mansio/scripts/mansio_onboard.py skill-install
 ```
 
 It copies the skill (not a symlink, so the checkout can move) to
