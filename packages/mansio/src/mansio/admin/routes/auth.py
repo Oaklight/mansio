@@ -32,7 +32,10 @@ def _login(ctx: RouteContext, auth: SessionAuth, request: Any) -> Response | dic
     form) logs in as ``root``. Before one exists (no token store) the single
     configured password is accepted, as it always was.
     """
-    data = request.json()
+    try:
+        data = request.json()
+    except ValueError:
+        return {"error": "Request body must be valid JSON"}, 400
     if not isinstance(data, dict):
         return {"error": "Request body must be a JSON object"}, 400
     password = data.get("password", "")

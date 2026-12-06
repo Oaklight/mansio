@@ -205,52 +205,6 @@ class SessionAuth:
         with self._rate_lock:
             self._login_attempts.pop(client_ip, None)
 
-    def handle_login(self, handler: BaseHTTPRequestHandler, body: bytes) -> None:
-        """Handle ``POST /api/login`` — validate password, set cookie.
-
-        Enforces per-IP rate limiting after repeated failures:
-        exponential backoff from 1s to 30s after 5 consecutive failures.
-
-        Args:
-            handler: The HTTP request handler.
-            body: Raw request body (JSON with ``password`` field).
-        """
-        client_ip = handler.client_address[0]
-
-        # Rate limit check
-        wait = self._check_rate_limit(client_ip)
-        if wait > 0:
-            self._send_json(
-                handler,
-                {"error": "Too many attempts", "retry_after": round(wait, 1)},
-                429,
-            )
-            return
-
-        try:
-            data = json.loads(body)
-        except (json.JSONDecodeError, ValueError):
-            self._send_json(handler, {"error": "Invalid JSON"}, 400)
-            return
-
-        password = data.get("password", "")
-        if not self.check_password(password):
-            self._record_failure(client_ip)
-            self._send_json(handler, {"error": "Invalid password"}, 401)
-            return
-
-        self._clear_failures(client_ip)
-        session_token = self.create_session()
-        handler.send_response(200)
-        handler.send_header("Content-Type", "application/json")
-        handler.send_header(
-            "Set-Cookie",
-            f"{self.COOKIE_NAME}={session_token}; HttpOnly; SameSite=Strict; Path=/",
-        )
-        _send_cors(handler)
-        handler.end_headers()
-        handler.wfile.write(json.dumps({"ok": True}).encode())
-
     def handle_auth_check(self, handler: BaseHTTPRequestHandler) -> None:
         """Handle ``GET /api/auth-check`` — return auth status.
 

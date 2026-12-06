@@ -35,7 +35,7 @@ from mansio_core.types import is_valid_user_id
 
 from mansio.operations import OperationContext, OperationError
 from mansio.operations.admin import require_account_admin, require_admin
-from mansio.principal import Principal, PrincipalKind
+from mansio.principal import Principal
 
 if TYPE_CHECKING:
     from mansio.bus import Bus

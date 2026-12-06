@@ -17,6 +17,7 @@ from mansio.operations import OperationError
 from mansio.operations import accounts as account_operations
 from mansio.quotas import QuotaExceeded
 
+from ._scope import forbidden, scope_of, user_accounts
 from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
 _ADMIN_ACTION_HEADER = "x-mansio-admin-action"
@@ -103,6 +104,9 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
     def list_user_tokens(request: Any, user_id: str) -> dict | tuple:
         if token_store is None:
             return service_unavailable()
+        scope = scope_of(request)
+        if scope is not None and not user_accounts(token_store, user_id) <= {scope}:
+            return forbidden(f"User '{user_id}' belongs to another account")
         return view.user_tokens(user_id).to_dict()
 
     @app.post("/api/users/<user_id>/tokens")
@@ -115,12 +119,15 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
             return service_unavailable()
         if not token_store.user_exists(user_id):
             return {"error": "Not Found", "message": f"User '{user_id}' not found"}, 404
+        scope = scope_of(request)
+        if scope is not None and not user_accounts(token_store, user_id) <= {scope}:
+            return forbidden(f"User '{user_id}' belongs to another account")
         try:
             label = parse_user_token_create(json_body(request) if request.body else {})
         except ContractError as err:
             return err.as_error(), 400
         try:
-            entry = token_store.create_token(user_id=user_id, label=label)
+            entry = token_store.create_token(user_id=user_id, label=label, account_id=scope)
         except QuotaExceeded as exc:
             account_operations.audit_quota_denial(
                 ctx.operations,

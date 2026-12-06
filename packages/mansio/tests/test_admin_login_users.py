@@ -124,25 +124,14 @@ class TestStore:
 
 class TestPrincipal:
     def test_admin_user_principal(self):
-        root = Principal.admin_user("u1", "root")
+        root = Principal.admin_user("u1")
         assert root.kind is PrincipalKind.ADMIN_USER and root.is_root_admin
         assert root.user_id is None and root.account_id is None and root.actor == "u1"
-        admin = Principal.admin_user("u2", "admin", "acme")
-        assert not admin.is_root_admin and admin.admin_account_id == "acme"
+        assert not root.is_privileged  # gated explicitly, never by "privileged"
+        admin = Principal.admin_user("u2", "acme")
+        assert not admin.is_root_admin and admin.is_account_admin and admin.account_id == "acme"
         assert Principal.admin().actor == "admin"
         assert Principal.user("agent-one").actor == "agent-one"
-
-    @pytest.mark.parametrize(
-        "args",
-        [("u", "root", "acme"), ("u", "admin", None), ("u", "boss", None), ("", "root", None)],
-    )
-    def test_invalid_admin_user_principals(self, args):
-        with pytest.raises(ValueError):
-            Principal.admin_user(*args)
-
-    def test_other_kinds_carry_no_admin_user_fields(self):
-        with pytest.raises(ValueError):
-            Principal(PrincipalKind.ADMIN, None, admin_user_id="u1")
 
 
 def _audit(bus, msg_type=None):
@@ -218,6 +207,16 @@ class TestLogin:
         account_ops.flush_denial_audits()
         events = _audit(bus, "admin_user_login_denied")
         assert len(events) == 1 and events[0].metadata["username"] == "ghost-user"
+
+    def test_malformed_login_json_is_400_not_500(self, server):
+        url, _, _, _ = server
+        http = HttpClient()
+        response = http.post(
+            f"{url}/api/login", data=b"{not json", headers={"Content-Type": "application/json"}
+        )
+        assert response.status_code == 400
+        assert http.post(f"{url}/api/login", json=["x"]).status_code == 400
+        http.close()
 
     def test_login_is_rate_limited_after_repeated_failures(self, server):
         url, _, _, _ = server
@@ -615,4 +614,88 @@ class TestMutationGuards:
         )
         assert root.patch(f"{url}/api/admin-users/x", json={"state": "banned"}).status_code == 400
         assert root.post(f"{url}/api/admin-users/x/password", json={}).status_code == 400
+        root.close()
+
+
+class TestAccountAdminIsFailClosed:
+    """An account-bound admin user reaches only its own account's token routes."""
+
+    @pytest.fixture()
+    def world(self, server):
+        url, store, bus, _ = server
+        root, _ = _login(url)
+        _make_user(url, root)
+        alice, _ = _login(url, "alice", "alice-password")
+        beta_token = next(t for t in store.list_tokens() if t["account_id"] == "beta")
+        yield url, store, bus, alice, beta_token["id"]
+        root.close()
+        alice.close()
+
+    DENIED = [
+        ("get", "/api/users", None, 403),
+        ("get", "/api/users/agent-two", None, 403),
+        ("delete", "/api/users/agent-two", None, 403),
+        ("post", "/api/users", {"user_id": "newbie-user"}, 403),
+        ("post", "/api/users/agent-two/deprovision", {}, 403),
+        ("get", "/api/prefixes", None, 403),
+        ("post", "/api/prefixes", {"prefix": "evil"}, 403),
+        (
+            "post",
+            "/api/messages",
+            {"channel": "general", "sender": "agent-two", "payload": "hi"},
+            403,
+        ),
+        ("get", "/api/stats", None, 403),
+        ("get", "/api/channels", None, 403),
+        ("get", "/api/config", None, 403),
+        ("get", "/api/system", None, 403),
+        ("post", "/api/groups", {"group_id": "team-a", "account_id": "acme"}, 403),
+        ("get", "/api/admin-users", None, 403),
+        ("post", "/api/accounts/acme/disable", {}, 403),
+        ("post", "/api/tokens", {"supertoken": True}, 403),
+        ("post", "/api/tokens", {"user_id": "agent-two"}, 403),
+        ("get", "/api/tokens?account_id=beta", None, 403),
+        ("get", "/api/users/agent-two/tokens", None, 403),
+        ("post", "/api/users/agent-two/tokens", {}, 403),
+        ("get", "/api/accounts/beta", None, 403),
+    ]
+
+    @pytest.mark.parametrize(("method", "path", "body", "status"), DENIED)
+    def test_denied(self, world, method, path, body, status):
+        url, store, bus, alice, _ = world
+        before = (len(store.list_tokens()), len(store.list_users()))
+        kwargs = {"json": body} if body is not None else {}
+        assert getattr(alice, method)(f"{url}{path}", **kwargs).status_code == status
+        assert (len(store.list_tokens()), len(store.list_users())) == before
+        assert bus.query("general", limit=5) == []
+
+    def test_another_accounts_token_is_not_found(self, world):
+        url, store, _, alice, beta_id = world
+        assert alice.delete(f"{url}/api/tokens/{beta_id}").status_code == 404
+        assert alice.post(f"{url}/api/tokens/{beta_id}/rotate").status_code == 404
+        assert any(t["id"] == beta_id for t in store.list_tokens())
+
+    def test_own_account_token_management_works_and_stays_in_the_account(self, world):
+        url, store, _, alice, _ = world
+        listing = alice.get(f"{url}/api/tokens").json()["tokens"]
+        assert {t["account_id"] for t in listing} == {"acme"}
+        created = alice.post(f"{url}/api/tokens", json={"user_id": "agent-new"})
+        assert created.status_code == 201
+        assert created.json()["token"]["account_id"] == "acme"
+        own = alice.post(f"{url}/api/users/agent-one/tokens", json={})
+        assert own.status_code == 201 and own.json()["token"]["account_id"] == "acme"
+        token_id = created.json()["token"]["id"]
+        assert alice.post(f"{url}/api/tokens/{token_id}/rotate").status_code == 200
+        assert alice.delete(f"{url}/api/tokens/{token_id}").status_code == 200
+        assert not any(t["user_id"] is None for t in store.list_tokens())  # no supertoken
+
+    def test_root_is_not_scoped(self, server):
+        url, _, _, _ = server
+        root, _ = _login(url)
+        assert {t["account_id"] for t in root.get(f"{url}/api/tokens").json()["tokens"]} == {
+            "acme",
+            "beta",
+        }
+        assert root.post(f"{url}/api/tokens", json={"supertoken": True}).status_code == 201
+        assert root.get(f"{url}/api/users").status_code == 200
         root.close()

@@ -34,6 +34,7 @@ from .routes import system as system_routes
 from .routes import tokens as token_routes
 from .routes import ui as ui_routes
 from .routes import users as user_routes
+from .routes._scope import account_admin_may_call
 from .routes._shared import RouteContext
 from .view import AdminView
 
@@ -345,6 +346,19 @@ class AdminServer:
             if session_token and auth.validate_session(session_token):
                 principal = self._session_principal(session_token)
                 if principal is not None:
+                    if principal.is_account_admin and not account_admin_may_call(
+                        request.method, path
+                    ):
+                        # Default deny: an account-bound admin reaches only the
+                        # routes listed in routes/_scope.py, and those scope it.
+                        return JSONResponse(
+                            {
+                                "error": "Forbidden",
+                                "message": "This admin route is not available to account admins",
+                            },
+                            status_code=403,
+                            headers=cors_headers.copy(),
+                        )
                     request.state.principal = principal
                     return None
 
