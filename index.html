@@ -1303,12 +1303,12 @@ flowchart LR
     <table>
       <thead><tr><th>宿主</th><th>空闲唤醒路径</th><th>正文</th><th>发送方确认</th><th>状态</th></tr></thead>
       <tbody>
-        <tr><td>Claude Code</td><td>Stop hook <code>asyncRewake:true</code> + exit 2；另有 channels / 跨会话 socket（preview）</td><td>stderr → system reminder；channels <code>content</code> 为完整正文</td><td>无 ACK，需自行观测 transcript</td><td><span class="pill good">已实现（hook）</span> · <span class="pill hot">channels 未验证</span></td></tr>
-        <tr><td>Codex CLI</td><td>app-server <code>initialize → thread/resume → turn/start</code>；CLI <code>codex queue --thread</code></td><td>user 角色文本</td><td><code>turn/started</code> / <code>turn/completed</code>；hook 输出无 ACK</td><td><span class="pill good">已实现（专用线程）</span></td></tr>
-        <tr><td>OMP / pi</td><td><code>sendMessage(..., triggerTurn:true)</code>；外部进程需 extension bridge</td><td>user 角色，可标 <code>attribution</code></td><td>调用只确认接收；echo 才确认处理</td><td><span class="pill hot">需桥接</span></td></tr>
+        <tr><td>Claude Code</td><td>Stop hook <code>asyncRewake:true</code> + exit 2；<code>mansio-agent wake --runtime claude</code> 写唤醒意图由 watcher 消费（#563）；channels 仍 preview</td><td>stderr → system reminder；channels <code>content</code> 为完整正文</td><td>无 ACK，需自行观测 transcript；探测靠 echo（#564）</td><td><span class="pill good">代码已落地（#563）</span> · <span class="pill hot">真机未验证</span></td></tr>
+        <tr><td>Codex CLI</td><td>app-server <code>initialize → thread/resume → turn/start</code>；Mansio 驱动走 <code>codex queue --thread</code>（#563）</td><td>user 角色文本</td><td><code>turn/started</code> / <code>turn/completed</code>；<code>wake-probe</code> 只在 echo / turn 完成时记通过（#564）</td><td><span class="pill good">代码已落地（#563）</span> · <span class="pill hot">真机未验证</span></td></tr>
+        <tr><td>OMP / pi</td><td><code>sendMessage(..., triggerTurn:true)</code>；pi 扩展 Unix socket 桥已落地（#563），需加载扩展；OMP 本机未安装</td><td>user 角色，可标 <code>attribution</code></td><td>调用只确认接收；<code>wake-probe</code> 等 echo（#564）</td><td><span class="pill good">pi 代码已落地（#563）</span> · <span class="pill hot">真机未验证</span></td></tr>
         <tr><td>Copilot CLI</td><td><code>notification</code> hook 注入前置 user message；<code>/remote on</code> 网页提交</td><td>user 角色</td><td>fire-and-forget，无 ACK</td><td><span class="pill hot">未验证（外部触发）</span></td></tr>
         <tr><td>Antigravity / Amp</td><td><code>/schedule</code>、<code>agentapi send-message</code>；orb webhook + automations</td><td>prompt / handler 输入</td><td>Amp HTTP 200 = 已入队，非已处理；查 <code>thread.state</code></td><td><span class="pill hot">厂商能力</span></td></tr>
-        <tr><td>Qwen Code / Cline / OpenCode</td><td>UDS 用户帧、hub <code>session.send_input</code>、HTTP <code>session.prompt</code></td><td><code>message.content</code> / <code>prompt</code> / <code>parts</code></td><td>API 应答；空闲保证仍 <span class="pill hot">未验证</span></td><td><span class="pill hot">候选</span></td></tr>
+        <tr><td>Qwen Code / Cline / OpenCode</td><td>UDS 用户帧、hub <code>session.send_input</code>；opencode 驱动走本地 HTTP <code>prompt_async</code>（#563）</td><td><code>message.content</code> / <code>prompt</code> / <code>parts</code></td><td>API 应答；opencode 探测等 echo（#564）；Qwen / Cline 空闲保证未验证</td><td><span class="pill good">opencode 代码已落地（#563）</span> · <span class="pill hot">Qwen / Cline 候选 · 真机未验证</span></td></tr>
         <tr><td>Gemini CLI / Kimi TUI / Kiro / Windsurf / Devin Local / Aider</td><td>无原生外部空闲唤醒；只有文件注释、loop 内 hook 或新开一轮</td><td>文件文本 / UI 队列</td><td>无</td><td><span class="pill bad">降级到 nextTurn</span></td></tr>
       </tbody>
     </table>
@@ -1321,7 +1321,8 @@ flowchart LR
         <tr><td>2</td><td>hook re-arm：<code>asyncRewake</code>、<code>codex queue</code>、plugin idle</td><td>已注册 hook 的会话</td><td>只能在回合边界武装；超时后不再唤醒；续轮次数有上限</td></tr>
         <tr><td>3</td><td>本地 daemon + socket / queue 桥</td><td>有 hook 可挂接的多数 CLI</td><td>sandbox 阻断 socket；注册过期；正文可能只有提醒</td></tr>
         <tr><td>4</td><td>定时唤醒 / agent 内轮询</td><td>固定时间或必须自驱的场景</td><td>烧 token；只能回合边界；超时后不再武装</td></tr>
-        <tr><td>5</td><td>tmux / PTY <code>send-keys</code> 键入</td><td>任意跑在 PTY 里的 CLI；Mansio bridge 已 experimental</td><td>覆盖人工草稿；pane 关闭；忙态误唤醒；审批提示打断</td></tr>
+        <tr><td>5</td><td>tmux / PTY <code>send-keys</code> 键入</td><td>任意跑在 PTY 里的 CLI；Mansio bridge 已 experimental，目前仍是独立命令，未接入 <code>wake</code> 路由</td><td>覆盖人工草稿；pane 关闭；忙态误唤醒；审批提示打断</td></tr>
+        <tr><td>6</td><td>nextTurn 指针 <code>.mansio/outbox.jsonl</code></td><td>所有运行时；原生路径不可用时由 <code>mansio-agent wake</code> 自动写入（#563）</td><td>不唤醒空闲会话；必须等下一次用户轮次或 file bridge</td></tr>
       </tbody>
     </table>
   </div>
