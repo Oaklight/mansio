@@ -34,6 +34,46 @@ def _binary_check(name: str) -> Check:
     return Check(name, True, path)
 
 
+def _heartbeat_checks(transport: HttpTransport, user_id: str | None) -> list[Check]:
+    """Heartbeat as *user_id*; a "bound to" 403 means the token is for another id.
+
+    A heartbeat without metadata replaces the stored row's metadata, so the
+    current metadata is read first and sent back unchanged.
+    """
+    if not user_id:
+        return [Check("heartbeat", False, "MANSIO_USER_ID is not set", "export MANSIO_USER_ID=...")]
+    try:
+        current = transport.user_status(user_id)
+        transport.heartbeat(user_id, current.metadata if current else None)
+    except NotImplementedError:
+        return [
+            Check(
+                "heartbeat",
+                False,
+                "backend does not support presence",
+                "use a presence-capable backend",
+            )
+        ]
+    except MansioAPIError as exc:
+        if exc.status_code == 403 and "bound to" in str(exc):
+            return [
+                Check(
+                    "token/id binding",
+                    False,
+                    f"the token cannot act as {user_id!r} ({exc})",
+                    "use the id the token was issued for: "
+                    "mansio-agent install <runtime> --id <that id>",
+                )
+            ]
+        return [Check("heartbeat", False, str(exc), "check the token and the account state")]
+    except Exception as exc:
+        return [Check("heartbeat", False, f"{type(exc).__name__}: {exc}", "check the token")]
+    return [
+        Check("heartbeat", True, user_id),
+        Check("token/id binding", True, f"token acts as {user_id!r}"),
+    ]
+
+
 def _network_checks(url: str, user_id: str | None, token: str | None) -> list[Check]:
     checks: list[Check] = []
     transport: HttpTransport | None = None
@@ -99,38 +139,7 @@ def _network_checks(url: str, user_id: str | None, token: str | None) -> list[Ch
             else:
                 checks.append(Check("channels", True, f"{len(channels)} visible"))
 
-        if not user_id:
-            checks.append(
-                Check(
-                    "heartbeat",
-                    False,
-                    "MANSIO_USER_ID is not set",
-                    "export MANSIO_USER_ID=...",
-                )
-            )
-        else:
-            try:
-                transport.heartbeat(user_id)
-            except NotImplementedError:
-                checks.append(
-                    Check(
-                        "heartbeat",
-                        False,
-                        "backend does not support presence",
-                        "use a presence-capable backend",
-                    )
-                )
-            except Exception as exc:
-                checks.append(
-                    Check(
-                        "heartbeat",
-                        False,
-                        f"{type(exc).__name__}: {exc}",
-                        "check the token",
-                    )
-                )
-            else:
-                checks.append(Check("heartbeat", True, user_id))
+        checks.extend(_heartbeat_checks(transport, user_id))
 
         try:
             agents = transport.users(1)

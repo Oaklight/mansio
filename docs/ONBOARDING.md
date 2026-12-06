@@ -45,10 +45,11 @@ mansio-agent install --runtime claude-code --id claude-code-mansio-1
 ```
 
 Always pass `--id` with the id you registered in step 2. The command writes the
-MCP server, SessionStart poll and wake hook. `install` does not read
-`MANSIO_USER_ID`; without `--id` it reuses the installed id or derives one from
-the directory name, and the token (bound to the registered id) then gets 403
-on the first publish. The `check` in step 5 catches this.
+MCP server, SessionStart poll and wake hook. `install` takes the id from
+`--id`, then `MANSIO_USER_ID`, then the already installed id, and only then
+derives one from the directory name; a derived id differs from the registered
+one, and the token (bound to the registered id) then gets 403 on the first
+publish. `mansio-agent doctor` and the step 5 `check` report such a mismatch.
 
 See [AGENT_ENTRY.md](AGENT_ENTRY.md) A5/A6 for what it writes and the Codex/opencode status.
 

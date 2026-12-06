@@ -93,8 +93,9 @@ Other behavior:
 
 ### Identity
 
-Without `--id`, install reuses the value already present for that runtime and
-scope. A fresh install generates `<runtime>-<project-slug>-<n>`, where the slug
+The id is chosen in this order: `--id`, then `MANSIO_USER_ID`, then the value
+already present for that runtime and scope, then a generated id. A registered
+id given by `--id` or `MANSIO_USER_ID` is never replaced. A fresh install generates `<runtime>-<project-slug>-<n>`, where the slug
 comes from the project directory. Candidate ids are checked against both scopes
 so an id is never shared. Explicit ids must match
 `^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$`.
@@ -373,7 +374,13 @@ Checks, one line each, with a fix hint on failure:
    installed config (project, then user) — and the server is reachable.
 3. `/v1/auth/check` reports the auth mode; a required server needs a token.
 4. The channel list is readable with the current token.
-5. A heartbeat is accepted.
+5. A heartbeat is accepted (the current presence metadata is read first and
+   sent back unchanged, so doctor does not clear it), and the token is bound to
+   the configured id (`token/id binding`). Only a 403 whose message says the
+   token is "bound to" another id fails as a binding mismatch, with a hint to
+   reinstall with `--id <that id>`. Any other failure, including a 403 for a
+   disabled account, prints the server message as a heartbeat failure without
+   that hint.
 6. The presence roster (`mansio_agents`) is readable.
 
 With a runtime argument, doctor also reports the declared idle-wake status

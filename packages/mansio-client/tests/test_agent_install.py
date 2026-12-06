@@ -686,3 +686,34 @@ def test_experimental_stop_hook_rejects_claude_code(
 
     assert exc.value.code == 1
     assert "supported only for codex" in capsys.readouterr().err
+
+
+def test_install_id_precedence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def installed_id() -> str:
+        data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        return data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"]
+
+    base = ("install", "claude-code", "--url", "http://x")
+    monkeypatch.setenv("MANSIO_USER_ID", "env-agent-1")
+    _run(tmp_path, monkeypatch, *base)
+    assert installed_id() == "env-agent-1"  # env beats generate
+
+    _run(tmp_path, monkeypatch, *base, "--id", "flag-agent-1")
+    assert installed_id() == "flag-agent-1"  # flag beats env
+
+    monkeypatch.delenv("MANSIO_USER_ID")
+    _run(tmp_path, monkeypatch, *base)
+    assert installed_id() == "flag-agent-1"  # installed value beats generate
+
+    monkeypatch.setenv("MANSIO_USER_ID", "env-agent-2")
+    _run(tmp_path, monkeypatch, *base)
+    assert installed_id() == "env-agent-2"  # env beats the installed value
+
+
+def test_install_blank_env_user_id_is_ignored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MANSIO_USER_ID", "   ")
+    _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x")
+    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"].startswith("claude-code-")
