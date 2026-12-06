@@ -1,4 +1,4 @@
-"""Human-as-agent: an admin user links an existing agent and mints a token for it."""
+"""Human-as-agent: an account links an existing agent and mints a token for it."""
 
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ def world(tmp_path):
     assert root.post(f"{info.url}/api/login", json={"password": ROOT_PASSWORD}).status_code == 200
     assert (
         root.post(
-            f"{info.url}/api/admin-users",
-            json={"username": "alice", "password": ALICE_PASSWORD, "account_id": "acme"},
+            f"{info.url}/api/accounts",
+            json={"account_id": "acme", "username": "alice", "password": ALICE_PASSWORD},
         ).status_code
         == 201
     )
@@ -67,16 +67,15 @@ class TestLink:
         assert alice.get(f"{url}/api/me").json()["user"]["agent_id"] == "agent-one"
         again = alice.put(f"{url}/api/me/agent", json={"user_id": "agent-one"}).json()
         assert again["changed"] is False and "audit_event_id" not in again
-        event = _audit(bus, "admin_user_agent_linked")
+        event = _audit(bus, "account_agent_linked")
         assert len(event) == 1
-        alice_id = store.get_admin_user_by_username("alice")["id"]
-        assert json.loads(event[0].payload)["actor"] == alice_id
+        assert json.loads(event[0].payload)["actor"] == "acme"
 
     @pytest.mark.parametrize("user_id", ["agent-two", "ghost-user"])
     def test_foreign_and_tokenless_agents_are_refused(self, world, user_id):
         url, store, _, _, alice = world
         assert alice.put(f"{url}/api/me/agent", json={"user_id": user_id}).status_code == 403
-        assert store.get_admin_user_by_username("alice")["agent_id"] is None
+        assert store.get_login_by_username("alice")["agent_id"] is None
 
     def test_a_revoked_agent_id_cannot_be_claimed(self, world):
         url, store, _, _, alice = world
@@ -90,7 +89,7 @@ class TestLink:
         assert unlinked["changed"] is True
         assert alice.get(f"{url}/api/me/agent").json() == {"agent": None}
         assert alice.delete(f"{url}/api/me/agent").json()["changed"] is False
-        assert len(_audit(bus, "admin_user_agent_unlinked")) == 1
+        assert len(_audit(bus, "account_agent_unlinked")) == 1
 
     def test_root_may_link_any_agent_that_has_tokens(self, world):
         url, store, _, root, _ = world
@@ -108,7 +107,7 @@ class TestLink:
             ).status_code
             == 403
         )
-        assert store.get_admin_user_by_username("alice")["agent_id"] is None
+        assert store.get_login_by_username("alice")["agent_id"] is None
 
     def test_a_legacy_session_has_nothing_to_link(self, tmp_path):
         bus = Bus(backend=MemoryBackend())
@@ -186,7 +185,7 @@ class TestRootAndEdges:
         assert alice.post(f"{url}/api/me/token", json={}, headers=headers).status_code == 403
         assert alice.delete(f"{url}/api/me/agent", headers=headers).status_code == 403
         assert len(store.list_tokens()) == before
-        assert store.get_admin_user_by_username("alice")["agent_id"] == "agent-one"
+        assert store.get_login_by_username("alice")["agent_id"] == "agent-one"
 
     def test_label_over_the_limit_is_400(self, world):
         url, store, _, _, alice = world
@@ -239,9 +238,8 @@ class TestMyToken:
         assert token["token"].startswith("mst-") and token["label"] == "laptop"
         assert store.validate(token["token"]) == "agent-one"
         event = _audit(bus, "account_token_issued")[0]
-        alice_id = store.get_admin_user_by_username("alice")["id"]
-        assert json.loads(event.payload)["actor"] == alice_id
-        assert event.metadata["admin_user_id"] == alice_id
+        assert json.loads(event.payload)["actor"] == "acme"
+        assert event.metadata["account_id"] == "acme"
         everything = json.dumps(
             [e.payload for e in _audit(bus)] + [e.metadata for e in _audit(bus)]
         )
@@ -264,9 +262,18 @@ class TestMyToken:
         root.put(f"{url}/api/me/agent", json={"user_id": "agent-one"})
         store.set_account_state("acme", "disabled", actor="root")
         assert root.post(f"{url}/api/me/token", json={}).status_code == 403  # root too
-        assert alice.post(f"{url}/api/me/token", json={}).status_code == 403  # read-only
+        assert alice.post(f"{url}/api/me/token", json={}).status_code == 401  # its login is off
         store.set_account_state("acme", "active", actor="root")
-        assert alice.post(f"{url}/api/me/token", json={}).status_code == 201
+        assert alice.post(f"{url}/api/me/token", json={}).status_code == 401  # session revoked
+        again = HttpClient()
+        assert (
+            again.post(
+                f"{url}/api/login", json={"username": "alice", "password": ALICE_PASSWORD}
+            ).status_code
+            == 200
+        )
+        assert again.post(f"{url}/api/me/token", json={}).status_code == 201
+        again.close()
 
     def test_the_token_is_never_listed_back_or_in_the_link_documents(self, world):
         url, _, _, _, alice = world

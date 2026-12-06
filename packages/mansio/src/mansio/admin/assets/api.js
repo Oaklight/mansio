@@ -3,8 +3,10 @@
 
 import {
     ContractMismatch,
+    parseAccountCreatedResult,
     parseAccountKeyCreatedResult,
     parseAccountKeyRevokedResult,
+    parseAccountPasswordResult,
     parseAccountQuotaResult,
     parseAccountStateResult,
     parseAdminAccountKeysResult,
@@ -30,14 +32,10 @@ import {
     parseAdminTokenCreatedResult,
     parseAdminTokenRotatedResult,
     parseAdminTokensResult,
-    parseAdminUserCreatedResult,
     parseAdminUserDeletedResult,
     parseAdminUserDetailResult,
-    parseAdminUserPasswordResult,
     parseAdminUserRegisteredResult,
-    parseAdminUserRosterResult,
     parseAdminUserTokensResult,
-    parseAdminUserUpdatedResult,
     parseAdminUsersResult,
     parseErrorEnvelope,
     parseGroupCreatedResult,
@@ -49,7 +47,6 @@ import {
 import {
     toAccount,
     toAccountKey,
-    toAdminUser,
     toBucket,
     toChannelDetail,
     toChannelSummary,
@@ -264,16 +261,15 @@ export class AdminAPI {
         return { key: toAccountKey(data.key), changed: data.changed, audit_error: data.audit_error ?? null };
     }
 
-    // ── Admin users ────────────────────────────────────────────
+    // ── Account login ──────────────────────────────────────────
 
     async me() {
         const data = parseAdminMeResult(await this.request('/api/me'));
         const user = data.user;
         return {
-            id: typeof user.id === 'string' ? user.id : null,
+            account_id: typeof user.account_id === 'string' ? user.account_id : null,
             username: typeof user.username === 'string' ? user.username : null,
             role: typeof user.role === 'string' ? user.role : 'admin',
-            account_id: typeof user.account_id === 'string' ? user.account_id : null,
             agent_id: typeof user.agent_id === 'string' ? user.agent_id : null,
             legacy: user.legacy === true,
         };
@@ -313,37 +309,24 @@ export class AdminAPI {
         return { token: toCreatedToken(data.token), audit_error: data.audit_error ?? null };
     }
 
-    async listAdminUsers() {
-        const data = parseAdminUserRosterResult(await this.request('/api/admin-users'));
-        return { users: data.users.map((user) => toAdminUser(user)) };
-    }
-
-    async createAdminUser({ username, password, accountId }) {
-        const data = parseAdminUserCreatedResult(
-            await this.request('/api/admin-users', {
+    async createAccount({ accountId, username, password }) {
+        const data = parseAccountCreatedResult(
+            await this.request('/api/accounts', {
                 method: 'POST',
-                body: JSON.stringify({ username, password, account_id: accountId }),
+                body: JSON.stringify({ account_id: accountId, username, password }),
             }),
         );
-        return { user: toAdminUser(data.user), audit_error: data.audit_error ?? null };
+        return { account: toAccount(data.account), audit_error: data.audit_error ?? null };
     }
 
-    async setAdminUserState(adminUserId, state) {
-        const path = `/api/admin-users/${encodeURIComponent(adminUserId)}`;
-        const data = parseAdminUserUpdatedResult(
-            await this.request(path, { method: 'PATCH', body: JSON.stringify({ state }) }),
-        );
-        return { user: toAdminUser(data.user), changed: data.changed };
-    }
-
-    async changeAdminPassword(adminUserId, { newPassword, currentPassword = null }) {
-        const path = `/api/admin-users/${encodeURIComponent(adminUserId)}/password`;
+    async changeAccountPassword(accountId, { newPassword, currentPassword = null }) {
+        const path = `/api/accounts/${encodeURIComponent(accountId)}/password`;
         const body = { new_password: newPassword };
         if (currentPassword) body.current_password = currentPassword;
-        const data = parseAdminUserPasswordResult(
+        const data = parseAccountPasswordResult(
             await this.request(path, { method: 'POST', body: JSON.stringify(body) }),
         );
-        return { user_id: data.user_id, audit_error: data.audit_error ?? null };
+        return { account_id: data.account_id, audit_error: data.audit_error ?? null };
     }
 
     async listUsers() {

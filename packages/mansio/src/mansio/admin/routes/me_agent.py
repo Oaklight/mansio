@@ -1,4 +1,4 @@
-"""Routes for the signed-in admin user's own agent: link, unlink and mint a token."""
+"""Routes for the signed-in account's own user: link, unlink and mint a token."""
 
 from __future__ import annotations
 

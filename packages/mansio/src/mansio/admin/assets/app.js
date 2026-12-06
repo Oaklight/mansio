@@ -16,7 +16,6 @@ import {
     toast,
 } from './ui.js';
 import * as accounts from './views/accounts.js';
-import * as adminUsers from './views/admin_users.js';
 import * as channels from './views/channels.js';
 import * as groups from './views/groups.js';
 import * as messages from './views/messages.js';
@@ -33,7 +32,6 @@ const VIEWS = {
     messages,
     subscriptions,
     users,
-    'admin-users': adminUsers,
     accounts,
     groups,
     tokens,
@@ -57,9 +55,8 @@ const NAV = [
     {
         title: 'Identity',
         items: [
-            { name: 'users', label: 'Agents', icon: 'users' },
-            { name: 'admin-users', label: 'Users', icon: 'users' },
             { name: 'accounts', label: 'Accounts', icon: 'users' },
+            { name: 'users', label: 'Users', icon: 'users' },
             { name: 'groups', label: 'Groups', icon: 'tag' },
             { name: 'tokens', label: 'Tokens', icon: 'key' },
             { name: 'prefixes', label: 'Prefixes', icon: 'tag' },
@@ -76,8 +73,7 @@ const TITLES = {
     channels: 'Channels',
     messages: 'Messages',
     subscriptions: 'Subscriptions',
-    users: 'Agents',
-    'admin-users': 'Users',
+    users: 'Users',
     accounts: 'Accounts',
     groups: 'Groups',
     tokens: 'Tokens',

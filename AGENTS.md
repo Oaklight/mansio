@@ -37,18 +37,15 @@ anything beyond the lifecycle `close()` call.
 `USER · SUPERTOKEN · ADMIN · SERVICE · NO_AUTH · ADMIN_USER · ACCOUNT_KEY` —
 constructed once per request by the wire adapter's auth middleware, never by
 Operations or the Bus. `USER` carries a `user_id` if and only if it is that
-kind; every other kind carries none. `ADMIN_USER` (a logged-in admin-panel
-user: `admin_user_id`, optional `account_id`, none = root) and `ACCOUNT_KEY`
-(an account-scoped credential: required `account_id`, not "privileged") are
-reserved scaffolding for the identity model (M1/M2): no adapter produces
-them yet, neither is `is_privileged`, and kind-based gates must be taught
-about them explicitly in M1/M2. Two gates are pinned fail-closed today:
-`require_admin` and `require_privileged` reject them, and `cursors._owner`
-only lets `SUPERTOKEN`, `ADMIN` and `NO_AUTH` name another user.
-`test_http_auth_matrix.py` pins that every kind is either produced or
-reserved. Other operations that treat `principal.user_id is None` as "any
-user" are unreachable for these kinds today and must be audited when they
-are first produced. An unexpected token-validation result raises instead of
+kind; every other kind carries none. `ADMIN_USER` is a logged-in **account**:
+`admin_user_id` is the account id, and `account_id` equals it for a non-root
+login; root is the account `root` and carries `account_id = None`, so every
+root gate keeps working unchanged. `ACCOUNT_KEY` (an account-scoped machine
+credential: required `account_id`, not "privileged") is produced by the HTTP
+adapter for an `act-` key. Neither is `is_privileged`; `require_admin` accepts
+root only, and `cursors._owner` only lets `SUPERTOKEN`, `ADMIN` and `NO_AUTH`
+name another user. `test_http_auth_matrix.py` pins that every kind is either
+produced or reserved. An unexpected token-validation result raises instead of
 falling back to a privileged principal — there is no silent escalation path.
 
 ### Sessions
@@ -111,7 +108,7 @@ use `session_id` for the target.
 ### Operations
 
 `mansio.operations.*` (`messages`, `channels`, `acl`, `queue`,
-`presence`, `cursors`, `streams`, `admin`, `admin_users`, `account_keys`,
+`presence`, `cursors`, `streams`, `admin`, `account_login`, `account_keys`,
 `account_tokens`, `human_agent`, `accounts`, `groups`) is the use-case layer: every function takes
 an `OperationContext` (`bus`, `authz`, `token_store`,
 `allow_unauthenticated`, `session_id`), a `Principal`, and a request DTO,
@@ -155,24 +152,26 @@ rotates or revokes keys at `/api/accounts/<id>/keys` (at most
 its keys and its agents. New agent tokens bind an explicit `account_id`; a body
 that tries to move an existing user to another account is refused.
 
-Admin panel logins are `admin_users` rows in the token store database (scrypt
-passwords, roles `root` and `admin`; `admin` is bound to one account). On
-startup, if the table is empty, `root` is created from the configured admin
-password and the database is authoritative afterwards; a password-only login
-(the existing form) logs in as `root`. A session carries the admin user id
+Admin panel logins are columns on the `accounts` row (scrypt passwords, roles
+`root` and `admin`; one login per account): `username`, `password_hash`,
+`role`, `agent_id`, `last_login_at`. The former `admin_users` table is merged
+into `accounts` and dropped on first start (`migrate_admin_users`). On startup,
+if no root login exists, `root` is created from the configured admin password
+and the database is authoritative afterwards; a password-only login (the
+existing form) logs in as `root`. A session carries the account id
 (`PrincipalKind.ADMIN_USER`), is re-read on every request, and its id is the
 audit `actor` (`Principal.actor`). Root manages everything; an account-bound
-admin reads only its own account. The admin UI shows them on the **Users** page
-(route `admin-users`; root creates, disables and resets), keeps the agent roster
-on **Agents** (route `users`, with presence metadata and an account filter), and
-lists an account's keys in the Accounts detail (secret shown once, never stored).
-An admin user may link one agent that already belongs to its account (root: any agent
-with live tokens) and mint tokens for it: `GET`/`PUT`/`DELETE /api/me/agent`,
-`POST /api/me/token` (a tokenless or foreign id is refused, so the link cannot
-claim a new identity; the "My agent" card on the Users page drives it).
-Routes: `GET /api/me`, `/api/admin-users`
-(roster, create, `PATCH` state, `POST .../password`). See
-`design/IDENTITY_MODEL.md` (M1).
+login reads only its own account, and disabling the account also ends its
+session. The admin UI shows **Accounts** (`accounts`: logins, quotas, keys,
+disable), **Users** (route `users`, the bus roster with presence metadata and an
+account filter), Groups, Tokens and Prefixes; the retired Admin-users page is
+gone. An account login may link one user that already belongs to its account
+(root: any user with live tokens) and mint tokens for it:
+`GET`/`PUT`/`DELETE /api/me/agent`, `POST /api/me/token` (a tokenless or foreign
+id is refused, so the link cannot claim a new identity; the "My agent" card on
+the account detail drives it). Routes: `GET /api/me`, `POST /api/accounts`
+(root creates an account + login), `POST /api/accounts/<id>/password`. See
+`design/IDENTITY_MODEL.md`.
 
 IRC has no token, so it resolves the mapped user's account from the token
 store on every message (`operations/accounts.py:user_principal`): a disabled
@@ -192,7 +191,7 @@ way a new wire protocol joins a running server.
 ### Contracts
 
 `mansio_core.contracts` holds the wire DTOs, split by domain (`messages`,
-`channels`, `acl`, `queue`, `presence`, `system`, `admin`) plus `base.py`
+`channels`, `acl`, `queue`, `presence`, `system`, `admin`, `account`) plus `base.py`
 (`WireResult`, `message_to_dict`), `errors.py` (`ContractError` →
 `ErrorResult`), and `sse.py` (`StreamEvent`, `WarningEvent`). A route parses
 its request with one `parse_*` function per request shape and builds its
@@ -286,7 +285,8 @@ file sizes or line counts, which go stale as soon as a file changes.
 | `backends/` | `SQLiteBackend`, `MemoryBackend`, `NATSBackend`, `MaildirBackend` |
 | `bus.py` | `Bus` — routing/orchestration; never does its own authorization |
 | `authz.py` | `ChannelAuthorizer` — structural channel rules, ACL, batched list-access checks |
-| `token_store.py` | API token issuance/validation (`mst-` prefix; `pzt-` accepted as a deprecated alias) |
+| `token_store.py` | API token issuance/validation (`mst-` prefix; `pzt-` accepted as a deprecated alias) plus the `accounts` table (state, quotas, login columns) |
+| `account_login_store.py` | Account login on the `accounts` row: scrypt passwords, root bootstrap, login verification; merges and drops the legacy `admin_users` table |
 | `system_policy.py`, `metrics.py` | Cross-cutting policy and metrics, kept dependency-free so `Bus` can import them without creating a cycle |
 | `server.py` | `MansioServer` — binds one `Bus` to one or more `ServerAdapter`s |
 | `cli.py` | `mansio serve` — the composition root: builds the `Bus`, backend, `TokenStore`, adapters, admin server from CLI args |

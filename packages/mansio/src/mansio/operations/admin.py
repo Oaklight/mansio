@@ -59,7 +59,7 @@ def require_admin(ctx: OperationContext, principal: Principal) -> None:
 def require_account_admin(ctx: OperationContext, principal: Principal, account_id: str) -> None:
     """Raise ``forbidden`` unless *principal* may read or manage *account_id*.
 
-    A root or legacy admin may use any account; an account-bound admin user
+    A root or legacy admin may use any account; an account-bound login
     only its own. Everything else is refused.
     """
     if principal.is_account_admin:

@@ -87,16 +87,6 @@ import { ContractMismatch } from './contracts.js';
  * @property {number} token_count
  * @property {Array<string>} accounts
  *
- * @typedef {Object} AdminUser
- * @property {string} id
- * @property {string} username
- * @property {string} role
- * @property {string|null} account_id
- * @property {string} state
- * @property {string} created_at
- * @property {string} updated_at
- * @property {string|null} last_login_at
- *
  * @typedef {Object} Account
  * @property {string} account_id
  * @property {string} display_name
@@ -107,6 +97,10 @@ import { ContractMismatch } from './contracts.js';
  * @property {number|null} max_tokens
  * @property {number|null} max_owned_channels
  * @property {number|null} max_publish_per_minute
+ * @property {string|null} username
+ * @property {string|null} role
+ * @property {string|null} agent_id
+ * @property {string|null} last_login_at
  * @property {string} created_at
  * @property {string} updated_at
  * @property {string|null} updated_by
@@ -396,22 +390,6 @@ export function toLinkedAgent(raw) {
     });
 }
 
-/** @returns {AdminUser} */
-export function toAdminUser(raw) {
-    const document = 'admin user entry';
-    checkObject(raw, document);
-    return Object.freeze({
-        id: stringOf(raw, 'id', document),
-        username: stringOf(raw, 'username', document),
-        role: stringOf(raw, 'role', document),
-        account_id: optionalString(raw, 'account_id', document),
-        state: stringOf(raw, 'state', document),
-        created_at: stringOf(raw, 'created_at', document),
-        updated_at: stringOf(raw, 'updated_at', document),
-        last_login_at: optionalString(raw, 'last_login_at', document),
-    });
-}
-
 /** @returns {Account} */
 export function toAccount(raw) {
     const document = 'account entry';
@@ -426,6 +404,10 @@ export function toAccount(raw) {
         max_tokens: optionalNumber(raw, 'max_tokens', document),
         max_owned_channels: optionalNumber(raw, 'max_owned_channels', document),
         max_publish_per_minute: optionalNumber(raw, 'max_publish_per_minute', document),
+        username: optionalString(raw, 'username', document),
+        role: optionalString(raw, 'role', document),
+        agent_id: optionalString(raw, 'agent_id', document),
+        last_login_at: optionalString(raw, 'last_login_at', document),
         created_at: stringOf(raw, 'created_at', document),
         updated_at: stringOf(raw, 'updated_at', document),
         updated_by: optionalString(raw, 'updated_by', document),

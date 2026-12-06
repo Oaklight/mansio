@@ -27,6 +27,10 @@ function rawAccount(overrides = {}) {
         max_tokens: 5,
         max_owned_channels: null,
         max_publish_per_minute: 20,
+        username: 'alice',
+        role: 'admin',
+        agent_id: null,
+        last_login_at: null,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-02T00:00:00Z',
         updated_by: 'admin',
@@ -192,11 +196,15 @@ test('admin account and group API methods use exact paths, bodies, same-origin',
 });
 
 test('account renderer shows list quotas and detail actions', async () => {
-    const original = {
-        listAccounts: (await import('../../src/mansio/admin/assets/api.js')).api.listAccounts,
-        getAccount: (await import('../../src/mansio/admin/assets/api.js')).api.getAccount,
-    };
     const { api } = await import('../../src/mansio/admin/assets/api.js');
+    const original = {
+        me: api.me,
+        listAccounts: api.listAccounts,
+        getAccount: api.getAccount,
+        getMyAgent: api.getMyAgent,
+    };
+    api.me = async () => ({ account_id: 'root', username: 'root', role: 'root', legacy: false });
+    api.getMyAgent = async () => ({ agent: null });
     api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
     api.getAccount = async () => ({ account: toAccount(rawAccount()) });
     try {
@@ -213,14 +221,14 @@ test('account renderer shows list quotas and detail actions', async () => {
         assert.match(detailText, /Max tokens/);
         assert.match(detailText, /Disable/);
     } finally {
-        api.listAccounts = original.listAccounts;
-        api.getAccount = original.getAccount;
+        Object.assign(api, original);
     }
 });
 
 test('account renderer returns the error state when the API fails', async () => {
     const { api } = await import('../../src/mansio/admin/assets/api.js');
-    const original = api.listAccounts;
+    const original = { me: api.me, listAccounts: api.listAccounts };
+    api.me = async () => ({ account_id: 'root', username: 'root', role: 'root', legacy: false });
     api.listAccounts = async () => {
         throw new Error('accounts unavailable');
     };
@@ -229,7 +237,7 @@ test('account renderer returns the error state when the API fails', async () => 
         assert.match(textOf(result.main), /Something went wrong/);
         assert.match(textOf(result.main), /accounts unavailable/);
     } finally {
-        api.listAccounts = original;
+        Object.assign(api, original);
     }
 });
 

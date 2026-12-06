@@ -12,9 +12,12 @@ from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts.admin import (
     AccountCreatedResult,
+    AccountCreateRequest,
     AccountKeyCreatedResult,
     AccountKeyRevokedResult,
     AccountKeyRotatedResult,
+    AccountPasswordRequest,
+    AccountPasswordResult,
     AccountQuotaRequest,
     AccountQuotaResult,
     AccountStateRequest,
@@ -47,18 +50,11 @@ from mansio_core.contracts.admin import (
     AdminTokenDeletedResult,
     AdminTokenRotatedResult,
     AdminTokensResult,
-    AdminUserCreatedResult,
-    AdminUserCreateRequest,
     AdminUserDeletedResult,
     AdminUserDetailResult,
-    AdminUserPasswordRequest,
-    AdminUserPasswordResult,
     AdminUserRegisteredResult,
-    AdminUserRosterResult,
     AdminUsersResult,
-    AdminUserStateRequest,
     AdminUserTokensResult,
-    AdminUserUpdatedResult,
     AgentLinkedResult,
     AgentUnlinkedResult,
     DeprovisionRequest,
@@ -74,9 +70,9 @@ from mansio_core.contracts.admin import (
 
 from mansio.operations import OperationContext
 from mansio.operations import account_keys as key_operations
+from mansio.operations import account_login as login_operations
 from mansio.operations import accounts as account_operations
 from mansio.operations import admin as admin_operations
-from mansio.operations import admin_users as admin_user_operations
 from mansio.operations import groups as group_operations
 from mansio.operations import human_agent as human_agent_operations
 
@@ -314,47 +310,44 @@ class AdminView:
         )
         return MyTokenCreatedResult(token=token, audit_event_id=event_id, audit_error=error)
 
-    # ── Admin users ──────────────────────────────────────────────
+    # ── Account login ────────────────────────────────────────────
 
     def me(self, principal: Principal) -> AdminMeResult:
-        return AdminMeResult(user=admin_user_operations.me(self._operations, principal))
+        return AdminMeResult(user=login_operations.me(self._operations, principal))
 
-    def admin_users(self, principal: Principal) -> AdminUserRosterResult:
-        return AdminUserRosterResult(
-            users=admin_user_operations.user_list(self._operations, principal)
+    def account_created(
+        self, principal: Principal, dto: AccountCreateRequest
+    ) -> AccountCreatedResult:
+        """Create a login-backed account, or a loginless account with one key.
+
+        ``username``/``password`` select the panel-login path; otherwise the
+        account is created with its first account key, which is returned once.
+        """
+        if dto.username is not None:
+            report = login_operations.login_create(self._operations, principal, dto)
+            return AccountCreatedResult(
+                account=report.account,
+                audit_event_id=report.audit_event_id,
+                audit_error=report.audit_error,
+            )
+        report = account_operations.account_create(
+            self._operations, principal, dto.account_id, dto.display_name, dto.label
         )
-
-    def admin_user_created(
-        self, principal: Principal, dto: AdminUserCreateRequest
-    ) -> AdminUserCreatedResult:
-        report = admin_user_operations.user_create(self._operations, principal, dto)
-        return AdminUserCreatedResult(
-            user=report.user,
+        return AccountCreatedResult(
+            account=report.account,
+            key=report.key,
             audit_event_id=report.audit_event_id,
             audit_error=report.audit_error,
         )
 
-    def admin_user_updated(
-        self, principal: Principal, admin_user_id: str, dto: AdminUserStateRequest
-    ) -> AdminUserUpdatedResult:
-        report = admin_user_operations.user_set_state(
-            self._operations, principal, admin_user_id, dto
+    def account_password(
+        self, principal: Principal, account_id: str, dto: AccountPasswordRequest
+    ) -> AccountPasswordResult:
+        report = login_operations.login_change_password(
+            self._operations, principal, account_id, dto
         )
-        return AdminUserUpdatedResult(
-            user=report.user,
-            changed=report.changed,
-            audit_event_id=report.audit_event_id,
-            audit_error=report.audit_error,
-        )
-
-    def admin_user_password(
-        self, principal: Principal, admin_user_id: str, dto: AdminUserPasswordRequest
-    ) -> AdminUserPasswordResult:
-        report = admin_user_operations.user_change_password(
-            self._operations, principal, admin_user_id, dto
-        )
-        return AdminUserPasswordResult(
-            user_id=admin_user_id,
+        return AccountPasswordResult(
+            account_id=account_id,
             audit_event_id=report.audit_event_id,
             audit_error=report.audit_error,
         )
@@ -420,19 +413,6 @@ class AdminView:
     def accounts(self, principal: Principal) -> AdminAccountsResult:
         return AdminAccountsResult(
             accounts=account_operations.account_list(self._operations, principal)
-        )
-
-    def account_created(
-        self, principal: Principal, account_id: str, display_name: str, label: str
-    ) -> AccountCreatedResult:
-        report = account_operations.account_create(
-            self._operations, principal, account_id, display_name, label
-        )
-        return AccountCreatedResult(
-            account=report.account,
-            key=report.key,
-            audit_event_id=report.audit_event_id,
-            audit_error=report.audit_error,
         )
 
     def account(self, principal: Principal, account_id: str) -> AdminAccountResult:

@@ -31,7 +31,6 @@ ASSET_TYPES: Final[dict[str, str]] = {
     "theme-init.js": _JS,
     "ui.js": _JS,
     "views/accounts.js": _JS,
-    "views/admin_users.js": _JS,
     "views/channels.js": _JS,
     "views/groups.js": _JS,
     "views/messages.js": _JS,

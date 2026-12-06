@@ -44,19 +44,24 @@ const revoked = await api.revokeAccountKey('acme', created.key.id);
 assert.equal(revoked.changed, true);
 assert.ok((await api.listAccountKeys('acme')).keys[0].revoked_at);
 
-// Admin users.
-const made = await api.createAdminUser({ username: 'alice', password: 'alice-password', accountId: 'acme' });
-assert.equal(made.user.role, 'admin');
+// Accounts are the panel logins.
+const made = await api.createAccount({ accountId: 'acme', username: 'alice', password: 'alice-password' });
+assert.equal(made.account.role, 'admin');
+assert.equal(made.account.account_id, 'acme');
 assert.equal(JSON.stringify(made).includes('alice-password'), false);
-const users = await api.listAdminUsers();
-assert.deepEqual(users.users.map((u) => u.username).sort(), ['alice', 'root']);
-assert.equal((await api.setAdminUserState(made.user.id, 'disabled')).user.state, 'disabled');
-assert.equal((await api.setAdminUserState(made.user.id, 'active')).user.state, 'active');
-await api.changeAdminPassword(made.user.id, { newPassword: 'another-password' });
+const accounts = await api.listAccounts();
+assert.deepEqual(
+    accounts.accounts.filter((a) => a.username !== null).map((a) => a.username).sort(),
+    ['alice', 'root'],
+);
+await api.changeAccountPassword(made.account.account_id, { newPassword: 'another-password' });
 await assert.rejects(
-    api.changeAdminPassword(me.id, { newPassword: 'whatever-password', currentPassword: 'wrong' }),
+    api.changeAccountPassword('root', { newPassword: 'whatever-password', currentPassword: 'wrong' }),
     (error) => error instanceof ApiError && error.status === 403,
 );
+// Disabling the account stops its login and its tokens; enabling restores both.
+assert.equal((await api.setAccountState('acme', 'disable')).account.state, 'disabled');
+assert.equal((await api.setAccountState('acme', 'enable')).account.state, 'active');
 
 // Human as agent: link an existing agent, mint a token for it, unlink.
 assert.equal((await api.getMyAgent()).agent, null);

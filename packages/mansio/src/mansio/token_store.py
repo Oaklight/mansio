@@ -27,7 +27,11 @@ from typing import Any, Literal
 from mansio_core.types import is_valid_user_id
 
 from mansio.account_key_store import ACCOUNT_KEYS_DDL, MAX_ACTIVE_KEYS, AccountKeyMixin
-from mansio.admin_user_store import ADMIN_USERS_DDL, AdminUserMixin
+from mansio.account_login_store import (
+    AccountLoginMixin,
+    ensure_login_columns,
+    migrate_admin_users,
+)
 from mansio.quotas import QuotaExceeded
 
 _TOKEN_PREFIX = "mst-"
@@ -57,6 +61,11 @@ CREATE TABLE IF NOT EXISTS accounts (
     max_tokens             INTEGER,
     max_owned_channels     INTEGER,
     max_publish_per_minute INTEGER,
+    username               TEXT,
+    password_hash          TEXT,
+    role                   TEXT CHECK (role IN ('root', 'admin')),
+    agent_id               TEXT,
+    last_login_at          TEXT,
     created_at             TEXT NOT NULL,
     updated_at             TEXT NOT NULL,
     updated_by             TEXT
@@ -116,7 +125,7 @@ class TokenValidation:
     token_hash: str | None = None
 
 
-class TokenStore(AdminUserMixin, AccountKeyMixin):
+class TokenStore(AccountLoginMixin, AccountKeyMixin):
     """SQLite-backed agent token store.
 
     Uses the same database file as the message bus. Creates a
@@ -164,10 +173,11 @@ class TokenStore(AdminUserMixin, AccountKeyMixin):
         """Create or migrate the tokens table and backfill account ids."""
         conn = self._conn()
         conn.executescript(_CREATE_TABLE)
-        conn.executescript(ADMIN_USERS_DDL)
         conn.executescript(ACCOUNT_KEYS_DDL)
         self._ensure_user_id_column(conn)
         self._ensure_account_id_column(conn)
+        ensure_login_columns(conn)
+        migrate_admin_users(conn)
         self.backfill_account_ids()
         self.seed_accounts()
 
@@ -753,7 +763,7 @@ class TokenStore(AdminUserMixin, AccountKeyMixin):
     _ACCOUNT_COLUMNS = (
         "account_id, display_name, state, state_reason, state_changed_at, "
         "state_changed_by, max_tokens, max_owned_channels, max_publish_per_minute, "
-        "created_at, updated_at, updated_by"
+        "username, role, agent_id, last_login_at, created_at, updated_at, updated_by"
     )
 
     def _account_dict(self, row: sqlite3.Row) -> dict[str, Any]:
@@ -806,6 +816,10 @@ class TokenStore(AdminUserMixin, AccountKeyMixin):
             "max_tokens": None,
             "max_owned_channels": None,
             "max_publish_per_minute": None,
+            "username": None,
+            "role": None,
+            "agent_id": None,
+            "last_login_at": None,
             "created_at": created_at,
             "updated_at": created_at,
             "updated_by": None,
@@ -895,6 +909,8 @@ class TokenStore(AdminUserMixin, AccountKeyMixin):
         current = self.get_account(account_id)
         if current is None:
             return None
+        if state == "disabled" and current.get("role") == "root":
+            raise ValueError("the root account cannot be disabled")
         if current["state"] == state:
             return current, False
         now = _now_iso()

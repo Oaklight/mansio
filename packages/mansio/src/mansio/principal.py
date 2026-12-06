@@ -18,10 +18,11 @@ class PrincipalKind(str, Enum):
     """Closed set of identities a wire adapter can produce.
 
     ``SERVICE`` is reserved: nothing produces it yet. ``ADMIN_USER`` is a
-    logged-in admin-panel user (identity model M1, produced by the admin session
-    middleware); ``ACCOUNT_KEY`` is an account-scoped credential that mints and
-    manages that account's agent tokens (identity model M2, produced by the
-    HTTP adapter for an ``act-`` key, which it confines to ``/v1/account``).
+    logged-in account (produced by the admin session middleware; the panel
+    login is a column set on the ``accounts`` row); ``ACCOUNT_KEY`` is an
+    account-scoped credential that mints and manages that account's agent
+    tokens (produced by the HTTP adapter for an ``act-`` key, which it confines
+    to ``/v1/account``).
     """
 
     USER = "user"
@@ -40,9 +41,10 @@ class Principal:
     Invariant: ``kind is PrincipalKind.USER`` if and only if ``user_id``
     holds a valid id. Every other kind carries no ``user_id``. A ``USER`` gets
     an ``account_id`` defaulting to its ``user_id``. ``ADMIN_USER`` requires an
-    ``admin_user_id`` and may carry an ``account_id`` (``None`` is a root user
-    bound to no account). ``ACCOUNT_KEY`` requires an ``account_id``. Every
-    other kind carries none of the three.
+    ``admin_user_id`` (the logged-in account id) and carries the same
+    ``account_id`` for a non-root login; root is the account ``root`` and
+    carries ``account_id = None``. ``ACCOUNT_KEY`` requires an
+    ``account_id``. Every other kind carries none of the three.
 
     Provenance is kept on purpose: ``NO_AUTH`` is not the same caller as a
     supertoken. It acts without channel restrictions only when the
@@ -128,9 +130,11 @@ class Principal:
 
     @classmethod
     def admin_user(cls, admin_user_id: str, account_id: str | None = None) -> Principal:
-        """Return a logged-in admin-panel user (reserved; nothing produces it yet).
+        """Return a logged-in account.
 
-        ``account_id=None`` is a root user bound to no account.
+        ``admin_user_id`` is the account id; ``account_id`` is the same id for a
+        non-root login, and ``None`` for root (the account ``root``), which is
+        never scoped to one account.
         """
         return cls(
             kind=PrincipalKind.ADMIN_USER,
@@ -156,16 +160,16 @@ class Principal:
 
     @property
     def actor(self) -> str:
-        """Name the caller for audit: user id, admin user id, else the kind.
+        """Name the caller for audit: user id, account id, else the kind.
 
-        A legacy admin session names itself ``admin``; a logged-in admin user is
-        named by its stable id, not its username.
+        A legacy admin session names itself ``admin``; a logged-in account is
+        named by its account id, not its username.
         """
         return self.user_id or self.admin_user_id or self.account_key_id or self.kind.value
 
     @property
     def is_root_admin(self) -> bool:
-        """Whether this is a root admin user (an ``ADMIN_USER`` bound to no account).
+        """Whether this is the root account login (an ``ADMIN_USER`` bound to no account).
 
         Root is "no account", not a stored role: the admin-user store only ever
         gives an account to a non-root user and never builds a root principal
@@ -175,7 +179,7 @@ class Principal:
 
     @property
     def is_account_admin(self) -> bool:
-        """Whether this is an admin user bound to one account (not root)."""
+        """Whether this is a login bound to one account (not root)."""
         return self.kind is PrincipalKind.ADMIN_USER and self.account_id is not None
 
     @property
@@ -185,10 +189,9 @@ class Principal:
         This says what the identity is, not what it may do: ``NO_AUTH`` is
         privileged only where the operation context allows unauthenticated
         access. ``ACCOUNT_KEY`` (bound to one account) and ``ADMIN_USER``
-        (a panel user whose reach the identity model has yet to define) are
-        deliberately **not** privileged: gates built on this property reject
-        them until M1/M2 grant them something explicitly, so they can never
-        reach an "any user" path by accident.
+        (a panel login) are deliberately **not** privileged: every route they
+        may reach is an explicit allowlist entry, so they can never reach an
+        "any user" path by accident.
         """
         return self.kind in (
             PrincipalKind.SUPERTOKEN,

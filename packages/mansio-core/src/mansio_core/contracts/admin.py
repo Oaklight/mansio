@@ -82,17 +82,23 @@ class TokenCreateRequest:
 
 MAX_ACCOUNT_REASON = 500
 MAX_GROUP_NAME = 120
-ADMIN_USER_STATES = ("active", "disabled")
 ACCOUNT_QUOTA_KEYS = ("max_tokens", "max_owned_channels", "max_publish_per_minute")
 
 
 @dataclass(frozen=True, slots=True)
 class AccountCreateRequest:
-    """Body of ``POST /api/accounts`` (root only; returns one key once)."""
+    """Body of ``POST /api/accounts`` (root only).
+
+    ``username`` and ``password`` are supplied together to create a panel
+    login; ``label`` requests the first account key for an account without a
+    login. An existing account is never modified by this request.
+    """
 
     account_id: str
     display_name: str = ""
     label: str = ""
+    username: str | None = None
+    password: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,25 +123,8 @@ class AccountQuotaRequest:
 
 
 @dataclass(frozen=True, slots=True)
-class AdminUserCreateRequest:
-    """Body of ``POST /api/admin-users``."""
-
-    username: str
-    password: str
-    account_id: str | None = None
-    role: str = "admin"
-
-
-@dataclass(frozen=True, slots=True)
-class AdminUserStateRequest:
-    """Body of ``PATCH /api/admin-users/<id>``."""
-
-    state: str
-
-
-@dataclass(frozen=True, slots=True)
-class AdminUserPasswordRequest:
-    """Body of ``POST /api/admin-users/<id>/password``."""
+class AccountPasswordRequest:
+    """Body of ``POST /api/accounts/<account_id>/password``."""
 
     new_password: str
     current_password: str | None = None
@@ -380,37 +369,47 @@ def _string(data: Mapping[str, Any], name: str, *, required: bool = True) -> str
     return value
 
 
-def parse_admin_user_create(body: Any) -> AdminUserCreateRequest:
-    """Parse ``POST /api/admin-users``."""
+def parse_account_create(body: Any) -> AccountCreateRequest:
+    """Parse ``POST /api/accounts``.
+
+    ``username`` and ``password`` must be supplied together; both absent
+    describes an account without a panel login. ``display_name`` and
+    ``label`` are optional and never checked for characters.
+    """
     data = _object(body)
-    account_id = _string(data, "account_id", required=False)
-    role = data.get("role", "admin")
-    if not isinstance(role, str):
-        raise ContractError("role must be a string", field="role")
-    return AdminUserCreateRequest(
-        username=_string(data, "username") or "",
-        password=_string(data, "password") or "",
-        account_id=account_id,
-        role=role,
+    unknown = set(data) - {"account_id", "username", "password", "display_name", "label"}
+    if unknown:
+        raise ContractError(
+            f"unknown fields: {', '.join(sorted(unknown))}", field=sorted(unknown)[0]
+        )
+    display_name = data.get("display_name", "")
+    if not isinstance(display_name, str) or len(display_name) > MAX_GROUP_NAME:
+        raise ContractError(
+            f"display_name must be a string of at most {MAX_GROUP_NAME} characters",
+            field="display_name",
+        )
+    label = data.get("label", "")
+    if not isinstance(label, str) or len(label) > MAX_GROUP_NAME:
+        raise ContractError(
+            f"label must be a string of at most {MAX_GROUP_NAME} characters", field="label"
+        )
+    username = _string(data, "username", required=False)
+    password = _string(data, "password", required=False)
+    if (username is None) != (password is None):
+        raise ContractError("username and password must be supplied together", field="username")
+    return AccountCreateRequest(
+        account_id=_id_field(data, "account_id"),
+        display_name=display_name,
+        label=label,
+        username=username,
+        password=password,
     )
 
 
-def parse_admin_user_state(body: Any) -> AdminUserStateRequest:
-    """Parse ``PATCH /api/admin-users/<id>``."""
+def parse_account_password(body: Any) -> AccountPasswordRequest:
+    """Parse ``POST /api/accounts/<account_id>/password``."""
     data = _object(body)
-    unknown = set(data) - {"state"}
-    if unknown:
-        raise ContractError(f"unknown fields: {', '.join(sorted(unknown))}", field="state")
-    state = data.get("state")
-    if state not in ADMIN_USER_STATES:
-        raise ContractError(f"state must be one of {', '.join(ADMIN_USER_STATES)}", field="state")
-    return AdminUserStateRequest(state=state)
-
-
-def parse_admin_user_password(body: Any) -> AdminUserPasswordRequest:
-    """Parse ``POST /api/admin-users/<id>/password``."""
-    data = _object(body)
-    return AdminUserPasswordRequest(
+    return AccountPasswordRequest(
         new_password=_string(data, "new_password") or "",
         current_password=_string(data, "current_password", required=False),
     )
@@ -444,28 +443,6 @@ def parse_account_key_create(body: Any, account_id: str) -> AccountKeyCreateRequ
             f"label must be a string of at most {MAX_GROUP_NAME} characters", field="label"
         )
     return AccountKeyCreateRequest(account_id=account_id, label=label)
-
-
-def parse_account_create(body: Any) -> AccountCreateRequest:
-    """Parse ``POST /api/accounts``."""
-    data = _object(body)
-    account_id = data.get("account_id", "")
-    if not isinstance(account_id, str) or not is_valid_user_id(account_id.strip()):
-        raise ContractError(_ID_MESSAGE.format(name="account_id"), field="account_id")
-    display_name = data.get("display_name", "")
-    if not isinstance(display_name, str) or len(display_name) > MAX_GROUP_NAME:
-        raise ContractError(
-            f"display_name must be a string of at most {MAX_GROUP_NAME} characters",
-            field="display_name",
-        )
-    label = data.get("label", "")
-    if not isinstance(label, str) or len(label) > MAX_GROUP_NAME:
-        raise ContractError(
-            f"label must be a string of at most {MAX_GROUP_NAME} characters", field="label"
-        )
-    return AccountCreateRequest(
-        account_id=account_id.strip(), display_name=display_name, label=label
-    )
 
 
 def parse_roster_group(params: Mapping[str, Any]) -> bool:
@@ -928,56 +905,38 @@ class GroupMemberRemovedResult(WireResult):
 class AdminMeResult(WireResult):
     """Response of ``GET /api/me``.
 
-    ``user`` describes the caller. ``legacy`` is true for a session that has no
-    admin user row (auth off, or no token store).
+    ``user`` describes the signed-in account. ``legacy`` is true for a session
+    that has no account login (auth off, or no token store).
     """
 
     user: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
-class AdminUserRosterResult(WireResult):
-    """Response of ``GET /api/admin-users``."""
+class AccountCreatedResult(WireResult):
+    """Response of ``POST /api/accounts``.
 
-    users: list = field(default_factory=list)
-
-
-@dataclass(frozen=True, slots=True)
-class AdminUserCreatedResult(WireResult):
-    """Response of ``POST /api/admin-users``."""
-
-    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
-
-    ok: bool = True
-    user: dict = field(default_factory=dict)
-    audit_event_id: str | None = None
-    audit_error: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class AdminUserUpdatedResult(WireResult):
-    """Response of ``PATCH /api/admin-users/<id>``.
-
-    ``changed`` is false when the user already had the state (no audit event).
+    ``key`` carries the plaintext ``act-`` key under ``key.key``, this once;
+    it is absent when the request created a panel login.
     """
 
-    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"key", "audit_event_id", "audit_error"})
 
     ok: bool = True
-    user: dict = field(default_factory=dict)
-    changed: bool = False
+    account: dict = field(default_factory=dict)
+    key: dict | None = None
     audit_event_id: str | None = None
     audit_error: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class AdminUserPasswordResult(WireResult):
-    """Response of ``POST /api/admin-users/<id>/password``."""
+class AccountPasswordResult(WireResult):
+    """Response of ``POST /api/accounts/<account_id>/password``."""
 
     _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
 
     ok: bool = True
-    user_id: str = ""
+    account_id: str = ""
     audit_event_id: str | None = None
     audit_error: str | None = None
 
@@ -987,22 +946,6 @@ class AdminAccountKeysResult(WireResult):
     """Response of ``GET /api/accounts/<account_id>/keys`` (no key, no hash)."""
 
     keys: list = field(default_factory=list)
-
-
-@dataclass(frozen=True, slots=True)
-class AccountCreatedResult(WireResult):
-    """Response of ``POST /api/accounts``: the new account plus one key.
-
-    ``key`` carries the plaintext ``act-`` key under ``key.key``, this once.
-    """
-
-    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
-
-    ok: bool = True
-    account: dict = field(default_factory=dict)
-    key: dict = field(default_factory=dict)
-    audit_event_id: str | None = None
-    audit_error: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
