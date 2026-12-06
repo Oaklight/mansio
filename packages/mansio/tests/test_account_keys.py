@@ -221,27 +221,77 @@ class TestTokenManage:
         assert status == 400
         assert len(store.list_tokens()) == before
 
-    @pytest.mark.parametrize(
-        ("method", "path", "body"),
-        [
-            ("GET", "/v1/channels", None),
-            ("POST", "/v1/channels", {"name": "x"}),
-            ("POST", "/v1/publish", {"channel": "general", "sender": "agent-one", "payload": "x"}),
-            ("GET", "/v1/messages?channel=general", None),
-            ("GET", "/v1/presence", None),
-            ("POST", "/v1/presence/heartbeat", {"user_id": "agent-one"}),
-            ("PUT", "/v1/channels/general/acl", {"acl": [{"user_id": "agent-one"}]}),
-            ("POST", "/v1/queue/claim", {"channel": "general"}),
-            ("GET", "/v1/cursors?user_id=agent-one", None),
-            ("GET", "/v1/registry/lookup?user_id=agent-one", None),
-            ("GET", "/v1/stream", None),
-        ],
-    )
-    def test_every_other_route_is_closed_to_a_key(self, api, method, path, body):
+    # Every authenticated route of the HTTP adapter except /v1/account/*: the list
+    # follows the route table (tests/test_http_route_table.py).
+    OTHER_ROUTES = [
+        ("POST", "/v1/publish", {"channel": "general", "sender": "agent-one", "payload": "x"}),
+        ("GET", "/v1/query?channel=general", None),
+        ("GET", "/v1/channels", None),
+        ("POST", "/v1/channels", {"name": "x"}),
+        ("DELETE", "/v1/channels/general", None),
+        ("DELETE", "/v1/messages/abc", None),
+        ("POST", "/v1/admin/channels/cleanup", {}),
+        ("POST", "/v1/admin/compact", {}),
+        ("GET", "/v1/registry/lookup?user_id=agent-one", None),
+        ("POST", "/v1/queue/claim", {"channel": "general"}),
+        ("POST", "/v1/queue/ack", {"message_id": "abc"}),
+        ("GET", "/v1/queue/status?message_id=abc", None),
+        ("POST", "/v1/presence/heartbeat", {"user_id": "agent-one"}),
+        ("GET", "/v1/presence", None),
+        ("GET", "/v1/presence/agent-one", None),
+        ("GET", "/v1/cursors?user_id=agent-one", None),
+        ("PUT", "/v1/cursors", {"cursors": {}}),
+        ("GET", "/v1/channels/general/meta", None),
+        ("GET", "/v1/channels/general/acl", None),
+        ("PUT", "/v1/channels/general/acl", {"acl": [{"user_id": "agent-one"}]}),
+        ("POST", "/v1/channels/general/acl", {"user_id": "agent-one"}),
+        ("DELETE", "/v1/channels/general/acl/agent-one", None),
+        ("GET", "/v1/subscribe", None),
+        ("GET", "/v1/channels/general/subscribe", None),
+    ]
+
+    @pytest.mark.parametrize(("method", "path", "body"), OTHER_ROUTES)
+    def test_every_other_authenticated_route_is_closed_to_a_key(self, api, method, path, body):
         url, store, bus, key = api
-        status, _ = _request(url, path, key["key"], method, body)
-        assert status == 403
+        assert _request(url, path, key["key"], method, body)[0] == 403
         assert bus.query("general", limit=5) == []
+        assert not any(t["user_id"] is None for t in store.list_tokens())
+
+    def test_only_the_two_public_paths_answer_a_key(self, api):
+        """``/health`` and ``/v1/auth/check`` never read the principal, so they stay open."""
+        url, _, _, key = api
+        assert _request(url, "/health", key["key"])[0] == 200
+        assert _request(url, "/v1/auth/check", key["key"])[0] == 200
+
+    def test_supertoken_and_no_auth_are_not_account_keys(self, api):
+        from mansio.operations import OperationContext, OperationError
+        from mansio.operations import account_tokens as ops
+
+        url, store, bus, _ = api
+        supertoken = store.create_token(None, "root")["token"]
+        assert _request(url, "/v1/account/tokens", supertoken)[0] == 403
+        assert (
+            _request(url, "/v1/account/tokens", supertoken, "POST", {"user_id": "agent-one"})[0]
+            == 403
+        )
+        ctx = OperationContext(bus=bus, authz=None, token_store=store, allow_unauthenticated=True)  # type: ignore[arg-type]
+        for principal in (Principal.no_auth(), Principal.supertoken(), Principal.admin()):
+            with pytest.raises(OperationError) as failure:
+                ops.list_tokens(ctx, principal)
+            assert failure.value.kind == "forbidden"
+
+    def test_malformed_input_and_a_supertoken_id(self, api):
+        url, store, _, key = api
+        for body in (
+            {"user_id": "Bad Id"},
+            {"user_id": 5},
+            {},
+            {"user_id": "agent-one", "label": 7},
+        ):
+            assert _request(url, "/v1/account/tokens", key["key"], "POST", body)[0] == 400
+        super_id = store.create_token(None, "root")["id"]
+        assert _request(url, f"/v1/account/tokens/{super_id}", key["key"], "DELETE")[0] == 404
+        assert any(t["id"] == super_id for t in store.list_tokens())
 
     def test_key_failures(self, api):
         url, store, _, key = api

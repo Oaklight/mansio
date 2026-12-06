@@ -139,7 +139,8 @@ def _principal_from_validation(result: str | tuple[str, str | None] | None) -> P
 _PRESENCE_REFRESH_SECONDS = 30.0
 
 # The only paths an account key (``act-``) may call. Default deny: every other
-# route would read its ``Principal`` (no user id) as a privileged caller, so an
+# authenticated route (the public ``/health`` and ``/v1/auth/check`` never read
+# the principal and are answered before this point) would read its ``Principal`` (no user id) as a privileged caller, so an
 # account key is confined here before any handler runs.
 _ACCOUNT_KEY_PATH = re.compile(r"^/v1/account(/tokens(/[^/]+)?)?$")
 

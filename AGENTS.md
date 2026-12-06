@@ -144,7 +144,9 @@ denial comes, not dropped.
 An account key (`act-` plus 48 hex, `account_keys` table, SHA-256 only, shown
 once) authenticates as `PrincipalKind.ACCOUNT_KEY` with the key id as audit
 actor. The HTTP adapter confines it to `/v1/account/tokens` (default deny; every
-other route answers 403 before a handler runs) and it can issue, list and revoke
+other authenticated route answers 403 before a handler runs; only the public
+`/health` and `/v1/auth/check` still answer, as they never read the principal)
+and it can issue, list and revoke
 only its own account's agent tokens, for users that already have live tokens in
 that account (`TokenStore.account_owns_user`). Root creates, lists and revokes
 keys at `/api/accounts/<id>/keys` (at most 3 active per account); a disabled

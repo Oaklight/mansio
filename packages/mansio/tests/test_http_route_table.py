@@ -13,6 +13,7 @@ import pytest
 from mansio._vendor.httpserver import App
 from mansio.adapters.http import HttpAdapter
 from mansio.adapters.routes import RouteContext
+from mansio.adapters.routes import account as account_routes
 from mansio.adapters.routes import auth as auth_routes
 from mansio.adapters.routes import channel_admin as channel_admin_routes
 from mansio.adapters.routes import channels as channel_routes
@@ -32,6 +33,14 @@ Route = tuple[tuple[str, ...], str]
 
 MODULE_ROUTES: list[tuple[Any, list[Route]]] = [
     (health_routes, [(("GET",), r"^/health$")]),
+    (
+        account_routes,
+        [
+            (("GET",), r"^/v1/account/tokens$"),
+            (("POST",), r"^/v1/account/tokens$"),
+            (("DELETE",), r"^/v1/account/tokens/([^/]+)$"),
+        ],
+    ),
     (
         publish_routes,
         [
@@ -122,7 +131,7 @@ def test_full_route_table_is_the_modules_in_order() -> None:
 
     expected = [route for _, routes in MODULE_ROUTES for route in routes]
     assert actual == expected
-    assert len(actual) == 26
+    assert len(actual) == 29
 
 
 @pytest.mark.parametrize(
