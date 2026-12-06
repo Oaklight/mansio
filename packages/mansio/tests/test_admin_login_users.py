@@ -658,6 +658,22 @@ class TestAccountAdminIsFailClosed:
         ("get", "/api/users/agent-two/tokens", None, 403),
         ("post", "/api/users/agent-two/tokens", {}, 403),
         ("get", "/api/accounts/beta", None, 403),
+        # a user id with no tokens is claimable only by root (no existence oracle)
+        ("post", "/api/tokens", {"user_id": "ghost-user"}, 403),
+        ("post", "/api/users/ghost-user/tokens", {}, 403),
+        ("get", "/api/users/ghost-user/tokens", None, 403),
+        # every other admin write route is closed by default
+        (
+            "post",
+            "/api/admin-users",
+            {"username": "mallory", "password": REQUEST_PASSWORD, "account_id": "acme"},
+            403,
+        ),
+        ("patch", "/api/admin-users/xyz", {"state": "disabled"}, 403),
+        ("post", "/api/accounts/acme/enable", {}, 403),
+        ("post", "/api/accounts/acme/quota", {"max_tokens": 1}, 403),
+        ("delete", "/api/prefixes/evil", None, 403),
+        ("patch", "/api/config", {"values": {}}, 403),
     ]
 
     @pytest.mark.parametrize(("method", "path", "body", "status"), DENIED)
@@ -679,7 +695,8 @@ class TestAccountAdminIsFailClosed:
         url, store, _, alice, _ = world
         listing = alice.get(f"{url}/api/tokens").json()["tokens"]
         assert {t["account_id"] for t in listing} == {"acme"}
-        created = alice.post(f"{url}/api/tokens", json={"user_id": "agent-new"})
+        assert alice.post(f"{url}/api/tokens", json={"user_id": "agent-new"}).status_code == 403
+        created = alice.post(f"{url}/api/tokens", json={"user_id": "agent-one"})
         assert created.status_code == 201
         assert created.json()["token"]["account_id"] == "acme"
         own = alice.post(f"{url}/api/users/agent-one/tokens", json={})
@@ -688,6 +705,49 @@ class TestAccountAdminIsFailClosed:
         assert alice.post(f"{url}/api/tokens/{token_id}/rotate").status_code == 200
         assert alice.delete(f"{url}/api/tokens/{token_id}").status_code == 200
         assert not any(t["user_id"] is None for t in store.list_tokens())  # no supertoken
+
+    def test_a_revoked_users_id_cannot_be_claimed_by_an_account_admin(self, world):
+        url, store, _, alice, _ = world
+        assert store.delete_user("agent-one") == 1  # root revoked every token of agent-one
+        assert alice.post(f"{url}/api/tokens", json={"user_id": "agent-one"}).status_code == 403
+        assert alice.post(f"{url}/api/users/agent-one/tokens", json={}).status_code == 403
+        assert store.list_user_tokens("agent-one") == []
+
+    def test_missing_and_foreign_users_answer_the_same(self, world):
+        url, _, _, alice, _ = world
+        missing = alice.get(f"{url}/api/users/nobody-here/tokens")
+        foreign = alice.get(f"{url}/api/users/agent-two/tokens")
+        assert (missing.status_code, missing.json()) == (foreign.status_code, foreign.json())
+
+    def test_disabled_account_admin_is_read_only(self, world):
+        url, store, _, alice, _ = world
+        store.set_account_state("acme", "disabled", actor="root")
+        assert alice.get(f"{url}/api/me").status_code == 200
+        assert alice.get(f"{url}/api/tokens").status_code == 200
+        before = len(store.list_tokens())
+        denied = alice.post(f"{url}/api/tokens", json={"user_id": "agent-one"})
+        assert denied.status_code == 403 and "read-only" in denied.json()["message"]
+        assert len(store.list_tokens()) == before
+        store.set_account_state("acme", "active", actor="root")
+        assert alice.post(f"{url}/api/tokens", json={"user_id": "agent-one"}).status_code == 201
+
+    def test_head_is_treated_as_get(self):
+        from mansio.admin.routes._scope import account_admin_may_call
+
+        assert account_admin_may_call("HEAD", "/api/me")
+        assert account_admin_may_call("HEAD", "/api/tokens")
+        assert not account_admin_may_call("HEAD", "/api/stats")
+        assert not account_admin_may_call("DELETE", "/api/me")
+
+    def test_quota_denial_audit_names_the_admin_user(self, world):
+        url, store, bus, alice, _ = world
+        assert store.set_account_quotas("acme", {"max_tokens": 1}) is not None
+        denied = alice.post(f"{url}/api/tokens", json={"user_id": "agent-one"})
+        assert denied.status_code == 403 and denied.json()["error"] != ""
+        account_ops.flush_denial_audits()
+        event = _audit(bus, "account_quota_denied")[0]
+        alice_id = store.get_admin_user_by_username("alice")["id"]
+        assert json.loads(event.payload)["actor"] == alice_id
 
     def test_root_is_not_scoped(self, server):
         url, _, _, _ = server

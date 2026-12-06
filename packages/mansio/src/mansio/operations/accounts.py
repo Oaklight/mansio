@@ -561,7 +561,7 @@ def audit_quota_denial(
         event=QUOTA_DENIED_EVENT,
         account_id=account_id,
         discriminator=quota,
-        actor=principal.user_id,
+        actor=principal.actor,
         detail=detail,
         metadata={},
     )

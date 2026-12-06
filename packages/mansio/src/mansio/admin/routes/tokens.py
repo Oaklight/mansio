@@ -12,7 +12,7 @@ from mansio.operations import OperationError
 from mansio.operations import accounts as account_operations
 from mansio.quotas import QuotaExceeded
 
-from ._scope import forbidden, scope_of, token_account, user_accounts
+from ._scope import account_owns_user, forbidden, scope_of, token_account
 from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
 
@@ -91,8 +91,8 @@ def _register_create_route(app: App, ctx: RouteContext) -> None:
                 return forbidden("Only root may create a supertoken")
             entry = token_store.create_token(user_id=None, label=payload.label)
             return view.token_created(entry, supertoken=True).to_dict(), 201
-        if scope is not None and not user_accounts(token_store, payload.user_id or "") <= {scope}:
-            return forbidden(f"User '{payload.user_id}' belongs to another account")
+        if scope is not None and not account_owns_user(token_store, payload.user_id or "", scope):
+            return forbidden("Only root may create tokens for a new or another account's user")
         try:
             entry = token_store.create_token(
                 user_id=payload.user_id, label=payload.label, account_id=scope

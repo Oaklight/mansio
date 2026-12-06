@@ -154,7 +154,12 @@ class Principal:
 
     @property
     def is_root_admin(self) -> bool:
-        """Whether this is a root admin user (an ``ADMIN_USER`` bound to no account)."""
+        """Whether this is a root admin user (an ``ADMIN_USER`` bound to no account).
+
+        Root is "no account", not a stored role: the admin-user store only ever
+        gives an account to a non-root user and never builds a root principal
+        with one, so the two cannot disagree through the API.
+        """
         return self.kind is PrincipalKind.ADMIN_USER and self.account_id is None
 
     @property

@@ -17,7 +17,7 @@ from mansio.operations import OperationError
 from mansio.operations import accounts as account_operations
 from mansio.quotas import QuotaExceeded
 
-from ._scope import forbidden, scope_of, user_accounts
+from ._scope import account_owns_user, forbidden, scope_of
 from ._shared import RouteContext, json_body, operation_error, same_origin, service_unavailable
 
 _ADMIN_ACTION_HEADER = "x-mansio-admin-action"
@@ -105,8 +105,10 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
         if token_store is None:
             return service_unavailable()
         scope = scope_of(request)
-        if scope is not None and not user_accounts(token_store, user_id) <= {scope}:
-            return forbidden(f"User '{user_id}' belongs to another account")
+        if scope is not None and not account_owns_user(token_store, user_id, scope):
+            # One answer for "missing", "tokenless" and "another account's", so
+            # the response does not tell whether the id exists.
+            return forbidden("User is not in your account")
         return view.user_tokens(user_id).to_dict()
 
     @app.post("/api/users/<user_id>/tokens")
@@ -117,11 +119,11 @@ def _register_user_token_routes(app: App, ctx: RouteContext) -> None:
             )
         if token_store is None:
             return service_unavailable()
+        scope = scope_of(request)
+        if scope is not None and not account_owns_user(token_store, user_id, scope):
+            return forbidden("Only root may create tokens for a new or another account's user")
         if not token_store.user_exists(user_id):
             return {"error": "Not Found", "message": f"User '{user_id}' not found"}, 404
-        scope = scope_of(request)
-        if scope is not None and not user_accounts(token_store, user_id) <= {scope}:
-            return forbidden(f"User '{user_id}' belongs to another account")
         try:
             label = parse_user_token_create(json_body(request) if request.body else {})
         except ContractError as err:

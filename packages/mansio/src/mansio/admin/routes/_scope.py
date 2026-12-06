@@ -36,8 +36,12 @@ ACCOUNT_ADMIN_ROUTES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
 )
 
 
+READ_METHODS = frozenset({"GET", "HEAD"})
+
+
 def account_admin_may_call(method: str, path: str) -> bool:
-    """Whether an account-bound admin user may call this route at all."""
+    """Whether an account-bound admin user may call this route at all (HEAD is GET)."""
+    method = "GET" if method == "HEAD" else method
     return any(m == method and pattern.match(path) for m, pattern in ACCOUNT_ADMIN_ROUTES)
 
 
@@ -63,3 +67,15 @@ def token_account(store: Any, token_id: str) -> str | None:
 def user_accounts(store: Any, user_id: str) -> set[str]:
     """The accounts a user's tokens belong to (empty if the user has none)."""
     return {token["account_id"] for token in store.list_user_tokens(user_id)}
+
+
+def account_owns_user(store: Any, user_id: str, account_id: str) -> bool:
+    """Whether *user_id* already has live tokens and every one is in *account_id*.
+
+    A user id with no tokens (never had any, or all revoked) is **not** owned by
+    any account: message-plane authorization is keyed by user id, so minting a
+    token for a tokenless id would hand out whatever that id was granted
+    (channel ACLs, notebook, DMs). Only root may create a new user, until the
+    membership record of the identity model exists.
+    """
+    return user_accounts(store, user_id) == {account_id}
