@@ -371,9 +371,6 @@ function wireOutsideDetailClick() {
         const detail = document.getElementById('detailPane');
         if (!shell || !detail || !shell.classList.contains('has-detail')) return;
         if (detail.contains(event.target)) return;
-        if (event.target.closest('button, a, input, select, textarea, label, summary, [role="row"], tr, .list-row, .message')) {
-            return;
-        }
         closeDetail();
     });
 }
