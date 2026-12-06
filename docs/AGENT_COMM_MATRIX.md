@@ -28,6 +28,29 @@ a tier can be documented by a vendor without a live wake probe.
 Do not record "supported" for Qwen `now`, Cline strict queue, Copilot external
 trigger, or Claude channels idle delivery. They are `未验证 / unverified`.
 
+## Implemented idle-wake drivers (2026-12-06)
+
+`mansio-agent wake --runtime <name> --message ... [--session-id ...] [--tier ...]`
+routes through `wake.route`: the declared native path wins, otherwise the
+request is written as a `nextTurn` pointer to `.mansio/outbox.jsonl`. Every
+driver returns `enqueued` or `failed` only; neither means the model processed
+the message. Unit tests use fakes and fake transports — no live host wake was
+measured.
+
+| Runtime | Driver | Native path | Fallback | Code tests |
+| --- | --- | --- | --- | --- |
+| Claude Code | `ClaudeDriver` | Writes a 0600 wake intent consumed by the installed Stop `asyncRewake` watcher; no external user-role injection exists | nextTurn outbox | `test_wake_claude.py`, `test_wake_intent_consumption.py` |
+| Codex CLI | `CodexDriver` | `codex queue --thread <id> --message <text>` (confirmed by local `--help`) | nextTurn outbox | `test_wake_codex.py`, `test_agent_wake_cli.py` |
+| OpenCode | `OpenCodeDriver` | `POST /session/{id}/prompt_async` on the local server; only 2xx counts as enqueue | nextTurn outbox | `test_wake_opencode.py` |
+| agy | `AgyDriver` | ACP stdio `initialize` → `session/resume` → `session/prompt`; never auto-approves | nextTurn outbox | `test_wake_agy.py` |
+| pi | `PiDriver` | Unix socket to the shipped extension → `pi.sendMessage(..., triggerTurn:true)`; RPC fallback attaches only to its own session | nextTurn outbox | `test_wake_pi.py` |
+
+All five driver registrations and the CLI fallback are covered by
+`test_wake_intent_consumption.py::test_registry_has_all_five_runtimes` and
+`test_agent_wake_cli.py`. Live idle wake on each host remains
+`未验证 / unverified`: run a real session and record its test name and date
+before changing the status column above.
+
 ## Engineering acceptance checklist
 
 Every item is unchecked and `未验证 / unverified` until its test name and

@@ -67,6 +67,7 @@ class RuntimeManifest:
         wake: Native idle-wake mechanism for this runtime.
         min_cli_version: Version floor for a hook or event, if one exists.
         degradation: Explicit next step when a tier or wake is unavailable.
+        wake_driver: Registry key of the native idle-wake driver, if one exists.
     """
 
     name: str
@@ -78,6 +79,7 @@ class RuntimeManifest:
     wake: str
     min_cli_version: str | None = None
     degradation: str = ""
+    wake_driver: str | None = None
 
     def __post_init__(self) -> None:
         if self.tool_surface not in TOOL_SURFACES:
@@ -101,6 +103,7 @@ MANIFESTS: dict[str, RuntimeManifest] = {
         session_src="hook_payload",
         tier_support=frozenset({"aside", "nextTurn"}),
         wake="hook_rearm",
+        wake_driver="claude",
         degradation=(
             "Claude Code has no native mid-turn steer; use the Stop hook as "
             "wake-with-context or tag an aside/nextTurn pointer"
@@ -114,6 +117,7 @@ MANIFESTS: dict[str, RuntimeManifest] = {
         session_src="hook_payload",
         tier_support=frozenset({"steer", "aside", "nextTurn"}),
         wake="hook_rearm",
+        wake_driver="codex",
         min_cli_version="0.149.1",
         degradation="turn/steer needs an active turn; re-arm with the Stop hook or use a saved thread",
     ),
@@ -125,6 +129,7 @@ MANIFESTS: dict[str, RuntimeManifest] = {
         session_src="env",
         tier_support=frozenset({"aside", "nextTurn"}),
         wake="hook_rearm",
+        wake_driver="opencode",
         degradation="the managed plugin injects context at a turn boundary only; use a nextTurn pointer",
     ),
     "agy": RuntimeManifest(
@@ -135,7 +140,22 @@ MANIFESTS: dict[str, RuntimeManifest] = {
         session_src="env",
         tier_support=frozenset({"aside", "nextTurn"}),
         wake="hook_rearm",
+        wake_driver="agy",
         degradation="no native mid-turn steer; use the Stop handler with a tagged nextTurn pointer",
+    ),
+    "pi": RuntimeManifest(
+        name="pi",
+        tool_surface="cli",
+        mcp=False,
+        hooks_file=None,
+        session_src="env",
+        tier_support=frozenset({"steer", "nextTurn"}),
+        wake="native_turn",
+        wake_driver="pi",
+        degradation=(
+            "the extension bridge needs a live pi session; RPC attaches to its own "
+            "session, otherwise use a nextTurn pointer"
+        ),
     ),
     "file": RuntimeManifest(
         name="file",

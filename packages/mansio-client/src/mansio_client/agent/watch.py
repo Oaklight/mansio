@@ -10,11 +10,12 @@ that contract while keeping the persisted cursor semantics of
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sys
 import time
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,48 @@ MAX_MESSAGE_CHARS = 8000
 
 Sleep = Callable[[float], None]
 Monotonic = Callable[[], float]
+
+
+def take_claude_intent(
+    *,
+    session_id: str | None,
+    workspace: Path,
+    env: Mapping[str, str] | None = None,
+    state_dir: Path | None = None,
+) -> dict[str, Any] | None:
+    """Consume one Claude wake intent written by ``mansio-agent wake``.
+
+    The Stop watcher reads the same private file the Claude driver writes, so
+    an external wake request can re-enter an idle Claude Code session through
+    the installed ``asyncRewake`` hook.  The file is removed even when its
+    JSON is invalid, so a corrupt intent cannot block later wake requests.
+
+    Args:
+        session_id: Runtime session that owns the intent.
+        workspace: Workspace that owns the session.
+        env: Environment mapping, injected for tests.
+        state_dir: Intent directory, injected for tests.
+
+    Returns:
+        The parsed intent payload, or ``None`` when nothing was armed.
+    """
+    from .wake_drivers.claude import ClaudeDriver
+
+    driver = ClaudeDriver(state_dir=state_dir, env=env)
+    path = driver.intent_path(session_id=session_id, workspace=workspace)
+    if path is None or not path.is_file():
+        return None
+    payload: Any = None
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        payload = None
+    finally:
+        with suppress(OSError):
+            path.unlink()
+    if not isinstance(payload, dict) or payload.get("intent") != "wake":
+        return None
+    return payload
 
 
 def resolve_watch_session(
@@ -447,6 +490,16 @@ def run(
     except ValueError as exc:
         print(f"mansio-agent watch: {exc}", file=stream)
         return 1
+
+    intent = take_claude_intent(
+        session_id=resolved_session,
+        workspace=cwd or Path.cwd(),
+    )
+    if intent is not None:
+        text = _safe_text(str(intent.get("text", "")))
+        tier = _safe_text(str(intent.get("tier", "")))
+        print(f"[mansio] Wake intent tier={tier}: {text}", file=stream)
+        return WAKE_EXIT_CODE
 
     try:
         messages = _watch_session(
