@@ -34,7 +34,7 @@ class TestValidateChannelName:
             "project:team/dev-log",  # hyphens
             "project:team/test.channel",  # dots
             "project:team/test_channel",  # underscores
-            "project:team/" + "a" * 63,  # maximum stream length accepted by the regex
+            "project:team/" + "a" * 64,  # maximum stream length accepted by the regex
             "project:team/ab1",  # starts with a letter, ends with a digit
             "project:team/1starts-digit",  # stream may start with a digit
             "project:team/my_test.chan-1",  # mixed separators
@@ -167,6 +167,6 @@ class TestValidateChannelName:
     # --- Boundary: exactly 64 chars in the stream ---
 
     def test_stream_length_boundary(self) -> None:
-        """The regex accepts 63 stream chars; 64 is rejected."""
-        validate_channel_name("project:team/" + "a" * 63)
-        _assert_rejected("project:team/" + "a" * 64)
+        """The stream segment accepts 64 chars; 65 is rejected."""
+        validate_channel_name("project:team/" + "a" * 64)
+        _assert_rejected("project:team/" + "a" * 65)

@@ -50,7 +50,7 @@ _REMOTE_STREAMS = (
     ("test.dots", "log"),
     ("test_under", "log"),
     ("aaa", "log"),
-    ("a" * 63, "log"),
+    ("a" * 64, "log"),
 )
 
 
@@ -562,23 +562,23 @@ def auth_server(tmp_path):
 class TestChannelNameValidation:
     """Channel naming rules enforcement."""
 
-    def test_63_char_stream_accepted(self, server_url: str) -> None:
-        """A 63-char stream segment is the longest accepted boundary."""
+    def test_64_char_stream_accepted(self, server_url: str) -> None:
+        """A 64-char stream segment is the longest accepted boundary."""
         client = MansioClient(server_url, "validator")
-        name = "project:remote/" + "a" * 63
+        name = "project:remote/" + "a" * 64
         client.channel_send(name, "boundary test")
         msgs = client.channel_read(name)
         assert len(msgs) == 1
         assert msgs[0].payload == "boundary test"
         client.close()
 
-    def test_64_char_stream_rejected(self, server_url: str) -> None:
-        """A 64-char stream segment exceeds the max and should be rejected."""
+    def test_65_char_stream_rejected(self, server_url: str) -> None:
+        """A 65-char stream segment exceeds the max and should be rejected."""
         from mansio_client.transport import MansioAPIError
 
         client = MansioClient(server_url, "validator")
         with pytest.raises(MansioAPIError) as exc_info:
-            client.channel_send("project:remote/" + "a" * 64, "too long")
+            client.channel_send("project:remote/" + "a" * 65, "too long")
         assert exc_info.value.status_code == 400
         client.close()
 

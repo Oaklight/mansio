@@ -271,7 +271,7 @@ NAMESPACE_DEFAULT_STREAMS: dict[str, tuple[tuple[str, str], ...]] = {
 """Streams provisioned when a namespace of each template is created."""
 
 PROJECT_NAMESPACE_RE = re.compile(r"^[a-z][a-z0-9-]{1,62}[a-z0-9]\Z")
-STREAM_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,62}\Z")
+STREAM_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}\Z")
 
 
 def is_valid_project_namespace_name(name: str) -> bool:
