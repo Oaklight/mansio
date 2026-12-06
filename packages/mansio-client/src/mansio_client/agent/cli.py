@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+import uuid
 from pathlib import Path
 
 from mansio_core.types import split_namespace_stream
@@ -22,6 +24,7 @@ from . import (
     runtimes,
     tmux_bridge,
     wake,
+    wake_drivers,
     watch,
 )
 
@@ -185,6 +188,26 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     watch_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
 
+    wake_parser = sub.add_parser(
+        "wake",
+        help="Inject full text into an idle runtime session, with nextTurn fallback",
+    )
+    wake_parser.add_argument(
+        "--runtime", required=True, choices=sorted(config.MANIFESTS), help="Runtime to wake"
+    )
+    wake_parser.add_argument("--message", default=None, help="Full message body to inject")
+    wake_parser.add_argument("--message-file", default=None, help="Read the body from a file")
+    wake_parser.add_argument(
+        "--session-id", default=None, help="Runtime session id (or MANSIO_SESSION_ID)"
+    )
+    wake_parser.add_argument(
+        "--tier",
+        choices=sorted(config.TIER_VALUES),
+        default=None,
+        help="Injection tier; defaults to the runtime's strongest supported tier",
+    )
+    wake_parser.add_argument("--format", choices=["json", "text"], default="text")
+
     codex_stop_parser = sub.add_parser(
         "codex-stop-hook",
         help="Internal: handle a Codex Stop hook from stdin",
@@ -309,6 +332,7 @@ def main(argv: list[str] | None = None) -> None:
         "install": _install,
         "poll": _poll,
         "watch": _watch,
+        "wake": _wake,
         "codex-stop-hook": _codex_stop_hook,
         "agy-stop-hook": _agy_stop_hook,
         "tmux-bridge": _tmux_bridge,
@@ -564,6 +588,84 @@ def _watch(args: argparse.Namespace) -> int:
         session_id=args.session_id,
         arm_at_head=args.arm_at_head,
     )
+
+
+def _wake(args: argparse.Namespace) -> int:
+    """Inject a wake into one runtime, falling back to a nextTurn pointer.
+
+    The driver's enqueue result is never reported as processed. A processed
+    receipt requires an explicit host acknowledgement such as ``turn/completed``
+    or an echo; those arrive on the host's own path, not in this command.
+    """
+    if (args.message is None) == (args.message_file is None):
+        return _error("pass exactly one of --message or --message-file")
+    try:
+        text = (
+            args.message
+            if args.message is not None
+            else Path(args.message_file).read_text(encoding="utf-8")
+        )
+    except OSError as exc:
+        return _error(str(exc))
+    try:
+        manifest = config.manifest_for(args.runtime)
+    except config.ConfigError as exc:
+        return _error(str(exc))
+    driver = wake_drivers.get_driver(args.runtime)
+    if driver is None:
+        return _error(f"no idle-wake driver registered for {args.runtime}")
+
+    session_id = args.session_id or env_or("MANSIO_SESSION_ID") or None
+    tier = args.tier or next(
+        (value for value in ("steer", "aside", "nextTurn") if value in manifest.tier_support),
+        "nextTurn",
+    )
+    workspace = Path.cwd()
+    available: list[str] = []
+    if driver.available(session_id=session_id, workspace=workspace):
+        available.append(manifest.wake)
+    available.append("next_turn_only")
+
+    decision = wake.route(manifest, available=available)
+    detail = ""
+    if decision.path == "next_turn_only":
+        _, outbox = file_surface.paths(workspace)
+        file_surface.append(
+            outbox,
+            file_surface.FileMessage(
+                id=uuid.uuid4().hex,
+                channel="agents",
+                sender="mansio-agent",
+                content=text,
+                session_id=session_id or "",
+                tier=tier,
+                metadata={"wake_route": decision.path, "driver": driver.name},
+            ),
+        )
+        status = "enqueued"
+        detail = f"nextTurn pointer at {outbox}"
+    else:
+        outcome = driver.wake(text, session_id=session_id, tier=tier, workspace=workspace)
+        status = outcome.status
+        detail = outcome.detail
+
+    ok = status in ("enqueued", "processed")
+    if args.format == "json":
+        print(
+            json.dumps(
+                {
+                    "ok": ok,
+                    "status": status,
+                    "route": decision.path,
+                    "driver": driver.name,
+                    "detail": detail,
+                },
+                ensure_ascii=False,
+            )
+        )
+    else:
+        print(f"{decision.path}: {status}: {detail}")
+    return 0 if ok else 4
 
 
 def _codex_stop_hook(args: argparse.Namespace) -> int:
