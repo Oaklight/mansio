@@ -438,7 +438,9 @@ def heartbeat_server() -> Iterator[ThreadingHTTPServer]:
 class TestAnnounceSessionScope:
     def _connect(self, server: ThreadingHTTPServer, session_id: str | None) -> None:
         host, port = server.server_address[:2]
-        client = MansioClient(f"http://{host}:{port}", "alice", session_id=session_id)
+        client = MansioClient(
+            f"http://{host}:{port}", "alice", session_id=session_id, presence_auto=False
+        )
         client.close()
 
     def test_announce_heartbeat_is_scoped_to_the_session(self, heartbeat_server) -> None:

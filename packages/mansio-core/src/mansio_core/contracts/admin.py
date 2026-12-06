@@ -524,6 +524,7 @@ class AdminUserDetailResult(WireResult):
     tokens: list = field(default_factory=list)
     status: str = "unknown"
     last_seen: str | None = None
+    presence_metadata: dict | None = None
 
 
 @dataclass(frozen=True, slots=True)

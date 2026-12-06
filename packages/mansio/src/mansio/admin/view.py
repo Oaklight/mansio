@@ -176,6 +176,7 @@ class AdminView:
             entry = presence.get(user["user_id"])
             user["status"] = entry.status if entry else "unknown"
             user["last_seen"] = entry.last_seen if entry else None
+            user["presence_metadata"] = entry.metadata if entry else None
         groups = (
             admin_operations.roster_groups(self._operations, principal)
             if group_by_account
@@ -197,6 +198,7 @@ class AdminView:
             tokens=tokens,
             status=presence.status if presence else "unknown",
             last_seen=presence.last_seen if presence else None,
+            presence_metadata=presence.metadata if presence else None,
         )
 
     def user_deleted(self, count: int) -> AdminUserDeletedResult:

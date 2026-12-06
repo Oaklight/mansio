@@ -654,6 +654,16 @@ class MemoryBackend(
                 "metadata": metadata,
             }
 
+    def touch_presence(self, user_id: str, *, session_id: str = "") -> None:
+        """Refresh ``last_seen`` and keep the stored metadata (``None`` for a new row)."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            row = self._presence.get((user_id, session_id))
+            self._presence[(user_id, session_id)] = {
+                "last_seen": now,
+                "metadata": row["metadata"] if row is not None else None,
+            }
+
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status."""
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)).isoformat()

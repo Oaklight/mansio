@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections import deque
-from collections.abc import Callable
-from typing import Literal, overload
+from collections.abc import Callable, Mapping
+from typing import Any, Literal, overload
 from uuid import uuid4
 
 from mansio_core.contracts import WarningEvent
@@ -41,11 +42,19 @@ from mansio_client.loop import (
     LoopSuspected,
     _LoopGuard,
 )
+from mansio_client.presence import (
+    auto_enabled,
+    collect_presence_metadata,
+    merge_presence_metadata,
+)
 from mansio_client.resource import ResourceMixin
 from mansio_client.semantic import SemanticMixin
 from mansio_client.transport import create_transport
 
 _log = logging.getLogger(__name__)
+
+#: Marks a ``heartbeat()`` call that gave no metadata (auto fields are sent).
+_AUTO: Any = object()
 
 #: How many recent SSE warnings the client keeps for inspection.
 _WARNING_HISTORY = 100
@@ -108,6 +117,10 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
     # Defaults keep loop detection off for instances built without
     # __init__ (tests) and make the send/read hooks harmless when disabled.
     _loop_guard: _LoopGuard | None = None
+    _presence_auto: bool = True
+    _presence_explicit: dict[str, Any] | None = None
+    _heartbeat_min_interval: float = 0.0
+    _last_heartbeat: tuple[float, dict | None] | None = None
     _on_loop_suspected: Callable[[LoopSuspected], None] | None = None
 
     def __init__(
@@ -120,10 +133,18 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         session_id: str | None = None,
         derive_session_id: bool = True,
         on_loop_suspected: Callable[[LoopSuspected], None] | None = None,
+        presence_auto: bool | None = None,
+        presence_metadata: Mapping[str, Any] | None = None,
+        heartbeat_min_interval: float = 0.0,
     ) -> None:
         self._validate_user_id(user_id)
         self._user_id = user_id
         self._display_name = display_name or user_id
+        self._presence_auto = auto_enabled() if presence_auto is None else presence_auto
+        self._presence_explicit = dict(presence_metadata) if presence_metadata else None
+        self._heartbeat_min_interval = max(0.0, heartbeat_min_interval)
+        self._last_heartbeat: tuple[float, dict | None] | None = None
+        self._heartbeat_lock = threading.Lock()
         if derive_session_id:
             self._session_id = self._resolve_session_id(session_id)
         elif session_id is None:
@@ -251,7 +272,7 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         failure here is logged and the client stays usable.
         """
         try:
-            self._transport.heartbeat(self._user_id, {"display_name": self._display_name})
+            self._transport.heartbeat(self._user_id, self._presence_payload(None))
         except Exception as exc:
             # A stack trace here would bury the CLI's one-line error when
             # the server is simply unreachable; the message is enough.
@@ -571,8 +592,44 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
 
     # ── Presence ──────────────────────────────────────────────────
 
-    def heartbeat(self, metadata: dict | None = None) -> None:
-        self._transport.heartbeat(self._user_id, metadata)
+    def _presence_payload(self, explicit: Mapping[str, Any] | None) -> dict[str, Any]:
+        """Build the heartbeat metadata: auto fields, then constructor and call metadata."""
+        base: dict[str, Any] = {"display_name": self._display_name}
+        if self._presence_auto:
+            base = collect_presence_metadata(display_name=self._display_name)
+        merged = merge_presence_metadata(base, self._presence_explicit)
+        return merge_presence_metadata(merged, explicit)
+
+    def heartbeat(self, metadata: Mapping[str, Any] | None = _AUTO, *, auto: bool = True) -> None:
+        """Send a heartbeat.
+
+        With *metadata* omitted the auto-collected fields are sent. A dict is
+        merged over them (its keys win); pass ``auto=False`` to send exactly
+        that dict, ``{}`` included. ``None`` clears the stored metadata. When
+        the client was built with ``heartbeat_min_interval``, a heartbeat that
+        repeats the last payload sooner than that is not sent, which keeps a
+        loop that heartbeats on every event from flooding the server.
+        """
+        if metadata is _AUTO:
+            payload: dict | None = self._presence_payload(None)
+        elif metadata is None:
+            payload = None
+        elif auto:
+            payload = self._presence_payload(metadata)
+        else:
+            payload = dict(metadata)
+        if self._heartbeat_min_interval > 0:
+            now = time.monotonic()
+            with self._heartbeat_lock:
+                last = self._last_heartbeat
+                if (
+                    last is not None
+                    and last[1] == payload
+                    and now - last[0] < self._heartbeat_min_interval
+                ):
+                    return
+                self._last_heartbeat = (now, payload)
+        self._transport.heartbeat(self._user_id, payload)
 
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         return self._transport.users(timeout_seconds)

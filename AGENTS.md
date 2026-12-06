@@ -185,6 +185,21 @@ existing rows to `session_id=''`; the other backends implement the same
 contract with their own storage. A lookup without a session prefers the
 user-level row and falls back to that user's newest session row.
 
+Presence metadata is stored exactly as sent (`None` clears it, `{}` stays
+empty). `MansioClient` heartbeats carry auto-collected `name`, `runtime`, `cwd`,
+`pid`, `host` and `tmux` (`pane`, `socket`) next to `display_name`
+(`mansio_client/presence.py`): explicit metadata is merged over them and wins,
+`heartbeat(metadata, auto=False)` sends exactly what is given, and
+`MANSIO_PRESENCE_AUTO=0` turns collection off; `MANSIO_RUNTIME` names the
+runtime when no host marker does, and `heartbeat_min_interval` drops repeats of
+an identical payload. `SQLiteBackend` batches presence writes: heartbeats
+coalesce per `(user_id, session_id)` and are committed in one transaction at
+most once per `MANSIO_PRESENCE_FLUSH_INTERVAL` seconds (default 1, `0` writes
+each heartbeat); `users()`, `user_status()`, `delete_presence()` and `close()`
+flush first, so a heartbeat is readable at once. Request activity uses
+`touch_presence`, which refreshes `last_seen` and keeps the announced metadata. Other processes reading the
+database file directly can lag by up to the interval.
+
 ### Boundary rules (checked, not just documented)
 
 | Rule | Content | Check |

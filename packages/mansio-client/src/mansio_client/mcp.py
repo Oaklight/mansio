@@ -542,7 +542,11 @@ _TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "metadata": {
                     "type": "object",
-                    "description": "Optional presence metadata (default: none).",
+                    "description": (
+                        "Optional presence metadata, merged over the auto-collected "
+                        "runtime/cwd/pid/host/tmux fields (your keys win). Omit it to send "
+                        "just those fields; null clears the stored metadata."
+                    ),
                 },
                 "session_id": _CALLER_SESSION_ARG,
             },
@@ -953,6 +957,7 @@ def _agent_sessions(rows: list[UserPresence]) -> list[dict[str, Any]]:
             "session_id": row.session_id,
             "status": row.status,
             "last_seen": row.last_seen,
+            "metadata": row.metadata,
         }
         for row in sorted(rows, key=lambda row: row.session_id)
         if row.session_id
@@ -984,7 +989,12 @@ def _tool_agents(client: MansioClient, args: dict[str, Any]) -> Any:
 
 
 def _tool_heartbeat(client: MansioClient, args: dict[str, Any]) -> Any:
-    client.heartbeat(metadata=args.get("metadata"))
+    # Omitted metadata sends the auto-collected fields; a given object is merged
+    # over them (its keys win); an explicit null clears the stored metadata.
+    if "metadata" in args:
+        client.heartbeat(metadata=args["metadata"])
+    else:
+        client.heartbeat()
     return {"status": "ok"}
 
 
