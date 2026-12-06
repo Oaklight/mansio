@@ -204,21 +204,28 @@ def install(
 ) -> list[config.WriteResult]:
     """Install or update the runtime config and hook.
 
-    *token* is written only when the caller passes a value (``--write-token``).
+    *token* is written when the caller passes a value (``--write-token``); when
+    it is ``None`` an existing token in the target config is preserved instead
+    of being dropped.
+
     *wake* installs the managed Claude Code ``Stop`` hook; it is rejected for
     runtimes that do not declare a verified idle-wake path.  *codex_stop_hook*
-    installs the opt-in Codex ``Stop`` handler.  A Codex install
-    without that flag leaves any existing managed Codex Stop hook untouched;
-    ``uninstall`` removes it.
+    installs the Codex async ``Stop`` handler, which is now the default; an
+    explicit ``--no-wake`` removes a previously installed managed hook.
+    ``uninstall`` removes it too.
     """
     if wake is not None and spec.poll_format != "claude":
         raise config.ConfigError(
             f"idle wake is not supported for {spec.name}; install only the polling hook"
         )
     if codex_stop_hook and spec.name != "codex":
-        raise config.ConfigError("the opt-in Stop hook is supported only for codex")
+        raise config.ConfigError("the Stop hook is supported only for codex")
     if codex_stop_hook and wake is not None:
         raise config.ConfigError("use either the Claude wake hook or the Codex Stop hook")
+
+    if token is None:
+        # A routine reinstall must not silently drop the installed credential.
+        token = read_token(spec, scope, cwd=cwd)
 
     secrets = (token,) if token else ()
     results: list[config.WriteResult] = []
@@ -253,6 +260,9 @@ def install(
         config.merge_session_start_hook(hooks, config.hook_command(spec.poll_format))
         if codex_stop_hook:
             config.merge_codex_stop_hook(hooks)
+        elif spec.name == "codex":
+            # --no-wake on a reinstall removes the managed hook, like Claude.
+            config.remove_codex_stop_hooks(hooks)
         results.append(
             config.write_if_changed(
                 hooks_file, config.dump_json(hooks), dry_run=dry_run, secrets=secrets
@@ -332,5 +342,5 @@ def has_wake_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> 
 
 
 def has_codex_stop_hook(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> bool:
-    """Whether the opt-in Codex ``Stop`` hook is present."""
+    """Whether the managed Codex ``Stop`` hook is present."""
     return _has_managed_hook(spec, scope, "Stop", config.is_mansio_codex_stop_hook, cwd=cwd)

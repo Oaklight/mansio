@@ -289,7 +289,7 @@ def test_wake_uninstall_removes_only_the_managed_hook(tmp_path: Path) -> None:
     assert path.read_text(encoding="utf-8") == before
 
 
-def test_unmanaged_host_warns_and_writes_no_stop_hook(
+def test_codex_install_writes_the_stop_hook_by_default(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     main(
@@ -303,10 +303,10 @@ def test_unmanaged_host_warns_and_writes_no_stop_hook(
         ]
     )
 
-    assert "idle wake for codex is opt-in" in capsys.readouterr().err
+    assert "opt-in" not in capsys.readouterr().err
     hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
-    assert "Stop" not in hooks.get("hooks", {})
-    assert not runtimes.has_wake_hook(runtimes.RUNTIMES["codex"], "project")
+    assert "Stop" in hooks.get("hooks", {})
+    assert runtimes.has_wake_hook(runtimes.RUNTIMES["codex"], "project")
 
 
 def test_install_publish_wake_cursor_advance_uninstall(

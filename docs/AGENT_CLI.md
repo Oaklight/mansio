@@ -2,11 +2,10 @@
 
 `mansio-agent` is the agent-side installer shipped with `mansio-client`. It
 registers the `mansio-mcp` MCP server and a session-start polling hook in a
-supported agent runtime, adds the Claude Code idle-wake hook and the opt-in
-Codex Stop hook, and can diagnose the connection and wake capability. The
-Codex Stop path is verified on `codex-cli 0.162.1`; the flag name
-`--experimental-stop-hook` is retained for compatibility. It never imports the
-server package.
+supported agent runtime, adds the Claude Code idle-wake hook and the Codex
+Stop hook, and can diagnose the connection and wake capability. Both wake
+paths are verified; the flag name `--experimental-stop-hook` is retained as an
+alias. It never imports the server package.
 
 ```bash
 pip install mansio-client
@@ -35,10 +34,9 @@ mansio-agent install codex --scope user \
   --url https://mansio-api.example.com \
   --token "$MANSIO_TOKEN" --write-token
 
-# Codex, opt in to the verified async Stop -> codex queue wake hook
+# Codex without the Stop wake hook (a default install writes it)
 mansio-agent install --runtime codex --scope user \
-  --url https://mansio-api.example.com \
-  --experimental-stop-hook
+  --url https://mansio-api.example.com --no-wake
 
 # Claude Code without the idle-wake hook
 mansio-agent install claude-code --url https://mansio-api.example.com --no-wake
@@ -63,16 +61,15 @@ What install writes:
   watcher for a session skips the pre-existing backlog. `--no-wake` omits and
   removes this hook; `--wake-channels` and `--wake-timeout` customize it.
   Codex stores hooks in `hooks.json`; its `config.toml` holds only the MCP
-  server. A default Codex install writes only the SessionStart poll hook and
-  prints an opt-in wake warning. `--experimental-stop-hook` opts into one
-  managed async `Stop` entry with a fixed `mansio-agent codex-stop-hook`
-  command. The handler
+  server. A Codex install writes one managed async `Stop` entry with a fixed
+  `mansio-agent codex-stop-hook` command, next to the SessionStart poll hook.
+  `--no-wake` omits and removes it; `--experimental-stop-hook` is a retained
+  alias that requests the same hook. The handler
   reads `session_id` from the hook JSON, watches for 590 s by default, and
   calls `codex queue` only when the watcher exits 2. The hook host timeout is
   600 s. Neither the token nor message content appears in the hook command.
-  The handler is verified on `codex-cli 0.162.1` (2026-12-05); the flag name is
-  retained for compatibility. A later Codex install without the flag leaves an
-  existing managed Stop hook in place; `uninstall` removes it.
+  The handler is verified on `codex-cli 0.162.1` (2026-12-05). A later reinstall
+  keeps the managed Stop hook; `--no-wake` and `uninstall` remove it.
 
 The runtime must pass the MCP `env` block through to `mansio-mcp`. When it does
 not, start the runtime with `MANSIO_URL` and `MANSIO_USER_ID` exported.
@@ -105,8 +102,8 @@ so an id is never shared. Explicit ids must match
 - `--token VALUE` is never written unless `--write-token` is also passed.
 - A token written by `--write-token` is reused by `poll` and `doctor`.
 - `--token-env` reads `MANSIO_TOKEN` from the environment and never writes it.
-- A token written by an earlier run is removed from the managed env block when
-  you re-run without `--write-token`.
+- A token written by an earlier run is preserved when you re-run without
+  `--write-token`; `uninstall` removes it.
 - Tokens are redacted from dry-run diffs and all output. A config that receives
   a token is written with mode `0600`.
 
@@ -177,8 +174,7 @@ enters a shell. See
 [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md) for the
 host comparison and failure modes. Codex's `Stop` hook exists; its `async`
 handler and `codex queue` wake path were verified on `codex-cli 0.162.1`
-(T67). `--experimental-stop-hook` installs the managed handler, and a default
-install does not write it.
+(T67). A default install writes the managed handler; `--no-wake` omits it.
 
 ### Operator runbook: Claude Code idle wake
 
@@ -232,9 +228,9 @@ is async `Stop` -> `mansio-agent codex-stop-hook` -> `mansio-agent watch` ->
 `codex queue --thread <session_id> --message <fixed prompt>`. Live TUI
 conformance on 2026-12-05 observed one hook-injected `codex queue` turn, no
 wake loop after 15 s idle, and a clean shutdown. A separate manually queued
-turn proved the implicit MCP session. The path is verified; a default
-`mansio-agent install codex` still writes only the SessionStart poll hook.
-Add `--experimental-stop-hook` to write one managed `Stop` entry. The T67 probe
+turn proved the implicit MCP session. The path is verified, and a default
+`mansio-agent install codex` writes one managed `Stop` entry; `--no-wake`
+omits it. The T67 probe
 used `--dangerously-bypass-hook-trust`, so the `/hooks` trust-review step itself
 is unprobed:
 
@@ -387,11 +383,10 @@ With a runtime argument, doctor also reports the declared idle-wake status
 (`verified`, `experimental`, or `unsupported`). For Claude Code it reports
 whether the verified managed `Stop` hook is installed. For Codex it reports
 whether the managed Stop hook is installed; its status is `verified` on
-`codex-cli 0.162.1`, but the hook remains opt-in. A runtime is `verified` only
-after a real idle-wake conformance run; any other status fails the check.
-`doctor codex` therefore passes the capability check, but still fails the hook
-check until `mansio-agent install --runtime codex --experimental-stop-hook`
-writes the managed entry. `doctor opencode`, `doctor agy`, and `doctor generic`
+`codex-cli 0.162.1`. A runtime is `verified` only after a real idle-wake
+conformance run; any other status fails the check. `doctor codex` passes the
+capability check, and fails the hook check until
+`mansio-agent install --runtime codex` writes the managed entry. `doctor opencode`, `doctor agy`, and `doctor generic`
 report their declared `experimental` status without a managed installer.
 `unsupported` is reserved for a runtime with no known native path.
 
@@ -485,7 +480,8 @@ MANSIO_USER_ID = "codex-my-project-1"
 ```
 
 Codex (`hooks.json`) uses the same `hooks.SessionStart` structure as Claude
-Code, with `--format codex`. With `--experimental-stop-hook`, it also contains:
+Code, with `--format codex`. A default install also writes a managed `Stop`
+entry:
 
 ```json
 {

@@ -32,7 +32,7 @@ and payload reachable. The mechanism differs and must be evidence-backed.
 | Runtime | Status | Mechanism and evidence (2026-12-05) |
 | --- | --- | --- |
 | Claude Code | `verified` | Managed `Stop` + `asyncRewake` running `mansio-agent watch`; manually observed on tester1/tester2. Installer writes it unless `--no-wake` is passed. |
-| Codex | `verified` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent codex-stop-hook` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. Live TUI conformance on `codex-cli 0.162.1` (2026-12-05): one hook-injected queued turn, no wake loop after 15 s idle, clean shutdown, and implicit MCP session from the SessionStart handoff. The managed handler is opt-in with `mansio-agent install --runtime codex --experimental-stop-hook`; the flag name is retained. |
+| Codex | `verified` | `Stop` hook with an `async` handler (not `asyncRewake`) running `mansio-agent codex-stop-hook` -> `mansio-agent watch` -> `codex queue --thread <session_id> --message <fixed prompt>`. Exit 2 alone does not start a turn. Live TUI conformance on `codex-cli 0.162.1` (2026-12-05): one hook-injected queued turn, no wake loop after 15 s idle, clean shutdown, and implicit MCP session from the SessionStart handoff. The managed handler is installed by default with `mansio-agent install --runtime codex`; `--no-wake` omits it, and `--experimental-stop-hook` is a retained alias. |
 | opencode | `experimental` | Plugin `session.idle` / ACP path from #447 is unverified; no conformance run. |
 | agy | `experimental` | ACP session or hook path from #447 is unverified; no conformance run. |
 | generic | `experimental` | `mansio-agent watch` plus a PTY/tmux supervisor; the host does no turn injection. |
@@ -115,9 +115,9 @@ The path is async `Stop` -> `mansio-agent codex-stop-hook` ->
 prompt>`. Live TUI conformance on 2026-12-05 observed one hook-injected turn,
 no wake loop after 15 s idle, and a clean shutdown; a separate manually queued
 turn proved the implicit MCP session. The capability is `verified`. A default
-`mansio-agent install codex` writes only the SessionStart poll hook;
-`--experimental-stop-hook` opts into the managed `mansio-agent codex-stop-hook`
-handler; the flag name is retained. Known limits: the same `CODEX_HOME` is
+`mansio-agent install codex` writes the managed `mansio-agent codex-stop-hook`
+handler next to the SessionStart poll hook; `--no-wake` omits and removes it,
+and `--experimental-stop-hook` is a retained alias. Known limits: the same `CODEX_HOME` is
 required, a closed session's queued prompt was not exercised, Codex cancels
 unfinished background hooks at session end, the T67 probe used
 `--dangerously-bypass-hook-trust` so the `/hooks` trust gate itself is unprobed,

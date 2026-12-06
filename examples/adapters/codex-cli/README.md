@@ -67,7 +67,7 @@ prints pending messages as session context. Codex also parses the
 
 The complete files are [`config.toml`](config.toml) and [`hooks.json`](hooks.json).
 
-### 4. Idle wake (Stop + `codex queue`, verified, opt-in)
+### 4. Idle wake (Stop + `codex queue`, verified, installed by default)
 
 Status: **verified** on `codex-cli 0.162.1` (2026-12-05). Codex has a per-turn
 `Stop` hook in the interactive TUI only; `codex exec` did not emit `Stop` in the
@@ -78,12 +78,12 @@ clean shutdown. A separate manually queued turn proved the implicit MCP session.
 The T67 probe used `--dangerously-bypass-hook-trust`, so the `/hooks` trust gate
 itself is unprobed.
 
-The installer can write the managed hook when you opt in:
+The installer writes the managed hook by default (pass `--no-wake` to skip
+it):
 
 ```bash
 mansio-agent install --runtime codex --scope user \
-  --url "$MANSIO_URL" --id "$MANSIO_USER_ID" \
-  --experimental-stop-hook
+  --url "$MANSIO_URL" --id "$MANSIO_USER_ID"
 ```
 
 That writes one `Stop` entry with `command: "mansio-agent codex-stop-hook"`,

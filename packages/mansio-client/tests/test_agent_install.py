@@ -502,16 +502,14 @@ def test_install_rejects_a_wake_host_timeout_not_larger_than_the_watcher(
     assert "larger" in capsys.readouterr().err
 
 
-def test_install_codex_warns_that_idle_wake_is_experimental(
+def test_install_codex_installs_the_stop_hook_by_default(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _run(tmp_path, monkeypatch, "install", "codex", "--url", "http://x", "--id", "id-demo-1")
 
-    error = capsys.readouterr().err
-    assert "idle wake for codex is opt-in" in error
-    assert "codex queue" in error
+    assert "warning" not in capsys.readouterr().err
     hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
-    assert "Stop" not in hooks.get("hooks", {})
+    assert len(_codex_stop_hooks(hooks)) == 1
     assert hooks["hooks"]["SessionStart"][0]["hooks"][0]["command"] == (
         "mansio-agent poll --format codex"
     )
@@ -565,14 +563,11 @@ def test_install_codex_experimental_stop_hook_is_idempotent(
     assert session_hook["command"] == "mansio-agent poll --format codex"
 
 
-def test_install_codex_default_writes_no_stop_hook(tmp_path: Path, monkeypatch) -> None:
+def test_install_codex_no_wake_removes_the_stop_hook(tmp_path: Path, monkeypatch) -> None:
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-
-    _run(
-        tmp_path,
-        monkeypatch,
+    args = (
         "install",
         "--runtime",
         "codex",
@@ -583,10 +578,45 @@ def test_install_codex_default_writes_no_stop_hook(tmp_path: Path, monkeypatch) 
         "--id",
         "codex-demo-1",
     )
+    _run(tmp_path, monkeypatch, *args)
+    assert runtimes.has_codex_stop_hook(runtimes.RUNTIMES["codex"], "user")
+
+    _run(tmp_path, monkeypatch, *args, "--no-wake")
 
     data = json.loads((home / ".codex" / "hooks.json").read_text(encoding="utf-8"))
     assert _codex_stop_hooks(data) == []
     assert not runtimes.has_codex_stop_hook(runtimes.RUNTIMES["codex"], "user")
+    assert data["hooks"]["SessionStart"]
+
+
+def test_reinstall_preserves_the_installed_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    args = ("install", "claude-code", "--url", "http://x", "--id", "id-demo-1")
+    _run(tmp_path, monkeypatch, *args, "--token", "secret-token", "--write-token")
+    path = tmp_path / ".claude" / "settings.json"
+    assert (
+        json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["mansio"]["env"]["MANSIO_TOKEN"]
+        == "secret-token"
+    )
+
+    _run(tmp_path, monkeypatch, *args)  # no token flag: keep the installed one
+
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["mcpServers"]["mansio"]["env"]["MANSIO_TOKEN"] == "secret-token"
+
+
+def test_codex_reinstall_preserves_the_installed_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    args = ("install", "codex", "--url", "http://x", "--id", "id-demo-1")
+    _run(tmp_path, monkeypatch, *args, "--token", "secret-token", "--write-token")
+    path = tmp_path / ".codex" / "config.toml"
+    assert 'MANSIO_TOKEN = "secret-token"' in path.read_text(encoding="utf-8")
+
+    _run(tmp_path, monkeypatch, *args)
+
+    assert 'MANSIO_TOKEN = "secret-token"' in path.read_text(encoding="utf-8")
 
 
 def test_install_codex_experimental_stop_hook_preserves_foreign_hooks(
