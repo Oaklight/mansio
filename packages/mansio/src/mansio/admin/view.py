@@ -415,7 +415,6 @@ class AdminView:
             accounts=account_operations.account_list(self._operations, principal)
         )
 
-
     def account(self, principal: Principal, account_id: str) -> AdminAccountResult:
         return AdminAccountResult(
             account=account_operations.account_get(self._operations, principal, account_id)

@@ -551,7 +551,9 @@ class TestAdminRoutes:
         )
         event = next(e for e in _audit(bus) if e.msg_type == "account_key_rotated")
         assert event.metadata["key_id"] == key["id"]
-        assert json.loads(event.payload)["actor"] == store.get_login_by_username("root")["account_id"]
+        assert (
+            json.loads(event.payload)["actor"] == store.get_login_by_username("root")["account_id"]
+        )
         beta_key = root.post(
             f"{url}/api/accounts", json={"account_id": "beta", "label": "beta"}
         ).json()["key"]

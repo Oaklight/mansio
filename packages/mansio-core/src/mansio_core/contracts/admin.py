@@ -396,9 +396,7 @@ def parse_account_create(body: Any) -> AccountCreateRequest:
     username = _string(data, "username", required=False)
     password = _string(data, "password", required=False)
     if (username is None) != (password is None):
-        raise ContractError(
-            "username and password must be supplied together", field="username"
-        )
+        raise ContractError("username and password must be supplied together", field="username")
     return AccountCreateRequest(
         account_id=_id_field(data, "account_id"),
         display_name=display_name,
@@ -922,9 +920,7 @@ class AccountCreatedResult(WireResult):
     it is absent when the request created a panel login.
     """
 
-    _omit_none: ClassVar[frozenset[str]] = frozenset(
-        {"key", "audit_event_id", "audit_error"}
-    )
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"key", "audit_event_id", "audit_error"})
 
     ok: bool = True
     account: dict = field(default_factory=dict)
