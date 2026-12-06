@@ -22,7 +22,6 @@ from mansio.principal import Principal
 from .auth import SessionAuth
 from .routes import account_keys as account_key_routes
 from .routes import accounts as account_routes
-from .routes import admin_users as admin_user_routes
 from .routes import auth as auth_routes
 from .routes import channels as channel_routes
 from .routes import config as config_routes
@@ -36,7 +35,7 @@ from .routes import system as system_routes
 from .routes import tokens as token_routes
 from .routes import ui as ui_routes
 from .routes import users as user_routes
-from .routes._scope import READ_METHODS, account_admin_may_call
+from .routes._scope import account_admin_may_call
 from .routes._shared import RouteContext
 from .view import AdminView
 
@@ -287,56 +286,47 @@ class AdminServer:
     def _session_principal(self, session_token: str) -> Principal | None:
         """Build the principal of a valid session; ``None`` revokes it.
 
-        A password session without an admin user is the legacy ``ADMIN``. An
-        admin user session is re-read on every request, so a disabled or
-        removed user loses access at once and a role or account change applies
-        immediately.
+        A password session without an account login is the legacy ``ADMIN``.
+        An account login is re-read on every request, so a disabled login loses
+        access at once and an account change applies immediately. Root is the
+        login whose role is ``root``; it carries no account id, so every
+        existing root gate keeps working.
         """
         auth = self._auth
         assert auth is not None
-        admin_user_id = auth.session_admin_user(session_token)
-        if admin_user_id is None:
+        account_id = auth.session_account(session_token)
+        if account_id is None:
             return Principal.admin()
-        user = (
-            self._token_store.get_admin_user(admin_user_id)
-            if self._token_store is not None
-            else None
-        )
-        if user is None or user["state"] != "active":
+        login = self._token_store.get_login(account_id) if self._token_store is not None else None
+        if login is None or login["state"] != "active":
             auth.revoke_session(session_token)
             return None
-        return Principal.admin_user(user["id"], user["account_id"])
+        if login["role"] == "root":
+            return Principal.admin_user(account_id, None)
+        return Principal.admin_user(account_id, account_id)
 
     def _account_admin_denial(self, principal: Principal, method: str, path: str) -> str | None:
-        """Why an account-bound admin user may not make this call, else ``None``.
+        """Why an account-bound login may not make this call, else ``None``.
 
-        Default deny: only the routes in ``routes/_scope.py`` are open to them,
-        and while their account is disabled only reads are.
+        Default deny: only the routes in ``routes/_scope.py`` are open to them.
+        A disabled account is already refused by ``_session_principal``: in the
+        merged model, disabling the account also disables its login.
         """
         if not principal.is_account_admin:
             return None
         if not account_admin_may_call(method, path):
             return "This admin route is not available to account admins"
-        if method not in READ_METHODS and self._account_disabled(principal.account_id):
-            return "This account is disabled; its admins are read-only"
         return None
 
-    def _account_disabled(self, account_id: str | None) -> bool:
-        """Whether *account_id* is disabled (an account admin is then read-only)."""
-        if account_id is None or self._token_store is None:
-            return False
-        account = self._token_store.get_account(account_id)
-        return account is not None and account["state"] == "disabled"
-
     def _bootstrap_root(self) -> None:
-        """Create the ``root`` admin user from the configured password if none exist."""
+        """Create the ``root`` account login from the configured password if none exists."""
         if self._auth is None or self._token_store is None:
             return
         if self._token_store.bootstrap_root(self._auth.password):
             logger.info(
-                "Admin users: created 'root' from the configured admin password. "
+                "Account logins: created 'root' from the configured admin password. "
                 "The database is now authoritative; change it with "
-                "POST /api/admin-users/<id>/password."
+                "POST /api/accounts/root/password."
             )
 
     def _setup_middleware(self) -> None:
@@ -422,7 +412,6 @@ class AdminServer:
             account_routes,
             account_key_routes,
             group_routes,
-            admin_user_routes,
             me_agent_routes,
         ):
             module.register(self._app, ctx)

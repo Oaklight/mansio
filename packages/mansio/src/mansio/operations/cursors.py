@@ -48,7 +48,7 @@ def _owner(ctx: OperationContext, principal: Principal, requested: str | None) -
     """
     if principal.user_id is None and principal.kind not in _CURSOR_PRIVILEGED_KINDS:
         # Fail closed: only the kinds below may name another user. A kind added
-        # later (account key, admin user) must be granted cursor access here.
+        # later (account key, account login) must be granted cursor access here.
         raise OperationError("forbidden", "Cursor endpoints are not available to this credential")
     bound = principal.user_id
     if bound is not None:

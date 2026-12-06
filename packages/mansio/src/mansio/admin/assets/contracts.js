@@ -51,7 +51,7 @@ export function parseErrorEnvelope(raw, document) {
  * @typedef {Object} AccountCreatedResult
  * @property {boolean} ok
  * @property {Object} account
- * @property {Object} key
+ * @property {Object|null} [key]
  * @property {string|null} [audit_event_id]
  * @property {string|null} [audit_error]
  */
@@ -63,8 +63,9 @@ export function parseAccountCreatedResult(raw) {
     expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
     requireField(obj, 'account', document);
     expectType(obj.account, 'object', `${document}: account must be object`);
-    requireField(obj, 'key', document);
-    expectType(obj.key, 'object', `${document}: key must be object`);
+    if (obj.key !== undefined && obj.key !== null) {
+        expectType(obj.key, 'object', `${document}: key must be object`);
+    }
     if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
         expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
     }
@@ -146,6 +147,32 @@ export function parseAccountKeyRotatedResult(raw) {
     expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
     requireField(obj, 'key', document);
     expectType(obj.key, 'object', `${document}: key must be object`);
+    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
+        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
+    }
+    if (obj.audit_error !== undefined && obj.audit_error !== null) {
+        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
+    }
+    return Object.freeze({ ...obj });
+}
+
+// POST /api/accounts/<account_id>/password
+
+/**
+ * @typedef {Object} AccountPasswordResult
+ * @property {boolean} ok
+ * @property {string} account_id
+ * @property {string|null} [audit_event_id]
+ * @property {string|null} [audit_error]
+ */
+
+export function parseAccountPasswordResult(raw) {
+    const document = 'POST /api/accounts/<account_id>/password';
+    const obj = expectObject(raw, document);
+    requireField(obj, 'ok', document);
+    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
+    requireField(obj, 'account_id', document);
+    expectType(obj.account_id, 'string', `${document}: account_id must be string`);
     if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
         expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
     }
@@ -738,32 +765,6 @@ export function parseAdminTokensResult(raw) {
     return Object.freeze({ ...obj });
 }
 
-// POST /api/admin-users
-
-/**
- * @typedef {Object} AdminUserCreatedResult
- * @property {boolean} ok
- * @property {Object} user
- * @property {string|null} [audit_event_id]
- * @property {string|null} [audit_error]
- */
-
-export function parseAdminUserCreatedResult(raw) {
-    const document = 'POST /api/admin-users';
-    const obj = expectObject(raw, document);
-    requireField(obj, 'ok', document);
-    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
-    requireField(obj, 'user', document);
-    expectType(obj.user, 'object', `${document}: user must be object`);
-    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
-        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
-    }
-    if (obj.audit_error !== undefined && obj.audit_error !== null) {
-        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
-    }
-    return Object.freeze({ ...obj });
-}
-
 // DELETE /api/users/<user_id>
 
 /**
@@ -811,32 +812,6 @@ export function parseAdminUserDetailResult(raw) {
     return Object.freeze({ ...obj });
 }
 
-// POST /api/admin-users/<id>/password
-
-/**
- * @typedef {Object} AdminUserPasswordResult
- * @property {boolean} ok
- * @property {string} user_id
- * @property {string|null} [audit_event_id]
- * @property {string|null} [audit_error]
- */
-
-export function parseAdminUserPasswordResult(raw) {
-    const document = 'POST /api/admin-users/<id>/password';
-    const obj = expectObject(raw, document);
-    requireField(obj, 'ok', document);
-    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
-    requireField(obj, 'user_id', document);
-    expectType(obj.user_id, 'string', `${document}: user_id must be string`);
-    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
-        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
-    }
-    if (obj.audit_error !== undefined && obj.audit_error !== null) {
-        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
-    }
-    return Object.freeze({ ...obj });
-}
-
 // POST /api/users
 
 /**
@@ -858,21 +833,6 @@ export function parseAdminUserRegisteredResult(raw) {
     return Object.freeze({ ...obj });
 }
 
-// GET /api/admin-users
-
-/**
- * @typedef {Object} AdminUserRosterResult
- * @property {Array<Object>} users
- */
-
-export function parseAdminUserRosterResult(raw) {
-    const document = 'GET /api/admin-users';
-    const obj = expectObject(raw, document);
-    requireField(obj, 'users', document);
-    expectType(obj.users, 'array', `${document}: users must be array`);
-    return Object.freeze({ ...obj });
-}
-
 // GET /api/users/<user_id>/tokens
 
 /**
@@ -888,35 +848,6 @@ export function parseAdminUserTokensResult(raw) {
     expectType(obj.user_id, 'string', `${document}: user_id must be string`);
     requireField(obj, 'tokens', document);
     expectType(obj.tokens, 'array', `${document}: tokens must be array`);
-    return Object.freeze({ ...obj });
-}
-
-// PATCH /api/admin-users/<id>
-
-/**
- * @typedef {Object} AdminUserUpdatedResult
- * @property {boolean} ok
- * @property {Object} user
- * @property {boolean} changed
- * @property {string|null} [audit_event_id]
- * @property {string|null} [audit_error]
- */
-
-export function parseAdminUserUpdatedResult(raw) {
-    const document = 'PATCH /api/admin-users/<id>';
-    const obj = expectObject(raw, document);
-    requireField(obj, 'ok', document);
-    expectType(obj.ok, 'boolean', `${document}: ok must be boolean`);
-    requireField(obj, 'user', document);
-    expectType(obj.user, 'object', `${document}: user must be object`);
-    requireField(obj, 'changed', document);
-    expectType(obj.changed, 'boolean', `${document}: changed must be boolean`);
-    if (obj.audit_event_id !== undefined && obj.audit_event_id !== null) {
-        expectType(obj.audit_event_id, 'string', `${document}: audit_event_id must be string`);
-    }
-    if (obj.audit_error !== undefined && obj.audit_error !== null) {
-        expectType(obj.audit_error, 'string', `${document}: audit_error must be string`);
-    }
     return Object.freeze({ ...obj });
 }
 

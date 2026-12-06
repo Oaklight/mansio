@@ -5,12 +5,11 @@ import test, { after } from 'node:test';
 import { buttonByText, installDom, textOf } from './dom_stub.js';
 
 const dom = installDom();
-const { toAccount, toAccountKey, toAdminUser, toLinkedAgent, toUser } = await import(
+const { toAccount, toAccountKey, toLinkedAgent, toUser } = await import(
     '../../src/mansio/admin/assets/models.js'
 );
 const { api, ApiError } = await import('../../src/mansio/admin/assets/api.js');
 const accountsView = await import('../../src/mansio/admin/assets/views/accounts.js');
-const adminUsers = await import('../../src/mansio/admin/assets/views/admin_users.js');
 const usersView = await import('../../src/mansio/admin/assets/views/users.js');
 
 function rawKey(overrides = {}) {
@@ -28,22 +27,7 @@ function rawKey(overrides = {}) {
     };
 }
 
-function rawAdminUser(overrides = {}) {
-    return {
-        id: 'u1',
-        username: 'alice',
-        role: 'admin',
-        account_id: 'acme',
-        agent_id: null,
-        state: 'active',
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        last_login_at: null,
-        ...overrides,
-    };
-}
-
-function rawAccount() {
+function rawAccount(overrides = {}) {
     return {
         account_id: 'acme',
         display_name: '',
@@ -54,27 +38,33 @@ function rawAccount() {
         max_tokens: null,
         max_owned_channels: null,
         max_publish_per_minute: null,
+        username: 'alice',
+        role: 'admin',
+        agent_id: null,
+        last_login_at: null,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
         updated_by: null,
         user_count: 1,
         token_count: 1,
+        ...overrides,
     };
 }
 
 const ctx = { refresh: () => {}, navigate: () => {} };
 
-test('models keep the secret-free key and admin user fields', () => {
+test('models keep the secret-free account and key fields', () => {
     const key = toAccountKey(rawKey());
     assert.deepEqual(Object.keys(key).sort(), [
         'account_id', 'created_at', 'created_by', 'id', 'key_prefix', 'label',
         'last_used_at', 'revoked_at', 'scopes',
     ]);
-    const user = toAdminUser(rawAdminUser());
-    assert.equal(user.username, 'alice');
-    assert.equal('password_hash' in user, false);
+    const account = toAccount(rawAccount());
+    assert.equal(account.username, 'alice');
+    assert.equal(account.role, 'admin');
+    assert.equal('password_hash' in account, false);
     assert.throws(() => toAccountKey({ ...rawKey(), id: 5 }));
-    assert.throws(() => toAdminUser({ ...rawAdminUser(), state: null }));
+    assert.throws(() => toAccount({ ...rawAccount(), state: null }));
 });
 
 test('roster rows carry the account and the presence metadata', () => {
@@ -163,41 +153,38 @@ test('the keys section says root manages keys when the server answers 403', asyn
     }
 });
 
-test('admin user validation mirrors the server rules', () => {
-    const ok = { username: 'alice', password: 'longenough', accountId: 'acme' };
-    assert.equal(adminUsers.validateNewUser(ok), null);
-    assert.match(adminUsers.validateNewUser({ ...ok, username: 'Bad Name' }), /Username/);
-    assert.match(adminUsers.validateNewUser({ ...ok, username: 'ab' }), /Username/);
-    assert.match(adminUsers.validateNewUser({ ...ok, password: 'short' }), /at least 8/);
-    assert.match(adminUsers.validateNewUser({ ...ok, password: 'x'.repeat(257) }), /at most 256/);
-    assert.match(adminUsers.validateNewUser({ ...ok, accountId: '' }), /account/);
+test('account validation mirrors the server rules', () => {
+    const ok = { accountId: 'acme', username: 'alice', password: 'longenough' };
+    assert.equal(accountsView.validateNewAccount(ok), null);
+    assert.match(accountsView.validateNewAccount({ ...ok, accountId: 'Bad Id' }), /Account ID/);
+    assert.match(accountsView.validateNewAccount({ ...ok, username: 'Bad Name' }), /Username/);
+    assert.match(accountsView.validateNewAccount({ ...ok, username: 'ab' }), /Username/);
+    assert.match(accountsView.validateNewAccount({ ...ok, password: 'short' }), /at least 8/);
+    assert.match(accountsView.validateNewAccount({ ...ok, password: 'x'.repeat(257) }), /at most 256/);
 });
 
 test('password change needs the current password only for oneself and a match', () => {
     const base = { current: 'old-password', next: 'new-password', confirm: 'new-password', needsCurrent: true };
-    assert.equal(adminUsers.validatePasswordChange(base), null);
-    assert.match(adminUsers.validatePasswordChange({ ...base, current: '' }), /current password/);
-    assert.equal(adminUsers.validatePasswordChange({ ...base, current: '', needsCurrent: false }), null);
-    assert.match(adminUsers.validatePasswordChange({ ...base, confirm: 'different' }), /do not match/);
-    assert.match(adminUsers.validatePasswordChange({ ...base, next: 'short', confirm: 'short' }), /at least 8/);
+    assert.equal(accountsView.validatePasswordChange(base), null);
+    assert.match(accountsView.validatePasswordChange({ ...base, current: '' }), /current password/);
+    assert.equal(accountsView.validatePasswordChange({ ...base, current: '', needsCurrent: false }), null);
+    assert.match(accountsView.validatePasswordChange({ ...base, confirm: 'different' }), /do not match/);
+    assert.match(accountsView.validatePasswordChange({ ...base, next: 'short', confirm: 'short' }), /at least 8/);
 });
 
 test('role labels and the state toggle rules', () => {
-    const root = toAdminUser(rawAdminUser({ id: 'r', username: 'root', role: 'root', account_id: null }));
-    const alice = toAdminUser(rawAdminUser());
-    assert.equal(adminUsers.roleLabel(root), 'root (all accounts)');
-    assert.equal(adminUsers.roleLabel(alice), 'admin of acme');
-    assert.equal(adminUsers.nextState(alice), 'disabled');
-    assert.equal(adminUsers.nextState({ ...alice, state: 'disabled' }), 'active');
-    const me = { id: 'r', role: 'root' };
-    assert.equal(adminUsers.canToggle(alice, me), true);
-    assert.equal(adminUsers.canToggle(root, me), false);
-    assert.equal(adminUsers.canToggle(alice, { id: 'u1', role: 'admin' }), false);
-    assert.equal(adminUsers.canToggle(alice, { id: 'x', role: 'admin' }), false);
+    const root = toAccount(rawAccount({ account_id: 'root', username: 'root', role: 'root' }));
+    const alice = toAccount(rawAccount());
+    assert.equal(accountsView.roleLabel(root), 'root (all accounts)');
+    assert.equal(accountsView.roleLabel(alice), 'admin (this account)');
+    const me = { account_id: 'root', role: 'root' };
+    assert.equal(accountsView.canToggle(alice, me), true);
+    assert.equal(accountsView.canToggle(root, me), false);
+    assert.equal(accountsView.canToggle(alice, { account_id: 'acme', role: 'admin' }), false);
 });
 
 test('password fields are masked, autocomplete-hinted, start empty and are wiped', () => {
-    const field = adminUsers.passwordField('New password', 'new-password');
+    const field = accountsView.passwordField('New password', 'new-password');
     assert.equal(field.input.getAttribute('type'), 'password');
     assert.equal(field.input.getAttribute('autocomplete'), 'new-password');
     assert.equal(field.input.value, '');
@@ -207,10 +194,10 @@ test('password fields are masked, autocomplete-hinted, start empty and are wiped
 });
 
 test('the password dialog has masked empty inputs and clears them when closed', () => {
-    const me = { id: 'u1', role: 'admin' };
-    const user = toAdminUser(rawAdminUser());
+    const me = { account_id: 'acme', role: 'admin' };
+    const account = toAccount(rawAccount());
     const ownBody = dom.document.body;
-    adminUsers.passwordDialog(user, me, () => {});
+    accountsView.passwordDialog(account, me, () => {});
     const inputs = ownBody.querySelectorAll('input');
     assert.equal(inputs.length, 3); // current, new, confirm: it is my own password
     assert.deepEqual(
@@ -227,9 +214,9 @@ test('the password dialog has masked empty inputs and clears them when closed', 
     assert.equal(ownBody.querySelectorAll('input').length, 0); // the dialog is gone
 });
 
-test('root resetting another user sees no current-password field', () => {
+test('root resetting another account sees no current-password field', () => {
     const body = dom.document.body;
-    adminUsers.passwordDialog(toAdminUser(rawAdminUser()), { id: 'r', role: 'root' }, () => {});
+    accountsView.passwordDialog(toAccount(rawAccount()), { account_id: 'root', role: 'root' }, () => {});
     const inputs = body.querySelectorAll('input');
     assert.equal(inputs.length, 2);
     buttonByText(body, 'Cancel').listeners.click[0]();
@@ -238,18 +225,18 @@ test('root resetting another user sees no current-password field', () => {
 test('user-facing strings render real characters, not escape sequences', async () => {
     const original = {
         me: api.me,
-        listAdminUsers: api.listAdminUsers,
         listAccounts: api.listAccounts,
         getMyAgent: api.getMyAgent,
     };
     api.getMyAgent = async () => ({ agent: null });
-    api.me = async () => ({ id: 'r', username: 'root', role: 'root', account_id: null, legacy: false });
-    api.listAdminUsers = async () => ({ users: [toAdminUser(rawAdminUser())] });
-    api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
+    api.me = async () => ({ account_id: null, username: 'root', role: 'root', legacy: true });
+    api.listAccounts = async () => ({
+        accounts: [toAccount(rawAccount({ account_id: 'root', username: 'root', role: 'root' }))],
+    });
     try {
-        const result = await adminUsers.render({ id: null }, ctx);
+        const result = await accountsView.render({ id: null }, ctx);
         const text = textOf(result.main);
-        assert.match(text, /1 admin user\(s\) \u00b7 signed in as root/);
+        assert.match(text, /signed in as root/);
         assert.doesNotMatch(text, /\\u[0-9a-f]{4}/i);
     } finally {
         Object.assign(api, original);
@@ -271,63 +258,66 @@ test('the roster account filter falls back to all when its account is gone', () 
     assert.equal(usersView.resolveAccountFilter('gone', []), 'all');
 });
 
-test('the admin users page lists users and the detail never shows a password', async () => {
+test('the accounts page lists logins and the detail never shows a password', async () => {
     const original = {
         me: api.me,
-        listAdminUsers: api.listAdminUsers,
         listAccounts: api.listAccounts,
+        getAccount: api.getAccount,
         getMyAgent: api.getMyAgent,
     };
     api.getMyAgent = async () => ({ agent: null });
-    api.me = async () => ({ id: 'r', username: 'root', role: 'root', account_id: null, legacy: false });
-    api.listAdminUsers = async () => ({ users: [toAdminUser(rawAdminUser())] });
+    api.me = async () => ({ account_id: null, username: 'root', role: 'root', legacy: false });
     api.listAccounts = async () => ({ accounts: [toAccount(rawAccount())] });
+    api.getAccount = async () => ({ account: toAccount(rawAccount()) });
     try {
-        const result = await adminUsers.render({ id: 'u1' }, ctx);
+        const result = await accountsView.render({ id: 'acme' }, ctx);
         const main = textOf(result.main);
         assert.match(main, /alice/);
-        assert.match(main, /admin of acme/);
-        assert.match(main, /Create user/);
+        assert.match(main, /Create account/);
         const detail = textOf(result.detail);
         assert.match(detail, /Change password/);
         assert.match(detail, /Disable/);
+        assert.match(detail, /admin \(this account\)/);
         assert.doesNotMatch(detail + main, /password_hash|scrypt/);
     } finally {
         Object.assign(api, original);
     }
 });
 
-test('a non-root admin sees an explanation instead of the user list', async () => {
-    const original = { me: api.me, listAdminUsers: api.listAdminUsers, getMyAgent: api.getMyAgent };
-    api.getMyAgent = async () => ({ agent: toLinkedAgent({ user_id: 'agent-one', token_count: 1, accounts: ['acme'] }) });
-    api.me = async () => ({ id: 'u1', username: 'alice', role: 'admin', account_id: 'acme', legacy: false });
-    api.listAdminUsers = async () => {
-        throw new ApiError(403, 'Forbidden', 'forbidden');
+test('a root account offers no disable action', async () => {
+    const original = {
+        me: api.me,
+        listAccounts: api.listAccounts,
+        getAccount: api.getAccount,
+        getMyAgent: api.getMyAgent,
     };
+    api.getMyAgent = async () => ({ agent: null });
+    api.me = async () => ({ account_id: null, username: 'root', role: 'root', legacy: false });
+    api.listAccounts = async () => ({
+        accounts: [toAccount(rawAccount({ account_id: 'root', username: 'root', role: 'root' }))],
+    });
+    api.getAccount = async () => ({
+        account: toAccount(rawAccount({ account_id: 'root', username: 'root', role: 'root' })),
+    });
     try {
-        const result = await adminUsers.render({ id: null }, ctx);
-        const text = textOf(result.main);
-        assert.match(text, /managed by root/);
-        // an account admin still manages its own agent
-        assert.match(text, /My agent/);
-        assert.match(text, /agent-one/);
-        assert.match(text, /Create my agent token/);
+        const result = await accountsView.render({ id: 'root' }, ctx);
+        assert.doesNotMatch(textOf(result.detail), /Disable/);
     } finally {
         Object.assign(api, original);
     }
 });
 
 test('agent link helpers', () => {
-    assert.equal(adminUsers.agentLinkProblem('agent-one'), null);
-    assert.match(adminUsers.agentLinkProblem('Bad Id'), /Agent ID/);
-    assert.match(adminUsers.agentLinkProblem(''), /Agent ID/);
+    assert.equal(accountsView.agentLinkProblem('agent-one'), null);
+    assert.match(accountsView.agentLinkProblem('Bad Id'), /Agent ID/);
+    assert.match(accountsView.agentLinkProblem(''), /Agent ID/);
     const agent = toLinkedAgent({ user_id: 'agent-one', token_count: 2, accounts: ['acme'] });
-    assert.equal(adminUsers.agentSummary(agent), 'agent-one \u00b7 2 token(s) \u00b7 acme');
-    assert.equal(adminUsers.tokenBlockedReason(agent), null);
-    assert.match(adminUsers.tokenBlockedReason(null), /Link an agent first/);
-    assert.match(adminUsers.tokenBlockedReason({ ...agent, token_count: 0 }), /no live tokens/);
+    assert.equal(accountsView.agentSummary(agent), 'agent-one · 2 token(s) · acme');
+    assert.equal(accountsView.tokenBlockedReason(agent), null);
+    assert.match(accountsView.tokenBlockedReason(null), /Link an agent first/);
+    assert.match(accountsView.tokenBlockedReason({ ...agent, token_count: 0 }), /no live tokens/);
     assert.match(
-        adminUsers.tokenBlockedReason({ ...agent, accounts: ['acme', 'beta'] }),
+        accountsView.tokenBlockedReason({ ...agent, accounts: ['acme', 'beta'] }),
         /several accounts/,
     );
     assert.throws(() => toLinkedAgent({ user_id: 'x', token_count: 0, accounts: [1] }));
@@ -335,11 +325,11 @@ test('agent link helpers', () => {
 
 test('the link dialog prefills the linked agent and the token is never prefilled', () => {
     const body = dom.document.body;
-    adminUsers.linkDialog(() => {}, 'agent-one');
+    accountsView.linkDialog(() => {}, 'agent-one');
     const input = body.querySelectorAll('input')[0];
     assert.equal(input.value, 'agent-one');
     buttonByText(body, 'Cancel').listeners.click[0]();
-    adminUsers.linkDialog(() => {});
+    accountsView.linkDialog(() => {});
     assert.equal(body.querySelectorAll('input')[0].value, '');
     buttonByText(body, 'Cancel').listeners.click[0]();
 });
@@ -350,7 +340,7 @@ test('the My agent card disables the token button for a multi-account agent', as
         agent: toLinkedAgent({ user_id: 'agent-one', token_count: 2, accounts: ['acme', 'beta'] }),
     });
     try {
-        const card = await adminUsers.myAgentCard(ctx);
+        const card = await accountsView.myAgentCard(ctx);
         assert.equal(buttonByText(card, 'Create my agent token').disabled, true);
         assert.match(textOf(card), /several accounts/);
     } finally {
@@ -362,16 +352,16 @@ test('the My agent card shows the link state and disables the token button witho
     const original = api.getMyAgent;
     try {
         api.getMyAgent = async () => ({ agent: null });
-        const none = textOf(await adminUsers.myAgentCard(ctx));
+        const none = textOf(await accountsView.myAgentCard(ctx));
         assert.match(none, /No agent linked/);
         assert.match(none, /Link agent/);
         assert.match(none, /Link an agent first/);
         api.getMyAgent = async () => ({
             agent: toLinkedAgent({ user_id: 'agent-one', token_count: 1, accounts: ['acme'] }),
         });
-        const linked = await adminUsers.myAgentCard(ctx);
+        const linked = await accountsView.myAgentCard(ctx);
         const text = textOf(linked);
-        assert.match(text, /agent-one \u00b7 1 token\(s\) \u00b7 acme/);
+        assert.match(text, /agent-one · 1 token\(s\) · acme/);
         assert.match(text, /Change agent/);
         assert.match(text, /Unlink/);
         assert.equal(buttonByText(linked, 'Create my agent token').disabled, false);

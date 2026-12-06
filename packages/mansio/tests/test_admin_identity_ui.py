@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -29,13 +30,21 @@ def server(tmp_path):
     bus.close()
 
 
-def test_the_new_view_is_served_and_wired(server):
-    with urllib.request.urlopen(f"{server}/assets/views/admin_users.js", timeout=5) as resp:
+def test_the_accounts_view_is_served_and_wired(server):
+    with urllib.request.urlopen(f"{server}/assets/views/accounts.js", timeout=5) as resp:
         assert resp.status == 200 and "javascript" in resp.headers["Content-Type"]
-        assert "validateNewUser" in resp.read().decode()
+        assert "validateNewAccount" in resp.read().decode()
     with urllib.request.urlopen(f"{server}/assets/app.js", timeout=5) as resp:
         app = resp.read().decode()
-    assert "views/admin_users.js" in app and "'admin-users'" in app
+    assert "views/accounts.js" in app
+    assert "'admin-users'" not in app
+    assert "{ name: 'users', label: 'Users'" in app
+
+
+def test_the_retired_admin_users_view_is_not_served(server):
+    with pytest.raises(urllib.error.HTTPError) as failure:
+        urllib.request.urlopen(f"{server}/assets/views/admin_users.js", timeout=5)
+    assert failure.value.code == 404
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")

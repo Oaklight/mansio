@@ -24,6 +24,196 @@ import {
 } from '../ui.js';
 import { revealToken } from './tokens.js';
 
+// An account is the panel login: the same row carries the tenant settings and
+// one username/password. Root is the account `root`; it has no account id in
+// the principal, so it is never scoped.
+
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 256;
+const USERNAME_RE = /^[a-z0-9._-]{3,64}$/;
+const ACCOUNT_ID_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
+
+/** Why a password is unacceptable, or null. */
+export function passwordProblem(password) {
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+        return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+        return `Password must be at most ${MAX_PASSWORD_LENGTH} characters.`;
+    }
+    return null;
+}
+
+/** Why a new account cannot be submitted, or null. The server checks the same rules. */
+export function validateNewAccount({ accountId, username, password }) {
+    if (!ACCOUNT_ID_RE.test(accountId || '')) {
+        return 'Account ID must be 3-64 chars, lowercase letters, digits and hyphens.';
+    }
+    if (!USERNAME_RE.test(username || '')) {
+        return 'Username must be 3-64 characters of a-z, 0-9, ".", "_" or "-".';
+    }
+    return passwordProblem(password);
+}
+
+/** Why a password change cannot be submitted, or null. */
+export function validatePasswordChange({ current, next, confirm, needsCurrent }) {
+    if (needsCurrent && !current) return 'Enter your current password.';
+    const problem = passwordProblem(next);
+    if (problem) return problem;
+    if (next !== confirm) return 'The new passwords do not match.';
+    return null;
+}
+
+/** Human label of an account's role. */
+export function roleLabel(account) {
+    return account.role === 'root' ? 'root (all accounts)' : 'admin (this account)';
+}
+
+/** Whether the signed-in account may disable this one (never root, never itself). */
+export function canToggle(account, me) {
+    return me.role === 'root' && account.role !== 'root';
+}
+
+/** A password field whose value is cleared by `wipe()`. */
+export function passwordField(label, autocomplete) {
+    const field = textField({ label, type: 'password' });
+    const input = field.querySelector('input');
+    input.setAttribute('autocomplete', autocomplete);
+    return { field, input, wipe: () => (input.value = '') };
+}
+
+const AGENT_ID_RE = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
+
+/** Why an agent id cannot be submitted, or null. The server checks ownership. */
+export function agentLinkProblem(userId) {
+    return AGENT_ID_RE.test(userId || '')
+        ? null
+        : 'Agent ID must be 3-64 chars, lowercase letters, digits and hyphens.';
+}
+
+/** One line describing a linked agent. */
+export function agentSummary(agent) {
+    const accounts = agent.accounts.length ? agent.accounts.join(', ') : 'no account';
+    return `${agent.user_id} · ${agent.token_count} token(s) · ${accounts}`;
+}
+
+/** Why "create my agent token" is unavailable, or null. */
+export function tokenBlockedReason(agent) {
+    if (!agent) return 'Link an agent first.';
+    if (agent.token_count === 0) return 'The linked agent has no live tokens; ask root.';
+    if (agent.accounts.length !== 1) {
+        return 'The linked agent has tokens in several accounts; a token cannot be issued for it.';
+    }
+    return null;
+}
+
+export function linkDialog(onLinked, current = '') {
+    const userId = textField({ label: 'Agent ID', placeholder: 'agent-alice', value: current });
+    let dialog;
+    dialog = modal({
+        title: 'Link my agent',
+        body: [
+            userId,
+            el('p', {
+                className: 'muted',
+                text: 'You can link only an agent that already belongs to your account. Root creates new agents.',
+            }),
+        ],
+        actions: [
+            { label: 'Cancel', onClick: () => dialog.close() },
+            {
+                label: 'Link',
+                variant: 'primary',
+                onClick: async () => {
+                    const id = userId.querySelector('input').value.trim();
+                    const problem = agentLinkProblem(id);
+                    if (problem) {
+                        toast(problem, 'error');
+                        return;
+                    }
+                    try {
+                        const result = await api.linkMyAgent(id);
+                        dialog.close();
+                        if (result.audit_error) {
+                            toast(`Linked, but audit failed: ${result.audit_error}`, 'error');
+                        } else {
+                            toast(result.changed ? `Linked ${id}` : `${id} is already linked`);
+                        }
+                        onLinked();
+                    } catch (error) {
+                        toast(error.message || 'Failed to link agent', 'error');
+                    }
+                },
+            },
+        ],
+    });
+    dialog.open();
+}
+
+async function createMyToken(agent, ctx) {
+    try {
+        const result = await api.createMyToken('');
+        revealToken(result.token.token, `Token for ${agent.user_id}`);
+        ctx.refresh();
+    } catch (error) {
+        toast(error.message || 'Failed to create token', 'error');
+    }
+}
+
+async function unlinkAgent(agent, ctx) {
+    const confirmed = await confirmAction(`Unlink ${agent.user_id}? Its tokens keep working.`, {
+        title: 'Unlink agent',
+        confirmLabel: 'Unlink',
+    });
+    if (!confirmed) return;
+    try {
+        const result = await api.unlinkMyAgent();
+        if (result.audit_error) {
+            toast(`Unlinked, but audit failed: ${result.audit_error}`, 'error');
+        } else {
+            toast('Agent unlinked');
+        }
+        ctx.refresh();
+    } catch (error) {
+        toast(error.message || 'Failed to unlink agent', 'error');
+    }
+}
+
+/** The "My agent" card: the linked agent, link/unlink and a token for it. */
+export async function myAgentCard(ctx) {
+    let agent = null;
+    try {
+        ({ agent } = await api.getMyAgent());
+    } catch (error) {
+        return card('My agent', el('p', { className: 'muted', text: error.message }));
+    }
+    const blocked = tokenBlockedReason(agent);
+    return card(
+        'My agent',
+        [
+            agent
+                ? el('p', { className: 'mono', text: agentSummary(agent) })
+                : el('p', { className: 'muted', text: 'No agent linked.' }),
+            el(
+                'div',
+                { className: 'chip-row' },
+                button({
+                    label: agent ? 'Change agent' : 'Link agent',
+                    onClick: () => linkDialog(() => ctx.refresh(), agent ? agent.user_id : ''),
+                }),
+                agent ? button({ label: 'Unlink', onClick: () => unlinkAgent(agent, ctx) }) : null,
+                button({
+                    label: 'Create my agent token',
+                    variant: 'primary',
+                    disabled: blocked !== null,
+                    onClick: () => createMyToken(agent, ctx),
+                }),
+            ),
+            blocked ? el('p', { className: 'muted', text: blocked }) : null,
+        ],
+    );
+}
+
 const filters = { search: '', state: 'all' };
 
 const QUOTA_FIELDS = [
@@ -76,6 +266,108 @@ export async function changeAccountState(accountId, action, options = {}, client
 
 export async function changeAccountQuota(accountId, limits, client = api) {
     return client.setAccountQuota(accountId, limits);
+}
+
+function createAccountDialog(onCreated) {
+    const accountId = textField({ label: 'Account ID', placeholder: 'acme' });
+    const username = textField({ label: 'Login username', placeholder: 'alice' });
+    const password = passwordField('Password', 'new-password');
+    let dialog;
+    const close = () => {
+        password.wipe();
+        dialog.close();
+    };
+    dialog = modal({
+        title: 'Create account',
+        body: [
+            accountId,
+            username,
+            password.field,
+            el('p', {
+                className: 'muted',
+                text: 'An account is a panel login and a tenant: it owns agents and their tokens, holds the quotas and signs in with the username and password.',
+            }),
+        ],
+        onClose: () => password.wipe(),
+        actions: [
+            { label: 'Cancel', onClick: close },
+            {
+                label: 'Create',
+                variant: 'primary',
+                onClick: async () => {
+                    const values = {
+                        accountId: accountId.querySelector('input').value.trim(),
+                        username: username.querySelector('input').value.trim(),
+                        password: password.input.value,
+                    };
+                    const problem = validateNewAccount(values);
+                    if (problem) {
+                        toast(problem, 'error');
+                        return;
+                    }
+                    try {
+                        await api.createAccount(values);
+                        close();
+                        toast(`Created ${values.accountId}`);
+                        onCreated();
+                    } catch (error) {
+                        toast(error.message || 'Failed to create account', 'error');
+                    }
+                },
+            },
+        ],
+    });
+    dialog.open();
+}
+
+export function passwordDialog(account, me, onChanged) {
+    const needsCurrent = me.account_id === account.account_id;
+    const current = needsCurrent ? passwordField('Current password', 'current-password') : null;
+    const next = passwordField('New password', 'new-password');
+    const confirm = passwordField('Confirm new password', 'new-password');
+    const wipeAll = () => [current, next, confirm].forEach((field) => field && field.wipe());
+    let dialog;
+    const close = () => {
+        wipeAll();
+        dialog.close();
+    };
+    dialog = modal({
+        title: `Change password for ${account.username}`,
+        body: [current ? current.field : null, next.field, confirm.field],
+        onClose: wipeAll,
+        actions: [
+            { label: 'Cancel', onClick: close },
+            {
+                label: 'Change password',
+                variant: 'primary',
+                onClick: async () => {
+                    const values = {
+                        current: current ? current.input.value : '',
+                        next: next.input.value,
+                        confirm: confirm.input.value,
+                        needsCurrent,
+                    };
+                    const problem = validatePasswordChange(values);
+                    if (problem) {
+                        toast(problem, 'error');
+                        return;
+                    }
+                    try {
+                        await api.changeAccountPassword(account.account_id, {
+                            newPassword: values.next,
+                            currentPassword: needsCurrent ? values.current : null,
+                        });
+                        close();
+                        toast('Password changed');
+                        onChanged();
+                    } catch (error) {
+                        toast(error.message || 'Failed to change password', 'error');
+                    }
+                },
+            },
+        ],
+    });
+    dialog.open();
 }
 
 function stateDialog(account, onChanged) {
@@ -336,24 +628,48 @@ export async function keysSection(account, ctx) {
     );
 }
 
-async function accountDetail(accountId, ctx) {
+async function accountDetail(accountId, ctx, me) {
     try {
         const { account } = await api.getAccount(accountId);
         const editQuotas = () => quotaDialog(account, () => ctx.refresh());
+        const actions = [{ label: 'Edit quotas', icon: 'settings', onClick: editQuotas }];
+        if (canToggle(account, me)) {
+            actions.unshift({
+                label: account.state === 'disabled' ? 'Enable' : 'Disable',
+                variant: account.state === 'disabled' ? 'primary' : 'danger',
+                icon: account.state === 'disabled' ? 'check' : 'alert',
+                onClick: () => stateDialog(account, () => ctx.refresh()),
+            });
+        }
+        if (account.username) {
+            actions.push({
+                label: 'Change password',
+                icon: 'key',
+                onClick: () => passwordDialog(account, me, () => ctx.refresh()),
+            });
+        }
         return detailPane({
             title: account.display_name || account.account_id,
             subtitle: account.display_name ? account.account_id : 'Account',
-            actions: [
-                {
-                    label: account.state === 'disabled' ? 'Enable' : 'Disable',
-                    variant: account.state === 'disabled' ? 'primary' : 'danger',
-                    icon: account.state === 'disabled' ? 'check' : 'alert',
-                    onClick: () => stateDialog(account, () => ctx.refresh()),
-                },
-                { label: 'Edit quotas', icon: 'settings', onClick: editQuotas },
-            ],
+            actions,
             onClose: () => navigate('accounts'),
             children: [
+                el(
+                    'div',
+                    { className: 'detail-section' },
+                    el('div', { className: 'detail-section-title', text: 'Login' }),
+                    account.username
+                        ? kvTable([
+                              ['Username', account.username],
+                              ['Role', roleLabel(account)],
+                              ['Last sign-in', formatDateTime(account.last_login_at)],
+                          ])
+                        : el('p', {
+                              className: 'muted',
+                              text: 'This account has no panel login; it exists for its agents and tokens.',
+                          }),
+                ),
+                me.account_id && me.role !== 'root' ? await myAgentCard(ctx) : null,
                 el(
                     'div',
                     { className: 'detail-section' },
@@ -414,6 +730,12 @@ async function accountDetail(accountId, ctx) {
 
 export async function render(route, ctx) {
     let accounts;
+    let me;
+    try {
+        me = await api.me();
+    } catch (error) {
+        return { main: errorState(error, () => ctx.refresh()), detail: null };
+    }
     try {
         ({ accounts } = await api.listAccounts());
     } catch (error) {
@@ -440,6 +762,13 @@ export async function render(route, ctx) {
                                   ),
                           },
                           { label: 'State', render: (account) => statusPill(account.state) },
+                          {
+                              label: 'Login',
+                              render: (account) =>
+                                  account.username
+                                      ? el('span', { className: 'mono', text: account.username })
+                                      : el('span', { className: 'muted', text: '—' }),
+                          },
                           { label: 'Users', className: 'num', render: (account) => formatCount(account.user_count) },
                           { label: 'Tokens', className: 'num', render: (account) => formatCount(account.token_count) },
                           { label: 'Quotas', render: (account) => quotaSummary(account) },
@@ -468,8 +797,20 @@ export async function render(route, ctx) {
         pageHeader('Accounts', {
             subtitle: `${accounts.length} accounts · ${formatCount(
                 accounts.reduce((total, account) => total + account.token_count, 0),
-            )} tokens`,
-            actions: [{ icon: 'refresh', ariaLabel: 'Refresh accounts', onClick: () => ctx.refresh() }],
+            )} tokens · signed in as ${me.username || 'root (legacy session)'}`,
+            actions: [
+                ...(me.role === 'root' && !me.legacy
+                    ? [
+                          {
+                              label: 'Create account',
+                              icon: 'plus',
+                              variant: 'primary',
+                              onClick: () => createAccountDialog(() => ctx.refresh()),
+                          },
+                      ]
+                    : []),
+                { icon: 'refresh', ariaLabel: 'Refresh accounts', onClick: () => ctx.refresh() },
+            ],
         }),
         toolbar([
             searchField({
@@ -499,6 +840,6 @@ export async function render(route, ctx) {
 
     return {
         main,
-        detail: route.id ? await accountDetail(route.id, ctx) : null,
+        detail: route.id ? await accountDetail(route.id, ctx, me) : null,
     };
 }

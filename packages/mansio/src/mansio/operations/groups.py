@@ -213,10 +213,10 @@ def group_remove_member(
 
 
 def _actor(principal: Principal) -> str:
-    """Name the caller: the user id, the admin user id, else the principal kind.
+    """Name the caller: the user id, the account id, else the principal kind.
 
     A legacy admin session records ``admin`` (``no_auth`` when auth is off)
-    rather than ``None``; a logged-in admin user is recorded by its id.
+    rather than ``None``; a logged-in account is recorded by its id.
     """
     return principal.actor
 

@@ -1,18 +1,19 @@
-"""Human-as-agent: an admin user links one existing agent and mints tokens for it.
+"""Human-as-agent: an account links one existing user and mints tokens for it.
 
-Ownership rule (until a membership record exists): an account-bound admin user
-may link only an agent that is already owned by its account, i.e. an existing user
-id whose live tokens are all in that account (``TokenStore.account_owns_user``).
-A user id with no tokens (never had any, or all revoked) is not owned by anyone,
-so it cannot be claimed: message-plane authorization is keyed by user id and the
-id would carry whatever it was granted. Creating a brand-new agent identity stays
-root-only. Root has no account and may link any agent that has live tokens.
+Ownership rule (until a membership record exists): an account-bound login may
+link only a user that is already owned by its account, i.e. an existing user id
+whose live tokens are all in that account (``TokenStore.account_owns_user``).
+A user id with no tokens (never had any, or all revoked) is not owned by
+anyone, so it cannot be claimed: message-plane authorization is keyed by user id
+and the id would carry whatever it was granted. Creating a brand-new user
+identity stays root-only. Root has no account and may link any user that has
+live tokens.
 
-The link is checked again whenever a token is minted, so a link that stopped being
-valid (tokens revoked, agent moved) mints nothing. Tokens are issued in the
-agent's single account; ``max_tokens`` and the disabled-account rule apply.
-Changes are audited (``admin_user_agent_linked``, ``admin_user_agent_unlinked``,
-``account_token_issued``) with the admin user id as actor and ids only: never the
+The link is checked again whenever a token is minted, so a link that stopped
+being valid (tokens revoked, user moved) mints nothing. Tokens are issued in the
+user's single account; ``max_tokens`` and the disabled-account rule apply.
+Changes are audited (``account_agent_linked``, ``account_agent_unlinked``,
+``account_token_issued``) with the account id as actor and ids only: never the
 token.
 """
 
@@ -30,18 +31,16 @@ from mansio.quotas import QuotaExceeded
 
 
 def _session(ctx: OperationContext, principal: Principal) -> tuple[Any, dict[str, Any]]:
-    """The token store and the signed-in admin user's row."""
+    """The token store and the signed-in account's login row."""
     if principal.kind is not PrincipalKind.ADMIN_USER or not principal.admin_user_id:
-        raise OperationError(
-            "bad_request", "This needs a signed-in admin user, not a legacy session"
-        )
+        raise OperationError("bad_request", "This needs a signed-in account, not a legacy session")
     store = ctx.token_store
     if store is None:
         raise OperationError("unavailable", "Token store is not configured")
-    user = store.get_admin_user(principal.admin_user_id)
-    if user is None:
-        raise OperationError("unauthorized", "Admin user no longer exists")
-    return store, user
+    account = store.get_login(principal.admin_user_id)
+    if account is None:
+        raise OperationError("unauthorized", "Account login no longer exists")
+    return store, account
 
 
 def _agent_accounts(store: Any, agent_id: str) -> list[str]:
@@ -49,7 +48,7 @@ def _agent_accounts(store: Any, agent_id: str) -> list[str]:
 
 
 def _check_linkable(store: Any, principal: Principal, agent_id: str) -> None:
-    """Raise unless this admin user may link (or keep linked) *agent_id*."""
+    """Raise unless this account login may link (or keep linked) *agent_id*."""
     if principal.is_account_admin:
         if not store.account_owns_user(agent_id, principal.account_id or ""):
             raise OperationError(
@@ -88,14 +87,13 @@ def agent_link(
     _check_linkable(store, principal, agent_id)
     if user["agent_id"] == agent_id:
         return _describe(store, agent_id), False, None, None
-    store.set_admin_agent(user["id"], agent_id)
+    store.set_login_agent(user["account_id"], agent_id)
     event_id, error = write_event(
         ctx,
         principal,
-        "admin_user_agent_linked",
+        "account_agent_linked",
         user["account_id"] or "",
-        {"admin_user_id": user["id"], "agent_id": agent_id, "previous": user["agent_id"]},
-        admin_user_id=user["id"],
+        {"account_id": user["account_id"], "agent_id": agent_id, "previous": user["agent_id"]},
     )
     return _describe(store, agent_id), True, event_id, error
 
@@ -107,14 +105,13 @@ def agent_unlink(
     store, user = _session(ctx, principal)
     if not user["agent_id"]:
         return False, None, None
-    store.set_admin_agent(user["id"], None)
+    store.set_login_agent(user["account_id"], None)
     event_id, error = write_event(
         ctx,
         principal,
-        "admin_user_agent_unlinked",
+        "account_agent_unlinked",
         user["account_id"] or "",
-        {"admin_user_id": user["id"], "agent_id": user["agent_id"]},
-        admin_user_id=user["id"],
+        {"account_id": user["account_id"], "agent_id": user["agent_id"]},
     )
     return True, event_id, error
 
@@ -150,7 +147,6 @@ def agent_token(
         principal,
         "account_token_issued",
         account_id,
-        {"token_id": entry["id"], "user_id": agent_id, "via": "admin_user"},
-        admin_user_id=user["id"],
+        {"token_id": entry["id"], "user_id": agent_id, "via": "account"},
     )
     return entry, event_id, error

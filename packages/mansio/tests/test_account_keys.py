@@ -8,6 +8,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 
 import pytest
 from mansio import MansioServer
@@ -442,10 +443,11 @@ def admin(tmp_path):
     store = TokenStore(str(tmp_path / "t.db"))
     store.create_token("agent-one", account_id="acme")
     bus = Bus(backend=MemoryBackend())
-    server = AdminServer(bus, port=0, auth_password="secret123", token_store=store)
+    password = f"root-{uuid.uuid4().hex}"
+    server = AdminServer(bus, port=0, auth_password=password, token_store=store)
     info = server.start()
     root = HttpClient()
-    assert root.post(f"{info.url}/api/login", json={"password": "secret123"}).status_code == 200
+    assert root.post(f"{info.url}/api/login", json={"password": password}).status_code == 200
     yield info.url, store, bus, root
     root.close()
     server.stop()
@@ -472,10 +474,9 @@ class TestAdminRoutes:
         url, store, bus, root = admin
         key = root.post(f"{url}/api/accounts/acme/keys", json={}).json()["key"]
         root.delete(f"{url}/api/accounts/acme/keys/{key['id']}")
-        root_id = store.get_admin_user_by_username("root")["id"]
         events = {e.msg_type: e for e in _audit(bus)}
         for name in ("account_key_created", "account_key_revoked"):
-            assert json.loads(events[name].payload)["actor"] == root_id
+            assert json.loads(events[name].payload)["actor"] == "root"
             assert events[name].metadata["key_id"] == key["id"]
         assert key["key"] not in json.dumps([e.payload for e in _audit(bus)])
 
@@ -492,12 +493,13 @@ class TestAdminRoutes:
 
     def test_an_account_admin_cannot_manage_keys(self, admin):
         url, store, _, root = admin
+        password = f"alice-{uuid.uuid4().hex}"
         root.post(
-            f"{url}/api/admin-users",
-            json={"username": "alice", "password": "alice-password", "account_id": "acme"},
+            f"{url}/api/accounts",
+            json={"account_id": "acme", "username": "alice", "password": password},
         )
         alice = HttpClient()
-        alice.post(f"{url}/api/login", json={"username": "alice", "password": "alice-password"})
+        alice.post(f"{url}/api/login", json={"username": "alice", "password": password})
         assert alice.post(f"{url}/api/accounts/acme/keys", json={}).status_code == 403
         assert alice.get(f"{url}/api/accounts/acme/keys").status_code == 403
         assert store.list_account_keys("acme") == []
@@ -549,7 +551,7 @@ class TestAdminRoutes:
         )
         event = next(e for e in _audit(bus) if e.msg_type == "account_key_rotated")
         assert event.metadata["key_id"] == key["id"]
-        assert json.loads(event.payload)["actor"] == store.get_admin_user_by_username("root")["id"]
+        assert json.loads(event.payload)["actor"] == store.get_login_by_username("root")["account_id"]
         beta_key = root.post(
             f"{url}/api/accounts", json={"account_id": "beta", "label": "beta"}
         ).json()["key"]
@@ -559,10 +561,7 @@ class TestAdminRoutes:
 
     def test_an_account_admin_cannot_create_or_rotate_accounts_or_keys(self, admin):
         url, store, _, root = admin
-        root.post(
-            f"{url}/api/admin-users",
-            json={"username": "bob", "password": "bob-password", "account_id": "acme"},
-        )
+        store.create_login("acme", "bob", "bob-password")
         key = root.post(f"{url}/api/accounts/acme/keys", json={}).json()["key"]
         bob = HttpClient()
         bob.post(f"{url}/api/login", json={"username": "bob", "password": "bob-password"})
@@ -593,10 +592,7 @@ class TestAdminRoutes:
         assert moved.status_code == 403
         assert {t["account_id"] for t in store.list_user_tokens("agent-one")} == {"acme"}
 
-        root.post(
-            f"{url}/api/admin-users",
-            json={"username": "carol", "password": "carol-password", "account_id": "acme"},
-        )
+        store.create_login("acme", "carol", "carol-password")
         carol = HttpClient()
         carol.post(f"{url}/api/login", json={"username": "carol", "password": "carol-password"})
         own = carol.post(f"{url}/api/tokens", json={"user_id": "agent-one", "account_id": "acme"})

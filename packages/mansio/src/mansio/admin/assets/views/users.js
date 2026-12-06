@@ -1,5 +1,5 @@
-// Agents (route `users`): roster with presence metadata and an account filter,
-// registration, per-user tokens and deletion.
+// Users (route `users`): the message-bus identities (agents), with presence
+// metadata and an account filter, registration, per-user tokens and deletion.
 
 import { api } from '../api.js';
 import { formatDateTime, shortId } from '../format.js';
@@ -140,7 +140,7 @@ async function userDetail(userId, ctx) {
         };
         const removeUser = async () => {
             const confirmed = await confirmAction(
-                `Delete ${userId} and all ${detail.tokens.length} token(s)? Agents using them are locked out.`,
+                `Delete ${userId} and all ${detail.tokens.length} token(s)? Sessions using them are locked out.`,
                 { title: 'Delete user', confirmLabel: 'Delete' },
             );
             if (!confirmed) return;
@@ -219,8 +219,8 @@ export async function render(route, ctx) {
     const main = el(
         'div',
         {},
-        pageHeader('Agents', {
-            subtitle: data.enabled ? `${data.users.length} agents registered` : 'Token store not configured',
+        pageHeader('Users', {
+            subtitle: data.enabled ? `${data.users.length} users registered` : 'Token store not configured',
             actions: data.enabled
                 ? [{ label: 'Register user', icon: 'plus', variant: 'primary', onClick: () => registerDialog(() => ctx.refresh()) }]
                 : [],
@@ -241,7 +241,7 @@ export async function render(route, ctx) {
               })
             : null,
         card(
-            'Registered agents',
+            'Registered users',
             data.enabled
                 ? dataTable({
                       columns: [
@@ -269,7 +269,7 @@ export async function render(route, ctx) {
                       ],
                       rows: filterByAccount(data.users, filters.account),
                       empty: emptyState(
-                          'No agents yet',
+                          'No users yet',
                           'Register a user to issue its first token.',
                           data.enabled
                               ? button({ label: 'Register user', variant: 'primary', onClick: () => registerDialog(() => ctx.refresh()) })

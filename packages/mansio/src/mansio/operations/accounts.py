@@ -94,7 +94,7 @@ def _check_id(account_id: str) -> None:
 
 
 def account_list(ctx: OperationContext, principal: Principal) -> list[dict[str, Any]]:
-    """Return every account (an account-bound admin user sees only its own)."""
+    """Return every account (an account-bound login sees only its own)."""
     store = _store(ctx)
     if principal.is_account_admin:
         own = store.get_account(principal.account_id or "")
@@ -207,7 +207,7 @@ def account_set_quota(
 
 
 def _actor(principal: Principal) -> str:
-    """Return the audit actor for *principal* (user id, admin user id, else kind)."""
+    """Return the audit actor for *principal* (user id, account id, else kind)."""
     return principal.actor
 
 
@@ -235,12 +235,15 @@ def _set_state(
             tokens_affected=current["token_count"],
         )
 
-    outcome = store.set_account_state(
-        dto.account_id,
-        state,
-        reason=dto.reason,
-        actor=_actor(principal),  # type: ignore[arg-type]
-    )
+    try:
+        outcome = store.set_account_state(
+            dto.account_id,
+            state,
+            reason=dto.reason,
+            actor=_actor(principal),  # type: ignore[arg-type]
+        )
+    except ValueError as exc:
+        raise OperationError("bad_request", str(exc)) from exc
     if outcome is None:  # the account vanished between the read and the write
         raise OperationError("not_found", f"Account '{dto.account_id}' not found")
     account, applied = outcome
@@ -721,7 +724,7 @@ def audit_denial(
 ) -> None:
     """Coalesce one denial event per (event, account, discriminator) per minute.
 
-    Public so other audit sources (admin user logins) share the same worker and
+    Public so other audit sources (account logins) share the same worker and
     suppression; ``account_id`` may be empty for an event with no account.
     """
     _audit_denial(

@@ -1,6 +1,6 @@
-"""Account scoping for admin routes that an account-bound admin user may use.
+"""Account scoping for admin routes that an account-bound login may use.
 
-An admin user bound to one account (not root) reaches only the routes in
+A login bound to one account (not root) reaches only the routes in
 :data:`ACCOUNT_ADMIN_ROUTES`; the server middleware answers 403 for every other
 admin route, so a route that is added later is closed to them until it is listed
 here on purpose. The routes listed still enforce the account: they never return
@@ -17,7 +17,7 @@ from mansio.operations import OperationError
 
 from ._shared import operation_error
 
-# (method, path regex) an account-bound admin user may call at all.
+# (method, path regex) an account-bound login may call at all.
 ACCOUNT_ADMIN_ROUTES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     (method, re.compile(pattern))
     for method, pattern in (
@@ -29,7 +29,7 @@ ACCOUNT_ADMIN_ROUTES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
         ("GET", r"^/api/auth-check$"),
         ("GET", r"^/api/accounts$"),
         ("GET", r"^/api/accounts/[^/]+$"),
-        ("POST", r"^/api/admin-users/[^/]+/password$"),
+        ("POST", r"^/api/accounts/[^/]+/password$"),
         ("GET", r"^/api/tokens$"),
         ("POST", r"^/api/tokens$"),
         ("DELETE", r"^/api/tokens/[^/]+$"),
@@ -44,13 +44,13 @@ READ_METHODS = frozenset({"GET", "HEAD"})
 
 
 def account_admin_may_call(method: str, path: str) -> bool:
-    """Whether an account-bound admin user may call this route at all (HEAD is GET)."""
+    """Whether an account-bound login may call this route at all (HEAD is GET)."""
     method = "GET" if method == "HEAD" else method
     return any(m == method and pattern.match(path) for m, pattern in ACCOUNT_ADMIN_ROUTES)
 
 
 def scope_of(request: Any) -> str | None:
-    """The account an account-bound admin user is limited to, else ``None``."""
+    """The account an account-bound login is limited to, else ``None``."""
     principal = request.state.principal
     return principal.account_id if principal.is_account_admin else None
 
