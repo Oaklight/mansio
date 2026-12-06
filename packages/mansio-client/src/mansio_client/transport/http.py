@@ -8,11 +8,14 @@ Uses vendored zerodep modules:
 from __future__ import annotations
 
 import logging
+import math
 import socket
 import threading
 import urllib.parse
 from collections import deque
 from collections.abc import Callable
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Literal, NamedTuple, overload
 
 from mansio_core.contracts import (
@@ -58,11 +61,39 @@ class MansioAPIError(Exception):
 
     Attributes:
         status_code: The HTTP status code from the server.
+        retry_after: Seconds to wait before retrying, from the response's
+            ``Retry-After`` header (delay-seconds or HTTP-date); ``None`` when
+            the header is absent or unusable.
     """
 
-    def __init__(self, status_code: int, message: str) -> None:
+    def __init__(self, status_code: int, message: str, retry_after: float | None = None) -> None:
         self.status_code = status_code
+        self.retry_after = retry_after
         super().__init__(f"HTTP {status_code}: {message}")
+
+
+def parse_retry_after(value: str | None, *, now: datetime | None = None) -> float | None:
+    """Parse a ``Retry-After`` value into seconds from now.
+
+    Accepts delay-seconds or an HTTP-date; a date in the past gives ``0.0``.
+    Anything else (missing, negative, non-finite, unparsable) gives ``None``.
+    """
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        seconds = float(text)
+    except ValueError:
+        try:
+            when = parsedate_to_datetime(text)
+        except (TypeError, ValueError):
+            return None
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        return max(0.0, (when - (now or datetime.now(timezone.utc))).total_seconds())
+    return seconds if math.isfinite(seconds) and seconds >= 0 else None
 
 
 def _response_socket(resp: object) -> socket.socket | None:
@@ -845,6 +876,15 @@ class HttpTransport:
     # ── Helpers ────────────────────────────────────────────────────
 
     @staticmethod
+    def _retry_after_of(resp) -> float | None:
+        """Read ``Retry-After`` from *resp*; a response without headers has none."""
+        headers = getattr(resp, "headers", None)
+        getter = getattr(headers, "get", None)
+        if getter is None:
+            return None
+        return parse_retry_after(getter("Retry-After"))
+
+    @staticmethod
     def _check_response(resp) -> None:
         """Raise MansioAPIError if the response indicates a failure."""
         if resp.status_code >= 400:
@@ -860,6 +900,7 @@ class HttpTransport:
                 error.get("message", "Request failed")
                 if isinstance(error, dict)
                 else "Request failed",
+                retry_after=HttpTransport._retry_after_of(resp),
             )
 
     @staticmethod
