@@ -21,12 +21,19 @@ no record matches, or when the nearest pid maps to more than one session,
 the resolver returns ``None`` and callers fall back to user-level behavior
 or an explicit session argument.  It never guesses.
 
+Records are accepted only while they are fresh (seven days by default), owned
+by the current user, and not readable or writable by group/other.  On a
+platform without ``/proc``, start times are unavailable, so matching is
+restricted to the current workspace digest and the record's ``cwd`` must
+corroborate it.  Linux keeps the broader ancestor-chain search because the
+start time makes pid reuse exact.
+
 The default state root is ``~/.local/state/mansio/codex-sessions``.  Both the
 hook and the MCP child see ``HOME`` even though Codex trims other variables,
 so they agree on the path without extra configuration.  ``HOME`` must not be
 changed between the hook and the MCP child.  ``MANSIO_CODEX_STATE_DIR``
 overrides the root for both sides when set in both environments (for example
-through the MCP server's ``env`` block).
+through the MCP server's ``env`` block); it must be an absolute path.
 """
 
 from __future__ import annotations
@@ -35,6 +42,7 @@ import contextlib
 import hashlib
 import json
 import os
+import stat
 import tempfile
 import time
 from pathlib import Path
@@ -45,15 +53,28 @@ from mansio_client.env import validate_session_id
 STATE_ENV = "MANSIO_CODEX_STATE_DIR"
 HANDOFF_VERSION = 1
 DEFAULT_TTL_SECONDS = 7 * 24 * 60 * 60.0
+_MAX_FUTURE_SKEW_SECONDS = 300.0
 _MAX_PROCESS_CHAIN = 8
 _RECORD_SUFFIX = ".json"
 
 
 def state_root() -> Path:
-    """Return the directory that holds Codex session handoff records."""
+    """Return the validated directory that holds Codex session handoff records.
+
+    ``MANSIO_CODEX_STATE_DIR`` must be absolute; an existing path must be a
+    directory.  The default is per-user state under ``HOME``.
+
+    Raises:
+        ValueError: If the override is relative or an existing non-directory.
+    """
     configured = os.environ.get(STATE_ENV)
     if configured:
-        return Path(configured).expanduser()
+        path = Path(configured).expanduser()
+        if not path.is_absolute():
+            raise ValueError(f"{STATE_ENV} must be an absolute path: {configured!r}")
+        if path.exists() and not path.is_dir():
+            raise ValueError(f"{STATE_ENV} must be a directory: {path}")
+        return path
     return Path.home() / ".local" / "state" / "mansio" / "codex-sessions"
 
 
@@ -104,7 +125,7 @@ def _process_chain(
     The default ``start_pid`` is this process's parent: under Codex the hook
     is spawned by the Codex process, while an MCP child is its direct child.
     When ``/proc`` is unavailable the chain stops after the first pid with an
-    unknown start time; matching then degrades to pid-only.
+    unknown start time; matching then falls back to the current workspace.
     """
     chain: list[dict[str, Any]] = []
     pid = os.getppid() if start_pid is None else start_pid
@@ -193,6 +214,7 @@ def write_handoff(
         id (a malformed hook value is ignored rather than crashing the hook).
 
     Raises:
+        ValueError: If ``MANSIO_CODEX_STATE_DIR`` is invalid.
         OSError: If the state directory cannot be written.  The caller
             decides whether a failed handoff is fatal; the poll hook treats
             it as best-effort.
@@ -266,20 +288,68 @@ def _record_matches(record: dict[str, Any], chain: list[dict[str, Any]]) -> tupl
     return best
 
 
-def _load_records(directory: Path) -> list[dict[str, Any]]:
-    """Load valid records from one workspace directory, ignoring bad files."""
+def _has_start_times(chain: list[dict[str, Any]]) -> bool:
+    """Return whether every live chain entry carries a ``/proc`` start time."""
+    return bool(chain) and all(isinstance(entry.get("start"), int) for entry in chain)
+
+
+def _cwd_matches(record: dict[str, Any], workspace: str | Path) -> bool:
+    """Return whether a record's recorded ``cwd`` is *workspace*."""
+    cwd = record.get("cwd")
+    if not isinstance(cwd, str):
+        return False
+    return os.path.realpath(cwd) == os.path.realpath(os.fspath(workspace))
+
+
+def _record_is_trusted(path: Path) -> bool:
+    """Return whether a record file is a regular owner-only file for this user."""
+    try:
+        info = path.stat()
+    except OSError:
+        return False
+    if not stat.S_ISREG(info.st_mode):
+        return False
+    if os.name != "posix":
+        return True
+    try:
+        euid = os.geteuid()
+    except AttributeError:
+        return True
+    return info.st_uid == euid and (stat.S_IMODE(info.st_mode) & 0o077) == 0
+
+
+def _load_records(directory: Path, *, now: float, ttl: float) -> list[dict[str, Any]]:
+    """Load fresh, trusted records from one workspace directory.
+
+    A record is ignored when its file is not owner-only, its JSON is invalid,
+    its ``written_at`` is missing or older than *ttl*, or its file mtime is
+    older than *ttl*.  Both clocks are checked so a copied or backdated record
+    cannot outlive the TTL.
+    """
     records: list[dict[str, Any]] = []
     try:
         paths = list(directory.glob(f"*{_RECORD_SUFFIX}"))
     except OSError:
         return records
     for path in paths:
+        if not _record_is_trusted(path):
+            continue
         try:
+            info = path.stat()
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if isinstance(data, dict) and data.get("version") == HANDOFF_VERSION:
-            records.append(data)
+        if not isinstance(data, dict) or data.get("version") != HANDOFF_VERSION:
+            continue
+        try:
+            written_at = float(data["written_at"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if now - written_at > ttl or written_at > now + _MAX_FUTURE_SKEW_SECONDS:
+            continue
+        if now - info.st_mtime > ttl:
+            continue
+        records.append(data)
     return records
 
 
@@ -301,36 +371,50 @@ def resolve_codex_session(
         nearest match is ambiguous.  Callers must treat ``None`` as "no
         implicit session" and never fall back to a different session.
     """
-    workspace = Path.cwd() if workspace is None else Path(workspace)
+    workspace = Path(os.path.realpath(os.fspath(Path.cwd() if workspace is None else workspace)))
     if chain is None:
         chain = _process_chain()
     if not chain:
         return None
 
-    root = state_root()
-    directories = [root / _workspace_key(workspace)]
-    if root.is_dir():
+    try:
+        root = state_root()
+    except (OSError, ValueError):
+        return None
+
+    exact = root / _workspace_key(workspace)
+    start_times_available = _has_start_times(chain)
+    directories = [exact]
+    if start_times_available and root.is_dir():
         try:
-            known = {directory.resolve() for directory in directories}
+            known = {exact.resolve()}
             directories.extend(
                 child for child in root.iterdir() if child.is_dir() and child.resolve() not in known
             )
         except OSError:
             pass
 
-    candidates: dict[int, set[str]] = {}
+    now = time.time()
+    candidates: dict[int, dict[str, float]] = {}
     for directory in directories:
-        for record in _load_records(directory):
+        for record in _load_records(directory, now=now, ttl=DEFAULT_TTL_SECONDS):
+            if not start_times_available and not _cwd_matches(record, workspace):
+                continue
             match = _record_matches(record, chain)
             if match is None:
                 continue
             depth, session = match
-            candidates.setdefault(depth, set()).add(session)
+            written_at = float(record["written_at"])
+            per_session = candidates.setdefault(depth, {})
+            if written_at > per_session.get(session, float("-inf")):
+                per_session[session] = written_at
 
     if not candidates:
         return None
     nearest = min(candidates)
-    sessions = candidates[nearest]
+    per_session = candidates[nearest]
+    newest = max(per_session.values())
+    sessions = {session for session, written_at in per_session.items() if written_at == newest}
     if len(sessions) != 1:
         return None
     try:

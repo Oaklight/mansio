@@ -1,7 +1,7 @@
 # Codex CLI Adapter
 
 Integrates MANSIO with [Codex CLI](https://learn.chatgpt.com/docs) through the
-`mansio-mcp` stdio server, a `SessionStart` hook, and an optional **experimental**
+`mansio-mcp` stdio server, a `SessionStart` hook, and an optional verified
 `Stop` wake hook. The normative contract is
 [`docs/AGENT_ENTRY.md`](../../../docs/AGENT_ENTRY.md).
 
@@ -67,13 +67,16 @@ prints pending messages as session context. Codex also parses the
 
 The complete files are [`config.toml`](config.toml) and [`hooks.json`](hooks.json).
 
-### 4. Idle wake (Stop + `codex queue`, experimental)
+### 4. Idle wake (Stop + `codex queue`, verified, opt-in)
 
-Status: **experimental**. Codex CLI 0.162.1 has a per-turn `Stop` hook in the
-interactive TUI only; `codex exec` did not emit `Stop` in the probe. The Stop
-hook waits on the Mansio cursor, then queues a fixed prompt into the live
-session. It does not use tmux. Two async Stop -> `codex queue` cycles were
-observed.
+Status: **verified** on `codex-cli 0.162.1` (2026-12-05). Codex has a per-turn
+`Stop` hook in the interactive TUI only; `codex exec` did not emit `Stop` in the
+probe. The Stop hook waits on the Mansio cursor, then queues a fixed prompt into
+the live session. It does not use tmux. Live TUI conformance observed one
+hook-injected Stop -> `codex queue` turn, no wake loop after 15 s idle, and a
+clean shutdown. A separate manually queued turn proved the implicit MCP session.
+The T67 probe used `--dangerously-bypass-hook-trust`, so the `/hooks` trust gate
+itself is unprobed.
 
 The installer can write the managed hook when you opt in:
 

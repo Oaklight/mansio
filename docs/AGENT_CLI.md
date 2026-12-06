@@ -3,8 +3,10 @@
 `mansio-agent` is the agent-side installer shipped with `mansio-client`. It
 registers the `mansio-mcp` MCP server and a session-start polling hook in a
 supported agent runtime, adds the Claude Code idle-wake hook and the opt-in
-experimental Codex Stop hook, and can diagnose the connection and wake
-capability. It never imports the server package.
+Codex Stop hook, and can diagnose the connection and wake capability. The
+Codex Stop path is verified on `codex-cli 0.162.1`; the flag name
+`--experimental-stop-hook` is retained for compatibility. It never imports the
+server package.
 
 ```bash
 pip install mansio-client
@@ -33,7 +35,7 @@ mansio-agent install codex --scope user \
   --url https://mansio-api.example.com \
   --token "$MANSIO_TOKEN" --write-token
 
-# Codex, opt in to the experimental async Stop -> codex queue wake hook
+# Codex, opt in to the verified async Stop -> codex queue wake hook
 mansio-agent install --runtime codex --scope user \
   --url https://mansio-api.example.com \
   --experimental-stop-hook
@@ -62,14 +64,15 @@ What install writes:
   removes this hook; `--wake-channels` and `--wake-timeout` customize it.
   Codex stores hooks in `hooks.json`; its `config.toml` holds only the MCP
   server. A default Codex install writes only the SessionStart poll hook and
-  prints an experimental-wake warning. `--experimental-stop-hook` opts into one
+  prints an opt-in wake warning. `--experimental-stop-hook` opts into one
   managed async `Stop` entry with a fixed `mansio-agent codex-stop-hook`
-  command. The handler reads `session_id` from the hook JSON, watches for 590 s
-  by default, and calls `codex queue` only when the watcher exits 2. The hook
-  host timeout is 600 s. Neither the token nor message content appears in the
-  hook command; the handler is still `experimental` (#461) and needs a
-  conformance run. A later Codex install without the flag leaves an existing
-  managed Stop hook in place; `uninstall` removes it.
+  command. The handler
+  reads `session_id` from the hook JSON, watches for 590 s by default, and
+  calls `codex queue` only when the watcher exits 2. The hook host timeout is
+  600 s. Neither the token nor message content appears in the hook command.
+  The handler is verified on `codex-cli 0.162.1` (2026-12-05); the flag name is
+  retained for compatibility. A later Codex install without the flag leaves an
+  existing managed Stop hook in place; `uninstall` removes it.
 
 The runtime must pass the MCP `env` block through to `mansio-mcp`. When it does
 not, start the runtime with `MANSIO_URL` and `MANSIO_USER_ID` exported.
@@ -171,10 +174,10 @@ instead of polling, so overlapping `Stop` events cannot double-deliver. The
 Claude hook uses exec form (`command` plus `args`), so message content never
 enters a shell. See
 [`design/COORDINATOR_WAKEUP.md`](../design/COORDINATOR_WAKEUP.md) for the
-host comparison and failure modes. Codex's `Stop` hook exists, but its
-`async` handler and `codex queue` wake path are `experimental` pending a
-conformance run (#461); `--experimental-stop-hook` installs the managed
-handler, and a default install does not write it.
+host comparison and failure modes. Codex's `Stop` hook exists; its `async`
+handler and `codex queue` wake path were verified on `codex-cli 0.162.1`
+(T67). `--experimental-stop-hook` installs the managed handler, and a default
+install does not write it.
 
 ### Operator runbook: Claude Code idle wake
 
@@ -223,13 +226,16 @@ senders or on `coordination`, `tasks` or `reviews` do not wake the session.
 They are read at the next prompt or poll.
 
 **Codex.** Codex 0.162.1 has a per-turn `Stop` hook, but its handler field is
-`async` (not `asyncRewake`), and exit 2 alone does not start a turn. The #461
-path is async `Stop` -> `mansio-agent watch` -> `codex queue --thread
-<session_id> --message <fixed prompt>`; two successful async `Stop` ->
-`codex queue` cycles woke one live TUI. The path is `experimental` pending a
-conformance run. A default `mansio-agent install codex` writes only the
-SessionStart poll hook. Add `--experimental-stop-hook` to write one managed
-`Stop` entry:
+`async` (not `asyncRewake`), and exit 2 alone does not start a turn. The path
+is async `Stop` -> `mansio-agent codex-stop-hook` -> `mansio-agent watch` ->
+`codex queue --thread <session_id> --message <fixed prompt>`. Live TUI
+conformance on 2026-12-05 observed one hook-injected `codex queue` turn, no
+wake loop after 15 s idle, and a clean shutdown. A separate manually queued
+turn proved the implicit MCP session. The path is verified; a default
+`mansio-agent install codex` still writes only the SessionStart poll hook.
+Add `--experimental-stop-hook` to write one managed `Stop` entry. The T67 probe
+used `--dangerously-bypass-hook-trust`, so the `/hooks` trust-review step itself
+is unprobed:
 
 ```json
 {
@@ -260,8 +266,8 @@ readable through `mansio_read`/`mansio-client read`.
 
 `mansio-agent tmux-bridge` wakes an idle agent that runs inside a tmux pane.
 It is an optional, client-side stopgap for runtimes without a verified native
-idle wake (Codex's native `Stop` + `codex queue` path is `experimental`,
-#461); it is **not** native parity and is not installed
+idle wake (for example opencode, agy, or generic); Codex's native `Stop` +
+`codex queue` path is verified. It is **not** native parity and is not installed
 by `mansio-agent install`. tmux is an external program found with
 `shutil.which("tmux")`; it is never imported, vendored, or required. Without
 it the command prints `unsupported` and exits 1 without touching anything.
@@ -356,15 +362,14 @@ Checks, one line each, with a fix hint on failure:
 With a runtime argument, doctor also reports the declared idle-wake status
 (`verified`, `experimental`, or `unsupported`). For Claude Code it reports
 whether the verified managed `Stop` hook is installed. For Codex it reports
-whether the experimental managed Stop hook is installed, and always labels
-that hook experimental. A runtime is `verified` only after a real idle-wake
-conformance run; any other status fails the check. `doctor codex` fails with
-`experimental`: the async `Stop` -> `codex queue` path has live probe evidence
-but no conformance run yet. Use
-`mansio-agent install --runtime codex --experimental-stop-hook` to install the
-hook. `doctor opencode`, `doctor agy`, and `doctor generic` report their
-declared `experimental` status without a managed installer. `unsupported` is
-reserved for a runtime with no known native path.
+whether the managed Stop hook is installed; its status is `verified` on
+`codex-cli 0.162.1`, but the hook remains opt-in. A runtime is `verified` only
+after a real idle-wake conformance run; any other status fails the check.
+`doctor codex` therefore passes the capability check, but still fails the hook
+check until `mansio-agent install --runtime codex --experimental-stop-hook`
+writes the managed entry. `doctor opencode`, `doctor agy`, and `doctor generic`
+report their declared `experimental` status without a managed installer.
+`unsupported` is reserved for a runtime with no known native path.
 
 Like `poll`, doctor takes `--url`/`--id` first, then the environment, then the
 installed config, so it works right after `install` without exporting anything.

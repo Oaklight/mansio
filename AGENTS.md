@@ -72,12 +72,16 @@ Codex CLI 0.162.1 trims the MCP child's environment: the child receives
 neither `CODEX_SESSION_ID` nor `CODEX_THREAD_ID`. The MCP server therefore
 falls back to a handoff record written by the Codex `SessionStart` hook
 (`mansio-agent poll --format codex`). The record lives under
-`~/.local/state/mansio/codex-sessions/<workspace-digest>/<codex-pid>.json`,
-holds the hook's process ancestry (pid plus `/proc` start time), and is
-matched by the MCP child against its own ancestor chain. Two Codex sessions
-in one workspace have different pids and cannot cross over; an ambiguous or
-missing match yields the user-level session instead of a guess. The
-SessionStart hook is therefore required for implicit session scoping under
+`~/.local/state/mansio/codex-sessions/<workspace-digest>/<hook-parent-pid>.json`
+(the first pid left after trimming to the Codex process, not necessarily the
+Codex pid itself), holds the hook's process ancestry (pid plus `/proc` start
+time and comm), and is matched by the MCP child against its own ancestor
+chain. Records expire after seven days and are read only when they are
+owner-only; on a platform without `/proc`, matching is restricted to the
+current workspace digest and the record's `cwd` must corroborate it. Two Codex
+sessions in one workspace have different pids and cannot cross over; an
+ambiguous or missing match yields the user-level session instead of a guess.
+The SessionStart hook is therefore required for implicit session scoping under
 Codex; without it, pass `session_id` explicitly or set `MANSIO_SESSION_ID`
 in the MCP server's `env` block. See
 `mansio_client/codex_session.py` and the probe in `design/CODEX_NATIVE_WAKE.md`.

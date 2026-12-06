@@ -122,7 +122,7 @@ def remember_codex_session(
             workspace = candidate
     try:
         write_handoff(session_id, workspace or Path.cwd())
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         print(f"mansio-agent poll: cannot write Codex session handoff: {exc}", file=sys.stderr)
 
 

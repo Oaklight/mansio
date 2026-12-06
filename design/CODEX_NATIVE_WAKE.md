@@ -262,17 +262,26 @@ connects the hook to the MCP child.
 
 - The `SessionStart` hook (`mansio-agent poll --format codex`) and the `Stop`
   hook write a record under
-  `~/.local/state/mansio/codex-sessions/<workspace-digest>/<pid>.json`.
-  `MANSIO_CODEX_STATE_DIR` overrides the root; both sides must see the same
-  value. The file is mode 0600 and is replaced atomically.
-- The record holds `session_id`, the absolute `cwd`, and the hook's process
-  chain: pid plus `/proc/<pid>/stat` field 22 (process start time). The chain
-  stops at the nearest process whose `comm` contains `codex`, so an outer
-  Codex session cannot match the record of a session nested inside it.
+  `~/.local/state/mansio/codex-sessions/<workspace-digest>/<hook-parent-pid>.json`.
+  The filename is the first pid left after the chain is trimmed to the Codex
+  process; it is the hook's parent pid, not necessarily the Codex pid itself.
+  `MANSIO_CODEX_STATE_DIR` overrides the root; it must be an absolute path and
+  both sides must see the same value. The file is mode 0600 and is replaced
+  atomically.
+- The record holds `session_id`, the absolute `cwd`, `written_at`, and the
+  hook's process chain: pid plus `/proc/<pid>/stat` field 22 (process start
+  time) and comm. The chain stops at the nearest process whose `comm` contains
+  `codex`, so an outer Codex session cannot match the record of a session
+  nested inside it.
+- Records are accepted only while fresh: both `written_at` and the file mtime
+  must be within seven days, and `written_at` cannot be far in the future. The
+  file must be a regular file owned by the current user with no group/other
+  permission bits.
 - The MCP child walks its own ancestor chain and takes the nearest recorded
   pid. The start time rejects pid reuse. Two sessions in one workspace have
-  different Codex pids and cannot cross over. Multiple matching sessions at
-  the nearest depth return `None`; the resolver never guesses.
+  different Codex pids and cannot cross over. If equal-depth records map to
+  different sessions, the newest `written_at` wins; an exact tie is ambiguous
+  and returns `None`. The resolver never guesses.
 - Resolution is lazy. Codex starts the MCP child before the SessionStart hook
   completes, so a startup-only lookup misses the file. The first delivery
   tool call (`mansio_read`, `mansio_poll`, `mansio_wait`,
@@ -282,9 +291,11 @@ connects the hook to the MCP child.
   variable wins over the handoff. Under Codex, an operator override must be
   written into the MCP server's `env` block: a shell export is trimmed from
   the MCP child.
-- Records older than 7 days are pruned on the next write. On platforms
-  without `/proc`, matching degrades to pid-only and is documented as
-  best-effort; on Linux the start time makes it exact.
+- Records older than 7 days are pruned on the next write and ignored on read.
+  On a platform without `/proc`, start times are unavailable, so matching is
+  restricted to the current workspace digest and requires the record's `cwd`
+  to equal the current workspace; Linux keeps the broader ancestor-chain
+  search because the start time makes pid reuse exact.
 
 Limits: the SessionStart hook is required for implicit scoping. If it is
 missing or the MCP child's `HOME` differs from the hook's, the handoff misses
@@ -446,9 +457,13 @@ not observed under Codex.
 - A shell export of `MANSIO_SESSION_ID` reaches the hook but not the MCP
   child, because Codex trims the child environment. Put it in the MCP server's
   `env` block when it must override the thread id.
-- The handoff uses `/proc` for exact pid/start matching. On a platform without
-  `/proc` it degrades to pid-only; an unusual wrapper whose process name does
-  not contain `codex` keeps the full ancestry and matching stays fail-safe.
+- The handoff uses `/proc` for exact pid/start matching. Without `/proc` it
+  restricts matching to the current workspace digest and requires `cwd`
+  corroboration; an unusual wrapper whose process name does not contain
+  `codex` keeps the full ancestry and matching stays fail-safe.
+- The `--dangerously-bypass-hook-trust` flag was used for the T67 live probe,
+  so Codex's `/hooks` trust-review step itself was not exercised. A normal
+  install still needs that review before the hook runs.
 - The default hook timeout is 600 s (schema/doc-derived). Longer timeout values
   were accepted, but survival past 600 s was not tested. The example uses
   590 s / 600 s; the Claude runbook's 86390 s / 86400 s setting is not proven
