@@ -1244,6 +1244,13 @@ class TestMcpSession(unittest.TestCase):
             assert resolve_mcp_session() == "env-session"
         handoff.assert_not_called()
 
+    def test_a_failing_handoff_degrades_to_no_session(self) -> None:
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch("mansio_client.mcp.resolve_codex_session", side_effect=OSError("bad record")),
+        ):
+            assert resolve_mcp_session() is None
+
     def test_mansio_session_wins(self) -> None:
         env = {"MANSIO_SESSION_ID": "explicit", "CLAUDE_CODE_SESSION_ID": "claude-session"}
         with patch.dict(os.environ, env, clear=True):

@@ -41,6 +41,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import math
 import os
 import stat
 import tempfile
@@ -322,7 +323,7 @@ def _load_records(directory: Path, *, now: float, ttl: float) -> list[dict[str, 
     """Load fresh, trusted records from one workspace directory.
 
     A record is ignored when its file is not owner-only, its JSON is invalid,
-    its ``written_at`` is missing or older than *ttl*, or its file mtime is
+    its ``written_at`` is missing, not a finite number or older than *ttl*, or its file mtime is
     older than *ttl*.  Both clocks are checked so a copied or backdated record
     cannot outlive the TTL.
     """
@@ -341,9 +342,13 @@ def _load_records(directory: Path, *, now: float, ttl: float) -> list[dict[str, 
             continue
         if not isinstance(data, dict) or data.get("version") != HANDOFF_VERSION:
             continue
-        try:
-            written_at = float(data["written_at"])
-        except (KeyError, TypeError, ValueError):
+        written_at = data.get("written_at")
+        # JSON allows NaN/Infinity and any type; only a finite number is a time.
+        if (
+            isinstance(written_at, bool)
+            or not isinstance(written_at, (int, float))
+            or not math.isfinite(written_at)
+        ):
             continue
         if now - written_at > ttl or written_at > now + _MAX_FUTURE_SKEW_SECONDS:
             continue
@@ -409,6 +414,9 @@ def resolve_codex_session(
             if written_at > per_session.get(session, float("-inf")):
                 per_session[session] = written_at
 
+    # A depth whose records were all skipped has no sessions: drop it so the
+    # max() below can never see an empty mapping.
+    candidates = {depth: sessions for depth, sessions in candidates.items() if sessions}
     if not candidates:
         return None
     nearest = min(candidates)
