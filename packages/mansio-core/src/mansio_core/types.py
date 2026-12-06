@@ -190,11 +190,15 @@ class ChannelMeta:
     """Metadata for a channel.
 
     Attributes:
-        name: Channel name (primary key).
+        name: Channel name (primary key). A policy stream is named
+            ``<namespace>/<stream>``; structural namespaces (``dm:``,
+            ``broadcast:``, ``_system:``) keep their own grammar.
         owner: Agent ID of the channel creator.
         visibility: ``"public"`` or ``"private"``.
         created_at: ISO 8601 timestamp of channel creation.
         type: Delivery role — ``"log"``, ``"queue"`` or ``"record"``.
+        namespace: Namespace the stream belongs to, or ``None`` for a
+            structural channel (DM, broadcast, system).
     """
 
     name: str
@@ -202,6 +206,15 @@ class ChannelMeta:
     visibility: str  # "public" | "private"
     created_at: str
     type: str = "log"
+    namespace: str | None = None
+
+    @property
+    def stream(self) -> str | None:
+        """Stream segment inside :attr:`namespace`, or ``None``."""
+        if self.namespace is None:
+            return None
+        prefix = f"{self.namespace}/"
+        return self.name[len(prefix) :] if self.name.startswith(prefix) else None
 
     @property
     def delivery(self) -> str:
@@ -225,6 +238,118 @@ class ChannelMeta:
 
 STREAM_TYPES = ("log", "queue", "record")
 SUBSCRIPTION_MODES = ("pull", "queue", "stream")
+
+NAMESPACE_TEMPLATES: dict[str, tuple[str, ...]] = {
+    "project": ("log", "queue"),
+    "tenant": ("log", "queue"),
+    "self": ("record",),
+}
+"""Allowed stream types for each namespace template.
+
+A ``record`` stream is owner-only, so it may only live in a user-scoped
+``self`` namespace.  Project and tenant namespaces are policy-scoped and
+accept logs and queues.
+"""
+
+NAMESPACE_DEFAULT_STREAMS: dict[str, tuple[tuple[str, str], ...]] = {
+    "project": (
+        ("coordination", "log"),
+        ("tasks", "queue"),
+        ("reviews", "log"),
+        ("decisions", "log"),
+    ),
+    "tenant": (
+        ("roster", "log"),
+        ("announcements", "log"),
+        ("audit", "log"),
+    ),
+    "self": (
+        ("notebook", "record"),
+        ("memory", "record"),
+    ),
+}
+"""Streams provisioned when a namespace of each template is created."""
+
+PROJECT_NAMESPACE_RE = re.compile(r"^[a-z][a-z0-9-]{1,62}[a-z0-9]\Z")
+STREAM_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,62}\Z")
+
+
+def is_valid_project_namespace_name(name: str) -> bool:
+    """Return True if *name* is a valid bare project name.
+
+    The canonical namespace name is ``project:<name>``; this checks the
+    ``<name>`` segment only.
+    """
+    return PROJECT_NAMESPACE_RE.match(name) is not None and "--" not in name
+
+
+def is_valid_stream_name(name: str) -> bool:
+    """Return True if *name* is a valid stream segment."""
+    return STREAM_NAME_RE.match(name) is not None and ".." not in name
+
+
+def project_namespace_name(project_id: str) -> str:
+    """Return the canonical namespace name for a project."""
+    return f"project:{project_id}"
+
+
+def self_namespace_name(user_id: str) -> str:
+    """Return the canonical namespace name for a user's private streams."""
+    return f"self:{user_id}"
+
+
+def tenant_namespace_name(account_id: str) -> str:
+    """Return the canonical namespace name for an account."""
+    return f"tenant:{account_id}"
+
+
+def namespace_stream_name(namespace: str, stream: str) -> str:
+    """Return the canonical channel name for a stream in *namespace*."""
+    return f"{namespace}/{stream}"
+
+
+def split_namespace_stream(name: str) -> tuple[str, str] | None:
+    """Split ``<namespace>/<stream>``; return ``None`` for other names.
+
+    A policy stream has exactly one slash. A structural channel (``dm:``,
+    ``broadcast:``, ``_system:``) has no slash and returns ``None``.
+    """
+    if name.count("/") != 1:
+        return None
+    namespace, stream = name.split("/", 1)
+    if not namespace or not stream:
+        return None
+    return namespace, stream
+
+
+@dataclass(frozen=True, slots=True)
+class Namespace:
+    """A policy and provisioning boundary for streams.
+
+    Attributes:
+        name: Canonical name: ``project:<name>`` (``project:mansio``),
+            ``self:<user>``, or ``tenant:<account>``.
+        template: ``"project"``, ``"tenant"`` or ``"self"``.
+        owner: User that created the namespace, or the self owner.
+        account_id: Owning account, when the namespace is account-scoped.
+        created_at: ISO 8601 timestamp.
+    """
+
+    name: str
+    template: str
+    owner: str | None
+    account_id: str | None
+    created_at: str
+
+    @property
+    def allowed_types(self) -> tuple[str, ...]:
+        """Stream types this namespace may contain."""
+        return NAMESPACE_TEMPLATES[self.template]
+
+    @property
+    def default_streams(self) -> tuple[tuple[str, str], ...]:
+        """``(stream, type)`` pairs provisioned at creation."""
+        return NAMESPACE_DEFAULT_STREAMS[self.template]
 
 
 @dataclass(frozen=True, slots=True)

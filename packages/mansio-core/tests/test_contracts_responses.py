@@ -23,6 +23,8 @@ from mansio_core.contracts import (
     DeleteMessageResult,
     ErrorResult,
     HealthResult,
+    NamespaceResult,
+    NamespacesResult,
     PresenceAgentResult,
     PresenceHeartbeatResult,
     PresenceResult,
@@ -33,7 +35,7 @@ from mansio_core.contracts import (
     QueueStatusResult,
     RegistryLookupResult,
 )
-from mansio_core.types import ACLEntry, ChannelMeta, ClaimResult, Message, UserPresence
+from mansio_core.types import ACLEntry, ChannelMeta, ClaimResult, Message, Namespace, UserPresence
 
 
 def _message() -> Message:
@@ -158,6 +160,7 @@ class TestChannelsAndAcl:
                 "type": "queue",
                 "delivery": "lease",
                 "access": "policy",
+                "namespace": None,
             }
         }
 
@@ -225,6 +228,62 @@ class TestChannelsAndAcl:
 
     def test_acl_remove(self) -> None:
         assert ACLRemoveResult().to_dict() == {"status": "ok"}
+
+
+class TestNamespaces:
+    def test_channel_meta_carries_the_namespace(self) -> None:
+        meta = ChannelMeta(
+            name="team/coordination",
+            owner="alice",
+            visibility="private",
+            created_at="2026-01-01",
+            type="log",
+            namespace="team",
+        )
+        assert meta.stream == "coordination"
+        assert ChannelResult(channel=meta).to_dict()["channel"]["namespace"] == "team"
+
+    def test_namespace_wire_document(self) -> None:
+        namespace = Namespace(
+            name="team",
+            template="project",
+            owner="alice",
+            account_id=None,
+            created_at="2026-01-01",
+        )
+        assert NamespaceResult(namespace=namespace).to_dict() == {
+            "namespace": {
+                "name": "team",
+                "template": "project",
+                "owner": "alice",
+                "account_id": None,
+                "created_at": "2026-01-01",
+                "allowed_types": ["log", "queue"],
+                "default_streams": ["coordination", "tasks", "reviews", "decisions"],
+            }
+        }
+
+    def test_namespace_list_wire_document(self) -> None:
+        namespace = Namespace(
+            name="self:alice",
+            template="self",
+            owner="alice",
+            account_id=None,
+            created_at="2026-01-01",
+        )
+        assert NamespacesResult(namespaces=[namespace]).to_dict() == {
+            "namespaces": [
+                {
+                    "name": "self:alice",
+                    "template": "self",
+                    "owner": "alice",
+                    "account_id": None,
+                    "created_at": "2026-01-01",
+                    "allowed_types": ["record"],
+                    "default_streams": ["notebook", "memory"],
+                }
+            ]
+        }
 
 
 class TestDeletionsAndAdmin:
