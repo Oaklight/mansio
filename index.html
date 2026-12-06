@@ -897,8 +897,10 @@ flowchart TB
   <h2><span class="num">10</span>v0.4.0 层级：Deployment → Tenant → Namespace → Stream → Subscription → Message</h2>
   <p class="sub">
     项目仍是 alpha，抽象可以整体重画。本节把今天的用法压成一条新的层级链：L0 部署、L1 租户、L2 命名空间、
-    L3 流、L4 订阅、L5 消息。L4 订阅与 L3 类型化流已落地（#560）；L2 命名空间、按流保留与模式发现仍是目标。
-    不做向后兼容，也不保留过渡期：直接按新层级切换。
+    L3 流、L4 订阅、L5 消息。L4 订阅与 L3 类型化流已落地（#560）；L2 命名空间正在 #554 落地，
+    按流保留与模式发现仍是目标。不做向后兼容，也不保留过渡期：直接按新层级切换。
+    本节同时固定地址、命名空间归属与不可变性：普通 stream 必须且只能属于一个 namespace，
+    完整地址创建后不可变，不允许无 namespace 的普通频道。
   </p>
 
   <h3>今天实际长出来的用法</h3>
@@ -977,8 +979,8 @@ flowchart TB
 flowchart TB
   DEP["L0 Deployment&lt;br/&gt;实例 · 传输 · 存储 · admin&lt;br/&gt;不暴露给应用"]
   TEN["L1 Tenant / Account&lt;br/&gt;隔离边界：归属 · 签发 · 配额 · 审计&lt;br/&gt;每个对象只属一个 tenant"]
-  NS["L2 Namespace&lt;br/&gt;策略与供给边界：ACL · 保留 · 标准流集合&lt;br/&gt;策略向下继承"]
-  STR["L3 Stream&lt;br/&gt;追加写 · delivery: replay / lease&lt;br/&gt;access: policy / owner · 两轴分开&lt;br/&gt;已落地 (#560)"]
+  NS["L2 Namespace&lt;br/&gt;策略与供给边界：ACL · 保留 · 标准流集合&lt;br/&gt;一 stream 恰属一 namespace · 地址不可变"]
+  STR["L3 Stream&lt;br/&gt;追加写 · delivery: replay / lease&lt;br/&gt;access: policy / owner · 两轴分开&lt;br/&gt;类型已落地 (#560)"]
   SUB["L4 Subscription&lt;br/&gt;消费单位：owner · mode · filter · lifecycle&lt;br/&gt;每流多个，各自推进&lt;br/&gt;已落地 (#560)"]
   MSG["L5 Message&lt;br/&gt;不可变：id · sender · kind · payload&lt;br/&gt;attributes 只过滤，不参与路由"]
   IDN["Identity&lt;br/&gt;Account → User → Session&lt;br/&gt;ACL 按 user · 投递按 session"]
@@ -986,7 +988,7 @@ flowchart TB
   ACL["ACL&lt;br/&gt;namespace 默认 + stream 覆盖&lt;br/&gt;结构规则仍由名字 / 类型决定"]
   RET["Retention / TTL&lt;br/&gt;按 stream 声明：max bytes / max messages&lt;br/&gt;compaction · ephemeral TTL"]
   DLV["Delivery&lt;br/&gt;delivery 轴：replay / lease&lt;br/&gt;access 轴：policy / owner&lt;br/&gt;已落地 (#560)"]
-  DIS["Discovery&lt;br/&gt;ns:name:* 模式订阅&lt;br/&gt;标准流集合自动供给"]
+  DIS["Discovery&lt;br/&gt;namespace/* 模式订阅&lt;br/&gt;标准流集合自动供给"]
   DEP -->|"实例承载租户"| TEN
   TEN -->|"归属"| NS
   NS -->|"标准流集合"| STR
@@ -1002,7 +1004,8 @@ flowchart TB
   NS -->|"发现"| DIS
   class DEP,STR,SUB,MSG,IDN,PRE,DLV done
   class TEN,ACL doing
-  class NS,RET,DIS todo
+  class NS doing
+  class RET,DIS todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
   classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
@@ -1019,8 +1022,8 @@ flowchart TB
       <tbody>
         <tr><td>L0</td><td>Deployment</td><td>一个 Mansio 实例、传输、存储后端、admin。</td><td>不直接暴露给应用；应用只看见 tenant 以下的层级。</td></tr>
         <tr><td>L1</td><td>Tenant / Account</td><td>隔离边界：登录、签发、配额、审计、发现范围。</td><td>每个对象只属于一个 tenant；跨 tenant DM 是显式例外。</td></tr>
-        <tr><td>L2</td><td>Namespace</td><td>策略与供给边界：ACL 默认、保留策略、标准流集合。</td><td>一个 namespace 有一套标准流；策略向下继承，流可覆盖。</td></tr>
-        <tr><td>L3</td><td>Stream</td><td>追加写、保留、投递语义与访问范围。</td><td>delivery 只有 replay / lease；access 只有 policy / owner。log = replay+policy，queue = lease+policy，record = replay+owner。</td></tr>
+        <tr><td>L2</td><td>Namespace</td><td>策略与供给边界：ACL 默认、保留策略、标准流集合。</td><td>一个 namespace 有一套标准流；每个 policy stream 恰属一个 namespace。普通 stream 不能没有 namespace；namespace 名与完整 stream 地址创建后不可变。策略向下继承，流可覆盖。</td></tr>
+        <tr><td>L3</td><td>Stream</td><td>追加写、保留、投递语义与访问范围。</td><td>一个 stream 只有一个父 namespace，不能多归属。delivery 只有 replay / lease；access 只有 policy / owner。log = replay+policy，queue = lease+policy，record = replay+owner。</td></tr>
         <tr><td>L4</td><td>Subscription</td><td>消费单位：归属、投递模式、filter、生命周期。</td><td>一个流可有多个 subscription，各自独立推进；filter 属于 subscription，不属于流。</td></tr>
         <tr><td>L5</td><td>Message</td><td>不可变消息：id、sender、kind、payload、attributes、thread。</td><td>attributes 只用于过滤 / 聚合，绝不参与路由或订阅身份。</td></tr>
       </tbody>
@@ -1050,14 +1053,49 @@ flowchart TB
     如果要共享，就应改用 log。这一点文档尚未展开，仍需确认。
   </div>
 
+  <h3>地址、归属与不可变性</h3>
+  <p class="sub">
+    逻辑地址固定为 <code>namespace/stream</code>，namespace 自己固定为 <code>kind:name</code>。
+    因此解析器只有一条路径：先按第一个 <code>/</code> 拆 namespace 与 stream，再按 <code>:</code> 拆 kind 与 name。
+    不使用 <code>ns:</code>，也不允许扁平名称或第二层 slash。
+  </p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>地址类型</th><th>Canonical 形式</th><th>规则</th></tr></thead>
+      <tbody>
+        <tr><td>project namespace</td><td><code>project:&lt;name&gt;/&lt;stream&gt;</code></td><td>例：<code>project:mansio/coordination</code>。project 名 3–64 字小写字母、数字、<code>-</code>；不以 <code>-</code> 结尾，不含 <code>--</code>。</td></tr>
+        <tr><td>tenant namespace</td><td><code>tenant:&lt;account&gt;/&lt;stream&gt;</code></td><td>例：<code>tenant:acme/roster</code>。account 沿用 user-id 语法；名称由认证身份推导。</td></tr>
+        <tr><td>self namespace</td><td><code>self:&lt;user&gt;/&lt;stream&gt;</code></td><td>例：<code>self:alice/notebook</code>。user 沿用 user-id 语法；名称由认证身份推导。</td></tr>
+        <tr><td>结构频道</td><td><code>dm:&lt;a&gt;:&lt;b&gt;[:&lt;session&gt;]</code> · <code>broadcast:&lt;topic&gt;</code> · <code>_system:&lt;name&gt;</code></td><td>不属于任何 namespace；由结构规则授权，不允许再拼 <code>/stream</code>。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <strong>普通 stream 的三条硬不变量</strong><br>
+    1. <strong>必须且只能有一个 namespace</strong>：不存在“无 namespace 的普通频道”。需要全局范围时创建 <code>project:global</code> 或 <code>tenant:&lt;account&gt;</code>。<br>
+    2. <strong>地址创建后不可变</strong>：不支持把 stream 移入、移出或在 namespace 之间移动。需要迁移时只能“在目标 namespace 新建 stream → 明确复制数据 → 归档旧 stream”。<br>
+    3. <strong>不能多归属</strong>：stream 不是多个 namespace 的成员。ACL 冲突、保留冲突、地址歧义与删除语义都会因此失去单一真相；跨 namespace 共享用 ACL / group 或显式的订阅转发，不用多父归属。
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr><th>问题</th><th>结论</th><th>原因 / 替代</th></tr></thead>
+      <tbody>
+        <tr><td>创建无 namespace 的普通 channel？</td><td>不允许</td><td>没有 namespace 就没有 ACL 默认与 tenant 边界，会重新引入全局特例。DM / broadcast / system 是结构地址，不是普通 stream。</td></tr>
+        <tr><td>创建后移进 / 移出 namespace？</td><td>不允许</td><td>历史消息、subscription、cursor、queue lease 都会跨策略边界；移动等于隐式扩权。用 copy + archive 的显式迁移。</td></tr>
+        <tr><td>一个 channel 属于多个 namespace？</td><td>不允许</td><td>ACL 应取并集还是交集、retention 听谁的、地址是哪一个，都没有单一答案。</td></tr>
+        <tr><td>新增 namespace template？</td><td>新增稳定 <code>kind</code></td><td>在 registry 定义名字来源、语法、允许的 stream 类型、默认 stream 与默认 ACL；未知 kind 返回 400，不复用旧 kind。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
   <h3>Namespace 模板</h3>
   <div class="panel">
     <table>
       <thead><tr><th>模板</th><th>作用域 / 可见范围</th><th>标准流集合</th><th>类型规则</th></tr></thead>
       <tbody>
-        <tr><td><code>project</code></td><td>一个项目；项目成员按 ACL 可见</td><td><code>coordination</code>(log) · <code>tasks</code>(queue) · <code>reviews</code>(log) · <code>decisions</code>(log)</td><td>允许 log + queue，不允许 record。<code>mansio</code> 只是该模板的一个实例；其他项目模板可以带不同的流。</td></tr>
-        <tr><td><code>tenant</code></td><td>一个 tenant；同 tenant 用户可见</td><td><code>roster</code>(log) · <code>announcements</code>(log) · <code>audit</code>(log，管理员 ACL)</td><td>允许 log + queue，不允许 record。record 的 owner 是 user，不是 tenant，所以租户级流不能是 record。</td></tr>
-        <tr><td><code>self</code></td><td>一个 user（隶属某 tenant）；只对 owner 可见</td><td><code>notebook</code>(record) · <code>memory</code>(record)</td><td><strong>只允许 record。</strong> namespace 名与 stream 名都不对其他用户出现；record 不可通过 ACL 扩大读者。</td></tr>
+        <tr><td><code>project:</code></td><td>一个项目；项目成员按 ACL 可见。例：<code>project:mansio</code></td><td><code>coordination</code>(log) · <code>tasks</code>(queue) · <code>reviews</code>(log) · <code>decisions</code>(log)</td><td>允许 log + queue，不允许 record。<code>project:mansio</code> 只是该模板的一个实例；其他项目模板可以带不同的流。</td></tr>
+        <tr><td><code>tenant:</code></td><td>一个 tenant；同 tenant 用户可见。例：<code>tenant:acme</code></td><td><code>roster</code>(log) · <code>announcements</code>(log) · <code>audit</code>(log，管理员 ACL)</td><td>允许 log + queue，不允许 record。record 的 owner 是 user，不是 tenant，所以租户级流不能是 record。</td></tr>
+        <tr><td><code>self:</code></td><td>一个 user（隶属某 tenant）；只对 owner 可见。例：<code>self:alice</code></td><td><code>notebook</code>(record) · <code>memory</code>(record)</td><td><strong>只允许 record。</strong> namespace 名与 stream 名都不对其他用户出现；record 不可通过 ACL 扩大读者。</td></tr>
       </tbody>
     </table>
   </div>
@@ -1074,13 +1112,13 @@ flowchart TB
     <table>
       <thead><tr><th>今天</th><th>v0.4.0</th><th>处理</th></tr></thead>
       <tbody>
-        <tr><td><code>coordination</code> / <code>tasks</code> / <code>reviews</code> / <code>decisions</code></td><td><code>mansio</code> namespace：<code>coordination</code>(log) · <code>tasks</code>(queue) · <code>reviews</code>(log) · <code>decisions</code>(log)</td><td>它们成为该 namespace 的标准流集合，不再是全局默认流。</td></tr>
+        <tr><td><code>coordination</code> / <code>tasks</code> / <code>reviews</code> / <code>decisions</code></td><td><code>project:mansio</code> namespace：<code>coordination</code>(log) · <code>tasks</code>(queue) · <code>reviews</code>(log) · <code>decisions</code>(log)</td><td>它们成为该 namespace 的标准流集合，不再是全局默认流。旧名 <code>mansio</code> 不再单独存在。</td></tr>
         <tr><td><code>tasks</code> 里的 <code>[DONE]</code> / <code>[ACK]</code></td><td>queue 的 ack / lease 状态</td><td>直接去掉；状态写回 claim 状态，不再作为聊天消息混进工作队列。</td></tr>
-        <tr><td><code>llm-rosetta-editors</code></td><td><code>llm-rosetta</code> namespace · <code>editors</code> stream</td><td>项目成为 namespace，频道成为标准流之一。</td></tr>
-        <tr><td><code>dm:&lt;a&gt;:&lt;b&gt;</code> / <code>dm:&lt;a&gt;:&lt;b&gt;:&lt;session&gt;</code></td><td><code>dm</code> namespace 下的结构流</td><td>定向语义保留，但由类型与结构表达；旧前缀不保留。</td></tr>
-        <tr><td><code>notebook:&lt;user&gt;</code> / <code>memory:&lt;user&gt;</code></td><td>用户私有 namespace · record stream（replay + owner）</td><td>私有性成为流类型的不变量，而不是 ACL 模拟。</td></tr>
-        <tr><td><code>_system:*</code></td><td>internal namespace</td><td>不参与普通发现，不暴露给应用层。</td></tr>
-        <tr><td><code>wake-probe-*</code> / <code>wakeup-test-*</code></td><td>ephemeral stream + TTL</td><td>创建即带生命周期，到期自动回收。</td></tr>
+        <tr><td><code>llm-rosetta-editors</code></td><td><code>project:llm-rosetta/editors</code></td><td>项目成为 <code>project:</code> namespace，频道成为标准流之一。</td></tr>
+        <tr><td><code>dm:&lt;a&gt;:&lt;b&gt;</code> / <code>dm:&lt;a&gt;:&lt;b&gt;:&lt;session&gt;</code></td><td>结构地址 <code>dm:&lt;a&gt;:&lt;b&gt;[:&lt;session&gt;]</code></td><td>定向语义保留，但不是 namespace 下的 stream；由结构规则授权，不参与普通 namespace 发现。</td></tr>
+        <tr><td><code>notebook:&lt;user&gt;</code> / <code>memory:&lt;user&gt;</code></td><td><code>self:&lt;user&gt;/notebook</code> · <code>self:&lt;user&gt;/memory</code>（record）</td><td>私有性成为 <code>self</code> namespace + record 类型的双重不变量，而不是 ACL 模拟。</td></tr>
+        <tr><td><code>_system:*</code></td><td>结构地址 <code>_system:&lt;name&gt;</code></td><td>不参与普通发现，不暴露给应用层；它不占一个 namespace。</td></tr>
+        <tr><td><code>wake-probe-*</code> / <code>wakeup-test-*</code></td><td>ephemeral stream + TTL</td><td>创建即带生命周期，到期自动回收；临时探针也必须挂在某个 namespace 下。</td></tr>
       </tbody>
     </table>
   </div>
@@ -1106,9 +1144,9 @@ flowchart TB
       <thead><tr><th>顺序</th><th>改动</th><th>为什么先做</th><th>状态</th></tr></thead>
       <tbody>
         <tr><td>1</td><td>Subscription 实体：cursor 升级为 subscription，filter 挂在 subscription 上。</td><td>最大、最关键的抽象；直接解决“一个身份一个读取位置”和默认读全部频道。</td><td><span class="pill good">已落地 (#560)</span></td></tr>
-        <tr><td>2</td><td>Namespace + 类型化 Stream：delivery = replay / lease，access = policy / owner；预设 log / queue / record。</td><td>解决租户 / 话题、对话 / 队列两个混淆；也是保留与 ACL 默认的落点。</td><td><span class="pill hot">类型已落地 · Namespace 待做 (#554, #560)</span></td></tr>
+        <tr><td>2</td><td>Namespace + 类型化 Stream：delivery = replay / lease，access = policy / owner；预设 log / queue / record。</td><td>解决租户 / 话题、对话 / 队列两个混淆；也是保留与 ACL 默认的落点。</td><td><span class="pill hot">类型已落地 · Namespace 进行中 (#554)</span></td></tr>
         <tr><td>3</td><td>Retention / TTL：按 stream 声明 byte / message / compaction / TTL。</td><td>让临时探针有生命周期，让保留策略不再由后端统一决定。</td><td><span class="pill bad">未开始 (#555)</span></td></tr>
-        <tr><td>4</td><td>模式订阅 <code>ns:&lt;name&gt;:*</code> 与发现。</td><td>在 subscription 与 namespace 稳定后，再让消费者按模式接入。</td><td><span class="pill bad">未开始 (#556)</span></td></tr>
+        <tr><td>4</td><td>模式订阅 <code>project:*/*</code>、<code>tenant:&lt;account&gt;/*</code> 与发现。</td><td>在 subscription 与 namespace 稳定后，再让消费者按模式接入。</td><td><span class="pill bad">未开始 (#556)</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -1135,8 +1173,8 @@ flowchart TB
 </section>
 
 <footer>
-  <span>MANSIO · 现状与目标（10 节 v0.4.0 层级：订阅与类型化流已落地）</span>
-  <span>数据来源：master 691f62a 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
+  <span>MANSIO · 现状与目标（10 节 v0.4.0 层级：Namespace 进行中，地址与归属已定）</span>
+  <span>数据来源：master 691f62a + feat/v0.4-namespaces-templates 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
 </footer>
 
 </div>
