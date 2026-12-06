@@ -10,10 +10,23 @@ be visible rather than emulated silently.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
+from . import tag
+from .tier import Tier, TierDirective
+
 WakeStatus = Literal["verified", "experimental", "unsupported"]
+WakePath = Literal["native_turn", "hook_rearm", "daemon", "scheduled", "tmux", "next_turn_only"]
+WAKE_PRIORITY: tuple[WakePath, ...] = (
+    "native_turn",
+    "hook_rearm",
+    "daemon",
+    "scheduled",
+    "tmux",
+    "next_turn_only",
+)
 WAKE_EXIT_CODE = 2
 
 
@@ -114,6 +127,7 @@ class WakeHost(Protocol):
         session_id: str | None,
         *,
         stream: Any,
+        tier: Tier | None = None,
     ) -> int: ...
 
 
@@ -133,10 +147,11 @@ class _StopHookWakeHost:
         session_id: str | None,
         *,
         stream: Any,
+        tier: Tier | None = None,
     ) -> int:
         from .watch import format_wakeup
 
-        print(format_wakeup(messages, session_id), file=stream)
+        print(format_wakeup(messages, session_id, tier=tier), file=stream)
         return WAKE_EXIT_CODE
 
 
@@ -176,3 +191,310 @@ def host_for(poll_format: str) -> WakeHost:
     if poll_format == "codex":
         return CodexWakeHost()
     return PlainWakeHost()
+
+
+# ── manifest-driven routing and receipts ─────────────────────────────────
+
+ReceiptState = Literal["pending", "enqueued", "processed", "failed"]
+PROCESSED_SOURCES = frozenset({"turn/completed", "echo", "explicit echo"})
+
+
+@dataclass
+class Receipt:
+    """Delivery state for one message id.
+
+    An enqueue ACK only means the wake was queued.  ``processed`` requires an
+    explicit ``turn/completed`` event or an explicit echo; a failed delivery
+    stays pending and is never retried by this module.
+    """
+
+    message_id: str
+    state: ReceiptState = "pending"
+    error: str | None = None
+    processed_by: str | None = None
+
+    @property
+    def is_pending(self) -> bool:
+        """Whether the message still needs handling."""
+        return self.state != "processed"
+
+    @property
+    def is_processed(self) -> bool:
+        """Whether a turn completion or explicit echo was observed."""
+        return self.state == "processed"
+
+    def enqueue(self) -> None:
+        """Record an enqueue ACK; this does not acknowledge processing."""
+        if not self.is_pending:
+            return
+        self.state = "enqueued"
+        self.error = None
+
+    def fail(self, error: str) -> None:
+        """Record a failed attempt while keeping the message pending."""
+        if not self.is_pending:
+            return
+        self.state = "failed"
+        self.error = error
+
+    def processed(self, source: str) -> None:
+        """Mark the message processed, only for a real completion signal.
+
+        Args:
+            source: ``turn/completed`` or an explicit echo.
+
+        Raises:
+            ValueError: If *source* is not a completion signal.
+        """
+        if source not in PROCESSED_SOURCES:
+            raise ValueError(f"not a processed ACK source: {source!r}")
+        self.state = "processed"
+        self.processed_by = source
+        self.error = None
+
+
+@dataclass
+class ReceiptLedger:
+    """In-memory receipt state keyed by message id."""
+
+    _receipts: dict[str, Receipt] = field(default_factory=dict)
+
+    def receipt(self, message_id: str) -> Receipt:
+        """Return the receipt for *message_id*, creating a pending one."""
+        return self._receipts.setdefault(message_id, Receipt(message_id))
+
+    def enqueue(self, message_id: str) -> Receipt:
+        """Record that a wake was successfully enqueued."""
+        receipt = self.receipt(message_id)
+        receipt.enqueue()
+        return receipt
+
+    def fail(self, message_id: str, error: str) -> Receipt:
+        """Record a failed delivery; the message remains pending."""
+        receipt = self.receipt(message_id)
+        receipt.fail(error)
+        return receipt
+
+    def processed(self, message_id: str, source: str) -> Receipt:
+        """Record a processed ACK from a completion event or explicit echo."""
+        receipt = self.receipt(message_id)
+        receipt.processed(source)
+        return receipt
+
+    def pending(self) -> list[Receipt]:
+        """Return unprocessed receipts, including enqueued and failed ones."""
+        return [receipt for receipt in self._receipts.values() if receipt.is_pending]
+
+    def is_processed(self, message_id: str) -> bool:
+        """Whether *message_id* has a processed ACK."""
+        receipt = self._receipts.get(message_id)
+        return receipt is not None and receipt.is_processed
+
+
+def manifest_for(runtime: str) -> Any | None:
+    """Look up a runtime manifest in config without requiring Agent A's API.
+
+    The manifest may be exposed by a getter or a mapping.  ``None`` means
+    the runtime has no manifest, in which case routers use explicit inputs.
+    """
+    from . import config
+
+    for name in ("manifest_for", "runtime_manifest", "get_manifest"):
+        getter = getattr(config, name, None)
+        if callable(getter):
+            try:
+                found = getter(runtime)
+            except (KeyError, LookupError, ValueError, TypeError):
+                continue
+            if found is not None:
+                return found
+    for name in ("MANIFESTS", "RUNTIME_MANIFESTS", "MANIFESTS_BY_RUNTIME", "RUNTIME_MANIFEST"):
+        table = getattr(config, name, None)
+        if isinstance(table, dict) and runtime in table:
+            return table[runtime]
+    return None
+
+
+def manifest_wake(manifest: Any | None) -> str | None:
+    """Return the declared wake path of *manifest*, if any."""
+    if manifest is None:
+        return None
+    value = manifest.get("wake") if isinstance(manifest, dict) else getattr(manifest, "wake", None)
+    if not isinstance(value, str) or not value:
+        return None
+    return "scheduled" if value == "poll" else value
+
+
+def manifest_tiers(manifest: Any | None) -> frozenset[Tier]:
+    """Return the native tiers declared by *manifest*."""
+    if manifest is None:
+        return frozenset()
+    value = (
+        manifest.get("tier_support")
+        if isinstance(manifest, dict)
+        else getattr(manifest, "tier_support", None)
+    )
+    if value is None or isinstance(value, (str, bytes)):
+        return frozenset()
+    tiers: set[Tier] = set()
+    for item in value:
+        try:
+            tiers.add(Tier.from_value(item))
+        except ValueError:
+            continue
+    return frozenset(tiers)
+
+
+def resolve_tier(
+    requested: Tier | str,
+    manifest: Any | None = None,
+    *,
+    trigger_turn: bool | None = None,
+) -> TierDirective:
+    """Resolve a tier against a manifest, degrading when unsupported."""
+    if manifest is None:
+        return TierDirective.of(requested, trigger_turn=trigger_turn)
+    return TierDirective.of(
+        requested, tier_support=manifest_tiers(manifest), trigger_turn=trigger_turn
+    )
+
+
+@dataclass(frozen=True)
+class WakeRoute:
+    """The chosen wake path and why it won."""
+
+    path: WakePath
+    declared: str | None
+    reason: str
+
+
+def route(
+    manifest: Any | None = None,
+    *,
+    available: Iterable[str] | None = None,
+    handlers: dict[str, Callable[[], Any]] | None = None,
+) -> WakeRoute:
+    """Pick a wake path in manifest-first, priority-fallback order.
+
+    The declared path wins when it is available.  Otherwise the priority is
+    ``native_turn`` → ``hook_rearm`` → ``daemon`` → ``scheduled``/poll →
+    ``tmux`` → ``next_turn_only``.  No handler is invoked here.
+
+    Args:
+        manifest: Runtime manifest exposing ``wake`` and ``tier_support``.
+        available: Paths the caller can actually use.  Defaults to handler
+            keys, or just the declared path when no handlers are given.
+        handlers: Optional path-to-callable map; used to infer availability.
+
+    Returns:
+        The selected route.  ``next_turn_only`` is the last safe fallback.
+    """
+    declared = manifest_wake(manifest)
+    if available is not None:
+        usable = {str(value) for value in available}
+    elif handlers is not None:
+        usable = {str(value) for value in handlers}
+    elif declared is not None:
+        usable = {declared}
+    else:
+        usable = set()
+    usable.discard("poll")
+    if "poll" in (handlers or {}):
+        usable.add("scheduled")
+
+    candidates: list[WakePath] = []
+    if declared in WAKE_PRIORITY and declared in usable:
+        candidates.append(declared)
+    candidates.extend(path for path in WAKE_PRIORITY if path not in candidates)
+    for path in candidates:
+        if path in usable:
+            reason = "declared" if path == declared else "fallback"
+            return WakeRoute(path=path, declared=declared, reason=reason)
+    return WakeRoute(path="next_turn_only", declared=declared, reason="no available wake path")
+
+
+def dispatch(
+    manifest: Any | None,
+    *,
+    message_id: str,
+    handlers: dict[str, Callable[[], Any]],
+    ledger: ReceiptLedger | None = None,
+    available: Iterable[str] | None = None,
+) -> tuple[WakeRoute, Receipt]:
+    """Attempt one wake without retrying failed side effects.
+
+    A successful *enqueue* is recorded only after its handler returns.  The
+    receipt stays pending until someone records ``turn/completed`` or an
+    explicit echo through :meth:`ReceiptLedger.processed`.
+
+    Args:
+        manifest: Runtime manifest used for path selection.
+        message_id: Id used as the receipt's dedupe key.
+        handlers: Path-to-callable map.  A handler may return a
+            :class:`Receipt`; any other return value counts as an enqueue ACK.
+        ledger: Receipt store.  A new one is used when omitted.
+        available: Optional explicit path availability.
+
+    Returns:
+        The chosen route and its receipt.
+    """
+    receipts = ledger if ledger is not None else ReceiptLedger()
+    decision = route(manifest, available=available, handlers=handlers)
+    handler = handlers.get(decision.path)
+    if handler is None:
+        return decision, receipts.receipt(message_id)
+    try:
+        result = handler()
+    except Exception as exc:  # one attempt only; no side-effect replay
+        return decision, receipts.fail(message_id, f"{type(exc).__name__}: {exc}")
+    if isinstance(result, Receipt):
+        if result.message_id != message_id:
+            result.message_id = message_id
+        receipts._receipts[message_id] = result
+        return decision, result
+    return decision, receipts.enqueue(message_id)
+
+
+def deliver_tagged(
+    messages: list[tuple[str, Any]],
+    *,
+    tier: Tier | str,
+    session_id: str | None,
+    deliver: Callable[[str], Any],
+    ledger: ReceiptLedger | None = None,
+    seen: set[str] | None = None,
+) -> ReceiptLedger:
+    """Deliver tagged text once per message id and record each result.
+
+    The caller owns any mark-read call: this function only renders text and
+    reports receipts.  An id enters the dedupe set only after *deliver*
+    succeeds, so a failed delivery stays pending and is not silently dropped.
+    There is no retry loop; the caller decides whether to try again.
+
+    Args:
+        messages: ``(channel, message)`` pairs in delivery order.
+        tier: Tier that sets the tag and injection size.
+        session_id: Session written into each tag.
+        deliver: Callable that accepts one rendered text payload.
+        ledger: Receipt store; a new one is used when omitted.
+        seen: Optional id dedupe set shared across calls.
+
+    Returns:
+        The ledger with one receipt per attempted message id.
+    """
+    receipts = ledger if ledger is not None else ReceiptLedger()
+    known = set() if seen is None else seen
+    for channel, message in messages:
+        message_id = str(getattr(message, "id", ""))
+        if message_id and message_id in known:
+            continue
+        text = tag.format_tagged_wakeup([(channel, message)], tier, session_id)
+        try:
+            deliver(text)
+        except Exception as exc:
+            receipts.fail(message_id, f"{type(exc).__name__}: {exc}")
+            continue
+        if message_id:
+            known.add(message_id)
+        receipts.enqueue(message_id)
+    return receipts

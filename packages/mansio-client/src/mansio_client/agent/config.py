@@ -34,12 +34,142 @@ AGY_HOOK_NAME = "mansio-wake"
 AGY_STOP_WAKE_TIMEOUT_SECONDS = 20.0
 AGY_STOP_HOST_TIMEOUT_SECONDS = 30.0
 
+TOOL_SURFACES = frozenset({"mcp", "cli", "file", "native"})
+SESSION_SOURCES = frozenset({"hook_payload", "env", "local_config"})
+WAKE_MODES = frozenset(
+    {"native_turn", "hook_rearm", "daemon", "scheduled", "tmux", "next_turn_only"}
+)
+TIER_VALUES = frozenset({"steer", "aside", "nextTurn"})
+
 USER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")
 _TOKEN_RE = re.compile(r'(MANSIO_TOKEN"?\s*[=:]\s*)"[^"]*"')
 
 
 class ConfigError(ValueError):
     """The target config has an unexpected shape."""
+
+
+@dataclass(frozen=True)
+class RuntimeManifest:
+    """Frozen per-CLI description of the available agent surfaces.
+
+    The installer and the wake/tier routers read this manifest instead of
+    branching on a runtime name. ``mcp=False`` skips MCP registration; the
+    installer still writes the hook, the local config and the skill so the
+    runtime can use another tool surface.
+
+    Attributes:
+        name: Runtime id, matching the key in ``runtimes.RUNTIMES``.
+        tool_surface: One of ``mcp``, ``cli``, ``file`` or ``native``.
+        mcp: Whether the installer registers ``mansio-mcp``.
+        hooks_file: Config path the installer writes hooks to, or ``None``.
+        session_src: Where the runtime session comes from.
+        tier_support: Tiers backed by a native primitive on this runtime.
+        wake: Native idle-wake mechanism for this runtime.
+        min_cli_version: Version floor for a hook or event, if one exists.
+        degradation: Explicit next step when a tier or wake is unavailable.
+    """
+
+    name: str
+    tool_surface: str
+    mcp: bool
+    hooks_file: Path | None
+    session_src: str
+    tier_support: frozenset[str]
+    wake: str
+    min_cli_version: str | None = None
+    degradation: str = ""
+
+    def __post_init__(self) -> None:
+        if self.tool_surface not in TOOL_SURFACES:
+            raise ConfigError(f"unknown tool surface {self.tool_surface!r}")
+        if self.session_src not in SESSION_SOURCES:
+            raise ConfigError(f"unknown session source {self.session_src!r}")
+        if self.wake not in WAKE_MODES:
+            raise ConfigError(f"unknown wake mode {self.wake!r}")
+        unknown = frozenset(self.tier_support) - TIER_VALUES
+        if unknown:
+            raise ConfigError(f"unknown tier(s): {', '.join(sorted(unknown))}")
+        object.__setattr__(self, "tier_support", frozenset(self.tier_support))
+
+
+MANIFESTS: dict[str, RuntimeManifest] = {
+    "claude-code": RuntimeManifest(
+        name="claude-code",
+        tool_surface="mcp",
+        mcp=True,
+        hooks_file=Path(".claude") / "settings.json",
+        session_src="hook_payload",
+        tier_support=frozenset({"aside", "nextTurn"}),
+        wake="hook_rearm",
+        degradation=(
+            "Claude Code has no native mid-turn steer; use the Stop hook as "
+            "wake-with-context or tag an aside/nextTurn pointer"
+        ),
+    ),
+    "codex": RuntimeManifest(
+        name="codex",
+        tool_surface="mcp",
+        mcp=True,
+        hooks_file=Path(".codex") / "hooks.json",
+        session_src="hook_payload",
+        tier_support=frozenset({"steer", "aside", "nextTurn"}),
+        wake="hook_rearm",
+        min_cli_version="0.149.1",
+        degradation="turn/steer needs an active turn; re-arm with the Stop hook or use a saved thread",
+    ),
+    "opencode": RuntimeManifest(
+        name="opencode",
+        tool_surface="mcp",
+        mcp=True,
+        hooks_file=Path(".opencode") / OPENCODE_PLUGIN_NAME,
+        session_src="env",
+        tier_support=frozenset({"aside", "nextTurn"}),
+        wake="hook_rearm",
+        degradation="the managed plugin injects context at a turn boundary only; use a nextTurn pointer",
+    ),
+    "agy": RuntimeManifest(
+        name="agy",
+        tool_surface="mcp",
+        mcp=True,
+        hooks_file=Path(".agents") / "hooks.json",
+        session_src="env",
+        tier_support=frozenset({"aside", "nextTurn"}),
+        wake="hook_rearm",
+        degradation="no native mid-turn steer; use the Stop handler with a tagged nextTurn pointer",
+    ),
+    "file": RuntimeManifest(
+        name="file",
+        tool_surface="file",
+        mcp=False,
+        hooks_file=Path(".mansio") / "hooks.json",
+        session_src="local_config",
+        tier_support=frozenset({"nextTurn"}),
+        wake="next_turn_only",
+        degradation=(
+            "no MCP or shell tool: append to .mansio/outbox.jsonl and read "
+            ".mansio/inbox.jsonl on the next turn"
+        ),
+    ),
+}
+# "claude" is the short name used in the agent matrix; the runtime id stays
+# "claude-code" so existing install targets and configs do not change.
+MANIFESTS["claude"] = MANIFESTS["claude-code"]
+
+
+def manifest_for(name: str) -> RuntimeManifest:
+    """Return the frozen manifest for a runtime id or its short alias.
+
+    Raises:
+        ConfigError: If *name* has no manifest.
+    """
+    try:
+        return MANIFESTS[name]
+    except KeyError:
+        raise ConfigError(f"no runtime manifest for {name!r}") from None
+
+
+runtime_manifest = manifest_for
 
 
 @dataclass(frozen=True)

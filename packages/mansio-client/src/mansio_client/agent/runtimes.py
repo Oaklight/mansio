@@ -11,6 +11,12 @@ from mansio_client.env import env_or
 
 from . import config, toml_edit
 
+# The manifest registry lives in config so wake/tier routers can find it
+# without importing the installer; re-export it for runtime callers.
+MANIFESTS = config.MANIFESTS
+manifest_for = config.manifest_for
+runtime_manifest = config.runtime_manifest
+
 
 @dataclass(frozen=True)
 class RuntimeSpec:
@@ -26,6 +32,11 @@ class RuntimeSpec:
     project_hooks_relpath: Path | None = None
     user_hooks_relpath: Path | None = None
     mcp_scope: str = "scope"
+
+    @property
+    def manifest(self) -> config.RuntimeManifest:
+        """Return the frozen manifest that describes this runtime's surfaces."""
+        return config.manifest_for(self.name)
 
 
 RUNTIMES: dict[str, RuntimeSpec] = {
@@ -60,6 +71,13 @@ RUNTIMES: dict[str, RuntimeSpec] = {
         project_hooks_relpath=Path(".agents") / "hooks.json",
         user_hooks_relpath=Path(".gemini") / "config" / "hooks.json",
         mcp_scope="user",
+    ),
+    "file": RuntimeSpec(
+        name="file",
+        config_relpath=Path(".mansio") / "config.json",
+        hooks_relpath=Path(".mansio") / "hooks.json",
+        config_format="local-json",
+        poll_format="plain",
     ),
 }
 
@@ -122,6 +140,22 @@ def hooks_path(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> Pat
     return scope_root(scope, cwd=cwd) / relpath
 
 
+def local_config_path(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> Path:
+    """Return the local (non-MCP) config path for *spec* and *scope*.
+
+    The path is shared by all runtimes so the file surface and the CLI surface
+    can use the same connection settings when no MCP server is registered.
+    """
+    root = Path.home() if scope == "user" else scope_root(scope, cwd=cwd)
+    return root / ".mansio" / "config.json"
+
+
+def local_skill_path(scope: str, *, cwd: Path | None = None) -> Path:
+    """Return the generated skill file that documents the CLI tool surface."""
+    root = Path.home() if scope == "user" else scope_root(scope, cwd=cwd)
+    return root / ".mansio" / "SKILL.md"
+
+
 def opencode_wake_plugin_path(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> Path:
     """Return the managed opencode wake-plugin path for *scope*."""
     if spec.name != "opencode":
@@ -168,16 +202,42 @@ def _opencode_env(path: Path) -> dict | None:
     return env if isinstance(env, dict) else None
 
 
+def _local_env(path: Path) -> dict[str, str]:
+    """Return the MANSIO_* subset of a local config file."""
+    data = config.load_json(path)
+    env: dict[str, str] = {}
+    for key in ("MANSIO_URL", "MANSIO_USER_ID", "MANSIO_TOKEN"):
+        value = data.get(key)
+        if isinstance(value, str) and value:
+            env[key] = value
+    return env
+
+
 def read_env(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> dict | None:
-    """Return the managed env block for one runtime/scope."""
+    """Return the managed env block for one runtime/scope.
+
+    A local config written for a non-MCP tool surface fills in values that
+    the runtime's MCP config does not supply; MCP values win on a conflict.
+    """
     path = config_path(spec, scope, cwd=cwd)
     if spec.config_format in ("json", "agy-json"):
-        return _json_env(path)
-    if spec.config_format == "opencode-json":
-        return _opencode_env(path)
-    if not path.exists():
-        return None
-    return toml_edit.read_env(path.read_text(encoding="utf-8"))
+        env = _json_env(path)
+    elif spec.config_format == "opencode-json":
+        env = _opencode_env(path)
+    elif spec.config_format == "local-json":
+        env = None
+    elif path.exists():
+        env = toml_edit.read_env(path.read_text(encoding="utf-8"))
+    else:
+        env = None
+
+    local_path = local_config_path(spec, scope, cwd=cwd)
+    if not local_path.exists():
+        return env
+    local = _local_env(local_path)
+    if env is None:
+        return local or None
+    return {**local, **env}
 
 
 def read_user_id(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> str | None:
@@ -228,6 +288,7 @@ def _specs_for(poll_format: str) -> list[RuntimeSpec]:
         RUNTIMES["codex"],
         RUNTIMES["opencode"],
         RUNTIMES["agy"],
+        RUNTIMES["file"],
     ]
 
 
@@ -305,6 +366,98 @@ def _opencode_plugin_options(wake: config.WakeHookConfig) -> dict[str, object]:
     return options
 
 
+def _local_config_data(
+    spec: RuntimeSpec, url: str, user_id: str, token: str | None
+) -> dict[str, object]:
+    """Build the connection and manifest block for a local config file."""
+    manifest = spec.manifest
+    data: dict[str, object] = {
+        "MANSIO_URL": url,
+        "MANSIO_USER_ID": user_id,
+        "tool_surface": manifest.tool_surface,
+        "session_src": manifest.session_src,
+        "tier_support": sorted(manifest.tier_support),
+        "wake": manifest.wake,
+        "degradation": manifest.degradation,
+    }
+    if manifest.min_cli_version:
+        data["min_cli_version"] = manifest.min_cli_version
+    if token is not None:
+        data["MANSIO_TOKEN"] = token
+    return data
+
+
+def _install_without_mcp(
+    spec: RuntimeSpec,
+    scope: str,
+    *,
+    url: str,
+    user_id: str,
+    token: str | None,
+    wake: config.WakeHookConfig | None,
+    codex_stop_hook: bool,
+    channels: str | None,
+    cwd: Path | None,
+    dry_run: bool,
+) -> list[config.WriteResult]:
+    """Install the skill, hook and local config without registering MCP."""
+    from . import tool_surface
+
+    secrets = (token,) if token else ()
+    results: list[config.WriteResult] = []
+    path = local_config_path(spec, scope, cwd=cwd)
+    results.append(
+        config.write_if_changed(
+            path,
+            config.dump_json(_local_config_data(spec, url, user_id, token)),
+            dry_run=dry_run,
+            secrets=secrets,
+        )
+    )
+    skill = local_skill_path(scope, cwd=cwd)
+    results.append(
+        config.write_if_changed(skill, tool_surface.command_reference(), dry_run=dry_run)
+    )
+
+    hooks_file = hooks_path(spec, scope, cwd=cwd) or config_path(spec, scope, cwd=cwd)
+    if hooks_file is not None:
+        hooks = config.load_json(hooks_file)
+        config.merge_session_start_hook(hooks, config.hook_command(spec.poll_format, channels))
+        if codex_stop_hook:
+            config.merge_codex_stop_hook(hooks, channels)
+        elif spec.name == "codex" and wake is None:
+            config.remove_codex_stop_hooks(hooks)
+        elif spec.name == "agy":
+            if wake is None:
+                config.remove_agy_stop_hooks(hooks)
+            else:
+                config.merge_agy_stop_hook(hooks, wake)
+        elif spec.name == "claude-code" and wake is not None:
+            config.merge_stop_wake_hook(hooks, wake)
+        results.append(
+            config.write_if_changed(
+                hooks_file, config.dump_json(hooks), dry_run=dry_run, secrets=secrets
+            )
+        )
+    return results
+
+
+def _validate_install_args(
+    spec: RuntimeSpec,
+    wake: config.WakeHookConfig | None,
+    codex_stop_hook: bool,
+) -> None:
+    """Reject wake combinations the runtime cannot install."""
+    if wake is not None and spec.name not in ("claude-code", "opencode", "agy"):
+        raise config.ConfigError(
+            f"idle wake is not supported for {spec.name}; install only the polling hook"
+        )
+    if codex_stop_hook and spec.name != "codex":
+        raise config.ConfigError("the Stop hook is supported only for codex")
+    if codex_stop_hook and wake is not None:
+        raise config.ConfigError("use either the Claude wake hook or the Codex Stop hook")
+
+
 def install(
     spec: RuntimeSpec,
     scope: str,
@@ -316,6 +469,7 @@ def install(
     codex_stop_hook: bool = False,
     channels: str | None = None,
     cwd: Path | None = None,
+    mcp: bool | None = None,
     dry_run: bool = False,
 ) -> list[config.WriteResult]:
     """Install or update the runtime config and hook.
@@ -330,19 +484,31 @@ def install(
     hook. ``uninstall`` removes it too. *channels* pins the subscription in the
     SessionStart hook and the Codex Stop handler; without it they use the poll
     default (``agents``).
+
+    *mcp* overrides the manifest's ``mcp`` flag. When MCP is disabled the
+    installer skips MCP registration but still writes the SessionStart hook,
+    the local config and the generated CLI skill.
     """
-    if wake is not None and spec.name not in ("claude-code", "opencode", "agy"):
-        raise config.ConfigError(
-            f"idle wake is not supported for {spec.name}; install only the polling hook"
-        )
-    if codex_stop_hook and spec.name != "codex":
-        raise config.ConfigError("the Stop hook is supported only for codex")
-    if codex_stop_hook and wake is not None:
-        raise config.ConfigError("use either the Claude wake hook or the Codex Stop hook")
+    _validate_install_args(spec, wake, codex_stop_hook)
 
     if token is None:
         # A routine reinstall must not silently drop the installed credential.
         token = read_token(spec, scope, cwd=cwd)
+
+    register_mcp = spec.manifest.mcp if mcp is None else mcp
+    if not register_mcp:
+        return _install_without_mcp(
+            spec,
+            scope,
+            url=url,
+            user_id=user_id,
+            token=token,
+            wake=wake,
+            codex_stop_hook=codex_stop_hook,
+            channels=channels,
+            cwd=cwd,
+            dry_run=dry_run,
+        )
 
     secrets = (token,) if token else ()
     results: list[config.WriteResult] = []
@@ -435,6 +601,24 @@ def uninstall(
     """Remove only the MANSIO MCP entry and managed hooks."""
     results: list[config.WriteResult] = []
     path = config_path(spec, scope, cwd=cwd)
+
+    local_path = local_config_path(spec, scope, cwd=cwd)
+    if local_path.exists():
+        results.append(config.remove_file(local_path, dry_run=dry_run))
+    skill_path = local_skill_path(scope, cwd=cwd)
+    if skill_path.exists():
+        results.append(config.remove_file(skill_path, dry_run=dry_run))
+
+    if spec.config_format == "local-json":
+        hooks_file = hooks_path(spec, scope, cwd=cwd)
+        if hooks_file is not None and hooks_file.exists():
+            hooks = config.load_json(hooks_file)
+            config.remove_session_start_hooks(hooks)
+            config.remove_stop_wake_hooks(hooks)
+            results.append(
+                config.write_if_changed(hooks_file, config.dump_json(hooks), dry_run=dry_run)
+            )
+        return results
 
     if spec.config_format == "json":
         if path.exists():

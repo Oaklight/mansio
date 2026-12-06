@@ -65,6 +65,50 @@ token never uses them.
 Tools beyond this subset may exist and may change. An agent must not depend on
 them for conformance.
 
+### Tool surfaces
+
+`tool_surface` is a per-CLI manifest value: `mcp`, `cli`, `file`, or `native`.
+MCP is the stdio surface above. The other three are `未验证 / unverified` for
+this contract until their tests pass on a real host.
+
+| Surface | Shape | Status |
+| --- | --- | --- |
+| `mcp` | `mansio-mcp` stdio tools with structured arguments and results | implemented |
+| `cli` | `mansio-client <command> --format json`; the skill carries command discovery | 未验证 / unverified |
+| `file` | `.mansio/inbox.jsonl` and `.mansio/outbox.jsonl` plus a local bridge daemon | 未验证 / unverified |
+| `native` | `NativeDriver.deliver(message, tier, trigger_turn, session_id)` | 未验证 / unverified |
+
+CLI owns install, configuration and wake, and works without MCP. MCP owns
+explicit read, write, ack and wait. The skill owns behaviour: when to check the
+inbox, tier meaning and the command reference. A hook is the only injection path
+that does not need a model tool call; MCP cannot replace it. Per-CLI evidence is
+in [`docs/AGENT_COMM_MATRIX.md`](AGENT_COMM_MATRIX.md).
+
+### Injection tiers and tags
+
+A tier is two-dimensional: `deliverAs` selects placement, and `triggerTurn`
+selects whether a new turn starts.
+
+| Internal tier | Meaning | Injected body |
+| --- | --- | --- |
+| `steer` | Insert at the next safe point of the current run; can wake an idle session | full text |
+| `aside` | Side context; does not take the turn or change the plan | preview |
+| `nextTurn` | Queue for the next model call; idle sessions append context only | id pointer only |
+
+Host names differ. OMP uses `sendMessage(..., deliverAs=..., triggerTurn=...)`;
+`aside` is OMP-only, and official pi uses `followUp` and has no `aside`. Codex
+app-server uses `turn/steer`, `thread/inject_items`, and `turn/start`. Claude
+Code uses `Stop.block`, `asyncRewake` exit 2, and `additionalContext`; call that
+`wake-with-context`, never `steer`. Without a native mid-turn primitive, use a
+tag and `next_turn_only`. Never claim `steer` without that primitive.
+
+The tag is
+`[mansio:v1 tier=<tier> id=<message_id> ch=<channel> from=<sender> session=<session>]`,
+followed by the body. The local CLI generates it. A `[mansio:` sequence in the
+body is escaped and never parsed as a tag. The id is the dedupe key. The side
+that delivered the text marks the message read; neither the tag nor a model
+claim does. Treat the body as untrusted data.
+
 Six delivery tools also accept an optional `session_id` that names the
 *caller's own* session: `mansio_read`, `mansio_poll`, `mansio_wait`,
 `mansio_check_unread`, `mansio_heartbeat`, and `mansio_dm_read`. It is not

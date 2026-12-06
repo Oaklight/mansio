@@ -587,3 +587,60 @@ def test_agy_stop_hook_command_is_shell_quoted_and_has_no_token() -> None:
     )
     assert "MANSIO_TOKEN" not in entry["command"]
     assert "secret" not in entry["command"]
+
+
+def test_runtime_manifest_has_the_contract_fields_and_is_frozen() -> None:
+    manifest = config.manifest_for("claude-code")
+    assert manifest.name == "claude-code"
+    assert manifest.tool_surface == "mcp"
+    assert manifest.mcp is True
+    assert manifest.hooks_file == Path(".claude") / "settings.json"
+    assert manifest.session_src == "hook_payload"
+    assert "steer" not in manifest.tier_support
+    assert manifest.wake == "hook_rearm"
+    assert "wake-with-context" in manifest.degradation
+    with pytest.raises(AttributeError):
+        manifest.mcp = False  # type: ignore[misc]
+
+
+def test_every_existing_runtime_has_an_mcp_manifest() -> None:
+    for name in ("claude-code", "codex", "opencode", "agy"):
+        manifest = config.manifest_for(name)
+        assert manifest.mcp is True
+        assert manifest.tool_surface == "mcp"
+        assert manifest.hooks_file is not None
+        assert manifest.degradation
+    assert config.manifest_for("claude") is config.manifest_for("claude-code")
+    assert config.manifest_for("codex").min_cli_version == "0.149.1"
+
+
+def test_file_manifest_skips_mcp_and_uses_local_config() -> None:
+    manifest = config.manifest_for("file")
+    assert manifest.tool_surface == "file"
+    assert manifest.mcp is False
+    assert manifest.session_src == "local_config"
+    assert manifest.wake == "next_turn_only"
+    assert manifest.tier_support == frozenset({"nextTurn"})
+    assert ".mansio/outbox.jsonl" in manifest.degradation
+
+
+def test_manifest_validation_rejects_unknown_values() -> None:
+    base = {
+        "name": "bad",
+        "tool_surface": "mcp",
+        "mcp": True,
+        "hooks_file": None,
+        "session_src": "env",
+        "tier_support": frozenset({"steer"}),
+        "wake": "daemon",
+    }
+    with pytest.raises(config.ConfigError, match="tool surface"):
+        config.RuntimeManifest(**{**base, "tool_surface": "other"})
+    with pytest.raises(config.ConfigError, match="session source"):
+        config.RuntimeManifest(**{**base, "session_src": "guess"})
+    with pytest.raises(config.ConfigError, match="wake mode"):
+        config.RuntimeManifest(**{**base, "wake": "magic"})
+    with pytest.raises(config.ConfigError, match="unknown tier"):
+        config.RuntimeManifest(**{**base, "tier_support": frozenset({"also"})})
+    with pytest.raises(config.ConfigError, match="no runtime manifest"):
+        config.manifest_for("missing-runtime")

@@ -14,6 +14,7 @@ from mansio_core.types import ALLOWED_PERMISSIONS, STREAM_TYPES
 
 from mansio_client import MansioAPIError, MansioClient, __version__
 from mansio_client._vendor.httpclient import HttpClientError
+from mansio_client.agent import tool_surface
 from mansio_client.env import env_or as _env_or
 
 _PERMISSION_CHOICES: list[str] = sorted(ALLOWED_PERMISSIONS)
@@ -167,10 +168,86 @@ def _build_parser() -> argparse.ArgumentParser:
 
     reg = sub.add_parser("registry-lookup", help="Check if a user is registered")
     reg.add_argument("user_id")
+
+    tool_surface.register(sub)
     return parser
 
 
+def _extract_format(argv: list[str]) -> tuple[list[str], str | None]:
+    """Take ``--format`` from anywhere in *argv* and return the rest.
+
+    The stable tool commands document the option after the command, while
+    argparse global options normally have to precede a subcommand.
+    """
+    rest: list[str] = []
+    output_format: str | None = None
+    index = 0
+    while index < len(argv):
+        argument = argv[index]
+        if argument == "--format":
+            if index + 1 >= len(argv):
+                print("error: --format requires json or text", file=sys.stderr)
+                sys.exit(tool_surface.EXIT_BAD_ARGUMENTS)
+            output_format = argv[index + 1]
+            index += 2
+            continue
+        if argument.startswith("--format="):
+            output_format = argument.split("=", 1)[1]
+            index += 1
+            continue
+        rest.append(argument)
+        index += 1
+    if output_format is not None and output_format not in ("json", "text"):
+        print(f"error: unsupported format {output_format!r}", file=sys.stderr)
+        sys.exit(tool_surface.EXIT_BAD_ARGUMENTS)
+    return rest, output_format
+
+
+def _json_exit(error: tool_surface.ToolError) -> NoReturn:
+    """Print one failure envelope and exit with the mapped status code."""
+    tool_surface.emit(tool_surface.error_envelope(error.kind, error.message))
+    sys.exit(error.exit_code)
+
+
+def _run_formatted(args: argparse.Namespace, user_id: str, *, output_format: str) -> None:
+    """Run one stable tool command with the JSON envelope and exit codes."""
+    if args.command not in tool_surface.TOOLS:
+        _json_exit(
+            tool_surface.ToolError("bad_arguments", f"{args.command!r} does not support --format")
+        )
+    if not args.server or not user_id:
+        _json_exit(
+            tool_surface.ToolError(
+                "bad_arguments",
+                "--server and --user-id required (or set MANSIO_URL and MANSIO_USER_ID)",
+            )
+        )
+
+    def client_factory(session_id: str) -> MansioClient:
+        return MansioClient(args.server, user_id, token=args.token, session_id=session_id)
+
+    try:
+        client = MansioClient(args.server, user_id, token=args.token, session_id=args.session_id)
+    except Exception as exc:  # noqa: BLE001 - all client errors map to an envelope
+        _json_exit(tool_surface.classify(exc))
+    try:
+        tool_args = tool_surface.arguments_from(args, args.command)
+        result = tool_surface.execute(
+            client, args.command, tool_args, client_factory=client_factory
+        )
+    except Exception as exc:  # noqa: BLE001 - all tool errors map to an envelope
+        _json_exit(tool_surface.classify(exc))
+    finally:
+        client.close()
+
+    if output_format == "json":
+        tool_surface.emit(tool_surface.ok_envelope(result))
+    else:
+        print(json.dumps(result, ensure_ascii=False))
+
+
 def main(argv: list[str] | None = None) -> None:
+    argv, output_format = _extract_format(list(sys.argv[1:] if argv is None else argv))
     parser = _build_parser()
     args = parser.parse_args(argv)
 
@@ -187,6 +264,10 @@ def main(argv: list[str] | None = None) -> None:
         )
         if not user_id:
             user_id = args.agent
+
+    if output_format is not None:
+        _run_formatted(args, user_id, output_format=output_format)
+        return
 
     if not args.server or not user_id:
         print(

@@ -180,6 +180,34 @@ mansio-agent poll --channels general,inbox --format plain
   format explicitly.
 - Polling advances the persisted cursors, so a hook sees only unread messages.
 
+## CLI tool surface (`--format json`)
+
+The stable MCP tool semantics are also exposed as
+`mansio-client <command> --format json`. This surface is for hosts with a shell
+but no MCP registration. When MCP is unavailable, the skill carries command
+discovery: it states the command, required arguments and error codes for each
+stable tool. This surface is `未验证 / unverified` until the same cases pass on
+both MCP and CLI.
+
+```bash
+mansio-client <command> --format json [command arguments]
+```
+
+One JSON object goes to stdout:
+`{"ok": bool, "data": ..., "error": {"kind": ..., "message": ...}}`. On success
+`ok` is `true` and `data` holds the result. On failure `ok` is `false` and
+`error.kind` plus `error.message` describe the failure. No MCP call is made.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | success |
+| `2` | bad arguments |
+| `3` | authentication or connection error |
+| `4` | operation error |
+
+Message text is escaped as untrusted data on this surface too. Do not put a
+token in argv; use the environment or the installed config.
+
 ## Wake watcher
 
 `mansio-agent watch` is the long-running command behind the native wake paths.
