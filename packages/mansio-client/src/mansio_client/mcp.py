@@ -15,6 +15,7 @@ stdout, one JSON object per line.
 from __future__ import annotations
 
 import json
+import math
 import sys
 from collections.abc import Callable
 from typing import Any
@@ -1293,11 +1294,15 @@ def _handle_request(
         except ValueError as exc:
             return _error(req_id, _INVALID_PARAMS, str(exc))
         except Exception as exc:
+            text = str(exc)
+            retry_after = getattr(exc, "retry_after", None)
+            if isinstance(retry_after, (int, float)):
+                text = f"{text} (retry after {math.ceil(retry_after)}s)"
             return _ok(
                 req_id,
                 {
                     "content": [
-                        {"type": "text", "text": str(exc)},
+                        {"type": "text", "text": text},
                     ],
                     "isError": True,
                 },
