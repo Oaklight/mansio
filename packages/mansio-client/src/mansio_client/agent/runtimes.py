@@ -314,6 +314,7 @@ def install(
     token: str | None,
     wake: config.WakeHookConfig | None = None,
     codex_stop_hook: bool = False,
+    channels: str | None = None,
     cwd: Path | None = None,
     dry_run: bool = False,
 ) -> list[config.WriteResult]:
@@ -326,7 +327,9 @@ def install(
     *wake* installs the managed wake path for Claude Code, opencode or agy.
     *codex_stop_hook* installs the Codex async ``Stop`` handler, which is the
     default; an explicit ``--no-wake`` removes a previously installed managed
-    hook. ``uninstall`` removes it too.
+    hook. ``uninstall`` removes it too. *channels* pins the subscription in the
+    SessionStart hook and the Codex Stop handler; without it they use the poll
+    default (``agents``).
     """
     if wake is not None and spec.name not in ("claude-code", "opencode", "agy"):
         raise config.ConfigError(
@@ -347,7 +350,9 @@ def install(
 
     if spec.config_format == "json":
         data = config.load_json(path)
-        config.merge_claude_settings(data, url=url, user_id=user_id, token=token, wake=wake)
+        config.merge_claude_settings(
+            data, url=url, user_id=user_id, token=token, wake=wake, channels=channels
+        )
         results.append(
             config.write_if_changed(path, config.dump_json(data), dry_run=dry_run, secrets=secrets)
         )
@@ -405,9 +410,9 @@ def install(
     if hooks_file is not None:
         hooks = config.load_json(hooks_file)
         if spec.name == "codex":
-            config.merge_session_start_hook(hooks, config.hook_command(spec.poll_format))
+            config.merge_session_start_hook(hooks, config.hook_command(spec.poll_format, channels))
             if codex_stop_hook:
-                config.merge_codex_stop_hook(hooks)
+                config.merge_codex_stop_hook(hooks, channels)
             elif wake is None:
                 # --no-wake on a reinstall removes the managed hook.
                 config.remove_codex_stop_hooks(hooks)

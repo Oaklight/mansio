@@ -70,12 +70,14 @@ What install writes:
 - a `SessionStart` command hook running
   `mansio-agent poll --format claude` (or `--format codex`) under the
   `startup|resume` matcher for Claude Code and Codex. opencode has no
-  `SessionStart` hook;
+  `SessionStart` hook. `--channels coordination,tasks` pins the subscription
+  in the poll command; without it the hook polls the default `agents`;
 - for Claude Code, a managed `Stop` hook with `asyncRewake` running
   `mansio-agent watch --format claude`. The default watcher timeout is 86390 s
   and the host timeout is 86400 s; `--arm-at-head` is included so the first
   watcher for a session skips the pre-existing backlog. `--no-wake` omits and
-  removes this hook; `--wake-channels` and `--wake-timeout` customize it.
+  removes this hook; `--wake-channels` and `--wake-timeout` customize it,
+  and `--channels` sets both the poll and wake subscription.
   Codex stores hooks in `hooks.json`; its `config.toml` holds only the MCP
   server. A Codex install writes one managed async `Stop` entry with a fixed
   `mansio-agent codex-stop-hook` command, next to the SessionStart poll hook.
@@ -168,8 +170,10 @@ mansio-agent poll --channels general,inbox --format plain
   config (`env.MANSIO_TOKEN`, project then user). A token written with
   `--write-token` is reused without exporting anything. `--runtime` also
   selects which config supplies the token.
-- Channels come from `--channels` or `MANSIO_CHANNELS`; otherwise every
-  non-`_system:` channel is polled. System channels are skipped.
+- Channels come from `--channels` or `MANSIO_CHANNELS`; otherwise the
+  subscription is the default channel `agents`, so one project's hook never
+  injects another project's traffic. Pass `--channels '*'` to poll every
+  non-`_system:` channel. System channels are otherwise skipped.
 - `--format claude` and `--format codex` print
   `{"hookSpecificOutput":{"additionalContext":"..."}}`; `--format plain`
   prints the text. The manual default is `plain`; generated hooks pass the
@@ -188,8 +192,8 @@ passes `--runtime agy`. Claude Code runs it from a `Stop` hook with
 mansio-agent watch --format claude --channels coordination,tasks,reviews
 ```
 
-It polls the selected channels (or every non-system channel when none are
-given) without tag filters. When a message arrives it prints a sanitized
+It polls the selected channels (default `agents`; `--channels '*'` selects
+every non-system channel) without tag filters. When a message arrives it prints a sanitized
 context block to stderr and exits 2; Claude Code uses that code to wake an
 idle session. If no message arrives before `--timeout` it exits 0. Use
 `--timeout 0` only when another process will enforce the lifetime.

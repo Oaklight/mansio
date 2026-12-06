@@ -408,6 +408,52 @@ def test_install_claude_writes_stop_wake_hook_by_default(
     ]
 
 
+def test_install_pins_the_subscription_in_claude_hooks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "claude-code",
+        "--url",
+        "http://x",
+        "--id",
+        "id-demo-1",
+        "--channels",
+        "coordination,tasks",
+    )
+
+    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    poll = data["hooks"]["SessionStart"][0]["hooks"][0]
+    assert poll["command"].endswith("--channels coordination,tasks")
+    wake = _wake_hooks(data)[0]
+    assert "coordination,tasks" in wake["args"]
+
+
+def test_install_pins_the_subscription_in_codex_hooks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "codex",
+        "--url",
+        "http://x",
+        "--id",
+        "id-demo-1",
+        "--channels",
+        "dev-acme",
+    )
+
+    hooks = json.loads((tmp_path / ".codex" / "hooks.json").read_text(encoding="utf-8"))
+    poll = hooks["hooks"]["SessionStart"][0]["hooks"][0]
+    assert poll["command"].endswith("--channels dev-acme")
+    stop = hooks["hooks"]["Stop"][0]["hooks"][0]
+    assert stop["command"].endswith("--channels dev-acme")
+
+
 def test_install_no_wake_omits_the_stop_hook(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

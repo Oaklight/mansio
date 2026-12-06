@@ -66,8 +66,9 @@ class _FakeClient:
 
 
 def test_parse_channels() -> None:
-    assert poll.parse_channels(None) is None
+    assert poll.parse_channels(None) == ["agents"]
     assert poll.parse_channels(" a, b, ,c ") == ["a", "b", "c"]
+    assert poll.parse_channels("*") is None
 
 
 def test_parse_channels_reads_environment(monkeypatch: pytest.MonkeyPatch) -> None:

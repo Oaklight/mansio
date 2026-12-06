@@ -19,6 +19,7 @@ MCP_NAME = "mansio"
 HOOK_TIMEOUT_SECONDS = 15
 HOOK_MATCHER = "startup|resume"
 MANAGED_COMMAND_PREFIX = "mansio-agent poll"
+DEFAULT_CHANNEL = "agents"
 WAKE_COMMAND = "mansio-agent"
 WAKE_COMMAND_PREFIX = "mansio-agent watch"
 WAKE_TIMEOUT_SECONDS = 86390.0
@@ -178,9 +179,16 @@ def dump_json(data: dict) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def hook_command(poll_format: str) -> str:
-    """Return the managed hook command for *poll_format*."""
-    return f"{MANAGED_COMMAND_PREFIX} --format {poll_format}"
+def hook_command(poll_format: str, channels: str | None = None) -> str:
+    """Return the managed hook command for *poll_format*.
+
+    *channels* pins the subscription in the hook command itself; without it the
+    hook uses the poll default (``agents``).
+    """
+    command = f"{MANAGED_COMMAND_PREFIX} --format {poll_format}"
+    if channels:
+        command += f" --channels {channels}"
+    return command
 
 
 def is_mansio_poll_hook(hook: object) -> bool:
@@ -269,7 +277,7 @@ def wake_hook_entry(wake: WakeHookConfig) -> dict:
     }
 
 
-def codex_stop_hook_entry() -> dict:
+def codex_stop_hook_entry(channels: str | None = None) -> dict:
     """Build the managed Codex ``Stop`` hook entry.
 
     Codex uses ``async`` rather than Claude Code's ``asyncRewake``.  The
@@ -280,9 +288,12 @@ def codex_stop_hook_entry() -> dict:
     timeout: int | float = CODEX_STOP_HOST_TIMEOUT_SECONDS
     if float(timeout).is_integer():
         timeout = int(timeout)
+    command = CODEX_STOP_HOOK_COMMAND
+    if channels:
+        command += f" --channels {channels}"
     return {
         "type": "command",
-        "command": CODEX_STOP_HOOK_COMMAND,
+        "command": command,
         "timeout": timeout,
         "async": True,
     }
@@ -426,12 +437,12 @@ def remove_stop_wake_hooks(root: dict) -> None:
     _remove_managed_hooks(root, "Stop", is_managed=is_mansio_wake_hook)
 
 
-def merge_codex_stop_hook(root: dict) -> None:
+def merge_codex_stop_hook(root: dict, channels: str | None = None) -> None:
     """Insert or replace the managed Codex ``Stop`` hook."""
     _merge_managed_hook(
         root,
         "Stop",
-        codex_stop_hook_entry(),
+        codex_stop_hook_entry(channels),
         is_managed=is_mansio_codex_stop_hook,
         matcher=None,
     )
@@ -650,6 +661,7 @@ def merge_claude_settings(
     user_id: str,
     token: str | None,
     wake: WakeHookConfig | None = None,
+    channels: str | None = None,
 ) -> None:
     """Insert or update the MANSIO MCP entry, SessionStart, and wake hook.
 
@@ -678,7 +690,7 @@ def merge_claude_settings(
     entry["env"] = env
     servers[MCP_NAME] = entry
 
-    merge_session_start_hook(root, hook_command("claude"))
+    merge_session_start_hook(root, hook_command("claude", channels))
     if wake is None:
         remove_stop_wake_hooks(root)
     else:
