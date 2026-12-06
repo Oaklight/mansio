@@ -66,20 +66,25 @@ def _tmux(env: Mapping[str, str]) -> dict[str, str] | None:
 
 
 def collect_presence_metadata(
-    env: Mapping[str, str] | None = None, *, display_name: str | None = None
+    env: Mapping[str, str] | None = None,
+    *,
+    display_name: str | None = None,
+    auto: bool | None = None,
 ) -> dict[str, Any]:
     """Return the presence metadata a heartbeat carries by default.
 
     Always contains ``display_name`` when given. With auto-collection on it
     adds ``name`` (the same display name), ``runtime`` (from ``MANSIO_RUNTIME`` or a host marker), ``cwd``,
     ``pid``, ``host`` and, inside tmux, ``tmux`` (``pane`` and ``socket``).
-    A field that cannot be determined is omitted rather than guessed.
+    A field that cannot be determined is omitted rather than guessed. *auto*,
+    when given, decides collection instead of ``MANSIO_PRESENCE_AUTO`` (a
+    client built with ``presence_auto`` resolves it once and passes it here).
     """
     env = os.environ if env is None else env
     metadata: dict[str, Any] = {}
     if display_name is not None:
         metadata["display_name"] = display_name
-    if not auto_enabled(env):
+    if not (auto_enabled(env) if auto is None else auto):
         return metadata
     if display_name is not None:
         metadata["name"] = display_name

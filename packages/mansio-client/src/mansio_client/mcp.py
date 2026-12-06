@@ -541,7 +541,7 @@ _TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "metadata": {
-                    "type": "object",
+                    "type": ["object", "null"],
                     "description": (
                         "Optional presence metadata, merged over the auto-collected "
                         "runtime/cwd/pid/host/tmux fields (your keys win). Omit it to send "

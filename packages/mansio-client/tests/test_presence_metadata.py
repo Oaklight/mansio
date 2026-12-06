@@ -51,6 +51,12 @@ class TestCollect:
     def test_runtime_is_omitted_when_unknown_or_invalid(self, env):
         assert "runtime" not in collect_presence_metadata(env)
 
+    def test_explicit_auto_overrides_the_environment(self):
+        off = {"MANSIO_PRESENCE_AUTO": "0"}
+        assert "pid" not in collect_presence_metadata(off, display_name="A")
+        assert collect_presence_metadata(off, display_name="A", auto=True)["pid"] == os.getpid()
+        assert collect_presence_metadata({}, display_name="A", auto=False) == {"display_name": "A"}
+
     def test_tmux(self):
         env = {"TMUX": "/tmp/tmux-1000/default,12345,0", "TMUX_PANE": "%7"}
         assert collect_presence_metadata(env)["tmux"] == {"pane": "%7", "socket": "default"}
@@ -209,6 +215,34 @@ class TestHeartbeatThrottle:
         client.heartbeat({"state": "idle"})
         states = [m.get("state") for _, m in recorder.heartbeats[1:]]
         assert states == ["busy", "idle"]
+
+    def test_a_failed_send_is_not_throttled_so_the_retry_goes_out(self, make, monkeypatch):
+        self._clock(monkeypatch)
+        client, recorder = make(heartbeat_min_interval=30.0)
+        real = client._transport.heartbeat
+        calls = []
+
+        def flaky(user_id, metadata=None):
+            calls.append(metadata)
+            if len(calls) == 1:
+                raise ConnectionError("down")
+            return real(user_id, metadata)
+
+        monkeypatch.setattr(client._transport, "heartbeat", flaky)
+        with pytest.raises(ConnectionError):
+            client.heartbeat({"state": "busy"})
+        client.heartbeat({"state": "busy"})  # immediate retry of the same payload
+        assert len(calls) == 2
+
+    def test_presence_auto_true_overrides_the_environment_off(self, make, monkeypatch):
+        monkeypatch.setenv("MANSIO_PRESENCE_AUTO", "0")
+        client, recorder = make(presence_auto=True)
+        client.heartbeat()
+        assert recorder.heartbeats[-1][1]["pid"] == os.getpid()
+        off_client, off_recorder = make(presence_auto=False)
+        monkeypatch.setenv("MANSIO_PRESENCE_AUTO", "1")
+        off_client.heartbeat()
+        assert "pid" not in off_recorder.heartbeats[-1][1]
 
     def test_default_is_unthrottled(self, make):
         client, recorder = make()

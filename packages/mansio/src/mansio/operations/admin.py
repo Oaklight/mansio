@@ -571,6 +571,7 @@ def roster_groups(
         status = presence.get(user["user_id"])
         entry["status"] = status.status if status else "unknown"
         entry["last_seen"] = status.last_seen if status else None
+        entry["presence_metadata"] = status.metadata if status else None
         grouped.setdefault(user["account_id"], []).append(entry)
     return [
         {"account_id": account_id, "users": grouped[account_id]} for account_id in sorted(grouped)

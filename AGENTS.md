@@ -190,15 +190,22 @@ empty). `MansioClient` heartbeats carry auto-collected `name`, `runtime`, `cwd`,
 `pid`, `host` and `tmux` (`pane`, `socket`) next to `display_name`
 (`mansio_client/presence.py`): explicit metadata is merged over them and wins,
 `heartbeat(metadata, auto=False)` sends exactly what is given, and
-`MANSIO_PRESENCE_AUTO=0` turns collection off; `MANSIO_RUNTIME` names the
-runtime when no host marker does, and `heartbeat_min_interval` drops repeats of
-an identical payload. `SQLiteBackend` batches presence writes: heartbeats
+`MANSIO_PRESENCE_AUTO=0` turns collection off (a client built with
+`presence_auto=True` overrides it); `MANSIO_RUNTIME` names the runtime and wins
+over any host marker, and `heartbeat_min_interval` drops repeats of an
+identical payload (a failed send is not counted, so it retries at once). `SQLiteBackend` batches presence writes: heartbeats
 coalesce per `(user_id, session_id)` and are committed in one transaction at
 most once per `MANSIO_PRESENCE_FLUSH_INTERVAL` seconds (default 1, `0` writes
 each heartbeat); `users()`, `user_status()`, `delete_presence()` and `close()`
-flush first, so a heartbeat is readable at once. Request activity uses
-`touch_presence`, which refreshes `last_seen` and keeps the announced metadata. Other processes reading the
-database file directly can lag by up to the interval.
+flush first, so a heartbeat is readable at once; that flush now runs on the
+read path, so a read can wait up to the SQLite `busy_timeout` and a flush
+failure surfaces as an error on that read. Request activity uses
+`touch_presence`, which refreshes `last_seen` and keeps the announced metadata
+on every Presenceable backend (SQLite, Memory, NATS, Maildir). Other processes
+reading the database file directly can lag by up to the interval. Presence
+metadata is visible to every authenticated user, so in a multi-tenant
+deployment `cwd`, `host`, `pid` and `tmux` of an agent are readable by the
+others; turn collection off (`MANSIO_PRESENCE_AUTO=0`) where that matters.
 
 ### Boundary rules (checked, not just documented)
 

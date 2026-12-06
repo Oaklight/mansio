@@ -244,7 +244,16 @@ class TestAdminResponseDocuments:
             "tokens": [{"id": "t"}],
             "status": "online",
             "last_seen": "2026-01-01",
+            "presence_metadata": None,
         }
+        # Emitted like last_seen: null when absent, kept (even empty) when set.
+        assert AdminUserDetailResult(user_id="a", presence_metadata={"runtime": "codex"}).to_dict()[
+            "presence_metadata"
+        ] == {"runtime": "codex"}
+        assert (
+            AdminUserDetailResult(user_id="a", presence_metadata={}).to_dict()["presence_metadata"]
+            == {}
+        )
         assert AdminUserDeletedResult(deleted_tokens=2).to_dict() == {
             "ok": True,
             "deleted_tokens": 2,

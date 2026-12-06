@@ -70,6 +70,29 @@ class TestPresenceFromActivity:
         assert bus.user_status("agent-refresh").last_seen > first.last_seen
         client.close()
 
+    def test_activity_refreshes_last_seen_without_touching_the_metadata(
+        self, mansio_server, monkeypatch
+    ):
+        from mansio.adapters import http as http_adapter
+
+        url, store, bus, _srv = mansio_server
+        client = make_client(url, store, "agent-keep")
+        client.heartbeat({"state": "busy"}, auto=False)
+        before = bus.user_status("agent-keep")
+        assert before is not None and before.metadata == {"state": "busy"}
+
+        monkeypatch.setattr(http_adapter, "_PRESENCE_REFRESH_SECONDS", 0.0)
+        client.channel_list()
+        end = time.monotonic() + 3.0
+        while time.monotonic() < end:
+            if bus.user_status("agent-keep").last_seen > before.last_seen:
+                break
+            time.sleep(0.02)
+        after = bus.user_status("agent-keep")
+        assert after.last_seen > before.last_seen
+        assert after.metadata == {"state": "busy"}
+        client.close()
+
     def test_issued_token_alone_does_not_make_a_user_present(self, mansio_server):
         _url, store, bus, _srv = mansio_server
         store.create_token(user_id="agent-idle", label="never used")

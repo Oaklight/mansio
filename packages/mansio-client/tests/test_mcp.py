@@ -893,7 +893,8 @@ class TestToolDefinitions(unittest.TestCase):
     def test_heartbeat_schema_has_optional_metadata(self) -> None:
         tool = next(t for t in _TOOLS if t["name"] == "mansio_heartbeat")
         schema = tool["inputSchema"]
-        assert schema["properties"]["metadata"]["type"] == "object"
+        # null is allowed so a client can clear the stored metadata.
+        assert schema["properties"]["metadata"]["type"] == ["object", "null"]
         assert "required" not in schema
 
     def test_check_unread_schema_has_optional_include_own(self) -> None:

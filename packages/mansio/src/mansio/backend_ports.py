@@ -663,6 +663,14 @@ class Presenceable(Protocol):
         """
         ...
 
+    def touch_presence(self, user_id: str, *, session_id: str = "") -> None:
+        """Record activity: refresh ``last_seen`` and keep the stored metadata.
+
+        Unlike :meth:`heartbeat`, whose ``None`` clears the metadata, this leaves
+        what a client announced untouched (a new row starts with ``None``).
+        """
+        ...
+
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status.
 

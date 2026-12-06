@@ -597,7 +597,8 @@ class TestDeprovisionRoute:
 
 class TestAccountAwareListings:
     def test_roster_groups_by_account_and_default_is_unchanged(self, admin_api) -> None:
-        url, _store, _bus, http = admin_api
+        url, _store, bus, http = admin_api
+        bus.heartbeat("agent-alice", {"runtime": "claude"})
         default = http.get(f"{url}/api/users").json()
         assert "groups" not in default
         assert {user["user_id"] for user in default["users"]} == {"agent-alice", "agent-bob"}
@@ -605,6 +606,9 @@ class TestAccountAwareListings:
 
         grouped = http.get(f"{url}/api/users?group=account").json()
         assert [group["account_id"] for group in grouped["groups"]] == ["account-a"]
+        by_user = {user["user_id"]: user for user in grouped["groups"][0]["users"]}
+        assert by_user["agent-alice"]["presence_metadata"] == {"runtime": "claude"}
+        assert by_user["agent-bob"]["presence_metadata"] is None
         assert {user["user_id"] for user in grouped["groups"][0]["users"]} == {
             "agent-alice",
             "agent-bob",

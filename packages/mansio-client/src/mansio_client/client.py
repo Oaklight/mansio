@@ -596,7 +596,7 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
         """Build the heartbeat metadata: auto fields, then constructor and call metadata."""
         base: dict[str, Any] = {"display_name": self._display_name}
         if self._presence_auto:
-            base = collect_presence_metadata(display_name=self._display_name)
+            base = collect_presence_metadata(display_name=self._display_name, auto=True)
         merged = merge_presence_metadata(base, self._presence_explicit)
         return merge_presence_metadata(merged, explicit)
 
@@ -618,18 +618,22 @@ class MansioClient(CursorMixin, LoopMixin, CoalesceMixin, SemanticMixin, Resourc
             payload = self._presence_payload(metadata)
         else:
             payload = dict(metadata)
-        if self._heartbeat_min_interval > 0:
-            now = time.monotonic()
+        throttled = self._heartbeat_min_interval > 0
+        if throttled:
             with self._heartbeat_lock:
                 last = self._last_heartbeat
                 if (
                     last is not None
                     and last[1] == payload
-                    and now - last[0] < self._heartbeat_min_interval
+                    and time.monotonic() - last[0] < self._heartbeat_min_interval
                 ):
                     return
-                self._last_heartbeat = (now, payload)
         self._transport.heartbeat(self._user_id, payload)
+        if throttled:
+            # Recorded only after the send succeeded, so a failed send is
+            # retried at once instead of being throttled as if it had landed.
+            with self._heartbeat_lock:
+                self._last_heartbeat = (time.monotonic(), payload)
 
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         return self._transport.users(timeout_seconds)

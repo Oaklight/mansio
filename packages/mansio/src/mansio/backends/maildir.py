@@ -1053,6 +1053,18 @@ class MaildirBackend(Backend, Presenceable, Compactable, Deletable):
             data[key] = entry
             self._save_presence(data)
 
+    def touch_presence(self, user_id: str, *, session_id: str = "") -> None:
+        """Refresh ``last_seen`` and keep the stored metadata (``None`` for a new row)."""
+        with self._lock:
+            data = self._load_presence()
+            key = self._presence_key(user_id, session_id)
+            entry = data.get(key, {})
+            entry["session_id"] = session_id
+            entry["last_seen"] = datetime.now(timezone.utc).isoformat()
+            entry.setdefault("metadata", None)
+            data[key] = entry
+            self._save_presence(data)
+
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status."""
         with self._lock:
