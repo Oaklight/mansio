@@ -55,6 +55,20 @@ def _write_raw_record(
     return path
 
 
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf"), "123", True, None])
+def test_a_non_finite_or_wrongly_typed_written_at_is_ignored(tmp_path: Path, bad) -> None:
+    workspace = _workspace(tmp_path)
+    root = tmp_path / "state"
+    os.environ["MANSIO_CODEX_STATE_DIR"] = str(root)
+    try:
+        directory = root / codex_session._workspace_key(workspace)
+        _write_raw_record(directory, pid=100, session_id="session-a", cwd=workspace, written_at=bad)
+        # Never raises, and the bad record does not resolve.
+        assert codex_session.resolve_codex_session(workspace, chain=_chain(100)) is None
+    finally:
+        del os.environ["MANSIO_CODEX_STATE_DIR"]
+
+
 def test_write_then_resolve_round_trip(tmp_path: Path) -> None:
     workspace = _workspace(tmp_path)
     path = codex_session.write_handoff("session-a", workspace, chain=_chain(100))

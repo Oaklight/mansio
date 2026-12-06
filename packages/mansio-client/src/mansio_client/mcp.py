@@ -1323,10 +1323,21 @@ def resolve_mcp_session(session_id: str | None = None) -> str | None:
     record is matched to this process's ancestor chain, so two Codex
     sessions in one workspace never share it.  No match means user-level
     behavior; pass ``session_id`` explicitly to override.
+
+    Reading the handoff record is best effort and total: a damaged or
+    unreadable record degrades to no session instead of stopping the MCP
+    server (an invalid *explicit* id still raises, since that is a caller
+    error).
     """
     if session_id is not None:
         return validate_session_id(session_id)
-    return resolve_session_id() or resolve_codex_session()
+    resolved = resolve_session_id()
+    if resolved:
+        return resolved
+    try:
+        return resolve_codex_session()
+    except Exception:  # noqa: BLE001 - a bad handoff must never kill mansio-mcp
+        return None
 
 
 class _ImplicitSession:
