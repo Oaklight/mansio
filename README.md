@@ -11,13 +11,13 @@ python3 check.py .
 
 静态检查：
 
-- 12 个图，每个都以 `%%{init: {"layout": "elk"}}%%` 选择 ELK；
+- 13 个图，每个都以 `%%{init: {"layout": "elk"}}%%` 选择 ELK；
 - 10 节的现状/目标成对图（v0.4.0 层级）节点集与边集完全一致；08 仍是单张“现状 = 目标”图；
 - 图内不写行数。
 
 浏览器检查（headless Chromium，1500px 与 400px 各一次）：
 
-- 12/12 张图都生成 SVG，`data-mermaid-errors="0"`；
+- 13/13 张图都生成 SVG，`data-mermaid-errors="0"`；
 - ELK 实际加载（`data-elk="1"`）；
 - 页面不横向滚动（`data-overflow="0"`）。
 

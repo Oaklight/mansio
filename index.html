@@ -129,7 +129,7 @@
 <div class="callout">
   <strong>实现状态（2026-12-06）</strong>：
   绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分、账户层（accounts 表、token account_id、ACL 组、配额、跨进程发布配额、审计、登录拒绝审计）、身份模型 M1–M3（<code>admin_users</code> + scrypt、<code>act-</code> account keys、human-as-agent、身份 admin UI）、presence 元数据自动采集与批量心跳、Codex 隐式会话与 Stop 唤醒、tmux wake bridge（experimental）、429 <code>Retry-After</code>；
-  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），但尚未在真实宿主上逐项实测；
   灰色未开始——user↔account 成员记录（账号管理员创建新用户 / agent）、账号管理员自管 account key、M4 的 <code>user_id</code>→<code>agent_id</code> 重命名、opencode / agy 原生唤醒；
   红色缺口/未决——queue claim 仍按 user（设计如此，租约语义）。
   注记：跨 account 当前隐式允许（同一 server 上的 user 可互相 DM），不是权限边界。
@@ -147,6 +147,7 @@
   <a href="#identity">08 身份与会话</a>
   <a href="#account">09 账户 / 人类层</a>
   <a href="#leveling">10 v0.4.0 层级</a>
+  <a href="#agent-comm">11 Agent 通信层</a>
 </nav>
 
 <section id="packages">
@@ -1172,9 +1173,190 @@ flowchart TB
   </div>
 </section>
 
+<section id="agent-comm">
+  <h2><span class="num">11</span>Agent 通信层：接入面 / 注入档位 / 空闲唤醒</h2>
+  <p class="sub">
+    06 节记录已落地的入口与契约；本节记录 2026-12-06 对 agent 通信生态的调研结论与下一步工程取舍。
+    结论来自官方文档与仓库源码；未经真实宿主实测的一律标 <span class="pill hot">未验证</span>。
+    核心判断：协议层（A2A / MCP / AG-UI / ANP）解决互操作，框架层解决编排，通用消息总线解决传输；
+    session 作用域、定向投递、注入档位与空闲唤醒仍是 agent 自己的事，也正是 Mansio 的位置。
+  </p>
+
+  <div class="panel">
+    <div class="scroll">
+<pre class="mermaid">
+%%{init: {"layout": "elk"}}%%
+flowchart LR
+  HOST["Agent CLI&lt;br/&gt;Claude · Codex · OMP · 自有 CLI"]
+  SKILL["Skill&lt;br/&gt;行为契约：档位 · 命令 · 去重"]
+  HOOK["Hook / 宿主事件&lt;br/&gt;SessionStart · Stop · idle"]
+  SURF["tool_surface&lt;br/&gt;mcp | cli | file | native"]
+  ADP["Runtime adapter manifest&lt;br/&gt;hooks_file · session_src · tier_support&lt;br/&gt;version gate · mcp flag"]
+  TIER["注入档位&lt;br/&gt;steer · aside · nextTurn&lt;br/&gt;× triggerTurn"]
+  TAG["带标签文本&lt;br/&gt;无结构化档位时的降级"]
+  WAKE["空闲唤醒路由&lt;br/&gt;native turn · hook re-arm · tmux 兜底"]
+  CLIENT["mansio-client&lt;br/&gt;Delivery · cursor · lease"]
+  BUS["Mansio 服务&lt;br/&gt;Principal · Operations · Bus"]
+  HOST -->|"读取"| SKILL
+  HOST -->|"宿主事件"| HOOK
+  HOST -->|"显式工具面"| SURF
+  SKILL --> ADP
+  HOOK --> TIER
+  HOOK --> WAKE
+  SURF --> ADP
+  TIER -->|"结构化"| CLIENT
+  TIER -->|"文本降级"| TAG
+  TAG --> CLIENT
+  WAKE --> CLIENT
+  ADP --> CLIENT
+  CLIENT --> BUS
+  class HOST,SKILL,HOOK,SURF,CLIENT,BUS done
+  class ADP,TIER,TAG,WAKE doing
+  classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
+  classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
+  classDef todo fill:#eeeeee,stroke:#888888,color:#333333,stroke-dasharray:4 3
+  classDef gap fill:#f8d7da,stroke:#c0392b,color:#4a0f14
+</pre>
+    </div>
+  </div>
+
+  <h3>四件套与可插拔工具面</h3>
+  <p class="sub">
+    四件套不是二选一：<strong>CLI</strong> 管安装、配置与唤醒，<strong>MCP</strong> 只是工具面的一种实现，
+    <strong>skill</strong> 是行为契约，<strong>hook</strong> 是唯一不经模型主动调用就能注入正文的宿主回调。
+    工具面按宿主能力选择，记成 per-CLI manifest 的 <code>tool_surface</code> 字段。
+  </p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>tool_surface</th><th>形态</th><th>适用宿主</th><th>session 来源</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td><code>mcp</code></td><td>stdio / HTTP MCP server；稳定工具子集，结构化参数与结果</td><td>Claude Code、Codex、opencode、agy</td><td>环境变量 + hook 交接记录</td><td><span class="pill good">已实现</span></td></tr>
+        <tr><td><code>cli</code></td><td><code>mansio-client</code> 子命令，<code>--format json</code> + 稳定退出码；skill 替代工具 schema 发现</td><td>有 shell / Bash 工具的 CLI；无 MCP 的宿主</td><td>hook payload → 环境变量 → 0600 本地 config</td><td><span class="pill good">已落地 (#561)</span></td></tr>
+        <tr><td><code>file</code></td><td>工作区 inbox / outbox JSONL，本地 daemon 与 bus 同步</td><td>只有文件读写、没有 shell 的 CLI</td><td>本地 config；多会话需按进程祖先或显式 id 区分</td><td><span class="pill good">已落地 (#561)</span></td></tr>
+        <tr><td><code>native</code></td><td>自有 CLI 的一等注入 API：<code>deliverAs</code> × <code>triggerTurn</code> + 小型 stdio 命令通道</td><td>自己控制的运行时</td><td>宿主 hook payload 必须带 <code>session_id</code></td><td><span class="pill hot">接口已落地 (#561) · 真实 CLI 未接入</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr><th>职责</th><th>做什么</th><th>为什么不能由另一件替代</th></tr></thead>
+      <tbody>
+        <tr><td>CLI</td><td>写配置、注册 hook、起 watcher、doctor 诊断</td><td>唯一跨宿主一致且不依赖 MCP 扩展的接入面</td></tr>
+        <tr><td>MCP</td><td>显式读 / 写 / ack / wait，结构化工具</td><td>notification 是否被呈现给模型由宿主决定；任何一家都没有文档保证它成为完整模型消息</td></tr>
+        <tr><td>Skill</td><td>何时查收件箱、不要自起 listener、档位含义、命令参考</td><td>无 MCP 时它承担工具发现；档位标签也要靠它成为模型契约</td></tr>
+        <tr><td>Hook</td><td>SessionStart / Stop / idle 事件，把正文带进轮次</td><td>不经模型主动调用的唯一注入路径；MCP 替代不了</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>注入档位：deliverAs × triggerTurn</h3>
+  <p class="sub">
+    档位是二维的：<code>deliverAs</code> 决定放在哪里，<code>triggerTurn</code> 决定是否开新轮。
+    OMP（<code>@oh-my-pi/pi-coding-agent</code>）的值是 <code>steer</code> / <code>aside</code> / <code>nextTurn</code>；
+    官方 pi 是 <code>steer</code> / <code>followUp</code> / <code>nextTurn</code>，<strong>没有 <code>aside</code></strong>。
+    Mansio 内部统一用三档语义，API 名按宿主映射，不照搬。
+  </p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>内部档位</th><th>语义</th><th>注入量</th><th>无原语时的降级</th></tr></thead>
+      <tbody>
+        <tr><td><code>steer</code></td><td>在当前 run 的下一个安全点插入，可唤醒空闲</td><td>完整正文</td><td><code>wake</code> + 标签；绝不声称是 mid-turn steer</td></tr>
+        <tr><td><code>aside</code></td><td>旁路上下文，不抢 turn、不改计划、不主动 ack</td><td>摘要 / preview</td><td>带标签的 <code>additionalContext</code></td></tr>
+        <tr><td><code>nextTurn</code></td><td>排队到下一次模型调用；空闲时只追加 context</td><td>计数 + id 指针，正文用工具按需取</td><td>只给指针，不注入正文</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr><th>宿主</th><th>可用原语</th><th>三档覆盖</th><th>关键限制</th></tr></thead>
+      <tbody>
+        <tr><td>OMP / pi</td><td><code>sendMessage</code> 的 <code>deliverAs</code> + <code>triggerTurn</code></td><td><span class="pill good">三档</span></td><td>需 live extension；RPC 模式空闲即关；<code>aside</code> 仅 OMP</td></tr>
+        <tr><td>Codex CLI</td><td><code>turn/steer</code>、<code>thread/inject_items</code>、<code>turn/start</code></td><td><span class="pill good">三档（app-server）</span></td><td>steer 需活跃 turn；inject 需 loaded thread；start 需专用 saved thread</td></tr>
+        <tr><td>Claude Code</td><td><code>Stop.block</code>、<code>asyncRewake</code> exit 2、<code>additionalContext</code></td><td><span class="pill hot">wake + aside</span></td><td>无真正 mid-turn steer；注入文本是 system reminder，10k 字符后转文件</td></tr>
+        <tr><td>Copilot CLI / Antigravity / Amp</td><td>notification user message；<code>injectSteps</code>；<code>appendUserMessage(steer:true)</code></td><td><span class="pill good">接近三档</span></td><td>各自仅自家会话；Copilot 通知只由 CLI 自身事件触发</td></tr>
+        <tr><td>Qwen Code / Cline</td><td><code>priority:"now"|"next"</code>；<code>steer_message</code></td><td><span class="pill hot">部分</span></td><td>Qwen 的 <code>now</code> 目前仍排队；Cline 严格 next-turn 队列 <span class="pill hot">未验证</span></td></tr>
+        <tr><td>Gemini CLI / Cursor / Kimi / Windsurf / Kiro</td><td><code>additionalContext</code> + Stop 续轮</td><td><span class="pill hot">aside + nextTurn</span></td><td>无空闲唤醒、无 mid-turn steer</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>无结构化档位时的显式标注</h3>
+  <p class="sub">
+    标签只影响模型如何理解内容，不能改变宿主调度。格式固定为
+    <code>[mansio:v1 tier=&lt;档位&gt; id=&lt;消息 id&gt; ch=&lt;频道&gt; from=&lt;发送者&gt; session=&lt;会话&gt;]</code>，
+    后接正文；版本随 skill 与 installer 同步升级。
+  </p>
+  <ul>
+    <li>标签由本地 CLI 生成；发送方正文里的 <code>[mansio:</code> 必须转义，档位不接受来自消息体的声明。</li>
+    <li>正文一律按不可信数据处理；控制字符转义、字段长度上限沿用现有 <code>_safe_text</code>。</li>
+    <li>消息 id 是去重键；mark-read 仍由成功投递的一侧完成，不由标签或模型自述决定。</li>
+    <li>档位同时决定注入量：<code>steer</code> 全文，<code>aside</code> 摘要，<code>nextTurn</code> 只给指针。</li>
+  </ul>
+
+  <h3>空闲唤醒：机制与兜底</h3>
+  <p class="sub">
+    没有通用唤醒 API。共同前提是进程仍活着或线程可恢复；完全关闭的 CLI 无法自我唤醒。
+    唤醒文本的<strong>角色</strong>各不相同：Codex 的 <code>turn/start</code> 是 user 输入，Claude Code 的 exit 2 是 system reminder，
+    Hook 的 <code>reason</code> 是续轮说明。审批不会阻止唤醒本身，但会卡住唤醒后 turn 的下一个工具调用。
+  </p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>宿主</th><th>空闲唤醒路径</th><th>正文</th><th>发送方确认</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>Claude Code</td><td>Stop hook <code>asyncRewake:true</code> + exit 2；另有 channels / 跨会话 socket（preview）</td><td>stderr → system reminder；channels <code>content</code> 为完整正文</td><td>无 ACK，需自行观测 transcript</td><td><span class="pill good">已实现（hook）</span> · <span class="pill hot">channels 未验证</span></td></tr>
+        <tr><td>Codex CLI</td><td>app-server <code>initialize → thread/resume → turn/start</code>；CLI <code>codex queue --thread</code></td><td>user 角色文本</td><td><code>turn/started</code> / <code>turn/completed</code>；hook 输出无 ACK</td><td><span class="pill good">已实现（专用线程）</span></td></tr>
+        <tr><td>OMP / pi</td><td><code>sendMessage(..., triggerTurn:true)</code>；外部进程需 extension bridge</td><td>user 角色，可标 <code>attribution</code></td><td>调用只确认接收；echo 才确认处理</td><td><span class="pill hot">需桥接</span></td></tr>
+        <tr><td>Copilot CLI</td><td><code>notification</code> hook 注入前置 user message；<code>/remote on</code> 网页提交</td><td>user 角色</td><td>fire-and-forget，无 ACK</td><td><span class="pill hot">未验证（外部触发）</span></td></tr>
+        <tr><td>Antigravity / Amp</td><td><code>/schedule</code>、<code>agentapi send-message</code>；orb webhook + automations</td><td>prompt / handler 输入</td><td>Amp HTTP 200 = 已入队，非已处理；查 <code>thread.state</code></td><td><span class="pill hot">厂商能力</span></td></tr>
+        <tr><td>Qwen Code / Cline / OpenCode</td><td>UDS 用户帧、hub <code>session.send_input</code>、HTTP <code>session.prompt</code></td><td><code>message.content</code> / <code>prompt</code> / <code>parts</code></td><td>API 应答；空闲保证仍 <span class="pill hot">未验证</span></td><td><span class="pill hot">候选</span></td></tr>
+        <tr><td>Gemini CLI / Kimi TUI / Kiro / Windsurf / Devin Local / Aider</td><td>无原生外部空闲唤醒；只有文件注释、loop 内 hook 或新开一轮</td><td>文件文本 / UI 队列</td><td>无</td><td><span class="pill bad">降级到 nextTurn</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr><th>优先级</th><th>兜底方式</th><th>适用</th><th>失败模式</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>宿主原生 turn 注入（带 gate）</td><td>有 inject / app-server / hub 的宿主</td><td>需 live 进程或可恢复线程；事件可能被静默丢弃</td></tr>
+        <tr><td>2</td><td>hook re-arm：<code>asyncRewake</code>、<code>codex queue</code>、plugin idle</td><td>已注册 hook 的会话</td><td>只能在回合边界武装；超时后不再唤醒；续轮次数有上限</td></tr>
+        <tr><td>3</td><td>本地 daemon + socket / queue 桥</td><td>有 hook 可挂接的多数 CLI</td><td>sandbox 阻断 socket；注册过期；正文可能只有提醒</td></tr>
+        <tr><td>4</td><td>定时唤醒 / agent 内轮询</td><td>固定时间或必须自驱的场景</td><td>烧 token；只能回合边界；超时后不再武装</td></tr>
+        <tr><td>5</td><td>tmux / PTY <code>send-keys</code> 键入</td><td>任意跑在 PTY 里的 CLI；Mansio bridge 已 experimental</td><td>覆盖人工草稿；pane 关闭；忙态误唤醒；审批提示打断</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>工程任务与验收</h3>
+  <div class="panel">
+    <table>
+      <thead><tr><th>#</th><th>任务</th><th>验收</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>per-CLI runtime manifest：新增 <code>tool_surface</code>、<code>mcp</code>、<code>hooks_file</code>、<code>session_src</code>、<code>tier_support</code>、版本门槛、降级路径；installer 按 manifest 跳过无 MCP 宿主的注册。</td><td>每个现有 runtime 有对应测试；重复安装幂等；不覆盖用户已有 hook。</td></tr>
+        <tr><td>2</td><td>CLI 工具面：把稳定工具子集映射到 <code>mansio-client</code> 子命令，统一 <code>--format json</code> 与退出码；skill 写全命令、字段、错误码。</td><td>MCP 与 CLI 两路对同一组用例结果一致；输出中正文按不可信数据转义。</td></tr>
+        <tr><td>3</td><td>file 工具面：工作区 inbox / outbox JSONL + 本地同步 daemon；并发写加锁。</td><td>两身份经文件面互换消息；重放不重复执行；daemon 退出后消息仍在。</td></tr>
+        <tr><td>4</td><td>native 工具面：自有 CLI 定义 <code>deliverAs × triggerTurn</code> 与 hook payload 的 <code>session_id</code>，Mansio 加同层 adapter。</td><td>三档各自有测试；空闲会话唤醒带完整正文；<code>nextTurn</code> 不注入正文。</td></tr>
+        <tr><td>5</td><td>档位标注 <code>[mansio:v1 …]</code> + 转义 + 版本；skill 写明每档行为。</td><td>正文里的伪造标签失效；标签版本不匹配时走降级；id 去重生效。</td></tr>
+        <tr><td>6</td><td>空闲唤醒路由：按 <code>tier_support</code> 选 native / hook re-arm / daemon / tmux；tmux 继续保持非消费式并做草稿检测。</td><td>Claude 与 Codex 的活会话实测唤醒；无原生唤醒的宿主明确落到 nextTurn 指针。</td></tr>
+        <tr><td>7</td><td>回执与语义：发送方 ACK 只表示入队；<code>turn/completed</code> / echo 才表示处理；失败保持 pending，不自动重试副作用。</td><td>at-least-once 的重放测试；崩溃后不自动重跑已执行工作。</td></tr>
+        <tr><td>8</td><td>验收矩阵：逐 CLI 记录三档与唤醒的实测结果，未验证项不写“支持”。</td><td>矩阵与本节表格一致；每条状态附测试名与实测日期。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <strong>#561 已落地</strong>：工程任务 1、2、3、5、6、7 与验收矩阵文档已合并到 <code>master @ 4a99140</code>。
+    任务 4 的 native 驱动只有接口与 fake driver，真实私有 CLI 尚未接入；逐 CLI 的宿主实测仍未完成，矩阵里的未验证项保持未验证。
+  </div>
+  <div class="callout">
+    <strong>不要越界的推论</strong>：MCP notification 不是注入通道；<code>aside</code> 不是官方 pi 的值；
+    Qwen 的 <code>now</code> 目前仍排队；“有 API”不等于“空闲一定唤醒”。
+    文档里的宿主能力全部来自官方源码与文档，Qwen <code>now</code>、Cline 队列、Copilot 外部触发、channels 空闲投递均为
+    <span class="pill hot">未验证</span>，工程开工前要先做真实探测。
+  </div>
+</section>
+
 <footer>
-  <span>MANSIO · 现状与目标（10 节 v0.4.0 层级：Namespace 进行中，地址与归属已定）</span>
-  <span>数据来源：master 691f62a + feat/v0.4-namespaces-templates 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md</span>
+  <span>MANSIO · 现状与目标（10 节 v0.4.0 层级；11 节 Agent 通信层取舍与工程验收）</span>
+  <span>数据来源：master 4a99140 + feat/v0.4-namespaces-templates 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561</span>
 </footer>
 
 </div>

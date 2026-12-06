@@ -30,7 +30,7 @@ from pathlib import Path
 PAIRS = [(10, 11)]
 STATUS_CLASSES = ("done", "doing", "todo", "gap")
 CLASS_ASSIGN = re.compile(r"^\s*class\s+([\w,]+)\s+(done|doing|todo|gap)\s*$", re.M)
-BLOCK_COUNT = 12
+BLOCK_COUNT = 13
 ELK_PREFIX = '%%{init: {"layout": "elk"}}%%'
 LINE_COUNT = re.compile(r"\d[\d,.]*\s*k?\s*行")
 ARROW = re.compile(r"-\.->|-->|---")
