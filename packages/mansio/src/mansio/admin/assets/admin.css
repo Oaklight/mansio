@@ -166,7 +166,7 @@ input:not([type="checkbox"]):not([type="radio"]), textarea { caret-color: var(--
     pointer-events: none;
     transition: opacity var(--transition);
 }
-.app-shell.has-detail::after { opacity: 1; }
+.app-shell.has-detail::after { opacity: 1; pointer-events: auto; }
 
 .topbar {
     grid-area: topbar;
