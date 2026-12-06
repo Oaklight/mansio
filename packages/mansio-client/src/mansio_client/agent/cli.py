@@ -32,7 +32,13 @@ def _build_parser() -> argparse.ArgumentParser:
     install.add_argument("--scope", choices=["project", "user"], default="project")
     install.add_argument("--url", default=None, help="Server URL (or MANSIO_URL)")
     install.add_argument(
-        "--id", dest="user_id", default=None, help="User id (reuses the installed value by default)"
+        "--id",
+        dest="user_id",
+        default=None,
+        help=(
+            "User id. Precedence: --id, then MANSIO_USER_ID, then the installed value, "
+            "then a generated id"
+        ),
     )
     install.add_argument("--channel", default="agents", help="Default channel (default: agents)")
     install.add_argument("--token", default=None, help="API token; written only with --write-token")
@@ -268,10 +274,11 @@ def _install(args: argparse.Namespace) -> int:
         return _error(error)
 
     existing = runtimes.read_user_id(spec, args.scope)
-    if args.user_id:
-        if not config.is_valid_user_id(args.user_id):
-            return _error(f"invalid user id {args.user_id!r}; expected {config.USER_ID_RE.pattern}")
-        user_id = args.user_id
+    requested = args.user_id or env_or("MANSIO_USER_ID")
+    if requested:
+        if not config.is_valid_user_id(requested):
+            return _error(f"invalid user id {requested!r}; expected {config.USER_ID_RE.pattern}")
+        user_id = requested
     elif existing:
         user_id = existing
     else:

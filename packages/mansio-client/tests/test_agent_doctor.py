@@ -79,6 +79,20 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/presence/heartbeat":
             if not self._authorized():
                 return self._json({"error": "Unauthorized"}, 401)
+            if self.server.bound_user is not None:
+                length = int(self.headers.get("Content-Length", "0"))
+                requested = json.loads(self.rfile.read(length) or b"{}").get("user_id")
+                if requested != self.server.bound_user:
+                    return self._json(
+                        {
+                            "error": "Forbidden",
+                            "message": (
+                                f"Token bound to '{self.server.bound_user}', "
+                                f"cannot heartbeat as '{requested}'"
+                            ),
+                        },
+                        403,
+                    )
             return self._json({})
         return self._json({"error": "not found"}, 404)
 
@@ -86,6 +100,7 @@ class _Handler(BaseHTTPRequestHandler):
 class _StubServer(ThreadingHTTPServer):
     auth_mode = "disabled"
     expected_token: str | None = None
+    bound_user: str | None = None
 
 
 @pytest.fixture()
@@ -128,6 +143,24 @@ def test_doctor_ok(server: _StubServer) -> None:
     assert "[ok] channels: 2 visible" in text
     assert "[ok] heartbeat" in text
     assert "[ok] agent roster (mansio_agents): 1 agents" in text
+    assert TOKEN not in text
+
+
+def test_doctor_binding_pass_and_fail(server: _StubServer) -> None:
+    server.auth_mode = "required"
+    server.expected_token = TOKEN
+    server.bound_user = "agent-1"
+    lines: list[str] = []
+    assert doctor.run(url=_url(server), user_id="agent-1", token=TOKEN, out=lines.append) == 0
+    assert "[ok] token/id binding" in "\n".join(lines)
+
+    lines.clear()
+    code = doctor.run(url=_url(server), user_id="claude-code-web-1", token=TOKEN, out=lines.append)
+    text = "\n".join(lines)
+    assert code == 1
+    assert "[FAIL] token/id binding" in text
+    assert "Token bound to 'agent-1'" in text
+    assert "--id" in text
     assert TOKEN not in text
 
 
