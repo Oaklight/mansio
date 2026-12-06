@@ -129,7 +129,7 @@
 <div class="callout">
   <strong>实现状态（2026-12-06）</strong>：
   绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分、账户层（accounts 表、token account_id、ACL 组、配额、跨进程发布配额、审计、登录拒绝审计）、身份模型 M1–M3（<code>admin_users</code> + scrypt、<code>act-</code> account keys、human-as-agent、身份 admin UI）、presence 元数据自动采集与批量心跳、Codex 隐式会话与 Stop 唤醒、tmux wake bridge（experimental）、429 <code>Retry-After</code>；
-  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），五个运行时的空闲唤醒驱动已落地（#563），但尚未在真实宿主上逐项实测；
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），五个运行时的空闲唤醒驱动已落地（#563）、可选的真机验收探测与证据格式已落地（#564），但真机结果仍未实测；
   灰色未开始——user↔account 成员记录（账号管理员创建新用户 / agent）、账号管理员自管 account key、M4 的 <code>user_id</code>→<code>agent_id</code> 重命名、opencode / agy 真机唤醒验证；
   红色缺口/未决——queue claim 仍按 user（设计如此，租约语义）。
   注记：跨 account 当前隐式允许（同一 server 上的 user 可互相 DM），不是权限边界。
@@ -1352,6 +1352,11 @@ flowchart LR
     <code>.mansio/outbox.jsonl</code> 的 nextTurn 指针。驱动只返回入队状态，真机唤醒仍未实测。
   </div>
   <div class="callout">
+    <strong>#564 已落地</strong>：<code>mansio-agent wake-probe</code> 提供默认 dry-run 的验收探测与
+    0600 JSONL 证据；<code>--live</code> 调用驱动一次并等待 echo / <code>turn/completed</code>，
+    只有确认才记 <code>passed</code>。尚未运行任何真机探测，矩阵各行保持未验证。
+  </div>
+  <div class="callout">
     <strong>不要越界的推论</strong>：MCP notification 不是注入通道；<code>aside</code> 不是官方 pi 的值；
     Qwen 的 <code>now</code> 目前仍排队；“有 API”不等于“空闲一定唤醒”。
     文档里的宿主能力全部来自官方源码与文档，Qwen <code>now</code>、Cline 队列、Copilot 外部触发、channels 空闲投递均为
@@ -1361,7 +1366,7 @@ flowchart LR
 
 <footer>
   <span>MANSIO · 现状与目标（10 节 v0.4.0 层级；11 节 Agent 通信层取舍与工程验收）</span>
-  <span>数据来源：master f037bbb 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562、PR #563</span>
+  <span>数据来源：master 659e4e5 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562、PR #563、PR #564</span>
 </footer>
 
 </div>
