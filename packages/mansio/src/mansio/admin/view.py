@@ -11,10 +11,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.contracts.admin import (
+    AccountKeyCreatedResult,
+    AccountKeyRevokedResult,
     AccountQuotaRequest,
     AccountQuotaResult,
     AccountStateRequest,
     AccountStateResult,
+    AdminAccountKeysResult,
     AdminAccountResult,
     AdminAccountsResult,
     AdminChannelDetail,
@@ -64,6 +67,7 @@ from mansio_core.contracts.admin import (
 )
 
 from mansio.operations import OperationContext
+from mansio.operations import account_keys as key_operations
 from mansio.operations import accounts as account_operations
 from mansio.operations import admin as admin_operations
 from mansio.operations import admin_users as admin_user_operations
@@ -239,6 +243,34 @@ class AdminView:
 
     def token_rotated(self, entry: dict) -> AdminTokenRotatedResult:
         return AdminTokenRotatedResult(token=entry)
+
+    # ── Account keys ─────────────────────────────────────────────
+
+    def account_keys(self, principal: Principal, account_id: str) -> AdminAccountKeysResult:
+        return AdminAccountKeysResult(
+            keys=key_operations.key_list(self._operations, principal, account_id)
+        )
+
+    def account_key_created(
+        self, principal: Principal, account_id: str, label: str
+    ) -> AccountKeyCreatedResult:
+        report = key_operations.key_create(self._operations, principal, account_id, label)
+        return AccountKeyCreatedResult(
+            key=report.key,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
+
+    def account_key_revoked(
+        self, principal: Principal, account_id: str, key_id: str
+    ) -> AccountKeyRevokedResult:
+        report = key_operations.key_revoke(self._operations, principal, account_id, key_id)
+        return AccountKeyRevokedResult(
+            key=report.key,
+            changed=report.changed,
+            audit_event_id=report.audit_event_id,
+            audit_error=report.audit_error,
+        )
 
     # ── Admin users ──────────────────────────────────────────────
 

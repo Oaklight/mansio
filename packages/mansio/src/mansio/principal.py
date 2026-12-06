@@ -17,10 +17,11 @@ from mansio_core.types import is_valid_user_id
 class PrincipalKind(str, Enum):
     """Closed set of identities a wire adapter can produce.
 
-    ``SERVICE``, ``ADMIN_USER`` and ``ACCOUNT_KEY`` are reserved: nothing
-    produces them yet. ``ADMIN_USER`` is a logged-in admin-panel user
-    (identity model M1); ``ACCOUNT_KEY`` is an account-scoped credential that
-    mints and manages that account's agent tokens (identity model M2).
+    ``SERVICE`` is reserved: nothing produces it yet. ``ADMIN_USER`` is a
+    logged-in admin-panel user (identity model M1, produced by the admin session
+    middleware); ``ACCOUNT_KEY`` is an account-scoped credential that mints and
+    manages that account's agent tokens (identity model M2, produced by the
+    HTTP adapter for an ``act-`` key, which it confines to ``/v1/account``).
     """
 
     USER = "user"
@@ -55,6 +56,8 @@ class Principal:
             account of a non-root ``ADMIN_USER``. ``None`` otherwise.
         admin_user_id: The admin-panel user for an ``ADMIN_USER``; ``None``
             for every other kind.
+        account_key_id: The key's id for an ``ACCOUNT_KEY`` (the audit actor);
+            optional, ``None`` for every other kind.
 
     Raises:
         ValueError: If the kind and ids disagree, or an id is
@@ -65,12 +68,15 @@ class Principal:
     user_id: str | None
     account_id: str | None = None
     admin_user_id: str | None = None
+    account_key_id: str | None = None
 
     def __post_init__(self) -> None:
         if self.kind is not PrincipalKind.USER and self.user_id is not None:
             raise ValueError(f"a {self.kind.value} principal carries no user_id")
         if self.kind is not PrincipalKind.ADMIN_USER and self.admin_user_id is not None:
             raise ValueError(f"a {self.kind.value} principal carries no admin_user_id")
+        if self.kind is not PrincipalKind.ACCOUNT_KEY and self.account_key_id is not None:
+            raise ValueError(f"a {self.kind.value} principal carries no account_key_id")
         if self.kind is PrincipalKind.USER:
             self._check_user()
         elif self.kind is PrincipalKind.ADMIN_USER:
@@ -134,9 +140,14 @@ class Principal:
         )
 
     @classmethod
-    def account_key(cls, account_id: str) -> Principal:
-        """Return an account-key principal (reserved; nothing produces it yet)."""
-        return cls(kind=PrincipalKind.ACCOUNT_KEY, user_id=None, account_id=account_id)
+    def account_key(cls, account_id: str, key_id: str | None = None) -> Principal:
+        """Return the principal of an authenticated account key."""
+        return cls(
+            kind=PrincipalKind.ACCOUNT_KEY,
+            user_id=None,
+            account_id=account_id,
+            account_key_id=key_id,
+        )
 
     @classmethod
     def no_auth(cls) -> Principal:
@@ -150,7 +161,7 @@ class Principal:
         A legacy admin session names itself ``admin``; a logged-in admin user is
         named by its stable id, not its username.
         """
-        return self.user_id or self.admin_user_id or self.kind.value
+        return self.user_id or self.admin_user_id or self.account_key_id or self.kind.value
 
     @property
     def is_root_admin(self) -> bool:

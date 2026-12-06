@@ -26,6 +26,7 @@ from typing import Any, Literal
 
 from mansio_core.types import is_valid_user_id
 
+from mansio.account_key_store import ACCOUNT_KEYS_DDL, AccountKeyMixin
 from mansio.admin_user_store import ADMIN_USERS_DDL, AdminUserMixin
 from mansio.quotas import QuotaExceeded
 
@@ -115,7 +116,7 @@ class TokenValidation:
     token_hash: str | None = None
 
 
-class TokenStore(AdminUserMixin):
+class TokenStore(AdminUserMixin, AccountKeyMixin):
     """SQLite-backed agent token store.
 
     Uses the same database file as the message bus. Creates a
@@ -155,6 +156,7 @@ class TokenStore(AdminUserMixin):
         conn = self._conn()
         conn.executescript(_CREATE_TABLE)
         conn.executescript(ADMIN_USERS_DDL)
+        conn.executescript(ACCOUNT_KEYS_DDL)
         self._ensure_user_id_column(conn)
         self._ensure_account_id_column(conn)
         self.backfill_account_ids()

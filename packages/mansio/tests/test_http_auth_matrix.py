@@ -294,9 +294,10 @@ class TestPrincipalKindMatrix:
         PrincipalKind.SUPERTOKEN,
         PrincipalKind.ADMIN,
         PrincipalKind.ADMIN_USER,  # produced by the admin session middleware (identity M1)
+        PrincipalKind.ACCOUNT_KEY,  # produced for an act- key, confined to /v1/account (M2)
         PrincipalKind.NO_AUTH,
     }
-    RESERVED = {PrincipalKind.SERVICE, PrincipalKind.ACCOUNT_KEY}
+    RESERVED = {PrincipalKind.SERVICE}
 
     def test_every_kind_is_accounted_for_exactly_once(self) -> None:
         assert set(PrincipalKind) == self.PRODUCED | self.RESERVED
@@ -311,7 +312,7 @@ class TestPrincipalKindMatrix:
 
         root = Path(mansio.__file__).parent
         names = "|".join(kind.name for kind in self.RESERVED)
-        pattern = re.compile(rf"PrincipalKind\.({names})\b|Principal\.(service|account_key)\(")
+        pattern = re.compile(rf"PrincipalKind\.({names})\b|Principal\.(service)\(")
         offenders = [
             str(path.relative_to(root))
             for path in root.rglob("*.py")

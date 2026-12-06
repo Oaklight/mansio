@@ -122,6 +122,14 @@ class AdminUserPasswordRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class AccountKeyCreateRequest:
+    """Body of ``POST /api/accounts/<account_id>/keys``."""
+
+    account_id: str
+    label: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class GroupCreateRequest:
     """Body of ``POST /api/groups``."""
 
@@ -362,6 +370,19 @@ def parse_admin_user_password(body: Any) -> AdminUserPasswordRequest:
         new_password=_string(data, "new_password") or "",
         current_password=_string(data, "current_password", required=False),
     )
+
+
+def parse_account_key_create(body: Any, account_id: str) -> AccountKeyCreateRequest:
+    """Parse ``POST /api/accounts/<account_id>/keys``."""
+    data = _object(body)
+    if not is_valid_user_id(account_id):
+        raise ContractError(_ID_MESSAGE.format(name="account_id"), field="account_id")
+    label = data.get("label", "")
+    if not isinstance(label, str) or len(label) > MAX_GROUP_NAME:
+        raise ContractError(
+            f"label must be a string of at most {MAX_GROUP_NAME} characters", field="label"
+        )
+    return AccountKeyCreateRequest(account_id=account_id, label=label)
 
 
 def parse_roster_group(params: Mapping[str, Any]) -> bool:
@@ -874,5 +895,43 @@ class AdminUserPasswordResult(WireResult):
 
     ok: bool = True
     user_id: str = ""
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdminAccountKeysResult(WireResult):
+    """Response of ``GET /api/accounts/<account_id>/keys`` (no key, no hash)."""
+
+    keys: list = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class AccountKeyCreatedResult(WireResult):
+    """Response of ``POST /api/accounts/<account_id>/keys``.
+
+    ``key`` carries the plaintext ``act-`` key under ``key.key``, this once.
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    key: dict = field(default_factory=dict)
+    audit_event_id: str | None = None
+    audit_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AccountKeyRevokedResult(WireResult):
+    """Response of ``DELETE /api/accounts/<account_id>/keys/<key_id>``.
+
+    ``changed`` is false when the key was already revoked (no audit event).
+    """
+
+    _omit_none: ClassVar[frozenset[str]] = frozenset({"audit_event_id", "audit_error"})
+
+    ok: bool = True
+    key: dict = field(default_factory=dict)
+    changed: bool = False
     audit_event_id: str | None = None
     audit_error: str | None = None
