@@ -898,7 +898,7 @@ flowchart TB
   <h2><span class="num">10</span>v0.4.0 层级：Deployment → Tenant → Namespace → Stream → Subscription → Message</h2>
   <p class="sub">
     项目仍是 alpha，抽象可以整体重画。本节把今天的用法压成一条新的层级链：L0 部署、L1 租户、L2 命名空间、
-    L3 流、L4 订阅、L5 消息。L4 订阅与 L3 类型化流已落地（#560）；L2 命名空间正在 #554 落地，
+    L3 流、L4 订阅、L5 消息。L4 订阅与 L3 类型化流已落地（#560）；L2 命名空间已落地（#554 / PR #562），
     按流保留与模式发现仍是目标。不做向后兼容，也不保留过渡期：直接按新层级切换。
     本节同时固定地址、命名空间归属与不可变性：普通 stream 必须且只能属于一个 namespace，
     完整地址创建后不可变，不允许无 namespace 的普通频道。
@@ -1005,7 +1005,7 @@ flowchart TB
   NS -->|"发现"| DIS
   class DEP,STR,SUB,MSG,IDN,PRE,DLV done
   class TEN,ACL doing
-  class NS doing
+  class NS done
   class RET,DIS todo
   classDef done fill:#d5f0dc,stroke:#2e8b57,color:#12331f
   classDef doing fill:#fde8c8,stroke:#e08a00,color:#4a2c00
@@ -1145,17 +1145,17 @@ flowchart TB
       <thead><tr><th>顺序</th><th>改动</th><th>为什么先做</th><th>状态</th></tr></thead>
       <tbody>
         <tr><td>1</td><td>Subscription 实体：cursor 升级为 subscription，filter 挂在 subscription 上。</td><td>最大、最关键的抽象；直接解决“一个身份一个读取位置”和默认读全部频道。</td><td><span class="pill good">已落地 (#560)</span></td></tr>
-        <tr><td>2</td><td>Namespace + 类型化 Stream：delivery = replay / lease，access = policy / owner；预设 log / queue / record。</td><td>解决租户 / 话题、对话 / 队列两个混淆；也是保留与 ACL 默认的落点。</td><td><span class="pill hot">类型已落地 · Namespace 进行中 (#554)</span></td></tr>
+        <tr><td>2</td><td>Namespace + 类型化 Stream：delivery = replay / lease，access = policy / owner；预设 log / queue / record。</td><td>解决租户 / 话题、对话 / 队列两个混淆；也是保留与 ACL 默认的落点。</td><td><span class="pill good">已落地 (#554, #562)</span></td></tr>
         <tr><td>3</td><td>Retention / TTL：按 stream 声明 byte / message / compaction / TTL。</td><td>让临时探针有生命周期，让保留策略不再由后端统一决定。</td><td><span class="pill bad">未开始 (#555)</span></td></tr>
         <tr><td>4</td><td>模式订阅 <code>project:*/*</code>、<code>tenant:&lt;account&gt;/*</code> 与发现。</td><td>在 subscription 与 namespace 稳定后，再让消费者按模式接入。</td><td><span class="pill bad">未开始 (#556)</span></td></tr>
       </tbody>
     </table>
   </div>
   <div class="callout">
-    <strong>1 与类型化 Stream 已落地（#560）</strong>：subscriber 不再靠身份绑死，
-    <code>tasks</code> 已按 lease 类型约束。剩下的 <code>coordination</code> 归属要靠 #554 的 namespace 落地；
+    <strong>1、类型化 Stream 与 Namespace 已落地（#560、#554 / PR #562，merge aec7201）</strong>：
+    subscriber 不再靠身份绑死；stream 类型由 namespace 模板约束；<code>coordination</code> 等标准流归入
+    <code>project:mansio/coordination</code>，不再是全局默认流。旧的扁平频道名不保留，也不做兼容层。
     3 和 4 分别在 #555、#556 内继续推进。
-    不保留旧频道名，不做兼容层；这是一次性切换。
   </div>
 
   <div class="callout">
@@ -1356,7 +1356,7 @@ flowchart LR
 
 <footer>
   <span>MANSIO · 现状与目标（10 节 v0.4.0 层级；11 节 Agent 通信层取舍与工程验收）</span>
-  <span>数据来源：master 4a99140 + feat/v0.4-namespaces-templates 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561</span>
+  <span>数据来源：master aec7201 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562</span>
 </footer>
 
 </div>
