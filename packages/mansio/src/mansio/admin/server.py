@@ -21,6 +21,7 @@ from mansio.principal import Principal
 
 from .auth import SessionAuth
 from .routes import accounts as account_routes
+from .routes import admin_users as admin_user_routes
 from .routes import auth as auth_routes
 from .routes import channels as channel_routes
 from .routes import config as config_routes
@@ -117,6 +118,7 @@ class AdminServer:
         self._thread: threading.Thread | None = None
         self._started = threading.Event()
 
+        self._bootstrap_root()
         self._setup_middleware()
 
         # Backward compat: if bus is passed to constructor, attach immediately
@@ -279,6 +281,40 @@ class AdminServer:
 
     # ── Middleware ────────────────────────────────────────────────
 
+    def _session_principal(self, session_token: str) -> Principal | None:
+        """Build the principal of a valid session; ``None`` revokes it.
+
+        A password session without an admin user is the legacy ``ADMIN``. An
+        admin user session is re-read on every request, so a disabled or
+        removed user loses access at once and a role or account change applies
+        immediately.
+        """
+        auth = self._auth
+        assert auth is not None
+        admin_user_id = auth.session_admin_user(session_token)
+        if admin_user_id is None:
+            return Principal.admin()
+        user = (
+            self._token_store.get_admin_user(admin_user_id)
+            if self._token_store is not None
+            else None
+        )
+        if user is None or user["state"] != "active":
+            auth.revoke_session(session_token)
+            return None
+        return Principal.admin_user(user["id"], user["account_id"])
+
+    def _bootstrap_root(self) -> None:
+        """Create the ``root`` admin user from the configured password if none exist."""
+        if self._auth is None or self._token_store is None:
+            return
+        if self._token_store.bootstrap_root(self._auth.password):
+            logger.info(
+                "Admin users: created 'root' from the configured admin password. "
+                "The database is now authoritative; change it with "
+                "POST /api/admin-users/<id>/password."
+            )
+
     def _setup_middleware(self) -> None:
         """Register CORS + session-cookie auth middleware."""
         auth = self._auth
@@ -307,8 +343,10 @@ class AdminServer:
 
             session_token = request.cookies.get(SessionAuth.COOKIE_NAME)
             if session_token and auth.validate_session(session_token):
-                request.state.principal = Principal.admin()
-                return None
+                principal = self._session_principal(session_token)
+                if principal is not None:
+                    request.state.principal = principal
+                    return None
 
             return JSONResponse(
                 {"error": "Unauthorized", "message": "Admin authentication required"},
@@ -352,5 +390,6 @@ class AdminServer:
             token_routes,
             account_routes,
             group_routes,
+            admin_user_routes,
         ):
             module.register(self._app, ctx)

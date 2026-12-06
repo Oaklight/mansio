@@ -54,7 +54,8 @@ class SessionAuth:
             self._password = secrets.token_hex(16)
         else:
             self._password = password
-        self._sessions: set[str] = set()
+        # session token -> admin user id (None for a legacy password session)
+        self._sessions: dict[str, str | None] = {}
         self._lock = threading.Lock()
         # Rate limiting: {client_ip: (failure_count, last_attempt_time)}
         self._login_attempts: dict[str, tuple[int, float]] = {}
@@ -65,16 +66,40 @@ class SessionAuth:
         """Get the admin password."""
         return self._password
 
-    def create_session(self) -> str:
+    def create_session(self, admin_user_id: str | None = None) -> str:
         """Create a new random session token and track it.
+
+        Args:
+            admin_user_id: The logged-in admin user, or ``None`` for a legacy
+                password session.
 
         Returns:
             Random hex string to store in cookie.
         """
         token = secrets.token_hex(32)
         with self._lock:
-            self._sessions.add(token)
+            self._sessions[token] = admin_user_id
         return token
+
+    def session_admin_user(self, session_token: str) -> str | None:
+        """Return the admin user id a valid session belongs to, else ``None``."""
+        with self._lock:
+            for active, admin_user_id in self._sessions.items():
+                if secrets.compare_digest(session_token, active):
+                    return admin_user_id
+        return None
+
+    def revoke_user_sessions(self, admin_user_id: str, *, keep: str | None = None) -> int:
+        """Revoke every session of an admin user (except *keep*); return how many."""
+        with self._lock:
+            doomed = [
+                token
+                for token, owner in self._sessions.items()
+                if owner == admin_user_id and token != keep
+            ]
+            for token in doomed:
+                del self._sessions[token]
+        return len(doomed)
 
     def validate_session(self, session_token: str) -> bool:
         """Validate a session token against the active set.
@@ -101,7 +126,7 @@ class SessionAuth:
             session_token: Token to invalidate.
         """
         with self._lock:
-            self._sessions.discard(session_token)
+            self._sessions.pop(session_token, None)
 
     def check_password(self, provided: str) -> bool:
         """Check a password using constant-time comparison.

@@ -213,14 +213,12 @@ def group_remove_member(
 
 
 def _actor(principal: Principal) -> str:
-    """Name the caller: the user id, else the principal kind (``admin`` for a session).
+    """Name the caller: the user id, the admin user id, else the principal kind.
 
-    An admin session carries no user id, so ``created_by`` and the audit
-    ``actor`` record ``admin`` (or ``no_auth`` when auth is off) rather than
-    ``None``. The session itself is not recorded: a ``Principal`` does not
-    carry one.
+    A legacy admin session records ``admin`` (``no_auth`` when auth is off)
+    rather than ``None``; a logged-in admin user is recorded by its id.
     """
-    return principal.user_id or principal.kind.value
+    return principal.actor
 
 
 def _now() -> str:

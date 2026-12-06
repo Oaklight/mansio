@@ -49,11 +49,24 @@ class ChannelDetail:
 
 def require_admin(ctx: OperationContext, principal: Principal) -> None:
     """Raise ``forbidden`` unless *principal* may call an admin endpoint."""
-    if principal.kind is PrincipalKind.ADMIN:
+    if principal.kind is PrincipalKind.ADMIN or principal.is_root_admin:
         return
     if principal.kind is PrincipalKind.NO_AUTH and ctx.allow_unauthenticated:
         return
     raise OperationError("forbidden", "Admin endpoints require an admin session")
+
+
+def require_account_admin(ctx: OperationContext, principal: Principal, account_id: str) -> None:
+    """Raise ``forbidden`` unless *principal* may read or manage *account_id*.
+
+    A root or legacy admin may use any account; an account-bound admin user
+    only its own. Everything else is refused.
+    """
+    if principal.is_account_admin:
+        if principal.account_id == account_id:
+            return
+        raise OperationError("forbidden", f"Admin user cannot access account '{account_id}'")
+    require_admin(ctx, principal)
 
 
 def stats(ctx: OperationContext, principal: Principal) -> dict:
@@ -425,7 +438,7 @@ def _write_audit(
         {
             "user_id": report.user_id,
             "account_id": account_id,
-            "actor": principal.user_id,
+            "actor": principal.actor,
             "tokens_revoked": report.tokens_revoked,
             "acl_entries_removed": report.acl_entries_removed,
             "presence_rows_removed": report.presence_rows_removed,

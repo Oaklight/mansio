@@ -34,8 +34,8 @@ from mansio_core.contracts.admin import (
 from mansio_core.types import is_valid_user_id
 
 from mansio.operations import OperationContext, OperationError
-from mansio.operations.admin import require_admin
-from mansio.principal import Principal
+from mansio.operations.admin import require_account_admin, require_admin
+from mansio.principal import Principal, PrincipalKind
 
 if TYPE_CHECKING:
     from mansio.bus import Bus
@@ -84,14 +84,18 @@ def _check_id(account_id: str) -> None:
 
 
 def account_list(ctx: OperationContext, principal: Principal) -> list[dict[str, Any]]:
-    """Return every account, including ones only tokens reference."""
+    """Return every account (an account-bound admin user sees only its own)."""
+    store = _store(ctx)
+    if principal.is_account_admin:
+        own = store.get_account(principal.account_id or "")
+        return [own] if own is not None else []
     require_admin(ctx, principal)
-    return _store(ctx).list_accounts()
+    return store.list_accounts()
 
 
 def account_get(ctx: OperationContext, principal: Principal, account_id: str) -> dict[str, Any]:
     """Return one account or raise ``not_found``."""
-    require_admin(ctx, principal)
+    require_account_admin(ctx, principal, account_id)
     store = _store(ctx)
     _check_id(account_id)
     account = store.get_account(account_id)
@@ -147,7 +151,7 @@ def account_set_quota(
     try:
         event_id = _write_audit(
             ctx.bus,
-            principal.user_id,
+            principal.actor,
             "account_quota_set",
             dto.account_id,
             {"before": before, "after": after},
@@ -158,8 +162,8 @@ def account_set_quota(
 
 
 def _actor(principal: Principal) -> str:
-    """Return the audit actor for *principal*."""
-    return principal.user_id or principal.kind.value
+    """Return the audit actor for *principal* (user id, admin user id, else kind)."""
+    return principal.actor
 
 
 def _set_state(
@@ -213,7 +217,7 @@ def _set_state(
     try:
         event_id = _write_audit(
             ctx.bus,
-            principal.user_id,
+            principal.actor,
             event,
             dto.account_id,
             {"reason": dto.reason, "previous": previous},
@@ -656,6 +660,32 @@ def audit_login_denial(
         discriminator=token_id,
         actor=None,
         detail={"token_id": token_id},
+        metadata=metadata,
+    )
+
+
+def audit_denial(
+    ctx: OperationContext,
+    *,
+    event: str,
+    account_id: str,
+    discriminator: str,
+    actor: str | None,
+    detail: dict[str, Any],
+    metadata: dict[str, Any],
+) -> None:
+    """Coalesce one denial event per (event, account, discriminator) per minute.
+
+    Public so other audit sources (admin user logins) share the same worker and
+    suppression; ``account_id`` may be empty for an event with no account.
+    """
+    _audit_denial(
+        ctx,
+        event=event,
+        account_id=account_id,
+        discriminator=discriminator,
+        actor=actor,
+        detail=detail,
         metadata=metadata,
     )
 

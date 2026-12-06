@@ -48,6 +48,11 @@ SERVE_UI = [
     (("DELETE",), r"^/api/groups/([^/]+)$"),
     (("POST",), r"^/api/groups/([^/]+)/members$"),
     (("DELETE",), r"^/api/groups/([^/]+)/members/([^/]+)$"),
+    (("GET",), r"^/api/me$"),
+    (("GET",), r"^/api/admin\-users$"),
+    (("POST",), r"^/api/admin\-users$"),
+    (("PATCH",), r"^/api/admin\-users/([^/]+)$"),
+    (("POST",), r"^/api/admin\-users/([^/]+)/password$"),
 ]
 
 
