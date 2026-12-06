@@ -384,6 +384,7 @@ def run(
     poll_format: str,
     channels: list[str] | None,
     token: str | None,
+    runtime: str | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
     interval: float = DEFAULT_INTERVAL_SECONDS,
     session_id: str | None = None,
@@ -429,8 +430,8 @@ def run(
         print("mansio-agent watch: interval must be positive", file=stream)
         return 1
 
-    url, user_id = runtimes.resolve_connection(poll_format, cwd=cwd)
-    token = runtimes.resolve_token(poll_format, cwd=cwd, token=token)
+    url, user_id = runtimes.resolve_connection(poll_format, cwd=cwd, runtime=runtime)
+    token = runtimes.resolve_token(poll_format, cwd=cwd, token=token, runtime=runtime)
     if not url or not user_id:
         print(
             "mansio-agent watch: MANSIO_URL and MANSIO_USER_ID are required "

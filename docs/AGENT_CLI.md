@@ -161,9 +161,13 @@ mansio-agent poll --channels general,inbox --format plain
 
 - Connection settings come from the environment (`MANSIO_URL`,
   `MANSIO_USER_ID`), then the installed project config, then the user config.
+  `--runtime claude-code|codex|opencode|agy` restricts the search to that
+  runtime's config, so several runtimes installed on one machine never borrow
+  each other's identity.
 - The token comes from `--token`, then `MANSIO_TOKEN`, then the installed
   config (`env.MANSIO_TOKEN`, project then user). A token written with
-  `--write-token` is reused without exporting anything.
+  `--write-token` is reused without exporting anything. `--runtime` also
+  selects which config supplies the token.
 - Channels come from `--channels` or `MANSIO_CHANNELS`; otherwise every
   non-`_system:` channel is polled. System channels are skipped.
 - `--format claude` and `--format codex` print
@@ -175,7 +179,10 @@ mansio-agent poll --channels general,inbox --format plain
 ## Wake watcher
 
 `mansio-agent watch` is the long-running command behind the native wake paths.
-Claude Code runs it from a `Stop` hook with `asyncRewake`:
+`--runtime <name>` resolves the connection from that runtime's installed
+config; the opencode plugin passes `--runtime opencode` and the agy handler
+passes `--runtime agy`. Claude Code runs it from a `Stop` hook with
+`asyncRewake`:
 
 ```bash
 mansio-agent watch --format claude --channels coordination,tasks,reviews

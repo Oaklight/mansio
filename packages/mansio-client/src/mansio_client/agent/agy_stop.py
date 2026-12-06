@@ -120,6 +120,7 @@ def run(
     try:
         code = watch_runner(
             poll_format="plain",
+            runtime="agy",
             channels=channels,
             token=None,
             timeout=resolved_timeout,

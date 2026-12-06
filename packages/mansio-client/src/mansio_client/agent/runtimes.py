@@ -237,23 +237,31 @@ def resolve_connection(
     cwd: Path | None = None,
     url: str | None = None,
     user_id: str | None = None,
+    runtime: str | None = None,
 ) -> tuple[str | None, str | None]:
-    """Resolve the URL and user id for ``poll`` and ``doctor``.
+    """Resolve the URL and user id for ``poll``, ``watch`` and ``doctor``.
 
     Explicit *url*/*user_id* win, then the environment, then the installed
-    project config, then the user config.  ``plain`` searches both runtimes.
+    config of one runtime: project scope before user scope.  *runtime* names
+    the caller's runtime and restricts the search to its config; without it,
+    ``plain`` searches every runtime and returns the first one that supplies
+    both values, so e.g. the opencode plugin must pass ``runtime="opencode"``.
     """
     url = url or env_or("MANSIO_URL")
     user_id = user_id or env_or("MANSIO_USER_ID")
     if url and user_id:
         return url, user_id
 
-    for scope in ("project", "user"):
-        for spec in _specs_for(poll_format):
-            if not url:
-                url = read_url(spec, scope, cwd=cwd)
-            if not user_id:
-                user_id = read_user_id(spec, scope, cwd=cwd)
+    specs = [get_runtime(runtime)] if runtime is not None else _specs_for(poll_format)
+    for spec in specs:
+        spec_url, spec_user = url, user_id
+        for scope in ("project", "user"):
+            if not spec_url:
+                spec_url = read_url(spec, scope, cwd=cwd)
+            if not spec_user:
+                spec_user = read_user_id(spec, scope, cwd=cwd)
+            if spec_url and spec_user:
+                return spec_url, spec_user
     return url, user_id
 
 
@@ -262,21 +270,24 @@ def resolve_token(
     *,
     cwd: Path | None = None,
     token: str | None = None,
+    runtime: str | None = None,
 ) -> str | None:
-    """Resolve the API token for ``poll`` and ``doctor``.
+    """Resolve the API token for ``poll``, ``watch`` and ``doctor``.
 
-    Explicit *token* wins, then ``MANSIO_TOKEN``, then the installed project
-    config, then the user config.  ``plain`` searches both runtimes.
+    Explicit *token* wins, then ``MANSIO_TOKEN``, then the installed config of
+    one runtime (project before user).  *runtime* restricts the search to that
+    runtime's config; without it, every runtime is tried in order.
     """
     token = token or env_or("MANSIO_TOKEN")
     if token:
         return token
 
-    for scope in ("project", "user"):
-        for spec in _specs_for(poll_format):
-            token = read_token(spec, scope, cwd=cwd)
-            if token:
-                return token
+    specs = [get_runtime(runtime)] if runtime is not None else _specs_for(poll_format)
+    for spec in specs:
+        for scope in ("project", "user"):
+            value = read_token(spec, scope, cwd=cwd)
+            if value:
+                return value
     return token
 
 

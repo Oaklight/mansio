@@ -203,6 +203,40 @@ def test_resolve_connection_prefers_environment(
     )
 
 
+def test_resolution_uses_the_named_runtime_not_the_first_installed() -> None:
+    home = Path.home()
+    runtimes.install(
+        runtimes.RUNTIMES["codex"],
+        "user",
+        url="http://codex",
+        user_id="codex-user",
+        token="codex-token",
+        cwd=home,
+    )
+    runtimes.install(
+        runtimes.RUNTIMES["opencode"],
+        "user",
+        url="http://opencode",
+        user_id="opencode-user",
+        token="opencode-token",
+        cwd=home,
+    )
+
+    assert runtimes.resolve_connection("plain", runtime="codex") == ("http://codex", "codex-user")
+    assert runtimes.resolve_token("plain", runtime="codex") == "codex-token"
+    assert runtimes.resolve_connection("plain", runtime="opencode") == (
+        "http://opencode",
+        "opencode-user",
+    )
+    assert runtimes.resolve_token("plain", runtime="opencode") == "opencode-token"
+
+    url, user_id = runtimes.resolve_connection("plain")
+    assert (url, user_id) in {
+        ("http://codex", "codex-user"),
+        ("http://opencode", "opencode-user"),
+    }
+
+
 def _install_with_token(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     cli.main(

@@ -91,6 +91,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
     )
     poll_parser.add_argument("--format", choices=["claude", "codex", "plain"], default="plain")
+    poll_parser.add_argument(
+        "--runtime",
+        choices=sorted(runtimes.RUNTIMES),
+        default=None,
+        help="Read the connection from this runtime's installed config",
+    )
     poll_parser.add_argument("--token", default=None, help="API token (or MANSIO_TOKEN)")
 
     watch_parser = sub.add_parser(
@@ -101,6 +107,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--channels", default=None, help="Comma-separated channels (or MANSIO_CHANNELS)"
     )
     watch_parser.add_argument("--format", choices=["claude", "codex", "plain"], default="plain")
+    watch_parser.add_argument(
+        "--runtime",
+        choices=sorted(runtimes.RUNTIMES),
+        default=None,
+        help="Read the connection from this runtime's installed config",
+    )
     watch_parser.add_argument(
         "--timeout",
         type=float,
@@ -479,11 +491,14 @@ def _doctor(args: argparse.Namespace) -> int:
     ):
         choices = ", ".join(["tmux", *sorted({*runtimes.RUNTIMES, *wake.CAPABILITIES})])
         return _error(f"unknown doctor target {args.target!r}; expected one of: {choices}")
-    url, user_id = runtimes.resolve_connection("plain", url=args.url, user_id=args.user_id)
+    runtime = args.target if args.target in runtimes.RUNTIMES else None
+    url, user_id = runtimes.resolve_connection(
+        "plain", url=args.url, user_id=args.user_id, runtime=runtime
+    )
     return doctor.run(
         url=url,
         user_id=user_id,
-        token=runtimes.resolve_token("plain", token=args.token),
+        token=runtimes.resolve_token("plain", token=args.token, runtime=runtime),
         runtime=args.target,
         json_output=args.json,
     )

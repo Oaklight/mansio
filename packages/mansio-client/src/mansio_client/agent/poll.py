@@ -191,6 +191,7 @@ def run(
     poll_format: str,
     channels: list[str] | None,
     token: str | None,
+    runtime: str | None = None,
     cwd: Path | None = None,
     stdin: Any | None = None,
 ) -> int:
@@ -199,8 +200,8 @@ def run(
     When *stdin* (default ``sys.stdin``) is not a terminal, the SessionStart
     hook payload is read from it for the runtime session id.
     """
-    url, user_id = runtimes.resolve_connection(poll_format, cwd=cwd)
-    token = runtimes.resolve_token(poll_format, cwd=cwd, token=token)
+    url, user_id = runtimes.resolve_connection(poll_format, cwd=cwd, runtime=runtime)
+    token = runtimes.resolve_token(poll_format, cwd=cwd, token=token, runtime=runtime)
     if not url or not user_id:
         print(
             "mansio-agent poll: MANSIO_URL and MANSIO_USER_ID are required "
@@ -209,14 +210,14 @@ def run(
         )
         return 1
     try:
-        runtime = poll_format if poll_format in ("claude", "codex") else None
+        session_runtime = poll_format if poll_format in ("claude", "codex") else None
         if os.environ.get("MANSIO_SESSION_ID"):
             payload = None
-            session_id = resolve_session_id(runtime)
+            session_id = resolve_session_id(session_runtime)
         else:
             payload = read_hook_payload(stdin)
-            session_id = resolve_session_from_payload(runtime, payload)
-            remember_codex_session(runtime, payload, session_id)
+            session_id = resolve_session_from_payload(session_runtime, payload)
+            remember_codex_session(session_runtime, payload, session_id)
         with MansioClient(url, user_id, token=token, session_id=session_id) as client:
             resolved, messages = collect(client, channels)
     except Exception as exc:

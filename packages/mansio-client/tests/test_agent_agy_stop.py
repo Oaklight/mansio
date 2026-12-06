@@ -53,6 +53,7 @@ def test_first_clean_stop_runs_the_watcher_and_continues() -> None:
     }
     assert err.getvalue() == ""
     assert seen["poll_format"] == "plain"
+    assert seen["runtime"] == "agy"
     assert seen["channels"] == ["coordination"]
     assert seen["token"] is None
     assert seen["timeout"] == config.AGY_STOP_WAKE_TIMEOUT_SECONDS

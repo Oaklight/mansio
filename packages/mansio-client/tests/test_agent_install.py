@@ -767,6 +767,10 @@ def _agy_stop_handlers(data: dict) -> list[dict]:
     ]
 
 
+def test_opencode_wake_plugin_selects_its_own_runtime() -> None:
+    assert '"--runtime", "opencode"' in runtimes.opencode_wake_plugin_text()
+
+
 def test_install_opencode_project_writes_mcp_plugin_and_options(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

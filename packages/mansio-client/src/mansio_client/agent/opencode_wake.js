@@ -48,7 +48,7 @@ export const MansioWakePlugin = async ({ client }, options = {}) => {
   }
 
   function watchArgs(sessionID) {
-    const args = ["watch", "--format", "plain"];
+    const args = ["watch", "--format", "plain", "--runtime", "opencode"];
     if (channels) args.push("--channels", channels);
     args.push("--timeout", timeout, "--interval", interval);
     if (armAtHead) args.push("--arm-at-head");
