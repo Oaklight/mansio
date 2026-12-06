@@ -55,7 +55,16 @@ WAKE_TEMPLATE = "Mansio: new message in {channel} id={message_id}. Call mansio_r
 _CHANNEL_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.:-]{1,198}[A-Za-z0-9_]\Z")
 _MESSAGE_ID_RE = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 _TARGET_RE = re.compile(r"^[A-Za-z0-9_%@$][A-Za-z0-9_.:%@$+-]{0,127}\Z")
-_ENTRY_KEYS = {"user", "session", "target", "runtime", "prompt_pattern", "command", "channels"}
+_ENTRY_KEYS = {
+    "user",
+    "session",
+    "target",
+    "runtime",
+    "prompt_pattern",
+    "busy_pattern",
+    "command",
+    "channels",
+}
 _RUNTIMES = ("claude", "codex", "opencode", "agy", "other")
 
 Sleep = Callable[[float], None]
@@ -76,6 +85,7 @@ class MapEntry:
     target: str
     runtime: str
     prompt_pattern: re.Pattern[str]
+    busy_pattern: re.Pattern[str] | None
     command: re.Pattern[str] | None
     channels: tuple[str, ...]
 
@@ -169,6 +179,7 @@ def _parse_entry(name: str, raw: object) -> MapEntry:
         checked.append(channel)
 
     command = raw.get("command")
+    busy = raw.get("busy_pattern")
     return MapEntry(
         name=name,
         user=user,
@@ -176,6 +187,7 @@ def _parse_entry(name: str, raw: object) -> MapEntry:
         target=target,
         runtime=str(runtime),
         prompt_pattern=_compile(raw.get("prompt_pattern"), "prompt_pattern", name),
+        busy_pattern=None if busy is None else _compile(busy, "busy_pattern", name),
         command=None if command is None else _compile(command, "command", name),
         channels=tuple(checked),
     )
@@ -299,6 +311,16 @@ def pane_state(run: Runner, entry: MapEntry) -> tuple[bool, str]:
     tail = lines[-CAPTURE_TAIL_LINES:]
     if not tail:
         return False, "pane is empty"
+    if entry.busy_pattern is not None:
+        # Full-screen TUIs put a status bar below the input line, so the last
+        # line never matches the prompt.  A busy marker anywhere in the tail
+        # wins; otherwise the prompt must still be visible.  The prompt pattern
+        # must match the *empty* prompt only, or a draft would be overwritten.
+        if any(entry.busy_pattern.search(line) for line in tail):
+            return False, "pane reports a running turn"
+        if any(entry.prompt_pattern.search(line) for line in tail):
+            return True, "idle"
+        return False, "prompt not found"
     if entry.prompt_pattern.search(tail[-1]):
         return True, "idle"
     return False, "busy or draft present"

@@ -296,7 +296,12 @@ How it behaves:
   appears in a tmux command or the map file.
 - **Idle detection.** The last non-blank line of `capture-pane -p` must match
   the entry's `prompt_pattern`, which should match an *empty* prompt only, so
-  a half-typed draft is never overwritten. If `command` is set, the pane's
+  a half-typed draft is never overwritten. For a full-screen TUI that draws a
+  status bar below the input line (Claude Code), set `busy_pattern` (for
+  example `esc to interrupt`): the bridge then checks the whole captured tail
+  for the busy marker first and, only when it is absent, requires
+  `prompt_pattern` to match somewhere in the tail. Either way `prompt_pattern`
+  must not match a draft. If `command` is set, the pane's
   `pane_current_command` must also match. A busy pane is skipped, the message
   stays pending, and checks back off (doubling, up to 60 s).
 - **One wake per message, rate limited.** A message is recorded only after
@@ -323,6 +328,7 @@ process holds one token, so it serves the one entry whose `user` matches
       "target": "work:0.1",
       "runtime": "claude",
       "prompt_pattern": "^>\\s*$",
+      "busy_pattern": "esc to interrupt",
       "command": "^(claude|node)$",
       "channels": ["dm:claude:tester2"]
     }

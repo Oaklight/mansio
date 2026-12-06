@@ -702,3 +702,21 @@ def test_real_tmux_receives_exactly_the_fixed_line(
         assert expected in screen
     finally:
         subprocess.run([tmux_path, "kill-server"], check=False)
+
+
+def test_busy_pattern_handles_a_status_bar_below_the_prompt() -> None:
+    """Full-screen TUIs keep the prompt above a status bar; busy wins, then prompt."""
+    entry = _entry(prompt_pattern=r"^❯$", busy_pattern="esc to interrupt")
+    idle = _Tmux(screen="some output\n❯ \n⏵⏵ auto mode on\n")
+    busy = _Tmux(screen="❯ \nworking… (esc to interrupt)\n⏵⏵ auto mode on\n")
+    draft = _Tmux(screen="❯ half typed thought\n⏵⏵ auto mode on\n")
+    assert tmux_bridge.pane_state(idle, entry) == (True, "idle")
+    assert tmux_bridge.pane_state(busy, entry)[0] is False
+    assert tmux_bridge.pane_state(draft, entry)[0] is False
+
+
+def test_load_map_accepts_a_busy_pattern(tmp_path: Path) -> None:
+    entries = tmux_bridge.load_map(
+        _write_map(tmp_path / "map.json", busy_pattern="esc to interrupt")
+    )
+    assert entries["tester2"].busy_pattern is not None
