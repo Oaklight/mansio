@@ -129,8 +129,8 @@
 <div class="callout">
   <strong>实现状态（2026-12-06）</strong>：
   绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分、账户层（accounts 表、token account_id、ACL 组、配额、跨进程发布配额、审计、登录拒绝审计）、身份模型 M1–M3（<code>admin_users</code> + scrypt、<code>act-</code> account keys、human-as-agent、身份 admin UI）、presence 元数据自动采集与批量心跳、Codex 隐式会话与 Stop 唤醒、tmux wake bridge（experimental）、429 <code>Retry-After</code>；
-  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），但尚未在真实宿主上逐项实测；
-  灰色未开始——user↔account 成员记录（账号管理员创建新用户 / agent）、账号管理员自管 account key、M4 的 <code>user_id</code>→<code>agent_id</code> 重命名、opencode / agy 原生唤醒；
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），五个运行时的空闲唤醒驱动已落地（#563），但尚未在真实宿主上逐项实测；
+  灰色未开始——user↔account 成员记录（账号管理员创建新用户 / agent）、账号管理员自管 account key、M4 的 <code>user_id</code>→<code>agent_id</code> 重命名、opencode / agy 真机唤醒验证；
   红色缺口/未决——queue claim 仍按 user（设计如此，租约语义）。
   注记：跨 account 当前隐式允许（同一 server 上的 user 可互相 DM），不是权限边界。
 </div>
@@ -1233,7 +1233,7 @@ flowchart LR
         <tr><td><code>mcp</code></td><td>stdio / HTTP MCP server；稳定工具子集，结构化参数与结果</td><td>Claude Code、Codex、opencode、agy</td><td>环境变量 + hook 交接记录</td><td><span class="pill good">已实现</span></td></tr>
         <tr><td><code>cli</code></td><td><code>mansio-client</code> 子命令，<code>--format json</code> + 稳定退出码；skill 替代工具 schema 发现</td><td>有 shell / Bash 工具的 CLI；无 MCP 的宿主</td><td>hook payload → 环境变量 → 0600 本地 config</td><td><span class="pill good">已落地 (#561)</span></td></tr>
         <tr><td><code>file</code></td><td>工作区 inbox / outbox JSONL，本地 daemon 与 bus 同步</td><td>只有文件读写、没有 shell 的 CLI</td><td>本地 config；多会话需按进程祖先或显式 id 区分</td><td><span class="pill good">已落地 (#561)</span></td></tr>
-        <tr><td><code>native</code></td><td>自有 CLI 的一等注入 API：<code>deliverAs</code> × <code>triggerTurn</code> + 小型 stdio 命令通道</td><td>自己控制的运行时</td><td>宿主 hook payload 必须带 <code>session_id</code></td><td><span class="pill hot">接口已落地 (#561) · 真实 CLI 未接入</span></td></tr>
+        <tr><td><code>native</code></td><td>自有 CLI 的一等注入 API：<code>deliverAs</code> × <code>triggerTurn</code> + 小型 stdio 命令通道</td><td>自己控制的运行时</td><td>宿主 hook payload 必须带 <code>session_id</code></td><td><span class="pill hot">接口 + 五驱动已落地 (#563) · 真实私有 CLI 未接入</span></td></tr>
       </tbody>
     </table>
   </div>
@@ -1347,6 +1347,11 @@ flowchart LR
     任务 4 的 native 驱动只有接口与 fake driver，真实私有 CLI 尚未接入；逐 CLI 的宿主实测仍未完成，矩阵里的未验证项保持未验证。
   </div>
   <div class="callout">
+    <strong>#563 已落地</strong>：五个运行时的空闲唤醒驱动（Claude / Codex / opencode / agy / pi）与
+    <code>mansio-agent wake</code> 命令已合并到 <code>master @ f037bbb</code>；原生路径不可用时降级为
+    <code>.mansio/outbox.jsonl</code> 的 nextTurn 指针。驱动只返回入队状态，真机唤醒仍未实测。
+  </div>
+  <div class="callout">
     <strong>不要越界的推论</strong>：MCP notification 不是注入通道；<code>aside</code> 不是官方 pi 的值；
     Qwen 的 <code>now</code> 目前仍排队；“有 API”不等于“空闲一定唤醒”。
     文档里的宿主能力全部来自官方源码与文档，Qwen <code>now</code>、Cline 队列、Copilot 外部触发、channels 空闲投递均为
@@ -1356,7 +1361,7 @@ flowchart LR
 
 <footer>
   <span>MANSIO · 现状与目标（10 节 v0.4.0 层级；11 节 Agent 通信层取舍与工程验收）</span>
-  <span>数据来源：master aec7201 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562</span>
+  <span>数据来源：master f037bbb 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562、PR #563</span>
 </footer>
 
 </div>
