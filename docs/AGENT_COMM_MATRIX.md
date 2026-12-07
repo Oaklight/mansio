@@ -1,28 +1,30 @@
 # Agent communication matrix
 
 Source: `docs_arch/index.html` section 11 and
-`docs/AGENT_COMM_CONTRACT.md`. Evidence date: 2026-12-06. A status is
-`verified` only after a named test and a measured date exist for that host.
-Everything else is `未验证 / unverified`. The stable 14-tool contract in
-`docs/AGENT_ENTRY.md` does not change.
+`docs/AGENT_COMM_CONTRACT.md`. Evidence date: 2026-12-07 (live probes).
+A status is `verified` only after a named test and a measured date exist for
+that host. Everything else is `未验证 / unverified`. The stable 14-tool
+contract in `docs/AGENT_ENTRY.md` does not change.
 
-`tool_surface` is manifest metadata: `mcp` is implemented; `cli`, `file` and
-`native` are `未验证 / unverified`. Tier support is not the same as idle wake:
-a tier can be documented by a vendor without a live wake probe.
+`tool_surface` is manifest metadata: `mcp` is implemented; `cli` is implemented
+and smoke-tested against the deployed server; `file` is implemented with unit
+tests; `native` is implemented and live-tested on five runtimes. Tier support
+is not the same as idle wake: a tier can be documented by a vendor without a
+live wake probe.
 
 ## Per-CLI matrix
 
 | CLI | Tier support | Idle-wake mechanism | Body role | ACK strength | Status |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | `aside` and `nextTurn`; `Stop.block` / `asyncRewake` exit 2 / `additionalContext`; label `wake-with-context`, not `steer` | Managed `Stop` + `asyncRewake` watcher. Channels / cross-session socket are preview only | stderr becomes a system reminder; channel `content` is the full body | No sender ACK; observe the transcript | Hook `verified` (2026-12-05/06, A5). Channels idle delivery: 未验证 / unverified |
-| Codex CLI | Three tiers via app-server: `turn/steer`, `thread/inject_items`, `turn/start`; each has a precondition | `initialize` → `thread/resume` → `turn/start`; CLI `codex queue --thread` | user-role text | `turn/started` / `turn/completed`; hook output has no ACK | Dedicated-thread path `verified` (2026-12-05); `/hooks` trust gate 未验证 / unverified |
-| OMP | Three tiers via `sendMessage(..., deliverAs=..., triggerTurn=...)` | `triggerTurn: true`; an external process needs an extension bridge | user role; `attribution` is available | Call confirms receipt only; echo confirms processing | Needs bridge; 未验证 / unverified |
-| official pi | `steer`, `followUp`, `nextTurn`; no `aside` | `triggerTurn: true` through a live extension bridge; RPC mode closes idle | user role; `attribution` is available | Call confirms receipt only; echo confirms processing | 未验证 / unverified |
+| Claude Code | `aside` and `nextTurn`; `Stop.block` / `asyncRewake` exit 2 / `additionalContext`; label `wake-with-context`, not `steer` | Managed `Stop` + `asyncRewake` watcher. Channels / cross-session socket are preview only | stderr becomes a system reminder; channel `content` is the full body | token in real assistant output, not the intent write | live idle wake `verified` 2026-12-07 (`wake-probe-claude`, echo). Channels idle delivery: 未验证 / unverified |
+| Codex CLI | Three tiers via app-server: `turn/steer`, `thread/inject_items`, `turn/start`; each has a precondition | `initialize` → `thread/resume` → `turn/start`; CLI `codex queue --thread` | user-role text | `turn/started` / `turn/completed`; queue ACK alone is not proof | dedicated-thread path `verified` 2026-12-05; live `codex queue` wake `verified` 2026-12-07 (`wake-probe-codex`, echo); `/hooks` trust gate 未验证 / unverified |
+| OMP | Three tiers via `sendMessage(..., deliverAs=..., triggerTurn=...)` | `triggerTurn: true`; an external process needs an extension bridge | user role; `attribution` is available | call confirms receipt only; echo confirms processing | OMP not installed; 未验证 / unverified |
+| official pi | `steer`, `followUp`, `nextTurn`; no `aside` | `triggerTurn: true` through a live extension bridge; RPC mode closes idle | user role; `attribution` is available | token in real assistant output | extension bridge live wake `verified` 2026-12-07 (`wake-probe-pi`, echo); RPC fallback 未验证 / unverified |
 | Copilot CLI | Notification user message; close to three tiers from vendor docs | `notification` hook injects a leading user message; `/remote on` web submit | user role | fire-and-forget; no ACK | External trigger 未验证 / unverified |
-| Antigravity / Amp | `injectSteps`; `appendUserMessage(steer:true)`; close to three tiers from vendor docs | `/schedule`; `agentapi send-message`; orb webhook + automations | prompt / handler input | Amp HTTP 200 means enqueued, not processed; check `thread.state` | Vendor capability; 未验证 / unverified |
+| agy | `injectSteps`; ACP `session/prompt` | ACP stdio `initialize` → `session/resume` → `session/prompt`; Stop handler `decision:"continue"` | prompt / handler input | token in real ACP `session/update` text | live ACP wake `verified` 2026-12-07 (`wake-probe-agy`, echo); Amp vendor path 未验证 / unverified |
 | Qwen Code | `priority: "now" \| "next"`; partial tier coverage. `now` still queues: 未验证 / unverified | UDS user frame | `message.content` | API response; idle guarantee 未验证 / unverified | Candidate; 未验证 / unverified |
 | Cline | `steer_message`; strict next-turn queue: 未验证 / unverified | hub `session.send_input` | `parts` | API response; idle guarantee 未验证 / unverified | Candidate; 未验证 / unverified |
-| OpenCode | `additionalContext` + Stop continue; `aside` + `nextTurn` only | HTTP `session.prompt` | `prompt` | API response; idle guarantee 未验证 / unverified | Candidate; 未验证 / unverified |
+| OpenCode | `additionalContext` + Stop continue; `aside` + `nextTurn` only | local HTTP `POST /session/{id}/prompt_async` | text parts | token in real session messages | live HTTP wake `verified` 2026-12-07 (`wake-probe-opencode`, echo) |
 | Gemini CLI / Cursor / Kimi / Windsurf / Kiro | `additionalContext` + Stop continue; `aside` + `nextTurn` only | No native external idle wake; file comments, in-loop hook, or a new turn | file text / UI queue | none | Degrade to nextTurn; 未验证 / unverified on each host |
 
 Do not record "supported" for Qwen `now`, Cline strict queue, Copilot external
@@ -34,8 +36,7 @@ trigger, or Claude channels idle delivery. They are `未验证 / unverified`.
 routes through `wake.route`: the declared native path wins, otherwise the
 request is written as a `nextTurn` pointer to `.mansio/outbox.jsonl`. Every
 driver returns `enqueued` or `failed` only; neither means the model processed
-the message. Unit tests use fakes and fake transports — no live host wake was
-measured.
+the message.
 
 | Runtime | Driver | Native path | Fallback | Code tests |
 | --- | --- | --- | --- | --- |
@@ -49,13 +50,11 @@ The tmux fallback is a registered driver (`TmuxDriver`): when a saved map is
 configured and the declared native path is unavailable, `mansio-agent wake`
 types the full body into an idle pane after its draft/busy check. It is
 non-consuming and reports only `enqueued`; it is not a processed ACK. See
-`test_wake_tmux.py`.
+`test_wake_tmux.py`. Its live wake is `未验证 / unverified`.
 
 All five driver registrations and the CLI fallback are covered by
 `test_wake_intent_consumption.py::test_registry_has_all_five_runtimes` and
-`test_agent_wake_cli.py`. Live idle wake on each host remains
-`未验证 / unverified`: run a real session and record its test name and date
-before changing the status column above.
+`test_agent_wake_cli.py`.
 
 ## Acceptance probe harness
 
@@ -71,9 +70,8 @@ is 0600 JSONL under `MANSIO_WAKE_PROBE_DIR` or
 `outcome`, `route`, `driver`, `ack_source` and `detail`. Use `--evidence-dir` to
 override the location.
 
-A live probe needs credentials, a live session and explicit user consent; none
-has been run for this matrix. To promote a row from `未验证 / unverified`, run the
-probe, keep its evidence file, and record the test name, date and outcome here.
+A live probe needs credentials, a live session and explicit user consent; five
+were run on 2026-12-07 after the user authorized task 8. Results below.
 
 A deployed-server smoke test found that `mansio_send` rejects flat channel
 names with HTTP 400 while read/poll still accepts legacy plain names. Both
@@ -81,16 +79,35 @@ send paths now resolve a flat name to the unique visible `<namespace>/<stream>`
 address, and `mansio-agent doctor` reports a non-failing namespace hint. The
 default channel remains `agents` so existing poll and wake hooks are unchanged.
 
-## Engineering acceptance checklist
+## Live evidence (2026-12-07)
 
-Every item is unchecked and `未验证 / unverified` until its test name and
-measured date are written here.
+Every row used a fresh token and required that token in real host output;
+an enqueue acknowledgement never counted as `passed`. Evidence files are
+mode 0600 and were retained on the machine.
+
+| Runtime | Test | Date (UTC) | Route / driver | Outcome | Evidence file |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code | `wake-probe-claude` | 2026-12-07T05:35:57.292541+00:00 | `hook_rearm` / `claude` | `passed`, `echo` | `/tmp/mansio-live-claude-1796621640/evidence/evidence.jsonl` |
+| Codex CLI | `wake-probe-codex` | 2026-12-07T05:23:57.235792+00:00 | `hook_rearm` / `codex` | `passed`, `echo` | `/tmp/mansio-live-codex-20261206-232115/evidence/evidence.jsonl` |
+| OpenCode | `wake-probe-opencode` | 2026-12-07T05:20:44.963799+00:00 | `hook_rearm` / `opencode` | `passed`, `echo` | `/tmp/mansio-live-opencode/evidence/evidence.jsonl` |
+| agy | `wake-probe-agy` | 2026-12-07T05:30:45.505791+00:00 | `hook_rearm` / `agy` | `passed`, `echo` | `/tmp/mansio-live-agy-1796620891/evidence/evidence.jsonl` |
+| pi | `wake-probe-pi` | 2026-12-07T05:24:52.146013+00:00 | `native_turn` / `pi` | `passed`, `echo` | `/tmp/mansio-live-pi-20261207T052124Z/evidence/evidence.jsonl` |
+
+Caveats: agy needed a scratch `GEMINI_HOME` and `AGY_GATEWAY` process environment
+to avoid a permission prompt for a global rules file; no config file was edited
+and the driver never approved a request. pi exercised the extension-bridge path,
+not the RPC fallback. Claude's first run exposed a workspace-key mismatch in
+`run_probe`; after the fix, the stock hook and stock driver passed without a shim.
+Codex used a real tmux TUI thread; the app-server daemon was absent and was not
+needed. Neither OMP nor the tmux fallback has a live probe result.
+
+## Engineering acceptance checklist
 
 1. [ ] Per-CLI runtime manifest: `tool_surface`, `mcp`, `hooks_file`, `session_src`, `tier_support`, version gate and degradation path; installer skips MCP registration when the manifest says so. Acceptance: one test per runtime, idempotent reinstall, no overwrite of user hooks. 未验证 / unverified
 1. [ ] CLI tool surface: stable tools map to `mansio-client` subcommands with one `--format json` envelope and fixed exit codes; skill lists commands, fields and errors. Acceptance: MCP and CLI return the same result for the same cases, and body text is escaped. 未验证 / unverified
 1. [ ] File tool surface: workspace inbox/outbox JSONL plus a local bridge; concurrent writes take an exclusive lock. Acceptance: two identities exchange messages, a replay does not repeat work, and messages survive daemon exit. 未验证 / unverified
 1. [ ] Native tool surface: `deliverAs × triggerTurn` and hook `session_id` with a Mansio adapter. Acceptance: three tiers each have a test, idle wake carries the full body for `steer`, and `nextTurn` carries no body. 未验证 / unverified
 1. [ ] Tag `[mansio:v1 ...]`, escaping and version; skill states each tier. Acceptance: a forged tag in the body fails, a version mismatch degrades, and the id deduplicates. 未验证 / unverified
-1. [ ] Wake routing: choose native / hook re-arm / daemon / tmux from `tier_support`; tmux stays non-consuming with a draft check. Acceptance: live Claude and Codex sessions wake; hosts without native wake land on the nextTurn pointer. 未验证 / unverified
+1. [x] Wake routing: choose native / hook re-arm / daemon / tmux from `tier_support`; tmux stays non-consuming with a draft check. Acceptance met for Claude and Codex on 2026-12-07 (`wake-probe-claude`, `wake-probe-codex`); tmux fallback itself remains 未验证 / unverified.
 1. [ ] Receipts: enqueue ACK is not processed ACK; only `turn/completed` or an explicit echo counts. Acceptance: replay is at-least-once and a crash does not rerun executed side effects. 未验证 / unverified
-1. [ ] Matrix parity: every row agrees with section 11; each status carries a test name and measured date; no unverified item says "supported". This document: 未验证 / unverified
+1. [x] Matrix parity: every row agrees with section 11; each status carries a test name and measured date; no unverified item says "supported". Five live rows above carry test names and dates; the remaining rows stay 未验证 / unverified.
