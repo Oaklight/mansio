@@ -652,9 +652,15 @@ def _wake(args: argparse.Namespace) -> int:
     available: list[str] = []
     if driver.available(session_id=session_id, workspace=workspace):
         available.append(manifest.wake)
+    tmux_driver = wake_drivers.get_driver("tmux")
+    if tmux_driver is not None and tmux_driver.available(
+        session_id=session_id, workspace=workspace
+    ):
+        available.append("tmux")
     available.append("next_turn_only")
 
     decision = wake.route(manifest, available=available)
+    selected = tmux_driver if decision.path == "tmux" and tmux_driver is not None else driver
     detail = ""
     if decision.path == "next_turn_only":
         _, outbox = file_surface.paths(workspace)
@@ -667,13 +673,13 @@ def _wake(args: argparse.Namespace) -> int:
                 content=text,
                 session_id=session_id or "",
                 tier=tier,
-                metadata={"wake_route": decision.path, "driver": driver.name},
+                metadata={"wake_route": decision.path, "driver": selected.name},
             ),
         )
         status = "enqueued"
         detail = f"nextTurn pointer at {outbox}"
     else:
-        outcome = driver.wake(text, session_id=session_id, tier=tier, workspace=workspace)
+        outcome = selected.wake(text, session_id=session_id, tier=tier, workspace=workspace)
         status = outcome.status
         detail = outcome.detail
 
@@ -685,7 +691,7 @@ def _wake(args: argparse.Namespace) -> int:
                     "ok": ok,
                     "status": status,
                     "route": decision.path,
-                    "driver": driver.name,
+                    "driver": selected.name,
                     "detail": detail,
                 },
                 ensure_ascii=False,
