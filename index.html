@@ -129,7 +129,7 @@
 <div class="callout">
   <strong>实现状态（2026-12-06）</strong>：
   绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分、账户层（accounts 表、token account_id、ACL 组、配额、跨进程发布配额、审计、登录拒绝审计）、身份模型 M1–M3（<code>admin_users</code> + scrypt、<code>act-</code> account keys、human-as-agent、身份 admin UI）、presence 元数据自动采集与批量心跳、Codex 隐式会话与 Stop 唤醒、tmux wake bridge（experimental）、429 <code>Retry-After</code>；
-  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），五个运行时的空闲唤醒驱动已落地（#563）、可选的真机验收探测与证据格式已落地（#564），但真机结果仍未实测；
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），五个运行时的空闲唤醒驱动已落地（#563）、可选的真机验收探测与证据格式已落地（#564）、tmux 兜底已接入 wake 路由（#565），但真机结果仍未实测；
   灰色未开始——user↔account 成员记录（账号管理员创建新用户 / agent）、账号管理员自管 account key、M4 的 <code>user_id</code>→<code>agent_id</code> 重命名、opencode / agy 真机唤醒验证；
   红色缺口/未决——queue claim 仍按 user（设计如此，租约语义）。
   注记：跨 account 当前隐式允许（同一 server 上的 user 可互相 DM），不是权限边界。
@@ -1321,7 +1321,7 @@ flowchart LR
         <tr><td>2</td><td>hook re-arm：<code>asyncRewake</code>、<code>codex queue</code>、plugin idle</td><td>已注册 hook 的会话</td><td>只能在回合边界武装；超时后不再唤醒；续轮次数有上限</td></tr>
         <tr><td>3</td><td>本地 daemon + socket / queue 桥</td><td>有 hook 可挂接的多数 CLI</td><td>sandbox 阻断 socket；注册过期；正文可能只有提醒</td></tr>
         <tr><td>4</td><td>定时唤醒 / agent 内轮询</td><td>固定时间或必须自驱的场景</td><td>烧 token；只能回合边界；超时后不再武装</td></tr>
-        <tr><td>5</td><td>tmux / PTY <code>send-keys</code> 键入</td><td>任意跑在 PTY 里的 CLI；Mansio bridge 已 experimental，目前仍是独立命令，未接入 <code>wake</code> 路由</td><td>覆盖人工草稿；pane 关闭；忙态误唤醒；审批提示打断</td></tr>
+        <tr><td>5</td><td>tmux / PTY <code>send-keys</code> 键入</td><td>任意跑在 PTY 里的 CLI；<code>TmuxDriver</code> 已接入 <code>wake</code> 路由（#565），在 pane 空闲且草稿为空时键入完整正文；非消费式</td><td>覆盖人工草稿；pane 关闭；忙态误唤醒；审批提示打断；只返回入队状态</td></tr>
         <tr><td>6</td><td>nextTurn 指针 <code>.mansio/outbox.jsonl</code></td><td>所有运行时；原生路径不可用时由 <code>mansio-agent wake</code> 自动写入（#563）</td><td>不唤醒空闲会话；必须等下一次用户轮次或 file bridge</td></tr>
       </tbody>
     </table>
@@ -1358,6 +1358,10 @@ flowchart LR
     只有确认才记 <code>passed</code>。尚未运行任何真机探测，矩阵各行保持未验证。
   </div>
   <div class="callout">
+    <strong>#565 已落地</strong>：<code>TmuxDriver</code> 已接入 <code>wake</code> 路由：原生路径不可用时，
+    若已配置 tmux map 且 pane 空闲无草稿，则键入完整正文；仍只返回入队状态，不是已处理回执。
+  </div>
+  <div class="callout">
     <strong>不要越界的推论</strong>：MCP notification 不是注入通道；<code>aside</code> 不是官方 pi 的值；
     Qwen 的 <code>now</code> 目前仍排队；“有 API”不等于“空闲一定唤醒”。
     文档里的宿主能力全部来自官方源码与文档，Qwen <code>now</code>、Cline 队列、Copilot 外部触发、channels 空闲投递均为
@@ -1367,7 +1371,7 @@ flowchart LR
 
 <footer>
   <span>MANSIO · 现状与目标（10 节 v0.4.0 层级；11 节 Agent 通信层取舍与工程验收）</span>
-  <span>数据来源：master 659e4e5 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562、PR #563、PR #564</span>
+  <span>数据来源：master dd65646 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562、PR #563、PR #564、PR #565</span>
 </footer>
 
 </div>
