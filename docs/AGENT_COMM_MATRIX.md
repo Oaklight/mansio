@@ -56,6 +56,23 @@ All five driver registrations and the CLI fallback are covered by
 `test_wake_intent_consumption.py::test_registry_has_all_five_runtimes` and
 `test_agent_wake_cli.py`.
 
+## Hook installation scopes
+
+`mansio-agent install|uninstall` accepts `--scope project|user|both` (default
+`project`). `both` installs or removes the two scopes back to back with one
+identity; each scope keeps its own token. `--user-channels` pins a shared,
+cross-project channel, and `--project-channels` pins that project's internal
+streams; `--channels` is the fallback for either scope. When the two effective
+sets match, install warns that both hooks see the same traffic. Without either
+flag the v0.4 default is every visible non-`_system:` stream.
+
+Two Stop hooks can fire at one turn boundary. The `(user_id, session_id)`
+watcher lock elects one wake owner; a Codex busy watcher reports exit 3 as a
+silent no-op. Scope paths remain runtime-specific: see `docs/AGENT_CLI.md`.
+Project hooks still need workspace trust and `/hooks` review under Codex.
+This scope behavior has unit tests; a live dual-scope wake probe is
+未验证 / unverified.
+
 ## Acceptance probe harness
 
 `mansio-agent wake-probe --runtime <name> --session-id <id>` is a **dry run** by

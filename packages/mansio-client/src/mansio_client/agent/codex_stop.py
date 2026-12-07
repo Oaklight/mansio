@@ -103,8 +103,9 @@ def run(
         queue: ``codex queue`` implementation, injected by tests.
 
     Returns:
-        ``0`` for no message, a queued wake, or a missing/malformed session
-        id; non-zero when the watcher or ``codex queue`` fails.
+        ``0`` for no message, a queued wake, a missing/malformed session id,
+        or a watcher blocked by another scope's lock; non-zero when the
+        watcher or ``codex queue`` fails.
     """
     stream = sys.stderr if stderr is None else stderr
     payload = poll.read_hook_payload(stdin)
@@ -131,6 +132,9 @@ def run(
         stderr=io.StringIO(),
     )
     if code == 0:
+        return 0
+    if code == watch.WATCHER_BUSY_EXIT_CODE:
+        # Another scope's watcher owns the wake for this session.
         return 0
     if code != watch.WAKE_EXIT_CODE:
         print(

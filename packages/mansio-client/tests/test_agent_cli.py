@@ -7,9 +7,22 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from mansio_client.agent import cli, file_surface, runtimes
+from mansio_client.agent import cli, config, file_surface, runtimes
 from mansio_client.agent.cli import _build_parser, main
 from mansio_core.types import Message
+
+_ENV_NAMES = ("MANSIO_URL", "MANSIO_USER_ID", "MANSIO_TOKEN", "MANSIO_CHANNELS")
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in _ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+
+
+def _write_result(path: Path) -> config.WriteResult:
+    """Return a fake write result for *path*."""
+    return config.WriteResult(path=path, changed=True, diff=f"wrote: {path}\n")
 
 
 def test_install_parser_has_no_mcp_and_file_runtime() -> None:
@@ -103,3 +116,275 @@ def test_install_file_runtime_writes_manifest_and_skill(
     )
     skill = (target / ".mansio" / "SKILL.md").read_text(encoding="utf-8")
     assert "mansio_send" in skill
+
+
+def test_install_and_uninstall_parser_accept_both_scope_and_scoped_channels() -> None:
+    args = _build_parser().parse_args(
+        [
+            "install",
+            "codex",
+            "--scope",
+            "both",
+            "--project-channels",
+            "project:demo/general",
+            "--user-channels",
+            "user:demo/shared",
+        ]
+    )
+    assert args.scope == "both"
+    assert args.project_channels == "project:demo/general"
+    assert args.user_channels == "user:demo/shared"
+
+    removal = _build_parser().parse_args(["uninstall", "codex", "--scope", "both"])
+    assert removal.scope == "both"
+
+
+def test_install_both_writes_both_config_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = tmp_path / "project"
+    home = tmp_path / "home"
+    project.mkdir()
+    home.mkdir()
+    monkeypatch.chdir(project)
+    monkeypatch.setenv("HOME", str(home))
+
+    main(
+        [
+            "install",
+            "claude-code",
+            "--scope",
+            "both",
+            "--url",
+            "http://x",
+            "--id",
+            "agent-both-1",
+            "--project-channels",
+            "project:demo/general",
+            "--user-channels",
+            "user:demo/shared",
+        ]
+    )
+
+    project_data = json.loads((project / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    user_data = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    for data in (project_data, user_data):
+        assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"] == "agent-both-1"
+    project_command = project_data["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    user_command = user_data["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+    assert "project:demo/general" in project_command
+    assert "user:demo/shared" in user_command
+    assert "user id: agent-both-1" in capsys.readouterr().out
+
+
+def test_install_both_shares_identity_but_reads_each_scope_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[tuple[str, str, str | None, str]] = []
+    ids = {"project": "project-agent-1", "user": "user-agent-1"}
+    tokens = {"project": "token-project", "user": "token-user"}
+
+    def fake_install(spec: object, scope: str, **kwargs: object) -> list[config.WriteResult]:
+        seen.append((scope, str(kwargs["token"]), kwargs["channels"], str(kwargs["user_id"])))
+        return [_write_result(tmp_path / f"{scope}.json")]
+
+    monkeypatch.setattr(runtimes, "install", fake_install)
+    monkeypatch.setattr(runtimes, "read_user_id", lambda spec, scope: ids[scope])
+    monkeypatch.setattr(runtimes, "read_token", lambda spec, scope: tokens[scope])
+
+    main(
+        [
+            "install",
+            "claude-code",
+            "--scope",
+            "both",
+            "--url",
+            "http://x",
+            "--project-channels",
+            "project:demo/general",
+            "--user-channels",
+            "user:demo/shared",
+        ]
+    )
+
+    assert seen == [
+        ("project", "token-project", "project:demo/general", "project-agent-1"),
+        ("user", "token-user", "user:demo/shared", "project-agent-1"),
+    ]
+
+
+def test_scoped_channels_fall_back_to_channels(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[tuple[str, str | None]] = []
+
+    def fake_install(spec: object, scope: str, **kwargs: object) -> list[config.WriteResult]:
+        seen.append((scope, kwargs["channels"]))
+        return [_write_result(tmp_path / f"{scope}.json")]
+
+    monkeypatch.setattr(runtimes, "install", fake_install)
+    main(
+        [
+            "install",
+            "claude-code",
+            "--scope",
+            "both",
+            "--url",
+            "http://x",
+            "--id",
+            "agent-both-2",
+            "--channels",
+            "project:demo/general",
+            "--user-channels",
+            "user:demo/shared",
+        ]
+    )
+    assert seen == [
+        ("project", "project:demo/general"),
+        ("user", "user:demo/shared"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        [],
+        ["--channels", "project:demo/general"],
+        [
+            "--project-channels",
+            "project:demo/general",
+            "--user-channels",
+            "project:demo/general",
+        ],
+    ],
+)
+def test_both_warns_when_effective_channels_match(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    extra: list[str],
+) -> None:
+    monkeypatch.setattr(
+        runtimes,
+        "install",
+        lambda spec, scope, **kwargs: [_write_result(tmp_path / f"{scope}.json")],
+    )
+    main(
+        [
+            "install",
+            "claude-code",
+            "--scope",
+            "both",
+            "--url",
+            "http://x",
+            "--id",
+            "agent-both-3",
+            *extra,
+        ]
+    )
+    error = capsys.readouterr().err
+    assert "warning:" in error
+    assert "same traffic" in error
+
+
+def test_both_does_not_warn_when_channels_differ(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(
+        runtimes,
+        "install",
+        lambda spec, scope, **kwargs: [_write_result(tmp_path / f"{scope}.json")],
+    )
+    main(
+        [
+            "install",
+            "claude-code",
+            "--scope",
+            "both",
+            "--url",
+            "http://x",
+            "--id",
+            "agent-both-4",
+            "--project-channels",
+            "project:demo/general",
+            "--user-channels",
+            "user:demo/shared",
+        ]
+    )
+    assert capsys.readouterr().err == ""
+
+
+def test_single_scope_install_is_unchanged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seen: list[str] = []
+
+    def fake_install(spec: object, scope: str, **kwargs: object) -> list[config.WriteResult]:
+        seen.append(scope)
+        return [_write_result(tmp_path / f"{scope}.json")]
+
+    monkeypatch.setattr(runtimes, "install", fake_install)
+    main(
+        [
+            "install",
+            "claude-code",
+            "--scope",
+            "user",
+            "--url",
+            "http://x",
+            "--id",
+            "agent-user-1",
+            "--channels",
+            "user:demo/shared",
+        ]
+    )
+    assert seen == ["user"]
+    assert capsys.readouterr().err == ""
+
+
+def test_uninstall_both_removes_both_configs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "project"
+    home = tmp_path / "home"
+    project.mkdir()
+    home.mkdir()
+    monkeypatch.chdir(project)
+    monkeypatch.setenv("HOME", str(home))
+    main(
+        [
+            "install",
+            "claude-code",
+            "--scope",
+            "both",
+            "--url",
+            "http://x",
+            "--id",
+            "agent-both-5",
+        ]
+    )
+    spec = runtimes.get_runtime("claude-code")
+    assert runtimes.has_installed_hook(spec, "project", cwd=project)
+    assert runtimes.has_installed_hook(spec, "user", cwd=project)
+
+    main(["uninstall", "claude-code", "--scope", "both"])
+
+    assert not runtimes.has_installed_hook(spec, "project", cwd=project)
+    assert not runtimes.has_installed_hook(spec, "user", cwd=project)
+
+
+def test_uninstall_both_prints_combined_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seen: list[str] = []
+
+    def fake_uninstall(spec: object, scope: str, **kwargs: object) -> list[config.WriteResult]:
+        seen.append(scope)
+        return [_write_result(tmp_path / f"{scope}.json")]
+
+    monkeypatch.setattr(runtimes, "uninstall", fake_uninstall)
+    main(["uninstall", "codex", "--scope", "both"])
+    output = capsys.readouterr().out
+    assert seen == ["project", "user"]
+    assert "project.json" in output
+    assert "user.json" in output

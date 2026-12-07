@@ -1281,3 +1281,20 @@ def test_uninstall_file_removes_local_artifacts_and_preserves_foreign_hooks(
     assert not (tmp_path / ".mansio" / "SKILL.md").exists()
     hooks = json.loads(hooks_path.read_text(encoding="utf-8"))
     assert hooks == {"hooks": {"Stop": [{"hooks": [{"command": "foreign-stop"}]}]}}
+
+
+@pytest.mark.parametrize(
+    ("scope", "expected"),
+    [
+        ("project", ("project",)),
+        ("user", ("user",)),
+        ("both", ("project", "user")),
+    ],
+)
+def test_expand_scopes_maps_each_supported_scope(scope: str, expected: tuple[str, ...]) -> None:
+    assert runtimes.expand_scopes(scope) == expected
+
+
+def test_expand_scopes_rejects_an_unknown_scope() -> None:
+    with pytest.raises(config.ConfigError, match="unsupported scope"):
+        runtimes.expand_scopes("workspace")

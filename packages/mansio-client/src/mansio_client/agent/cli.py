@@ -68,7 +68,7 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=sorted(runtimes.RUNTIMES),
         help="Runtime to install (alternative to the positional runtime)",
     )
-    install.add_argument("--scope", choices=["project", "user"], default="project")
+    install.add_argument("--scope", choices=["project", "user", "both"], default="project")
     install.add_argument("--url", default=None, help="Server URL (or MANSIO_URL)")
     install.add_argument(
         "--id",
@@ -98,6 +98,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "--channels",
         default=None,
         help="Comma-separated stream addresses pinned in the poll and wake hooks (default: all visible)",
+    )
+    install.add_argument(
+        "--project-channels",
+        default=None,
+        help="Stream addresses for the project hook; overrides --channels for project scope",
+    )
+    install.add_argument(
+        "--user-channels",
+        default=None,
+        help="Stream addresses for the user hook; overrides --channels for user scope",
     )
     install.add_argument(
         "--no-wake",
@@ -347,7 +357,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     uninstall = sub.add_parser("uninstall", help="Remove the MANSIO MCP server and hook")
     uninstall.add_argument("runtime", choices=sorted(runtimes.RUNTIMES))
-    uninstall.add_argument("--scope", choices=["project", "user"], default="project")
+    uninstall.add_argument("--scope", choices=["project", "user", "both"], default="project")
     uninstall.add_argument("--dry-run", action="store_true", help="Print the diff; write nothing")
     return parser
 
@@ -373,8 +383,36 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(code)
 
 
+_SCOPE_CHANNEL_ATTRS = {"project": "project_channels", "user": "user_channels"}
+
+
+def _channels_for_scope(args: argparse.Namespace, scope: str) -> str | None:
+    """Return the effective channel string for one install scope."""
+    attr = _SCOPE_CHANNEL_ATTRS.get(scope)
+    if attr is not None and getattr(args, attr, None) is not None:
+        return getattr(args, attr)
+    return args.channels
+
+
+def _warn_if_shared_channels(args: argparse.Namespace, scopes: tuple[str, ...]) -> None:
+    """Warn when both installed hooks would poll the same traffic."""
+    if len(scopes) < 2:
+        return
+    project = (_channels_for_scope(args, "project") or "").strip()
+    user = (_channels_for_scope(args, "user") or "").strip()
+    if project == user:
+        print(
+            "warning: --scope both gives the project and user hooks the same channels; "
+            "both hooks will see the same traffic",
+            file=sys.stderr,
+        )
+
+
 def _wake_config(
-    args: argparse.Namespace, spec: runtimes.RuntimeSpec
+    args: argparse.Namespace,
+    spec: runtimes.RuntimeSpec,
+    *,
+    channels: str | None = None,
 ) -> config.WakeHookConfig | None:
     """Build the runtime-specific wake config, or warn when unsupported."""
     if args.no_wake or spec.name == "file":
@@ -396,13 +434,14 @@ def _wake_config(
         "agy": (config.AGY_STOP_WAKE_TIMEOUT_SECONDS, False),
     }
     default_watch, default_arm = defaults[spec.name]
+    effective_channels = channels if channels is not None else args.channels
     watch_timeout = default_watch if args.wake_timeout is None else args.wake_timeout
     host_timeout = args.wake_host_timeout
     if host_timeout is None:
         host_timeout = watch_timeout + 10
     return config.WakeHookConfig(
         poll_format=spec.poll_format,
-        channels=args.wake_channels if args.wake_channels is not None else args.channels,
+        channels=args.wake_channels if args.wake_channels is not None else effective_channels,
         watch_timeout=watch_timeout,
         host_timeout=host_timeout,
         arm_at_head=default_arm,
@@ -442,30 +481,81 @@ def _install_tokens(
     return None, None, None
 
 
+def _install_scope(
+    args: argparse.Namespace,
+    spec: runtimes.RuntimeSpec,
+    scope: str,
+    *,
+    url: str,
+    user_id: str,
+    token_for_write: str | None,
+    channels: str | None,
+) -> tuple[list[config.WriteResult], str | None]:
+    """Install one scope, returning its writes or an error message."""
+    try:
+        wake = _wake_config(args, spec, channels=channels)
+        token = token_for_write if token_for_write is not None else runtimes.read_token(spec, scope)
+        results = runtimes.install(
+            spec,
+            scope,
+            url=url,
+            user_id=user_id,
+            token=token,
+            wake=wake,
+            codex_stop_hook=spec.name == "codex" and not args.no_wake,
+            channels=channels,
+            mcp=False if args.no_mcp else None,
+            dry_run=args.dry_run,
+        )
+    except (config.ConfigError, ValueError) as exc:
+        return [], str(exc)
+    return results, None
+
+
+def _resolve_install_user_id(
+    args: argparse.Namespace, spec: runtimes.RuntimeSpec, scopes: tuple[str, ...]
+) -> str:
+    """Resolve one user id shared by every scope in *scopes*."""
+    existing = None
+    for scope in scopes:
+        existing = runtimes.read_user_id(spec, scope)
+        if existing:
+            break
+    requested = (args.user_id or env_or("MANSIO_USER_ID") or "").strip()
+    if not requested:
+        requested = existing
+    if not requested:
+        used = runtimes.used_user_ids(spec)
+        return config.generate_user_id(spec.name, config.project_slug(Path.cwd()), used)
+    if not config.is_valid_user_id(requested):
+        raise config.ConfigError(
+            f"invalid user id {requested!r}; expected {config.USER_ID_RE.pattern}"
+        )
+    return requested
+
+
 def _install(args: argparse.Namespace) -> int:
+    """Install the runtime config and hooks for one or both scopes."""
     spec, error = _install_target(args)
     if spec is None:
         return _error(error or "invalid runtime")
+    try:
+        scopes = runtimes.expand_scopes(args.scope)
+    except config.ConfigError as exc:
+        return _error(str(exc))
+    _warn_if_shared_channels(args, scopes)
     url = args.url or env_or("MANSIO_URL")
     if not url:
         return _error("--url or MANSIO_URL is required")
     token_for_api, token_for_write, error = _install_tokens(args)
     if error:
         return _error(error)
-    if token_for_write is None:
-        token_for_write = runtimes.read_token(spec, args.scope)
 
-    existing = runtimes.read_user_id(spec, args.scope)
-    requested = (args.user_id or env_or("MANSIO_USER_ID") or "").strip()
-    if requested:
-        if not config.is_valid_user_id(requested):
-            return _error(f"invalid user id {requested!r}; expected {config.USER_ID_RE.pattern}")
-        user_id = requested
-    elif existing:
-        user_id = existing
-    else:
-        used = runtimes.used_user_ids(spec)
-        user_id = config.generate_user_id(spec.name, config.project_slug(Path.cwd()), used)
+    try:
+        # Both scopes share one identity even when their configs differ.
+        user_id = _resolve_install_user_id(args, spec, scopes)
+    except config.ConfigError as exc:
+        return _error(str(exc))
 
     if args.create_channel and not args.channel:
         return _error(
@@ -477,26 +567,20 @@ def _install(args: argparse.Namespace) -> int:
             "e.g. project:mansio/notes"
         )
 
-    try:
-        wake = _wake_config(args, spec)
-    except config.ConfigError as exc:
-        return _error(str(exc))
-
-    try:
-        results = runtimes.install(
+    results: list[config.WriteResult] = []
+    for scope in scopes:
+        scope_results, error = _install_scope(
+            args,
             spec,
-            args.scope,
+            scope,
             url=url,
             user_id=user_id,
-            token=token_for_write,
-            wake=wake,
-            codex_stop_hook=spec.name == "codex" and not args.no_wake,
-            channels=args.channels,
-            mcp=False if args.no_mcp else None,
-            dry_run=args.dry_run,
+            token_for_write=token_for_write,
+            channels=_channels_for_scope(args, scope),
         )
-    except ValueError as exc:
-        return _error(str(exc))
+        if error:
+            return _error(error)
+        results.extend(scope_results)
 
     _print_results(results, dry_run=args.dry_run)
     print(f"user id: {user_id}")
@@ -861,11 +945,18 @@ def _doctor(args: argparse.Namespace) -> int:
 
 
 def _uninstall(args: argparse.Namespace) -> int:
+    """Uninstall the runtime config and hooks for one or both scopes."""
     spec = runtimes.get_runtime(args.runtime)
     try:
-        results = runtimes.uninstall(spec, args.scope, dry_run=args.dry_run)
-    except ValueError as exc:
+        scopes = runtimes.expand_scopes(args.scope)
+    except config.ConfigError as exc:
         return _error(str(exc))
+    results: list[config.WriteResult] = []
+    for scope in scopes:
+        try:
+            results.extend(runtimes.uninstall(spec, scope, dry_run=args.dry_run))
+        except ValueError as exc:
+            return _error(str(exc))
     if not results:
         print("nothing to remove")
         return 0

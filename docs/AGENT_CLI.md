@@ -21,8 +21,25 @@ mansio-agent --help
 | `opencode` | `./opencode.json` + `./.opencode/mansio-wake.js` | `~/.config/opencode/opencode.json` + `~/.config/opencode/mansio-wake.js` |
 | `agy` | `./.agents/hooks.json`; MCP always `~/.gemini/config/mcp_config.json` | `~/.gemini/config/hooks.json`; MCP `~/.gemini/config/mcp_config.json` |
 
-`--scope` defaults to `project`. agy's MCP configuration is global, so the
-installer writes it to the user path even for a project-scoped hook.
+`--scope` accepts `project`, `user` or `both` and defaults to `project`.
+`both` runs the project and user installs back to back; the same identity is
+used in both scopes, each scope keeps its own token. agy's MCP configuration
+is global, so the installer writes it to the user path even for a
+project-scoped hook.
+
+`--user-channels` and `--project-channels` pin each scope's subscription;
+`--channels` is the fallback when a scoped flag is absent. Without either
+flag a hook polls every visible non-`_system:` stream (the v0.4 default), so
+set them explicitly when installing both scopes. If the two effective channel
+sets are equal (including both empty), install prints a warning rather than
+silently creating two hooks that see the same traffic.
+
+A user-scope hook is for a shared group channel that crosses project
+boundaries; a project-scope hook is for that project's internal streams. Both
+Stop hooks may fire at one turn boundary. The existing
+`(user_id, session_id)` watcher lock chooses one wake owner; the other watcher
+is a no-op. For Codex, a busy watcher exit is silent. Project hooks still
+require workspace trust and `/hooks` review.
 
 ## Install
 
@@ -36,6 +53,12 @@ mansio-agent install claude-code \
 mansio-agent install codex --scope user \
   --url https://mansio-api.example.com \
   --token "$MANSIO_TOKEN" --write-token
+
+# Codex, both scopes: one shared group stream and one project-local stream
+mansio-agent install codex --scope both \
+  --url https://mansio-api.example.com \
+  --user-channels project:mansio/all \
+  --project-channels project:mansio/coordination
 
 # Codex without the Stop wake hook (a default install writes it)
 mansio-agent install --runtime codex --scope user \
@@ -496,7 +519,11 @@ mansio-agent uninstall claude-code --scope user
 mansio-agent uninstall codex --dry-run
 mansio-agent uninstall opencode
 mansio-agent uninstall agy --scope user
+mansio-agent uninstall codex --scope both
 ```
+
+`--scope both` removes both the project and user writes. Hooks are selected by
+scope, so uninstalling one scope leaves the other install in place.
 
 Uninstall removes only the `mansio` MCP entry, hooks whose command starts with
 `mansio-agent poll`, the Claude Code `mansio-agent watch` hook, the
