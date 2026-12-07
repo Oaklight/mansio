@@ -25,6 +25,7 @@ from mansio_client.mcp import (
     resolve_mcp_session,
     serve,
 )
+from mansio_client.subscriptions import PollBatch, UnreadReport
 from mansio_core.types import (
     ALLOWED_PERMISSIONS,
     ACLEntry,
@@ -328,7 +329,14 @@ class TestCallTool(unittest.TestCase):
             order="newest",
             thread_id=None,
             intent=None,
+            msg_type=None,
             include_own=False,
+            kind=None,
+            project=None,
+            task=None,
+            assignee=None,
+            reviewer=None,
+            schema_version=None,
         )
 
     def test_read_after_cursor(self) -> None:
@@ -345,7 +353,14 @@ class TestCallTool(unittest.TestCase):
             order="newest",
             thread_id=None,
             intent=None,
+            msg_type=None,
             include_own=False,
+            kind=None,
+            project=None,
+            task=None,
+            assignee=None,
+            reviewer=None,
+            schema_version=None,
         )
 
     def test_read_with_thread(self) -> None:
@@ -367,7 +382,14 @@ class TestCallTool(unittest.TestCase):
             order="oldest",
             thread_id="msg-0",
             intent=None,
+            msg_type=None,
             include_own=False,
+            kind=None,
+            project=None,
+            task=None,
+            assignee=None,
+            reviewer=None,
+            schema_version=None,
         )
 
     def test_read_with_intent(self) -> None:
@@ -387,7 +409,14 @@ class TestCallTool(unittest.TestCase):
             order="newest",
             thread_id=None,
             intent="FYI_ONLY",
+            msg_type=None,
             include_own=False,
+            kind=None,
+            project=None,
+            task=None,
+            assignee=None,
+            reviewer=None,
+            schema_version=None,
         )
 
     def test_read_with_include_own(self) -> None:
@@ -404,26 +433,61 @@ class TestCallTool(unittest.TestCase):
             order="newest",
             thread_id=None,
             intent=None,
+            msg_type=None,
             include_own=True,
+            kind=None,
+            project=None,
+            task=None,
+            assignee=None,
+            reviewer=None,
+            schema_version=None,
         )
 
     def test_poll(self) -> None:
-        self.client.channel_poll.return_value = [_make_msg()]
+        self.client.channel_poll_batch.return_value = PollBatch(
+            messages=[_make_msg()], truncated=False, next_position="msg-1"
+        )
         result = _call_tool(self.client, "mansio_poll", {"channel": "project:example/general"})
-        assert len(result) == 1
-        self.client.channel_poll.assert_called_once_with(
-            "project:example/general", include_own=False
+        assert len(result["messages"]) == 1
+        assert result["truncated"] is False
+        self.client.channel_poll_batch.assert_called_once_with(
+            "project:example/general",
+            include_own=False,
+            limit=100,
+            msg_type=None,
+            thread_id=None,
+            intent=None,
+            kind=None,
+            project=None,
+            task=None,
+            assignee=None,
+            reviewer=None,
+            schema_version=None,
         )
 
     def test_poll_with_include_own(self) -> None:
-        self.client.channel_poll.return_value = []
-        _call_tool(
+        self.client.channel_poll_batch.return_value = PollBatch(
+            messages=[], truncated=True, next_position=""
+        )
+        result = _call_tool(
             self.client,
             "mansio_poll",
             {"channel": "project:example/general", "include_own": True},
         )
-        self.client.channel_poll.assert_called_once_with(
-            "project:example/general", include_own=True
+        assert result["truncated"] is True
+        self.client.channel_poll_batch.assert_called_once_with(
+            "project:example/general",
+            include_own=True,
+            limit=100,
+            msg_type=None,
+            thread_id=None,
+            intent=None,
+            kind=None,
+            project=None,
+            task=None,
+            assignee=None,
+            reviewer=None,
+            schema_version=None,
         )
 
     def test_read_forwards_tag_filters(self) -> None:
@@ -448,6 +512,7 @@ class TestCallTool(unittest.TestCase):
             order="newest",
             thread_id=None,
             intent=None,
+            msg_type=None,
             include_own=False,
             kind="task",
             project="mansio",
@@ -646,22 +711,29 @@ class TestCallTool(unittest.TestCase):
         self.client.broadcast_read.assert_called_once_with("news", limit=5)
 
     def test_check_unread(self) -> None:
-        self.client.check_unread.return_value = {
-            "project:example/general": 2,
-            "project:example/dev": 1,
-        }
+        self.client.check_unread_report.return_value = UnreadReport(
+            unread={"project:example/general": 2, "project:example/dev": 1},
+            capped=[],
+        )
         result = _call_tool(self.client, "mansio_check_unread", {})
         assert result == {
             "unread": {"project:example/general": 2, "project:example/dev": 1},
             "total_unread": 3,
+            "capped": [],
         }
-        self.client.check_unread.assert_called_once_with(include_own=False)
+        self.client.check_unread_report.assert_called_once_with(include_own=False)
 
     def test_check_unread_include_own(self) -> None:
-        self.client.check_unread.return_value = {"project:example/general": 1}
+        self.client.check_unread_report.return_value = UnreadReport(
+            unread={"project:example/general": 1}, capped=["project:example/general"]
+        )
         result = _call_tool(self.client, "mansio_check_unread", {"include_own": True})
-        assert result == {"unread": {"project:example/general": 1}, "total_unread": 1}
-        self.client.check_unread.assert_called_once_with(include_own=True)
+        assert result == {
+            "unread": {"project:example/general": 1},
+            "total_unread": 1,
+            "capped": ["project:example/general"],
+        }
+        self.client.check_unread_report.assert_called_once_with(include_own=True)
 
     def test_notifications(self) -> None:
         self.client.notification_check.return_value = [_make_msg()]
@@ -1323,7 +1395,9 @@ class TestCallerSession(unittest.TestCase):
         base = MagicMock()
         base.session_id = None
         session_client = MagicMock()
-        session_client.channel_poll.return_value = [_make_msg()]
+        session_client.channel_poll_batch.return_value = PollBatch(
+            messages=[_make_msg()], truncated=False, next_position="msg-1"
+        )
         factory = MagicMock(return_value=session_client)
 
         result = _call_tool(
@@ -1334,17 +1408,19 @@ class TestCallerSession(unittest.TestCase):
         )
 
         factory.assert_called_once_with("hook-session")
-        base.channel_poll.assert_not_called()
-        session_client.channel_poll.assert_called_once_with(
-            "project:example/general", include_own=False
-        )
-        assert result[0]["id"] == "msg-1"
+        base.channel_poll_batch.assert_not_called()
+        session_client.channel_poll_batch.assert_called_once()
+        assert session_client.channel_poll_batch.call_args.args == ("project:example/general",)
+        assert session_client.channel_poll_batch.call_args.kwargs["include_own"] is False
+        assert result["messages"][0]["id"] == "msg-1"
 
     def test_implicit_session_switches_the_client(self) -> None:
         base = MagicMock()
         base.session_id = None
         session_client = MagicMock()
-        session_client.channel_poll.return_value = []
+        session_client.channel_poll_batch.return_value = PollBatch(
+            messages=[], truncated=False, next_position=""
+        )
         factory = MagicMock(return_value=session_client)
 
         _call_tool(
@@ -1356,13 +1432,15 @@ class TestCallerSession(unittest.TestCase):
         )
 
         factory.assert_called_once_with("implicit-session")
-        base.channel_poll.assert_not_called()
+        base.channel_poll_batch.assert_not_called()
 
     def test_explicit_session_beats_the_implicit_one(self) -> None:
         base = MagicMock()
         base.session_id = None
         session_client = MagicMock()
-        session_client.channel_poll.return_value = []
+        session_client.channel_poll_batch.return_value = PollBatch(
+            messages=[], truncated=False, next_position=""
+        )
         factory = MagicMock(return_value=session_client)
         implicit = MagicMock(return_value="implicit-session")
 
@@ -1380,7 +1458,9 @@ class TestCallerSession(unittest.TestCase):
     def test_no_session_uses_the_base_client(self) -> None:
         base = MagicMock()
         base.session_id = None
-        base.channel_poll.return_value = []
+        base.channel_poll_batch.return_value = PollBatch(
+            messages=[], truncated=False, next_position=""
+        )
         factory = MagicMock()
 
         _call_tool(
@@ -1388,7 +1468,7 @@ class TestCallerSession(unittest.TestCase):
         )
 
         factory.assert_not_called()
-        base.channel_poll.assert_called_once_with("project:example/general", include_own=False)
+        base.channel_poll_batch.assert_called_once()
 
     def test_dm_send_target_session_keeps_its_meaning(self) -> None:
         base = MagicMock()
@@ -1462,7 +1542,7 @@ class TestCallerSession(unittest.TestCase):
             def __init__(self) -> None:
                 self.delivered = False
 
-            def channel_poll(
+            def channel_poll_batch(
                 self,
                 channel: str,
                 *,
@@ -1473,11 +1553,15 @@ class TestCallerSession(unittest.TestCase):
                 assignee: str | None = None,
                 reviewer: str | None = None,
                 schema_version: int | None = None,
-            ) -> list:
+                msg_type: str | None = None,
+                thread_id: str | None = None,
+                intent: str | None = None,
+                limit: int = 100,
+            ) -> PollBatch:
                 if self.delivered:
-                    return []
+                    return PollBatch(messages=[], truncated=False, next_position="")
                 self.delivered = True
-                return [_make_msg()]
+                return PollBatch(messages=[_make_msg()], truncated=False, next_position="msg-1")
 
         pool = _SessionClients(base, lambda session_id: cast(MansioClient, _StatefulClient()))
         first = _call_tool(
@@ -1493,9 +1577,9 @@ class TestCallerSession(unittest.TestCase):
             client_factory=pool.get,
         )
 
-        assert len(first) == 1
-        assert second == []
-        base.channel_poll.assert_not_called()
+        assert len(first["messages"]) == 1
+        assert second["messages"] == []
+        base.channel_poll_batch.assert_not_called()
 
 
 if __name__ == "__main__":

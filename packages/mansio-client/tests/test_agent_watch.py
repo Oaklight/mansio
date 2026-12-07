@@ -11,6 +11,7 @@ import pytest
 from mansio_client.agent import cli, wake, watch
 from mansio_client.agent.tier import Tier
 from mansio_client.delivery import AgentDelivery
+from mansio_client.subscriptions import PollBatch
 
 _ENV_NAMES = (
     "MANSIO_URL",
@@ -81,6 +82,13 @@ class _FakeClient:
         self.polled.append(channel)
         script = self.cycles.get(channel, [])
         return script.pop(0) if script else []
+
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, **_: object
+    ) -> PollBatch:
+        messages = self.channel_poll(channel, include_own=include_own)
+        next_position = getattr(messages[-1], "id", "") if messages else ""
+        return PollBatch(messages=messages, truncated=False, next_position=next_position)
 
 
 class _TtyStream:
@@ -405,6 +413,13 @@ class _CursorClient:
             return messages
         return [message for message in messages if message.sender != self.user_id]
 
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, **_: object
+    ) -> PollBatch:
+        messages = self.channel_poll(channel, include_own=include_own)
+        next_position = messages[-1].id if messages else self.state.cursors.get(channel, "")
+        return PollBatch(messages=messages, truncated=False, next_position=next_position or "")
+
 
 def _cursor_client(monkeypatch: pytest.MonkeyPatch, state: _CursorState) -> None:
     def factory(
@@ -524,6 +539,15 @@ def test_skip_backlog_reports_a_channel_error_once(capsys: pytest.CaptureFixture
     class _Broken:
         def channel_poll(self, channel: str, *, include_own: bool = False) -> list[SimpleNamespace]:
             raise RuntimeError("backend down")
+
+        def channel_poll_batch(
+            self, channel: str, *, include_own: bool = False, **_: object
+        ) -> PollBatch:
+            return PollBatch(
+                messages=self.channel_poll(channel, include_own=include_own),
+                truncated=False,
+                next_position="",
+            )
 
     assert not watch.skip_backlog(
         AgentDelivery(_Broken()), ["project:example/general", "project:example/general"]

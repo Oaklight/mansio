@@ -210,11 +210,16 @@ def test_wait_and_poll_share_one_cursor(runtimes) -> None:
     b.channel_send(CHANNEL, "first")
     waited = a.call_json("mansio_wait", {"channel": CHANNEL, "timeout_seconds": 0})
     assert [m["payload"] for m in waited["messages"]] == ["first"]
-    assert a.call_json("mansio_poll", {"channel": CHANNEL}) == []
+    assert a.call_json("mansio_poll", {"channel": CHANNEL}) == {
+        "messages": [],
+        "truncated": False,
+    }
 
     # Poll consumes; wait does not see it again.
     b.channel_send(CHANNEL, "second")
-    assert [m["payload"] for m in a.call_json("mansio_poll", {"channel": CHANNEL})] == ["second"]
+    polled = a.call_json("mansio_poll", {"channel": CHANNEL})
+    assert [m["payload"] for m in polled["messages"]] == ["second"]
+    assert polled["truncated"] is False
     assert a.call_json("mansio_wait", {"channel": CHANNEL, "timeout_seconds": 0}) == {
         "messages": [],
         "timed_out": True,
