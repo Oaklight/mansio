@@ -15,6 +15,7 @@ from mansio_core.types import ALLOWED_PERMISSIONS, STREAM_TYPES
 from mansio_client import MansioAPIError, MansioClient, __version__
 from mansio_client._vendor.httpclient import HttpClientError
 from mansio_client.agent import tool_surface
+from mansio_client.channel_address import ChannelAddressError, resolve_send_channel
 from mansio_client.env import env_or as _env_or
 
 _PERMISSION_CHOICES: list[str] = sorted(ALLOWED_PERMISSIONS)
@@ -338,9 +339,13 @@ def _dispatch(args: argparse.Namespace, client: MansioClient) -> None:
 
 
 def _cmd_send(args: argparse.Namespace, client: MansioClient) -> None:
+    try:
+        channel = resolve_send_channel(client, args.channel)
+    except ChannelAddressError as exc:
+        _fail(str(exc))
     print(
         client.channel_send(
-            args.channel,
+            channel,
             args.message,
             msg_type=args.msg_type,
             intent=args.intent,

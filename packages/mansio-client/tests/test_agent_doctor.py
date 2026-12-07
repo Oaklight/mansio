@@ -599,3 +599,113 @@ def test_doctor_reports_installed_experimental_codex_stop_hook(
     assert "[ok] wake codex: verified" in text
     assert "[ok] wake codex hook: managed Stop hook installed" in text
     assert "/hooks" in text
+
+
+class _FakeTransport:
+    """Transport double with a fixed channel list and no network access."""
+
+    def __init__(self, channels: list[str]) -> None:
+        self._channels = channels
+        self.closed = False
+
+    @property
+    def require_auth(self) -> bool:
+        return False
+
+    def channels(self) -> list[str]:
+        return list(self._channels)
+
+    def user_status(self, user_id: str) -> None:
+        return None
+
+    def heartbeat(self, user_id: str, metadata: dict | None = None) -> None:
+        return None
+
+    def users(self, timeout_seconds: int = 120) -> list[Any]:
+        return []
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _use_fake_transport(monkeypatch: pytest.MonkeyPatch, channels: list[str]) -> _FakeTransport:
+    """Make ``doctor.run`` build a fake transport instead of an HTTP client."""
+    transport = _FakeTransport(channels)
+
+    def factory(*args: Any, **kwargs: Any) -> _FakeTransport:
+        return transport
+
+    monkeypatch.setattr(doctor, "HttpTransport", factory)
+    return transport
+
+
+def test_doctor_reports_plain_channel_names_without_failing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transport = _use_fake_transport(
+        monkeypatch,
+        [
+            "general",
+            "agents",
+            "project:example/general",
+            "dm:agent-1:agent-2",
+            "broadcast:topic",
+            "_system:cursors:agent-1",
+        ],
+    )
+    lines: list[str] = []
+
+    code = doctor.run(url="http://fake.test", user_id="agent-1", token=None, out=lines.append)
+
+    assert code == 0
+    assert transport.closed
+    text = "\n".join(lines)
+    assert (
+        "[ok] channel namespace: 2 plain channel name(s) visible; "
+        "send requires <namespace>/<stream>"
+    ) in text
+    assert "[FAIL]" not in text
+
+
+def test_doctor_json_exposes_the_channel_namespace_fix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_transport(monkeypatch, ["general", "project:example/general"])
+    lines: list[str] = []
+
+    code = doctor.run(
+        url="http://fake.test", user_id="agent-1", token=None, out=lines.append, json_output=True
+    )
+
+    assert code == 0
+    payload = json.loads(lines[0])
+    assert payload["ok"] is True
+    check = next(c for c in payload["checks"] if c["name"] == "channel namespace")
+    assert check == {
+        "name": "channel namespace",
+        "ok": True,
+        "detail": "1 plain channel name(s) visible; send requires <namespace>/<stream>",
+        "fix": "use 'mansio namespace list' and a full stream address for sends",
+    }
+
+
+def test_doctor_omits_namespace_hint_for_namespaced_and_structural_channels(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_fake_transport(
+        monkeypatch,
+        [
+            "project:example/general",
+            "self:agent-1/notebook",
+            "dm:agent-1:agent-2",
+            "broadcast:topic",
+            "_system:agents",
+            "odd/a/b",
+        ],
+    )
+    lines: list[str] = []
+
+    code = doctor.run(url="http://fake.test", user_id="agent-1", token=None, out=lines.append)
+
+    assert code == 0
+    assert "channel namespace" not in "\n".join(lines)
