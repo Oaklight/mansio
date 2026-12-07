@@ -5,20 +5,32 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
-from mansio_client import MansioClient
+import pytest
+from mansio_client import MansioClient, subscriptions
 from mansio_client.transport import HttpTransport
 from mansio_core.types import Message
 
 
-def _message(message_id: str, kind: str, *, channel: str = "ch", sender: str = "peer") -> Message:
+def _message(
+    message_id: str,
+    kind: str,
+    *,
+    channel: str = "ch",
+    sender: str = "peer",
+    msg_type: str = "status",
+    intent: str | None = None,
+    thread_id: str | None = None,
+) -> Message:
     return Message(
         id=message_id,
         channel=channel,
         sender=sender,
-        msg_type="status",
+        msg_type=msg_type,
         payload=message_id,
         timestamp="2026-01-01T00:00:00Z",
         metadata={"kind": kind},
+        intent=intent,
+        thread_id=thread_id,
     )
 
 
@@ -432,3 +444,78 @@ class TestHttpSubscriptions:
             assert transport.subscription_delete("sub/1") is True
         finally:
             transport.close()
+
+
+class TestPollSelector:
+    def test_poll_selects_message_fields(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "status", msg_type="chat", intent="FYI_ONLY", thread_id="t1"),
+                _message(
+                    "02",
+                    "status",
+                    msg_type="task",
+                    intent="REQUIRES_RESPONSE",
+                    thread_id="t2",
+                ),
+                _message("03", "status", msg_type="task", intent="FYI_ONLY", thread_id="t2"),
+            ]
+        )
+        client = _client(server)
+
+        assert [message.id for message in client.channel_poll("ch", intent="FYI_ONLY")] == [
+            "01",
+            "03",
+        ]
+        assert client.channel_poll("ch", intent="FYI_ONLY") == []
+
+        assert [message.id for message in client.channel_poll("ch", thread_id="t2")] == [
+            "02",
+            "03",
+        ]
+        assert client.channel_poll("ch", thread_id="t2") == []
+
+        assert [message.id for message in client.channel_poll("ch", msg_type="task")] == [
+            "02",
+            "03",
+        ]
+        assert len(client._subscriptions) == 3
+
+
+class TestPollBatch:
+    def test_truncated_page_resumes_at_the_next_message(self) -> None:
+        server = _FakeServer([_message("01", "x"), _message("02", "x"), _message("03", "x")])
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", limit=2)
+        assert [message.id for message in first.messages] == ["01", "02"]
+        assert first.truncated is True
+        assert first.next_position == "02"
+
+        second = client.channel_poll_batch("ch", limit=2)
+        assert [message.id for message in second.messages] == ["03"]
+        assert second.truncated is False
+
+    def test_limit_must_be_positive(self) -> None:
+        client = _client(_FakeServer())
+        with pytest.raises(ValueError):
+            client.channel_poll_batch("ch", limit=0)
+
+
+class TestUnreadPagination:
+    def test_counts_past_one_transport_page(self) -> None:
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 151)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 150}
+        assert report.capped == []
+
+    def test_reports_a_channel_that_hits_the_page_cap(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 251)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 200}
+        assert report.capped == ["ch"]

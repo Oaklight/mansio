@@ -220,9 +220,9 @@ def test_two_agent_runtimes_cross_talk(mansio_server) -> None:
         sent = a.call_json("mansio_send", {"channel": CHANNEL, "content": PUBLIC_TEXT})
         assert set(sent) == {"message_id"}, sent
         polled = b.call_json("mansio_poll", {"channel": CHANNEL})
-        assert len(polled) == 1, polled
-        _assert_message(polled[0], channel=CHANNEL, sender=A_ID, payload=PUBLIC_TEXT)
-        assert polled[0]["id"] == sent["message_id"]
+        assert len(polled["messages"]) == 1, polled
+        _assert_message(polled["messages"][0], channel=CHANNEL, sender=A_ID, payload=PUBLIC_TEXT)
+        assert polled["messages"][0]["id"] == sent["message_id"]
 
         # ── B → DM → A ───────────────────────────────────────────
         dm_sent = b.call_json("mansio_dm_send", {"to_user": A_ID, "content": DM_TEXT})

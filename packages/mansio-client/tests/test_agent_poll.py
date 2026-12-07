@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from mansio_client.agent import cli, poll, runtimes
 from mansio_client.agent.tier import Tier
+from mansio_client.subscriptions import PollBatch
 
 _ENV_NAMES = (
     "MANSIO_URL",
@@ -64,6 +65,13 @@ class _FakeClient:
         if channel == "project:example/general":
             return [SimpleNamespace(sender="alice", payload="hello")]
         return []
+
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, **_: object
+    ) -> PollBatch:
+        messages = self.channel_poll(channel, include_own=include_own)
+        next_position = getattr(messages[-1], "id", "") if messages else ""
+        return PollBatch(messages=messages, truncated=False, next_position=next_position)
 
 
 def test_parse_channels() -> None:

@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from mansio_client.coalesce import _Coalescer
     from mansio_client.loop import LoopSuspected, _LoopGuard
     from mansio_client.resource import ResourceManager
+    from mansio_client.subscriptions import PollBatch, UnreadReport
 
     class ClientState(Protocol):
         """The attributes and methods the mixins rely on."""
@@ -72,6 +73,9 @@ if TYPE_CHECKING:
             assignee: str | None = ...,
             reviewer: str | None = ...,
             schema_version: int | None = ...,
+            msg_type: str | None = ...,
+            thread_id: str | None = ...,
+            intent: str | None = ...,
         ) -> dict | None: ...
 
         def _find_or_create_pull_subscription(
@@ -161,6 +165,7 @@ if TYPE_CHECKING:
             order: Literal["oldest", "newest"] = ...,
             thread_id: str | None = ...,
             intent: str | None = ...,
+            msg_type: str | None = ...,
             include_own: bool = ...,
         ) -> list[Message]: ...
 
@@ -175,9 +180,32 @@ if TYPE_CHECKING:
             assignee: str | None = ...,
             reviewer: str | None = ...,
             schema_version: int | None = ...,
+            msg_type: str | None = ...,
+            thread_id: str | None = ...,
+            intent: str | None = ...,
+            limit: int = ...,
         ) -> list[Message]: ...
 
+        def channel_poll_batch(
+            self,
+            channel: str,
+            *,
+            include_own: bool = ...,
+            kind: str | None = ...,
+            project: str | None = ...,
+            task: str | None = ...,
+            assignee: str | None = ...,
+            reviewer: str | None = ...,
+            schema_version: int | None = ...,
+            msg_type: str | None = ...,
+            thread_id: str | None = ...,
+            intent: str | None = ...,
+            limit: int = ...,
+        ) -> PollBatch: ...
+
         def check_unread(self, *, include_own: bool = ...) -> dict[str, int]: ...
+
+        def check_unread_report(self, *, include_own: bool = ...) -> UnreadReport: ...
 
         @overload
         def channel_list(self) -> list[str]: ...

@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 from mansio_client.agent import config, runtimes, wake, watch
 from mansio_client.agent.cli import main
+from mansio_client.subscriptions import PollBatch
 
 _ENV_NAMES = (
     "MANSIO_URL",
@@ -121,6 +122,13 @@ class _FakeClient:
     def channel_poll(self, channel: str, *, include_own: bool = False) -> list[_Message]:
         self.polled.append(channel)
         return self.server.poll(self.session_id, channel)
+
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, **_: object
+    ) -> PollBatch:
+        messages = self.channel_poll(channel, include_own=include_own)
+        next_position = messages[-1].id if messages else ""
+        return PollBatch(messages=messages, truncated=False, next_position=next_position)
 
 
 class _Clock:

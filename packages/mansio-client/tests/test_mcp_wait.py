@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from mansio_client.delivery import agent as delivery_agent
 from mansio_client.mcp import _DISPATCH, _TOOLS, _call_tool, _tool_wait
+from mansio_client.subscriptions import PollBatch
 from mansio_core.types import Message
 
 
@@ -32,9 +33,13 @@ class _FakeClient:
         self._batches = list(batches)
         self.calls: list[tuple[str, bool]] = []
 
-    def channel_poll(self, channel: str, *, include_own: bool = False) -> list[Message]:
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, **_: object
+    ) -> PollBatch:
         self.calls.append((channel, include_own))
-        return self._batches.pop(0) if self._batches else []
+        messages = self._batches.pop(0) if self._batches else []
+        next_position = messages[-1].id if messages else ""
+        return PollBatch(messages=messages, truncated=False, next_position=next_position)
 
 
 def _message(payload: str = "hello") -> Message:
