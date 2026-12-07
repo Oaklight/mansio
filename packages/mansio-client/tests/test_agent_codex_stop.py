@@ -171,3 +171,26 @@ def test_cli_wires_the_hidden_handler(monkeypatch: pytest.MonkeyPatch) -> None:
         "timeout": 30.0,
         "channels": ["project:example/coordination", "project:example/tasks"],
     }
+
+
+def test_watcher_busy_is_a_silent_no_op(capsys: pytest.CaptureFixture[str]) -> None:
+    """A busy watcher means another scope's lock owns the wake."""
+    assert watch.WATCHER_BUSY_EXIT_CODE == 3
+    queued: list[str] = []
+    called = False
+
+    def watcher(**kwargs: object) -> int:
+        nonlocal called
+        called = True
+        return watch.WATCHER_BUSY_EXIT_CODE
+
+    code = codex_stop.run(
+        stdin=_hook_json(session_id="session-1"),
+        watcher=watcher,
+        queue=lambda session_id: queued.append(session_id) or 0,
+    )
+
+    assert code == 0
+    assert called is True
+    assert queued == []
+    assert capsys.readouterr().err == ""

@@ -92,6 +92,34 @@ def get_runtime(name: str) -> RuntimeSpec:
         ) from None
 
 
+_SCOPE_SEQUENCE: dict[str, tuple[str, ...]] = {
+    "project": ("project",),
+    "user": ("user",),
+    "both": ("project", "user"),
+}
+
+
+def expand_scopes(scope: str) -> tuple[str, ...]:
+    """Expand an installer scope into the per-scope values to process.
+
+    Args:
+        scope: One of ``project``, ``user`` or ``both``.
+
+    Returns:
+        One scope for ``project`` or ``user``, or both scopes in that order
+        for ``both``.
+
+    Raises:
+        ConfigError: If *scope* is not a supported installer scope.
+    """
+    try:
+        return _SCOPE_SEQUENCE[scope]
+    except KeyError:
+        raise config.ConfigError(
+            f"unsupported scope {scope!r}; choose 'project', 'user' or 'both'"
+        ) from None
+
+
 def scope_root(scope: str, *, cwd: Path | None = None) -> Path:
     """Return the root directory for *scope*."""
     if scope == "project":
