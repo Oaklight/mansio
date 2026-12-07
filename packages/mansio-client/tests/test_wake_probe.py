@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import stat
 from datetime import datetime, timezone
+from pathlib import Path
 
 from mansio_client.agent.wake_drivers.base import WakeResult
 from mansio_client.agent.wake_probe import (
@@ -114,7 +115,7 @@ def test_live_echo_counts_as_passed(tmp_path):
     result = probe(tmp_path=tmp_path, live=True, driver=driver, ack_waiter=ack, timeout=3.5)
     assert result.outcome == "passed"
     assert result.ack_source == "echo"
-    assert driver.calls == [("ping", "s-1", "steer", None)]
+    assert driver.calls == [("ping", "s-1", "steer", Path.cwd())]
     assert ack.calls == [("s-1", 3.5)]
     assert "accepted" in result.detail
 
@@ -298,3 +299,35 @@ def test_default_clock_is_iso8601(tmp_path):
         evidence_dir=tmp_path / "probe.jsonl",
     )
     assert datetime.fromisoformat(result.date).tzinfo is not None
+
+
+def test_live_probe_passes_workspace_to_driver(tmp_path):
+    driver = FakeDriver()
+    run_probe(
+        "codex",
+        session_id="s-1",
+        text="ping",
+        live=True,
+        driver=driver,
+        ack_waiter=FakeAck("echo"),
+        workspace=tmp_path,
+        evidence_dir=tmp_path / "probe.jsonl",
+        now=clock,
+    )
+    assert driver.calls[0][3] == tmp_path
+
+
+def test_live_probe_defaults_workspace_to_cwd(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    driver = FakeDriver()
+    run_probe(
+        "codex",
+        session_id="s-1",
+        text="ping",
+        live=True,
+        driver=driver,
+        ack_waiter=FakeAck("echo"),
+        evidence_dir=tmp_path / "probe.jsonl",
+        now=clock,
+    )
+    assert driver.calls[0][3] == tmp_path

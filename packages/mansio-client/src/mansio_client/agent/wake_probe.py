@@ -220,7 +220,14 @@ def _driver_name(driver: object, runtime: str, manifest: object) -> str:
     return _text(declared) or runtime
 
 
-def _call_driver(driver: object, text: str, *, session_id: str, tier: str) -> object:
+def _call_driver(
+    driver: object,
+    text: str,
+    *,
+    session_id: str,
+    tier: str,
+    workspace: Path | None,
+) -> object:
     """Call ``driver.wake`` once with only the keyword arguments it accepts."""
     method = getattr(driver, "wake", None)
     if not callable(method):
@@ -236,7 +243,7 @@ def _call_driver(driver: object, text: str, *, session_id: str, tier: str) -> ob
     for name, value in (
         ("session_id", session_id),
         ("tier", tier),
-        ("workspace", None),
+        ("workspace", workspace),
     ):
         if parameters is None or accepts_kwargs or name in parameters:
             kwargs[name] = value
@@ -266,6 +273,7 @@ def run_probe(
     driver: object | None = None,
     ack_waiter: AckWaiter | None = None,
     timeout: float = 60.0,
+    workspace: Path | None = None,
     evidence_dir: Path | str | None = None,
     now: Clock | datetime | str | None = None,
 ) -> ProbeEvidence:
@@ -285,6 +293,8 @@ def run_probe(
         driver: Injected wake driver; the registry is used when omitted.
         ack_waiter: Injected completion source, called once in a live run.
         timeout: Seconds passed to the ack waiter.
+        workspace: Workspace passed to the driver; defaults to ``Path.cwd()``
+            so the Claude wake intent uses the same key as the Stop hook.
         evidence_dir: JSONL file or directory for the evidence row.
         now: Injected clock returning a datetime or ISO-8601 string.
 
@@ -318,7 +328,11 @@ def run_probe(
             driver_detail = ""
             try:
                 result = _call_driver(
-                    selected, text, session_id=session_id, tier=_tier(tier, manifest)
+                    selected,
+                    text,
+                    session_id=session_id,
+                    tier=_tier(tier, manifest),
+                    workspace=workspace if workspace is not None else Path.cwd(),
                 )
                 status = _text(getattr(result, "status", "enqueued"))
                 driver_detail = _text(getattr(result, "detail", result))
