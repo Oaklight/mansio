@@ -155,6 +155,13 @@ export MANSIO_TOKEN=mst-...
 rejected. Install does not create the stream. Pass `--create-channel` to call
 the API; a `403` is reported with the admin-panel alternative.
 
+`mansio-client send` and `mansio_send` still accept a flat stream name as an
+input convenience: the client resolves it against visible channels and uses
+the unique `<namespace>/<stream>` match before sending. The server still
+requires the full address. Zero or several matches is an error that explains
+how to choose an address. `mansio-agent doctor` reports a non-failing
+`channel namespace` check when flat names are visible.
+
 ## Poll hook
 
 `mansio-agent poll` is the installed hook command:

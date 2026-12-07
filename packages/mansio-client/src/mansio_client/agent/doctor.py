@@ -8,6 +8,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from mansio_core.types import split_namespace_stream
+
 from mansio_client.transport import HttpTransport, MansioAPIError
 
 from . import config, runtimes, wake
@@ -33,6 +35,33 @@ def _binary_check(name: str) -> Check:
             f"install mansio-client so {name} is on PATH",
         )
     return Check(name, True, path)
+
+
+def _channel_namespace_checks(channels: list[str]) -> list[Check]:
+    """Return a passing hint when visible channels include plain names.
+
+    A namespaced stream contains a single ``/``; structural channels start
+    with ``dm:``, ``broadcast:`` or ``_system:``. Both are accepted by send
+    as-is. Only the remaining plain names are legacy addresses that a
+    namespaced server rejects on send.
+    """
+    plain = [
+        name
+        for name in channels
+        if split_namespace_stream(name) is None
+        and "/" not in name
+        and not name.startswith(("dm:", "broadcast:", "_system:"))
+    ]
+    if not plain:
+        return []
+    return [
+        Check(
+            "channel namespace",
+            True,
+            f"{len(plain)} plain channel name(s) visible; send requires <namespace>/<stream>",
+            "use 'mansio namespace list' and a full stream address for sends",
+        )
+    ]
 
 
 def _heartbeat_checks(transport: HttpTransport, user_id: str | None) -> list[Check]:
@@ -139,6 +168,7 @@ def _network_checks(url: str, user_id: str | None, token: str | None) -> list[Ch
                 )
             else:
                 checks.append(Check("channels", True, f"{len(channels)} visible"))
+                checks.extend(_channel_namespace_checks(channels))
 
         checks.extend(_heartbeat_checks(transport, user_id))
 

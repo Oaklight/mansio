@@ -60,7 +60,7 @@ class FakeClient:
         return [_message()]
 
     def channel_list(self, **_: Any) -> list[str]:
-        return ["agents"]
+        return ["project:mansio/agents"]
 
     def check_unread(self, **_: Any) -> dict[str, int]:
         return {"agents": 1}

@@ -30,6 +30,7 @@ from mansio_core.types import (
 )
 
 from mansio_client import MansioClient
+from mansio_client.channel_address import resolve_send_channel
 from mansio_client.codex_session import resolve_codex_session
 from mansio_client.delivery import DEFAULT_WAIT_SECONDS, AgentDelivery
 from mansio_client.env import resolve_session_id, validate_session_id
@@ -769,8 +770,9 @@ def _tool_channels(client: MansioClient, args: dict[str, Any]) -> Any:
 
 
 def _tool_send(client: MansioClient, args: dict[str, Any]) -> Any:
+    channel = resolve_send_channel(client, args["channel"])
     msg_id = client.channel_send(
-        args["channel"],
+        channel,
         args["content"],
         msg_type=args.get("msg_type", "chat"),
         metadata=args.get("metadata"),

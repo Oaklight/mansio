@@ -75,6 +75,12 @@ A live probe needs credentials, a live session and explicit user consent; none
 has been run for this matrix. To promote a row from `未验证 / unverified`, run the
 probe, keep its evidence file, and record the test name, date and outcome here.
 
+A deployed-server smoke test found that `mansio_send` rejects flat channel
+names with HTTP 400 while read/poll still accepts legacy plain names. Both
+send paths now resolve a flat name to the unique visible `<namespace>/<stream>`
+address, and `mansio-agent doctor` reports a non-failing namespace hint. The
+default channel remains `agents` so existing poll and wake hooks are unchanged.
+
 ## Engineering acceptance checklist
 
 Every item is unchecked and `未验证 / unverified` until its test name and
