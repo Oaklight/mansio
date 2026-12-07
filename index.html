@@ -128,9 +128,9 @@
 
 <div class="callout">
   <strong>实现状态（2026-12-06）</strong>：
-  绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分、账户层（accounts 表、token account_id、ACL 组、配额、跨进程发布配额、审计、登录拒绝审计）、身份模型 M1–M3（<code>admin_users</code> + scrypt、<code>act-</code> account keys、human-as-agent、身份 admin UI）、presence 元数据自动采集与批量心跳、Codex 隐式会话与 Stop 唤醒、tmux wake bridge（experimental）、429 <code>Retry-After</code>；
-  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），五个运行时的空闲唤醒驱动已落地（#563）、可选的真机验收探测与证据格式已落地（#564）、tmux 兜底已接入 wake 路由（#565）、裸名发送已解析为命名空间地址并有 doctor 提示（#566），但真机唤醒结果仍未实测；
-  灰色未开始——user↔account 成员记录（账号管理员创建新用户 / agent）、账号管理员自管 account key、M4 的 <code>user_id</code>→<code>agent_id</code> 重命名、opencode / agy 真机唤醒验证；
+  绿色已实现——三包与依赖边界、core 共享内核与服务端引擎分层、Transport（HTTP+SSE）、ServerAdapter、契约层、Principal、Operations 分层、session 定向投递（游标 / presence / 定向 DM）、Delivery 的 pull/queue/stream 实现、Admin 前后端拆分、账户层（accounts 表、token account_id、ACL 组、配额、跨进程发布配额、审计、登录拒绝审计）、身份模型 M1–M3（<code>admin_users</code> + scrypt、<code>act-</code> account keys、human-as-agent、身份 admin UI）、presence 元数据自动采集与批量心跳、Codex 隐式会话与 Stop 唤醒、tmux wake bridge（experimental）、429 <code>Retry-After</code>、五运行时真机空闲唤醒（#567，token echo）；
+  橙色部分/单向——WS 与 in-process 传输只有接口，federation 仍是 experimental，MCP 投递仍仅 pull，tmux bridge 仍为 experimental 且未对 Codex 验证，钩子信任评审路径未探测；11 节 cli / file 工具面、档位标签与唤醒路由已落地（#561），五个运行时的空闲唤醒驱动已落地（#563）、可选的真机验收探测与证据格式已落地（#564）、tmux 兜底已接入 wake 路由（#565）、裸名发送已解析为命名空间地址并有 doctor 提示（#566）；OMP 与 tmux 兜底的真机唤醒仍未实测；
+  灰色未开始——user↔account 成员记录（账号管理员创建新用户 / agent）、账号管理员自管 account key、M4 的 <code>user_id</code>→<code>agent_id</code> 重命名、OMP / tmux 兜底真机唤醒验证；
   红色缺口/未决——queue claim 仍按 user（设计如此，租约语义）。
   注记：跨 account 当前隐式允许（同一 server 上的 user 可互相 DM），不是权限边界。
 </div>
@@ -1303,12 +1303,12 @@ flowchart LR
     <table>
       <thead><tr><th>宿主</th><th>空闲唤醒路径</th><th>正文</th><th>发送方确认</th><th>状态</th></tr></thead>
       <tbody>
-        <tr><td>Claude Code</td><td>Stop hook <code>asyncRewake:true</code> + exit 2；<code>mansio-agent wake --runtime claude</code> 写唤醒意图由 watcher 消费（#563）；channels 仍 preview</td><td>stderr → system reminder；channels <code>content</code> 为完整正文</td><td>无 ACK，需自行观测 transcript；探测靠 echo（#564）</td><td><span class="pill good">代码已落地（#563）</span> · <span class="pill hot">真机未验证</span></td></tr>
-        <tr><td>Codex CLI</td><td>app-server <code>initialize → thread/resume → turn/start</code>；Mansio 驱动走 <code>codex queue --thread</code>（#563）</td><td>user 角色文本</td><td><code>turn/started</code> / <code>turn/completed</code>；<code>wake-probe</code> 只在 echo / turn 完成时记通过（#564）</td><td><span class="pill good">代码已落地（#563）</span> · <span class="pill hot">真机未验证</span></td></tr>
-        <tr><td>OMP / pi</td><td><code>sendMessage(..., triggerTurn:true)</code>；pi 扩展 Unix socket 桥已落地（#563），需加载扩展；OMP 本机未安装</td><td>user 角色，可标 <code>attribution</code></td><td>调用只确认接收；<code>wake-probe</code> 等 echo（#564）</td><td><span class="pill good">pi 代码已落地（#563）</span> · <span class="pill hot">真机未验证</span></td></tr>
+        <tr><td>Claude Code</td><td>Stop hook <code>asyncRewake:true</code> + exit 2；<code>mansio-agent wake --runtime claude</code> 写唤醒意图由 watcher 消费（#563）；channels 仍 preview</td><td>stderr → system reminder；channels <code>content</code> 为完整正文</td><td>token 出现在真实 assistant 输出，非意图写入</td><td><span class="pill good">真机已验证（#567，echo）</span> · <span class="pill hot">channels 未验证</span></td></tr>
+        <tr><td>Codex CLI</td><td>app-server <code>initialize → thread/resume → turn/start</code>；Mansio 驱动走 <code>codex queue --thread</code>（#563）</td><td>user 角色文本</td><td><code>turn/started</code> / <code>turn/completed</code>；探测只认真实 turn 中的 token（#564）</td><td><span class="pill good">真机已验证（#567，echo）</span> · <span class="pill hot">/hooks 信任路径未验证</span></td></tr>
+        <tr><td>OMP / pi</td><td><code>sendMessage(..., triggerTurn:true)</code>；pi 扩展 Unix socket 桥已落地（#563），需加载扩展；OMP 本机未安装</td><td>user 角色，可标 <code>attribution</code></td><td>token 出现在真实 pi transcript 的 assistant 文本中</td><td><span class="pill good">pi 真机已验证（#567，echo）</span> · <span class="pill hot">RPC 兜底 / OMP 未验证</span></td></tr>
         <tr><td>Copilot CLI</td><td><code>notification</code> hook 注入前置 user message；<code>/remote on</code> 网页提交</td><td>user 角色</td><td>fire-and-forget，无 ACK</td><td><span class="pill hot">未验证（外部触发）</span></td></tr>
-        <tr><td>Antigravity / Amp</td><td><code>/schedule</code>、<code>agentapi send-message</code>；orb webhook + automations</td><td>prompt / handler 输入</td><td>Amp HTTP 200 = 已入队，非已处理；查 <code>thread.state</code></td><td><span class="pill hot">厂商能力</span></td></tr>
-        <tr><td>Qwen Code / Cline / OpenCode</td><td>UDS 用户帧、hub <code>session.send_input</code>；opencode 驱动走本地 HTTP <code>prompt_async</code>（#563）</td><td><code>message.content</code> / <code>prompt</code> / <code>parts</code></td><td>API 应答；opencode 探测等 echo（#564）；Qwen / Cline 空闲保证未验证</td><td><span class="pill good">opencode 代码已落地（#563）</span> · <span class="pill hot">Qwen / Cline 候选 · 真机未验证</span></td></tr>
+        <tr><td>agy / Amp</td><td>agy 走 ACP <code>session/resume → session/prompt</code>；Amp 走 orb webhook + automations</td><td>prompt / handler 输入</td><td>token 出现在真实 ACP <code>session/update</code> 文本；Amp HTTP 200 只表示入队</td><td><span class="pill good">agy 真机已验证（#567，echo）</span> · <span class="pill hot">Amp 未验证</span></td></tr>
+        <tr><td>Qwen Code / Cline / OpenCode</td><td>UDS 用户帧、hub <code>session.send_input</code>；opencode 驱动走本地 HTTP <code>prompt_async</code>（#563）</td><td><code>message.content</code> / <code>prompt</code> / <code>parts</code></td><td>opencode token 出现在真实 session messages；Qwen / Cline 空闲保证未验证</td><td><span class="pill good">opencode 真机已验证（#567，echo）</span> · <span class="pill hot">Qwen / Cline 候选 · 未验证</span></td></tr>
         <tr><td>Gemini CLI / Kimi TUI / Kiro / Windsurf / Devin Local / Aider</td><td>无原生外部空闲唤醒；只有文件注释、loop 内 hook 或新开一轮</td><td>文件文本 / UI 队列</td><td>无</td><td><span class="pill bad">降级到 nextTurn</span></td></tr>
       </tbody>
     </table>
@@ -1368,6 +1368,12 @@ flowchart LR
     poll / wake 配置不受影响；已在部署版用临时 namespace 做端到端复验并清理。
   </div>
   <div class="callout">
+    <strong>#567 已落地</strong>：五个运行时（Claude / Codex / opencode / agy / pi）的真机空闲唤醒全部通过，
+    只把真实输出中的 token 记为 <code>passed</code>；证据与日期见仓库 <code>docs/AGENT_COMM_MATRIX.md</code>。
+    同时修复 <code>run_probe</code> 传入 <code>workspace=None</code> 导致 Claude 意图路径不匹配的 bug，重跑无需 shim。
+    OMP 与 tmux 兜底仍无真机结果；pi 只测了扩展桥，未测 RPC 兜底。
+  </div>
+  <div class="callout">
     <strong>不要越界的推论</strong>：MCP notification 不是注入通道；<code>aside</code> 不是官方 pi 的值；
     Qwen 的 <code>now</code> 目前仍排队；“有 API”不等于“空闲一定唤醒”。
     文档里的宿主能力全部来自官方源码与文档，Qwen <code>now</code>、Cline 队列、Copilot 外部触发、channels 空闲投递均为
@@ -1377,7 +1383,7 @@ flowchart LR
 
 <footer>
   <span>MANSIO · 现状与目标（10 节 v0.4.0 层级；11 节 Agent 通信层取舍与工程验收）</span>
-  <span>数据来源：master 42985fa 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、PR #561、PR #562、PR #563、PR #564、PR #565、PR #566</span>
+  <span>数据来源：master 61e02f5 源码、README、design/DESIGN_EN.md、docs/AGENT_ENTRY.md、docs/AGENT_COMM_MATRIX.md、PR #561–#567</span>
 </footer>
 
 </div>
