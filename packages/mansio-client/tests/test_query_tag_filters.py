@@ -147,6 +147,7 @@ class TestClientQueryTags:
                     "order": "newest",
                     "thread_id": None,
                     "intent": None,
+                    "msg_type": None,
                     "kind": "task",
                     "project": "mansio",
                     "task": "01a2",
@@ -163,11 +164,11 @@ class TestClientQueryTags:
 
         assert transport.created == [("agent", "ch", "pull", {"kind": "task", "project": "mansio"})]
         # Polling filters locally so the cursor stays a scan high-water mark.
-        assert transport.calls == [("ch", {"after": None})]
+        assert transport.calls == [("ch", {"after": None, "limit": 101})]
 
     def test_agent_delivery_pull_forwards_tag_filters(self) -> None:
         client, transport = _client()
         AgentDelivery(client).pull("ch", kind="task")
 
         assert transport.created == [("agent", "ch", "pull", {"kind": "task"})]
-        assert transport.calls == [("ch", {"after": None})]
+        assert transport.calls == [("ch", {"after": None, "limit": 101})]

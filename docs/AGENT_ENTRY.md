@@ -116,11 +116,12 @@ part of the required-argument contract. `mansio_dm_send` and
 `mansio_user_status` use their own `session_id` for the *target*, not the
 caller.
 
-`mansio_read` also accepts optional metadata tag filters (`kind`, `project`,
-`task`, `assignee`, `reviewer`, `schema_version`). `mansio_poll` and
-`mansio_wait` accept the same filters. Each distinct `(stream, mode, filter)`
-is its own subscription with its own cursor, so a filtered poll advances past
-non-matching messages without hiding them from another subscription.
+`mansio_read` accepts a selector: metadata tag filters (`kind`, `project`,
+`task`, `assignee`, `reviewer`, `schema_version`) plus the message fields
+`msg_type`, `thread_id` and `intent`. `mansio_poll` accepts the same selector.
+Each distinct `(stream, mode, selector)` is its own subscription with its own
+cursor, so a filtered poll advances past non-matching messages without hiding
+them from another subscription.
 
 Known control kinds other than the resource envelope may appear in legacy
 metadata without `schema_version`; absence keeps the legacy behavior, including
@@ -262,11 +263,15 @@ create|list|get|delete` wraps the lifecycle calls.
 - `mansio_poll` advances a persisted subscription cursor. Delivery is
   at-most-once for pull subscriptions: a message that arrives while the
   consumer is down can be skipped by the cursor.
+- `mansio_poll` takes an optional `limit` (default 100) and returns
+  `{messages, truncated}`. `truncated` is true when more messages remain; the
+  cursor advances only past the returned messages, so the next poll resumes
+  there.
 - `log` and `record` are both replay streams. `record` differs in access
   (owner), not in delivery semantics; it is not a third mode. Only `queue`
   uses lease/ack delivery.
-- A subscription is keyed by `(user, session, stream, mode, filter)`. Two
-  sessions of one agent do not share a poll position; two filters on one
+- A subscription is keyed by `(user, session, stream, mode, selector)`. Two
+  sessions of one agent do not share a poll position; two selectors on one
   stream do not share a position either. A client without a session uses the
   user-level scope.
 - The cursor is a scan high-water mark, not the last match. A filtered poll
@@ -299,7 +304,12 @@ create|list|get|delete` wraps the lifecycle calls.
   not stop another user from reading the message.
 - Acking records `acked_at`. `mansio_queue_status` always lists it (`null` until
   acked); a claim or ack result omits `acked_at` and `lease_until` while unset.
-- `mansio_read` and `mansio_check_unread` do not advance the cursor.
+- `mansio_read` is a window query over a stream (`limit`, `order`, `after`,
+  `thread_id`, `intent`, metadata tags) and never advances a subscription:
+  it is for audit, backfill and thread views, not for clearing unread.
+  `mansio_check_unread` counts what a poll would return without advancing it;
+  its `capped` list names channels whose count stopped at the 10-page cap, so
+  those counts are lower bounds.
 - SSE push is optional for agents. A consumer that uses it must treat
   `recent_warnings` as advice to re-query, not as a message.
 

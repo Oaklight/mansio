@@ -74,12 +74,12 @@ def test_pull_delivers_each_message_at_most_once(identities) -> None:
         child.initialize()
 
         first = child.tool("mansio_poll", {"channel": PULL_CHANNEL, "include_own": True})
-        assert isinstance(first, list), first
-        assert [m["payload"] for m in first] == ["one", "two"], first
-        assert [m["sender"] for m in first] == [B_ID, B_ID], first
+        assert first["truncated"] is False, first
+        assert [m["payload"] for m in first["messages"]] == ["one", "two"], first
+        assert [m["sender"] for m in first["messages"]] == [B_ID, B_ID], first
 
         second = child.tool("mansio_poll", {"channel": PULL_CHANNEL, "include_own": True})
-        assert second == [], second
+        assert second == {"messages": [], "truncated": False}, second
 
         # Read and check_unread observe without consuming; pull still sees it.
         b.channel_send(READ_CHANNEL, "read-me")
@@ -90,10 +90,10 @@ def test_pull_delivers_each_message_at_most_once(identities) -> None:
         assert unread["total_unread"] >= 1, unread
 
         still_there = child.tool("mansio_poll", {"channel": READ_CHANNEL})
-        assert [m["payload"] for m in still_there] == ["read-me"], still_there
+        assert [m["payload"] for m in still_there["messages"]] == ["read-me"], still_there
 
         consumed = child.tool("mansio_poll", {"channel": READ_CHANNEL})
-        assert consumed == [], consumed
+        assert consumed == {"messages": [], "truncated": False}, consumed
     finally:
         child.close()
 
@@ -185,7 +185,6 @@ def test_format_boundary_keeps_wait_and_poll_shapes(identities) -> None:
         assert wait == {"messages": [], "timed_out": True}, wait
 
         poll = child.tool("mansio_poll", {"channel": EMPTY_CHANNEL})
-        assert isinstance(poll, list), poll
-        assert poll == [], poll
+        assert poll == {"messages": [], "truncated": False}, poll
     finally:
         child.close()

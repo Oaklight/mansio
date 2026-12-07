@@ -34,6 +34,7 @@ from mansio_client.channel_address import resolve_send_channel
 from mansio_client.codex_session import resolve_codex_session
 from mansio_client.delivery import DEFAULT_WAIT_SECONDS, AgentDelivery
 from mansio_client.env import resolve_session_id, validate_session_id
+from mansio_client.subscriptions import DEFAULT_POLL_LIMIT
 
 # ── Protocol Constants ────────────────────────────────────────────
 
@@ -124,7 +125,11 @@ _TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "mansio_read",
-        "description": "Read messages from a channel, optionally filtering metadata tags.",
+        "description": (
+            "Read a window of a channel without advancing any subscription: "
+            "choose a limit, an order, an optional after position, or a "
+            "selector. Use mansio_poll to consume messages and move a cursor."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -151,6 +156,10 @@ _TOOLS: list[dict[str, Any]] = [
                 "intent": {
                     "type": "string",
                     "description": "Filter to messages carrying this intent label.",
+                },
+                "msg_type": {
+                    "type": "string",
+                    "description": "Filter to this message type.",
                 },
                 "include_own": {
                     "type": "boolean",
@@ -192,18 +201,62 @@ _TOOLS: list[dict[str, Any]] = [
     {
         "name": "mansio_poll",
         "description": (
-            "Poll for new messages since this agent's last poll. Each channel "
-            "has its own pull subscription; use mansio_read for an ad-hoc tag "
-            "query without advancing it."
+            "Consume messages since this agent's last poll and advance the "
+            "subscription. Returns {messages, truncated}; truncated=true means "
+            "more messages remain after this page. Each selector has its own "
+            "pull subscription. Use mansio_read for a window query that never "
+            "advances."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "channel": {"type": "string", "description": "Channel to poll."},
+                "limit": {
+                    "type": "integer",
+                    "description": "Max messages to return (default: 100).",
+                    "default": 100,
+                    "minimum": 1,
+                },
                 "include_own": {
                     "type": "boolean",
                     "description": "Include messages this agent sent (default: false).",
                     "default": False,
+                },
+                "msg_type": {
+                    "type": "string",
+                    "description": "Filter to this message type.",
+                },
+                "thread_id": {
+                    "type": "string",
+                    "description": "Filter to messages in this thread.",
+                },
+                "intent": {
+                    "type": "string",
+                    "description": "Filter to messages carrying this intent label.",
+                },
+                "kind": {
+                    "type": "string",
+                    "description": (
+                        "Filter to metadata.kind (task, status, review, decision, "
+                        "resource.request, resource.result)."
+                    ),
+                },
+                "project": {
+                    "type": "string",
+                    "description": "Filter to metadata.project.",
+                },
+                "task": {"type": "string", "description": "Filter to metadata.task."},
+                "assignee": {
+                    "type": "string",
+                    "description": "Filter to metadata.assignee.",
+                },
+                "reviewer": {
+                    "type": "string",
+                    "description": "Filter to metadata.reviewer.",
+                },
+                "schema_version": {
+                    "type": "integer",
+                    "description": "Filter to metadata.schema_version.",
                 },
                 "session_id": _CALLER_SESSION_ARG,
             },
@@ -482,7 +535,11 @@ _TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "mansio_check_unread",
-        "description": "Count unread messages per channel without advancing subscriptions.",
+        "description": (
+            "Count unread messages per channel without advancing subscriptions. "
+            "The capped list names channels whose count hit the page limit, so "
+            "their count is a lower bound."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -790,6 +847,7 @@ def _tool_read(client: MansioClient, args: dict[str, Any]) -> Any:
         order=args.get("order", "newest"),
         thread_id=args.get("thread_id"),
         intent=args.get("intent"),
+        msg_type=args.get("msg_type"),
         include_own=args.get("include_own", False),
         kind=args.get("kind"),
         project=args.get("project"),
@@ -802,8 +860,24 @@ def _tool_read(client: MansioClient, args: dict[str, Any]) -> Any:
 
 
 def _tool_poll(client: MansioClient, args: dict[str, Any]) -> Any:
-    msgs = AgentDelivery(client).pull(args["channel"], include_own=args.get("include_own", False))
-    return [_msg_to_dict(m) for m in msgs]
+    batch = AgentDelivery(client).poll_batch(
+        args["channel"],
+        include_own=args.get("include_own", False),
+        limit=args.get("limit", DEFAULT_POLL_LIMIT),
+        msg_type=args.get("msg_type"),
+        thread_id=args.get("thread_id"),
+        intent=args.get("intent"),
+        kind=args.get("kind"),
+        project=args.get("project"),
+        task=args.get("task"),
+        assignee=args.get("assignee"),
+        reviewer=args.get("reviewer"),
+        schema_version=args.get("schema_version"),
+    )
+    return {
+        "messages": [_msg_to_dict(message) for message in batch.messages],
+        "truncated": batch.truncated,
+    }
 
 
 def _tool_wait(client: MansioClient, args: dict[str, Any]) -> Any:
@@ -921,8 +995,12 @@ def _tool_broadcast_read(client: MansioClient, args: dict[str, Any]) -> Any:
 
 
 def _tool_check_unread(client: MansioClient, args: dict[str, Any]) -> Any:
-    unread = AgentDelivery(client).check_unread(include_own=args.get("include_own", False))
-    return {"unread": unread, "total_unread": sum(unread.values())}
+    report = AgentDelivery(client).check_unread_report(include_own=args.get("include_own", False))
+    return {
+        "unread": report.unread,
+        "total_unread": sum(report.unread.values()),
+        "capped": report.capped,
+    }
 
 
 def _tool_notifications(client: MansioClient, args: dict[str, Any]) -> Any:

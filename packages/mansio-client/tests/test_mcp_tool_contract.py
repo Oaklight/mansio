@@ -52,12 +52,21 @@ def test_required_arguments_match_the_contract(name: str, required: tuple[str, .
     )
 
 
-def test_read_exposes_all_tag_filters() -> None:
-    schema = _tools_by_name()["mansio_read"]["inputSchema"]
-    assert set(schema.get("properties", {})) >= TAG_FILTERS
+MESSAGE_FIELDS = {"msg_type", "thread_id", "intent"}
 
 
-@pytest.mark.parametrize("name", ["mansio_poll", "mansio_wait"])
-def test_cursor_tools_do_not_expose_tag_filters(name: str) -> None:
-    schema = _tools_by_name()[name]["inputSchema"]
+def test_read_and_poll_expose_the_same_selector() -> None:
+    for name in ("mansio_read", "mansio_poll"):
+        properties = set(_tools_by_name()[name]["inputSchema"].get("properties", {}))
+        assert properties >= TAG_FILTERS, name
+        assert properties >= MESSAGE_FIELDS, name
+
+
+def test_poll_exposes_limit() -> None:
+    properties = _tools_by_name()["mansio_poll"]["inputSchema"].get("properties", {})
+    assert properties["limit"]["default"] == 100
+
+
+def test_wait_does_not_expose_tag_filters() -> None:
+    schema = _tools_by_name()["mansio_wait"]["inputSchema"]
     assert TAG_FILTERS.isdisjoint(schema.get("properties", {}))
