@@ -45,6 +45,12 @@ measured.
 | agy | `AgyDriver` | ACP stdio `initialize` → `session/resume` → `session/prompt`; never auto-approves | nextTurn outbox | `test_wake_agy.py` |
 | pi | `PiDriver` | Unix socket to the shipped extension → `pi.sendMessage(..., triggerTurn:true)`; RPC fallback attaches only to its own session | nextTurn outbox | `test_wake_pi.py` |
 
+The tmux fallback is a registered driver (`TmuxDriver`): when a saved map is
+configured and the declared native path is unavailable, `mansio-agent wake`
+types the full body into an idle pane after its draft/busy check. It is
+non-consuming and reports only `enqueued`; it is not a processed ACK. See
+`test_wake_tmux.py`.
+
 All five driver registrations and the CLI fallback are covered by
 `test_wake_intent_consumption.py::test_registry_has_all_five_runtimes` and
 `test_agent_wake_cli.py`. Live idle wake on each host remains

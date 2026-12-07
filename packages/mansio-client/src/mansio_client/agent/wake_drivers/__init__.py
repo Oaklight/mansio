@@ -14,6 +14,7 @@ from .claude import ClaudeDriver
 from .codex import CodexDriver
 from .opencode import OpenCodeDriver
 from .pi import PiDriver
+from .tmux import TmuxDriver
 
 DRIVERS: dict[str, WakeDriver] = {
     "claude": ClaudeDriver(),
@@ -21,6 +22,7 @@ DRIVERS: dict[str, WakeDriver] = {
     "opencode": OpenCodeDriver(),
     "agy": AgyDriver(),
     "pi": PiDriver(),
+    "tmux": TmuxDriver(),
 }
 
 # ``wake.CAPABILITIES`` names Claude Code as ``claude-code``; the runtime
@@ -45,6 +47,7 @@ __all__ = [
     "CodexDriver",
     "OpenCodeDriver",
     "PiDriver",
+    "TmuxDriver",
     "WakeDriver",
     "WakeResult",
     "WakeStatus",
