@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 _log = logging.getLogger(__name__)
 
 DEFAULT_POLL_LIMIT = 100
+MAX_POLL_LIMIT = 10_000
 UNREAD_PAGE_LIMIT = 100
 UNREAD_MAX_PAGES = 10
 
@@ -34,9 +35,12 @@ class PollBatch:
     """One committed poll page.
 
     Attributes:
-        messages: Messages that matched the selector, in server order.
-        truncated: True when the stream has more messages after this page.
-        next_position: Subscription position after the commit (last id examined).
+        messages: Messages that matched the selector among the scanned rows, in
+            server order. Fewer rows may be returned than ``limit`` scanned rows
+            when a selector or ``include_own`` filters them.
+        truncated: True when more stream rows remain after this scanned page.
+        next_position: Subscription position after the commit (last row
+            examined, not the last matching message).
     """
 
     messages: list[Message]
@@ -254,7 +258,9 @@ class SubscriptionMixin:
             msg_type: Restrict to messages whose ``msg_type`` equals this.
             thread_id: Restrict to messages in this thread.
             intent: Restrict to messages carrying this intent label.
-            limit: Maximum number of messages to return (default 100).
+            limit: Maximum number of stream rows to scan in this poll
+                (1-10000, default 100). The selector and ``include_own`` are
+                applied to the scanned rows, so fewer messages may be returned.
 
         Returns:
             Matching messages in the order the server returned them.
@@ -290,14 +296,23 @@ class SubscriptionMixin:
         intent: str | None = None,
         limit: int = DEFAULT_POLL_LIMIT,
     ) -> PollBatch:
-        """Poll one page and report whether more messages remain.
+        """Poll one page and report whether more stream rows remain.
+
+        ``limit`` bounds the number of stream rows scanned, not the number of
+        matching messages returned: the selector and ``include_own`` are
+        applied after the scan, so a page can return fewer messages (or none)
+        while ``truncated`` is true. The subscription advances to the last
+        scanned row, not the last matching message.
 
         Fetches ``limit + 1`` rows so a full page can be told apart from a
-        stream that continues; the extra row is not consumed and the
-        subscription advances to the last returned message only.
+        stream that continues; the extra row is not consumed. When a server
+        clamps the query limit to ``limit`` (for example at its maximum), a
+        full page is ambiguous, so one look-ahead row is fetched after it.
         """
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
             raise ValueError("limit must be a positive integer")
+        if limit > MAX_POLL_LIMIT:
+            raise ValueError(f"limit must be at most {MAX_POLL_LIMIT}")
         tag_filter = self._tag_filter(
             kind=kind,
             project=project,
@@ -314,6 +329,11 @@ class SubscriptionMixin:
         self._remember_messages(page)
         truncated = len(page) > limit
         msgs = page[:limit]
+        if len(page) == limit and msgs:
+            # A full page may be the stream end or a server-side clamp of the
+            # limit+1 prefetch; probe one row without consuming it.
+            lookahead = self._transport.query(channel, after=msgs[-1].id, limit=1)
+            truncated = bool(lookahead)
         if msgs:
             self._advance_subscription(subscription.id, msgs[-1].id)
         visible = [message for message in msgs if _matches_filter(message, tag_filter)]

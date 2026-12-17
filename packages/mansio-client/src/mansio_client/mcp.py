@@ -202,10 +202,11 @@ _TOOLS: list[dict[str, Any]] = [
         "name": "mansio_poll",
         "description": (
             "Consume messages since this agent's last poll and advance the "
-            "subscription. Returns {messages, truncated}; truncated=true means "
-            "more messages remain after this page. Each selector has its own "
-            "pull subscription. Use mansio_read for a window query that never "
-            "advances."
+            "subscription. Returns {messages, truncated}; limit bounds stream "
+            "rows scanned (filters may return fewer messages), and "
+            "truncated=true means more rows remain after this page. Each "
+            "selector has its own pull subscription. Use mansio_read for a "
+            "window query that never advances."
         ),
         "inputSchema": {
             "type": "object",
@@ -213,9 +214,13 @@ _TOOLS: list[dict[str, Any]] = [
                 "channel": {"type": "string", "description": "Channel to poll."},
                 "limit": {
                     "type": "integer",
-                    "description": "Max messages to return (default: 100).",
+                    "description": (
+                        "Max stream rows to scan per poll (default: 100; "
+                        "filters may return fewer messages)."
+                    ),
                     "default": 100,
                     "minimum": 1,
+                    "maximum": 10000,
                 },
                 "include_own": {
                     "type": "boolean",

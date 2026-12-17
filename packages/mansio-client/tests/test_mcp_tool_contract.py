@@ -65,6 +65,7 @@ def test_read_and_poll_expose_the_same_selector() -> None:
 def test_poll_exposes_limit() -> None:
     properties = _tools_by_name()["mansio_poll"]["inputSchema"].get("properties", {})
     assert properties["limit"]["default"] == 100
+    assert properties["limit"]["maximum"] == 10000
 
 
 def test_wait_does_not_expose_tag_filters() -> None:

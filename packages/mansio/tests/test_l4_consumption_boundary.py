@@ -8,8 +8,16 @@ counts without advancing and names capped channels.
 
 from __future__ import annotations
 
+import threading
+import time
+
 import pytest
 from _mcp_child import McpChild
+from mansio import MansioServer
+from mansio.adapters import HttpAdapter
+from mansio.backends import MemoryBackend
+from mansio.bus import Bus
+from mansio.token_store import TokenStore
 from mansio_client import MansioClient
 
 A_ID = "claude-l4-1"
@@ -128,3 +136,39 @@ def test_read_observes_and_poll_consumes(boundary) -> None:
         }
     finally:
         child.close()
+
+
+def test_poll_at_server_max_query_limit_still_reports_truncation(tmp_path) -> None:
+    """Real server clamp of limit+1 must not hide the remaining row."""
+    token_store = TokenStore(str(tmp_path / "clamped-tokens.db"))
+    bus = Bus(backend=MemoryBackend())
+    adapter = HttpAdapter(host="127.0.0.1", port=0, token_store=token_store, max_query_limit=5)
+    server = MansioServer(bus)
+    server.add_adapter(adapter)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    time.sleep(0.3)
+    try:
+        host, port = adapter.address
+        url = f"http://{host}:{port}"
+        token = token_store.create_token(user_id=A_ID, label="l4 clamp")["token"]
+        client = MansioClient(url, A_ID, token=token)
+        try:
+            client.namespace_create(_NS)
+            client.channel_create(LOG, stream_type="log")
+            for index in range(6):
+                client.channel_send(LOG, f"m{index}")
+
+            first = client.channel_poll_batch(LOG, include_own=True, limit=5)
+            assert [m.payload for m in first.messages] == ["m0", "m1", "m2", "m3", "m4"]
+            assert first.truncated is True
+            assert first.next_position == first.messages[-1].id
+
+            second = client.channel_poll_batch(LOG, include_own=True, limit=5)
+            assert [m.payload for m in second.messages] == ["m5"]
+            assert second.truncated is False
+        finally:
+            client.close()
+    finally:
+        server.shutdown()
+        bus.close()
