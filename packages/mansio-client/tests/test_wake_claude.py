@@ -9,7 +9,7 @@ from mansio_client.agent.wake_drivers.claude import ClaudeDriver
 
 
 def test_unavailable_without_signal_or_mapping(tmp_path: Path) -> None:
-    driver = ClaudeDriver(state_dir=tmp_path / "state")
+    driver = ClaudeDriver(state_dir=tmp_path / "state", env={})
     assert not driver.available(session_id="s1", workspace=tmp_path)
     result = driver.wake("hello", session_id="s1", tier="direct", workspace=tmp_path)
     assert result.status == "failed"
@@ -109,3 +109,48 @@ def test_write_failure_is_failed_not_unavailable(tmp_path: Path) -> None:
     assert result.status == "failed"
     assert not result.detail.startswith("unavailable:")
     assert "Error" in result.detail or "FileExistsError" in result.detail
+
+
+def test_default_state_dir_falls_back_to_home_local_state(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    driver = ClaudeDriver(env={"HOME": str(home)}, watcher_signal=lambda *_: True)
+    assert driver.available(session_id="s1", workspace=tmp_path) is True
+    result = driver.wake("hello", session_id="s1", tier="direct", workspace=tmp_path)
+    assert result.status == "enqueued"
+    assert (home / ".local" / "state" / "mansio" / "wake").is_dir()
+
+
+def test_no_state_dir_without_xdg_or_home() -> None:
+    driver = ClaudeDriver(env={}, watcher_signal=lambda *_: True)
+    assert not driver.available(session_id="s1", workspace=None)
+
+
+def test_unlocked_lock_file_is_not_a_watcher_signal(tmp_path: Path) -> None:
+    locks = tmp_path / "locks"
+    locks.mkdir()
+    (locks / "stale.lock").write_text("", encoding="utf-8")
+    driver = ClaudeDriver(
+        state_dir=tmp_path / "state",
+        env={"MANSIO_WATCH_LOCK_DIR": str(locks)},
+    )
+    # An explicitly configured lock directory keeps the documented existence probe.
+    assert driver.available(session_id="s1", workspace=None)
+    runtime_dir = tmp_path / "rt"
+    lock_dir = runtime_dir / "mansio"
+    lock_dir.mkdir(parents=True)
+    (lock_dir / "unused.lock").write_text("", encoding="utf-8")
+    driver = ClaudeDriver(
+        state_dir=tmp_path / "state",
+        env={"HOME": str(tmp_path / "home"), "XDG_RUNTIME_DIR": str(runtime_dir)},
+    )
+    assert not driver.available(session_id="s1", workspace=None)
+    # Holding a real flock on the lock file marks it as a live watcher.
+    import fcntl
+    import os
+
+    fd = os.open(lock_dir / "live.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        assert driver.available(session_id="s1", workspace=None)
+    finally:
+        os.close(fd)

@@ -135,14 +135,26 @@ def _default_dir() -> Path:
     return Path.home() / ".local" / "state" / "mansio" / "wake-probe"
 
 
-def _target(path: Path | str | None) -> Path:
-    """Resolve a file path or a directory argument to the JSONL file."""
+def evidence_path(path: Path | str | None = None) -> Path:
+    """Resolve a file path or a directory argument to the JSONL evidence file.
+
+    Args:
+        path: Explicit JSONL file or directory.  When omitted, use
+            ``MANSIO_WAKE_PROBE_DIR`` or
+            ``XDG_STATE_HOME/mansio/wake-probe/evidence.jsonl``.
+
+    Returns:
+        The path ``append_evidence`` writes to.
+    """
     if path is None:
         return _default_dir() / EVIDENCE_NAME
     candidate = Path(path).expanduser()
     if candidate.suffix.lower() == ".jsonl":
         return candidate
     return candidate / EVIDENCE_NAME
+
+
+_target = evidence_path
 
 
 def append_evidence(evidence: ProbeEvidence, *, path: Path | str | None = None) -> Path:
@@ -371,6 +383,7 @@ __all__ = [
     "AckWaiter",
     "ProbeEvidence",
     "append_evidence",
+    "evidence_path",
     "read_evidence",
     "run_probe",
 ]

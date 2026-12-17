@@ -66,3 +66,52 @@ def test_watch_uses_intent_before_bus_poll(monkeypatch: pytest.MonkeyPatch, tmp_
     )
     assert code == watch.WAKE_EXIT_CODE
     assert "external wake" in stderr.getvalue()
+
+
+def test_waiting_watcher_consumes_intent_armed_later(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    state_dir = tmp_path / "state" / "mansio" / "wake"
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(watch.runtimes, "resolve_connection", lambda *_a, **_k: ("http://x", "u"))
+    monkeypatch.setattr(watch.runtimes, "resolve_token", lambda *_a, **_k: None)
+    monkeypatch.setattr(watch.wake, "host_for", lambda _fmt: FakeHost())
+    calls = {"n": 0}
+
+    class LazyClient:
+        def __init__(self, *_a: object, **_k: object) -> None:
+            pass
+
+        def __enter__(self) -> LazyClient:
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            pass
+
+        def channel_list(self, **_k: object) -> list[str]:
+            return []
+
+        def channel_poll(self, *_a: object, **_k: object) -> list[object]:
+            calls["n"] += 1
+            if calls["n"] == 1:
+                # Arm the intent only after the watcher has started waiting.
+                driver = ClaudeDriver(state_dir=state_dir, watcher_signal=lambda *_: True)
+                driver.wake("late wake", session_id="s3", tier="steer", workspace=tmp_path)
+            return []
+
+    monkeypatch.setattr(watch, "MansioClient", LazyClient)
+    stderr = io.StringIO()
+    code = watch.run(
+        poll_format="claude",
+        channels=["project:x/y"],
+        token=None,
+        session_id="s3",
+        cwd=tmp_path,
+        stderr=stderr,
+        timeout=0.001,
+        interval=0.001,
+    )
+    assert code == watch.WAKE_EXIT_CODE
+    assert "late wake" in stderr.getvalue()
+    assert calls["n"] >= 1

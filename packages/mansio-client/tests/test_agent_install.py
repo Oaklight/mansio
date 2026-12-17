@@ -1298,3 +1298,29 @@ def test_expand_scopes_maps_each_supported_scope(scope: str, expected: tuple[str
 def test_expand_scopes_rejects_an_unknown_scope() -> None:
     with pytest.raises(config.ConfigError, match="unsupported scope"):
         runtimes.expand_scopes("workspace")
+
+
+def test_install_opencode_no_mcp_keeps_wake_plugin_without_mcp_registration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "opencode",
+        "--url",
+        "http://x",
+        "--id",
+        "opencode-demo-1",
+        "--no-mcp",
+    )
+    data = json.loads((tmp_path / "opencode.json").read_text(encoding="utf-8"))
+    assert "mcp" not in data
+    plugin = tmp_path / ".opencode" / config.OPENCODE_PLUGIN_NAME
+    assert plugin.exists()
+    assert _opencode_plugins(data, plugin)
+    assert "hooks" not in data
+    assert (tmp_path / ".mansio" / "config.json").exists()

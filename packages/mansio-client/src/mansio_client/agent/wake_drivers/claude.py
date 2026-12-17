@@ -71,7 +71,13 @@ class ClaudeDriver:
         self._tmux_map_path = tmux_map_path
 
     def _resolve_state_dir(self) -> Path | None:
-        """Return the intent directory from injected state or the environment."""
+        """Return the intent directory from injected state or the environment.
+
+        The fallback matches the watcher's state-directory convention:
+        ``$XDG_STATE_HOME/mansio/wake`` when that variable is set, then
+        ``$HOME/.local/state/mansio/wake``.  A host without either variable
+        reports the driver unavailable instead of guessing a directory.
+        """
         if self._state_dir is not None:
             return self._state_dir
         configured = self._env.get(STATE_DIR_ENV)
@@ -80,7 +86,50 @@ class ClaudeDriver:
         state_home = self._env.get("XDG_STATE_HOME")
         if state_home:
             return Path(state_home) / "mansio" / "wake"
+        home = self._env.get("HOME")
+        if home:
+            return Path(home) / ".local" / "state" / "mansio" / "wake"
         return None
+
+    def _default_lock_dir(self) -> Path | None:
+        """Return the watcher lock directory the ``watch`` command uses."""
+        configured = self._env.get(WATCH_LOCK_DIR_ENV)
+        if configured:
+            return Path(configured)
+        runtime_dir = self._env.get("XDG_RUNTIME_DIR")
+        if runtime_dir:
+            return Path(runtime_dir) / "mansio"
+        state_home = self._env.get("XDG_STATE_HOME")
+        base = Path(state_home) if state_home else None
+        if base is None:
+            home = self._env.get("HOME")
+            if not home:
+                return None
+            base = Path(home) / ".local" / "state"
+        return base / "mansio" / "watch"
+
+    @staticmethod
+    def _lock_is_held(path: Path) -> bool:
+        """Whether *path* is currently locked by a live watcher process."""
+        if os.name != "posix":
+            return True
+        import fcntl
+
+        try:
+            fd = os.open(path, os.O_RDWR)
+        except OSError:
+            return False
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return True
+            except OSError:
+                return False
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            return False
+        finally:
+            os.close(fd)
 
     def _has_watcher_signal(self, session_id: str | None, workspace: Path | None) -> bool:
         """Whether a local watcher is advertising a wake path."""
@@ -89,13 +138,18 @@ class ClaudeDriver:
         flag = self._env.get(WATCHER_SIGNAL_ENV)
         if flag is not None and flag.strip().lower() in _TRUTHY:
             return True
-        lock_dir = self._env.get(WATCH_LOCK_DIR_ENV)
-        if lock_dir:
-            try:
-                return any(Path(lock_dir).glob("*.lock"))
-            except OSError:
-                return False
-        return False
+        lock_dir = self._default_lock_dir()
+        if lock_dir is None:
+            return False
+        try:
+            locks = list(Path(lock_dir).glob("*.lock"))
+        except OSError:
+            return False
+        if self._env.get(WATCH_LOCK_DIR_ENV):
+            # An explicitly configured lock directory keeps the documented
+            # existence probe so operators and tests can force the signal.
+            return bool(locks)
+        return any(self._lock_is_held(path) for path in locks)
 
     def _has_tmux_mapping(self) -> bool:
         """Whether a tmux map is configured, without invoking tmux."""
