@@ -426,7 +426,6 @@ class MansioClient(
         order: Literal["oldest", "newest"] = "newest",
         thread_id: str | None = None,
         intent: str | None = None,
-        msg_type: str | None = None,
         include_own: bool = True,
         kind: str | None = None,
         project: str | None = None,
@@ -434,6 +433,7 @@ class MansioClient(
         assignee: str | None = None,
         reviewer: str | None = None,
         schema_version: int | None = None,
+        msg_type: str | None = None,
     ) -> list[Message]:
         """Read messages from *channel*.
 

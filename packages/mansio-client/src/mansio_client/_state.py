@@ -165,8 +165,8 @@ if TYPE_CHECKING:
             order: Literal["oldest", "newest"] = ...,
             thread_id: str | None = ...,
             intent: str | None = ...,
-            msg_type: str | None = ...,
             include_own: bool = ...,
+            msg_type: str | None = ...,
         ) -> list[Message]: ...
 
         def channel_poll(

@@ -446,6 +446,22 @@ class TestHttpSubscriptions:
             transport.close()
 
 
+class TestChannelReadCompatibility:
+    def test_positional_include_own_slot_is_not_shifted(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "x", sender="me"),
+                _message("02", "x", sender="peer"),
+            ]
+        )
+        client = _client(server)
+
+        # Legacy positional order ends with include_own before the tag
+        # filters; msg_type must stay appended after them.
+        messages = client.channel_read("ch", 10, None, "oldest", None, None, False)
+        assert [message.id for message in messages] == ["02"]
+
+
 class TestPollSelector:
     def test_poll_selects_message_fields(self) -> None:
         server = _FakeServer(
@@ -481,6 +497,28 @@ class TestPollSelector:
         ]
         assert len(client._subscriptions) == 3
 
+    def test_message_field_selectors_have_independent_positions(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "x", msg_type="chat", intent="FYI_ONLY"),
+                _message("02", "x", msg_type="task", intent="REQUIRES_RESPONSE"),
+                _message("03", "x", msg_type="task", intent="FYI_ONLY"),
+            ]
+        )
+        client = _client(server)
+
+        assert [message.id for message in client.channel_poll("ch", msg_type="task")] == [
+            "02",
+            "03",
+        ]
+        # Each selector owns its own scan high-water mark.
+        assert [message.id for message in client.channel_poll("ch", intent="FYI_ONLY")] == [
+            "01",
+            "03",
+        ]
+        assert [message.id for message in client.channel_poll("ch", msg_type="task")] == []
+        assert [message.id for message in client.channel_poll("ch", intent="FYI_ONLY")] == []
+
 
 class TestPollBatch:
     def test_truncated_page_resumes_at_the_next_message(self) -> None:
@@ -491,15 +529,44 @@ class TestPollBatch:
         assert [message.id for message in first.messages] == ["01", "02"]
         assert first.truncated is True
         assert first.next_position == "02"
+        # The look-ahead row only signals truncation; it is not consumed.
+        assert _cursor_of(server, "sub-1") == "02"
 
         second = client.channel_poll_batch("ch", limit=2)
         assert [message.id for message in second.messages] == ["03"]
         assert second.truncated is False
+        assert _cursor_of(server, "sub-1") == "03"
+
+    def test_filtered_page_is_a_scan_window_and_keeps_the_extra_row(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "status"),
+                _message("02", "task"),
+                _message("03", "task"),
+                _message("04", "task"),
+            ]
+        )
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", kind="task", limit=2)
+        assert [message.id for message in first.messages] == ["02"]
+        assert first.truncated is True
+        assert first.next_position == "02"
+        # Rows 01 (non-matching) and 02 (matching) were examined; 03 was
+        # fetched only to detect truncation and stays unread.
+        assert _cursor_of(server, "sub-1") == "02"
+
+        second = client.channel_poll_batch("ch", kind="task", limit=2)
+        assert [message.id for message in second.messages] == ["03", "04"]
+        assert second.truncated is False
+        assert _cursor_of(server, "sub-1") == "04"
 
     def test_limit_must_be_positive(self) -> None:
         client = _client(_FakeServer())
         with pytest.raises(ValueError):
             client.channel_poll_batch("ch", limit=0)
+        with pytest.raises(ValueError):
+            client.channel_poll_batch("ch", limit=True)
 
 
 class TestUnreadPagination:
@@ -519,3 +586,14 @@ class TestUnreadPagination:
         report = client.check_unread_report()
         assert report.unread == {"ch": 200}
         assert report.capped == ["ch"]
+
+    def test_report_scan_does_not_advance_the_subscription(self) -> None:
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 151)])
+        client = _client(server)
+        client.channel_poll_batch("ch", limit=50)
+        assert _cursor_of(server, "sub-1") == "0050"
+
+        assert client.check_unread_report().unread == {"ch": 100}
+        assert client.check_unread_report().unread == {"ch": 100}
+        assert _cursor_of(server, "sub-1") == "0050"
+        assert server.advances == [("sub-1", "0050")]
