@@ -121,11 +121,13 @@ class AgentDelivery:
         intent: str | None = None,
         limit: int = DEFAULT_POLL_LIMIT,
     ) -> PollBatch:
-        """Consume one page and report whether the stream continues.
+        """Consume one scan page and report whether the stream continues.
 
-        ``truncated`` is True when more messages exist after this page; the
-        subscription has advanced only past the returned messages, so the
-        next poll resumes there.
+        ``limit`` bounds stream rows scanned, not matching messages returned;
+        filters may return fewer messages (or none) from a scanned page.
+        ``truncated`` is True when more stream rows exist after this page; the
+        subscription has advanced to the last scanned row, so the next poll
+        resumes there.
         """
         return self._client.channel_poll_batch(
             channel,

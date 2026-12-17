@@ -176,6 +176,25 @@ class _RawPageServer(_FakeServer):
         return super().query(channel, after=after, limit=limit, order=order)
 
 
+class _ClampingServer(_FakeServer):
+    """Clamp query limits like the HTTP adapter does at its maximum."""
+
+    def __init__(self, messages: list[Message], max_limit: int) -> None:
+        super().__init__(messages)
+        self.max_limit = max_limit
+        self.query_limits: list[int] = []
+
+    def query(
+        self,
+        channel: str,
+        after: str | None = None,
+        limit: int = 100,
+        **_: object,
+    ) -> list[Message]:
+        self.query_limits.append(limit)
+        return super().query(channel, after=after, limit=min(limit, self.max_limit))
+
+
 class TestFilteredSubscriptions:
     def test_two_filters_on_one_stream_advance_independently(self) -> None:
         server = _FakeServer(
@@ -561,12 +580,48 @@ class TestPollBatch:
         assert second.truncated is False
         assert _cursor_of(server, "sub-1") == "04"
 
+    def test_full_page_at_the_query_limit_uses_a_lookahead_row(self) -> None:
+        messages = [_message(f"{index:05d}", "x") for index in range(1, 10002)]
+        server = _ClampingServer(messages, max_limit=subscriptions.MAX_POLL_LIMIT)
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", limit=subscriptions.MAX_POLL_LIMIT)
+        assert len(first.messages) == subscriptions.MAX_POLL_LIMIT
+        assert first.messages[-1].id == "10000"
+        assert first.truncated is True
+        assert first.next_position == "10000"
+        assert _cursor_of(server, "sub-1") == "10000"
+        assert server.query_limits == [10001, 1]
+
+        second = client.channel_poll_batch("ch", limit=subscriptions.MAX_POLL_LIMIT)
+        assert [message.id for message in second.messages] == ["10001"]
+        assert second.truncated is False
+        assert server.query_limits == [10001, 1, 10001]
+
+    def test_clamped_full_page_at_stream_end_is_not_truncated(self) -> None:
+        messages = [_message(f"{index:05d}", "x") for index in range(1, 6)]
+        server = _ClampingServer(messages, max_limit=5)
+        client = _client(server)
+
+        batch = client.channel_poll_batch("ch", limit=5)
+        assert [message.id for message in batch.messages] == [
+            "00001",
+            "00002",
+            "00003",
+            "00004",
+            "00005",
+        ]
+        assert batch.truncated is False
+        assert server.query_limits == [6, 1]
+
     def test_limit_must_be_positive(self) -> None:
         client = _client(_FakeServer())
         with pytest.raises(ValueError):
             client.channel_poll_batch("ch", limit=0)
         with pytest.raises(ValueError):
             client.channel_poll_batch("ch", limit=True)
+        with pytest.raises(ValueError):
+            client.channel_poll_batch("ch", limit=subscriptions.MAX_POLL_LIMIT + 1)
 
 
 class TestUnreadPagination:

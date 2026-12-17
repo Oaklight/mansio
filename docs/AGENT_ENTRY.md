@@ -263,10 +263,12 @@ create|list|get|delete` wraps the lifecycle calls.
 - `mansio_poll` advances a persisted subscription cursor. Delivery is
   at-most-once for pull subscriptions: a message that arrives while the
   consumer is down can be skipped by the cursor.
-- `mansio_poll` takes an optional `limit` (default 100) and returns
-  `{messages, truncated}`. `truncated` is true when more messages remain; the
-  cursor advances only past the returned messages, so the next poll resumes
-  there.
+- `mansio_poll` takes an optional `limit` (1–10000, default 100) and returns
+  `{messages, truncated}`. `limit` bounds the stream rows examined in one
+  poll; the selector and `include_own` are applied to those rows, so fewer (or
+  zero) messages may be returned. `truncated` is true when more stream rows
+  remain after the scanned page; the cursor advances to the last examined row,
+  so the next poll resumes there.
 - `log` and `record` are both replay streams. `record` differs in access
   (owner), not in delivery semantics; it is not a third mode. Only `queue`
   uses lease/ack delivery.
