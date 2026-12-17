@@ -1,14 +1,4 @@
 {
-  "mcpServers": {
-    "mansio": {
-      "command": "mansio-mcp",
-      "args": [],
-      "env": {
-        "MANSIO_URL": "http://localhost:8742",
-        "MANSIO_USER_ID": "claude-code-mansio-1"
-      }
-    }
-  },
   "hooks": {
     "SessionStart": [
       {

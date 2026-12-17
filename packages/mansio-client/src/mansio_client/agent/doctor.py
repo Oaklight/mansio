@@ -277,6 +277,14 @@ def _wake_checks(runtime: str, cwd: Path | None) -> list[Check]:
                 )
             elif installed:
                 checks.append(Check("wake agy hook", True, "managed Stop hook installed"))
+        elif runtime == "pi":
+            checks.append(
+                Check(
+                    "wake pi bridge",
+                    True,
+                    "extension socket or RPC fallback; no hook file required",
+                )
+            )
         else:
             installed = any(
                 runtimes.has_wake_hook(spec, scope, cwd=cwd) for scope in ("project", "user")

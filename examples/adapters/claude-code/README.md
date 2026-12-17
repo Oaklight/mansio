@@ -21,15 +21,19 @@ settings file.
 
 ### 2. MCP server
 
-Add mansio to `.claude/settings.json` (per-project) or `~/.claude/settings.json`
-(per-user). `mansio-agent install claude-code --url URL --id ID` writes this
-entry with the `env` block below; the token is not written unless you also pass
-`--write-token`.
+Claude Code reads MCP servers from `.mcp.json` (per-project) or the top-level
+`mcpServers` key of `~/.claude.json` (per-user); it does not read `mcpServers`
+from `settings.json`. `mansio-agent install claude-code --url URL --id ID`
+writes `.mcp.json` (project scope) or `~/.claude.json` (user scope) with the
+entry below and puts hooks in `settings.json`; the token is not written unless
+you also pass `--write-token`. A project `.mcp.json` needs approval in Claude
+Code on first use.
 
 ```json
 {
   "mcpServers": {
     "mansio": {
+      "type": "stdio",
       "command": "mansio-mcp",
       "args": [],
       "env": {

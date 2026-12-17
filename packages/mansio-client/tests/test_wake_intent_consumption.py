@@ -66,3 +66,49 @@ def test_watch_uses_intent_before_bus_poll(monkeypatch: pytest.MonkeyPatch, tmp_
     )
     assert code == watch.WAKE_EXIT_CODE
     assert "external wake" in stderr.getvalue()
+
+
+def test_running_watcher_surfaces_an_intent_arriving_during_wait(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    state_dir = tmp_path / "mansio" / "wake"
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.setattr(watch.wake, "host_for", lambda _fmt: FakeHost())
+    monkeypatch.setattr(watch.runtimes, "resolve_connection", lambda *_a, **_k: ("http://x", "u"))
+    monkeypatch.setattr(watch.runtimes, "resolve_token", lambda *_a, **_k: None)
+
+    class Delivery:
+        def channels(self) -> list[str]:
+            return ["project:example/general"]
+
+        def pull(self, channel: str) -> list[object]:
+            return []
+
+    def sleep_then_arm(_seconds: float) -> None:
+        driver = ClaudeDriver(state_dir=state_dir, watcher_signal=lambda *_: True)
+        driver.wake("late wake", session_id="s3", tier="steer", workspace=tmp_path)
+
+    def run_session(**kwargs: object) -> list[tuple[str, object]]:
+        return watch.wait_for_messages(
+            Delivery(),
+            ["project:example/general"],
+            timeout=0,
+            interval=1,
+            stderr=io.StringIO(),
+            sleep=sleep_then_arm,
+            monotonic=lambda: 0.0,
+            intent_check=kwargs["intent_check"],
+        )
+
+    monkeypatch.setattr(watch, "_watch_session", run_session)
+    stderr = io.StringIO()
+    code = watch.run(
+        poll_format="claude",
+        channels=["project:example/general"],
+        token=None,
+        session_id="s3",
+        cwd=tmp_path,
+        stderr=stderr,
+    )
+    assert code == watch.WAKE_EXIT_CODE
+    assert "late wake" in stderr.getvalue()

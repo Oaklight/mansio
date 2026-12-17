@@ -464,6 +464,34 @@ def test_doctor_reports_installed_agy_wake_hook(
     assert "[ok] wake agy hook: managed Stop hook installed" in text
 
 
+def test_doctor_reports_verified_pi_bridge(tmp_path: Path, server: _StubServer) -> None:
+    lines: list[str] = []
+
+    code = doctor.run(
+        url=_url(server),
+        user_id="agent-1",
+        token=None,
+        runtime="pi",
+        out=lines.append,
+        cwd=tmp_path,
+    )
+
+    assert code == 0
+    text = "\n".join(lines)
+    assert "[ok] wake pi: verified" in text
+    assert "[ok] wake pi bridge: extension socket or RPC fallback" in text
+
+
+def test_cli_doctor_accepts_the_pi_target(
+    tmp_path: Path, server: _StubServer, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cli.main(["doctor", "pi", "--url", _url(server), "--id", "agent-1"])
+
+    out = capsys.readouterr().out
+    assert "unknown doctor target" not in out
+    assert "[ok] wake pi: verified" in out
+
+
 def test_doctor_reports_the_verified_claude_wake_hook(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, server: _StubServer
 ) -> None:
