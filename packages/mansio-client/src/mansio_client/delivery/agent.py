@@ -89,6 +89,10 @@ class AgentDelivery:
         Each selector combination has its own pull subscription, so a
         filtered pull neither skips nor replays messages belonging to a
         different selector on the same channel.
+
+        The result is one page of at most ``limit`` rows (default 100); the
+        truncation flag is dropped here. Call :meth:`poll_batch` when you need
+        to know whether more rows remain.
         """
         return self.poll_batch(
             channel,

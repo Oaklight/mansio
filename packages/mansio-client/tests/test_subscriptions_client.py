@@ -596,7 +596,8 @@ class TestPollBatch:
         second = client.channel_poll_batch("ch", limit=subscriptions.MAX_POLL_LIMIT)
         assert [message.id for message in second.messages] == ["10001"]
         assert second.truncated is False
-        assert server.query_limits == [10001, 1, 10001]
+        # The single-row final page also gets one confirming look-ahead probe.
+        assert server.query_limits == [10001, 1, 10001, 1]
 
     def test_clamped_full_page_at_stream_end_is_not_truncated(self) -> None:
         messages = [_message(f"{index:05d}", "x") for index in range(1, 6)]
@@ -613,6 +614,38 @@ class TestPollBatch:
         ]
         assert batch.truncated is False
         assert server.query_limits == [6, 1]
+
+    def test_short_page_clamped_below_limit_stays_truncated(self) -> None:
+        server = _ClampingServer(
+            [_message(f"{index:02d}", "x") for index in range(1, 6)], max_limit=2
+        )
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", limit=3)
+        assert [message.id for message in first.messages] == ["01", "02"]
+        assert first.truncated is True
+        assert _cursor_of(server, "sub-1") == "02"
+
+        second = client.channel_poll_batch("ch", limit=3)
+        assert [message.id for message in second.messages] == ["03", "04"]
+        assert second.truncated is True
+        assert _cursor_of(server, "sub-1") == "04"
+
+        third = client.channel_poll_batch("ch", limit=3)
+        assert [message.id for message in third.messages] == ["05"]
+        assert third.truncated is False
+        assert _cursor_of(server, "sub-1") == "05"
+
+    def test_lookahead_row_is_not_remembered_for_loop_detection(self) -> None:
+        server = _FakeServer([_message("01", "x"), _message("02", "x"), _message("03", "x")])
+        client = _client(server)
+        seen: list[str] = []
+        client._remember_messages = lambda messages: seen.extend(m.id for m in messages)
+
+        page = client.channel_poll_batch("ch", limit=2)
+        assert [message.id for message in page.messages] == ["01", "02"]
+        assert page.truncated is True
+        assert seen == ["01", "02"]
 
     def test_limit_must_be_positive(self) -> None:
         client = _client(_FakeServer())
@@ -641,6 +674,38 @@ class TestUnreadPagination:
         report = client.check_unread_report()
         assert report.unread == {"ch": 200}
         assert report.capped == ["ch"]
+
+    def test_exact_page_cap_count_is_not_marked_capped(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_PAGE_LIMIT", 2)
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 5)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 4}
+        assert report.capped == []
+
+    def test_rows_after_the_page_cap_are_marked_capped(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_PAGE_LIMIT", 2)
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 6)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 4}
+        assert report.capped == ["ch"]
+
+    def test_unread_scan_survives_a_server_query_clamp(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_PAGE_LIMIT", 3)
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _ClampingServer(
+            [_message(f"{index:04d}", "x") for index in range(1, 5)], max_limit=2
+        )
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 4}
+        assert report.capped == []
 
     def test_report_scan_does_not_advance_the_subscription(self) -> None:
         server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 151)])

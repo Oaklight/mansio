@@ -305,9 +305,11 @@ class SubscriptionMixin:
         scanned row, not the last matching message.
 
         Fetches ``limit + 1`` rows so a full page can be told apart from a
-        stream that continues; the extra row is not consumed. When a server
-        clamps the query limit to ``limit`` (for example at its maximum), a
-        full page is ambiguous, so one look-ahead row is fetched after it.
+        stream that continues; the extra row is not consumed. When the server
+        clamps the query below ``limit + 1`` (``max_query_limit``), the page
+        comes back short and one ``limit=1`` look-ahead row after it tells a
+        clamp apart from the end of the stream. Only returned rows are passed
+        to loop detection.
         """
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
             raise ValueError("limit must be a positive integer")
@@ -326,14 +328,17 @@ class SubscriptionMixin:
         )
         subscription = self._find_or_create_pull_subscription(channel, tag_filter)
         page = self._transport.query(channel, after=subscription.cursor or None, limit=limit + 1)
-        self._remember_messages(page)
-        truncated = len(page) > limit
         msgs = page[:limit]
-        if len(page) == limit and msgs:
-            # A full page may be the stream end or a server-side clamp of the
-            # limit+1 prefetch; probe one row without consuming it.
+        if len(page) > limit:
+            truncated = True
+        elif msgs:
+            # A short page can be the stream end or a server-side clamp of
+            # the limit+1 prefetch; probe one row without consuming it.
             lookahead = self._transport.query(channel, after=msgs[-1].id, limit=1)
             truncated = bool(lookahead)
+        else:
+            truncated = False
+        self._remember_messages(msgs)
         if msgs:
             self._advance_subscription(subscription.id, msgs[-1].id)
         visible = [message for message in msgs if _matches_filter(message, tag_filter)]
@@ -367,8 +372,10 @@ class SubscriptionMixin:
         """Return unread counts plus the channels that stopped at the page cap.
 
         Each matching subscription is scanned from its own cursor. A count is
-        exact unless the channel needed more than ``UNREAD_MAX_PAGES`` pages;
-        that channel is listed in ``capped`` and its count is a lower bound.
+        exact when the scan reaches the end of the stream within
+        ``UNREAD_MAX_PAGES`` pages; a channel that stopped at the page cap
+        with rows still remaining is listed in ``capped`` and its count may be
+        a lower bound.
         """
         channels = self.channel_list()
         user_channels = [channel for channel in channels if not channel.startswith("_system:")]
@@ -414,25 +421,35 @@ class SubscriptionMixin:
         selector: dict[str, Any] | None,
         include_own: bool,
     ) -> tuple[list[str], bool]:
-        """Scan pages from *after* and return matching ids plus a capped flag."""
+        """Scan pages from *after* and return matching ids plus a capped flag.
+
+        The capped flag is True only when the scan used all
+        ``UNREAD_MAX_PAGES`` pages and at least one row remains after the last
+        scanned row. A short page is confirmed with a one-row probe because a
+        server ``max_query_limit`` can clamp a page below the requested size.
+        """
         selector = selector or {}
+        query_kwargs = {
+            "msg_type": selector.get("msg_type"),
+            "thread_id": selector.get("thread_id"),
+            "intent": selector.get("intent"),
+            "kind": selector.get("kind"),
+            "project": selector.get("project"),
+            "task": selector.get("task"),
+            "assignee": selector.get("assignee"),
+            "reviewer": selector.get("reviewer"),
+            "schema_version": selector.get("schema_version"),
+        }
+
+        def fetch(limit: int, cursor: str | None) -> list[Message]:
+            return self._transport.query(channel, after=cursor or None, limit=limit, **query_kwargs)
+
         ids: list[str] = []
         cursor = after
         for _ in range(UNREAD_MAX_PAGES):
-            msgs = self._transport.query(
-                channel,
-                after=cursor or None,
-                limit=UNREAD_PAGE_LIMIT,
-                msg_type=selector.get("msg_type"),
-                thread_id=selector.get("thread_id"),
-                intent=selector.get("intent"),
-                kind=selector.get("kind"),
-                project=selector.get("project"),
-                task=selector.get("task"),
-                assignee=selector.get("assignee"),
-                reviewer=selector.get("reviewer"),
-                schema_version=selector.get("schema_version"),
-            )
+            msgs = fetch(UNREAD_PAGE_LIMIT, cursor)
+            if not msgs:
+                return ids, False
             visible = [
                 message
                 for message in msgs
@@ -440,9 +457,9 @@ class SubscriptionMixin:
                 and (include_own or message.sender != self._user_id)
             ]
             ids.extend(message.id for message in visible)
-            if len(msgs) < UNREAD_PAGE_LIMIT:
-                return ids, False
             if msgs[-1].id == cursor:
                 return ids, False
             cursor = msgs[-1].id
-        return ids, True
+            if len(msgs) < UNREAD_PAGE_LIMIT and not fetch(1, cursor):
+                return ids, False
+        return ids, bool(fetch(1, cursor))
