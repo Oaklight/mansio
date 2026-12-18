@@ -12,6 +12,20 @@
 # compose project (`-p mansio-dev`), a distinct volume (./data-dev), and
 # loopback-only host ports — not from running on a different host.
 #
+# The admin password is passed as the MANSIO_ADMIN_PASSWORD container
+# environment variable, not a CLI flag, so it never appears in
+# `docker inspect`/`ps` output. `${MANSIO_DEV_ADMIN_PASSWORD:?required}`
+# makes `docker compose up` fail fast if the operator forgot to export it,
+# instead of silently falling back to `--remote`'s unrecoverable
+# auto-generated password.
+#
+# IMPORTANT — a root login, once created, is permanent (the database is
+# authoritative; re-creating this container does not rotate it). Setting
+# MANSIO_DEV_ADMIN_PASSWORD only takes effect against a *fresh* data-dev
+# volume. To change the password on an existing deployment, back up and
+# reset data-dev first — see docs/USA3_DEV_DEPLOY.md's "Reset the dev
+# database" section. Never delete the old data-dev without backing it up.
+#
 # Quick start (MANSIO_DEV_ADMIN_PASSWORD is required; never commit it):
 #   export MANSIO_DEV_ADMIN_PASSWORD='<generate one, dev-only>'
 #   docker compose -f docker-compose.dev.yaml -p mansio-dev up -d
@@ -35,28 +49,12 @@ services:
     environment:
       - PUID=${PUID:-1000}
       - PGID=${PGID:-1000}
-    # Overrides the image's default CMD (which uses --remote: binds the
-    # admin panel to 0.0.0.0 inside the container and auto-generates a
-    # password that is never fully logged or persisted). An explicit
-    # --admin-password, injected from the shell environment at `up` time
-    # and never written to this file or the image, keeps the dev login
-    # executable without committing a credential. 0.0.0.0 inside the
-    # container is still fine: the host-side binding above is loopback-only.
-    command:
-      [
-        "mansio",
-        "serve",
-        "--db",
-        "/data/mansio.db",
-        "--http",
-        "0.0.0.0:8742",
-        "--host",
-        "0.0.0.0",
-        "--admin-port",
-        "8741",
-        "--admin-password",
-        "${MANSIO_DEV_ADMIN_PASSWORD}",
-      ]
+      # Read by `mansio serve` itself (cli.py's _resolve_admin_auth) ahead
+      # of its own auto-generate-on-expose fallback; required, so an
+      # unset value fails the deploy instead of silently reintroducing
+      # that fallback. Only takes effect on a database with no root login
+      # yet — see the IMPORTANT note above.
+      - MANSIO_ADMIN_PASSWORD=${MANSIO_DEV_ADMIN_PASSWORD:?required}
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8742/health"]
       interval: 30s

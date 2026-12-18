@@ -1,17 +1,18 @@
 # usa3 dev instance — deploy plan
 
-Status: **deployed, auth not yet bootstrapped**. LocalMCP brought up the
-`mansio-dev` container on `usa3.svr.oaklight.top` from branch head
-`994b463` (parent `b8958e8`, before PR #580 merged `b9c2872`): health check
-passes, `18741`/`18742` are bound to `127.0.0.1` only, and the existing
-`piazza-deploy` `mansio` container on the same host was not touched. The
-deployed container used the image's default `--remote` command, which
-auto-generates an admin password that is never fully logged or persisted —
-so there is currently no way to log in and mint a dev token. This revision
-fixes that (an explicit, env-injected `--admin-password`) and corrects
-isolation claims and paths that didn't match the actual host. Redeploying
-onto this revision (or later) is the next step; the **message roundtrip
-has not been verified** yet.
+Status: **deployed from `994b463`, root login already bootstrapped with an
+unrecoverable password; needs a reset+redeploy, not yet done**. LocalMCP's
+existing `mansio-dev` container on `usa3.svr.oaklight.top` used the image's
+default `--remote` command: health passes, `18741`/`18742` are loopback-only,
+and the existing `piazza-deploy` `mansio` container on the same host was not
+touched — but `--remote` auto-generated an admin password that is never
+fully logged, and that deploy's `data-dev/mansio.db` already has an active
+`root` login from it. A root login, once created, is permanent — the
+database is authoritative, and simply recreating the container with a new
+`MANSIO_ADMIN_PASSWORD` does **not** rotate it (reproduced locally: old
+password still works, new one gets 401). Fixing this requires the
+backup-and-reset procedure below, done once, before the next deploy. The
+**message roundtrip against actual usa3 has still not been verified.**
 
 This session has no SSH access to usa3; LocalMCP
 (`root@usa3.svr.oaklight.top:38462`) runs the commands below.
@@ -22,7 +23,7 @@ A second, isolated Mansio server on `usa3.svr.oaklight.top`, built from
 current `origin/master`, for agent-integration testing — without touching
 any existing container on that host.
 
-## What's actually on usa3 (corrected)
+## What's actually on usa3
 
 usa3 is **not** a clean host. It already runs an unrelated, long-lived
 `mansio` container:
@@ -57,16 +58,20 @@ different host:**
 
 ## Actual layout on usa3
 
-LocalMCP's deploy put the clone at `/opt/mansio-dev/src` (not
-`/opt/mansio-dev` directly as an earlier draft of this doc assumed), with
-`/opt/mansio-dev/build-start.sh` and `/opt/mansio-dev/logs/` alongside it.
-Compose files and `data-dev/` live under `/opt/mansio-dev/src/docker`. All
-commands below use that path.
+The clone is at `/opt/mansio-dev/src`, with `/opt/mansio-dev/build-start.sh`
+and `/opt/mansio-dev/logs/` alongside it. Compose files and `data-dev/`
+live under `/opt/mansio-dev/src/docker`. The database file is
+`data-dev/mansio.db` — with a plain `--db` deployment like this one, the
+token store lives in that **same file**, not a separate `tokens.db`
+(`tokens.db` is only the Maildir-backend default). All commands below use
+these paths.
 
 ## What this plan does **not** do
 
 - Does not stop, restart, reconfigure, or read secrets from `piazza-deploy`
   or any other existing container on usa3.
+- Does not delete the existing `mansio-dev` database without first backing
+  it up (see *Reset the dev database* below).
 - Does not create an `nps-ctl host add` mapping for
   `mansio.service.oaklight.top` or any other public domain. That requires a
   separate, explicit decision once authenticated access to `mansio-dev` and
@@ -74,6 +79,27 @@ commands below use that path.
   is settled — out of scope here.
 - Does not add usa3 as an NPS/NPC client.
 - Does not merge or force-push anything; this lands as a reviewed PR.
+
+## Reset the dev database
+
+Required once, because the current `data-dev/mansio.db` already has a root
+login from the earlier `--remote` deploy, and that cannot be rotated by
+recreating the container. The existing dev database has 0 tokens, 0
+messages and 0 namespaces (confirmed read-only against the live instance),
+so there is nothing to migrate — but back it up rather than deleting it,
+in case that changes before this runs:
+
+```bash
+cd /opt/mansio-dev/src/docker
+docker compose -f docker-compose.dev.yaml -p mansio-dev down
+TS="$(date -u +%Y%m%dT%H%M%SZ)"
+mv data-dev "data-dev.bak-$TS"   # preserves the old DB; never deleted
+mkdir -p data-dev
+```
+
+The next `up` (see *Remote commands* step 4) then starts against an empty
+`data-dev/mansio.db`, so `MANSIO_ADMIN_PASSWORD` bootstraps the root login
+fresh instead of being silently ignored.
 
 ## Remote commands (for LocalMCP)
 
@@ -99,10 +125,17 @@ docker build -f docker/Dockerfile -t mansio-dev:local \
   --build-arg LOCAL_CORE_WHEEL="$(basename packages/mansio-core/dist/*.whl)" \
   --build-arg LOCAL_WHEEL="$(basename packages/mansio/dist/*.whl)" .
 
+# 3b. Do the one-time reset in "Reset the dev database" above if
+#     data-dev/mansio.db already has a root login from an earlier deploy
+#     (it does, as of this writing). Skip this step on a genuinely fresh
+#     data-dev.
+
 # 4. Bring up the isolated dev instance with an explicit, non-committed
-#    admin password (replaces the old --remote auto-generated-and-
-#    unrecoverable one). Generate a fresh dev-only password, do not reuse
-#    any production credential, and do not write it to a file in the repo.
+#    admin password. Generate a fresh dev-only password, do not reuse any
+#    production credential, and do not write it to a file in the repo.
+#    Required by the compose file (`${MANSIO_DEV_ADMIN_PASSWORD:?required}`)
+#    — omitting it fails the `up` instead of silently falling back to an
+#    auto-generated, unrecoverable password.
 export MANSIO_DEV_IMAGE=mansio-dev:local
 export MANSIO_DEV_ADMIN_PASSWORD="$(openssl rand -base64 24)"
 echo "Dev admin password (save it now, it is not logged): $MANSIO_DEV_ADMIN_PASSWORD"
@@ -117,13 +150,6 @@ docker ps --filter name=piazza-deploy   # confirm it is still Up, untouched
 curl -fsS http://127.0.0.1:18742/health
 ```
 
-If `mansio-dev` is already running from the earlier `--remote` deploy, it
-must be recreated (not `piazza-deploy` — only the `mansio-dev` project) to
-pick up the explicit admin password: `docker compose -f
-docker-compose.dev.yaml -p mansio-dev up -d --force-recreate`. Its SQLite
-data under `./data-dev/` is unaffected by a container recreate; only
-`tokens.db`'s auto-generated admin login entry changes.
-
 ## Run the test suite
 
 ```bash
@@ -135,23 +161,25 @@ cd /opt/mansio-dev/src/docker/dev-smoke-test
 
 `MANSIO_DEV_ADMIN_PASSWORD` must already be exported (step 4 set it in the
 same shell; export it again in a fresh shell/session using the value saved
-from step 4 — it is not retrievable from the container otherwise). Each
-script logs in to the admin panel (`POST /api/login`), mints the dev
-agent token(s) it needs (`POST /api/tokens`), exercises the real
-`/v1/publish`, `/v1/query`, `/v1/presence/heartbeat` and
-`/v1/presence/<user_id>` endpoints against `http://127.0.0.1:18742`
-(override with `MANSIO_DEV_API_URL` / `MANSIO_DEV_ADMIN_URL` if run through
-an SSH tunnel instead of on-host), and prints `PASS`/`FAIL` with a non-zero
-exit on failure.
+from step 4 — it is not retrievable from the container otherwise, and
+resetting it again requires another database reset). Each script logs in
+to the admin panel (`POST /api/login`), mints the dev agent token(s) it
+needs (`POST /api/tokens`), exercises the real `/v1/publish`, `/v1/query`,
+`/v1/presence/heartbeat` and `/v1/presence/<user_id>` endpoints against
+`http://127.0.0.1:18742` (override with `MANSIO_DEV_API_URL` /
+`MANSIO_DEV_ADMIN_URL` if run through an SSH tunnel instead of on-host),
+and prints `PASS`/`FAIL` with a non-zero exit on failure.
 
 ## Rollback
 
 ```bash
 cd /opt/mansio-dev/src/docker
 docker compose -f docker-compose.dev.yaml -p mansio-dev down
-# data-dev/ is left on disk; remove explicitly only when the user confirms
-# the dev instance is no longer needed:
+# data-dev/ (and any data-dev.bak-* from a reset) is left on disk; remove
+# explicitly only when the user confirms the dev instance is no longer
+# needed:
 #   rm -rf /opt/mansio-dev/src/docker/data-dev
+#   rm -rf /opt/mansio-dev/src/docker/data-dev.bak-*
 # build-start.sh and logs/ live alongside the clone at /opt/mansio-dev/,
 # not inside docker/; remove them in the same cleanup pass if retiring
 # the instance entirely:
@@ -173,14 +201,22 @@ commands can address.
   (`0.0.0.0:8741`/`8742`). That is a pre-existing condition, not introduced
   or changed by this plan — flagged here for visibility, not remediated in
   this PR.
+- The admin password is passed to the container as the
+  `MANSIO_ADMIN_PASSWORD` **environment variable** (read by `mansio serve`
+  itself), not a CLI flag — it no longer appears in `ps`/`docker top`
+  process-argument listings on the host. `docker inspect`'s `Config.Env`
+  still shows it to anyone with Docker API access to this container, which
+  is the same level of access already required to run any of the commands
+  in this doc; this is accepted as a dev-only, loopback-only tradeoff, not
+  treated as a production-grade secret store.
+- A root login is permanent once created (see *Reset the dev database*).
+  Rotating the dev admin password is not a "recreate the container" action
+  — it requires backing up and clearing `data-dev/` first.
 - Dev tokens and the dev admin password must be distinct from any
   production credential, and must not be committed. The smoke scripts never
   hardcode a token or password — they read `MANSIO_DEV_ADMIN_PASSWORD` from
   the environment and mint short-lived dev tokens via the admin API on each
-  run. The compose file takes the password the same way
-  (`${MANSIO_DEV_ADMIN_PASSWORD}`, substituted by `docker compose` from the
-  shell environment at `up` time) — it is never written into the compose
-  file or the image.
+  run.
 - `/opt/mansio-dev` is a dedicated clone, not a copy of another agent's
   worktree (`mansio-wt-555-retention`, `mansio-wt-coord-l4fix`, etc. stay
   untouched — this plan does not read from or write to them).
