@@ -410,7 +410,7 @@ class SubscriptionMixin:
                         channel,
                         after=subscription.cursor or None,
                         selector=subscription_filter,
-                        include_own=include_own or bool(subscription_filter.get("include_own")),
+                        include_own=include_own,
                     )
                     seen.update(ids)
                     hit_cap = hit_cap or capped_here

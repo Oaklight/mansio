@@ -353,6 +353,19 @@ class TestUnreadAndClose:
         assert client.check_unread() == {"ch": 1, "other": 1}
         assert _cursor_of(server, "sub-1") == "02"
 
+    def test_check_unread_uses_the_caller_include_own_flag(self) -> None:
+        server = _FakeServer([_message("01", "task", sender="me")])
+        client = _client(server)
+
+        assert [
+            message.id for message in client.channel_poll("ch", kind="task", include_own=True)
+        ] == ["01"]
+        server.add(_message("02", "task", sender="peer"))
+        server.add(_message("03", "task", sender="me"))
+
+        assert client.check_unread() == {"ch": 1}
+        assert client.check_unread(include_own=True) == {"ch": 2}
+
     def test_close_retries_a_failed_advance(self) -> None:
         server = _FakeServer([_message("01", "task"), _message("02", "task")])
         server.fail_advance_once = True

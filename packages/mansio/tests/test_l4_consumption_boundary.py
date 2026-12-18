@@ -8,6 +8,7 @@ counts without advancing and names capped channels.
 
 from __future__ import annotations
 
+import io
 import threading
 import time
 
@@ -19,6 +20,8 @@ from mansio.backends import MemoryBackend
 from mansio.bus import Bus
 from mansio.token_store import TokenStore
 from mansio_client import MansioClient
+from mansio_client.agent import watch
+from mansio_client.delivery import AgentDelivery
 
 A_ID = "claude-l4-1"
 B_ID = "codex-l4-1"
@@ -172,3 +175,18 @@ def test_poll_at_server_max_query_limit_still_reports_truncation(tmp_path) -> No
     finally:
         server.shutdown()
         bus.close()
+
+
+def test_skip_backlog_drains_the_watch_subscription(boundary) -> None:
+    """Arm-at-head must drain the same subscription the watcher polls."""
+    _url, a, b, _tokens = boundary
+    a.channel_send(LOG, "own-backlog")
+    b.channel_send(LOG, "peer-backlog")
+    delivery = AgentDelivery(a)
+
+    assert watch.skip_backlog(delivery, [LOG], stderr=io.StringIO()) is True
+    assert watch._poll_once(delivery, [LOG], set(), io.StringIO()) == []
+
+    b.channel_send(LOG, "new-message")
+    found = watch._poll_once(delivery, [LOG], set(), io.StringIO())
+    assert [message.payload for _, message in found] == ["new-message"]
