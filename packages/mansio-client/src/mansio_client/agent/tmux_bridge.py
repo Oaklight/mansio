@@ -68,7 +68,7 @@ _ENTRY_KEYS = {
     "command",
     "channels",
 }
-_RUNTIMES = ("claude", "codex", "opencode", "agy", "other")
+_RUNTIMES = ("claude", "codex", "opencode", "agy", "pi", "gemini", "cursor", "other")
 
 Sleep = Callable[[float], None]
 Monotonic = Callable[[], float]

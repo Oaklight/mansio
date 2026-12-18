@@ -37,6 +37,14 @@ Sleep = Callable[[float], None]
 Monotonic = Callable[[], float]
 
 
+class _WakeIntentReady(Exception):
+    """An external wake intent arrived while the watcher was waiting."""
+
+    def __init__(self, payload: dict[str, Any]) -> None:
+        super().__init__("wake intent ready")
+        self.payload = payload
+
+
 def take_claude_intent(
     *,
     session_id: str | None,
@@ -295,6 +303,7 @@ def wait_for_messages(
     stderr: Any = sys.stderr,
     sleep: Sleep = time.sleep,
     monotonic: Monotonic = time.monotonic,
+    intent_check: Callable[[], dict[str, Any] | None] | None = None,
 ) -> list[tuple[str, Any]]:
     """Wait until one unfiltered pull returns messages or *timeout* expires.
 
@@ -310,6 +319,9 @@ def wait_for_messages(
         stderr: Stream for one-time per-channel errors.
         sleep: Sleep implementation, injected by tests.
         monotonic: Clock implementation, injected by tests.
+        intent_check: Optional callable run once per cycle; a non-``None``
+            payload raises ``_WakeIntentReady`` so a running watcher can be
+            woken by ``mansio-agent wake`` without waiting for a new Stop.
 
     Returns:
         A list of ``(channel, message)`` pairs.  Empty means timed out.
@@ -320,6 +332,10 @@ def wait_for_messages(
     warned: set[str] = set()
 
     while True:
+        if intent_check is not None:
+            payload = intent_check()
+            if payload is not None:
+                raise _WakeIntentReady(payload)
         now = monotonic()
         if active is None and now >= next_refresh:
             active = _user_channels(delivery)
@@ -388,6 +404,7 @@ def _watch_session(
     stream: Any,
     sleep: Sleep,
     monotonic: Monotonic,
+    intent_check: Callable[[], dict[str, Any] | None] | None = None,
 ) -> list[tuple[str, Any]] | None:
     """Run one locked watcher session; ``None`` means another owner holds it."""
     started = monotonic()
@@ -420,6 +437,7 @@ def _watch_session(
                 stderr=stream,
                 sleep=sleep,
                 monotonic=monotonic,
+                intent_check=intent_check,
             )
 
 
@@ -494,15 +512,19 @@ def run(
         print(f"mansio-agent watch: {exc}", file=stream)
         return 1
 
+    workspace = cwd or Path.cwd()
     intent = take_claude_intent(
         session_id=resolved_session,
-        workspace=cwd or Path.cwd(),
+        workspace=workspace,
     )
     if intent is not None:
         text = _safe_text(str(intent.get("text", "")))
         tier = _safe_text(str(intent.get("tier", "")))
         print(f"[mansio] Wake intent tier={tier}: {text}", file=stream)
         return WAKE_EXIT_CODE
+
+    def _intent_check() -> dict[str, Any] | None:
+        return take_claude_intent(session_id=resolved_session, workspace=workspace)
 
     try:
         messages = _watch_session(
@@ -517,7 +539,13 @@ def run(
             stream=stream,
             sleep=sleep,
             monotonic=monotonic,
+            intent_check=_intent_check,
         )
+    except _WakeIntentReady as ready:
+        text = _safe_text(str(ready.payload.get("text", "")))
+        tier = _safe_text(str(ready.payload.get("tier", "")))
+        print(f"[mansio] Wake intent tier={tier}: {text}", file=stream)
+        return WAKE_EXIT_CODE
     except Exception as exc:
         print(f"mansio-agent watch: {type(exc).__name__}: {exc}", file=stream)
         return 1

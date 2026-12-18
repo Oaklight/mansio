@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
+import os
 from pathlib import Path
 
 from mansio_client.agent.wake_drivers.claude import ClaudeDriver
 
 
 def test_unavailable_without_signal_or_mapping(tmp_path: Path) -> None:
-    driver = ClaudeDriver(state_dir=tmp_path / "state")
+    driver = ClaudeDriver(state_dir=tmp_path / "state", env={"HOME": str(tmp_path)})
     assert not driver.available(session_id="s1", workspace=tmp_path)
     result = driver.wake("hello", session_id="s1", tier="direct", workspace=tmp_path)
     assert result.status == "failed"
@@ -42,12 +44,37 @@ def test_env_watcher_flag_and_lock_dir_enable_availability(tmp_path: Path) -> No
 
     locks = tmp_path / "locks"
     locks.mkdir()
-    (locks / "abc.lock").write_text("", encoding="utf-8")
+    lock_path = locks / "abc.lock"
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     env = {
         "MANSIO_WAKE_STATE_DIR": str(tmp_path / "state"),
         "MANSIO_WATCH_LOCK_DIR": str(locks),
     }
-    assert ClaudeDriver(env=env).available(session_id="s1", workspace=None)
+    try:
+        assert ClaudeDriver(env=env).available(session_id="s1", workspace=None)
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+    # A leftover lock file without an active flock is not a live watcher.
+    assert not ClaudeDriver(env=env).available(session_id="s1", workspace=None)
+
+
+def test_default_xdg_lock_dir_enables_availability(tmp_path: Path) -> None:
+    runtime_dir = tmp_path / "runtime"
+    locks = runtime_dir / "mansio"
+    locks.mkdir(parents=True)
+    fd = os.open(locks / "watcher.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    env = {
+        "MANSIO_WAKE_STATE_DIR": str(tmp_path / "state"),
+        "XDG_RUNTIME_DIR": str(runtime_dir),
+    }
+    try:
+        assert ClaudeDriver(env=env).available(session_id="s1", workspace=tmp_path)
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 def test_tmux_mapping_is_a_readiness_signal_only(tmp_path: Path) -> None:

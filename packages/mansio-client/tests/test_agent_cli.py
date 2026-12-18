@@ -166,10 +166,12 @@ def test_install_both_writes_both_config_files(
         ]
     )
 
+    project_mcp = json.loads((project / ".mcp.json").read_text(encoding="utf-8"))
+    user_mcp = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
+    for data in (project_mcp, user_mcp):
+        assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"] == "agent-both-1"
     project_data = json.loads((project / ".claude" / "settings.json").read_text(encoding="utf-8"))
     user_data = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
-    for data in (project_data, user_data):
-        assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"] == "agent-both-1"
     project_command = project_data["hooks"]["SessionStart"][0]["hooks"][0]["command"]
     user_command = user_data["hooks"]["SessionStart"][0]["hooks"][0]["command"]
     assert "project:demo/general" in project_command

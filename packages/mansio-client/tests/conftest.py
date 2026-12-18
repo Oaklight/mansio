@@ -9,6 +9,7 @@ _SESSION_ENV = (
     "CLAUDE_CODE_SESSION_ID",
     "CODEX_SESSION_ID",
     "CODEX_THREAD_ID",
+    "PI_SESSION_ID",
 )
 
 

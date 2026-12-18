@@ -30,11 +30,13 @@ _LEGACY_ENV_ALIASES: dict[str, tuple[str, ...]] = {
 _RUNTIME_SESSION_VARS: dict[str, tuple[str, ...]] = {
     "claude": ("CLAUDE_CODE_SESSION_ID",),
     "codex": ("CODEX_SESSION_ID", "CODEX_THREAD_ID"),
+    "pi": ("PI_SESSION_ID",),
 }
 _FALLBACK_SESSION_VARS: tuple[str, ...] = (
     "CLAUDE_CODE_SESSION_ID",
     "CODEX_SESSION_ID",
     "CODEX_THREAD_ID",
+    "PI_SESSION_ID",
 )
 
 
