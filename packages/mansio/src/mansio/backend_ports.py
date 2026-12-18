@@ -854,6 +854,16 @@ class SubscriptionStore(Protocol):
         """Return sorted non-empty session ids with subscriptions for *user_id*."""
         ...
 
+    def subscription_counts_by_stream(self) -> dict[str, int]:
+        """Count persisted subscriptions per stream across all owners.
+
+        Returns:
+            Mapping of stream name to the number of subscription rows on
+            that stream, across every user and session. Streams with no
+            subscriptions are absent.
+        """
+        ...
+
 
 @runtime_checkable
 class Compactable(Protocol):

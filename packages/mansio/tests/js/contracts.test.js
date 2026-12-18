@@ -32,6 +32,7 @@ const VALID = {
         message_count: 1,
         sender_count: 1,
         subscription_count: 0,
+        watcher_count: 0,
         last_message_time: null,
     },
     parseAccountDeletedResult: {
@@ -225,12 +226,25 @@ test('channel, subscription, prefix, system and bucket adapters', () => {
         name: 'general',
         message_count: 1,
         sender_count: 1,
-        subscription_count: 0,
+        subscription_count: 2,
+        watcher_count: 1,
         last_message_time: null,
     });
     assert.equal(summary.name, 'general');
+    assert.equal(summary.subscription_count, 2);
+    assert.equal(summary.watcher_count, 1);
     assert.throws(
         () => toChannelSummary({ name: 'g', message_count: 1, sender_count: 1 }),
+        ContractMismatch,
+    );
+    assert.throws(
+        () =>
+            toChannelSummary({
+                name: 'g',
+                message_count: 1,
+                sender_count: 1,
+                subscription_count: 0,
+            }),
         ContractMismatch,
     );
 

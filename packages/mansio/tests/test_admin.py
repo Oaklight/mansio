@@ -315,6 +315,19 @@ class TestAdminAPI:
             assert channel["delivery"] == "replay"
             assert channel["access"] == "policy"
 
+    def test_channel_counts_persisted_subscriptions_and_watchers(self, server_url):
+        url, bus = server_url
+        bus.create_or_get_subscription("alice", "s1", "chat", "pull", None)
+        bus.create_or_get_subscription("bob", "", "chat", "pull", None)
+        bus.subscribe("chat", lambda m: None)
+        bus.subscribe("sync", lambda m: None)
+
+        channels = {ch["name"]: ch for ch in self._get(url, "/api/channels")["channels"]}
+        assert channels["chat"]["subscription_count"] == 2
+        assert channels["chat"]["watcher_count"] == 1
+        assert channels["sync"]["subscription_count"] == 0
+        assert channels["sync"]["watcher_count"] == 1
+
     def test_get_channels_include_system(self, server_url):
         url, bus = server_url
         bus.publish("_system:agents", "system", "presence", "online")

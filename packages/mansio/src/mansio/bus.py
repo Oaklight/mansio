@@ -1082,6 +1082,16 @@ class Bus:
         """
         return self._require_subscriptions().subscription_sessions(user_id)
 
+    def persisted_subscription_counts(self) -> dict[str, int]:
+        """Count persisted subscriptions per stream across all owners.
+
+        Unlike :meth:`subscription_counts`, which lists live in-process SSE
+        watcher ids, this counts stored :class:`Subscription` rows on the
+        backend's :class:`SubscriptionStore` (or the in-process fallback on
+        a backend without persistent subscription storage).
+        """
+        return self._require_subscriptions().subscription_counts_by_stream()
+
     # ── Presence (optional — Presenceable backends only) ─────
 
     def _require_presence(self) -> Presenceable:

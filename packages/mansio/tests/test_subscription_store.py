@@ -11,6 +11,7 @@ from mansio.backend_ports import SubscriptionStore
 from mansio.backends import MemoryBackend
 from mansio.backends.maildir import MaildirBackend
 from mansio.backends.sqlite import SQLiteBackend, _has_table
+from mansio.bus import Bus
 from mansio_core.types import ChannelMeta, Subscription
 
 A1, A2, A3 = "01a2-0001", "01a2-0002", "01a2-0003"
@@ -90,6 +91,22 @@ class TestSubscriptionStoreConformance:
         store.create_or_get_subscription("alice", "", "ops", "pull", None)
         assert store.subscription_sessions("alice") == ["s1", "s2"]
 
+    def test_counts_group_by_stream_across_owners(self, store: SubscriptionStore) -> None:
+        assert store.subscription_counts_by_stream() == {}
+        store.create_or_get_subscription("alice", "s1", "general", "pull", None)
+        store.create_or_get_subscription("alice", "s1", "general", "pull", {"kind": "task"})
+        store.create_or_get_subscription("alice", "s2", "general", "stream", None)
+        store.create_or_get_subscription("bob", "", "general", "pull", None)
+        store.create_or_get_subscription("bob", "s1", "dev", "pull", None)
+        assert store.subscription_counts_by_stream() == {"general": 4, "dev": 1}
+
+        store.delete_subscriptions("alice", "s1")
+        assert store.subscription_counts_by_stream() == {"general": 2, "dev": 1}
+
+        dev = store.create_or_get_subscription("bob", "s1", "dev", "pull", None)
+        assert store.delete_subscription(dev.id, "bob") is True
+        assert store.subscription_counts_by_stream() == {"general": 2}
+
     def test_delete_targets_one_row_set(self, store: SubscriptionStore) -> None:
         store.create_or_get_subscription("alice", "s1", "general", "pull", None)
         store.create_or_get_subscription("alice", "s1", "dev", "pull", None)
@@ -123,6 +140,16 @@ def test_maildir_does_not_advertise_subscription_store(tmp_path: Path) -> None:
         assert not isinstance(backend, SubscriptionStore)
     finally:
         backend.close()
+
+
+def test_bus_counts_fallback_subscriptions_without_subscription_store(tmp_path: Path) -> None:
+    backend = MaildirBackend(str(tmp_path / "maildir"))
+    bus = Bus(backend=backend)
+    try:
+        bus.create_or_get_subscription("alice", "s1", "general", "pull", None)
+        assert bus.persisted_subscription_counts() == {"general": 1}
+    finally:
+        bus.close()
 
 
 def test_sqlite_v5_to_v6_migration(tmp_path: Path) -> None:

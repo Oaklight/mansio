@@ -380,6 +380,7 @@ export function parseAdminChannelDetail(raw) {
  * @property {number} message_count
  * @property {number} sender_count
  * @property {number} subscription_count
+ * @property {number} watcher_count
  * @property {string|null} [last_message_time]
  */
 
@@ -394,6 +395,8 @@ export function parseAdminChannelSummary(raw) {
     expectType(obj.sender_count, 'number', `${document}: sender_count must be number`);
     requireField(obj, 'subscription_count', document);
     expectType(obj.subscription_count, 'number', `${document}: subscription_count must be number`);
+    requireField(obj, 'watcher_count', document);
+    expectType(obj.watcher_count, 'number', `${document}: watcher_count must be number`);
     if (obj.last_message_time !== undefined && obj.last_message_time !== null) {
         expectType(obj.last_message_time, 'string', `${document}: last_message_time must be string`);
     }

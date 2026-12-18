@@ -528,6 +528,7 @@ class AdminChannelSummary(WireResult):
     message_count: int
     sender_count: int
     subscription_count: int
+    watcher_count: int
     last_message_time: str | None = None
 
 

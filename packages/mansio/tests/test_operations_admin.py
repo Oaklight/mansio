@@ -50,6 +50,7 @@ class _FakeBus:
     def __init__(self) -> None:
         self.stats_result = {"messages": 3}
         self.subscriptions_result = {"general": ["s1", "s2"], "quiet": []}
+        self.persisted_subscriptions_result = {"general": 5}
         self.channel_names = ["general", "quiet"]
         self.messages_by_channel = {
             "general": [
@@ -75,6 +76,9 @@ class _FakeBus:
 
     def subscription_counts(self) -> dict[str, list[str]]:
         return self.subscriptions_result
+
+    def persisted_subscription_counts(self) -> dict[str, int]:
+        return self.persisted_subscriptions_result
 
     def channels(self) -> list[str]:
         return list(self.channel_names)
@@ -190,13 +194,22 @@ class TestReadOperations:
         general, quiet = summaries
         assert general.message_count == 3
         assert general.sender_count == 2
-        assert general.subscription_count == 2
+        assert general.subscription_count == 5
+        assert general.watcher_count == 2
         assert general.last_message_time == "2026-01-01T00:00:00Z"
         assert quiet.message_count == 0
         assert quiet.sender_count == 0
         assert quiet.subscription_count == 0
+        assert quiet.watcher_count == 0
         assert quiet.last_message_time is None
         assert bus.query_calls == [("general", 1000), ("quiet", 1000)]
+
+    def test_subscription_count_uses_persisted_rows_not_watchers(self, ctx, bus) -> None:
+        bus.persisted_subscriptions_result = {}
+        bus.subscriptions_result = {"general": ["sse-1", "sse-2"]}
+        summary = admin.channels(ctx, Principal.admin())[0]
+        assert summary.subscription_count == 0
+        assert summary.watcher_count == 2
 
     def test_channel_detail_counts_senders_and_types(self, ctx) -> None:
         detail = admin.channel_detail(ctx, Principal.admin(), "general")

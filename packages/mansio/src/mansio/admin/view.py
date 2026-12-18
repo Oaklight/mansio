@@ -111,6 +111,7 @@ class AdminView:
                     "message_count": summary.message_count,
                     "sender_count": summary.sender_count,
                     "subscription_count": summary.subscription_count,
+                    "watcher_count": summary.watcher_count,
                     "namespace": _namespace_of(summary.name),
                     **_stream_type_fields(summary.type),
                     "last_message_time": summary.last_message_time,

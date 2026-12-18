@@ -33,6 +33,7 @@ class ChannelSummary:
     message_count: int
     sender_count: int
     subscription_count: int
+    watcher_count: int
     type: str
     last_message_time: str | None
 
@@ -88,9 +89,15 @@ def throughput(ctx: OperationContext, principal: Principal, window_seconds: int 
 def channels(
     ctx: OperationContext, principal: Principal, include_system: bool = False
 ) -> list[ChannelSummary]:
-    """Summarize channels from their latest 1000 messages; ``_system:*`` only on request."""
+    """Summarize channels from their latest 1000 messages; ``_system:*`` only on request.
+
+    ``subscription_count`` is the number of persisted :class:`Subscription`
+    rows on the stream across all owners; ``watcher_count`` is the number of
+    live in-process SSE watchers attached to it.
+    """
     require_admin(ctx, principal)
-    subscriptions = ctx.bus.subscription_counts()
+    subscriptions = ctx.bus.persisted_subscription_counts()
+    watchers = ctx.bus.subscription_counts()
     try:
         stream_types = {meta.name: meta.type for meta in ctx.bus.list_channels_meta()}
     except NotImplementedError:
@@ -105,7 +112,8 @@ def channels(
                 name=name,
                 message_count=len(messages),
                 sender_count=len({message.sender for message in messages}),
-                subscription_count=len(subscriptions.get(name, [])),
+                subscription_count=subscriptions.get(name, 0),
+                watcher_count=len(watchers.get(name, [])),
                 type=stream_types.get(name, "log"),
                 last_message_time=messages[-1].timestamp if messages else None,
             )

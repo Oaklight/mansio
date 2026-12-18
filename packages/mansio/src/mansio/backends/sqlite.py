@@ -1880,6 +1880,13 @@ class SQLiteBackend(
             ).fetchall()
         return [row[0] for row in rows]
 
+    def subscription_counts_by_stream(self) -> dict[str, int]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT stream, COUNT(*) FROM subscriptions GROUP BY stream"
+            ).fetchall()
+        return {row[0]: int(row[1]) for row in rows}
+
     # ── Presence ──────────────────────────────────────────────
 
     def heartbeat(
