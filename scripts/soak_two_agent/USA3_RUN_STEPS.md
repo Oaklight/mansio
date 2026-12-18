@@ -50,12 +50,17 @@ PR #581's smoke-test files and this PR's harness are on different
 branches; the wrapper's one argument is wherever PR #581
 (`agent/coordinator/usa3-dev-instance`) is checked out on usa3.
 
-Optional env overrides exist (`MANSIO_DEV_PASSWORD_FILE`,
-`MANSIO_DEV_ADMIN_URL`, `MANSIO_DEV_API_URL`, `MANSIO_DEV_CONTAINER`,
-`MANSIO_USER_A`/`MANSIO_USER_B`, `SOAK_ITERATIONS`/`SOAK_INTERVAL_SECONDS`)
-— see the script's own header comment. They default to the real usa3
-values and should not need to be set on usa3 itself; they exist so this
-script can be validated against a disposable local instance first.
+The script defaults to and strictly binds to the real usa3 values
+(loopback `:18741`/`:18742`, container `mansio-dev`, the password file
+above) and refuses to run against anything else. **On usa3 itself, do not
+set any `MANSIO_DEV_*` override** — plain env drift is refused outright.
+Those overrides, plus `USA3_DEV_RUN_ALLOW_OVERRIDE=1` (required for any of
+them to take effect), exist only so this script can be validated against
+a disposable local instance first; see the script's own header comment.
+`piazza-deploy` is refused as a target unconditionally, override flag or
+not. `MANSIO_USER_A`/`MANSIO_USER_B` and
+`SOAK_ITERATIONS`/`SOAK_INTERVAL_SECONDS` are not gated — they only
+change the soak harness's own agent names and run length.
 
 ## Reporting back
 
