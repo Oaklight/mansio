@@ -208,6 +208,7 @@ export async function render(route, ctx) {
                         { label: 'Messages', className: 'num', render: (channel) => formatCount(channel.message_count) },
                         { label: 'Senders', className: 'num', render: (channel) => formatCount(channel.sender_count) },
                         { label: 'Subs', className: 'num', render: (channel) => formatCount(channel.subscription_count) },
+                        { label: 'Watchers', className: 'num', render: (channel) => formatCount(channel.watcher_count) },
                         { label: 'Last', render: (channel) => formatDateTime(channel.last_message_time) },
                         {
                             label: '',

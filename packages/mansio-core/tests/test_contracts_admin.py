@@ -148,6 +148,7 @@ class TestAdminResponseDocuments:
             message_count=2,
             sender_count=1,
             subscription_count=0,
+            watcher_count=0,
             last_message_time="2026-01-01",
         )
         assert AdminChannelsResult(channels=[summary]).to_dict() == {
@@ -157,6 +158,7 @@ class TestAdminResponseDocuments:
                     "message_count": 2,
                     "sender_count": 1,
                     "subscription_count": 0,
+                    "watcher_count": 0,
                     "last_message_time": "2026-01-01",
                 }
             ]

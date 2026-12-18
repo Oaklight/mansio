@@ -750,6 +750,13 @@ class MemoryBackend(
                 }
             )
 
+    def subscription_counts_by_stream(self) -> dict[str, int]:
+        with self._lock:
+            counts: dict[str, int] = {}
+            for sub in self._subscriptions.values():
+                counts[sub.stream] = counts.get(sub.stream, 0) + 1
+            return counts
+
     # ── Presence ──────────────────────────────────────────────
 
     def heartbeat(
