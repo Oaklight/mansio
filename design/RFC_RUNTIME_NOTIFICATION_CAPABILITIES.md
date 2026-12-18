@@ -19,9 +19,9 @@ Non-goals:
 
 | Piece | Where | Fact |
 | --- | --- | --- |
-| Per-runtime capability data | `agent/config.py` `RuntimeManifest`, `MANIFESTS` | Frozen fields `tier_support`, `wake`, `wake_driver`, `min_cli_version`, `degradation`. `agent/runtimes.py` adds `WakeStatus` and `WakePath` with `WAKE_PRIORITY`. |
+| Per-runtime capability data | `agent/config.py` `RuntimeManifest`, `MANIFESTS` | Frozen fields `tier_support`, `wake`, `wake_driver`, `min_cli_version`, `degradation`. `agent/wake.py` defines `WakeStatus` (`verified` / `experimental` / `unsupported`), `WakePath` and `WAKE_PRIORITY`. |
 | Tiers | `agent/tier.py` | `steer` (full text, 8000 chars), `aside` (preview, 400 chars), `nextTurn` (pointer, 0 chars). An unsupported tier degrades to `nextTurn`; a host without a mid-turn primitive is never called `steer`. |
-| Wake drivers | `agent/wake_drivers/*` | One attempt, no retry. `enqueued` is not `processed`: an ACK is not evidence a turn started. |
+| Wake drivers | `agent/wake_drivers/*` | One attempt, no retry. A driver result uses a different `WakeStatus` (`wake_drivers/base.py`: `enqueued` / `processed` / `failed`; not the capability status above). `enqueued` is not `processed`: an ACK is not evidence a turn started. |
 | Single watcher | `agent/watch.py` | One non-blocking file lock per `(user, session)`; exit 2 wakes, exit 3 means another watcher holds the lock; message ids dedupe. |
 | Evidence matrix | `docs/AGENT_COMM_MATRIX.md`, `design/COORDINATOR_WAKEUP.md`, `docs/WAKE_PROBE_CONTRACT.md` | Per-CLI table with ACK strength, live-evidence dates, and rows marked unverified. |
 | Advisory loop hint | `mansio_client/loop.py` | In-process, per client, counts its own sends; drops and delays nothing. |
@@ -78,13 +78,13 @@ Proposal (client-side only, local to the host):
 | Steer injections per turn | count | 2 |
 | Injected characters per session | chars per 10 min | 4 x `MAX_STEER_CHARS` |
 
-- **Exhaustion degrades, it does not drop.** The message stays unread and readable through poll; the wake becomes a `nextTurn` pointer.
+- **Exhaustion degrades, it does not drop the message.** The wake becomes a `nextTurn` pointer that carries the message id, and the message stays readable through a cursor-free read (`mansio_read`) or query. Cursor behavior is **not decided here**: today's watcher is deliberately at-most-once and consumes the cursor (`watch.py` `skip_backlog`), so "unread" would be false unless the watcher is changed. Whether a pointer-only wake advances the cursor is an owner decision (section 5 open list); the tests in section 8 pin whichever is chosen.
 - **Breaker.** closed, then open after the budget is spent, then half-open after a cool-down (one trial wake). Opening emits exactly one visible warning in the next wake block or watcher stderr.
 - **State.** One owner-only file per `(user, session)` in the directory that already holds watcher locks. Corrupt or unreadable state fails to the conservative side (pointer only), never to unlimited wakes.
 - **Reset.** An explicit operator action. A breaker that re-arms itself on a timer alone would let a slow loop continue.
 - **Cross-agent loops** (A wakes B wakes A) are not visible to a per-client counter. Section 6 adds a causal hop counter for that case. Both are advisory for a sender that ignores them; the receiver's budget is the actual bound.
 
-Open: the numbers; whether budgets differ per runtime; whether the breaker state should also be shown by `mansio-agent doctor`.
+Open: the numbers; whether a pointer-only wake advances the cursor; whether budgets differ per runtime; whether the breaker state should also be shown by `mansio-agent doctor`.
 
 ## 6. Causal revision handling
 
@@ -92,7 +92,7 @@ Problem: M1 ("do X") wakes an agent; before it acts, the sender sends M2 ("actua
 
 Proposal, conventions only (no server field):
 
-- `revises: <message_id>` in message metadata marks a correction or retraction of an earlier message from the same sender and thread; an empty payload with `retracts: true` retracts.
+- `revises: <message_id>` in message metadata marks a correction or retraction of an earlier message from the same sender and thread; a message with `retracts: true` retracts. Its body must be non-empty, because publish rejects an empty or whitespace-only payload (`parsers.py` payload check); a short fixed text such as the retracted id is enough.
 - `hop: <int>` counts causal depth: a message sent while handling a wake carries the triggering message's `hop + 1`. A watcher does not auto-wake at `hop >= 4` (initial value); the message remains readable.
 - Rendering in the wake block (`agent/tag.py`):
   - within one batch, a message revised by a later message in the same batch is collapsed to the latest, with a note that it supersedes the earlier id;
@@ -100,14 +100,16 @@ Proposal, conventions only (no server field):
   - a missing referent (expired by retention TTL, or hidden by ACL) renders as "revises an unavailable message", never an error.
 - Causality always comes from `parent_id`, `thread_id`, and `revises`, never from comparing timestamps.
 
-Open: metadata with `schema_version` is validated as a v1 tag block with a closed set of fields, so reserved keys need either a schema bump or the legacy free-form path. This RFC does not decide that; it needs an owner decision before any code.
+Schema facts (`parsers.py` `_message_tags`, `types.py` tag fields): metadata opts into the v1 tag block by including `schema_version`. With it, the parser validates only `kind` (must be in `TAG_KINDS`) and the non-empty strings `project`, `task`, `assignee`, `reviewer`. Unknown keys, including `revises`, `retracts` and `hop`, pass through untouched. So no schema bump is needed to carry them. Validating their type or range would be a new parser rule, which is a server change and outside this RFC; they stay conventions checked by the receiving client. Open: whether to propose such a rule separately.
+
+Where the same-sender and same-thread rule is enforced: in the client's wake-block renderer (`agent/tag.py`), at render time. A `revises` whose referent has a different sender or thread is ignored and shown as a plain message. No server code enforces it.
 
 ## 7. Artifact references
 
 Publication (producer):
 
 1. The producer stores the artifact **outside Mansio** and computes `sha256` and `bytes`.
-2. It publishes a normal message (existing kinds `resource.result` or msg_type `artifact`) with a short human summary as the body and the reference in metadata: `{uri, sha256, bytes, media_type, expires_at?}`.
+2. It publishes a normal message (metadata `kind: "resource.result"` with `schema_version: 1`; `Message` has no `msg_type` field, and `resource.result` is an existing `TAG_KINDS` value) with a short human summary as the body and the reference in metadata: `{uri, sha256, bytes, media_type, expires_at?}`.
 3. `uri` uses one of the existing forms: `artifact:<https-uri>`, `message:<id>`, `board:<project>/<entry>`. `file:` and bare host paths are not allowed: they are meaningless to another host and invite path abuse.
 
 Consumption (receiver):
@@ -119,13 +121,55 @@ Consumption (receiver):
 
 Open: `design/RESOURCE_BRIDGE.md` shows both `artifact:<https-uri>` and an `s3://` value in its example result. The RFC proposes one declared shape (`uri` + `sha256` + `bytes`) and moving the example to match.
 
-## 8. Validation required before any code
+## 8. Validation and acceptance criteria (before any code)
 
-- Doc check: every matrix cell says `verified` (with date, version, evidence) or `unverified`; no cell is inferred.
-- Hosted cells (section 3) need a probe: one steer during a running turn, one idle start, one interrupt, per runtime, recorded as `ProbeEvidence`-style records. Source reading is not evidence.
-- Budgets: a deliberate two-agent loop on a disposable server using the soak harness pattern (`scripts/soak_two_agent`), expecting the breaker to open once with one warning, and no lost message.
-- Revisions: a send-then-revise pair inside one batch and across two wakes, expecting one collapsed entry and one "already delivered" note.
-- Artifacts: a hash mismatch must fail, and a missing referent must render cleanly.
+Threshold values below (6 wakes per 10 min, hop limit 4) are the **unapproved placeholders** from sections 5 and 6. Every test takes them as parameters, so an approved value changes the parameter, not the test. Time comes from an injected clock, as `loop.py` does with `_LOOP_CLOCK`.
+
+**Evidence rules**
+
+- Every matrix cell says `verified` (with date, version, evidence) or `unverified`. No cell is inferred.
+- Hosted cells (section 3) need one probe each: a steer during a running turn, an idle start, an interrupt, recorded as `ProbeEvidence`-style records. Source reading is not evidence.
+
+**Budgets and breaker** (fake clock; no network)
+
+1. With budget W per window T, wakes 1..W are admitted as normal wakes.
+2. Wake W+1 inside T is delivered as a `nextTurn` pointer and opens the breaker. Exactly one warning is emitted at that moment, and none for later suppressed wakes.
+3. While open and before the cool-down ends, no normal wake is admitted.
+4. After the cool-down the breaker is half-open and admits exactly one trial wake. A trial that completes closes it; a trial that fails reopens it.
+5. The window edge is tested at `T - epsilon` and at `T`; the implementing PR states which side counts.
+6. A corrupt or unreadable state file yields pointer-only wakes, never unlimited wakes. The state file mode is `0600`.
+7. The cursor behavior chosen for pointer-only wakes (section 5, open) is asserted explicitly, together with the claim that the message is still readable by `mansio_read`.
+8. A deliberate two-agent loop on a disposable server (soak harness pattern) is an integration check only: the breaker opens once with one warning. It does not replace items 1 to 7.
+
+**Hop**
+
+1. At `hop = limit - 1` a wake is delivered; at `hop = limit` no automatic wake occurs and the message stays readable by poll and read.
+2. A missing or invalid `hop` (non-integer, negative, boolean) has **no approved treatment yet**. The two options are "treat as 0" (a sender can evade the limit) and "treat as the limit" (a malformed sender cannot wake). The owner picks one; the test pins it.
+
+**Revisions and retractions**
+
+1. A message revised by a later message in the same batch renders once, as the latest text, with a note naming the superseded id.
+2. A revision arriving after the original was delivered renders the "already delivered at `<time>`" note.
+3. A chain of three revisions in one batch collapses to the last.
+4. A `revises` that points at itself, or two messages that revise each other, terminates after one pass and renders both as plain messages. No loop.
+5. A `revises` whose referent has a different sender or thread is ignored (client-side rule, section 6).
+6. A referent that is missing (expired by retention, hidden by ACL) renders "revises an unavailable message", not an error.
+7. A retraction with a non-empty body and `retracts: true` renders as a retraction; an empty body never reaches the renderer, because publish rejects it.
+
+**Artifact references**
+
+1. `sha256` mismatch fails; `bytes` mismatch fails; a missing `sha256` or `bytes` is rejected by the builder.
+2. A `file:` URI, a bare path, or an unknown scheme is rejected by both builder and consumer.
+3. An `expires_at` later than the message time plus the channel's retention `ttl_seconds` is rejected by the builder (`ttl_seconds` is bounded by `MAX_RETENTION_TTL_SECONDS`). A channel with no retention policy has no such bound.
+4. Metadata over `MAX_METADATA_BYTES` is already rejected by the server's parse step; the builder reproduces the same measure, as `build_result` does.
+5. None of these checks is enforced by server code. They are client conventions, stated in the docs.
+
+**Safe points and the turn-id guard** (fake host that issues turn ids, as Codex does)
+
+1. A steer carrying the id of a turn that has ended is refused and is not delivered to the next turn.
+2. A steer carrying the current turn id is admitted.
+3. A steer while the turn id is not yet known is refused as busy (agentabi Codex peer behavior).
+4. The guard applies only where the host offers a turn id. Other runtimes are covered by the matrix cell for S1 and S2 (`verified` or `unverified`), checked by the doc check above.
 
 ## 9. Proposed sequence (each needs separate approval)
 
