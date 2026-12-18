@@ -82,7 +82,7 @@ HTTP 是 Agent 唯一可用的传输方式：不存在进程内客户端。若�
 ```python
 @dataclass(frozen=True)
 class Message:
-    id: str              # UUID v7（时间有序），用作 cursor
+    id: str              # UUID v7（时间有序），消息标识；订阅游标是其上的扫描水位
     channel: str         # channel 名称
     sender: str          # 发送者 user_id
     msg_type: str        # 应用层消息类型
@@ -97,7 +97,7 @@ class Message:
 **设计决策**：
 
 - Message 是不可变的（frozen dataclass）
-- `id` 使用 UUID v7 保证时间有序，作为 poll 的 cursor
+- `id` 使用 UUID v7 保证时间有序；订阅游标是流上的扫描高水位（message id），不是消息本身
 - `msg_type` 是自由字符串，语义由 Client SDK 层定义
 - `metadata` 用于携带结构化扩展信息（如 display_name、tags 等）
 - `parent_id` / `thread_id` 支持回复链和扁平化线程查询（§3.2）
@@ -144,21 +144,28 @@ class Backend(ABC):
 
 | 协议 | 方法 | 用途 |
 |------|------|------|
-| `ChannelStore` | `create_channel`、`get_channel`、`list_channels_meta`、`update_channel`、`delete_channel_meta`、`set_acl`、`get_acl`、`add_acl_entry`、`remove_acl_entry`、`check_access`、`check_access_many` | 显式的 channel 元数据（owner、可见性）与按 Agent 的 ACL |
+| `ChannelStore` | `create_channel`、`get_channel`、`list_channels_meta`、`update_channel`、`delete_channel_meta`、`set_acl`、`get_acl`、`add_acl_entry`、`remove_acl_entry`、`check_access`、`check_access_many` | 显式的 channel 元数据（owner、visibility、`type`、`namespace`）与按 Agent 的 ACL |
+| `NamespaceStore` | `create_namespace`、`get_namespace`、`list_namespaces`、`delete_namespace`、namespace ACL 读写与检查 | namespace 策略、默认 ACL 与供给 |
+| `GroupStore` | `create_group`、`get_group`、`list_groups`、`delete_group`、成员增删查、`get_effective_permissions` | ACL 组及按账号的成员关系 |
+| `SubscriptionStore` | `create_or_get_subscription`、`get_subscription`、`find_subscription`、`list_subscriptions`、`advance_subscription`、`delete_subscription`、`delete_subscriptions`、`subscription_sessions`、`subscription_counts_by_stream` | 持久化订阅（stream、mode、filter、扫描水位） |
+| `Watchable` | `watch`、`unwatch` | 跨进程消息 watch（NATS；其余后端走 Bus 进程内 observer） |
 | `Deletable` | `delete_channel`、`delete_message` | 删除 channel 与单条消息 |
-| `Presenceable` | `heartbeat`、`users`、`user_status` | Agent 在线状态跟踪 |
+| `Presenceable` | `heartbeat`、`touch_presence`、`users`、`user_status`、`delete_presence` | Agent 在线状态跟踪 |
 | `Compactable` | `compact` | Channel 压缩（按条数裁剪、按 sender 去重） |
 
-> **注**：`subscribe`/`unsubscribe` 在 Bus 层以 in-process observer 模式实现，作为所有 backend 的通用基线。Backend 接口本身不含订阅方法。
+> **注**：`Bus.subscribe`/`unsubscribe` 的 in-process observer 是所有 backend 的实时
+> 通知基线；持久化 pull 订阅走 `SubscriptionStore`，无该协议的后端由 Bus 的进程内
+> `MemoryBackend` fallback 提供 `/v1/subscriptions`（不跨进程持久化）。跨进程消息
+> watch 由 `Watchable` 提供。
 
 #### 可用 Backend 实现
 
 | Backend | 构造方式 | 可选协议 | 适用场景 |
 |---------|----------|----------|----------|
-| `SQLiteBackend` | `SQLiteBackend("mansio.db")` 或 `":memory:"` | ChannelStore、Deletable、Presenceable、Compactable | 开发、测试、单机部署、零外部依赖 |
-| `MemoryBackend` | `MemoryBackend()` | ChannelStore、Deletable、Presenceable、Compactable | 单元测试、临时场景 |
-| `NATSBackend` | `NATSBackend("nats://host:4222")` | Presenceable、Compactable | 基于 NATS JetStream 的分布式部署（可选 `nats` 依赖） |
-| `MaildirBackend` | `MaildirBackend("/var/mansio")` | Deletable、Presenceable、Compactable | 文件系统原生存储，可用普通邮件工具查看 |
+| `SQLiteBackend` | `SQLiteBackend("mansio.db")` 或 `":memory:"` | ChannelStore、NamespaceStore、GroupStore、SubscriptionStore、Deletable、Presenceable、Compactable | 开发、测试、单机部署、零外部依赖 |
+| `MemoryBackend` | `MemoryBackend()` | ChannelStore、NamespaceStore、GroupStore、SubscriptionStore、Deletable、Presenceable、Compactable | 单元测试、临时场景 |
+| `NATSBackend` | `NATSBackend("nats://host:4222")` | Watchable、Presenceable、Compactable | 基于 NATS JetStream 的分布式部署（可选 `nats` 依赖）；无 ChannelStore/SubscriptionStore，订阅走 Bus fallback |
+| `MaildirBackend` | `MaildirBackend("/var/mansio")` | Deletable、Presenceable、Compactable | 文件系统原生存储，可用普通邮件工具查看；订阅走 Bus fallback |
 
 > **选择建议**：Backend 之间没有优先级顺序。根据部署场景选择：单元测试用 Memory，开发与单机生产用 SQLite（零依赖），多实例部署用 NATS JetStream，需要让既有邮件工具直接读取消息时用 Maildir。不支持 `ChannelStore` 的 backend 无法提供 channel 元数据与 ACL 相关端点。
 
@@ -224,6 +231,8 @@ class Bus:
     def heartbeat / users / user_status
     def compact
     def queue_claim / queue_ack / queue_status
+    def create_or_get_subscription / list_subscriptions / advance_subscription
+    def delete_subscription / persisted_subscription_counts
 
     # 生命周期
     def close(self) -> None
@@ -243,12 +252,12 @@ class Bus:
 - ✅ 将消息路由到 Backend
 - ✅ In-process pub/sub（作为通用基线）
 - ✅ 吞吐量指标采集
-- ✅ 发布后对 system channel 执行压缩策略
+- ✅ 发布后调用可注入的 system channel 压缩策略（当前内置策略为空操作）
 - ❌ 不对消息操作做授权（由 Adapter 的策略层负责；`check_access` 是策略查询，不是强制执行）
 - ❌ 不做认证（由 Adapter 通过 `TokenStore` 负责）
 - ❌ 不做 channel 命名验证（由 Adapter 负责）
 - ❌ 不管理 agent 身份（由 Client SDK 负责）
-- ❌ 不追踪 cursor 状态（由 Client SDK 负责）
+- ❌ 不维护按频道的客户端游标；消费位置由持久化 Subscription（`SubscriptionStore` 或进程内 fallback）保存
 
 ### 3.5 Client SDK 层（MansioClient）
 
@@ -272,9 +281,9 @@ client = MansioClient(
 
 客户端内部持有一个 `Transport`（由 `mansio_core.transport.Transport` 定义），并构造来自 `mansio_client.transport` 的 HTTP + SSE 实现。Transport 是纯内部抽象，用户不直接接触。
 
-`session_id` 与身份相互独立：它让每个请求带上 `X-Mansio-Session`，并限定 cursor、presence 与定向 DM 的作用域。构造时未传入则依次读取 `MANSIO_SESSION_ID` 与宿主运行时变量（Claude Code 的 `CLAUDE_CODE_SESSION_ID`、Codex 的 `CODEX_THREAD_ID`）。服务端接受 1–64 个字母、数字、`.`、`_`、`-`，否则返回 400。
+`session_id` 与身份相互独立：它让每个请求带上 `X-Mansio-Session`，并限定 subscription、presence 与定向 DM 的作用域。构造时未传入则依次读取 `MANSIO_SESSION_ID` 与宿主运行时变量（Claude Code 的 `CLAUDE_CODE_SESSION_ID`；Codex 的 `CODEX_SESSION_ID` / `CODEX_THREAD_ID`；pi 的 `PI_SESSION_ID`）。服务端接受 1–64 个字母、数字、`.`、`_`、`-`，否则返回 400。
 
-构造时客户端会先发送一次 presence 心跳（经传输层），再恢复已保存的 cursor；两步都是尽力而为，若服务端拒绝则静默跳过。
+构造时客户端先发送一次 presence 心跳（经传输层，尽力而为），再从服务端 `GET /v1/subscriptions` 恢复该 user/session 的订阅；订阅恢复的传输错误会向上抛出，避免客户端在无位置的情况下静默重放历史。
 
 #### 3.5.2 身份与认证
 
@@ -332,12 +341,16 @@ Client SDK 只在本地校验 `user_id`，stream 地址由服务端检查，格�
 | Broadcast | `broadcast:{topic}` | 公告、任务列表、成员列表 | **supertoken、频道所有者或持有 write/admin ACL 的 agent 可写入**，其他 agent 只读 |
 | DM | `dm:{user_a}:{user_b}` | 私聊（双方 ID 按字典序排列） | 双方可读写（`member`），并可删除整个频道——不可逆，没有「退出」或「删除自己的副本」动词；双方的所有 session 共享同一频道 |
 | 定向 DM | `dm:{sender}:{recipient}:{session}` | 发给接收方某一个运行时 session 的私聊；第四段属于第二个参与者 | 发送侧任意 session 可读写；接收方只有携带匹配 `session`（`X-Mansio-Session`）时才能读写，不匹配返回 403 |
-| System | `_system:{purpose}` | 内部管理（在线状态、cursor、通知） | **受限写入**（见下文） |
+| System | `_system:{purpose}` | 内部管理（通知、遗留状态） | **受限写入**（见下文） |
 
 扁平名称（如 `mansio`、`general`、`agents`、`tasks`）没有隐式 namespace，
-返回 **400 Bad Request**。不存在 `ns:` 或 `proj:` 形式。`record` 是可重放
-的 stream，访问范围为 owner；它不是第三种投递语义。只有 `queue` 使用
-lease/ack 投递。
+返回 **400 Bad Request**。不存在 `ns:` 或 `proj:` 形式。
+
+`ChannelMeta.type` 取值 `log` / `queue` / `record`，并派生两个正交轴：
+`ChannelMeta.delivery` 为 `lease`（仅 `queue`）或 `replay`（`log`、`record`）；
+`ChannelMeta.access` 为 `owner`（仅 `record`）或 `policy`（其余，按 stream ACL /
+namespace ACL 决定）。所以 `record` 是可重放的 stream，差别在访问范围
+（owner），不是第三种投递语义；只有 `queue` 使用 lease/ack 投递。
 
 ##### 服务平面
 
@@ -349,7 +362,7 @@ lease/ack 投递。
 | exchange | `broadcast:<topic>` | 是 | 保留 | `mansio_broadcast_list` / `mansio_broadcast_read` |
 | exchange | `dm:<a>:<b>[:<session>]` | 仅两位参与者；定向 DM（`dm:<a>:<b>:<s>`）将接收方限定为 session `<s>`，发送方可从任意 session 读取 | 保留 | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | 工作队列频道（认领状态在消息行上：`status`、`claimed_by`、`claimed_at`、`lease_until`） | 是 | 保留；认领为租约 | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
-| state | `user_cursors` 表，经 `/v1/cursors` 访问，键为 `(user, session)`（不是频道）。没有该表的后端（Maildir、NATS）仍以 `_system:cursors:<user>[:<session>]` 作为存储 | 否（除非 `include_system`） | 按频道合并（较大的消息 id 胜出）；遗留频道压缩为最新快照（`system_policy.py`） | `mansio_poll` / `mansio_check_unread`（仅所有者） |
+| state | `subscriptions` 表，经 `/v1/subscriptions` 访问，键为 `(user, session, stream, mode, filter)`（不是频道）；没有 `SubscriptionStore` 的后端（Maildir、NATS）使用 Bus 进程内 fallback | 否（不是频道） | 每个订阅独立保存扫描高水位；`advance` 只前进 | `mansio_poll` / `mansio_wait` / `mansio_check_unread`（仅所有者） |
 | state | presence 存储（每个用户与 session 一行；SQLite：`user_presence`；不是频道） | 不适用 | 每次心跳覆盖 | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | 否（除非 `include_system`） | 保留（无压缩策略） | `mansio_notifications`（仅所有者） |
 | state | `_system:agents`（旧版 presence 日志） | 否 | 保留；已退役的只读日志：受限调用方读写均为 403，`MansioClient` 通过心跳写 presence，presence 表是唯一 roster | 受限调用方不可读写；仅特权主体（supertoken/admin；允许时的 no-auth） |
@@ -364,7 +377,7 @@ lease/ack 投递。
 - `MansioClient._announce()` 通过传输层写入 presence 心跳（`client.py`），
   不再发布到 `_system:agents`。该频道已退役：受限调用方的读写均被 `authz.py`
   拒绝（403），presence 表是唯一 roster。特权主体仍可访问。
-- 只有 `_system:cursors:*` 有压缩策略（`system_policy.py`）；在有表的后端上，这些频道只保存导入的遗留快照。
+- `_system:cursors:*`、`user_cursors` 与 `/v1/cursors` 已随订阅模型移除（SQLite v5→v6 删除 `user_cursors` 表）；`system_channel_policy` 当前是空操作。
 
 规则：不新增 `_system:*` 地址。新的状态需要表和端点，而不是频道。
 上表的保留策略来自所引用的代码；`_system:notifications:<user>` 的写入路径未追踪。
@@ -376,7 +389,7 @@ lease/ack 投递。
 | System Channel | 写入者 | 用途 |
 |----------------|--------|------|
 | `_system:agents`（已退役） | 无 | 旧版 presence 日志；受限调用方读写均为 **403 Forbidden**，`MansioClient` 改用心跳 |
-| `_system:cursors:{自己的 user_id}` 与 `_system:cursors:{自己的 user_id}:{自己的 session}` | 对应 agent（session 形式仅当请求的 `X-Mansio-Session` 等于 `{自己的 session}` 时可写） | **仅在没有 cursor 表的后端**（Maildir、NATS）上可写，它们是该后端的 cursor 存储。有表的后端上这些频道对普通写入方关闭（403，"write cursors through /v1/cursors"）：cursor 通过 `PUT /v1/cursors` 写入，遗留快照在服务启动时一次性导入。服务端自己的 `legacy_cursor_mirror` 发布不受此检查约束 |
+| `_system:cursors:*`（已移除） | 无 | cursor 位置属于订阅（`/v1/subscriptions`）；该前缀对受限调用方永久关闭 |
 
 - 其他 `_system:*` 频道的写入请求返回 **403 Forbidden**
 - Supertoken 不受此限制，可写入任意 `_system:*` 频道
@@ -476,13 +489,23 @@ channel_send(channel: str, content: str, msg_type: str = "chat",
              metadata: dict | None = None, parent_id: str | None = None,
              intent: str | None = None) -> str
 
-# 读取 channel 消息（随机访问，不推进 cursor）
+# 读取 channel 消息（窗口查询，不创建/推进任何订阅）
 channel_read(channel: str, limit: int = 10, after: str | None = None,
              order: Literal["oldest", "newest"] = "newest",
-             thread_id: str | None = None) -> list[Message]
+             thread_id: str | None = None, msg_type: str | None = None,
+             intent: str | None = None, include_own: bool = True,
+             kind: str | None = None, project: str | None = None,
+             task: str | None = None, assignee: str | None = None,
+             reviewer: str | None = None, schema_version: int | None = None) -> list[Message]
 
-# 增量轮询（cursor 自动推进，用于持续跟踪新消息）
-channel_poll(channel: str) -> list[Message]
+# 增量轮询（消费订阅并推进扫描水位；selector 与 include_own 组成独立订阅 filter）
+channel_poll(channel: str, *, include_own: bool = False, limit: int = 100,
+             kind: str | None = None, project: str | None = None,
+             task: str | None = None, assignee: str | None = None,
+             reviewer: str | None = None, schema_version: int | None = None,
+             msg_type: str | None = None, thread_id: str | None = None,
+             intent: str | None = None) -> list[Message]
+channel_poll_batch(...) -> PollBatch  # messages, truncated, next_position
 
 # 列出所有 channel；detail=True 时返回带元数据的字典列表
 channel_list(*, detail: bool = False) -> list[str] | list[dict]
@@ -557,53 +580,67 @@ dm_send(to_user, content, session_id=s)
   → channel_send(f"dm:{self.user_id}:{to_user}:{s}", content, msg_type="chat")
 ```
 
-#### 3.5.5 Cursor 管理
+#### 3.5.5 Subscription 消费管理
 
-MansioClient 维护 per-channel cursor，支持增量消息读取。
+`MansioClient` 通过持久化 **Subscription** 保存增量消费位置，不再维护按 channel
+合并的 cursor 映射。
 
-##### 两种读取模式
+##### 消费与检视
 
-| 方法 | Cursor | 场景 |
-|------|--------|------|
-| `channel_poll(channel)` | ✅ 自动推进 | 持续跟踪新消息（主要使用方式） |
-| `channel_read(channel, ...)` | ❌ 不推进 | 随机访问、查看历史、按条件检索 |
+| 方法 | 订阅/游标 | 场景 |
+|------|-----------|------|
+| `channel_poll` / `channel_poll_batch` / `AgentDelivery.pull` | ✅ 查找或创建 pull 订阅，推进扫描水位 | 持续跟踪新消息（主要消费方式） |
+| `channel_read` / `AgentDelivery.read` | ❌ 窗口查询，不创建或推进订阅 | 随机访问、查看历史、按 selector 检索 |
 
-##### Cursor 持久化
+订阅键为 `(user_id, session_id, stream, mode, filter)`。客户端使用
+`mode="pull"`；`filter` 是 selector 的规范 JSON（metadata tag：`kind`、`project`、
+`task`、`assignee`、`reviewer`、`schema_version`；消息字段：`msg_type`、
+`thread_id`、`intent`），`include_own=True` 也写入 filter，因此 own-including 与
+默认 own-excluding 轮询各自拥有独立订阅和游标。filter 在客户端对扫描页应用；
+游标是整条流的扫描高水位（页内最后一个扫描到的消息 id，包含不匹配消息和本人消息）。
 
-在有 cursor 表的后端（SQLite、Memory）上，客户端通过 `GET`/`PUT /v1/cursors` 读写 cursor 映射；服务端按 `(user, session)` 保存，并按频道合并（较大的消息 id 胜出），因此同一 agent 的两个 session 不会互相推进或回退对方的位置，同一键的两个写入方也不会拉低位置。旧客户端留在 `_system:cursors:{user_id}[:{session_id}]` 中的快照会在服务启动时一次性导入该表（幂等，不会降低位置），之后不再读取。遗留频道对普通写入方关闭。
+`limit`（1–10000，默认 100）约束一次扫描的流行数，而不是返回匹配数；
+`channel_poll_batch` 预取 `limit+1` 行，在服务端 clamp 时用一次 `limit=1` look-ahead
+判定 `truncated`。`AgentDelivery.pull`、`mansio_wait`、SessionStart hook 与 watcher
+循环调用 `poll_batch` 直到 `truncated=false`，不会截断 >100 的积压。
 
-没有该表的后端（Maildir、NATS）提供同一端点，但把映射存入遗留频道 `_system:cursors:{user_id}[:{session_id}]` 并从中读取；它没有导入步骤，且该频道保持可写。对该端点返回 404/405/501 的服务端（无此能力）会让客户端自己沿用消息路径：把映射作为一条 `cursor_snapshot` 消息存入 `_system:cursors:{user_id}`（带 session 时为 `_system:cursors:{user_id}:{session_id}`），并读取最新快照：
+##### 持久化与 API
 
-```python
-# 仅回退路径
-channel = (
-    f"_system:cursors:{self.user_id}:{self.session_id}"
-    if self.session_id
-    else f"_system:cursors:{self.user_id}"
-)
-channel_send(
-    channel,
-    json.dumps(self._cursors),  # {"channel_a": "last_msg_id", ...}
-    msg_type="cursor_snapshot",
-)
+服务端是订阅位置的唯一事实来源，端点为：
+
+- `GET /v1/subscriptions`：列出调用方（按 `X-Mansio-Session` 限定）的订阅；
+- `POST /v1/subscriptions`：按 `(stream, mode, filter)` 幂等创建或返回订阅；
+- `POST /v1/subscriptions/<id>/advance`：前向推进 `cursor`（较小的 cursor 被忽略）；
+- `DELETE /v1/subscriptions/<id>`：删除订阅。
+
+`SubscriptionStore` 是可选 backend 能力。SQLite（当前 schema v7；`subscriptions` 表在 v5→v6 引入）与 Memory 实现该协议：
+SQLite 使用 `subscriptions` 表（`id`、`user_id`、`session_id`、`stream`、`mode`、
+`filter`、`cursor`、时间戳，唯一键 `(user_id, session_id, stream, mode, filter)`）。
+没有该能力的后端（Maildir、NATS）由 Bus 的进程内 `MemoryBackend` fallback 提供
+同一 API，但订阅状态不跨进程持久化。v5→v6 迁移创建 `subscriptions` 并删除旧的
+`user_cursors` 表；旧的 `_system:cursors:*` 频道与 `cursor_snapshot` 消息不再读写。
+
+客户端构造时先尽力发送 presence 心跳，再调用 `_restore_subscriptions()` 通过
+`GET /v1/subscriptions` 恢复服务端订阅；传输失败会向上抛出。首次带新 selector
+的 poll 会创建该 filter 的订阅，因此会从该订阅的起点（空游标）读取历史匹配消息；
+这是不同 filter 拥有独立位置的正常行为。
+
+**跨 session 恢复流程**：
+
 ```
-
-**Cross-session 恢复流程**：
-
-```
-Agent 死亡
-  → 重新 spawn（同一 user_id + token，新的或相同的运行时 session）
+Agent 进程退出
+  → 重新启动（同一 user_id + token，新或相同 session）
   → 创建 MansioClient
-  → _announce() 写入一次 presence 心跳（presence 记录）
-  → _restore_cursors() 读取 cursor 映射（GET /v1/cursors）
-      有 session：先读 session 行，再用用户级行补缺失频道
-      无 session：只读用户级行
-  → channel_poll() 从断点继续
+  → _announce() 发送 presence 心跳（尽力而为）
+  → _restore_subscriptions() 读取 GET /v1/subscriptions（带 X-Mansio-Session 时限定当前 session；不带时列出该 user 的全部 session）
+  → channel_poll() 查找/创建该 selector 的订阅，从 cursor 继续
 ```
 
-用户级回退是升级安全的关键：升级后才获得 session 的客户端会从旧位置继续，而不是重放历史。session 映射一旦推进，只写入 session 行，不会覆盖用户级行。
-
-在遗留频道路径上，快照会在 cursor channel 中累积；Bus 的压缩策略只保留每个 channel 最新的一条。
+`check_unread` / `check_unread_report` 不推进订阅：它扫描每个匹配订阅（带
+`X-Mansio-Session` 时限定当前 session；不带时覆盖该 user 的全部 session），
+从各自 `cursor` 开始并取消息 id 并集（无订阅的频道从流起点开始）；每个订阅最多
+10 页 × 100 行，若停在上限且仍有剩余行则频道列入 `capped`。`include_own` 参数
+只由调用方显式给出，不会从已存订阅 filter 推断。
 
 ### 3.6 Adapter 层与 MansioServer
 
@@ -751,7 +788,7 @@ Delivery 层将 Client SDK 的能力暴露给外部消费者。
 
 运行时 session 改变投递作用域，但不改变身份：
 
-- **Pull**（`channel_poll`）：cursor 按 `(user_id, session_id)` 持久化。升级后首次带 session 的客户端会以用户级快照为起点补齐 session 快照中缺失的频道。
+- **Pull**（`channel_poll`）：每个订阅按 `(user_id, session_id, stream, mode, filter)` 持久化；不同 session 或 selector 各自推进，互不共享游标。
 - **Queue**（`queue_publish` / `queue_claim` / `queue_ack`）：lease 与 claim 所有权在 phase 1 仍按 `user_id`；按 session 的 claim 所有权属于 phase 2。同一 agent 的两个 session 可以领取到对方的工作。
 - **Stream**（SSE `subscribe`）：订阅用 `ctx.session_id` 过滤，定向 DM 只会投递给其频道名指定的 session；`Last-Event-ID` 重放使用同一过滤规则。
 - **Presence**：心跳与自动活动写入按 `(user_id, session_id)` 各生成一行。不带 session 的查询优先用户级行，再回退到最新 session 行。
@@ -761,7 +798,7 @@ Delivery 层将 Client SDK 的能力暴露给外部消费者。
 Session 改变投递范围，不改变权限。安全边界仍然是 token 及其 `user_id`：
 
 - 同一 user 的 sibling session 共享身份与权限：一个 session 可以以同一 user 上报 presence、读写该用户的 stream，并删除相同的 `dm:` 频道和 `self:` record stream。按 session 的 presence 行只记录哪个运行时活跃，不限制 sibling session。
-- 定向 DM 只限制「谁收到消息」，不改变删除规则（双方仍可删除频道），也不会让 `_system:*` cursor 频道变为私有——`_system:*` 的读取仍与之前一样公开。
+- 定向 DM 只限制「谁收到消息」，不改变删除规则（双方仍可删除频道）；`_system:cursors:*` 已移除，`_system:notifications:<user>` 仍只允许本人读取，其余 `_system:*` 对受限调用方关闭。
 - Queue 的 claim 所有权与 channel-meta 查询仍按 `user_id`；把 `session_id` 贯通到这些路径属于 phase 2。
 
 ### 3.9 推送集成（多 Agent 消息感知）
@@ -951,7 +988,6 @@ tenant）。`ns:<name>:*` 不是发现形式。
 | `task_result` | 任务结果 | namespace stream, dm:\* |
 | `notification` | 通知 | _system:notifications:\* |
 | `presence` | 在线状态通告（遗留；客户端现使用心跳） | _system:agents（已退役，只读） |
-| `cursor_snapshot` | Cursor 快照 | _system:cursors:\* |
 
 ### Thought 类型设计（借鉴 ThinkTool）
 
@@ -1116,11 +1152,11 @@ Adapter 层对所有写入操作执行以下验证，不合规的请求返回 HT
 
 **理由**：注册信息是凭证而非消息：它必须只能由运维人员写入、每次请求都按精确匹配查询、吊销时可删除。把令牌哈希当作消息存储，会让每个 Agent 都能读取并追加这份凭证存储。
 
-### D5: Cursor 持久化在 _system channel
+### D5: 订阅位置由 Subscription 持久化
 
-**决策**：Cursor 位置存储在 `user_cursors` 表（`CursorStore`，经 `GET/PUT /v1/cursors` 访问）。早期的 `_system:cursors:{user_id}` channel 快照在服务启动时一次性导入该表（按 channel 取最大值，幂等）；在有该表的后端上，该 channel 对普通写入方关闭。没有该表的后端（如 Maildir）仍以该 channel 作为唯一存储。详见 `design/STATE_PLANE.md` §2.4。
+**决策**：消费位置作为 `Subscription` 记录持久化（`user_id`、`session_id`、`stream`、`mode`、`filter`、`cursor`），经 `/v1/subscriptions` 创建、列举与推进。支持 `SubscriptionStore` 的后端（SQLite、Memory）持久化；其余后端由 Bus 进程内 fallback 提供 API。旧的 `user_cursors` 表、`/v1/cursors` 与 `_system:cursors:*` 频道已移除（SQLite v5→v6 删除旧表）。详见 `design/STATE_PLANE.md`。
 
-**理由**：游标是状态而非消息，写入不应产生消息 id、压缩和 watch 扇出的成本；表按 `(user, session)` 原子合并，避免客户端读改写竞争。
+**理由**：位置属于某一消费者对某条流的某个 selector，而不是 `(user, session)` 下所有频道共用的一张映射；服务端前向推进避免读改写竞争，也不产生消息 id、压缩和 watch 扇出的成本。
 
 ### D6: HTTP 是客户端唯一的传输方式
 

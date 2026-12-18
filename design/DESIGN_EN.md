@@ -37,7 +37,7 @@ Mansio is a messaging backbone system designed for LLMs/Agents, providing unifie
 ├─────────────────────────────────────────────────────────────┤
 │                    Client SDK Layer                          │
 │              mansio_client.MansioClient                     │
-│  (Stateful wrapper: identity, cursors, channel naming,     │
+│  (Stateful wrapper: identity, subscriptions, channel naming,     │
 │   semantic business API — talks HTTP to an Adapter)        │
 ├─────────────────────────────────────────────────────────────┤
 │                   Adapter Layer                             │
@@ -93,7 +93,7 @@ Messages are the fundamental data unit. All communication is carried out through
 ```python
 @dataclass(frozen=True)
 class Message:
-    id: str              # UUID v7 (time-ordered), used as cursor
+    id: str              # UUID v7 (time-ordered), message id; subscription cursors are scan watermarks on it
     channel: str         # Channel name
     sender: str          # Sender's user_id
     msg_type: str        # Application-level message type
@@ -108,7 +108,7 @@ class Message:
 **Design Decisions**:
 
 - Message is immutable (frozen dataclass)
-- `id` uses UUID v7 for time-ordering, serving as the poll cursor
+- `id` uses UUID v7 for time-ordering; a subscription cursor is a scan high-water mark (message id) over the stream, not a message
 - `msg_type` is a free-form string; semantics defined at the Client SDK layer
 - `metadata` carries structured extension information (e.g., display_name, tags)
 - `parent_id` / `thread_id` enable reply chains and flat thread queries (§3.2)
@@ -160,21 +160,29 @@ lacks the capability a call needs:
 
 | Protocol | Methods | Purpose |
 |----------|---------|---------|
-| `ChannelStore` | `create_channel`, `get_channel`, `list_channels_meta`, `update_channel`, `delete_channel_meta`, `set_acl`, `get_acl`, `add_acl_entry`, `remove_acl_entry`, `check_access`, `check_access_many` | Explicit channel metadata (owner, visibility) and per-agent ACL |
+| `ChannelStore` | `create_channel`, `get_channel`, `list_channels_meta`, `update_channel`, `delete_channel_meta`, `set_acl`, `get_acl`, `add_acl_entry`, `remove_acl_entry`, `check_access`, `check_access_many` | Explicit channel metadata (owner, visibility, `type`, `namespace`) and per-agent ACL |
+| `NamespaceStore` | `create_namespace`, `get_namespace`, `list_namespaces`, `delete_namespace`, namespace ACL read/write/check | Namespace policy, default ACL and provisioning |
+| `GroupStore` | `create_group`, `get_group`, `list_groups`, `delete_group`, member add/remove/list, `get_effective_permissions` | ACL groups and per-account membership |
+| `SubscriptionStore` | `create_or_get_subscription`, `get_subscription`, `find_subscription`, `list_subscriptions`, `advance_subscription`, `delete_subscription`, `delete_subscriptions`, `subscription_sessions`, `subscription_counts_by_stream` | Persisted subscriptions (stream, mode, filter, scan watermark) |
+| `Watchable` | `watch`, `unwatch` | Cross-process message watch (NATS; other backends use the in-process Bus observer) |
 | `Deletable` | `delete_channel`, `delete_message` | Channel and message deletion |
-| `Presenceable` | `heartbeat`, `users`, `user_status` | Agent presence tracking |
+| `Presenceable` | `heartbeat`, `touch_presence`, `users`, `user_status`, `delete_presence` | Agent presence tracking |
 | `Compactable` | `compact` | Channel compaction (trim by count, dedup per sender) |
 
-> **Note**: `subscribe`/`unsubscribe` are implemented at the Bus layer as an in-process observer pattern, serving as the universal baseline for all backends. The Backend interface itself has no subscription methods.
+> **Note**: `Bus.subscribe`/`unsubscribe` in-process observers are the universal
+> real-time baseline for all backends. Persisted pull subscriptions use
+> `SubscriptionStore`; backends without it serve `/v1/subscriptions` from an
+> in-process `MemoryBackend` fallback in the Bus (not durable across
+> processes). Cross-process message watch comes from `Watchable`.
 
 #### Available Backend Implementations
 
 | Backend | Constructor | Optional protocols | Use Case |
 |---------|-------------|--------------------|----------|
-| `SQLiteBackend` | `SQLiteBackend("mansio.db")` or `":memory:"` | ChannelStore, Deletable, Presenceable, Compactable | Development, testing, single-machine deployment, zero external deps |
-| `MemoryBackend` | `MemoryBackend()` | ChannelStore, Deletable, Presenceable, Compactable | Unit testing, ephemeral scenarios |
-| `NATSBackend` | `NATSBackend("nats://host:4222")` | Presenceable, Compactable | Distributed deployment on NATS JetStream (optional `nats` extra) |
-| `MaildirBackend` | `MaildirBackend("/var/mansio")` | Deletable, Presenceable, Compactable | Filesystem-native storage, inspectable with ordinary mail tools |
+| `SQLiteBackend` | `SQLiteBackend("mansio.db")` or `":memory:"` | ChannelStore, NamespaceStore, GroupStore, SubscriptionStore, Deletable, Presenceable, Compactable | Development, testing, single-machine deployment, zero external deps |
+| `MemoryBackend` | `MemoryBackend()` | ChannelStore, NamespaceStore, GroupStore, SubscriptionStore, Deletable, Presenceable, Compactable | Unit testing, ephemeral scenarios |
+| `NATSBackend` | `NATSBackend("nats://host:4222")` | Watchable, Presenceable, Compactable | Distributed deployment on NATS JetStream (optional `nats` extra); no ChannelStore/SubscriptionStore, subscriptions use Bus fallback |
+| `MaildirBackend` | `MaildirBackend("/var/mansio")` | Deletable, Presenceable, Compactable | Filesystem-native storage, inspectable with ordinary mail tools; subscriptions use Bus fallback |
 
 > **Selection Guide**: There is no priority ordering among backends. Choose based on deployment scenario: Memory for unit tests, SQLite for development and single-machine production (zero deps), NATS JetStream for multi-instance deployments, Maildir where messages should be readable by existing mail tooling. Backends without `ChannelStore` cannot serve the channel-metadata and ACL endpoints.
 
@@ -248,6 +256,8 @@ class Bus:
     def heartbeat / users / user_status
     def compact
     def queue_claim / queue_ack / queue_status
+    def create_or_get_subscription / list_subscriptions / advance_subscription
+    def delete_subscription / persisted_subscription_counts
 
     # Lifecycle
     def close(self) -> None
@@ -268,12 +278,12 @@ class Bus:
 - ✅ Message routing to Backend
 - ✅ In-process pub/sub (universal baseline)
 - ✅ Throughput metrics collection
-- ✅ Post-publish compaction policy for system channels
+- ✅ Post-publish hook for an injectable system-channel compaction policy (the built-in policy is a no-op)
 - ❌ No authorization on message operations (Adapter policy layer's responsibility; `check_access` is a policy query, not enforcement)
 - ❌ No authentication (Adapter's responsibility, via `TokenStore`)
 - ❌ No channel-name validation (Adapter's responsibility)
 - ❌ No agent identity management (Client SDK's responsibility)
-- ❌ No cursor state tracking (Client SDK's responsibility)
+- ❌ No per-channel client cursors; consumption positions are persisted Subscriptions (`SubscriptionStore` or in-process fallback)
 
 ### 3.5 Client SDK Layer (MansioClient)
 
@@ -301,15 +311,17 @@ implementation from `mansio_client.transport`. Transport is a purely internal
 abstraction; users never interact with it directly.
 
 `session_id` is separate from the identity: it tags every request with
-`X-Mansio-Session` and scopes cursors, presence, and directed DMs. When the
+`X-Mansio-Session` and scopes subscriptions, presence, and directed DMs. When the
 constructor gets none, the client reads `MANSIO_SESSION_ID`, then the host
-runtime's variable (`CLAUDE_CODE_SESSION_ID` for Claude Code,
-`CODEX_THREAD_ID` for Codex). A server accepts 1–64 characters of letters,
+runtime's variable (`CLAUDE_CODE_SESSION_ID` for Claude Code;
+`CODEX_SESSION_ID`, then `CODEX_THREAD_ID`, for Codex; `PI_SESSION_ID` for pi). A server accepts 1–64 characters of letters,
 digits, `.`, `_`, `-` and answers 400 otherwise.
 
-On construction the client announces itself (a presence heartbeat through the
-transport) and restores its saved cursors; both steps are best-effort and
-are skipped silently if the server rejects them.
+On construction the client announces itself (a best-effort presence heartbeat
+through the transport) and restores its server-side subscriptions through
+`GET /v1/subscriptions`. A transport failure while restoring subscriptions
+propagates rather than letting the client silently replay history from no
+position.
 
 #### 3.5.2 Identity & Authentication
 
@@ -383,12 +395,17 @@ Bus layer itself remains generic and does not validate channel names.
 | Broadcast | `broadcast:{topic}` | Announcements, task lists, member lists | Read by all; written by supertokens, the channel owner, or agents granted write/admin |
 | DM | `dm:{user_a}:{user_b}` | Direct message (IDs lexicographically sorted) | Both parties read/write (`member`) and may delete the whole channel — irreversible, with no "leave" or "delete my copy" verb; every session of both users shares it |
 | Directed DM | `dm:{sender}:{recipient}:{session}` | Direct message to one runtime session of the recipient; the fourth segment belongs to the second participant | The sender side reads and writes from any of its sessions; the recipient reads and writes only from the matching `session` (`X-Mansio-Session`). A mismatched session is a 403 |
-| System | `_system:{purpose}` | Internal management (presence, cursors, notifications) | System internal (restricted writes — see below) |
+| System | `_system:{purpose}` | Internal management (notifications, legacy state) | System internal (restricted writes — see below) |
 
 A flat name such as `mansio`, `general`, `agents` or `tasks` has no implicit
 namespace and returns **400 Bad Request**. There is no `ns:` or `proj:` form.
-A `record` stream is a replay stream with owner-only access; it is not a third
-delivery mode. Only `queue` uses lease/ack delivery.
+
+`ChannelMeta.type` is `log`, `queue` or `record` and derives two orthogonal
+axes: `ChannelMeta.delivery` is `lease` (only `queue`) or `replay` (`log`,
+`record`), and `ChannelMeta.access` is `owner` (only `record`) or `policy`
+(governed by stream ACL / namespace ACL). A `record` stream is therefore a
+replay stream with owner-only access; it is not a third delivery mode. Only
+`queue` uses lease/ack delivery.
 
 ##### Service planes
 
@@ -401,7 +418,7 @@ agents, state is per-user bookkeeping, record is an agent's private notes.
 | exchange | `broadcast:<topic>` | yes | kept | `mansio_broadcast_list` / `mansio_broadcast_read` |
 | exchange | `dm:<a>:<b>[:<session>]` | only to the two participants; a directed DM (`dm:<a>:<b>:<s>`) narrows the recipient to session `<s>`, and the sender reads from any session | kept | `mansio_dm_read` / `mansio_dm_send` |
 | exchange | work-queue channels (claim state lives on the message row: `status`, `claimed_by`, `claimed_at`, `lease_until`) | yes | kept; the claim is a lease | `mansio_queue_claim` / `mansio_queue_ack` / `mansio_queue_status` |
-| state | `user_cursors` table via `/v1/cursors`, keyed `(user, session)` (not a channel). Backends without the table (Maildir, NATS) keep `_system:cursors:<user>[:<session>]` as the store | no (hidden unless `include_system`) | merged per channel (larger message id wins); the legacy channel is compacted to the latest snapshot (`system_policy.py`) | `mansio_poll` / `mansio_check_unread` (owner only) |
+| state | `subscriptions` table via `/v1/subscriptions`, keyed `(user, session, stream, mode, filter)` (not a channel); backends without `SubscriptionStore` (Maildir, NATS) use an in-process Bus fallback | no (not a channel) | each subscription stores its own scan high-water mark; `advance` is forward-only | `mansio_poll` / `mansio_wait` / `mansio_check_unread` (owner only) |
 | state | presence storage (one row per user and session; SQLite: `user_presence`; not a channel) | n/a | overwritten on each heartbeat | `mansio_user_status` / `mansio_agents` / `mansio_heartbeat` |
 | state | `_system:notifications:<user>` | no (hidden unless `include_system`) | kept (no compaction policy) | `mansio_notifications` (owner only) |
 | state | `_system:agents` (legacy presence log) | no | kept; retired/read-only legacy log — scoped reads and writes are 403, `MansioClient` writes presence through the heartbeat, presence table is the only roster | reads closed to scoped callers; privileged principals only (supertoken/admin; no-auth when allowed) |
@@ -417,7 +434,7 @@ Verified at master `82faebf`:
   transport (`client.py`); it no longer publishes to `_system:agents`. That
   channel is retired: scoped reads and writes are closed (`authz.py`), and the
   presence table is the only roster. Privileged principals can still reach it.
-- Only `_system:cursors:*` has a compaction policy (`system_policy.py`); on a table backend those channels hold only imported legacy snapshots.
+- `_system:cursors:*`, `user_cursors` and `/v1/cursors` were removed with the subscription model (SQLite v5→v6 drops `user_cursors`); `system_channel_policy` is currently a no-op.
 
 Rules: no new `_system:*` addresses. New state needs a table and an endpoint,
 not a channel. Column and retention claims above come from the code named;
@@ -426,7 +443,7 @@ the `_system:notifications:<user>` write path was not traced.
 ##### Access Control
 
 **System channels (`_system:*`)**: Scoped write access is restricted. `_system:agents` is retired and read-only: scoped reads and writes return **403 Forbidden**, and `MansioClient` announces with a heartbeat instead. The only scoped write exception is:
-- `_system:cursors:{own_user_id}` and `_system:cursors:{own_user_id}:{own_session}` — **only on a backend without the cursor table** (Maildir, NATS), where they are the cursor store; the session form is writable only when the request's `X-Mansio-Session` equals `{own_session}`. On a table backend these channels are closed to scoped writers (403, "write cursors through /v1/cursors"): cursors go through `PUT /v1/cursors`, and legacy snapshots are imported once at server start. The server's own `legacy_cursor_mirror` publish is not subject to this check.
+- `_system:cursors:*` is permanently closed to scoped callers; positions belong to subscriptions through `/v1/subscriptions`.
 
 Writes to any other `_system:*` channel by a regular agent return **403 Forbidden**. Supertokens bypass this restriction.
 
@@ -559,13 +576,24 @@ channel_send(channel: str, content: str, msg_type: str = "chat",
              metadata: dict | None = None, parent_id: str | None = None,
              intent: str | None = None) -> str
 
-# Read channel messages (random access, does NOT advance cursor)
+# Read a window of channel messages (does NOT create or advance subscriptions)
 channel_read(channel: str, limit: int = 10, after: str | None = None,
              order: Literal["oldest", "newest"] = "newest",
-             thread_id: str | None = None) -> list[Message]
+             thread_id: str | None = None, msg_type: str | None = None,
+             intent: str | None = None, include_own: bool = True,
+             kind: str | None = None, project: str | None = None,
+             task: str | None = None, assignee: str | None = None,
+             reviewer: str | None = None, schema_version: int | None = None) -> list[Message]
 
-# Incremental poll (cursor auto-advances, for tracking new messages)
-channel_poll(channel: str) -> list[Message]
+# Incremental poll (consumes a subscription and advances its scan watermark;
+# selector + include_own form the subscription filter)
+channel_poll(channel: str, *, include_own: bool = False, limit: int = 100,
+             kind: str | None = None, project: str | None = None,
+             task: str | None = None, assignee: str | None = None,
+             reviewer: str | None = None, schema_version: int | None = None,
+             msg_type: str | None = None, thread_id: str | None = None,
+             intent: str | None = None) -> list[Message]
+channel_poll_batch(...) -> PollBatch  # messages, truncated, next_position
 
 # List all channels; detail=True returns dicts with per-channel metadata
 channel_list(*, detail: bool = False) -> list[str] | list[dict]
@@ -651,72 +679,82 @@ dm_send(to_user, content, session_id=s)
   → channel_send(f"dm:{self.user_id}:{to_user}:{s}", content, msg_type="chat")
 ```
 
-#### 3.5.5 Cursor Management
+#### 3.5.5 Subscription Consumption Management
 
-MansioClient maintains per-channel cursors for incremental message reading.
+`MansioClient` keeps incremental consumption positions in persisted
+**Subscriptions** instead of a per-channel cursor map.
 
-##### Two Read Modes
+##### Consume vs. inspect
 
-| Method | Cursor | Scenario |
-|--------|--------|----------|
-| `channel_poll(channel)` | ✅ Auto-advances | Track new messages continuously (primary use) |
-| `channel_read(channel, ...)` | ❌ Does not advance | Random access, browse history, conditional queries |
+| Method | Subscription / cursor | Scenario |
+|--------|-----------------------|----------|
+| `channel_poll` / `channel_poll_batch` / `AgentDelivery.pull` | ✅ Finds or creates the pull subscription and advances the scan watermark | Track new messages continuously (primary consumption path) |
+| `channel_read` / `AgentDelivery.read` | ❌ Window query; creates or advances no subscription | Random access, history, selector queries |
 
-##### Cursor Persistence
+A subscription is keyed by `(user_id, session_id, stream, mode, filter)`.
+The client uses `mode="pull"`. `filter` is the canonical JSON selector:
+metadata tags (`kind`, `project`, `task`, `assignee`, `reviewer`,
+`schema_version`) plus message fields (`msg_type`, `thread_id`, `intent`);
+`include_own=True` is also stored in the filter, so own-including and default
+own-excluding polls keep separate subscriptions and cursors. The filter is
+applied client-side to each scanned page; the cursor is the scan high-water
+mark (the last scanned message id in the page, including non-matching and
+own messages).
 
-On a backend with the cursor table (SQLite, Memory), the client reads and
-writes its cursor map through `GET`/`PUT /v1/cursors`; the server keeps one
-row set per `(user, session)` and merges per channel (the larger message id
-wins), so two sessions of one agent do not advance or roll back each other's
-position and two writers of one key cannot lower a position. Snapshots that
-older clients left in `_system:cursors:{user_id}[:{session_id}]` are imported
-into the table once at server start (idempotent, never lowers a position) and
-are not read afterwards. The legacy channels are closed to scoped writers.
+`limit` (1–10000, default 100) bounds scanned stream rows, not returned
+matches. `channel_poll_batch` fetches `limit+1` rows and uses one `limit=1`
+look-ahead when the server clamps a short page to decide `truncated`.
+`AgentDelivery.pull`, `mansio_wait`, the SessionStart hook and the watcher
+loop `poll_batch` until `truncated=false`, so backlogs larger than 100 are
+drained.
 
-A backend without the table (Maildir, NATS) serves the same endpoint but
-stores the map in the legacy channel `_system:cursors:{user_id}[:{session_id}]`
-and reads it back from there; it has no import step and keeps the channel
-writable. A server that answers 404/405/501 for the endpoint (no capability)
-makes the client use the message path itself: it persists the map as one
-`cursor_snapshot` message in `_system:cursors:{user_id}` (or
-`_system:cursors:{user_id}:{session_id}` with a session) and reads the newest
-snapshot back:
+##### Persistence and API
 
-```python
-# fallback path only
-channel = (
-    f"_system:cursors:{self.user_id}:{self.session_id}"
-    if self.session_id
-    else f"_system:cursors:{self.user_id}"
-)
-channel_send(
-    channel,
-    json.dumps(self._cursors),  # {"channel_a": "last_msg_id", ...}
-    msg_type="cursor_snapshot",
-)
+The server is the source of truth for subscription positions:
+
+- `GET /v1/subscriptions`: list the caller's subscriptions scoped by
+  `X-Mansio-Session`;
+- `POST /v1/subscriptions`: idempotently create or return one for
+  `(stream, mode, filter)`;
+- `POST /v1/subscriptions/<id>/advance`: advance `cursor` forward-only (a
+  lower cursor is ignored);
+- `DELETE /v1/subscriptions/<id>`: delete a subscription.
+
+`SubscriptionStore` is an optional backend capability implemented by SQLite
+(current schema v7; the `subscriptions` table was introduced in v5→v6) and
+Memory. SQLite stores the `subscriptions` table (`id`,
+`user_id`, `session_id`, `stream`, `mode`, `filter`, `cursor`, timestamps;
+unique key `(user_id, session_id, stream, mode, filter)`). Backends without it
+(Maildir, NATS) get the same API from an in-process `MemoryBackend` fallback
+inside the Bus, which is not durable across processes. The v5→v6 migration
+creates `subscriptions` and drops `user_cursors`; legacy `_system:cursors:*`
+channels and `cursor_snapshot` messages are no longer read or written.
+
+On construction the client sends a best-effort presence heartbeat, then calls
+`_restore_subscriptions()` through `GET /v1/subscriptions`; a transport error
+propagates. The first poll with a new selector creates that filter's
+subscription and starts from its empty cursor, reading matching history from
+the stream start; this is the normal behavior of independent filter positions.
+
+**Cross-session recovery flow**:
+
 ```
-
-**Cross-session Recovery Flow**:
-
-```
-Agent dies
-  → Respawn (same user_id + token, new or same runtime session)
+Agent process exits
+  → Respawn (same user_id + token, new or same session)
   → Create MansioClient
-  → _announce() writes a presence heartbeat (presence row)
-  → _restore_cursors() reads the cursor map (GET /v1/cursors)
-      session client: session row first, then the user-level row
-      for channels the session row does not have
-      no session: user-level row only
-  → channel_poll() resumes from the breakpoint
+  → _announce() sends a presence heartbeat (best effort)
+  → _restore_subscriptions() reads GET /v1/subscriptions (current session when X-Mansio-Session is set; all sessions of the user when no session is set)
+  → channel_poll() finds/creates that selector's subscription and continues from its cursor
 ```
 
-The user-level fallback is what makes an upgrade safe: a client that gains a
-session after an upgrade resumes the old position instead of replaying
-history. Once the session map advances, it is written to the session row
-only; the user-level row is never overwritten by a session.
-
-On the legacy channel path, snapshots accumulate in the cursor channel and the
-Bus's compaction policy keeps only the most recent one per channel.
+`check_unread` / `check_unread_report` never advance subscriptions: they scan
+each matching stored subscription (current session when `X-Mansio-Session` is
+set; all sessions of the user when no session is set) from its own `cursor`
+and union message ids (a channel without a subscription scans from the stream
+start); each subscription is capped at 10 pages × 100 rows, and a channel
+that stops at the cap with rows remaining is listed in `capped`. The
+`include_own` argument is always the caller's explicit value; it is not
+inferred from a stored subscription filter.
 
 ### 3.6 Adapter Layer & MansioServer
 
@@ -934,9 +972,9 @@ still accepted as deprecated aliases and emit a `DeprecationWarning`.
 
 A runtime session changes the delivery scope without changing the identity:
 
-- **Pull** (`channel_poll`): the cursor is persisted per
-  `(user_id, session_id)`. The first session after an upgrade starts from
-  the user-level snapshot for channels the session snapshot does not have.
+- **Pull** (`channel_poll`): each subscription is persisted per
+  `(user_id, session_id, stream, mode, filter)`; different sessions or
+  selectors advance independently and share no cursor.
 - **Queue** (`queue_publish` / `queue_claim` / `queue_ack`): leases and
   claim ownership are still per `user_id` in phase 1; per-session claim
   ownership is phase 2. An agent's two sessions can claim each other's work.
@@ -958,9 +996,10 @@ A session changes delivery scope, not authority. The token and its
   streams. The per-session presence row only records which runtime was
   active; it does not restrict sibling sessions.
 - A directed DM restricts *who receives* a message. It does not change
-  the delete rule (either participant may delete the channel) and it does
-  not make `_system:*` cursor channels private: reading `_system:*` stays
-  public, as before.
+  the delete rule (either participant may delete the channel). The
+  `_system:cursors:*` channels are removed; `_system:notifications:<user>`
+  stays owner-only and the other `_system:*` channels remain closed to scoped
+  callers.
 - Queue claim ownership and channel-metadata lookups are still keyed by
   `user_id`; threading `session_id` through those paths is phase 2.
 
@@ -1178,7 +1217,6 @@ Deleting a namespace deletes its streams and their messages.
 | `task_result` | Task result | namespace streams, dm:\* |
 | `notification` | Notification | _system:notifications:\* |
 | `presence` | Presence announcement (legacy; the client now uses a heartbeat) | _system:agents (retired, read-only) |
-| `cursor_snapshot` | Cursor snapshot | _system:cursors:\* |
 
 ### Thought Type Design (Inspired by ThinkTool)
 
@@ -1347,11 +1385,11 @@ addition; today every setting is a CLI flag.
 
 **Rationale**: Registration is a credential, not a message: it must be writable only by an operator, queried by exact match on every request, and deletable on revocation. Storing token hashes as messages would make every agent able to read and append to the credential store.
 
-### D5: Cursor Persistence in _system Channel
+### D5: Subscription Persistence
 
-**Decision**: Cursor positions live in the `user_cursors` table (`CursorStore`, reached through `GET/PUT /v1/cursors`). Earlier `_system:cursors:{user_id}` channel snapshots are imported into it once at server start (per-channel max, idempotent), and on a backend with the table that channel is closed to scoped writers. A backend without the table (such as Maildir) keeps the channel as its only store. See `design/STATE_PLANE.md` §2.4.
+**Decision**: Consumption positions are persisted as `Subscription` rows (`user_id`, `session_id`, `stream`, `mode`, `filter`, `cursor`), created, listed and advanced through `/v1/subscriptions`. Backends with `SubscriptionStore` (SQLite, Memory) persist them; other backends serve the API from an in-process Bus fallback. The old `user_cursors` table, `/v1/cursors` and `_system:cursors:*` channels were removed (SQLite v5→v6 drops the old table). See `design/STATE_PLANE.md`.
 
-**Rationale**: A cursor is state, not a message: a write should not pay for message ids, compaction and watch fan-out, and the table merges atomically per `(user, session)`, which removes the client read-modify-write race.
+**Rationale**: A position belongs to one consumer's selector over one stream, not to one `(user, session)` map shared by every channel. A forward-only server advance avoids client read-modify-write races and does not pay for message ids, compaction or watch fan-out.
 
 ### D6: HTTP Is the Only Client Transport
 
