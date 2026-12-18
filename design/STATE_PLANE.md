@@ -84,7 +84,8 @@ class SubscriptionStore(Protocol):
     def subscription_counts_by_stream(self) -> dict[str, int]: ...
 ```
 
-- **SQLiteBackend** (schema v6) implements `SubscriptionStore` with the
+- **SQLiteBackend** (current schema v7; v5→v6 introduced `subscriptions`)
+  implements `SubscriptionStore` with the
   `subscriptions` table and the unique key above. `advance_subscription` is
   forward-only and ignores a cursor that is not greater than the stored one.
 - **MemoryBackend** implements the same protocol in memory under its lock.

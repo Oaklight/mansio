@@ -721,7 +721,8 @@ The server is the source of truth for subscription positions:
 - `DELETE /v1/subscriptions/<id>`: delete a subscription.
 
 `SubscriptionStore` is an optional backend capability implemented by SQLite
-(schema v6) and Memory. SQLite stores the `subscriptions` table (`id`,
+(current schema v7; the `subscriptions` table was introduced in v5→v6) and
+Memory. SQLite stores the `subscriptions` table (`id`,
 `user_id`, `session_id`, `stream`, `mode`, `filter`, `cursor`, timestamps;
 unique key `(user_id, session_id, stream, mode, filter)`). Backends without it
 (Maildir, NATS) get the same API from an in-process `MemoryBackend` fallback

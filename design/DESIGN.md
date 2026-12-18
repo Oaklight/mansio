@@ -613,7 +613,7 @@ dm_send(to_user, content, session_id=s)
 - `POST /v1/subscriptions/<id>/advance`：前向推进 `cursor`（较小的 cursor 被忽略）；
 - `DELETE /v1/subscriptions/<id>`：删除订阅。
 
-`SubscriptionStore` 是可选 backend 能力。SQLite（schema v6）与 Memory 实现该协议：
+`SubscriptionStore` 是可选 backend 能力。SQLite（当前 schema v7；`subscriptions` 表在 v5→v6 引入）与 Memory 实现该协议：
 SQLite 使用 `subscriptions` 表（`id`、`user_id`、`session_id`、`stream`、`mode`、
 `filter`、`cursor`、时间戳，唯一键 `(user_id, session_id, stream, mode, filter)`）。
 没有该能力的后端（Maildir、NATS）由 Bus 的进程内 `MemoryBackend` fallback 提供
