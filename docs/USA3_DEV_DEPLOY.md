@@ -102,19 +102,43 @@ its own ahead of exporting the password.
 docker ps -a --filter name=mansio
 ss -ltnp | grep -E ':(18741|18742)\b' || true   # only these must be free; 8741/8742 are already in use by piazza-deploy
 
-# 2. Update the dev clone to this branch at its current head.
+# 2. Update the dev clone to this branch at its current head. The clone
+#    was left with a local, uncommitted edit to docker-compose.dev.yaml
+#    (the old "sed the image to mansio-dev:local" hack from before this
+#    file took an image variable) — check for that before touching
+#    anything, and preserve it instead of overwriting it:
 cd /opt/mansio-dev/src
+git status --short
+git diff --quiet -- docker/docker-compose.dev.yaml ||   cp docker/docker-compose.dev.yaml      "docker/docker-compose.dev.yaml.local-$(date -u +%Y%m%dT%H%M%SZ).bak"
 git fetch origin
 git checkout agent/coordinator/usa3-dev-instance
 git pull --ff-only origin agent/coordinator/usa3-dev-instance
+# `pull --ff-only` fails if the dirty file conflicts with the incoming
+# version — if so, inspect the backup above, confirm the committed
+# ${MANSIO_DEV_IMAGE} variable already covers whatever the local edit was
+# doing, and only then `git checkout -- docker/docker-compose.dev.yaml`
+# to take the tracked version. Do not discard the backup.
 # To track current master instead of this PR's branch once merged:
 #   git checkout master && git pull --ff-only origin master
 
 # 3. Build the image locally (same Dockerfile production uses) rather than
 #    pulling a registry tag, so this exercises current origin/master.
+#    Check for an existing build-start.sh first (it lives alongside the
+#    clone at /opt/mansio-dev/, not inside docker/) and read it before
+#    running it, since it may already do this:
+test -x /opt/mansio-dev/build-start.sh && cat /opt/mansio-dev/build-start.sh
+# Otherwise, do not assume the `build` PyPI package (python3 -m build) is
+# installed system-wide — it was missing on usa3. `pip wheel` builds a
+# wheel from a pyproject.toml project using pip alone, so a throwaway venv
+# is enough, with nothing left behind on the system interpreter:
 cd /opt/mansio-dev/src
-python3 -m build --wheel -o packages/mansio-core/dist packages/mansio-core
-python3 -m build --wheel -o packages/mansio/dist packages/mansio
+python3 -m venv /tmp/mansio-dev-build-venv
+. /tmp/mansio-dev-build-venv/bin/activate
+pip install -q --upgrade pip
+pip wheel --no-deps -w packages/mansio-core/dist packages/mansio-core
+pip wheel --no-deps -w packages/mansio/dist packages/mansio
+deactivate
+rm -rf /tmp/mansio-dev-build-venv
 docker build -f docker/Dockerfile -t mansio-dev:local \
   --build-arg LOCAL_CORE_WHEEL="$(basename packages/mansio-core/dist/*.whl)" \
   --build-arg LOCAL_WHEEL="$(basename packages/mansio/dist/*.whl)" .
