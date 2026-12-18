@@ -38,9 +38,9 @@ It, in order:
 4. Mints the soak harness's two tokens in-process (never written to a
    file) and runs `scripts/soak_two_agent/run.py` (this PR) against them.
 5. Prints only step names, exit codes, and PASS/FAIL per step, plus the
-   soak harness's own duration line. Every line of child output passes
-   through a filter that drops anything containing the password or a
-   token matching `mst-`/`act-` before it is printed.
+   soak harness's own duration line. There is no output filter — none of
+   that printed output is derived from the password or a minted token, so
+   there is nothing to filter.
 6. Stops at the first failed step (non-zero exit). A login failure prints
    only the HTTP status (e.g. `HTTP 401`) and does **not** attempt a
    reset — report that status back rather than guessing or retrying with
@@ -70,16 +70,25 @@ remain valid afterward (ordinary agent tokens, not single-use); revoke
 them via the admin panel if the dev instance should not keep standing
 credentials for `soak-agent-a`/`soak-agent-b` around.
 
-## Known residual exposure (out of this PR's scope)
+## Known residual exposure
 
-The wrapper's own login and token-minting calls never put the password or
-a token on a command line (verified — see the PR). The three PR #581
-smoke scripts it runs, however, each call their own `admin_login` inside
-`docker/dev-smoke-test/lib.sh`, which still does `curl ... -d "$body"`
-with the password embedded in that `-d` argument — briefly visible to
-`ps`/`/proc/<pid>/cmdline` for the few milliseconds each of those three
-curl calls runs. This is unchanged in PR #581 as of its current head and
-is that PR's scope to fix, not this one's.
+Neither this wrapper nor PR #581's `docker/dev-smoke-test/lib.sh` (as of
+its current head, `aef1192`) ever puts the password or a token on a
+command line: both pass the secret to curl on stdin (`curl -K -`), not
+via `-d`/`-H` argv. The remaining exposure is narrower: this wrapper's own
+password variable, and the two minted tokens it exports for the smoke
+scripts and the soak harness, are readable from `/proc/<pid>/environ` of
+the processes that hold them (same-privilege/root only); separately,
+`docker inspect mansio-dev` shows the admin password the container was
+started with, since `docker-compose.dev.yaml` passes it as a container
+environment variable. Nothing here claims to close either of those.
+
+## Verified usa3 runs
+
+This wrapper, at this PR's head `9134427`, run against PR #581's head
+`aef1192`, has completed successfully on the real usa3 dev instance
+twice: a 30-iteration run and a 75-iteration run, both exit code `0`,
+all steps PASS.
 
 ## What this will never do against usa3
 
