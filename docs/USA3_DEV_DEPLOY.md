@@ -1,18 +1,16 @@
 # usa3 dev instance — deploy plan
 
-Status: **deployed from `994b463`, root login already bootstrapped with an
-unrecoverable password; needs a reset+redeploy, not yet done**. LocalMCP's
-existing `mansio-dev` container on `usa3.svr.oaklight.top` used the image's
-default `--remote` command: health passes, `18741`/`18742` are loopback-only,
-and the existing `piazza-deploy` `mansio` container on the same host was not
-touched — but `--remote` auto-generated an admin password that is never
-fully logged, and that deploy's `data-dev/mansio.db` already has an active
-`root` login from it. A root login, once created, is permanent — the
-database is authoritative, and simply recreating the container with a new
-`MANSIO_ADMIN_PASSWORD` does **not** rotate it (reproduced locally: old
-password still works, new one gets 401). Fixing this requires the
-backup-and-reset procedure below, done once, before the next deploy. The
-**message roundtrip against actual usa3 has still not been verified.**
+Status: **the one-time reset below was done on 2026-12-18 15:52 UTC**
+(`data-dev` is mode `0700`; the old database is kept as
+`data-dev.bak-20261218T155250Z`). The dev-only admin password lives in the
+mode-0600 file `/root/.mansio-dev/admin-password`. **Do not reset again.**
+The smoke scripts and the two-agent soak (PR #583) were run against actual
+usa3 at `aef1192` + `9134427`, both with exit 0. The `piazza-deploy` `mansio`
+container on the same host was never touched. The history below explains why
+the reset was needed: the original `--remote` deploy auto-generated an admin
+password that was never fully logged, and a root login, once created, is
+permanent (recreating the container with a new `MANSIO_ADMIN_PASSWORD` does
+**not** rotate it).
 
 This session has no SSH access to usa3; LocalMCP
 (`root@usa3.svr.oaklight.top:38462`) runs the commands below.
@@ -148,8 +146,15 @@ docker build -f docker/Dockerfile -t mansio-dev:local \
 #    every subcommand. Generate a fresh dev-only password, do not reuse
 #    any production credential, and do not write it to a file in the repo.
 export MANSIO_DEV_IMAGE=mansio-dev:local
-export MANSIO_DEV_ADMIN_PASSWORD="$(openssl rand -base64 24)"
-echo "Dev admin password (save it now, it is not logged): $MANSIO_DEV_ADMIN_PASSWORD"
+#    Keep the password in a mode-0600 file outside the repo and never print
+#    it (no echo, no shell history, no chat or log paste).
+umask 077
+install -d -m 700 /root/.mansio-dev
+[ -e /root/.mansio-dev/admin-password ] && { echo "password file exists, refusing to overwrite" >&2; exit 1; }
+openssl rand -base64 24 > /root/.mansio-dev/admin-password
+chmod 600 /root/.mansio-dev/admin-password
+MANSIO_DEV_ADMIN_PASSWORD="$(cat /root/.mansio-dev/admin-password)"
+export MANSIO_DEV_ADMIN_PASSWORD
 cd /opt/mansio-dev/src/docker
 
 # 4a. One-time reset: data-dev/mansio.db already has a root login from an
@@ -186,9 +191,10 @@ cd /opt/mansio-dev/src/docker/dev-smoke-test
 ```
 
 `MANSIO_DEV_ADMIN_PASSWORD` must already be exported (step 4 set it in the
-same shell; export it again in a fresh shell/session using the value saved
-from step 4 — it is not retrievable from the container otherwise, and
-resetting it again requires another database reset). Each script logs in
+same shell). In a fresh shell, load it from the mode-0600 file without
+printing it: `MANSIO_DEV_ADMIN_PASSWORD="$(cat /root/.mansio-dev/admin-password)"; export MANSIO_DEV_ADMIN_PASSWORD`.
+It is not retrievable from the container otherwise, and resetting it again
+requires another database reset. Each script logs in
 to the admin panel (`POST /api/login`), mints the dev agent token(s) it
 needs (`POST /api/tokens`), exercises the real `/v1/publish`, `/v1/query`,
 `/v1/presence/heartbeat` and `/v1/presence/<user_id>` endpoints against
