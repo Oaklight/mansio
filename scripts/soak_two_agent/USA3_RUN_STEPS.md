@@ -2,103 +2,70 @@
 
 Scope: this file is for whoever has SSH access to `cloud.usa3` (this
 session does not — confirmed again: no SSH config entry for the host here,
-and a direct connection attempt times out). It describes the exact steps
-to run `scripts/soak_two_agent/run.py`, plus the three existing smoke
-scripts from PR #581, against the usa3 dev instance at `127.0.0.1:18742`
-(loopback-only; run these on the usa3 host itself, or over an SSH tunnel to
-that loopback port).
+and a direct connection attempt times out).
+
+**Run only the reviewed wrapper below. Do not construct ad-hoc commands
+that read the admin password file, call `/api/login` directly, or echo a
+token — a direct secret-reading command was already blocked once by
+LocalMCP's security check.**
 
 ## Current state (per the usa3 operator, 2026-12-18 15:52 UTC)
 
 The dev DB was already backed up and reset: `/opt/mansio-dev/src/docker/data-dev`
 is mode `0700`, and `data-dev.bak-20261218T155250Z` exists alongside it. A
 dev-only admin password file exists at `/root/.mansio-dev/admin-password`
-on usa3.
+on usa3. **Do not reset the database again.**
 
-**Do not reset the database again.** Use the existing password file as-is.
-If login with it fails, diagnose (wrong path, stale/rotated file, wrong
-instance) — do not fall back to another reset.
+## The one command to run
 
-## What to check out on usa3
+```bash
+scripts/soak_two_agent/usa3_dev_run.sh /path/to/a/PR-581-checkout
+```
 
-Two branches' content is needed, since the smoke scripts live on PR #581
-and the soak harness lives on this PR:
+`scripts/soak_two_agent/usa3_dev_run.sh` (this PR, run from a checkout of
+the exact head this doc ships with) is the single reviewed entry point.
+It, in order:
 
-- PR #581 (`agent/coordinator/usa3-dev-instance`, latest reviewed head) for
-  `docker/dev-smoke-test/{lib.sh,roundtrip.sh,dm_session.sh,presence_heartbeat.sh}`
-  and `docker/docker-compose.dev.yaml`.
-- This PR (`agent/coordinator/soak-e2e-harness`) for
-  `scripts/soak_two_agent/run.py`.
+1. Refuses to run unless `GET /health` succeeds and `docker inspect` shows
+   the `mansio-dev` container actually running — and refuses
+   unconditionally if pointed at `piazza-deploy`.
+2. Reads `/root/.mansio-dev/admin-password` into a shell variable itself.
+   The password is never put on a command line, never echoed/printed, and
+   never written to a file.
+3. Sources `docker/dev-smoke-test/lib.sh` from the PR #581 checkout path
+   given as its one argument, logs in, then runs `roundtrip.sh`,
+   `dm_session.sh`, and `presence_heartbeat.sh` from that same checkout.
+4. Mints the soak harness's two tokens in-process (never written to a
+   file) and runs `scripts/soak_two_agent/run.py` (this PR) against them.
+5. Prints only step names, exit codes, and PASS/FAIL per step, plus the
+   soak harness's own duration line. Every line of child output passes
+   through a filter that drops anything containing the password or a
+   token matching `mst-`/`act-` before it is printed.
+6. Stops at the first failed step (non-zero exit). A login failure prints
+   only the HTTP status (e.g. `HTTP 401`) and does **not** attempt a
+   reset — report that status back rather than guessing or retrying with
+   a different password source.
 
-Either check out both branches into separate directories, or merge/cherry
-whichever files are missing into the working tree you run from — just
-don't mix in anything else from either branch's unrelated changes.
+PR #581's smoke-test files and this PR's harness are on different
+branches; the wrapper's one argument is wherever PR #581
+(`agent/coordinator/usa3-dev-instance`) is checked out on usa3.
 
-## Steps
+Optional env overrides exist (`MANSIO_DEV_PASSWORD_FILE`,
+`MANSIO_DEV_ADMIN_URL`, `MANSIO_DEV_API_URL`, `MANSIO_DEV_CONTAINER`,
+`MANSIO_USER_A`/`MANSIO_USER_B`, `SOAK_ITERATIONS`/`SOAK_INTERVAL_SECONDS`)
+— see the script's own header comment. They default to the real usa3
+values and should not need to be set on usa3 itself; they exist so this
+script can be validated against a disposable local instance first.
 
-1. Confirm the target is the isolated dev instance, not the pre-existing
-   `piazza-deploy` container also on usa3:
-   ```bash
-   curl -fsS http://127.0.0.1:18742/health; echo
-   docker inspect mansio-dev --format '{{.Config.Image}} {{.State.Status}}'
-   ```
-2. Read the admin password from the existing file into an environment
-   variable only — never echo it, never copy it into another file:
-   ```bash
-   export MANSIO_DEV_ADMIN_PASSWORD="$(cat /root/.mansio-dev/admin-password)"
-   ```
-3. Verify login works, using the existing helper (from the PR #581
-   checkout) rather than a one-off curl:
-   ```bash
-   cd /path/to/pr-581-checkout
-   . docker/dev-smoke-test/lib.sh
-   admin_login && echo "admin_login: ok"
-   ```
-   If this fails: do **not** reset the database. Instead check (a) the
-   password file's content has no trailing newline/whitespace issue, (b)
-   `mansio-dev` is actually the container this password was set on (not a
-   container recreated since), (c) the admin port really is `18741` on
-   this host. Report the exact curl/HTTP error back rather than guessing.
-4. Run the three existing smoke scripts (PR #581), still with
-   `MANSIO_DEV_ADMIN_PASSWORD` exported from step 2:
-   ```bash
-   cd /path/to/pr-581-checkout/docker/dev-smoke-test
-   ./roundtrip.sh
-   ./dm_session.sh
-   ./presence_heartbeat.sh
-   ```
-5. Mint exactly two tokens for the soak harness, in the same shell, so they
-   never touch a file:
-   ```bash
-   . /path/to/pr-581-checkout/docker/dev-smoke-test/lib.sh
-   admin_login
-   export MANSIO_TOKEN_A=$(create_dev_token "soak-agent-a")
-   export MANSIO_TOKEN_B=$(create_dev_token "soak-agent-b")
-   ```
-   Do not `echo "$MANSIO_TOKEN_A"` or write either token to a file. To
-   confirm they were set, check only that the variable is non-empty
-   (`[ -n "$MANSIO_TOKEN_A" ] && echo set`), never its value.
-6. Run the soak harness (this PR), against the loopback port:
-   ```bash
-   cd /path/to/pr-583-checkout
-   export MANSIO_API_URL=http://127.0.0.1:18742
-   export MANSIO_USER_A=soak-agent-a
-   export MANSIO_USER_B=soak-agent-b
-   python3 scripts/soak_two_agent/run.py
-   ```
-   Default run is ~2 minutes (30 iterations). For a ~5 minute run:
-   `SOAK_ITERATIONS=75 python3 scripts/soak_two_agent/run.py`.
-7. Report back the real output for every script run in steps 4 and 6: the
-   exit code and, for the soak harness, its own `PASS`/`FAILED` summary
-   lines and the wall-clock duration it printed (`soak run complete in
-   <n>s`). Do not report success unless the script's own exit code was 0 —
-   a human paraphrase of stdout is not a substitute for it.
-8. The two soak-harness tokens remain valid afterward (ordinary agent
-   tokens, not single-use). Revoke them via the admin panel if the dev
-   instance should not keep standing credentials for
-   `soak-agent-a`/`soak-agent-b` around.
+## Reporting back
 
-## What this harness will never do against usa3
+Report the exact output and the wrapper's own final exit code — a human
+paraphrase of stdout is not a substitute for it. The two minted tokens
+remain valid afterward (ordinary agent tokens, not single-use); revoke
+them via the admin panel if the dev instance should not keep standing
+credentials for `soak-agent-a`/`soak-agent-b` around.
+
+## What this will never do against usa3
 
 - It will not touch the `piazza-deploy` container or any production
   instance.
