@@ -242,6 +242,10 @@ class ChannelMeta:
 STREAM_TYPES = ("log", "queue", "record")
 SUBSCRIPTION_MODES = ("pull", "queue", "stream")
 RETENTION_COMPACTIONS = ("none", "keep_latest_per_sender")
+# Upper bound for RetentionPolicy.ttl_seconds (10 years). Bounding the
+# value keeps TTL arithmetic within datetime range and rejects malformed
+# oversized wire values before they reach stored metadata.
+MAX_RETENTION_TTL_SECONDS = 10 * 365 * 24 * 60 * 60
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,6 +281,8 @@ class RetentionPolicy:
                 isinstance(value, bool) or not isinstance(value, int) or value < 1
             ):
                 raise ValueError(f"{name} must be a positive integer or None")
+        if self.ttl_seconds is not None and self.ttl_seconds > MAX_RETENTION_TTL_SECONDS:
+            raise ValueError(f"ttl_seconds must be at most {MAX_RETENTION_TTL_SECONDS}")
         if self.compaction not in RETENTION_COMPACTIONS:
             allowed = ", ".join(RETENTION_COMPACTIONS)
             raise ValueError(f"compaction must be one of: {allowed}")

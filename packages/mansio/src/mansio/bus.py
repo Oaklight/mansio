@@ -232,12 +232,13 @@ class Bus:
 
         self._metrics.record()
         self._compaction_policy(self._backend, channel)
-        self.apply_retention(channel)
+        removed = self.apply_retention(channel)
 
-        # Notify subscribers of this process's own publish. Publishes from
-        # other processes reach the same subscribers through the backend
-        # watch started in subscribe().
-        self._notify(channel, msg)
+        # Notify subscribers of this process's own publish when the message
+        # survived retention. Publishes from other processes reach the same
+        # subscribers through the backend watch started in subscribe().
+        if removed == 0 or self._backend.get_message(msg_id) is not None:
+            self._notify(channel, msg)
 
         return msg_id
 
@@ -823,10 +824,16 @@ class Bus:
         policy = meta.retention
         if policy is None or policy.ttl_seconds is None:
             return False
-        created = datetime.fromisoformat(meta.created_at.replace("Z", "+00:00"))
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=timezone.utc)
-        return now_dt >= created + timedelta(seconds=policy.ttl_seconds)
+        try:
+            created = datetime.fromisoformat(meta.created_at.replace("Z", "+00:00"))
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            expires = created + timedelta(seconds=policy.ttl_seconds)
+        except (OverflowError, ValueError):
+            # Defensive guard for stored metadata written before TTL bounds
+            # existed: an unrepresentable expiry never becomes due here.
+            return False
+        return now_dt >= expires
 
     def _expire_if_due(self, meta: ChannelMeta, now_dt: datetime) -> bool:
         """Delete *meta* when its TTL elapsed and no queue claim protects it."""

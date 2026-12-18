@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from mansio_core.types import Message, RetentionPolicy, message_size_bytes
+from mansio_core.types import (
+    MAX_RETENTION_TTL_SECONDS,
+    Message,
+    RetentionPolicy,
+    message_size_bytes,
+)
 
 
 def test_retention_defaults_and_dict_round_trip() -> None:
@@ -33,6 +38,15 @@ def test_retention_defaults_and_dict_round_trip() -> None:
 def test_retention_rejects_invalid_positive_integer_fields(field: str, value: object) -> None:
     with pytest.raises(ValueError, match="positive integer"):
         RetentionPolicy(**{field: value})  # type: ignore[arg-type]
+
+
+def test_retention_bounds_ttl_seconds() -> None:
+    assert (
+        RetentionPolicy(ttl_seconds=MAX_RETENTION_TTL_SECONDS).ttl_seconds
+        == MAX_RETENTION_TTL_SECONDS
+    )
+    with pytest.raises(ValueError, match="ttl_seconds must be at most"):
+        RetentionPolicy(ttl_seconds=MAX_RETENTION_TTL_SECONDS + 1)
 
 
 def test_retention_rejects_unknown_compaction() -> None:

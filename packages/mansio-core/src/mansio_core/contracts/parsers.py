@@ -33,6 +33,7 @@ from mansio_core.contracts.queue import (
 )
 from mansio_core.types import (
     ALLOWED_PERMISSIONS,
+    MAX_RETENTION_TTL_SECONDS,
     RETENTION_COMPACTIONS,
     STREAM_TYPES,
     TAG_FIELDS,
@@ -363,6 +364,11 @@ def parse_retention(value: Any, *, field: str = "retention") -> RetentionPolicy 
             if isinstance(item, bool) or not isinstance(item, int) or item < 1:
                 raise ContractError(
                     f"'{field}.{key}' must be a positive integer", field=f"{field}.{key}"
+                )
+            if key == "ttl_seconds" and item > MAX_RETENTION_TTL_SECONDS:
+                raise ContractError(
+                    f"'{field}.ttl_seconds' must be at most {MAX_RETENTION_TTL_SECONDS}",
+                    field=f"{field}.ttl_seconds",
                 )
             parsed[key] = item
     if "compaction" in value and value["compaction"] is not None:

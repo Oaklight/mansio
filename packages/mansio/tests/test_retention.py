@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import urllib.error
+import urllib.request
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 
@@ -23,6 +26,7 @@ from mansio_core.contracts import (
     parse_namespace_create,
 )
 from mansio_core.types import (
+    MAX_RETENTION_TTL_SECONDS,
     ChannelMeta,
     Message,
     RetentionPolicy,
@@ -77,6 +81,24 @@ class TestRetentionEnforcement:
         bus.create_channel("tiny-log", ALICE, retention=RetentionPolicy(max_bytes=1))
         _publish(bus, "tiny-log", "payload")
         assert bus.query("tiny-log", limit=100) == []
+
+    def test_dropped_publish_does_not_notify_subscribers(self, bus: Bus) -> None:
+        bus.create_channel("tiny-log", ALICE, retention=RetentionPolicy(max_bytes=1))
+        seen: list[str] = []
+        bus.subscribe("tiny-log", lambda message: seen.append(message.payload))
+
+        _publish(bus, "tiny-log", "too-big")
+        assert seen == []
+
+    def test_retained_publish_still_notifies_subscribers(self, bus: Bus) -> None:
+        bus.create_channel("kept-log", ALICE, retention=RetentionPolicy(max_messages=2))
+        seen: list[str] = []
+        bus.subscribe("kept-log", lambda message: seen.append(message.payload))
+
+        for i in range(3):
+            _publish(bus, "kept-log", f"m{i}")
+        assert seen == ["m0", "m1", "m2"]
+        assert [m.payload for m in bus.query("kept-log", limit=100)] == ["m1", "m2"]
 
     def test_compaction_keeps_latest_per_sender(self, bus: Bus) -> None:
         bus.create_channel(
@@ -204,6 +226,27 @@ class TestStreamTTL:
         assert bus.query("temp", limit=100) == []
         assert bus.get_channel_meta("temp") is None
         assert bus.list_subscriptions(ALICE) == []
+
+    def test_stored_extreme_ttl_does_not_overflow_read_or_reap(self, bus: Bus) -> None:
+        policy = RetentionPolicy(ttl_seconds=60)
+        # Simulate metadata stored before the TTL bound existed.
+        object.__setattr__(policy, "ttl_seconds", 10**100)
+        bus.backend.create_channel(
+            ChannelMeta(
+                name="extreme-ttl",
+                owner=ALICE,
+                visibility="public",
+                created_at="2000-01-01T00:00:00+00:00",
+                type="log",
+                retention=policy,
+            )
+        )
+        _publish(bus, "extreme-ttl", "still-here")
+
+        assert bus.get_channel_meta("extreme-ttl") is not None
+        assert any(meta.name == "extreme-ttl" for meta in bus.list_channels_meta())
+        assert bus.reap_expired_channels() == []
+        assert [m.payload for m in bus.query("extreme-ttl", limit=100)] == ["still-here"]
 
     def test_unexpired_stream_keeps_messages(self, bus: Bus) -> None:
         bus.create_channel("live", ALICE, retention=RetentionPolicy(ttl_seconds=3600))
@@ -344,6 +387,8 @@ class TestRetentionAPI:
             {"max_messages": True},
             {"max_bytes": -5},
             {"ttl_seconds": 1.5},
+            {"ttl_seconds": MAX_RETENTION_TTL_SECONDS + 1},
+            {"ttl_seconds": 10**100},
             {"compaction": "drop_all"},
             {"unknown": 1},
         ],
@@ -351,6 +396,38 @@ class TestRetentionAPI:
     def test_parse_channel_create_rejects_invalid_retention(self, retention: object) -> None:
         with pytest.raises(ContractError):
             parse_channel_create({"name": "ch", "type": "log", "retention": retention})
+
+    def test_parse_channel_create_bounds_ttl_field(self) -> None:
+        assert (
+            parse_channel_create(
+                {
+                    "name": "ch",
+                    "type": "log",
+                    "retention": {"ttl_seconds": MAX_RETENTION_TTL_SECONDS},
+                }
+            ).retention.ttl_seconds
+            == MAX_RETENTION_TTL_SECONDS
+        )
+        with pytest.raises(ContractError) as exc:
+            parse_channel_create(
+                {
+                    "name": "ch",
+                    "type": "log",
+                    "retention": {"ttl_seconds": MAX_RETENTION_TTL_SECONDS + 1},
+                }
+            )
+        assert exc.value.field == "retention.ttl_seconds"
+
+    def test_parse_namespace_create_bounds_ttl(self) -> None:
+        with pytest.raises(ContractError) as exc:
+            parse_namespace_create(
+                {
+                    "template": "project",
+                    "name": "team",
+                    "retention": {"ttl_seconds": 10**100},
+                }
+            )
+        assert exc.value.field == "retention.ttl_seconds"
 
     def test_parse_namespace_create_accepts_retention(self) -> None:
         request = parse_namespace_create(
@@ -361,6 +438,27 @@ class TestRetentionAPI:
             }
         )
         assert request.retention == RetentionPolicy(max_messages=5, ttl_seconds=30)
+
+    def test_http_channel_create_rejects_oversized_ttl(self, server_url) -> None:
+        body = json.dumps(
+            {
+                "name": "project:team/ops",
+                "type": "log",
+                "owner": ALICE,
+                "retention": {"ttl_seconds": 10**100},
+            }
+        ).encode()
+        request = urllib.request.Request(
+            server_url + "/v1/channels",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(request, timeout=5)
+        assert exc.value.code == 400
+        payload = json.loads(exc.value.read().decode())
+        assert "ttl_seconds" in payload["message"]
 
     def test_channel_list_detail_and_admin_expose_retention(self) -> None:
         bus = Bus(backend=MemoryBackend())
@@ -396,5 +494,27 @@ class TestRetentionAPI:
             detail = view.channel_detail(Principal.admin(), "project:team/log")
             assert detail is not None
             assert detail["retention"] == policy.to_dict()
+        finally:
+            bus.close()
+
+    def test_admin_channel_rows_omit_unset_retention(self) -> None:
+        bus = Bus(backend=MemoryBackend())
+        try:
+            bus.create_channel("plain", ALICE)
+            _publish(bus, "plain", "hello")
+            ctx = OperationContext(
+                bus=bus,
+                authz=ChannelAuthorizer(bus),
+                token_store=None,
+                allow_unauthenticated=False,
+            )
+            view = AdminView(ctx, None)
+            summaries = view.channels(Principal.admin()).to_dict()["channels"]
+            summary = next(item for item in summaries if item["name"] == "plain")
+            assert "retention" not in summary
+
+            detail = view.channel_detail(Principal.admin(), "plain")
+            assert detail is not None
+            assert "retention" not in detail
         finally:
             bus.close()

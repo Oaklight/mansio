@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from mansio_core.types import (
+    MAX_RETENTION_TTL_SECONDS,
     STREAM_TYPES,
     SUBSCRIPTION_MODES,
     ACLEntry,
@@ -105,11 +106,20 @@ def _decode_retention(value: str | None) -> RetentionPolicy | None:
     data = json.loads(value)
     if not isinstance(data, dict):
         return None
+    ttl_seconds = data.get("ttl_seconds")
+    if (
+        isinstance(ttl_seconds, int)
+        and not isinstance(ttl_seconds, bool)
+        and ttl_seconds > MAX_RETENTION_TTL_SECONDS
+    ):
+        # Stored metadata from before the TTL bound existed: an
+        # unrepresentable expiry is treated as not expiring here.
+        ttl_seconds = None
     return RetentionPolicy(
         max_messages=data.get("max_messages"),
         max_bytes=data.get("max_bytes"),
         compaction=data.get("compaction", "none"),
-        ttl_seconds=data.get("ttl_seconds"),
+        ttl_seconds=ttl_seconds,
     )
 
 
