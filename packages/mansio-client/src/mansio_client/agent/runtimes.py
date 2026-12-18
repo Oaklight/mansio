@@ -72,6 +72,14 @@ RUNTIMES: dict[str, RuntimeSpec] = {
         user_hooks_relpath=Path(".gemini") / "config" / "hooks.json",
         mcp_scope="user",
     ),
+    "pi": RuntimeSpec(
+        name="pi",
+        config_relpath=Path(".pi") / "mcp.json",
+        hooks_relpath=None,
+        config_format="mcp-json",
+        poll_format="plain",
+        user_config_relpath=Path(".pi") / "agent" / "mcp.json",
+    ),
     "file": RuntimeSpec(
         name="file",
         config_relpath=Path(".mansio") / "config.json",
@@ -142,7 +150,12 @@ def _scoped_relpath(
 
 
 def config_path(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> Path:
-    """Return the runtime's MCP config path for *scope*."""
+    """Return the runtime's config path for *scope*.
+
+    For most runtimes this is also the MCP config file.  Claude Code keeps
+    MCP servers in a separate file (:func:`mcp_config_path`) and uses this
+    path for its hook settings.
+    """
     relpath = _scoped_relpath(
         scope,
         spec.config_relpath,
@@ -153,6 +166,19 @@ def config_path(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> Pa
         raise config.ConfigError(f"{spec.name} has no config path")
     root = Path.home() if spec.mcp_scope == "user" else scope_root(scope, cwd=cwd)
     return root / relpath
+
+
+def mcp_config_path(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> Path:
+    """Return the file where the runtime actually reads MCP servers.
+
+    Claude Code reads project MCP servers from ``.mcp.json`` and user MCP
+    servers from the top-level ``mcpServers`` key of ``~/.claude.json``;
+    its ``settings.json`` MCP key is not read.
+    """
+    if spec.name == "claude-code":
+        relpath = Path(".mcp.json") if scope == "project" else Path(".claude.json")
+        return scope_root(scope, cwd=cwd) / relpath
+    return config_path(spec, scope, cwd=cwd)
 
 
 def hooks_path(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> Path | None:
@@ -247,9 +273,13 @@ def read_env(spec: RuntimeSpec, scope: str, *, cwd: Path | None = None) -> dict 
     A local config written for a non-MCP tool surface fills in values that
     the runtime's MCP config does not supply; MCP values win on a conflict.
     """
-    path = config_path(spec, scope, cwd=cwd)
-    if spec.config_format in ("json", "agy-json"):
+    path = mcp_config_path(spec, scope, cwd=cwd)
+    if spec.config_format in ("json", "agy-json", "mcp-json"):
         env = _json_env(path)
+        if env is None and spec.name == "claude-code":
+            # Older installs wrote mcpServers into settings.json, which Claude
+            # Code itself does not read; still honour it when resolving env.
+            env = _json_env(config_path(spec, scope, cwd=cwd))
     elif spec.config_format == "opencode-json":
         env = _opencode_env(path)
     elif spec.config_format == "local-json":
@@ -316,6 +346,7 @@ def _specs_for(poll_format: str) -> list[RuntimeSpec]:
         RUNTIMES["codex"],
         RUNTIMES["opencode"],
         RUNTIMES["agy"],
+        RUNTIMES["pi"],
         RUNTIMES["file"],
     ]
 
@@ -428,7 +459,14 @@ def _install_without_mcp(
     cwd: Path | None,
     dry_run: bool,
 ) -> list[config.WriteResult]:
-    """Install the skill, hook and local config without registering MCP."""
+    """Install the skill, hook and local config without registering MCP.
+
+    opencode has no hook file format of its own: its idle wake is the managed
+    plugin registered in ``opencode.json`` plus the SessionStart hook block
+    the Claude/Codex-style installer shares.  With ``--no-mcp`` the installer
+    still writes the plugin tuple and file so the wake path does not depend
+    on MCP registration, and never invents hook events the runtime ignores.
+    """
     from . import tool_surface
 
     secrets = (token,) if token else ()
@@ -447,7 +485,40 @@ def _install_without_mcp(
         config.write_if_changed(skill, tool_surface.command_reference(), dry_run=dry_run)
     )
 
-    hooks_file = hooks_path(spec, scope, cwd=cwd) or config_path(spec, scope, cwd=cwd)
+    if spec.config_format == "opencode-json":
+        plugin_path = opencode_wake_plugin_path(spec, scope, cwd=cwd)
+        if wake is not None:
+            results.append(
+                config.write_if_changed(
+                    plugin_path,
+                    opencode_wake_plugin_text(),
+                    dry_run=dry_run,
+                    secrets=secrets,
+                )
+            )
+        config_path_value = config_path(spec, scope, cwd=cwd)
+        data = config.load_json(config_path_value)
+        config.merge_opencode_settings(
+            data,
+            url=url,
+            user_id=user_id,
+            token=token,
+            plugin_path=plugin_path,
+            plugin_options=_opencode_plugin_options(wake) if wake is not None else None,
+            install_plugin=wake is not None,
+            register_mcp=False,
+        )
+        results.append(
+            config.write_if_changed(
+                config_path_value, config.dump_json(data), dry_run=dry_run, secrets=secrets
+            )
+        )
+        return results
+
+    hooks_file = hooks_path(spec, scope, cwd=cwd)
+    if hooks_file is None and spec.config_format == "json":
+        # Claude Code keeps its hooks in settings.json beside the MCP file.
+        hooks_file = config_path(spec, scope, cwd=cwd)
     if hooks_file is not None:
         hooks = config.load_json(hooks_file)
         config.merge_session_start_hook(hooks, config.hook_command(spec.poll_format, channels))
@@ -543,10 +614,26 @@ def install(
     path = config_path(spec, scope, cwd=cwd)
 
     if spec.config_format == "json":
-        data = config.load_json(path)
-        config.merge_claude_settings(
-            data, url=url, user_id=user_id, token=token, wake=wake, channels=channels
+        # Claude Code: MCP servers live in .mcp.json (project) or
+        # ~/.claude.json (user); hooks stay in settings.json.
+        mcp_path = mcp_config_path(spec, scope, cwd=cwd)
+        data = config.load_json(mcp_path)
+        config.merge_claude_mcp(data, url=url, user_id=user_id, token=token)
+        results.append(
+            config.write_if_changed(
+                mcp_path, config.dump_json(data), dry_run=dry_run, secrets=secrets
+            )
         )
+        hooks = config.load_json(path)
+        config.merge_claude_hooks(hooks, wake=wake, channels=channels)
+        results.append(
+            config.write_if_changed(path, config.dump_json(hooks), dry_run=dry_run, secrets=secrets)
+        )
+        return results
+
+    if spec.config_format == "mcp-json":
+        data = config.load_json(path)
+        config.merge_mcp_server_json(data, url=url, user_id=user_id, token=token)
         results.append(
             config.write_if_changed(path, config.dump_json(data), dry_run=dry_run, secrets=secrets)
         )
@@ -623,6 +710,35 @@ def install(
     return results
 
 
+def _rewrite_json(
+    path: Path,
+    remove: Callable[[dict], None],
+    *,
+    dry_run: bool,
+) -> list[config.WriteResult]:
+    """Remove managed entries from *path* when it exists."""
+    if not path.exists():
+        return []
+    data = config.load_json(path)
+    remove(data)
+    return [config.write_if_changed(path, config.dump_json(data), dry_run=dry_run)]
+
+
+def _uninstall_claude(
+    spec: RuntimeSpec, scope: str, path: Path, *, cwd: Path | None, dry_run: bool
+) -> list[config.WriteResult]:
+    """Remove Claude MCP entries and hooks from both config locations."""
+    mcp_path = mcp_config_path(spec, scope, cwd=cwd)
+    results = _rewrite_json(mcp_path, config.remove_claude_mcp, dry_run=dry_run)
+
+    def clear_settings(data: dict) -> None:
+        config.remove_claude_hooks(data)
+        config.remove_claude_mcp(data)
+
+    results.extend(_rewrite_json(path, clear_settings, dry_run=dry_run))
+    return results
+
+
 def uninstall(
     spec: RuntimeSpec, scope: str, *, cwd: Path | None = None, dry_run: bool = False
 ) -> list[config.WriteResult]:
@@ -649,26 +765,25 @@ def uninstall(
         return results
 
     if spec.config_format == "json":
-        if path.exists():
-            data = config.load_json(path)
-            config.remove_claude_settings(data)
-            results.append(config.write_if_changed(path, config.dump_json(data), dry_run=dry_run))
-        return results
+        return results + _uninstall_claude(spec, scope, path, cwd=cwd, dry_run=dry_run)
+
+    if spec.config_format == "mcp-json":
+        return results + _rewrite_json(path, config.remove_mcp_server_json, dry_run=dry_run)
 
     if spec.config_format == "opencode-json":
         plugin_path = opencode_wake_plugin_path(spec, scope, cwd=cwd)
-        if path.exists():
-            data = config.load_json(path)
-            config.remove_opencode_settings(data, plugin_path=plugin_path)
-            results.append(config.write_if_changed(path, config.dump_json(data), dry_run=dry_run))
+        results.extend(
+            _rewrite_json(
+                path,
+                lambda data: config.remove_opencode_settings(data, plugin_path=plugin_path),
+                dry_run=dry_run,
+            )
+        )
         results.append(config.remove_file(plugin_path, dry_run=dry_run))
         return results
 
     if spec.config_format == "agy-json":
-        if path.exists():
-            data = config.load_json(path)
-            config.remove_agy_mcp(data)
-            results.append(config.write_if_changed(path, config.dump_json(data), dry_run=dry_run))
+        results.extend(_rewrite_json(path, config.remove_agy_mcp, dry_run=dry_run))
     elif path.exists():
         old = path.read_text(encoding="utf-8")
         results.append(config.write_if_changed(path, toml_edit.remove_server(old), dry_run=dry_run))

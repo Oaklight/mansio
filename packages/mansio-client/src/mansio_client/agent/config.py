@@ -145,8 +145,8 @@ MANIFESTS: dict[str, RuntimeManifest] = {
     ),
     "pi": RuntimeManifest(
         name="pi",
-        tool_surface="cli",
-        mcp=False,
+        tool_surface="mcp",
+        mcp=True,
         hooks_file=None,
         session_src="env",
         tier_support=frozenset({"steer", "nextTurn"}),
@@ -676,28 +676,35 @@ def merge_opencode_settings(
     plugin_path: Path | None,
     plugin_options: dict[str, object] | None = None,
     install_plugin: bool = True,
+    register_mcp: bool = True,
 ) -> None:
-    """Insert or update the MCP entry and managed idle-wake plugin."""
-    servers = root.setdefault("mcp", {})
-    if not isinstance(servers, dict):
-        raise ConfigError("'mcp' must be an object")
-    entry = servers.get(MCP_NAME)
-    if not isinstance(entry, dict):
-        entry = {}
-    environment = entry.get("environment")
-    if not isinstance(environment, dict):
-        environment = {}
+    """Insert or update the MCP entry and managed idle-wake plugin.
 
-    entry["type"] = "local"
-    entry["command"] = ["mansio-mcp"]
-    environment["MANSIO_URL"] = url
-    environment["MANSIO_USER_ID"] = user_id
-    if token is None:
-        environment.pop("MANSIO_TOKEN", None)
-    else:
-        environment["MANSIO_TOKEN"] = token
-    entry["environment"] = environment
-    servers[MCP_NAME] = entry
+    ``register_mcp=False`` keeps the MCP server entry untouched, so an
+    install with ``--no-mcp`` still registers the wake plugin without
+    registering the MCP server.
+    """
+    if register_mcp:
+        servers = root.setdefault("mcp", {})
+        if not isinstance(servers, dict):
+            raise ConfigError("'mcp' must be an object")
+        entry = servers.get(MCP_NAME)
+        if not isinstance(entry, dict):
+            entry = {}
+        environment = entry.get("environment")
+        if not isinstance(environment, dict):
+            environment = {}
+
+        entry["type"] = "local"
+        entry["command"] = ["mansio-mcp"]
+        environment["MANSIO_URL"] = url
+        environment["MANSIO_USER_ID"] = user_id
+        if token is None:
+            environment.pop("MANSIO_TOKEN", None)
+        else:
+            environment["MANSIO_TOKEN"] = token
+        entry["environment"] = environment
+        servers[MCP_NAME] = entry
 
     if plugin_path is None:
         _remove_opencode_plugin(root, None)
@@ -803,20 +810,88 @@ def remove_agy_stop_hooks(root: dict) -> None:
                 root.pop(name, None)
 
 
-def merge_claude_settings(
+def merge_claude_mcp(
     root: dict,
     *,
     url: str,
     user_id: str,
     token: str | None,
+) -> None:
+    """Insert or update the MANSIO MCP server entry in Claude's MCP config.
+
+    Claude Code reads MCP servers from the project ``.mcp.json`` or from the
+    top-level ``mcpServers`` key of ``~/.claude.json``; it does not read the
+    ``mcpServers`` key of ``settings.json``.  The entry matches the shape that
+    ``claude mcp add`` writes.
+    """
+    servers = root.setdefault("mcpServers", {})
+    if not isinstance(servers, dict):
+        raise ConfigError("'mcpServers' must be an object")
+    entry = servers.get(MCP_NAME)
+    if not isinstance(entry, dict):
+        entry = {}
+    env = entry.get("env")
+    if not isinstance(env, dict):
+        env = {}
+
+    entry["type"] = "stdio"
+    entry["command"] = "mansio-mcp"
+    entry["args"] = []
+    env["MANSIO_URL"] = url
+    env["MANSIO_USER_ID"] = user_id
+    if token is None:
+        env.pop("MANSIO_TOKEN", None)
+    else:
+        env["MANSIO_TOKEN"] = token
+    entry["env"] = env
+    servers[MCP_NAME] = entry
+
+
+def remove_claude_mcp(root: dict) -> None:
+    """Remove only the MANSIO MCP server entry from a Claude MCP config."""
+    servers = root.get("mcpServers")
+    if isinstance(servers, dict):
+        servers.pop(MCP_NAME, None)
+        if not servers:
+            root.pop("mcpServers", None)
+
+
+def merge_claude_hooks(
+    root: dict,
+    *,
     wake: WakeHookConfig | None = None,
     channels: str | None = None,
 ) -> None:
-    """Insert or update the MANSIO MCP entry, SessionStart, and wake hook.
+    """Insert or update the managed SessionStart and wake hooks.
 
     ``wake`` controls the managed ``Stop`` hook.  ``None`` removes any
     previously installed managed wake hook, so install is idempotent for
     both the default and ``--no-wake`` paths.
+    """
+    merge_session_start_hook(root, hook_command("claude", channels))
+    if wake is None:
+        remove_stop_wake_hooks(root)
+    else:
+        merge_stop_wake_hook(root, wake)
+
+
+def remove_claude_hooks(root: dict) -> None:
+    """Remove only the managed Claude Code SessionStart and Stop hooks."""
+    remove_session_start_hooks(root)
+    remove_stop_wake_hooks(root)
+
+
+def merge_mcp_server_json(
+    root: dict,
+    *,
+    url: str,
+    user_id: str,
+    token: str | None,
+) -> None:
+    """Insert or update MANSIO in a runtime's ``mcpServers`` JSON map.
+
+    Used by runtimes whose MCP config is a ``{"mcpServers": ...}`` document
+    separate from any hook file, such as pi's ``.pi/mcp.json``.
     """
     servers = root.setdefault("mcpServers", {})
     if not isinstance(servers, dict):
@@ -829,7 +904,6 @@ def merge_claude_settings(
         env = {}
 
     entry["command"] = "mansio-mcp"
-    entry["args"] = []
     env["MANSIO_URL"] = url
     env["MANSIO_USER_ID"] = user_id
     if token is None:
@@ -839,22 +913,14 @@ def merge_claude_settings(
     entry["env"] = env
     servers[MCP_NAME] = entry
 
-    merge_session_start_hook(root, hook_command("claude", channels))
-    if wake is None:
-        remove_stop_wake_hooks(root)
-    else:
-        merge_stop_wake_hook(root, wake)
 
-
-def remove_claude_settings(root: dict) -> None:
-    """Remove the MANSIO MCP entry and managed poll/wake hooks."""
+def remove_mcp_server_json(root: dict) -> None:
+    """Remove only the MANSIO entry from an ``mcpServers`` JSON map."""
     servers = root.get("mcpServers")
     if isinstance(servers, dict):
         servers.pop(MCP_NAME, None)
         if not servers:
             root.pop("mcpServers", None)
-    remove_session_start_hooks(root)
-    remove_stop_wake_hooks(root)
 
 
 def project_slug(directory: Path) -> str:

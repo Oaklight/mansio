@@ -85,6 +85,8 @@ class TestResolution:
         assert resolve_session_id("claude") == "claude-1"
         monkeypatch.setenv("CODEX_THREAD_ID", "codex-1")
         assert resolve_session_id("codex") == "codex-1"
+        monkeypatch.setenv("PI_SESSION_ID", "pi-1")
+        assert resolve_session_id("pi") == "pi-1"
 
     def test_codex_session_variable_wins_over_thread_id(self, monkeypatch) -> None:
         monkeypatch.setenv("CODEX_SESSION_ID", "codex-session")

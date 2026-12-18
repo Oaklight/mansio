@@ -16,15 +16,15 @@ live wake probe.
 
 | CLI | Tier support | Idle-wake mechanism | Body role | ACK strength | Status |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | `aside` and `nextTurn`; `Stop.block` / `asyncRewake` exit 2 / `additionalContext`; label `wake-with-context`, not `steer` | Managed `Stop` + `asyncRewake` watcher. Channels / cross-session socket are preview only | stderr becomes a system reminder; channel `content` is the full body | token in real assistant output, not the intent write | live idle wake `verified` 2026-12-07 (`wake-probe-claude`, echo). Channels idle delivery: 未验证 / unverified |
-| Codex CLI | Three tiers via app-server: `turn/steer`, `thread/inject_items`, `turn/start`; each has a precondition | `initialize` → `thread/resume` → `turn/start`; CLI `codex queue --thread` | user-role text | `turn/started` / `turn/completed`; queue ACK alone is not proof | dedicated-thread path `verified` 2026-12-05; live `codex queue` wake `verified` 2026-12-07 (`wake-probe-codex`, echo); `/hooks` trust gate 未验证 / unverified |
+| Claude Code | `aside` and `nextTurn`; `Stop.block` / `asyncRewake` exit 2 / `additionalContext`; label `wake-with-context`, not `steer` | Managed `Stop` + `asyncRewake` watcher. Channels / cross-session socket are preview only | stderr becomes a system reminder; channel `content` is the full body | token in real assistant output, not the intent write | live idle wake `verified` 2026-12-17 interactive TUI `CLW-1797546461` and intent wake (`CLAUDE-READY-4`); 2026-12-07 `wake-probe-claude`. Channels idle delivery: 未验证 / unverified |
+| Codex CLI | Three tiers via app-server: `turn/steer`, `thread/inject_items`, `turn/start`; each has a precondition | `initialize` → `thread/resume` → `turn/start`; CLI `codex queue --thread` | user-role text | `turn/started` / `turn/completed`; queue ACK alone is not proof | dedicated-thread path `verified` 2026-12-05; interactive TUI Stop→queue→new turn `verified` 2026-12-17 (`CDX-1797546706`); 2026-12-07 `wake-probe-codex`; `/hooks` trust gate 未验证 / unverified |
 | OMP | Three tiers via `sendMessage(..., deliverAs=..., triggerTurn=...)` | `triggerTurn: true`; an external process needs an extension bridge | user role; `attribution` is available | call confirms receipt only; echo confirms processing | OMP not installed; 未验证 / unverified |
 | official pi | `steer`, `followUp`, `nextTurn`; no `aside` | `triggerTurn: true` through a live extension bridge; RPC mode closes idle | user role; `attribution` is available | token in real assistant output | extension bridge live wake `verified` 2026-12-07 (`wake-probe-pi`, echo); RPC fallback 未验证 / unverified |
 | Copilot CLI | Notification user message; close to three tiers from vendor docs | `notification` hook injects a leading user message; `/remote on` web submit | user role | fire-and-forget; no ACK | External trigger 未验证 / unverified |
 | agy | `injectSteps`; ACP `session/prompt` | ACP stdio `initialize` → `session/resume` → `session/prompt`; Stop handler `decision:"continue"` | prompt / handler input | token in real ACP `session/update` text | live ACP wake `verified` 2026-12-07 (`wake-probe-agy`, echo); Amp vendor path 未验证 / unverified |
 | Qwen Code | `priority: "now" \| "next"`; partial tier coverage. `now` still queues: 未验证 / unverified | UDS user frame | `message.content` | API response; idle guarantee 未验证 / unverified | Candidate; 未验证 / unverified |
 | Cline | `steer_message`; strict next-turn queue: 未验证 / unverified | hub `session.send_input` | `parts` | API response; idle guarantee 未验证 / unverified | Candidate; 未验证 / unverified |
-| OpenCode | `additionalContext` + Stop continue; `aside` + `nextTurn` only | local HTTP `POST /session/{id}/prompt_async` | text parts | token in real session messages | live HTTP wake `verified` 2026-12-07 (`wake-probe-opencode`, echo) |
+| OpenCode | `additionalContext` + Stop continue; `aside` + `nextTurn` only | local HTTP `POST /session/{id}/prompt_async`; `session.idle` plugin → `session.prompt` | text parts | token in real session messages | live HTTP wake `verified` 2026-12-17 headless serve (`OCW-1797547184`, plugin→watch→session.prompt) and 2026-12-07 `wake-probe-opencode`; TUI idle wake 未验证 / unverified |
 | Gemini CLI / Cursor / Kimi / Windsurf / Kiro | `additionalContext` + Stop continue; `aside` + `nextTurn` only | No native external idle wake; file comments, in-loop hook, or a new turn | file text / UI queue | none | Degrade to nextTurn; 未验证 / unverified on each host |
 
 Do not record "supported" for Qwen `now`, Cline strict queue, Copilot external
@@ -50,7 +50,11 @@ The tmux fallback is a registered driver (`TmuxDriver`): when a saved map is
 configured and the declared native path is unavailable, `mansio-agent wake`
 types the full body into an idle pane after its draft/busy check. It is
 non-consuming and reports only `enqueued`; it is not a processed ACK. See
-`test_wake_tmux.py`. Its live wake is `未验证 / unverified`.
+`test_wake_tmux.py` and `test_agent_tmux_bridge.py`. The `tmux-bridge` loop
+against a real interactive Claude TUI was `verified` 2026-12-17 (`BRIDGE-TOKEN-999`
+round trip; pane idle detection tolerates horizontal rules). The `wake` driver
+route uses the same pane check; its own full-body typing was covered by unit
+tests, not a separate live probe.
 
 All five driver registrations and the CLI fallback are covered by
 `test_wake_intent_consumption.py::test_registry_has_all_five_runtimes` and

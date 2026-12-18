@@ -847,3 +847,34 @@ def test_tmux_wake_route_uses_a_fixed_line_and_enqueue_ack() -> None:
     assert decision.path == "tmux"
     assert receipt.state == "enqueued"
     assert typed == [f"Mansio: new message in {CHANNEL} id={ID1}. Call mansio_read and handle it."]
+
+
+def test_busy_pattern_tolerates_a_horizontal_rule_between_prompt_and_status() -> None:
+    """A full-screen TUI may draw a rule above the status bar, under the prompt."""
+    entry = _entry(prompt_pattern=r"^❯\s*$", busy_pattern="esc to interrupt")
+    idle = _Tmux(
+        screen=(
+            "● done\n"
+            "────────────────────────────────────────\n"
+            "❯\n"
+            "────────────────────────────────────────\n"
+            "  ⏵⏵ bypass permissions on (shift+tab to cycle)\n"
+        )
+    )
+    busy = _Tmux(
+        screen=(
+            "❯\n"
+            "────────────────────────────────────────\n"
+            "  ⏵⏵ bypass permissions on · esc to interrupt\n"
+        )
+    )
+    draft = _Tmux(
+        screen=(
+            "❯ half typed thought\n"
+            "────────────────────────────────────────\n"
+            "  ⏵⏵ bypass permissions on\n"
+        )
+    )
+    assert tmux_bridge.pane_state(idle, entry) == (True, "idle")
+    assert tmux_bridge.pane_state(busy, entry)[0] is False
+    assert tmux_bridge.pane_state(draft, entry)[0] is False

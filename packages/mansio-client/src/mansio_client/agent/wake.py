@@ -99,6 +99,20 @@ CAPABILITIES: dict[str, WakeCapability] = {
         ),
         evidence_date="2026-12-06",
     ),
+    "pi": WakeCapability(
+        runtime="pi",
+        status="verified",
+        mechanism=(
+            "extension bridge on a Unix socket -> `pi.sendMessage(..., triggerTurn:true)`; "
+            "`pi --mode rpc` fallback for a given session id"
+        ),
+        evidence=(
+            "live probe on pi 1.2.0 (2026-12-07, `wake-probe-pi`, token echo): the "
+            "shipped extension bridge woke an idle session; the RPC fallback was not "
+            "exercised in that probe"
+        ),
+        evidence_date="2026-12-07",
+    ),
     "generic": WakeCapability(
         runtime="generic",
         status="experimental",

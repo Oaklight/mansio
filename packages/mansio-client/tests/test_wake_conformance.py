@@ -327,12 +327,10 @@ def test_install_publish_wake_cursor_advance_uninstall(
     wake_config = config.WakeHookConfig(
         channels="dm:claude:peer", watch_timeout=10, host_timeout=20
     )
-    config.merge_claude_settings(
+    config.merge_claude_hooks(
         settings,
-        url="http://localhost:8742",
-        user_id="conformance-agent",
-        token=None,
         wake=wake_config,
+        channels=None,
     )
 
     stop_groups = settings["hooks"]["Stop"]
@@ -358,8 +356,7 @@ def test_install_publish_wake_cursor_advance_uninstall(
     assert server.cursor_history == [("session-1", "dm:claude:peer", "m1")]
     assert clock.now == 0
 
-    config.remove_claude_settings(settings)
-    assert "mcpServers" not in settings
+    config.remove_claude_hooks(settings)
     assert "hooks" not in settings
 
 
@@ -573,6 +570,7 @@ def test_runtime_matrix_declares_verified_and_experimental_hosts() -> None:
     assert wake.CAPABILITIES["codex"].status == "verified"
     assert wake.CAPABILITIES["opencode"].status == "verified"
     assert wake.CAPABILITIES["agy"].status == "verified"
+    assert wake.CAPABILITIES["pi"].status == "verified"
     assert wake.CAPABILITIES["generic"].status == "experimental"
     assert "codex queue" in wake.CAPABILITIES["codex"].summary()
     assert "no per-turn Stop" not in wake.CAPABILITIES["codex"].summary()
@@ -585,7 +583,7 @@ def test_managed_stop_hook_survives_json_round_trip() -> None:
     wake_config = config.WakeHookConfig(
         channels="dm:claude:peer", watch_timeout=30, host_timeout=45
     )
-    config.merge_claude_settings(root, url="u", user_id="i", token=None, wake=wake_config)
+    config.merge_claude_hooks(root, wake=wake_config, channels=None)
     text = config.dump_json(root)
     reloaded = json.loads(text)
 

@@ -5,10 +5,18 @@
 Register the mansio MCP server with Pi:
 
 ```bash
-pi mcp add mansio -- mansio-mcp \
-  --url "$MANSIO_URL" \
-  --user-id "$MANSIO_USER_ID" \
-  --token "$MANSIO_TOKEN"
+mansio-agent install pi --url "$MANSIO_URL" --id "$MANSIO_USER_ID"
+```
+
+That writes a `mansio` entry in `.pi/mcp.json` (project scope; approve the
+project when pi asks) or `~/.pi/agent/mcp.json` (user scope). To do it by hand:
+
+```bash
+pi mcp add mansio \
+  --env MANSIO_URL="$MANSIO_URL" \
+  --env MANSIO_USER_ID="$MANSIO_USER_ID" \
+  --env MANSIO_TOKEN="$MANSIO_TOKEN" \
+  -- mansio-mcp
 ```
 
 This makes all mansio tools available to the agent.

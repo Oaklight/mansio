@@ -79,6 +79,20 @@ def take_claude_intent(
     return payload
 
 
+class WakeIntentArmed(Exception):
+    """An external Claude wake intent was armed while the watcher waited.
+
+    The intent is consumed once; the watcher stops polling and exits with
+    ``WAKE_EXIT_CODE`` so the host re-enters the conversation with the
+    intent text.  This is how ``mansio-agent wake --runtime claude`` reaches
+    an idle session whose Stop watcher is already running.
+    """
+
+    def __init__(self, payload: dict[str, Any]) -> None:
+        super().__init__("wake intent armed")
+        self.payload = payload
+
+
 def resolve_watch_session(
     runtime: str | None,
     *,
@@ -295,6 +309,7 @@ def wait_for_messages(
     stderr: Any = sys.stderr,
     sleep: Sleep = time.sleep,
     monotonic: Monotonic = time.monotonic,
+    intent_check: Callable[[], dict[str, Any] | None] | None = None,
 ) -> list[tuple[str, Any]]:
     """Wait until one unfiltered pull returns messages or *timeout* expires.
 
@@ -310,9 +325,16 @@ def wait_for_messages(
         stderr: Stream for one-time per-channel errors.
         sleep: Sleep implementation, injected by tests.
         monotonic: Clock implementation, injected by tests.
+        intent_check: Optional callback polled before and after each poll
+            cycle for an armed Claude wake intent.  A non-``None`` result
+            stops the wait and raises :class:`WakeIntentArmed` with that
+            payload.
 
     Returns:
         A list of ``(channel, message)`` pairs.  Empty means timed out.
+
+    Raises:
+        WakeIntentArmed: When *intent_check* returns an intent payload.
     """
     deadline = None if timeout == 0 else monotonic() + timeout
     active = list(channels) if channels is not None else None
@@ -320,6 +342,10 @@ def wait_for_messages(
     warned: set[str] = set()
 
     while True:
+        if intent_check is not None:
+            intent = intent_check()
+            if intent is not None:
+                raise WakeIntentArmed(intent)
         now = monotonic()
         if active is None and now >= next_refresh:
             active = _user_channels(delivery)
@@ -328,6 +354,11 @@ def wait_for_messages(
         found = _poll_once(delivery, active or [], warned, stderr)
         if found:
             return found
+
+        if intent_check is not None:
+            intent = intent_check()
+            if intent is not None:
+                raise WakeIntentArmed(intent)
 
         if deadline is None:
             remaining = interval
@@ -388,6 +419,7 @@ def _watch_session(
     stream: Any,
     sleep: Sleep,
     monotonic: Monotonic,
+    intent_check: Callable[[], dict[str, Any] | None] | None = None,
 ) -> list[tuple[str, Any]] | None:
     """Run one locked watcher session; ``None`` means another owner holds it."""
     started = monotonic()
@@ -420,6 +452,7 @@ def _watch_session(
                 stderr=stream,
                 sleep=sleep,
                 monotonic=monotonic,
+                intent_check=intent_check,
             )
 
 
@@ -494,15 +527,24 @@ def run(
         print(f"mansio-agent watch: {exc}", file=stream)
         return 1
 
-    intent = take_claude_intent(
-        session_id=resolved_session,
-        workspace=cwd or Path.cwd(),
-    )
+    workspace = cwd or Path.cwd()
+    intent: dict[str, Any] | None = None
+    if poll_format == "claude":
+        intent = take_claude_intent(
+            session_id=resolved_session,
+            workspace=workspace,
+        )
     if intent is not None:
         text = _safe_text(str(intent.get("text", "")))
         tier = _safe_text(str(intent.get("tier", "")))
         print(f"[mansio] Wake intent tier={tier}: {text}", file=stream)
         return WAKE_EXIT_CODE
+
+    intent_check: Callable[[], dict[str, Any] | None] | None = None
+    if poll_format == "claude":
+
+        def intent_check() -> dict[str, Any] | None:
+            return take_claude_intent(session_id=resolved_session, workspace=workspace)
 
     try:
         messages = _watch_session(
@@ -517,7 +559,13 @@ def run(
             stream=stream,
             sleep=sleep,
             monotonic=monotonic,
+            intent_check=intent_check,
         )
+    except WakeIntentArmed as armed:
+        text = _safe_text(str(armed.payload.get("text", "")))
+        tier = _safe_text(str(armed.payload.get("tier", "")))
+        print(f"[mansio] Wake intent tier={tier}: {text}", file=stream)
+        return WAKE_EXIT_CODE
     except Exception as exc:
         print(f"mansio-agent watch: {type(exc).__name__}: {exc}", file=stream)
         return 1

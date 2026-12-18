@@ -66,3 +66,82 @@ def test_watch_uses_intent_before_bus_poll(monkeypatch: pytest.MonkeyPatch, tmp_
     )
     assert code == watch.WAKE_EXIT_CODE
     assert "external wake" in stderr.getvalue()
+
+
+def test_running_watcher_surfaces_an_intent_arriving_during_wait(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    state_dir = tmp_path / "mansio" / "wake"
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.setattr(watch.wake, "host_for", lambda _fmt: FakeHost())
+    monkeypatch.setattr(watch.runtimes, "resolve_connection", lambda *_a, **_k: ("http://x", "u"))
+    monkeypatch.setattr(watch.runtimes, "resolve_token", lambda *_a, **_k: None)
+
+    class Delivery:
+        def channels(self) -> list[str]:
+            return ["project:example/general"]
+
+        def pull(self, channel: str) -> list[object]:
+            return []
+
+    def sleep_then_arm(_seconds: float) -> None:
+        driver = ClaudeDriver(state_dir=state_dir, watcher_signal=lambda *_: True)
+        driver.wake("late wake", session_id="s3", tier="steer", workspace=tmp_path)
+
+    def run_session(**kwargs: object) -> list[tuple[str, object]]:
+        return watch.wait_for_messages(
+            Delivery(),
+            ["project:example/general"],
+            timeout=0,
+            interval=1,
+            stderr=io.StringIO(),
+            sleep=sleep_then_arm,
+            monotonic=lambda: 0.0,
+            intent_check=kwargs["intent_check"],
+        )
+
+    monkeypatch.setattr(watch, "_watch_session", run_session)
+    stderr = io.StringIO()
+    code = watch.run(
+        poll_format="claude",
+        channels=["project:example/general"],
+        token=None,
+        session_id="s3",
+        cwd=tmp_path,
+        stderr=stderr,
+    )
+    assert code == watch.WAKE_EXIT_CODE
+    assert "late wake" in stderr.getvalue()
+
+
+def test_waiting_watcher_consumes_intent_armed_later(tmp_path: Path) -> None:
+    """An intent armed during a poll is consumed before the timeout return."""
+    state_dir = tmp_path / "mansio" / "wake"
+    clock = {"t": 0.0}
+    armed = {"done": False}
+
+    class Delivery:
+        def pull(self, channel: str) -> list[object]:
+            # Simulate a poll that finishes after the 0.5s timeout deadline.
+            clock["t"] += 1.0
+            if not armed["done"]:
+                armed["done"] = True
+                driver = ClaudeDriver(state_dir=state_dir, watcher_signal=lambda *_: True)
+                driver.wake("late wake", session_id="s3", tier="steer", workspace=tmp_path)
+            return []
+
+    def intent_check() -> dict[str, object] | None:
+        return watch.take_claude_intent(session_id="s3", workspace=tmp_path, state_dir=state_dir)
+
+    with pytest.raises(watch.WakeIntentArmed) as exc:
+        watch.wait_for_messages(
+            Delivery(),  # type: ignore[arg-type]
+            ["project:example/general"],
+            timeout=0.5,
+            interval=1.0,
+            stderr=io.StringIO(),
+            sleep=lambda seconds: clock.__setitem__("t", clock["t"] + seconds),
+            monotonic=lambda: clock["t"],
+            intent_check=intent_check,
+        )
+    assert exc.value.payload["text"] == "late wake"

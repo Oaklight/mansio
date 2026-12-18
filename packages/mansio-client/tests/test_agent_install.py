@@ -48,13 +48,16 @@ def test_install_claude_project_writes_entry_and_hook(
         "claude-code-demo-1",
     )
     data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
-    entry = data["mcpServers"]["mansio"]
+    mcp = json.loads((tmp_path / ".mcp.json").read_text(encoding="utf-8"))
+    entry = mcp["mcpServers"]["mansio"]
+    assert entry["type"] == "stdio"
     assert entry["command"] == "mansio-mcp"
     assert entry["args"] == []
     assert entry["env"] == {
         "MANSIO_URL": "http://localhost:8742",
         "MANSIO_USER_ID": "claude-code-demo-1",
     }
+    assert "mcpServers" not in data
     hook = data["hooks"]["SessionStart"][0]["hooks"][0]
     assert hook == {
         "type": "command",
@@ -110,7 +113,7 @@ def test_token_not_written_without_write_token(
         "--token",
         "secret-token",
     )
-    path = tmp_path / ".claude" / "settings.json"
+    path = tmp_path / ".mcp.json"
     assert "secret-token" not in path.read_text(encoding="utf-8")
     data = json.loads(path.read_text(encoding="utf-8"))
     assert "MANSIO_TOKEN" not in data["mcpServers"]["mansio"]["env"]
@@ -132,7 +135,7 @@ def test_write_token_writes_value_and_private_mode(
         "secret-token",
         "--write-token",
     )
-    path = tmp_path / ".claude" / "settings.json"
+    path = tmp_path / ".mcp.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["mcpServers"]["mansio"]["env"]["MANSIO_TOKEN"] == "secret-token"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
@@ -200,20 +203,28 @@ def test_install_codex_preserves_unrelated_config(
 def test_uninstall_removes_only_our_entries(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    path = tmp_path / ".claude" / "settings.json"
-    path.parent.mkdir()
-    path.write_text(
+    mcp_path = tmp_path / ".mcp.json"
+    mcp_path.write_text(
         json.dumps({"mcpServers": {"other": {"command": "x"}}, "other": True}),
+        encoding="utf-8",
+    )
+    settings_path = tmp_path / ".claude" / "settings.json"
+    settings_path.parent.mkdir()
+    settings_path.write_text(
+        json.dumps({"other": True, "permissions": {"allow": ["Bash"]}}),
         encoding="utf-8",
     )
     _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x", "--id", "id-demo-1")
 
     _run(tmp_path, monkeypatch, "uninstall", "claude-code")
 
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(mcp_path.read_text(encoding="utf-8"))
     assert data["mcpServers"] == {"other": {"command": "x"}}
     assert data["other"] is True
-    assert "hooks" not in data
+    settings = json.loads(settings_path.read_text(encoding="utf-8"))
+    assert settings["other"] is True
+    assert settings["permissions"] == {"allow": ["Bash"]}
+    assert "hooks" not in settings
 
 
 def test_invalid_user_id_exits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
@@ -298,6 +309,11 @@ def test_user_scope_uses_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         "claude-code-demo-1",
     )
     assert (tmp_path / ".claude" / "settings.json").exists()
+    user = json.loads((tmp_path / ".claude.json").read_text(encoding="utf-8"))
+    assert user["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"] == "claude-code-demo-1"
+    assert "mcpServers" not in json.loads(
+        (tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8")
+    )
 
 
 def test_generated_id_is_reused_on_rerun(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -364,11 +380,10 @@ def test_create_channel_403_is_reported(
 def test_backup_keeps_the_pre_install_file_through_uninstall(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    path = tmp_path / ".claude" / "settings.json"
-    path.parent.mkdir()
+    path = tmp_path / ".mcp.json"
     original = json.dumps({"mcpServers": {"other": {"command": "x"}}}) + "\n"
     path.write_text(original, encoding="utf-8")
-    backup = path.with_name("settings.json.bak")
+    backup = path.with_name(".mcp.json.bak")
 
     _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x", "--id", "id-demo-1")
     assert backup.read_text(encoding="utf-8") == original
@@ -642,7 +657,7 @@ def test_reinstall_preserves_the_installed_token(
 ) -> None:
     args = ("install", "claude-code", "--url", "http://x", "--id", "id-demo-1")
     _run(tmp_path, monkeypatch, *args, "--token", "secret-token", "--write-token")
-    path = tmp_path / ".claude" / "settings.json"
+    path = tmp_path / ".mcp.json"
     assert (
         json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["mansio"]["env"]["MANSIO_TOKEN"]
         == "secret-token"
@@ -768,7 +783,7 @@ def test_experimental_stop_hook_rejects_claude_code(
 
 def test_install_id_precedence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def installed_id() -> str:
-        data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        data = json.loads((tmp_path / ".mcp.json").read_text(encoding="utf-8"))
         return data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"]
 
     base = ("install", "claude-code", "--url", "http://x")
@@ -793,7 +808,7 @@ def test_install_blank_env_user_id_is_ignored(
 ) -> None:
     monkeypatch.setenv("MANSIO_USER_ID", "   ")
     _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x")
-    data = json.loads((tmp_path / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    data = json.loads((tmp_path / ".mcp.json").read_text(encoding="utf-8"))
     assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"].startswith("claude-code-")
 
 
@@ -1298,3 +1313,106 @@ def test_expand_scopes_maps_each_supported_scope(scope: str, expected: tuple[str
 def test_expand_scopes_rejects_an_unknown_scope() -> None:
     with pytest.raises(config.ConfigError, match="unsupported scope"):
         runtimes.expand_scopes("workspace")
+
+
+def test_install_pi_writes_project_mcp_config_and_uninstalls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "pi",
+        "--url",
+        "http://localhost:8742",
+        "--id",
+        "pi-demo-1",
+    )
+
+    mcp = json.loads((tmp_path / ".pi" / "mcp.json").read_text(encoding="utf-8"))
+    entry = mcp["mcpServers"]["mansio"]
+    assert entry["command"] == "mansio-mcp"
+    assert entry["env"] == {
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "pi-demo-1",
+    }
+    assert not (tmp_path / ".mansio" / "hooks.json").exists()
+    assert runtimes.read_user_id(runtimes.RUNTIMES["pi"], "project") == "pi-demo-1"
+
+    _run(tmp_path, monkeypatch, "uninstall", "pi")
+
+    remaining = json.loads((tmp_path / ".pi" / "mcp.json").read_text(encoding="utf-8"))
+    assert "mcpServers" not in remaining
+
+
+def test_install_pi_user_scope_uses_pi_agent_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    work = tmp_path / "work"
+    home.mkdir()
+    work.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        work,
+        monkeypatch,
+        "install",
+        "pi",
+        "--scope",
+        "user",
+        "--url",
+        "http://x",
+        "--id",
+        "pi-demo-1",
+    )
+
+    path = home / ".pi" / "agent" / "mcp.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["mcpServers"]["mansio"]["env"]["MANSIO_USER_ID"] == "pi-demo-1"
+    assert not (work / ".pi").exists()
+
+
+def test_uninstall_claude_cleans_legacy_settings_mcp_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings_path = tmp_path / ".claude" / "settings.json"
+    settings_path.parent.mkdir()
+    settings_path.write_text(
+        json.dumps({"mcpServers": {"mansio": {"command": "mansio-mcp"}}}),
+        encoding="utf-8",
+    )
+    _run(tmp_path, monkeypatch, "install", "claude-code", "--url", "http://x", "--id", "id-demo-1")
+    _run(tmp_path, monkeypatch, "uninstall", "claude-code")
+
+    settings = json.loads(settings_path.read_text(encoding="utf-8"))
+    assert "mcpServers" not in settings
+    assert "hooks" not in settings
+
+
+def test_install_opencode_no_mcp_keeps_wake_plugin_without_mcp_registration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    _run(
+        tmp_path,
+        monkeypatch,
+        "install",
+        "opencode",
+        "--url",
+        "http://x",
+        "--id",
+        "opencode-demo-1",
+        "--no-mcp",
+    )
+    data = json.loads((tmp_path / "opencode.json").read_text(encoding="utf-8"))
+    assert "mcp" not in data
+    plugin = tmp_path / ".opencode" / config.OPENCODE_PLUGIN_NAME
+    assert plugin.exists()
+    assert _opencode_plugins(data, plugin)
+    assert "hooks" not in data
+    assert (tmp_path / ".mansio" / "config.json").exists()

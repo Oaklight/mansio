@@ -421,6 +421,9 @@ def _wake_config(
         # The native wake is the async Stop -> codex queue hook, installed
         # separately; _install enables it unless --no-wake is given.
         return None
+    if spec.name == "pi":
+        # pi uses its native extension/RPC wake driver and has no hook file.
+        return None
     if spec.name not in ("claude-code", "opencode", "agy"):
         print(
             f"warning: no managed idle-wake installer for {spec.name}; "
@@ -681,6 +684,12 @@ def _print_next_steps(
     elif spec.name == "agy":
         print(f"  {step}. review the installed agy Stop hook before running the agent")
         step += 1
+    elif spec.name == "pi":
+        print(
+            f"  {step}. start pi and approve the project MCP config when prompted "
+            "(pi --approve trusts project resources)"
+        )
+        step += 1
     print(f"  {step}. run: mansio-agent doctor")
 
 
@@ -843,10 +852,7 @@ def _wake_probe(args: argparse.Namespace) -> int:
         timeout=args.timeout,
         evidence_dir=evidence_dir,
     )
-    path = wake_probe.append_evidence(
-        evidence,
-        path=evidence_dir / "evidence.jsonl" if evidence_dir is not None else None,
-    )
+    path = wake_probe.evidence_path(evidence_dir)
     if args.format == "json":
         print(json.dumps(asdict(evidence), ensure_ascii=False))
     else:

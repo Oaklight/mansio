@@ -10,9 +10,31 @@ import pytest
 from mansio_client.agent import config
 
 
-def test_merge_claude_preserves_unknown_keys_and_is_idempotent() -> None:
-    root = {
+def test_merge_claude_mcp_and_hooks_preserve_unknown_keys_and_are_idempotent() -> None:
+    mcp_root = {
         "mcpServers": {"other": {"command": "x"}},
+        "permissions": {"allow": ["Bash"]},
+    }
+    config.merge_claude_mcp(
+        mcp_root, url="http://localhost:8742", user_id="claude-code-demo-1", token=None
+    )
+    first_mcp = json.dumps(mcp_root, sort_keys=True)
+    config.merge_claude_mcp(
+        mcp_root, url="http://localhost:8742", user_id="claude-code-demo-1", token=None
+    )
+    assert json.dumps(mcp_root, sort_keys=True) == first_mcp
+    assert mcp_root["mcpServers"]["other"] == {"command": "x"}
+    assert mcp_root["permissions"] == {"allow": ["Bash"]}
+    entry = mcp_root["mcpServers"]["mansio"]
+    assert entry["type"] == "stdio"
+    assert entry["command"] == "mansio-mcp"
+    assert entry["args"] == []
+    assert entry["env"] == {
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "claude-code-demo-1",
+    }
+
+    hooks_root = {
         "hooks": {
             "SessionStart": [
                 {
@@ -31,36 +53,30 @@ def test_merge_claude_preserves_unknown_keys_and_is_idempotent() -> None:
         },
         "permissions": {"allow": ["Bash"]},
     }
-
-    config.merge_claude_settings(
-        root, url="http://localhost:8742", user_id="claude-code-demo-1", token=None
-    )
-    first = json.dumps(root, sort_keys=True)
-    config.merge_claude_settings(
-        root, url="http://localhost:8742", user_id="claude-code-demo-1", token=None
-    )
-
-    assert json.dumps(root, sort_keys=True) == first
-    assert root["mcpServers"]["other"] == {"command": "x"}
-    assert root["permissions"] == {"allow": ["Bash"]}
-    entry = root["mcpServers"]["mansio"]
-    assert entry["command"] == "mansio-mcp"
-    assert entry["args"] == []
-    assert entry["env"] == {
-        "MANSIO_URL": "http://localhost:8742",
-        "MANSIO_USER_ID": "claude-code-demo-1",
-    }
-    hooks = root["hooks"]["SessionStart"][0]["hooks"]
+    config.merge_claude_hooks(hooks_root, wake=None, channels=None)
+    first_hooks = json.dumps(hooks_root, sort_keys=True)
+    config.merge_claude_hooks(hooks_root, wake=None, channels=None)
+    assert json.dumps(hooks_root, sort_keys=True) == first_hooks
+    hooks = hooks_root["hooks"]["SessionStart"][0]["hooks"]
     assert hooks[0]["statusMessage"] == "keep"
     assert hooks[1] == {"type": "command", "command": "other-tool"}
 
 
-def test_remove_claude_settings_removes_only_mansio() -> None:
-    root = {
+def test_remove_claude_mcp_and_hooks_remove_only_mansio() -> None:
+    mcp_root = {
         "mcpServers": {
             "mansio": {"command": "mansio-mcp"},
             "other": {"command": "x"},
         },
+        "permissions": {"allow": ["Bash"]},
+    }
+    config.remove_claude_mcp(mcp_root)
+    assert mcp_root == {
+        "mcpServers": {"other": {"command": "x"}},
+        "permissions": {"allow": ["Bash"]},
+    }
+
+    hooks_root = {
         "hooks": {
             "SessionStart": [
                 {
@@ -74,20 +90,17 @@ def test_remove_claude_settings_removes_only_mansio() -> None:
             "Stop": [{"hooks": [{"type": "command", "command": "keep"}]}],
         },
     }
-
-    config.remove_claude_settings(root)
-
-    assert root["mcpServers"] == {"other": {"command": "x"}}
-    hooks = root["hooks"]["SessionStart"][0]["hooks"]
+    config.remove_claude_hooks(hooks_root)
+    hooks = hooks_root["hooks"]["SessionStart"][0]["hooks"]
     assert hooks == [{"type": "command", "command": "other-tool"}]
-    assert root["hooks"]["Stop"] == [{"hooks": [{"type": "command", "command": "keep"}]}]
+    assert hooks_root["hooks"]["Stop"] == [{"hooks": [{"type": "command", "command": "keep"}]}]
 
 
 def test_token_is_written_or_removed_as_a_managed_key() -> None:
     root: dict = {}
-    config.merge_claude_settings(root, url="u", user_id="i", token="secret")
+    config.merge_claude_mcp(root, url="u", user_id="i", token="secret")
     assert root["mcpServers"]["mansio"]["env"]["MANSIO_TOKEN"] == "secret"
-    config.merge_claude_settings(root, url="u", user_id="i", token=None)
+    config.merge_claude_mcp(root, url="u", user_id="i", token=None)
     assert "MANSIO_TOKEN" not in root["mcpServers"]["mansio"]["env"]
 
 
@@ -293,9 +306,8 @@ def test_remove_stop_wake_hooks_preserves_unrelated_stop_hooks() -> None:
     assert hooks == [{"type": "command", "command": "other-stop"}]
 
 
-def test_remove_claude_settings_removes_both_managed_hooks() -> None:
+def test_remove_claude_hooks_removes_both_managed_hooks() -> None:
     root = {
-        "mcpServers": {"mansio": {"command": "mansio-mcp"}, "other": {"command": "x"}},
         "hooks": {
             "SessionStart": [
                 {
@@ -318,9 +330,8 @@ def test_remove_claude_settings_removes_both_managed_hooks() -> None:
         },
     }
 
-    config.remove_claude_settings(root)
+    config.remove_claude_hooks(root)
 
-    assert root["mcpServers"] == {"other": {"command": "x"}}
     assert "hooks" not in root
 
 
@@ -349,7 +360,7 @@ def test_merge_claude_settings_with_no_wake_removes_only_the_managed_stop_hook()
         }
     }
 
-    config.merge_claude_settings(root, url="u", user_id="i", token=None)
+    config.merge_claude_hooks(root, wake=None, channels=None)
 
     stop_groups = root["hooks"]["Stop"]
     assert [group["hooks"] for group in stop_groups] == [
@@ -619,6 +630,16 @@ def test_every_existing_runtime_has_an_mcp_manifest() -> None:
         assert manifest.degradation
     assert config.manifest_for("claude") is config.manifest_for("claude-code")
     assert config.manifest_for("codex").min_cli_version == "0.149.1"
+
+
+def test_pi_manifest_uses_mcp_and_native_wake() -> None:
+    manifest = config.manifest_for("pi")
+    assert manifest.tool_surface == "mcp"
+    assert manifest.mcp is True
+    assert manifest.hooks_file is None
+    assert manifest.session_src == "env"
+    assert manifest.wake == "native_turn"
+    assert manifest.wake_driver == "pi"
 
 
 def test_file_manifest_skips_mcp_and_uses_local_config() -> None:
