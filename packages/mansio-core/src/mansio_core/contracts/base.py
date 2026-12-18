@@ -117,6 +117,10 @@ def _wire_value(value: Any) -> Any:
             "granted_at": value.granted_at,
             "granted_by": value.granted_by,
         }
+    from mansio_core.contracts.streams import StreamInfo
+
+    if isinstance(value, StreamInfo):
+        return value.to_dict()
     if isinstance(value, list):
         return [_wire_value(item) for item in value]
     return value

@@ -241,6 +241,8 @@ class ChannelMeta:
 
 STREAM_TYPES = ("log", "queue", "record")
 SUBSCRIPTION_MODES = ("pull", "queue", "stream")
+MAX_PATTERN_STREAMS = 500
+"""Maximum visible streams a pattern selector may expand to."""
 RETENTION_COMPACTIONS = ("none", "keep_latest_per_sender")
 # Upper bound for RetentionPolicy.ttl_seconds (10 years). Bounding the
 # value keeps TTL arithmetic within datetime range and rejects malformed
@@ -413,6 +415,93 @@ def split_namespace_stream(name: str) -> tuple[str, str] | None:
     if not namespace or not stream:
         return None
     return namespace, stream
+
+
+def is_valid_namespace_name(namespace: str) -> bool:
+    """Return True for a canonical namespace name (``project:``, ``self:`` or ``tenant:``)."""
+    if namespace.startswith("project:"):
+        return is_valid_project_namespace_name(namespace[len("project:") :])
+    if namespace.startswith("self:"):
+        return is_valid_user_id(namespace[len("self:") :])
+    if namespace.startswith("tenant:"):
+        return is_valid_user_id(namespace[len("tenant:") :])
+    return False
+
+
+@dataclass(frozen=True, slots=True)
+class StreamPattern:
+    """A validated subscription selector that matches namespace streams.
+
+    The supported selectors are ``project:<project>/*``, ``tenant:<account>/*``,
+    ``self:<user>/*`` and the project discovery wildcard ``project:*/*``.  A
+    pattern matches whole namespaces, never raw channel names.
+    """
+
+    selector: str
+    template: str
+    target: str
+
+    @property
+    def wildcard(self) -> bool:
+        """Whether this selector is the project discovery wildcard."""
+        return self.template == "project" and self.target == "*"
+
+    def matches_namespace(self, namespace: str | None) -> bool:
+        """Return True when *namespace* is the concrete namespace this pattern addresses."""
+        if namespace is None or not is_valid_namespace_name(namespace):
+            return False
+        if self.wildcard:
+            return namespace.startswith("project:")
+        return namespace == f"{self.template}:{self.target}"
+
+
+def parse_stream_pattern(selector: str) -> StreamPattern:
+    """Parse *selector* as a subscription pattern or raise ``ValueError``.
+
+    Exactly one ``/`` is accepted, and the final segment must be ``*``.  The
+    namespace segment is one of the three namespace templates; only the
+    ``project`` template accepts ``*`` as its name.
+    """
+    if not isinstance(selector, str) or selector.count("/") != 1:
+        raise ValueError("Pattern selector must be '<template>:<name>/*' with exactly one '/'")
+    namespace, segment = selector.split("/", 1)
+    if not namespace or not segment:
+        raise ValueError("Pattern selector has an empty segment")
+    if segment != "*":
+        raise ValueError("Pattern selector must end with '/*' and allow no mid-segment wildcards")
+    if namespace.count(":") != 1:
+        raise ValueError("Pattern selector must name a namespace template")
+    template, target = namespace.split(":", 1)
+    if template not in ("project", "tenant", "self"):
+        raise ValueError("Pattern selector must use 'project:', 'tenant:' or 'self:'")
+    if not target:
+        raise ValueError("Pattern selector has an empty namespace name")
+    if target == "*":
+        if template != "project":
+            raise ValueError(f"'{template}:*/*' is not a valid discovery pattern")
+    elif template == "project":
+        if not is_valid_project_namespace_name(target):
+            raise ValueError("Invalid project name in pattern selector")
+    elif template == "tenant":
+        candidate = f"tenant:{target}"
+        if not is_valid_namespace_name(candidate):
+            raise ValueError("Invalid tenant account in pattern selector")
+    elif not is_valid_user_id(target):
+        raise ValueError("Invalid user id in pattern selector")
+    return StreamPattern(selector=selector, template=template, target=target)
+
+
+def looks_like_stream_pattern(value: str) -> bool:
+    """Return True when *value* is intended as a pattern (contains ``*``)."""
+    return isinstance(value, str) and "*" in value
+
+
+def try_parse_stream_pattern(value: str) -> StreamPattern | None:
+    """Return the parsed pattern for *value*, or ``None`` when it is invalid/not one."""
+    try:
+        return parse_stream_pattern(value)
+    except ValueError:
+        return None
 
 
 @dataclass(frozen=True, slots=True)

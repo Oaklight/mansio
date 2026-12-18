@@ -15,7 +15,7 @@ import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
-from mansio_core.types import Message, Subscription
+from mansio_core.types import Message, Subscription, looks_like_stream_pattern
 
 if TYPE_CHECKING:
     from mansio_client._state import ClientState
@@ -339,6 +339,15 @@ class SubscriptionMixin:
             include_own=include_own,
         )
         subscription = self._find_or_create_pull_subscription(channel, tag_filter)
+        if looks_like_stream_pattern(channel):
+            result = self._transport.subscription_poll(subscription.id, limit=limit)
+            messages = list(result.get("messages", []))
+            self._remember_messages(messages)
+            return PollBatch(
+                messages=messages,
+                truncated=bool(result.get("truncated", False)),
+                next_position=str(result.get("next_position", "")),
+            )
         page = self._transport.query(channel, after=subscription.cursor or None, limit=limit + 1)
         msgs = page[:limit]
         if len(page) > limit:
@@ -397,6 +406,20 @@ class SubscriptionMixin:
             if subscription.stream in channel_set:
                 subscriptions.setdefault(subscription.stream, []).append(subscription)
 
+        pattern_reports = [
+            self._transport.subscription_unread(subscription.id, include_own=include_own)
+            for subscription in self._subscriptions.values()
+            if looks_like_stream_pattern(subscription.stream)
+        ]
+        pattern_unread: dict[str, int] = {}
+        pattern_covered: set[str] = set()
+        for report in pattern_reports:
+            pattern_covered.update(str(name) for name in report.get("covered", []))
+            for channel, count in report.get("unread", {}).items():
+                count_int = int(count)
+                if count_int:
+                    pattern_unread[channel] = max(pattern_unread.get(channel, 0), count_int)
+
         unread: dict[str, int] = {}
         capped: list[str] = []
         for channel in user_channels:
@@ -414,6 +437,8 @@ class SubscriptionMixin:
                     )
                     seen.update(ids)
                     hit_cap = hit_cap or capped_here
+            elif channel in pattern_covered:
+                continue
             else:
                 ids, hit_cap = self._scan_unread(
                     channel, after=None, selector=None, include_own=include_own
@@ -423,6 +448,12 @@ class SubscriptionMixin:
                 unread[channel] = len(seen)
             if hit_cap:
                 capped.append(channel)
+        for channel, count in pattern_unread.items():
+            unread[channel] = max(unread.get(channel, 0), count)
+        for report in pattern_reports:
+            for channel in report.get("capped", []):
+                if channel not in capped:
+                    capped.append(channel)
         return UnreadReport(unread=unread, capped=capped)
 
     def _scan_unread(

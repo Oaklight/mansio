@@ -17,7 +17,13 @@ import json
 from dataclasses import dataclass, field, replace
 
 from mansio_core.contracts.admin import AdminConfigUpdate, AdminMessagesQuery, DeprovisionRequest
-from mansio_core.types import ChannelMeta, Message, UserPresence, is_valid_user_id
+from mansio_core.types import (
+    ChannelMeta,
+    Message,
+    UserPresence,
+    is_valid_user_id,
+    parse_stream_pattern,
+)
 
 from mansio.authz import ARCHIVE_OWNER, DM_PREFIX, dm_participants
 from mansio.operations import OperationContext, OperationError
@@ -98,12 +104,22 @@ def channels(
     live in-process SSE watchers attached to it.
     """
     require_admin(ctx, principal)
-    subscriptions = ctx.bus.persisted_subscription_counts()
+    raw_subscriptions = ctx.bus.persisted_subscription_counts()
     watchers = ctx.bus.subscription_counts()
     try:
         metas = {meta.name: meta for meta in ctx.bus.list_channels_meta()}
     except NotImplementedError:
         metas = {}
+    subscriptions: dict[str, int] = {}
+    for selector, count in raw_subscriptions.items():
+        try:
+            pattern = parse_stream_pattern(selector)
+        except ValueError:
+            subscriptions[selector] = subscriptions.get(selector, 0) + count
+            continue
+        for meta in metas.values():
+            if meta.namespace is not None and pattern.matches_namespace(meta.namespace):
+                subscriptions[meta.name] = subscriptions.get(meta.name, 0) + count
     summaries: list[ChannelSummary] = []
     for name in ctx.bus.channels():
         if not include_system and name.startswith("_system:"):

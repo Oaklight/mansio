@@ -9,7 +9,7 @@ import shutil
 import sqlite3
 import threading
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
@@ -126,7 +126,7 @@ def _decode_retention(value: str | None) -> RetentionPolicy | None:
 logger = get_logger(__name__)
 
 # Current schema version — bump when the schema changes.
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 _NAMESPACES_DDL = """\
 CREATE TABLE IF NOT EXISTS namespaces (
@@ -162,6 +162,18 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 );
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user
     ON subscriptions (user_id, session_id);
+"""
+
+_SUBSCRIPTION_CURSORS_DDL = """\
+CREATE TABLE IF NOT EXISTS subscription_cursors (
+    subscription_id TEXT NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,
+    stream TEXT NOT NULL,
+    cursor TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (subscription_id, stream)
+);
+CREATE INDEX IF NOT EXISTS idx_subscription_cursors_stream
+    ON subscription_cursors (stream);
 """
 
 # Migration history only: v4 -> v5 created this table, v5 -> v6 drops it.
@@ -226,6 +238,7 @@ CREATE TABLE IF NOT EXISTS user_presence (
 );
 """
     + _SUBSCRIPTIONS_DDL
+    + _SUBSCRIPTION_CURSORS_DDL
     + _NAMESPACES_DDL
     + """CREATE TABLE IF NOT EXISTS channels (
     name TEXT PRIMARY KEY,
@@ -565,6 +578,11 @@ def _migrate_v7_to_v8(conn: sqlite3.Connection) -> None:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN retention TEXT")
 
 
+def _migrate_v8_to_v9(conn: sqlite3.Connection) -> None:
+    """Add the per-stream ``subscription_cursors`` table for pattern subscriptions."""
+    conn.executescript(_SUBSCRIPTION_CURSORS_DDL)
+
+
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
@@ -573,6 +591,7 @@ _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     6: _migrate_v5_to_v6,
     7: _migrate_v6_to_v7,
     8: _migrate_v7_to_v8,
+    9: _migrate_v8_to_v9,
 }
 
 
@@ -1421,6 +1440,7 @@ class SQLiteBackend(
         with self._lock:
             # ACL entries cascade-deleted via FK
             cursor = self._conn.execute("DELETE FROM channels WHERE name = ?", (name,))
+            self._conn.execute("DELETE FROM subscription_cursors WHERE stream = ?", (name,))
             self._conn.commit()
             return cursor.rowcount > 0
 
@@ -1581,6 +1601,7 @@ class SQLiteBackend(
             for channel in channels:
                 self._conn.execute("DELETE FROM messages WHERE channel = ?", (channel,))
                 self._conn.execute("DELETE FROM subscriptions WHERE stream = ?", (channel,))
+                self._conn.execute("DELETE FROM subscription_cursors WHERE stream = ?", (channel,))
             self._conn.execute("DELETE FROM channels WHERE namespace = ?", (name,))
             self._conn.execute("DELETE FROM namespace_acl WHERE namespace = ?", (name,))
             cursor = self._conn.execute("DELETE FROM namespaces WHERE name = ?", (name,))
@@ -1914,26 +1935,39 @@ class SQLiteBackend(
         return None if row is None else self._subscription_from_row(row)
 
     def delete_subscription(self, sub_id: str, user_id: str) -> bool:
-        with self._lock:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "DELETE FROM subscription_cursors WHERE subscription_id = ? "
+                "AND subscription_id IN (SELECT id FROM subscriptions WHERE id = ? AND user_id = ?)",
+                (sub_id, sub_id, user_id),
+            )
             cursor = self._conn.execute(
                 "DELETE FROM subscriptions WHERE id = ? AND user_id = ?",
                 (sub_id, user_id),
             )
-            self._conn.commit()
             return cursor.rowcount > 0
 
     def delete_subscriptions(self, user_id: str, session_id: str | None = None) -> int:
-        with self._lock:
+        with self._lock, self._conn:
             if session_id is None:
+                self._conn.execute(
+                    "DELETE FROM subscription_cursors WHERE subscription_id IN "
+                    "(SELECT id FROM subscriptions WHERE user_id = ?)",
+                    (user_id,),
+                )
                 cursor = self._conn.execute(
                     "DELETE FROM subscriptions WHERE user_id = ?", (user_id,)
                 )
             else:
+                self._conn.execute(
+                    "DELETE FROM subscription_cursors WHERE subscription_id IN "
+                    "(SELECT id FROM subscriptions WHERE user_id = ? AND session_id = ?)",
+                    (user_id, session_id),
+                )
                 cursor = self._conn.execute(
                     "DELETE FROM subscriptions WHERE user_id = ? AND session_id = ?",
                     (user_id, session_id),
                 )
-            self._conn.commit()
             return cursor.rowcount
 
     def subscription_sessions(self, user_id: str) -> list[str]:
@@ -1951,6 +1985,39 @@ class SQLiteBackend(
                 "SELECT stream, COUNT(*) FROM subscriptions GROUP BY stream"
             ).fetchall()
         return {row[0]: int(row[1]) for row in rows}
+
+    def get_subscription_cursors(self, subscription_id: str) -> dict[str, str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT stream, cursor FROM subscription_cursors "
+                "WHERE subscription_id = ? ORDER BY stream",
+                (subscription_id,),
+            ).fetchall()
+        return {row[0]: row[1] for row in rows}
+
+    def advance_subscription_cursors(
+        self, subscription_id: str, cursors: Mapping[str, str]
+    ) -> dict[str, str]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._conn:
+            for stream in sorted(cursors):
+                cursor = cursors[stream]
+                if not isinstance(cursor, str) or not cursor:
+                    continue
+                self._conn.execute(
+                    "INSERT INTO subscription_cursors "
+                    "(subscription_id, stream, cursor, updated_at) VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT(subscription_id, stream) DO UPDATE SET "
+                    "cursor = excluded.cursor, updated_at = excluded.updated_at "
+                    "WHERE excluded.cursor > subscription_cursors.cursor",
+                    (subscription_id, stream, cursor, now),
+                )
+            rows = self._conn.execute(
+                "SELECT stream, cursor FROM subscription_cursors "
+                "WHERE subscription_id = ? ORDER BY stream",
+                (subscription_id,),
+            ).fetchall()
+        return {row[0]: row[1] for row in rows}
 
     # ── Presence ──────────────────────────────────────────────
 
@@ -2130,8 +2197,9 @@ class SQLiteBackend(
             return cursor.rowcount
 
     def delete_subscriptions_for_stream(self, stream: str) -> int:
-        """Delete every persisted subscription on *stream*; return count."""
+        """Delete concrete subscriptions and pattern cursors on *stream*."""
         with self._lock:
+            self._conn.execute("DELETE FROM subscription_cursors WHERE stream = ?", (stream,))
             cursor = self._conn.execute("DELETE FROM subscriptions WHERE stream = ?", (stream,))
             self._conn.commit()
             return cursor.rowcount

@@ -7,7 +7,7 @@ Defines the Backend ABC and optional capability protocols
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Literal, Protocol, runtime_checkable
 
 from mansio_core.types import (
@@ -862,6 +862,26 @@ class SubscriptionStore(Protocol):
             Mapping of stream name to the number of subscription rows on
             that stream, across every user and session. Streams with no
             subscriptions are absent.
+        """
+        ...
+
+    def get_subscription_cursors(self, subscription_id: str) -> dict[str, str]:
+        """Return the per-stream cursor map of a pattern subscription.
+
+        A concrete subscription has no entries here; its scalar cursor is
+        stored on the subscription row.  Concrete streams with no entry
+        start at the beginning of the stream.
+        """
+        ...
+
+    def advance_subscription_cursors(
+        self, subscription_id: str, cursors: Mapping[str, str]
+    ) -> dict[str, str]:
+        """Atomically advance several per-stream cursors; forward-only.
+
+        Every entry is applied in one transaction, so a failure advances no
+        cursor.  A cursor smaller than or equal to the stored one is ignored.
+        Returns the complete cursor map after the update.
         """
         ...
 

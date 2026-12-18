@@ -51,7 +51,13 @@ MODULE_ROUTES: list[tuple[Any, list[Route]]] = [
             (("GET",), r"^/v1/query$"),
         ],
     ),
-    (channel_routes, [(("GET",), r"^/v1/channels$")]),
+    (
+        channel_routes,
+        [
+            (("GET",), r"^/v1/channels$"),
+            (("GET",), r"^/v1/streams$"),
+        ],
+    ),
     (auth_routes, [(("GET",), r"^/v1/auth/check$")]),
     (
         channel_admin_routes,
@@ -108,6 +114,8 @@ MODULE_ROUTES: list[tuple[Any, list[Route]]] = [
             (("GET",), r"^/v1/subscriptions$"),
             (("POST",), r"^/v1/subscriptions$"),
             (("POST",), r"^/v1/subscriptions/([^/]+)/advance$"),
+            (("POST",), r"^/v1/subscriptions/([^/]+)/poll$"),
+            (("GET",), r"^/v1/subscriptions/([^/]+)/unread$"),
             (("DELETE",), r"^/v1/subscriptions/([^/]+)$"),
         ],
     ),
@@ -148,7 +156,7 @@ def test_full_route_table_is_the_modules_in_order() -> None:
 
     expected = [route for _, routes in MODULE_ROUTES for route in routes]
     assert actual == expected
-    assert len(actual) == 40
+    assert len(actual) == 43
 
 
 @pytest.mark.parametrize(

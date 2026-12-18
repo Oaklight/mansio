@@ -686,6 +686,20 @@ class Bus:
         """Whether the backend persists namespaces and their template streams."""
         return isinstance(self._backend, NamespaceStore)
 
+    @property
+    def stream_registry_supported(self) -> bool:
+        """Whether the backend has registry metadata for namespace-bound streams."""
+        return isinstance(self._backend, ChannelStore) and isinstance(self._backend, NamespaceStore)
+
+    @property
+    def patterns_supported(self) -> bool:
+        """Whether the backend supports pattern subscriptions and per-stream cursors."""
+        return (
+            isinstance(self._backend, ChannelStore)
+            and isinstance(self._backend, NamespaceStore)
+            and isinstance(self._backend, SubscriptionStore)
+        )
+
     def create_namespace(self, namespace: Namespace) -> Namespace:
         """Create a namespace and provision its template streams.
 
@@ -1202,6 +1216,14 @@ class Bus:
         a backend without persistent subscription storage).
         """
         return self._require_subscriptions().subscription_counts_by_stream()
+
+    def get_subscription_cursors(self, sub_id: str) -> dict[str, str]:
+        """Return one pattern subscription's per-stream cursor map."""
+        return self._require_subscriptions().get_subscription_cursors(sub_id)
+
+    def advance_subscription_cursors(self, sub_id: str, cursors: dict[str, str]) -> dict[str, str]:
+        """Atomically advance per-stream cursors of a pattern subscription."""
+        return self._require_subscriptions().advance_subscription_cursors(sub_id, cursors)
 
     # ── Presence (optional — Presenceable backends only) ─────
 
