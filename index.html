@@ -898,7 +898,7 @@ flowchart TB
   <h2><span class="num">10</span>v0.4.0 层级：Deployment → Tenant → Namespace → Stream → Subscription → Message</h2>
   <p class="sub">
     项目仍是 alpha，抽象可以整体重画。本节把今天的用法压成一条新的层级链：L0 部署、L1 租户、L2 命名空间、
-    L3 流、L4 订阅、L5 消息。L4 订阅与 L3 类型化流已落地（#560）；L2 命名空间已落地（#554 / PR #562），
+    L3 流、L4 订阅、L5 消息。L4 订阅与 L3 类型化流已落地（#560），L4 消费边界、poll 截断修复与 include_own 订阅身份已落地（PR #577）；L2 命名空间已落地（#554 / PR #562），
     按流保留与模式发现仍是目标。不做向后兼容，也不保留过渡期：直接按新层级切换。
     本节同时固定地址、命名空间归属与不可变性：普通 stream 必须且只能属于一个 namespace，
     完整地址创建后不可变，不允许无 namespace 的普通频道。
@@ -1067,10 +1067,10 @@ flowchart TB
     <table>
       <thead><tr><th>真正该统一的部分</th><th>现状</th><th>v0.4.0 规则</th></tr></thead>
       <tbody>
-        <tr><td>Selector</td><td><code>read</code> / <code>poll</code> 共用 selector：metadata tag（<code>kind</code> / <code>project</code> / <code>task</code> / <code>assignee</code> / <code>reviewer</code> / <code>schema_version</code>）加消息字段（<code>msg_type</code> / <code>thread_id</code> / <code>intent</code>）；<code>subscription.filter</code> 接受同一组键；<code>poll(include_own=True)</code> 也把 <code>include_own</code> 写入订阅 filter，使用独立订阅与游标（PR #570/#571）</td><td>一套 selector 类型：metadata tag + intent + thread，read / poll / subscription.filter 共用；<code>poll(include_own=True)</code> 把 <code>include_own</code> 写入订阅 filter，与默认 own-excluding 订阅各自持有游标（PR #570/#571）。</td></tr>
-        <tr><td>分页与截断</td><td><code>poll</code> 显式 <code>limit</code>（1–10000，默认 100，按扫描行计）；MCP <code>mansio_poll</code> 返回 <code>{messages, truncated}</code>，SDK <code>PollBatch</code> 带 <code>next_position</code>；<code>check_unread</code> 报告 <code>capped</code>（10 页 × 100 行）；<code>AgentDelivery.pull</code>、<code>wait</code>、SessionStart hook 与 watcher 循环到 <code>truncated=false</code>，不截断 >100 积压（PR #570/#571）</td><td>显式 <code>limit</code>；结果带 <code>next_position</code> / <code>truncated</code>；unread 报告 capped。</td></tr>
-        <tr><td>unread 定义</td><td>按频道对各匹配订阅从各自游标扫描并取并集（消息 id 去重），每订阅最多 10 页 × 100 行；停在页上限且仍有剩余时列入 <code>capped</code>；<code>mansio_check_unread</code> 不接受 selector 参数（PR #570/#571）</td><td><code>unread(selector)</code> 明确定义；计数与 poll 用同一 selector 和 limit。</td></tr>
-        <tr><td>own 默认</td><td>client <code>read</code> 默认 True，MCP / CLI 默认 False；<code>poll(include_own=True)</code> 与默认 <code>include_own=False</code> 分属不同订阅 filter 与游标（PR #570/#571）</td><td>在 delivery 层统一成一个默认；<code>include_own</code> 作为订阅 filter 身份。</td></tr>
+        <tr><td>Selector</td><td><code>read</code> / <code>poll</code> 共用 selector：metadata tag（<code>kind</code> / <code>project</code> / <code>task</code> / <code>assignee</code> / <code>reviewer</code> / <code>schema_version</code>）加消息字段（<code>msg_type</code> / <code>thread_id</code> / <code>intent</code>）；<code>subscription.filter</code> 接受同一组键；<code>poll(include_own=True)</code> 也把 <code>include_own</code> 写入订阅 filter，使用独立订阅与游标（PR #577）</td><td>一套 selector 类型：metadata tag + intent + thread，read / poll / subscription.filter 共用；<code>poll(include_own=True)</code> 把 <code>include_own</code> 写入订阅 filter，与默认 own-excluding 订阅各自持有游标（PR #577）。</td></tr>
+        <tr><td>分页与截断</td><td><code>poll</code> 显式 <code>limit</code>（1–10000，默认 100，按扫描行计）；MCP <code>mansio_poll</code> 返回 <code>{messages, truncated}</code>，SDK <code>PollBatch</code> 带 <code>next_position</code>；<code>check_unread</code> 报告 <code>capped</code>（10 页 × 100 行）；<code>AgentDelivery.pull</code>、<code>wait</code>、SessionStart hook 与 watcher 循环到 <code>truncated=false</code>，不截断 >100 积压（PR #577）</td><td>显式 <code>limit</code>；结果带 <code>next_position</code> / <code>truncated</code>；unread 报告 capped。</td></tr>
+        <tr><td>unread 定义</td><td>按频道对各匹配订阅从各自游标扫描并取并集（消息 id 去重），每订阅最多 10 页 × 100 行；停在页上限且仍有剩余时列入 <code>capped</code>；<code>mansio_check_unread</code> 不接受 selector 参数（PR #577）</td><td><code>unread(selector)</code> 明确定义；计数与 poll 用同一 selector 和 limit。</td></tr>
+        <tr><td>own 默认</td><td>client <code>read</code> 默认 True，MCP / CLI 默认 False；<code>poll(include_own=True)</code> 与默认 <code>include_own=False</code> 分属不同订阅 filter 与游标（PR #577）</td><td>在 delivery 层统一成一个默认；<code>include_own</code> 作为订阅 filter 身份。</td></tr>
       </tbody>
     </table>
   </div>
