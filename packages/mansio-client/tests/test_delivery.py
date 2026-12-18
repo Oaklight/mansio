@@ -197,6 +197,28 @@ def _delivery(messages: list[Any] | None = None) -> tuple[_FakeClient, AgentDeli
     return client, AgentDelivery(client)
 
 
+def test_pull_drains_a_backlog_larger_than_one_page() -> None:
+    client, delivery = _delivery([_message(f"m{i}") for i in range(205)])
+
+    pulled = delivery.pull("project:example/general")
+
+    assert [m.id for m in pulled] == [f"m{i}" for i in range(205)]
+    assert client.cursor == 205
+    assert len(client.polls) == 3
+    assert delivery.pull("project:example/general") == []
+    assert len(client.polls) == 4
+
+
+def test_pull_respects_limit_as_a_page_size() -> None:
+    client, delivery = _delivery([_message(f"m{i}") for i in range(5)])
+
+    pulled = delivery.pull("project:example/general", limit=2)
+
+    assert [m.id for m in pulled] == ["m0", "m1", "m2", "m3", "m4"]
+    assert client.cursor == 5
+    assert len(client.polls) == 3
+
+
 def test_pull_advances_the_cursor() -> None:
     client, delivery = _delivery([_message("m1"), _message("m2")])
 
@@ -314,6 +336,18 @@ def test_wait_rejects_a_timeout_above_the_maximum() -> None:
     with pytest.raises(ValueError) as exc:
         delivery.wait("project:example/general", MAX_WAIT_SECONDS + 1)
     assert str(exc.value) == f"timeout_seconds must be at most {MAX_WAIT_SECONDS}"
+
+
+def test_wait_returns_every_pending_page(clock: _Clock) -> None:
+    client, delivery = _delivery([_message(f"m{i}") for i in range(205)])
+
+    result = delivery.wait("project:example/agents", 5)
+
+    assert result.timed_out is False
+    assert [m.id for m in result.messages] == [f"m{i}" for i in range(205)]
+    assert client.cursor == 205
+    assert len(client.polls) == 3
+    assert clock.sleeps == []
 
 
 def test_wait_returns_as_soon_as_messages_arrive(clock: _Clock) -> None:

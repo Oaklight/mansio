@@ -703,3 +703,31 @@ def test_deliver_tagged_advances_dedupe_only_after_success() -> None:
     assert seen == {"m1", "m2"}
     assert sum("id=m1" in item for item in attempts) == 1
     assert sum("id=m2" in item for item in attempts) == 2
+
+
+class _PagedWatchClient:
+    def __init__(self) -> None:
+        self.backlog = [_message(f"m{i}") for i in range(205)]
+        self.cursor = 0
+
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, limit: int = 100, **_: object
+    ) -> PollBatch:
+        page = self.backlog[self.cursor : self.cursor + limit]
+        self.cursor += len(page)
+        return PollBatch(
+            messages=page,
+            truncated=self.cursor < len(self.backlog),
+            next_position=page[-1].id if page else "",
+        )
+
+
+def test_poll_once_drains_a_backlog_larger_than_one_page() -> None:
+    client = _PagedWatchClient()
+
+    found = watch._poll_once(
+        AgentDelivery(client), ["project:example/general"], set(), io.StringIO()
+    )
+
+    assert [message.id for _, message in found] == [f"m{i}" for i in range(205)]
+    assert client.cursor == 205

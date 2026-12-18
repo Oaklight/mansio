@@ -39,9 +39,10 @@ class AgentDelivery:
         :meth:`pull` advances the pull subscription for its
         ``(channel, selector)`` pair past everything it returns, before
         returning, so a crash after the call does not replay those
-        messages.  :meth:`poll_batch` is the same operation and also reports
-        whether the stream has more messages after the page.
-        :meth:`read` and :meth:`check_unread` never advance a
+        messages.  It drains every remaining page, so a backlog larger than
+        one scan page is returned in full.  :meth:`poll_batch` fetches one
+        bounded page and reports whether the stream has more messages after
+        it.  :meth:`read` and :meth:`check_unread` never advance a
         subscription; they may return the same messages again.
         :meth:`wait` is a pull loop on the same subscription, so it is
         at-most-once and blocks until a message arrives or the timeout
@@ -84,30 +85,36 @@ class AgentDelivery:
         intent: str | None = None,
         limit: int = DEFAULT_POLL_LIMIT,
     ) -> list[Message]:
-        """Return messages since the last pull and advance the subscription.
+        """Return all messages since the last pull and advance the subscription.
 
-        Each selector combination has its own pull subscription, so a
-        filtered pull neither skips nor replays messages belonging to a
-        different selector on the same channel.
+        Fetches pages of at most ``limit`` rows (default 100) until the
+        stream is caught up, so a backlog larger than one page is drained
+        rather than silently cut off.  Each selector combination has its own
+        pull subscription, so a filtered pull neither skips nor replays
+        messages belonging to a different selector on the same channel.
 
-        The result is one page of at most ``limit`` rows (default 100); the
-        truncation flag is dropped here. Call :meth:`poll_batch` when you need
-        to know whether more rows remain.
+        Call :meth:`poll_batch` for a single bounded page and its truncation
+        flag.
         """
-        return self.poll_batch(
-            channel,
-            include_own=include_own,
-            kind=kind,
-            project=project,
-            task=task,
-            assignee=assignee,
-            reviewer=reviewer,
-            schema_version=schema_version,
-            msg_type=msg_type,
-            thread_id=thread_id,
-            intent=intent,
-            limit=limit,
-        ).messages
+        messages: list[Message] = []
+        while True:
+            batch = self.poll_batch(
+                channel,
+                include_own=include_own,
+                kind=kind,
+                project=project,
+                task=task,
+                assignee=assignee,
+                reviewer=reviewer,
+                schema_version=schema_version,
+                msg_type=msg_type,
+                thread_id=thread_id,
+                intent=intent,
+                limit=limit,
+            )
+            messages.extend(batch.messages)
+            if not batch.truncated:
+                return messages
 
     def poll_batch(
         self,

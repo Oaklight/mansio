@@ -269,6 +269,9 @@ create|list|get|delete` wraps the lifecycle calls.
   zero) messages may be returned. `truncated` is true when more stream rows
   remain after the scanned page; the cursor advances to the last examined row,
   so the next poll resumes there.
+- `mansio_wait`, the SessionStart hook (`mansio-agent poll`) and the wake
+  watcher drain every pending page; only `mansio_poll` stops at one page and
+  reports `truncated`.
 - `log` and `record` are both replay streams. `record` differs in access
   (owner), not in delivery semantics; it is not a third mode. Only `queue`
   uses lease/ack delivery.
