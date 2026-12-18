@@ -31,6 +31,7 @@ import { ContractMismatch } from './contracts.js';
  * @property {number} sender_count
  * @property {number} subscription_count
  * @property {number} watcher_count
+ * @property {Object|null} retention
  * @property {string|null} last_message_time
  *
  * @typedef {Object} MessageTypeCount
@@ -42,6 +43,7 @@ import { ContractMismatch } from './contracts.js';
  * @property {number} message_count
  * @property {Array<string>} senders
  * @property {Array<MessageTypeCount>} msg_types
+ * @property {Object|null} retention
  * @property {string|null} last_message_time
  *
  * @typedef {Object} Message
@@ -278,6 +280,7 @@ export function toChannelSummary(raw) {
         sender_count: numberField(raw, 'sender_count', document),
         subscription_count: numberField(raw, 'subscription_count', document),
         watcher_count: numberField(raw, 'watcher_count', document),
+        retention: optionalObject(raw, 'retention', document),
         last_message_time: optionalString(raw, 'last_message_time', document),
     });
 }
@@ -301,6 +304,7 @@ export function toChannelDetail(raw) {
                 });
             }),
         ),
+        retention: optionalObject(raw, 'retention', document),
         last_message_time: optionalString(raw, 'last_message_time', document),
     });
 }

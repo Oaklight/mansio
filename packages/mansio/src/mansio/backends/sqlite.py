@@ -23,6 +23,7 @@ from mansio_core.types import (
     ClaimResult,
     Message,
     Namespace,
+    RetentionPolicy,
     Subscription,
     UserPresence,
     namespace_stream_name,
@@ -40,7 +41,10 @@ from mansio.backend_ports import (
     GroupStore,
     NamespaceStore,
     Presenceable,
+    Retentionable,
     SubscriptionStore,
+    retention_kept_indices,
+    validate_retention_limits,
 )
 
 # ``check_access_many`` splits its IN lists so a large listing stays under
@@ -87,10 +91,32 @@ def _decode_filter(value: str) -> dict | None:
     return decoded if isinstance(decoded, dict) else None
 
 
+def _encode_retention(policy: RetentionPolicy | None) -> str | None:
+    """Serialize a retention policy for storage, or ``None``."""
+    if policy is None:
+        return None
+    return json.dumps(policy.to_dict(), sort_keys=True, separators=(",", ":"))
+
+
+def _decode_retention(value: str | None) -> RetentionPolicy | None:
+    """Decode a stored retention policy JSON; ``None`` means unlimited."""
+    if not value:
+        return None
+    data = json.loads(value)
+    if not isinstance(data, dict):
+        return None
+    return RetentionPolicy(
+        max_messages=data.get("max_messages"),
+        max_bytes=data.get("max_bytes"),
+        compaction=data.get("compaction", "none"),
+        ttl_seconds=data.get("ttl_seconds"),
+    )
+
+
 logger = get_logger(__name__)
 
 # Current schema version — bump when the schema changes.
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 _NAMESPACES_DDL = """\
 CREATE TABLE IF NOT EXISTS namespaces (
@@ -98,7 +124,8 @@ CREATE TABLE IF NOT EXISTS namespaces (
     template TEXT NOT NULL,
     owner TEXT,
     account_id TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    retention TEXT
 );
 CREATE TABLE IF NOT EXISTS namespace_acl (
     namespace TEXT NOT NULL REFERENCES namespaces(name) ON DELETE CASCADE,
@@ -196,7 +223,8 @@ CREATE TABLE IF NOT EXISTS user_presence (
     visibility TEXT NOT NULL DEFAULT 'public',
     created_at TEXT NOT NULL,
     type TEXT NOT NULL DEFAULT 'log',
-    namespace TEXT REFERENCES namespaces(name) ON DELETE CASCADE
+    namespace TEXT REFERENCES namespaces(name) ON DELETE CASCADE,
+    retention TEXT
 );
 CREATE TABLE IF NOT EXISTS channel_acl (
     channel TEXT NOT NULL REFERENCES channels(name) ON DELETE CASCADE,
@@ -517,6 +545,16 @@ def _migrate_v6_to_v7(conn: sqlite3.Connection) -> None:
         )
 
 
+def _migrate_v7_to_v8(conn: sqlite3.Connection) -> None:
+    """Add retention JSON columns to channels and namespaces."""
+    for table in ("channels", "namespaces"):
+        if not _has_table(conn, table):
+            continue
+        columns = {row[1] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+        if "retention" not in columns:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN retention TEXT")
+
+
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     2: _migrate_v1_to_v2,
     3: _migrate_v2_to_v3,
@@ -524,6 +562,7 @@ _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     5: _migrate_v4_to_v5,
     6: _migrate_v5_to_v6,
     7: _migrate_v6_to_v7,
+    8: _migrate_v7_to_v8,
 }
 
 
@@ -531,6 +570,7 @@ class SQLiteBackend(
     Backend,
     Presenceable,
     SubscriptionStore,
+    Retentionable,
     Compactable,
     Deletable,
     ChannelStore,
@@ -1262,8 +1302,8 @@ class SQLiteBackend(
             try:
                 self._conn.execute(
                     "INSERT INTO channels "
-                    "(name, owner, visibility, created_at, type, namespace) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    "(name, owner, visibility, created_at, type, namespace, retention) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (
                         meta.name,
                         meta.owner,
@@ -1271,6 +1311,7 @@ class SQLiteBackend(
                         meta.created_at,
                         stream_type,
                         meta.namespace,
+                        _encode_retention(meta.retention),
                     ),
                 )
             except sqlite3.IntegrityError as exc:
@@ -1288,7 +1329,7 @@ class SQLiteBackend(
     def get_channel(self, name: str) -> ChannelMeta | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT name, owner, visibility, created_at, type, namespace "
+                "SELECT name, owner, visibility, created_at, type, namespace, retention "
                 "FROM channels WHERE name = ?",
                 (name,),
             ).fetchone()
@@ -1301,18 +1342,19 @@ class SQLiteBackend(
                 created_at=row[3],
                 type=row[4],
                 namespace=row[5],
+                retention=_decode_retention(row[6]),
             )
 
     def list_channels_meta(self, namespace: str | None = None) -> list[ChannelMeta]:
         with self._lock:
             if namespace is None:
                 rows = self._conn.execute(
-                    "SELECT name, owner, visibility, created_at, type, namespace "
+                    "SELECT name, owner, visibility, created_at, type, namespace, retention "
                     "FROM channels ORDER BY name"
                 ).fetchall()
             else:
                 rows = self._conn.execute(
-                    "SELECT name, owner, visibility, created_at, type, namespace "
+                    "SELECT name, owner, visibility, created_at, type, namespace, retention "
                     "FROM channels WHERE namespace = ? ORDER BY name",
                     (namespace,),
                 ).fetchall()
@@ -1324,6 +1366,7 @@ class SQLiteBackend(
                     created_at=r[3],
                     type=r[4],
                     namespace=r[5],
+                    retention=_decode_retention(r[6]),
                 )
                 for r in rows
             ]
@@ -1441,14 +1484,16 @@ class SQLiteBackend(
         with self._lock, self._conn:
             try:
                 self._conn.execute(
-                    "INSERT INTO namespaces (name, template, owner, account_id, created_at) "
-                    "VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO namespaces "
+                    "(name, template, owner, account_id, created_at, retention) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
                     (
                         namespace.name,
                         namespace.template,
                         namespace.owner,
                         namespace.account_id,
                         namespace.created_at,
+                        _encode_retention(namespace.retention),
                     ),
                 )
             except sqlite3.IntegrityError as exc:
@@ -1460,9 +1505,16 @@ class SQLiteBackend(
                 try:
                     self._conn.execute(
                         "INSERT INTO channels "
-                        "(name, owner, visibility, created_at, type, namespace) "
-                        "VALUES (?, ?, 'private', ?, ?, ?)",
-                        (channel, owner, namespace.created_at, stream_type, namespace.name),
+                        "(name, owner, visibility, created_at, type, namespace, retention) "
+                        "VALUES (?, ?, 'private', ?, ?, ?, ?)",
+                        (
+                            channel,
+                            owner,
+                            namespace.created_at,
+                            stream_type,
+                            namespace.name,
+                            _encode_retention(namespace.retention),
+                        ),
                     )
                 except sqlite3.IntegrityError as exc:
                     raise ValueError(f"Channel '{channel}' already exists") from exc
@@ -1477,7 +1529,7 @@ class SQLiteBackend(
     def get_namespace(self, name: str) -> Namespace | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT name, template, owner, account_id, created_at "
+                "SELECT name, template, owner, account_id, created_at, retention "
                 "FROM namespaces WHERE name = ?",
                 (name,),
             ).fetchone()
@@ -1489,12 +1541,14 @@ class SQLiteBackend(
             owner=row[2],
             account_id=row[3],
             created_at=row[4],
+            retention=_decode_retention(row[5]),
         )
 
     def list_namespaces(self) -> list[Namespace]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT name, template, owner, account_id, created_at FROM namespaces ORDER BY name"
+                "SELECT name, template, owner, account_id, created_at, retention "
+                "FROM namespaces ORDER BY name"
             ).fetchall()
         return [
             Namespace(
@@ -1503,6 +1557,7 @@ class SQLiteBackend(
                 owner=r[2],
                 account_id=r[3],
                 created_at=r[4],
+                retention=_decode_retention(r[5]),
             )
             for r in rows
         ]
@@ -2063,6 +2118,60 @@ class SQLiteBackend(
             cursor = self._conn.execute("DELETE FROM user_presence WHERE user_id = ?", (user_id,))
             self._conn.commit()
             return cursor.rowcount
+
+    def delete_subscriptions_for_stream(self, stream: str) -> int:
+        """Delete every persisted subscription on *stream*; return count."""
+        with self._lock:
+            cursor = self._conn.execute("DELETE FROM subscriptions WHERE stream = ?", (stream,))
+            self._conn.commit()
+            return cursor.rowcount
+
+    def has_unacked_claims(self, channel: str) -> bool:
+        """Whether *channel* has a claimed queue message not yet acked."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT 1 FROM messages WHERE channel = ? AND status = 'claimed' "
+                "AND acked_at IS NULL LIMIT 1",
+                (channel,),
+            ).fetchone()
+            return row is not None
+
+    @staticmethod
+    def _protected_claim_ids(rows: Sequence[sqlite3.Row]) -> set[str]:
+        return {row["id"] for row in rows if row["status"] == "claimed" and row["acked_at"] is None}
+
+    def apply_retention(
+        self,
+        channel: str,
+        *,
+        max_messages: int | None = None,
+        max_bytes: int | None = None,
+        keep_latest_per_sender: bool = False,
+    ) -> int:
+        """Enforce message-count, byte-size and compaction retention on *channel*."""
+        with self._lock, self._conn:
+            rows = self._conn.execute(
+                "SELECT * FROM messages WHERE channel = ? ORDER BY id ASC", (channel,)
+            ).fetchall()
+            if not rows:
+                validate_retention_limits(max_messages, max_bytes)
+                return 0
+            messages = [self._row_to_message(row) for row in rows]
+            kept_indices = retention_kept_indices(
+                messages,
+                self._protected_claim_ids(rows),
+                max_messages=max_messages,
+                max_bytes=max_bytes,
+                keep_latest_per_sender=keep_latest_per_sender,
+            )
+            kept_set = set(kept_indices)
+            drop_ids = [messages[idx].id for idx in range(len(messages)) if idx not in kept_set]
+            if not drop_ids:
+                return 0
+            self._conn.executemany(
+                "DELETE FROM messages WHERE id = ?", [(message_id,) for message_id in drop_ids]
+            )
+            return len(drop_ids)
 
     def compact(
         self,

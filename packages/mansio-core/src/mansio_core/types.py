@@ -199,6 +199,8 @@ class ChannelMeta:
         type: Delivery role — ``"log"``, ``"queue"`` or ``"record"``.
         namespace: Namespace the stream belongs to, or ``None`` for a
             structural channel (DM, broadcast, system).
+        retention: Effective retention policy for this stream, or ``None``
+            when unlimited.
     """
 
     name: str
@@ -207,6 +209,7 @@ class ChannelMeta:
     created_at: str
     type: str = "log"
     namespace: str | None = None
+    retention: RetentionPolicy | None = None
 
     @property
     def stream(self) -> str | None:
@@ -238,6 +241,90 @@ class ChannelMeta:
 
 STREAM_TYPES = ("log", "queue", "record")
 SUBSCRIPTION_MODES = ("pull", "queue", "stream")
+RETENTION_COMPACTIONS = ("none", "keep_latest_per_sender")
+
+
+@dataclass(frozen=True, slots=True)
+class RetentionPolicy:
+    """Per-stream retention and lifetime policy.
+
+    Attributes:
+        max_messages: Keep at most this many messages, removing oldest
+            eligible messages first. ``None`` means unlimited.
+        max_bytes: Keep newest messages whose canonical wire size (UTF-8
+            bytes of :func:`message_size_bytes`) totals at most this many
+            bytes, removing oldest eligible messages first. ``None`` means
+            unlimited.
+        compaction: Compaction rule applied before count/byte trimming.
+            ``"none"`` keeps all messages; ``"keep_latest_per_sender"``
+            removes older messages from the same sender.
+        ttl_seconds: Ephemeral stream lifetime in seconds from
+            ``ChannelMeta.created_at``. ``None`` means the stream does not
+            expire. An expired stream is reclaimed lazily; a queue stream
+            with an unacknowledged claim is not reclaimed until the claim is
+            acknowledged or released.
+    """
+
+    max_messages: int | None = None
+    max_bytes: int | None = None
+    compaction: str = "none"
+    ttl_seconds: int | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("max_messages", "max_bytes", "ttl_seconds"):
+            value = getattr(self, name)
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, int) or value < 1
+            ):
+                raise ValueError(f"{name} must be a positive integer or None")
+        if self.compaction not in RETENTION_COMPACTIONS:
+            allowed = ", ".join(RETENTION_COMPACTIONS)
+            raise ValueError(f"compaction must be one of: {allowed}")
+
+    def to_dict(self) -> dict[str, int | str | None]:
+        """Return the canonical wire/JSON representation."""
+        return {
+            "max_messages": self.max_messages,
+            "max_bytes": self.max_bytes,
+            "compaction": self.compaction,
+            "ttl_seconds": self.ttl_seconds,
+        }
+
+
+def message_size_bytes(message: Message) -> int:
+    """Return canonical wire size of *message* in UTF-8 bytes.
+
+    This is the cross-backend measure used by ``max_bytes`` retention: the
+    compact JSON encoding of the wire message object with sorted keys, UTF-8
+    encoded. It counts the message fields, not backend storage overhead.
+    """
+    data: dict[str, object] = {
+        "id": message.id,
+        "channel": message.channel,
+        "sender": message.sender,
+        "msg_type": message.msg_type,
+        "payload": message.payload,
+        "timestamp": message.timestamp,
+        "metadata": message.metadata,
+    }
+    for name in ("parent_id", "thread_id", "intent"):
+        value = getattr(message, name)
+        if value is not None:
+            data[name] = value
+    encoded = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return len(encoded.encode("utf-8"))
+
+
+NAMESPACE_TEMPLATE_RETENTION_DEFAULTS: dict[str, RetentionPolicy | None] = {
+    "project": None,
+    "tenant": None,
+    "self": None,
+}
+"""Default retention supplied by each namespace template.
+
+A namespace may carry its own default; provisioned streams and streams
+created without an explicit ``retention`` inherit it.
+"""
 
 NAMESPACE_TEMPLATES: dict[str, tuple[str, ...]] = {
     "project": ("log", "queue"),
@@ -333,6 +420,8 @@ class Namespace:
         owner: User that created the namespace, or the self owner.
         account_id: Owning account, when the namespace is account-scoped.
         created_at: ISO 8601 timestamp.
+        retention: Default retention inherited by streams in this namespace
+            (unless a stream overrides it), or ``None`` for unlimited.
     """
 
     name: str
@@ -340,6 +429,7 @@ class Namespace:
     owner: str | None
     account_id: str | None
     created_at: str
+    retention: RetentionPolicy | None = None
 
     @property
     def allowed_types(self) -> tuple[str, ...]:

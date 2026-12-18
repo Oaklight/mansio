@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mansio_core.contracts.base import WireResult
-from mansio_core.types import Namespace
+from mansio_core.types import Namespace, RetentionPolicy
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +27,7 @@ class NamespaceCreateRequest:
     template: str
     name: str | None = None
     owner: str | None = None
+    retention: RetentionPolicy | None = None
 
 
 @dataclass(frozen=True, slots=True)

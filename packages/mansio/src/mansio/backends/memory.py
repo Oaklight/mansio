@@ -36,8 +36,11 @@ from mansio.backend_ports import (
     GroupStore,
     NamespaceStore,
     Presenceable,
+    Retentionable,
     SubscriptionStore,
     claim_selector_matches,
+    retention_kept_indices,
+    validate_retention_limits,
 )
 
 _CHANNEL_TYPE_PREFIXES: list[tuple[str, str]] = [
@@ -82,6 +85,7 @@ class MemoryBackend(
     Backend,
     Presenceable,
     SubscriptionStore,
+    Retentionable,
     Compactable,
     Deletable,
     ChannelStore,
@@ -548,6 +552,63 @@ class MemoryBackend(
             if m.id not in kept_ids:
                 self._forget_message(m.id)
 
+    def delete_subscriptions_for_stream(self, stream: str) -> int:
+        """Delete every persisted subscription on *stream*; return count."""
+        with self._lock:
+            keys = [sub_id for sub_id, sub in self._subscriptions.items() if sub.stream == stream]
+            for sub_id in keys:
+                del self._subscriptions[sub_id]
+            return len(keys)
+
+    def has_unacked_claims(self, channel: str) -> bool:
+        """Whether *channel* has a claimed queue message not yet acked."""
+        with self._lock:
+            for message in self._messages.get(channel, []):
+                qs = self._queue_status_map.get(message.id)
+                if qs is not None and qs.get("status") == "claimed" and qs.get("acked_at") is None:
+                    return True
+            return False
+
+    def _protected_claim_ids(self, messages: Sequence[Message]) -> set[str]:
+        return {
+            message.id
+            for message in messages
+            if (qs := self._queue_status_map.get(message.id)) is not None
+            and qs.get("status") == "claimed"
+            and qs.get("acked_at") is None
+        }
+
+    def apply_retention(
+        self,
+        channel: str,
+        *,
+        max_messages: int | None = None,
+        max_bytes: int | None = None,
+        keep_latest_per_sender: bool = False,
+    ) -> int:
+        """Enforce message-count, byte-size and compaction retention on *channel*."""
+        with self._lock:
+            msgs = self._messages.get(channel)
+            if not msgs:
+                validate_retention_limits(max_messages, max_bytes)
+                return 0
+            protected = self._protected_claim_ids(msgs)
+            kept_indices = retention_kept_indices(
+                msgs,
+                protected,
+                max_messages=max_messages,
+                max_bytes=max_bytes,
+                keep_latest_per_sender=keep_latest_per_sender,
+            )
+            kept_set = set(kept_indices)
+            dropped = [message for idx, message in enumerate(msgs) if idx not in kept_set]
+            if not dropped:
+                return 0
+            self._messages[channel] = [msgs[idx] for idx in kept_indices]
+            for message in dropped:
+                self._forget_message(message.id)
+            return len(dropped)
+
     def compact(
         self,
         channel: str,
@@ -933,6 +994,7 @@ class MemoryBackend(
                         created_at=namespace.created_at,
                         type=stream_type,
                         namespace=namespace.name,
+                        retention=namespace.retention,
                     ),
                 )
             )

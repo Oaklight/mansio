@@ -139,6 +139,7 @@ def create_channel(
 
     parsed = split_namespace_stream(dto.name)
     namespace_name: str | None = None
+    inherited_retention = None
     if parsed is None:
         if dto.type != "log":
             raise OperationError(
@@ -159,18 +160,21 @@ def create_channel(
                 "bad_request",
                 f"Namespace '{namespace_name}' ({namespace.template}) allows: {allowed}",
             )
+        inherited_retention = namespace.retention
 
     if principal.account_id is not None:
         _check_owned_channel_quota(ctx, principal, principal.account_id)
 
+    retention = dto.retention if dto.retention is not None else inherited_retention
+    create_kwargs: dict[str, object] = {
+        "visibility": "private" if parsed else dto.visibility,
+        "stream_type": dto.type,
+        "namespace": namespace_name,
+    }
+    if retention is not None:
+        create_kwargs["retention"] = retention
     try:
-        return ctx.bus.create_channel(
-            dto.name,
-            owner,
-            visibility="private" if parsed else dto.visibility,
-            stream_type=dto.type,
-            namespace=namespace_name,
-        )
+        return ctx.bus.create_channel(dto.name, owner, **create_kwargs)
     except ValueError as exc:
         raise OperationError("conflict", str(exc)) from exc
 

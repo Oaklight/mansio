@@ -114,6 +114,7 @@ class AdminView:
                     "watcher_count": summary.watcher_count,
                     "namespace": _namespace_of(summary.name),
                     **_stream_type_fields(summary.type),
+                    "retention": summary.retention,
                     "last_message_time": summary.last_message_time,
                 }
                 for summary in summaries
@@ -130,6 +131,7 @@ class AdminView:
             senders=detail.senders,
             msg_types=detail.msg_types,
             last_message_time=detail.last_message_time,
+            retention=detail.retention,
         ).to_dict()
         document.update(_stream_type_fields(detail.type))
         document["namespace"] = _namespace_of(detail.name)

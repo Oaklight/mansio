@@ -1,7 +1,7 @@
 """Protocols for mansio pluggable components.
 
 Defines the Backend ABC and optional capability protocols
-(Presenceable, SubscriptionStore, Compactable).
+(Presenceable, SubscriptionStore, Compactable, Retentionable).
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from mansio_core.types import (
     Namespace,
     Subscription,
     UserPresence,
+    message_size_bytes,
     metadata_matches,
 )
 
@@ -888,4 +889,100 @@ class Compactable(Protocol):
         Returns:
             Number of messages removed.
         """
+        ...
+
+
+def validate_retention_limits(max_messages: int | None, max_bytes: int | None) -> None:
+    """Validate retention numeric limits shared by backends."""
+    if max_messages is not None and max_messages < 1:
+        raise ValueError("max_messages must be at least 1")
+    if max_bytes is not None and max_bytes < 1:
+        raise ValueError("max_bytes must be at least 1")
+
+
+def _retention_compaction(
+    kept: list[int], messages: Sequence[Message], protected: set[str]
+) -> list[int]:
+    latest: dict[str, int] = {}
+    for idx in kept:
+        latest[messages[idx].sender] = idx
+    keep_ids = set(latest.values()) | {idx for idx in kept if messages[idx].id in protected}
+    return [idx for idx in kept if idx in keep_ids]
+
+
+def _retention_trim_count(
+    kept: list[int], messages: Sequence[Message], protected: set[str], limit: int | None
+) -> list[int]:
+    if limit is None:
+        return kept
+    result = list(kept)
+    while len(result) > limit:
+        drop = next((idx for idx in result if messages[idx].id not in protected), None)
+        if drop is None:
+            break
+        result.remove(drop)
+    return result
+
+
+def _retention_trim_bytes(
+    kept: list[int], messages: Sequence[Message], protected: set[str], limit: int | None
+) -> list[int]:
+    if limit is None:
+        return kept
+    result = list(kept)
+    total = sum(message_size_bytes(messages[idx]) for idx in result)
+    while result and total > limit:
+        drop = next((idx for idx in result if messages[idx].id not in protected), None)
+        if drop is None:
+            break
+        result.remove(drop)
+        total -= message_size_bytes(messages[drop])
+    return result
+
+
+def retention_kept_indices(
+    messages: Sequence[Message],
+    protected_ids: set[str],
+    *,
+    max_messages: int | None = None,
+    max_bytes: int | None = None,
+    keep_latest_per_sender: bool = False,
+) -> list[int]:
+    """Return indices kept by retention, preserving protected claim ids.
+
+    Oldest eligible messages are removed first. Compaction runs before
+    count/byte limits; protected messages are never removed, so limits may
+    remain exceeded while protected claims exist.
+    """
+    validate_retention_limits(max_messages, max_bytes)
+    kept = list(range(len(messages)))
+    if keep_latest_per_sender:
+        kept = _retention_compaction(kept, messages, protected_ids)
+    kept = _retention_trim_count(kept, messages, protected_ids, max_messages)
+    return _retention_trim_bytes(kept, messages, protected_ids, max_bytes)
+
+
+@runtime_checkable
+class Retentionable(Protocol):
+    """Optional protocol for backends that enforce per-stream retention."""
+
+    def apply_retention(
+        self,
+        channel: str,
+        *,
+        max_messages: int | None = None,
+        max_bytes: int | None = None,
+        keep_latest_per_sender: bool = False,
+    ) -> int:
+        """Apply retention limits to *channel* and return removed count.
+
+        Oldest eligible messages are removed first until both limits are
+        satisfied. A queue message with an unacknowledged claim is never
+        removed; limits may be exceeded while protected claims exist.
+        ``max_bytes`` uses the canonical :func:`message_size_bytes` measure.
+        """
+        ...
+
+    def has_unacked_claims(self, channel: str) -> bool:
+        """Whether *channel* has a claimed queue message not yet acked."""
         ...

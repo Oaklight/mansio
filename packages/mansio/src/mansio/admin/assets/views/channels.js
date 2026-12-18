@@ -38,6 +38,18 @@ function typeOf(name) {
     return 'custom';
 }
 
+function retentionLabel(retention) {
+    if (!retention) return 'Unlimited';
+    const parts = [];
+    if (retention.max_messages != null) parts.push(`${formatCount(retention.max_messages)} messages`);
+    if (retention.max_bytes != null) parts.push(`${formatCount(retention.max_bytes)} bytes`);
+    if (retention.compaction && retention.compaction !== 'none') {
+        parts.push(String(retention.compaction).replaceAll('_', ' '));
+    }
+    if (retention.ttl_seconds != null) parts.push(`TTL ${retention.ttl_seconds}s`);
+    return parts.length ? parts.join(' · ') : 'Unlimited';
+}
+
 function matches(channel) {
     const type = typeOf(channel.name);
     if (filters.type !== 'all' && type !== filters.type) return false;
@@ -160,6 +172,12 @@ async function channelDetail(name, ctx) {
                 el(
                     'div',
                     { className: 'detail-section' },
+                    el('div', { className: 'detail-section-title', text: 'Retention' }),
+                    el('span', { className: 'muted', text: retentionLabel(detail.retention) }),
+                ),
+                el(
+                    'div',
+                    { className: 'detail-section' },
                     el('div', { className: 'detail-section-title', text: 'Recent messages' }),
                     messages.length ? el('div', { className: 'message-list' }, messages) : emptyState('No messages'),
                 ),
@@ -209,6 +227,7 @@ export async function render(route, ctx) {
                         { label: 'Senders', className: 'num', render: (channel) => formatCount(channel.sender_count) },
                         { label: 'Subs', className: 'num', render: (channel) => formatCount(channel.subscription_count) },
                         { label: 'Watchers', className: 'num', render: (channel) => formatCount(channel.watcher_count) },
+                        { label: 'Retention', render: (channel) => retentionLabel(channel.retention) },
                         { label: 'Last', render: (channel) => formatDateTime(channel.last_message_time) },
                         {
                             label: '',

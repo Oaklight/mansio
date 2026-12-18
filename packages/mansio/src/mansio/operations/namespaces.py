@@ -16,9 +16,11 @@ from mansio_core.contracts import (
     NamespacesResult,
 )
 from mansio_core.types import (
+    NAMESPACE_TEMPLATE_RETENTION_DEFAULTS,
     NAMESPACE_TEMPLATES,
     ACLEntry,
     Namespace,
+    RetentionPolicy,
     is_valid_project_namespace_name,
     project_namespace_name,
     self_namespace_name,
@@ -191,12 +193,16 @@ def create_namespace(
             return NamespaceResult(namespace=existing)
         raise OperationError("conflict", f"Namespace '{name}' already exists")
 
+    default_retention: RetentionPolicy | None = NAMESPACE_TEMPLATE_RETENTION_DEFAULTS.get(
+        dto.template
+    )
     namespace = Namespace(
         name=name,
         template=dto.template,
         owner=owner,
         account_id=account_id,
         created_at=_now_iso(),
+        retention=dto.retention if dto.retention is not None else default_retention,
     )
     try:
         ctx.bus.create_namespace(namespace)

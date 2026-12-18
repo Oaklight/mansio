@@ -36,6 +36,7 @@ class ChannelSummary:
     watcher_count: int
     type: str
     last_message_time: str | None
+    retention: dict | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +49,7 @@ class ChannelDetail:
     msg_types: list[dict]
     type: str
     last_message_time: str
+    retention: dict | None = None
 
 
 def require_admin(ctx: OperationContext, principal: Principal) -> None:
@@ -99,9 +101,9 @@ def channels(
     subscriptions = ctx.bus.persisted_subscription_counts()
     watchers = ctx.bus.subscription_counts()
     try:
-        stream_types = {meta.name: meta.type for meta in ctx.bus.list_channels_meta()}
+        metas = {meta.name: meta for meta in ctx.bus.list_channels_meta()}
     except NotImplementedError:
-        stream_types = {}
+        metas = {}
     summaries: list[ChannelSummary] = []
     for name in ctx.bus.channels():
         if not include_system and name.startswith("_system:"):
@@ -114,8 +116,13 @@ def channels(
                 sender_count=len({message.sender for message in messages}),
                 subscription_count=subscriptions.get(name, 0),
                 watcher_count=len(watchers.get(name, [])),
-                type=stream_types.get(name, "log"),
+                type=metas[name].type if name in metas else "log",
                 last_message_time=messages[-1].timestamp if messages else None,
+                retention=(
+                    metas[name].retention.to_dict()
+                    if name in metas and metas[name].retention is not None
+                    else None
+                ),
             )
         )
     return summaries
@@ -143,6 +150,9 @@ def channel_detail(ctx: OperationContext, principal: Principal, name: str) -> Ch
         ],
         type=meta.type if meta is not None else "log",
         last_message_time=messages[-1].timestamp,
+        retention=(
+            meta.retention.to_dict() if meta is not None and meta.retention is not None else None
+        ),
     )
 
 

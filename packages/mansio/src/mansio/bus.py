@@ -7,7 +7,7 @@ import threading
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Sequence
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal, overload
 
@@ -18,6 +18,7 @@ from mansio_core.types import (
     ClaimResult,
     Message,
     Namespace,
+    RetentionPolicy,
     Subscription,
     UserPresence,
 )
@@ -31,6 +32,7 @@ from mansio.backend_ports import (
     GroupStore,
     NamespaceStore,
     Presenceable,
+    Retentionable,
     SubscriptionStore,
     Watchable,
 )
@@ -230,6 +232,7 @@ class Bus:
 
         self._metrics.record()
         self._compaction_policy(self._backend, channel)
+        self.apply_retention(channel)
 
         # Notify subscribers of this process's own publish. Publishes from
         # other processes reach the same subscribers through the backend
@@ -337,6 +340,7 @@ class Bus:
         Returns:
             Messages in chronological order (oldest first).
         """
+        self.reap_expired_channels()
         return self._backend.query(
             channel,
             after=after,
@@ -473,6 +477,7 @@ class Bus:
             Sorted list of channel names, or list of dicts when
             *detail* is True and supported by the backend.
         """
+        self.reap_expired_channels()
         if detail:
             try:
                 rows = self._backend.list_channels_detail()
@@ -506,6 +511,8 @@ class Bus:
                 row["namespace"] = meta.namespace
                 row["delivery"] = meta.delivery
                 row["access"] = meta.access
+                if meta.retention is not None:
+                    row["retention"] = meta.retention.to_dict()
             return sorted(by_name.values(), key=lambda item: item["name"])
         names = set(self._backend.list_channels())
         with contextlib.suppress(NotImplementedError):
@@ -725,6 +732,7 @@ class Bus:
         stream_type: str = "log",
         namespace: str | None = None,
         acl: list[ACLEntry] | None = None,
+        retention: RetentionPolicy | None = None,
     ) -> ChannelMeta:
         """Create a channel with explicit metadata.
 
@@ -752,6 +760,7 @@ class Bus:
             created_at=_now_iso(),
             type=stream_type,
             namespace=namespace,
+            retention=retention,
         )
         cs.create_channel(meta, acl)
         return meta
@@ -765,6 +774,7 @@ class Bus:
         stream_type: str = "log",
         namespace: str | None = None,
         acl: list[ACLEntry] | None = None,
+        retention: RetentionPolicy | None = None,
     ) -> ChannelMeta:
         """Get or create a channel. Idempotent.
 
@@ -785,6 +795,7 @@ class Bus:
             created_at=_now_iso(),
             type=stream_type,
             namespace=namespace,
+            retention=retention,
         )
         try:
             cs.create_channel(meta, acl)
@@ -796,6 +807,7 @@ class Bus:
     def get_channel_meta(self, name: str) -> ChannelMeta | None:
         """Return channel metadata, or None."""
         cs = self._require_channel_store()
+        self.reap_expired_channels()
         return cs.get_channel(name)
 
     def list_channels_meta(self) -> list[ChannelMeta]:
@@ -804,7 +816,70 @@ class Bus:
         Raises:
             NotImplementedError: If backend is not ChannelStore.
         """
-        return self._require_channel_store().list_channels_meta()
+        cs = self._require_channel_store()
+        self.reap_expired_channels()
+        return cs.list_channels_meta()
+
+    def apply_retention(self, channel: str) -> int:
+        """Apply *channel*'s retention policy; return removed message count.
+
+        No-op when the backend has no ChannelStore or Retentionable capability,
+        or when the channel has no policy.
+        """
+        if not isinstance(self._backend, ChannelStore):
+            return 0
+        meta = self._backend.get_channel(channel)
+        if meta is None or meta.retention is None:
+            return 0
+        if not isinstance(self._backend, Retentionable):
+            return 0
+        policy = meta.retention
+        return self._backend.apply_retention(
+            channel,
+            max_messages=policy.max_messages,
+            max_bytes=policy.max_bytes,
+            keep_latest_per_sender=policy.compaction == "keep_latest_per_sender",
+        )
+
+    def reap_expired_channels(self, now: str | datetime | None = None) -> list[str]:
+        """Delete streams whose ephemeral ``ttl_seconds`` has elapsed.
+
+        Streams expire relative to ``ChannelMeta.created_at``. A queue stream
+        with an unacknowledged claim is not reclaimed until the claim is acked
+        or released. Reclamation also removes persisted subscriptions for the
+        stream. Returns the deleted stream names.
+        """
+        if not isinstance(self._backend, ChannelStore):
+            return []
+        if now is None:
+            now_dt = datetime.now(timezone.utc)
+        elif isinstance(now, datetime):
+            now_dt = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+        else:
+            parsed = datetime.fromisoformat(now.replace("Z", "+00:00"))
+            now_dt = parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+        deleted: list[str] = []
+        for meta in self._backend.list_channels_meta():
+            policy = meta.retention
+            if policy is None or policy.ttl_seconds is None:
+                continue
+            created = datetime.fromisoformat(meta.created_at.replace("Z", "+00:00"))
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            if now_dt < created + timedelta(seconds=policy.ttl_seconds):
+                continue
+            if (
+                meta.type == "queue"
+                and isinstance(self._backend, Retentionable)
+                and self._backend.has_unacked_claims(meta.name)
+            ):
+                continue
+            try:
+                self.delete_channel(meta.name)
+            except NotImplementedError:
+                continue
+            deleted.append(meta.name)
+        return deleted
 
     def update_channel(
         self,
@@ -965,6 +1040,15 @@ class Bus:
         # Clean up channel metadata if backend supports it
         if isinstance(self._backend, ChannelStore):
             self._backend.delete_channel_meta(channel)
+        # Clean up persisted subscriptions for this stream when supported.
+        store = (
+            self._backend
+            if isinstance(self._backend, SubscriptionStore)
+            else self._subscription_fallback
+        )
+        deleter = getattr(store, "delete_subscriptions_for_stream", None)
+        if callable(deleter):
+            deleter(channel)
         return count
 
     def delete_message(self, message_id: str) -> bool:

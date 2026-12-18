@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from mansio_core.contracts.base import WireResult
-from mansio_core.types import ChannelMeta
+from mansio_core.types import ChannelMeta, RetentionPolicy
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +36,7 @@ class ChannelCreateRequest:
     owner: str | None = None
     visibility: str = "public"
     type: str = "log"
+    retention: RetentionPolicy | None = None
 
 
 @dataclass(frozen=True, slots=True)
