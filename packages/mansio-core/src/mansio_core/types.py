@@ -424,13 +424,7 @@ def is_valid_namespace_name(namespace: str) -> bool:
     if namespace.startswith("self:"):
         return is_valid_user_id(namespace[len("self:") :])
     if namespace.startswith("tenant:"):
-        account = namespace[len("tenant:") :]
-        return (
-            bool(account)
-            and account == account.lower()
-            and ":" not in account
-            and "/" not in account
-        )
+        return is_valid_user_id(namespace[len("tenant:") :])
     return False
 
 

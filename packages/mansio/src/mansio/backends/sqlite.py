@@ -2019,14 +2019,6 @@ class SQLiteBackend(
             ).fetchall()
         return {row[0]: row[1] for row in rows}
 
-    def delete_subscription_cursors_for_stream(self, stream: str) -> int:
-        with self._lock:
-            cursor = self._conn.execute(
-                "DELETE FROM subscription_cursors WHERE stream = ?", (stream,)
-            )
-            self._conn.commit()
-            return cursor.rowcount
-
     # ── Presence ──────────────────────────────────────────────
 
     def heartbeat(

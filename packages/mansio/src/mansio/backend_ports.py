@@ -885,14 +885,6 @@ class SubscriptionStore(Protocol):
         """
         ...
 
-    def delete_subscription_cursors_for_stream(self, stream: str) -> int:
-        """Delete per-stream cursor entries for a deleted concrete *stream*.
-
-        Pattern subscription rows and their other cursors are kept.  Returns
-        the number of cursor entries removed.
-        """
-        ...
-
 
 @runtime_checkable
 class Compactable(Protocol):

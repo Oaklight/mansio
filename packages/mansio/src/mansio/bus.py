@@ -19,10 +19,8 @@ from mansio_core.types import (
     Message,
     Namespace,
     RetentionPolicy,
-    StreamPattern,
     Subscription,
     UserPresence,
-    parse_stream_pattern,
 )
 
 from mansio._vendor.structlog import get_logger
@@ -1219,33 +1217,6 @@ class Bus:
         """
         return self._require_subscriptions().subscription_counts_by_stream()
 
-    def persisted_subscription_counts_by_channel(self) -> dict[str, int]:
-        """Count persisted subscriptions per concrete channel row.
-
-        A pattern subscription contributes one to every registry stream it
-        matches and creates no row of its own. The pattern object itself is
-        still one subscription row in :meth:`persisted_subscription_counts`.
-        """
-        raw = self.persisted_subscription_counts()
-        try:
-            metas = self.list_channels_meta()
-        except NotImplementedError:
-            return dict(raw)
-        counts: dict[str, int] = {}
-        pattern_entries: list[tuple[StreamPattern, int]] = []
-        for stream, count in raw.items():
-            try:
-                pattern = parse_stream_pattern(stream)
-            except ValueError:
-                counts[stream] = counts.get(stream, 0) + count
-                continue
-            pattern_entries.append((pattern, count))
-        for pattern, count in pattern_entries:
-            for meta in metas:
-                if meta.namespace is not None and pattern.matches_namespace(meta.namespace):
-                    counts[meta.name] = counts.get(meta.name, 0) + count
-        return counts
-
     def get_subscription_cursors(self, sub_id: str) -> dict[str, str]:
         """Return one pattern subscription's per-stream cursor map."""
         return self._require_subscriptions().get_subscription_cursors(sub_id)
@@ -1253,10 +1224,6 @@ class Bus:
     def advance_subscription_cursors(self, sub_id: str, cursors: dict[str, str]) -> dict[str, str]:
         """Atomically advance per-stream cursors of a pattern subscription."""
         return self._require_subscriptions().advance_subscription_cursors(sub_id, cursors)
-
-    def delete_subscription_cursors_for_stream(self, stream: str) -> int:
-        """Delete per-stream cursor entries for a deleted concrete stream."""
-        return self._require_subscriptions().delete_subscription_cursors_for_stream(stream)
 
     # ── Presence (optional — Presenceable backends only) ─────
 

@@ -842,14 +842,6 @@ class MemoryBackend(
                     current[stream] = cursor
             return dict(current)
 
-    def delete_subscription_cursors_for_stream(self, stream: str) -> int:
-        with self._lock:
-            removed = 0
-            for cursor_map in self._subscription_cursors.values():
-                if cursor_map.pop(stream, None) is not None:
-                    removed += 1
-            return removed
-
     # ── Presence ──────────────────────────────────────────────
 
     def heartbeat(
