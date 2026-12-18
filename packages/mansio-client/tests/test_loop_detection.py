@@ -57,6 +57,7 @@ class _FakeTransport:
         order: str = "oldest",
         thread_id: str | None = None,
         intent: str | None = None,
+        msg_type: str | None = None,
     ) -> list[Message]:
         return list(self.messages)
 

@@ -433,8 +433,12 @@ class MansioClient(
         assignee: str | None = None,
         reviewer: str | None = None,
         schema_version: int | None = None,
+        msg_type: str | None = None,
     ) -> list[Message]:
         """Read messages from *channel*.
+
+        This is a window query over the stream: it never advances a
+        subscription. Use :meth:`channel_poll` to consume.
 
         Args:
             channel: Channel name.
@@ -443,6 +447,7 @@ class MansioClient(
             order: ``"oldest"`` or ``"newest"`` first.
             thread_id: Restrict to one conversation thread.
             intent: Restrict to messages carrying this intent label.
+            msg_type: Restrict to this message type.
             include_own: Include messages this user sent (default True;
                 the CLI and the MCP read tool default to False).
             kind: Restrict to messages whose ``metadata.kind`` equals this.
@@ -470,6 +475,7 @@ class MansioClient(
                 order=order,
                 thread_id=thread_id,
                 intent=intent,
+                msg_type=msg_type,
                 kind=kind,
                 project=project,
                 task=task,
@@ -485,6 +491,7 @@ class MansioClient(
                 order=order,
                 thread_id=thread_id,
                 intent=intent,
+                msg_type=msg_type,
             )
         self._remember_messages(msgs)
         if include_own:

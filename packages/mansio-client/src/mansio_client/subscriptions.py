@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from mansio_core.types import Message, Subscription
@@ -21,6 +21,39 @@ if TYPE_CHECKING:
     from mansio_client._state import ClientState
 
 _log = logging.getLogger(__name__)
+
+DEFAULT_POLL_LIMIT = 100
+MAX_POLL_LIMIT = 10_000
+UNREAD_PAGE_LIMIT = 100
+UNREAD_MAX_PAGES = 10
+
+_SELECTOR_MESSAGE_FIELDS = frozenset({"msg_type", "thread_id", "intent"})
+
+
+@dataclass(frozen=True, slots=True)
+class PollBatch:
+    """One committed poll page.
+
+    Attributes:
+        messages: Messages that matched the selector among the scanned rows, in
+            server order. Fewer rows may be returned than ``limit`` scanned rows
+            when a selector or ``include_own`` filters them.
+        truncated: True when more stream rows remain after this scanned page.
+        next_position: Subscription position after the commit (last row
+            examined, not the last matching message).
+    """
+
+    messages: list[Message]
+    truncated: bool
+    next_position: str
+
+
+@dataclass(frozen=True, slots=True)
+class UnreadReport:
+    """Unread counts plus the channels whose count stopped at the page cap."""
+
+    unread: dict[str, int]
+    capped: list[str]
 
 
 def _canonical_filter(filter: dict[str, Any] | None) -> str:
@@ -31,11 +64,23 @@ def _canonical_filter(filter: dict[str, Any] | None) -> str:
 
 
 def _matches_filter(message: Message, filter: dict[str, Any] | None) -> bool:
-    """Check a message against a tag filter client-side."""
+    """Check a message against a stored selector.
+
+    ``msg_type``, ``thread_id`` and ``intent`` address message fields; every
+    other key except ``include_own`` is an equality filter on ``metadata``.
+    """
     if not filter:
         return True
     metadata = message.metadata or {}
-    return all(metadata.get(key) == value for key, value in filter.items())
+    for key, value in filter.items():
+        if key == "include_own":
+            continue
+        if key in _SELECTOR_MESSAGE_FIELDS:
+            if getattr(message, key) != value:
+                return False
+        elif metadata.get(key) != value:
+            return False
+    return True
 
 
 def _parse_subscription(data: dict[str, Any]) -> Subscription:
@@ -64,9 +109,21 @@ class SubscriptionMixin:
         assignee: str | None = None,
         reviewer: str | None = None,
         schema_version: int | None = None,
+        msg_type: str | None = None,
+        thread_id: str | None = None,
+        intent: str | None = None,
+        include_own: bool = False,
     ) -> dict[str, Any] | None:
-        """Return the tag filter for a poll, or ``None`` when unfiltered."""
+        """Return the filter for a poll, or ``None`` when unfiltered.
+
+        ``include_own=True`` is recorded in the filter itself, so a poll that
+        includes this user's own messages uses a separate subscription and
+        cursor from the default own-excluding poll.
+        """
         values = {
+            "msg_type": msg_type,
+            "thread_id": thread_id,
+            "intent": intent,
             "kind": kind,
             "project": project,
             "task": task,
@@ -74,7 +131,10 @@ class SubscriptionMixin:
             "reviewer": reviewer,
             "schema_version": schema_version,
         }
-        return {key: value for key, value in values.items() if value is not None} or None
+        result = {key: value for key, value in values.items() if value is not None}
+        if include_own:
+            result["include_own"] = True
+        return result or None
 
     def _restore_subscriptions(self: ClientState) -> None:
         """Load the caller's subscriptions at startup.
@@ -165,19 +225,28 @@ class SubscriptionMixin:
         assignee: str | None = None,
         reviewer: str | None = None,
         schema_version: int | None = None,
+        msg_type: str | None = None,
+        thread_id: str | None = None,
+        intent: str | None = None,
+        limit: int = DEFAULT_POLL_LIMIT,
     ) -> list[Message]:
         """Return messages on *channel* since this subscription's last poll.
 
-        Each ``(channel, tag filter)`` pair has its own pull subscription.
-        The scan advances to the last message in the query page, including
-        messages that do not match the tag filter and messages sent by this
-        user; only matching messages are returned, so a later poll with the
-        same filter does not return them again.
+        Poll is the consuming operation: it returns messages and advances the
+        subscription. Each distinct ``(channel, selector, include_own)``
+        filter has its own pull subscription and cursor; joining the same
+        stream with ``include_own=True`` never reuses the default
+        own-excluding subscription's cursor.
 
-        The tag filter is applied on this side, not in the server query.
-        That keeps the subscription cursor a true scan high-water mark: a
-        page made only of non-matching messages still advances, so a long
-        run of them cannot pin the subscription in place.
+        The scan advances to the last message in the query page, including
+        messages that do not match the selector and messages sent by this
+        user; only matching messages are returned, so a later poll with the
+        same selector does not return them again.
+
+        The selector is applied on this side, not in the server query. That
+        keeps the subscription cursor a true scan high-water mark: a page made
+        only of non-matching messages still advances, so a long run of them
+        cannot pin the subscription in place.
 
         Messages this user sent are omitted by default; pass
         ``include_own=True`` to receive them. The new position is written to
@@ -197,10 +266,66 @@ class SubscriptionMixin:
                 equals this.
             schema_version: Restrict to messages whose
                 ``metadata.schema_version`` equals this.
+            msg_type: Restrict to messages whose ``msg_type`` equals this.
+            thread_id: Restrict to messages in this thread.
+            intent: Restrict to messages carrying this intent label.
+            limit: Maximum number of stream rows to scan in this poll
+                (1-10000, default 100). The selector and ``include_own`` are
+                applied to the scanned rows, so fewer messages may be returned.
 
         Returns:
             Matching messages in the order the server returned them.
         """
+        return self.channel_poll_batch(
+            channel,
+            include_own=include_own,
+            kind=kind,
+            project=project,
+            task=task,
+            assignee=assignee,
+            reviewer=reviewer,
+            schema_version=schema_version,
+            msg_type=msg_type,
+            thread_id=thread_id,
+            intent=intent,
+            limit=limit,
+        ).messages
+
+    def channel_poll_batch(
+        self: ClientState,
+        channel: str,
+        *,
+        include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
+        msg_type: str | None = None,
+        thread_id: str | None = None,
+        intent: str | None = None,
+        limit: int = DEFAULT_POLL_LIMIT,
+    ) -> PollBatch:
+        """Poll one page and report whether more stream rows remain.
+
+        ``limit`` bounds the number of stream rows scanned, not the number of
+        matching messages returned: the selector and ``include_own`` are
+        applied after the scan, so a page can return fewer messages (or none)
+        while ``truncated`` is true. The subscription advances to the last
+        scanned row, not the last matching message.
+
+        Fetches ``limit + 1`` rows so a full page can be told apart from a
+        stream that continues; the extra row is not consumed. When the server
+        clamps the query below ``limit + 1`` (``max_query_limit``), the page
+        comes back short and one ``limit=1`` look-ahead row after it tells a
+        clamp apart from the end of the stream. Only returned rows are passed
+        to loop detection.
+        """
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        if limit > MAX_POLL_LIMIT:
+            raise ValueError(f"limit must be at most {MAX_POLL_LIMIT}")
         tag_filter = self._tag_filter(
             kind=kind,
             project=project,
@@ -208,23 +333,41 @@ class SubscriptionMixin:
             assignee=assignee,
             reviewer=reviewer,
             schema_version=schema_version,
+            msg_type=msg_type,
+            thread_id=thread_id,
+            intent=intent,
+            include_own=include_own,
         )
         subscription = self._find_or_create_pull_subscription(channel, tag_filter)
-        msgs = self._transport.query(channel, after=subscription.cursor or None)
+        page = self._transport.query(channel, after=subscription.cursor or None, limit=limit + 1)
+        msgs = page[:limit]
+        if len(page) > limit:
+            truncated = True
+        elif msgs:
+            # A short page can be the stream end or a server-side clamp of
+            # the limit+1 prefetch; probe one row without consuming it.
+            lookahead = self._transport.query(channel, after=msgs[-1].id, limit=1)
+            truncated = bool(lookahead)
+        else:
+            truncated = False
         self._remember_messages(msgs)
         if msgs:
             self._advance_subscription(subscription.id, msgs[-1].id)
         visible = [message for message in msgs if _matches_filter(message, tag_filter)]
-        if include_own:
-            return visible
-        return [message for message in visible if message.sender != self._user_id]
+        if not include_own:
+            visible = [message for message in visible if message.sender != self._user_id]
+        return PollBatch(
+            messages=visible,
+            truncated=truncated,
+            next_position=msgs[-1].id if msgs else subscription.cursor,
+        )
 
     def check_unread(self: ClientState, *, include_own: bool = False) -> dict[str, int]:
         """Return per-channel unread message counts without advancing.
 
-        Stored subscriptions supply the position and tag filter for their
+        Stored subscriptions supply the position and selector for their
         stream; a channel without a subscription starts from no cursor and
-        no filter.  Messages that appear under more than one matching
+        no selector. Messages that appear under more than one matching
         subscription are counted once.
 
         Args:
@@ -235,6 +378,17 @@ class SubscriptionMixin:
             Dict mapping channel name to unread count (only channels
             with at least one unread message are included).
         """
+        return self.check_unread_report(include_own=include_own).unread
+
+    def check_unread_report(self: ClientState, *, include_own: bool = False) -> UnreadReport:
+        """Return unread counts plus the channels that stopped at the page cap.
+
+        Each matching subscription is scanned from its own cursor. A count is
+        exact when the scan reaches the end of the stream within
+        ``UNREAD_MAX_PAGES`` pages; a channel that stopped at the page cap
+        with rows still remaining is listed in ``capped`` and its count may be
+        a lower bound.
+        """
         channels = self.channel_list()
         user_channels = [channel for channel in channels if not channel.startswith("_system:")]
         channel_set = set(user_channels)
@@ -244,36 +398,80 @@ class SubscriptionMixin:
                 subscriptions.setdefault(subscription.stream, []).append(subscription)
 
         unread: dict[str, int] = {}
+        capped: list[str] = []
         for channel in user_channels:
             subscription_list = subscriptions.get(channel)
             seen: set[str] = set()
+            hit_cap = False
             if subscription_list:
                 for subscription in subscription_list:
                     subscription_filter = subscription.filter or {}
-                    msgs = self._transport.query(
+                    ids, capped_here = self._scan_unread(
                         channel,
                         after=subscription.cursor or None,
-                        msg_type=subscription_filter.get("msg_type"),
-                        thread_id=subscription_filter.get("thread_id"),
-                        intent=subscription_filter.get("intent"),
-                        kind=subscription_filter.get("kind"),
-                        project=subscription_filter.get("project"),
-                        task=subscription_filter.get("task"),
-                        assignee=subscription_filter.get("assignee"),
-                        reviewer=subscription_filter.get("reviewer"),
-                        schema_version=subscription_filter.get("schema_version"),
+                        selector=subscription_filter,
+                        include_own=include_own,
                     )
-                    count_own = include_own or bool(subscription_filter.get("include_own"))
-                    seen.update(
-                        message.id
-                        for message in msgs
-                        if count_own or message.sender != self._user_id
-                    )
+                    seen.update(ids)
+                    hit_cap = hit_cap or capped_here
             else:
-                msgs = self._transport.query(channel)
-                seen.update(
-                    message.id for message in msgs if include_own or message.sender != self._user_id
+                ids, hit_cap = self._scan_unread(
+                    channel, after=None, selector=None, include_own=include_own
                 )
+                seen.update(ids)
             if seen:
                 unread[channel] = len(seen)
-        return unread
+            if hit_cap:
+                capped.append(channel)
+        return UnreadReport(unread=unread, capped=capped)
+
+    def _scan_unread(
+        self: ClientState,
+        channel: str,
+        *,
+        after: str | None,
+        selector: dict[str, Any] | None,
+        include_own: bool,
+    ) -> tuple[list[str], bool]:
+        """Scan pages from *after* and return matching ids plus a capped flag.
+
+        The capped flag is True only when the scan used all
+        ``UNREAD_MAX_PAGES`` pages and at least one row remains after the last
+        scanned row. A short page is confirmed with a one-row probe because a
+        server ``max_query_limit`` can clamp a page below the requested size.
+        """
+        selector = selector or {}
+        query_kwargs = {
+            "msg_type": selector.get("msg_type"),
+            "thread_id": selector.get("thread_id"),
+            "intent": selector.get("intent"),
+            "kind": selector.get("kind"),
+            "project": selector.get("project"),
+            "task": selector.get("task"),
+            "assignee": selector.get("assignee"),
+            "reviewer": selector.get("reviewer"),
+            "schema_version": selector.get("schema_version"),
+        }
+
+        def fetch(limit: int, cursor: str | None) -> list[Message]:
+            return self._transport.query(channel, after=cursor or None, limit=limit, **query_kwargs)
+
+        ids: list[str] = []
+        cursor = after
+        for _ in range(UNREAD_MAX_PAGES):
+            msgs = fetch(UNREAD_PAGE_LIMIT, cursor)
+            if not msgs:
+                return ids, False
+            visible = [
+                message
+                for message in msgs
+                if _matches_filter(message, selector)
+                and (include_own or message.sender != self._user_id)
+            ]
+            ids.extend(message.id for message in visible)
+            if msgs[-1].id == cursor:
+                return ids, False
+            cursor = msgs[-1].id
+            if len(msgs) < UNREAD_PAGE_LIMIT and not fetch(1, cursor):
+                return ids, False
+        return ids, bool(fetch(1, cursor))

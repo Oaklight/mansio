@@ -263,6 +263,9 @@ def skip_backlog(
 
     This is a deliberate at-most-once skip: the messages are consumed and
     remain readable through a cursor-free read such as ``mansio_read``.
+    It drains the same default pull subscription that the watcher polls
+    (the scan high-water mark advances past the user's own rows without
+    returning them), so the first poll after arming sees only new messages.
     Returns ``True`` only when every channel was drained, so a transient
     error leaves the first-arm marker unset and the next watcher retries.
     """
@@ -271,7 +274,7 @@ def skip_backlog(
     warned: set[str] = set()
     for channel in channels:
         try:
-            while delivery.pull(channel, include_own=True):
+            while delivery.pull(channel):
                 pass
         except Exception as exc:
             ok = False

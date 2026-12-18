@@ -9,6 +9,7 @@ import pytest
 from mansio_client import MansioAPIError, cli
 from mansio_client.agent import tool_surface
 from mansio_client.mcp import _DISPATCH
+from mansio_client.subscriptions import PollBatch, UnreadReport
 from mansio_core.types import Message, UserPresence
 
 EXPECTED_REQUIRED = {
@@ -59,11 +60,17 @@ class FakeClient:
     def channel_poll(self, *_: Any, **__: Any) -> list[Message]:
         return [_message()]
 
+    def channel_poll_batch(self, *_: Any, **__: Any) -> PollBatch:
+        return PollBatch(messages=[_message()], truncated=False, next_position="m-1")
+
     def channel_list(self, **_: Any) -> list[str]:
         return ["project:mansio/agents"]
 
     def check_unread(self, **_: Any) -> dict[str, int]:
         return {"agents": 1}
+
+    def check_unread_report(self, **_: Any) -> UnreadReport:
+        return UnreadReport(unread={"agents": 1}, capped=[])
 
     def dm_send(self, to_user: str, content: str, **_: Any) -> str:
         self.sent.append((to_user, content))

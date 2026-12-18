@@ -5,20 +5,32 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
-from mansio_client import MansioClient
+import pytest
+from mansio_client import MansioClient, subscriptions
 from mansio_client.transport import HttpTransport
 from mansio_core.types import Message
 
 
-def _message(message_id: str, kind: str, *, channel: str = "ch", sender: str = "peer") -> Message:
+def _message(
+    message_id: str,
+    kind: str,
+    *,
+    channel: str = "ch",
+    sender: str = "peer",
+    msg_type: str = "status",
+    intent: str | None = None,
+    thread_id: str | None = None,
+) -> Message:
     return Message(
         id=message_id,
         channel=channel,
         sender=sender,
-        msg_type="status",
+        msg_type=msg_type,
         payload=message_id,
         timestamp="2026-01-01T00:00:00Z",
         metadata={"kind": kind},
+        intent=intent,
+        thread_id=thread_id,
     )
 
 
@@ -164,6 +176,25 @@ class _RawPageServer(_FakeServer):
         return super().query(channel, after=after, limit=limit, order=order)
 
 
+class _ClampingServer(_FakeServer):
+    """Clamp query limits like the HTTP adapter does at its maximum."""
+
+    def __init__(self, messages: list[Message], max_limit: int) -> None:
+        super().__init__(messages)
+        self.max_limit = max_limit
+        self.query_limits: list[int] = []
+
+    def query(
+        self,
+        channel: str,
+        after: str | None = None,
+        limit: int = 100,
+        **_: object,
+    ) -> list[Message]:
+        self.query_limits.append(limit)
+        return super().query(channel, after=after, limit=min(limit, self.max_limit))
+
+
 class TestFilteredSubscriptions:
     def test_two_filters_on_one_stream_advance_independently(self) -> None:
         server = _FakeServer(
@@ -218,7 +249,7 @@ class TestFilteredSubscriptions:
 
         assert [message.id for message in client.channel_poll("ch", kind="task")] == ["06"]
 
-    def test_high_water_includes_messages_hidden_by_include_own(self) -> None:
+    def test_include_own_uses_a_separate_subscription_and_cursor(self) -> None:
         server = _FakeServer(
             [
                 _message("01", "task", sender="me"),
@@ -228,7 +259,41 @@ class TestFilteredSubscriptions:
         client = _client(server)
 
         assert [message.id for message in client.channel_poll("ch", kind="task")] == ["02"]
-        assert client.channel_poll("ch", kind="task", include_own=True) == []
+        assert [
+            message.id for message in client.channel_poll("ch", kind="task", include_own=True)
+        ] == [
+            "01",
+            "02",
+        ]
+        filters = sorted(
+            json.dumps(row["filter"], sort_keys=True) for row in server.subscriptions.values()
+        )
+        assert filters == [
+            json.dumps({"include_own": True, "kind": "task"}, sort_keys=True),
+            json.dumps({"kind": "task"}, sort_keys=True),
+        ]
+
+        server.add(_message("03", "task", sender="peer"))
+        server.add(_message("04", "task", sender="me"))
+        assert [message.id for message in client.channel_poll("ch", kind="task")] == ["03"]
+        assert [
+            message.id for message in client.channel_poll("ch", kind="task", include_own=True)
+        ] == [
+            "03",
+            "04",
+        ]
+
+    def test_include_own_subscription_is_restored_without_recreate(self) -> None:
+        server = _FakeServer([_message("01", "task", sender="me")])
+        first = _client(server)
+        assert [message.id for message in first.channel_poll("ch", include_own=True)] == ["01"]
+        created = len(server.created)
+        assert created == 1
+
+        second = _client(server)
+        second._restore_subscriptions()
+        assert second.channel_poll("ch", include_own=True) == []
+        assert len(server.created) == created
 
     def test_high_water_includes_nonmatching_messages_in_the_page(self) -> None:
         server = _RawPageServer(
@@ -287,6 +352,19 @@ class TestUnreadAndClose:
         assert client.check_unread() == {"ch": 1, "other": 1}
         assert client.check_unread() == {"ch": 1, "other": 1}
         assert _cursor_of(server, "sub-1") == "02"
+
+    def test_check_unread_uses_the_caller_include_own_flag(self) -> None:
+        server = _FakeServer([_message("01", "task", sender="me")])
+        client = _client(server)
+
+        assert [
+            message.id for message in client.channel_poll("ch", kind="task", include_own=True)
+        ] == ["01"]
+        server.add(_message("02", "task", sender="peer"))
+        server.add(_message("03", "task", sender="me"))
+
+        assert client.check_unread() == {"ch": 1}
+        assert client.check_unread(include_own=True) == {"ch": 2}
 
     def test_close_retries_a_failed_advance(self) -> None:
         server = _FakeServer([_message("01", "task"), _message("02", "task")])
@@ -432,3 +510,257 @@ class TestHttpSubscriptions:
             assert transport.subscription_delete("sub/1") is True
         finally:
             transport.close()
+
+
+class TestChannelReadCompatibility:
+    def test_positional_include_own_slot_is_not_shifted(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "x", sender="me"),
+                _message("02", "x", sender="peer"),
+            ]
+        )
+        client = _client(server)
+
+        # Legacy positional order ends with include_own before the tag
+        # filters; msg_type must stay appended after them.
+        messages = client.channel_read("ch", 10, None, "oldest", None, None, False)
+        assert [message.id for message in messages] == ["02"]
+
+
+class TestPollSelector:
+    def test_poll_selects_message_fields(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "status", msg_type="chat", intent="FYI_ONLY", thread_id="t1"),
+                _message(
+                    "02",
+                    "status",
+                    msg_type="task",
+                    intent="REQUIRES_RESPONSE",
+                    thread_id="t2",
+                ),
+                _message("03", "status", msg_type="task", intent="FYI_ONLY", thread_id="t2"),
+            ]
+        )
+        client = _client(server)
+
+        assert [message.id for message in client.channel_poll("ch", intent="FYI_ONLY")] == [
+            "01",
+            "03",
+        ]
+        assert client.channel_poll("ch", intent="FYI_ONLY") == []
+
+        assert [message.id for message in client.channel_poll("ch", thread_id="t2")] == [
+            "02",
+            "03",
+        ]
+        assert client.channel_poll("ch", thread_id="t2") == []
+
+        assert [message.id for message in client.channel_poll("ch", msg_type="task")] == [
+            "02",
+            "03",
+        ]
+        assert len(client._subscriptions) == 3
+
+    def test_message_field_selectors_have_independent_positions(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "x", msg_type="chat", intent="FYI_ONLY"),
+                _message("02", "x", msg_type="task", intent="REQUIRES_RESPONSE"),
+                _message("03", "x", msg_type="task", intent="FYI_ONLY"),
+            ]
+        )
+        client = _client(server)
+
+        assert [message.id for message in client.channel_poll("ch", msg_type="task")] == [
+            "02",
+            "03",
+        ]
+        # Each selector owns its own scan high-water mark.
+        assert [message.id for message in client.channel_poll("ch", intent="FYI_ONLY")] == [
+            "01",
+            "03",
+        ]
+        assert [message.id for message in client.channel_poll("ch", msg_type="task")] == []
+        assert [message.id for message in client.channel_poll("ch", intent="FYI_ONLY")] == []
+
+
+class TestPollBatch:
+    def test_truncated_page_resumes_at_the_next_message(self) -> None:
+        server = _FakeServer([_message("01", "x"), _message("02", "x"), _message("03", "x")])
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", limit=2)
+        assert [message.id for message in first.messages] == ["01", "02"]
+        assert first.truncated is True
+        assert first.next_position == "02"
+        # The look-ahead row only signals truncation; it is not consumed.
+        assert _cursor_of(server, "sub-1") == "02"
+
+        second = client.channel_poll_batch("ch", limit=2)
+        assert [message.id for message in second.messages] == ["03"]
+        assert second.truncated is False
+        assert _cursor_of(server, "sub-1") == "03"
+
+    def test_filtered_page_is_a_scan_window_and_keeps_the_extra_row(self) -> None:
+        server = _FakeServer(
+            [
+                _message("01", "status"),
+                _message("02", "task"),
+                _message("03", "task"),
+                _message("04", "task"),
+            ]
+        )
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", kind="task", limit=2)
+        assert [message.id for message in first.messages] == ["02"]
+        assert first.truncated is True
+        assert first.next_position == "02"
+        # Rows 01 (non-matching) and 02 (matching) were examined; 03 was
+        # fetched only to detect truncation and stays unread.
+        assert _cursor_of(server, "sub-1") == "02"
+
+        second = client.channel_poll_batch("ch", kind="task", limit=2)
+        assert [message.id for message in second.messages] == ["03", "04"]
+        assert second.truncated is False
+        assert _cursor_of(server, "sub-1") == "04"
+
+    def test_full_page_at_the_query_limit_uses_a_lookahead_row(self) -> None:
+        messages = [_message(f"{index:05d}", "x") for index in range(1, 10002)]
+        server = _ClampingServer(messages, max_limit=subscriptions.MAX_POLL_LIMIT)
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", limit=subscriptions.MAX_POLL_LIMIT)
+        assert len(first.messages) == subscriptions.MAX_POLL_LIMIT
+        assert first.messages[-1].id == "10000"
+        assert first.truncated is True
+        assert first.next_position == "10000"
+        assert _cursor_of(server, "sub-1") == "10000"
+        assert server.query_limits == [10001, 1]
+
+        second = client.channel_poll_batch("ch", limit=subscriptions.MAX_POLL_LIMIT)
+        assert [message.id for message in second.messages] == ["10001"]
+        assert second.truncated is False
+        # The single-row final page also gets one confirming look-ahead probe.
+        assert server.query_limits == [10001, 1, 10001, 1]
+
+    def test_clamped_full_page_at_stream_end_is_not_truncated(self) -> None:
+        messages = [_message(f"{index:05d}", "x") for index in range(1, 6)]
+        server = _ClampingServer(messages, max_limit=5)
+        client = _client(server)
+
+        batch = client.channel_poll_batch("ch", limit=5)
+        assert [message.id for message in batch.messages] == [
+            "00001",
+            "00002",
+            "00003",
+            "00004",
+            "00005",
+        ]
+        assert batch.truncated is False
+        assert server.query_limits == [6, 1]
+
+    def test_short_page_clamped_below_limit_stays_truncated(self) -> None:
+        server = _ClampingServer(
+            [_message(f"{index:02d}", "x") for index in range(1, 6)], max_limit=2
+        )
+        client = _client(server)
+
+        first = client.channel_poll_batch("ch", limit=3)
+        assert [message.id for message in first.messages] == ["01", "02"]
+        assert first.truncated is True
+        assert _cursor_of(server, "sub-1") == "02"
+
+        second = client.channel_poll_batch("ch", limit=3)
+        assert [message.id for message in second.messages] == ["03", "04"]
+        assert second.truncated is True
+        assert _cursor_of(server, "sub-1") == "04"
+
+        third = client.channel_poll_batch("ch", limit=3)
+        assert [message.id for message in third.messages] == ["05"]
+        assert third.truncated is False
+        assert _cursor_of(server, "sub-1") == "05"
+
+    def test_lookahead_row_is_not_remembered_for_loop_detection(self) -> None:
+        server = _FakeServer([_message("01", "x"), _message("02", "x"), _message("03", "x")])
+        client = _client(server)
+        seen: list[str] = []
+        client._remember_messages = lambda messages: seen.extend(m.id for m in messages)
+
+        page = client.channel_poll_batch("ch", limit=2)
+        assert [message.id for message in page.messages] == ["01", "02"]
+        assert page.truncated is True
+        assert seen == ["01", "02"]
+
+    def test_limit_must_be_positive(self) -> None:
+        client = _client(_FakeServer())
+        with pytest.raises(ValueError):
+            client.channel_poll_batch("ch", limit=0)
+        with pytest.raises(ValueError):
+            client.channel_poll_batch("ch", limit=True)
+        with pytest.raises(ValueError):
+            client.channel_poll_batch("ch", limit=subscriptions.MAX_POLL_LIMIT + 1)
+
+
+class TestUnreadPagination:
+    def test_counts_past_one_transport_page(self) -> None:
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 151)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 150}
+        assert report.capped == []
+
+    def test_reports_a_channel_that_hits_the_page_cap(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 251)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 200}
+        assert report.capped == ["ch"]
+
+    def test_exact_page_cap_count_is_not_marked_capped(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_PAGE_LIMIT", 2)
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 5)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 4}
+        assert report.capped == []
+
+    def test_rows_after_the_page_cap_are_marked_capped(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_PAGE_LIMIT", 2)
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 6)])
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 4}
+        assert report.capped == ["ch"]
+
+    def test_unread_scan_survives_a_server_query_clamp(self, monkeypatch) -> None:
+        monkeypatch.setattr(subscriptions, "UNREAD_PAGE_LIMIT", 3)
+        monkeypatch.setattr(subscriptions, "UNREAD_MAX_PAGES", 2)
+        server = _ClampingServer(
+            [_message(f"{index:04d}", "x") for index in range(1, 5)], max_limit=2
+        )
+        client = _client(server)
+
+        report = client.check_unread_report()
+        assert report.unread == {"ch": 4}
+        assert report.capped == []
+
+    def test_report_scan_does_not_advance_the_subscription(self) -> None:
+        server = _FakeServer([_message(f"{index:04d}", "x") for index in range(1, 151)])
+        client = _client(server)
+        client.channel_poll_batch("ch", limit=50)
+        assert _cursor_of(server, "sub-1") == "0050"
+
+        assert client.check_unread_report().unread == {"ch": 100}
+        assert client.check_unread_report().unread == {"ch": 100}
+        assert _cursor_of(server, "sub-1") == "0050"
+        assert server.advances == [("sub-1", "0050")]

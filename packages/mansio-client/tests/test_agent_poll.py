@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from mansio_client.agent import cli, poll, runtimes
 from mansio_client.agent.tier import Tier
+from mansio_client.subscriptions import PollBatch
 
 _ENV_NAMES = (
     "MANSIO_URL",
@@ -65,6 +66,13 @@ class _FakeClient:
             return [SimpleNamespace(sender="alice", payload="hello")]
         return []
 
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, **_: object
+    ) -> PollBatch:
+        messages = self.channel_poll(channel, include_own=include_own)
+        next_position = getattr(messages[-1], "id", "") if messages else ""
+        return PollBatch(messages=messages, truncated=False, next_position=next_position)
+
 
 def test_parse_channels() -> None:
     assert poll.parse_channels(None) is None
@@ -103,6 +111,42 @@ def test_collect_skips_system_channels() -> None:
     assert channels == ["project:example/general"]
     assert client.polled == ["project:example/general"]
     assert messages[0][0] == "project:example/general"
+
+
+class _PagedClient(_FakeClient):
+    def __init__(
+        self, url: str, user_id: str, token: str | None = None, session_id: str | None = None
+    ) -> None:
+        super().__init__(url, user_id, token, session_id)
+        self.backlog = [
+            SimpleNamespace(id=f"m{i}", sender="alice", payload=f"message {i}") for i in range(205)
+        ]
+        self.cursor = 0
+        self.batch_limits: list[int] = []
+
+    def channel_poll_batch(
+        self, channel: str, *, include_own: bool = False, **kwargs: object
+    ) -> PollBatch:
+        limit = kwargs.get("limit")
+        assert isinstance(limit, int)
+        self.batch_limits.append(limit)
+        self.polled.append(channel)
+        page = self.backlog[self.cursor : self.cursor + limit]
+        self.cursor += len(page)
+        truncated = self.cursor < len(self.backlog)
+        next_position = page[-1].id if page else ""
+        return PollBatch(messages=page, truncated=truncated, next_position=next_position)
+
+
+def test_collect_drains_a_backlog_larger_than_one_page() -> None:
+    client = _PagedClient("http://x", "agent-1")
+
+    channels, messages = poll.collect(client, None)
+
+    assert channels == ["project:example/general"]
+    assert [message.id for _, message in messages] == [f"m{i}" for i in range(205)]
+    assert client.cursor == 205
+    assert client.batch_limits == [100, 100, 100]
 
 
 def test_run_with_fake_client(

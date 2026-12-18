@@ -7,11 +7,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
+from mansio_client.subscriptions import DEFAULT_POLL_LIMIT
+
 if TYPE_CHECKING:
     from mansio_core.contracts import WarningEvent
     from mansio_core.types import ClaimResult, Message
 
     from mansio_client.client import MansioClient
+    from mansio_client.subscriptions import PollBatch, UnreadReport
 
 DEFAULT_WAIT_SECONDS = 30
 MAX_WAIT_SECONDS = 120
@@ -34,9 +37,12 @@ class AgentDelivery:
 
     Pull — at-most-once
         :meth:`pull` advances the pull subscription for its
-        ``(channel, filter)`` pair past everything it returns, before
+        ``(channel, selector)`` pair past everything it returns, before
         returning, so a crash after the call does not replay those
-        messages.  :meth:`read` and :meth:`check_unread` never advance a
+        messages.  It drains every remaining page, so a backlog larger than
+        one scan page is returned in full.  :meth:`poll_batch` fetches one
+        bounded page and reports whether the stream has more messages after
+        it.  :meth:`read` and :meth:`check_unread` never advance a
         subscription; they may return the same messages again.
         :meth:`wait` is a pull loop on the same subscription, so it is
         at-most-once and blocks until a message arrives or the timeout
@@ -74,18 +80,67 @@ class AgentDelivery:
         assignee: str | None = None,
         reviewer: str | None = None,
         schema_version: int | None = None,
+        msg_type: str | None = None,
+        thread_id: str | None = None,
+        intent: str | None = None,
+        limit: int = DEFAULT_POLL_LIMIT,
     ) -> list[Message]:
-        """Return messages since the last pull and advance the subscription.
+        """Return all messages since the last pull and advance the subscription.
 
-        Each tag-filter combination has its own pull subscription, so a
-        filtered pull neither skips nor replays messages belonging to a
-        different filter on the same channel.
+        Fetches pages of at most ``limit`` rows (default 100) until the
+        stream is caught up, so a backlog larger than one page is drained
+        rather than silently cut off.  Each selector combination has its own
+        pull subscription, so a filtered pull neither skips nor replays
+        messages belonging to a different selector on the same channel.
+
+        Call :meth:`poll_batch` for a single bounded page and its truncation
+        flag.
         """
-        if not any(
-            value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
-        ):
-            return self._client.channel_poll(channel, include_own=include_own)
-        return self._client.channel_poll(
+        messages: list[Message] = []
+        while True:
+            batch = self.poll_batch(
+                channel,
+                include_own=include_own,
+                kind=kind,
+                project=project,
+                task=task,
+                assignee=assignee,
+                reviewer=reviewer,
+                schema_version=schema_version,
+                msg_type=msg_type,
+                thread_id=thread_id,
+                intent=intent,
+                limit=limit,
+            )
+            messages.extend(batch.messages)
+            if not batch.truncated:
+                return messages
+
+    def poll_batch(
+        self,
+        channel: str,
+        *,
+        include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
+        msg_type: str | None = None,
+        thread_id: str | None = None,
+        intent: str | None = None,
+        limit: int = DEFAULT_POLL_LIMIT,
+    ) -> PollBatch:
+        """Consume one scan page and report whether the stream continues.
+
+        ``limit`` bounds stream rows scanned, not matching messages returned;
+        filters may return fewer messages (or none) from a scanned page.
+        ``truncated`` is True when more stream rows exist after this page; the
+        subscription has advanced to the last scanned row, so the next poll
+        resumes there.
+        """
+        return self._client.channel_poll_batch(
             channel,
             include_own=include_own,
             kind=kind,
@@ -94,6 +149,10 @@ class AgentDelivery:
             assignee=assignee,
             reviewer=reviewer,
             schema_version=schema_version,
+            msg_type=msg_type,
+            thread_id=thread_id,
+            intent=intent,
+            limit=limit,
         )
 
     def read(
@@ -105,6 +164,7 @@ class AgentDelivery:
         order: Literal["oldest", "newest"] = "newest",
         thread_id: str | None = None,
         intent: str | None = None,
+        msg_type: str | None = None,
         include_own: bool = False,
         kind: str | None = None,
         project: str | None = None,
@@ -113,19 +173,7 @@ class AgentDelivery:
         reviewer: str | None = None,
         schema_version: int | None = None,
     ) -> list[Message]:
-        """Read messages without advancing the cursor."""
-        if not any(
-            value is not None for value in (kind, project, task, assignee, reviewer, schema_version)
-        ):
-            return self._client.channel_read(
-                channel,
-                limit=limit,
-                after=after,
-                order=order,
-                thread_id=thread_id,
-                intent=intent,
-                include_own=include_own,
-            )
+        """Read a window of messages without advancing any subscription."""
         return self._client.channel_read(
             channel,
             limit=limit,
@@ -133,6 +181,7 @@ class AgentDelivery:
             order=order,
             thread_id=thread_id,
             intent=intent,
+            msg_type=msg_type,
             include_own=include_own,
             kind=kind,
             project=project,
@@ -151,6 +200,10 @@ class AgentDelivery:
     def check_unread(self, *, include_own: bool = False) -> dict[str, int]:
         """Count unread messages per channel without advancing subscriptions."""
         return self._client.check_unread(include_own=include_own)
+
+    def check_unread_report(self, *, include_own: bool = False) -> UnreadReport:
+        """Count unread messages and name channels that hit the page cap."""
+        return self._client.check_unread_report(include_own=include_own)
 
     def wait(
         self,

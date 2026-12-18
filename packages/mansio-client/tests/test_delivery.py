@@ -13,6 +13,7 @@ from mansio_client.delivery import (
     AgentDelivery,
 )
 from mansio_client.delivery import agent as delivery_agent
+from mansio_client.subscriptions import PollBatch, UnreadReport
 
 
 def _message(message_id: str) -> Any:
@@ -54,12 +55,50 @@ class _FakeClient:
         assignee: str | None = None,
         reviewer: str | None = None,
         schema_version: int | None = None,
+        msg_type: str | None = None,
+        thread_id: str | None = None,
+        intent: str | None = None,
+        limit: int = 100,
     ) -> list[Any]:
+        return self.channel_poll_batch(
+            channel,
+            include_own=include_own,
+            kind=kind,
+            project=project,
+            task=task,
+            assignee=assignee,
+            reviewer=reviewer,
+            schema_version=schema_version,
+            msg_type=msg_type,
+            thread_id=thread_id,
+            intent=intent,
+            limit=limit,
+        ).messages
+
+    def channel_poll_batch(
+        self,
+        channel: str,
+        *,
+        include_own: bool = False,
+        kind: str | None = None,
+        project: str | None = None,
+        task: str | None = None,
+        assignee: str | None = None,
+        reviewer: str | None = None,
+        schema_version: int | None = None,
+        msg_type: str | None = None,
+        thread_id: str | None = None,
+        intent: str | None = None,
+        limit: int = 100,
+    ) -> PollBatch:
         self.polls.append((channel, include_own))
         self.poll_filters.append(
             {
                 key: value
                 for key, value in {
+                    "msg_type": msg_type,
+                    "thread_id": thread_id,
+                    "intent": intent,
                     "kind": kind,
                     "project": project,
                     "task": task,
@@ -71,36 +110,25 @@ class _FakeClient:
             }
         )
         pending = self.messages[self.cursor :]
-        self.cursor = len(self.messages)
-        return pending
-
-    def channel_read(
-        self,
-        channel: str,
-        *,
-        limit: int = 10,
-        after: str | None = None,
-        order: str = "newest",
-        thread_id: str | None = None,
-        intent: str | None = None,
-        include_own: bool = True,
-    ) -> list[Any]:
-        self.reads.append(
-            {
-                "channel": channel,
-                "limit": limit,
-                "after": after,
-                "order": order,
-                "thread_id": thread_id,
-                "intent": intent,
-                "include_own": include_own,
-            }
+        truncated = len(pending) > limit
+        page = pending[:limit]
+        self.cursor += len(page)
+        return PollBatch(
+            messages=page,
+            truncated=truncated,
+            next_position=page[-1].id if page else "",
         )
+
+    def channel_read(self, channel: str, **kwargs: Any) -> list[Any]:
+        self.reads.append({"channel": channel, **kwargs})
         return list(self.messages)
 
     def check_unread(self, *, include_own: bool = False) -> dict[str, int]:
         self.unread_calls.append(include_own)
         return {"project:example/general": len(self.messages) - self.cursor}
+
+    def check_unread_report(self, *, include_own: bool = False) -> UnreadReport:
+        return UnreadReport(unread=self.check_unread(include_own=include_own), capped=[])
 
     def queue_publish(
         self,
@@ -169,6 +197,28 @@ def _delivery(messages: list[Any] | None = None) -> tuple[_FakeClient, AgentDeli
     return client, AgentDelivery(client)
 
 
+def test_pull_drains_a_backlog_larger_than_one_page() -> None:
+    client, delivery = _delivery([_message(f"m{i}") for i in range(205)])
+
+    pulled = delivery.pull("project:example/general")
+
+    assert [m.id for m in pulled] == [f"m{i}" for i in range(205)]
+    assert client.cursor == 205
+    assert len(client.polls) == 3
+    assert delivery.pull("project:example/general") == []
+    assert len(client.polls) == 4
+
+
+def test_pull_respects_limit_as_a_page_size() -> None:
+    client, delivery = _delivery([_message(f"m{i}") for i in range(5)])
+
+    pulled = delivery.pull("project:example/general", limit=2)
+
+    assert [m.id for m in pulled] == ["m0", "m1", "m2", "m3", "m4"]
+    assert client.cursor == 5
+    assert len(client.polls) == 3
+
+
 def test_pull_advances_the_cursor() -> None:
     client, delivery = _delivery([_message("m1"), _message("m2")])
 
@@ -206,7 +256,14 @@ def test_read_does_not_advance_the_cursor() -> None:
         "order": "newest",
         "thread_id": None,
         "intent": None,
+        "msg_type": None,
         "include_own": False,
+        "kind": None,
+        "project": None,
+        "task": None,
+        "assignee": None,
+        "reviewer": None,
+        "schema_version": None,
     }
 
 
@@ -229,7 +286,14 @@ def test_read_forwards_every_filter() -> None:
             "order": "oldest",
             "thread_id": "t1",
             "intent": "FYI_ONLY",
+            "msg_type": None,
             "include_own": True,
+            "kind": None,
+            "project": None,
+            "task": None,
+            "assignee": None,
+            "reviewer": None,
+            "schema_version": None,
         }
     ]
 
@@ -274,15 +338,29 @@ def test_wait_rejects_a_timeout_above_the_maximum() -> None:
     assert str(exc.value) == f"timeout_seconds must be at most {MAX_WAIT_SECONDS}"
 
 
+def test_wait_returns_every_pending_page(clock: _Clock) -> None:
+    client, delivery = _delivery([_message(f"m{i}") for i in range(205)])
+
+    result = delivery.wait("project:example/agents", 5)
+
+    assert result.timed_out is False
+    assert [m.id for m in result.messages] == [f"m{i}" for i in range(205)]
+    assert client.cursor == 205
+    assert len(client.polls) == 3
+    assert clock.sleeps == []
+
+
 def test_wait_returns_as_soon_as_messages_arrive(clock: _Clock) -> None:
     class _Scripted(_FakeClient):
         def __init__(self) -> None:
             super().__init__()
             self.batches = [[], [_message("m1")]]
 
-        def channel_poll(self, channel: str, *, include_own: bool = False) -> list[Any]:
+        def channel_poll_batch(
+            self, channel: str, *, include_own: bool = False, **_: Any
+        ) -> PollBatch:
             self.polls.append((channel, include_own))
-            return self.batches.pop(0)
+            return PollBatch(messages=self.batches.pop(0), truncated=False, next_position="")
 
     client = _Scripted()
 
