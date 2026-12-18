@@ -852,10 +852,7 @@ def _wake_probe(args: argparse.Namespace) -> int:
         timeout=args.timeout,
         evidence_dir=evidence_dir,
     )
-    path = wake_probe.append_evidence(
-        evidence,
-        path=evidence_dir / "evidence.jsonl" if evidence_dir is not None else None,
-    )
+    path = wake_probe.evidence_path(evidence_dir)
     if args.format == "json":
         print(json.dumps(asdict(evidence), ensure_ascii=False))
     else:

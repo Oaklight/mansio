@@ -459,7 +459,14 @@ def _install_without_mcp(
     cwd: Path | None,
     dry_run: bool,
 ) -> list[config.WriteResult]:
-    """Install the skill, hook and local config without registering MCP."""
+    """Install the skill, hook and local config without registering MCP.
+
+    opencode has no hook file format of its own: its idle wake is the managed
+    plugin registered in ``opencode.json`` plus the SessionStart hook block
+    the Claude/Codex-style installer shares.  With ``--no-mcp`` the installer
+    still writes the plugin tuple and file so the wake path does not depend
+    on MCP registration, and never invents hook events the runtime ignores.
+    """
     from . import tool_surface
 
     secrets = (token,) if token else ()
@@ -477,6 +484,36 @@ def _install_without_mcp(
     results.append(
         config.write_if_changed(skill, tool_surface.command_reference(), dry_run=dry_run)
     )
+
+    if spec.config_format == "opencode-json":
+        plugin_path = opencode_wake_plugin_path(spec, scope, cwd=cwd)
+        if wake is not None:
+            results.append(
+                config.write_if_changed(
+                    plugin_path,
+                    opencode_wake_plugin_text(),
+                    dry_run=dry_run,
+                    secrets=secrets,
+                )
+            )
+        config_path_value = config_path(spec, scope, cwd=cwd)
+        data = config.load_json(config_path_value)
+        config.merge_opencode_settings(
+            data,
+            url=url,
+            user_id=user_id,
+            token=token,
+            plugin_path=plugin_path,
+            plugin_options=_opencode_plugin_options(wake) if wake is not None else None,
+            install_plugin=wake is not None,
+            register_mcp=False,
+        )
+        results.append(
+            config.write_if_changed(
+                config_path_value, config.dump_json(data), dry_run=dry_run, secrets=secrets
+            )
+        )
+        return results
 
     hooks_file = hooks_path(spec, scope, cwd=cwd)
     if hooks_file is None and spec.config_format == "json":

@@ -676,28 +676,35 @@ def merge_opencode_settings(
     plugin_path: Path | None,
     plugin_options: dict[str, object] | None = None,
     install_plugin: bool = True,
+    register_mcp: bool = True,
 ) -> None:
-    """Insert or update the MCP entry and managed idle-wake plugin."""
-    servers = root.setdefault("mcp", {})
-    if not isinstance(servers, dict):
-        raise ConfigError("'mcp' must be an object")
-    entry = servers.get(MCP_NAME)
-    if not isinstance(entry, dict):
-        entry = {}
-    environment = entry.get("environment")
-    if not isinstance(environment, dict):
-        environment = {}
+    """Insert or update the MCP entry and managed idle-wake plugin.
 
-    entry["type"] = "local"
-    entry["command"] = ["mansio-mcp"]
-    environment["MANSIO_URL"] = url
-    environment["MANSIO_USER_ID"] = user_id
-    if token is None:
-        environment.pop("MANSIO_TOKEN", None)
-    else:
-        environment["MANSIO_TOKEN"] = token
-    entry["environment"] = environment
-    servers[MCP_NAME] = entry
+    ``register_mcp=False`` keeps the MCP server entry untouched, so an
+    install with ``--no-mcp`` still registers the wake plugin without
+    registering the MCP server.
+    """
+    if register_mcp:
+        servers = root.setdefault("mcp", {})
+        if not isinstance(servers, dict):
+            raise ConfigError("'mcp' must be an object")
+        entry = servers.get(MCP_NAME)
+        if not isinstance(entry, dict):
+            entry = {}
+        environment = entry.get("environment")
+        if not isinstance(environment, dict):
+            environment = {}
+
+        entry["type"] = "local"
+        entry["command"] = ["mansio-mcp"]
+        environment["MANSIO_URL"] = url
+        environment["MANSIO_USER_ID"] = user_id
+        if token is None:
+            environment.pop("MANSIO_TOKEN", None)
+        else:
+            environment["MANSIO_TOKEN"] = token
+        entry["environment"] = environment
+        servers[MCP_NAME] = entry
 
     if plugin_path is None:
         _remove_opencode_plugin(root, None)

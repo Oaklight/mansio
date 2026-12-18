@@ -52,7 +52,9 @@ def test_probe_defaults_to_dry_run(capsys: pytest.CaptureFixture[str], tmp_path:
     assert payload["outcome"] == "skipped"
     assert payload["driver"] in ("", "none", "pi")
     assert (tmp_path / "evidence.jsonl").exists()
-    assert wake_probe.read_evidence(tmp_path / "evidence.jsonl")[0].outcome == "skipped"
+    rows = wake_probe.read_evidence(tmp_path / "evidence.jsonl")
+    assert len(rows) == 1
+    assert rows[0].outcome == "skipped"
 
 
 def test_live_probe_needs_ack_to_pass(
@@ -107,3 +109,24 @@ def test_live_probe_passes_on_echo(
     payload = json.loads(capsys.readouterr().out)
     assert payload["outcome"] == "passed"
     assert payload["ack_source"] == "echo"
+
+
+def test_dry_probe_writes_exactly_one_evidence_row(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    cli.main(
+        [
+            "wake-probe",
+            "--runtime",
+            "claude",
+            "--session-id",
+            "s1",
+            "--evidence-dir",
+            str(tmp_path),
+            "--format",
+            "json",
+        ]
+    )
+    capsys.readouterr()
+    lines = (tmp_path / "evidence.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1

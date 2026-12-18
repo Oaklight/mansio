@@ -58,6 +58,10 @@ _MESSAGE_ID_RE = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")
 _TARGET_RE = re.compile(r"^[A-Za-z0-9_%@$][A-Za-z0-9_.:%@$+-]{0,127}\Z")
 _PANE_RE = re.compile(r"^%[0-9]+\Z")
 _SOCKET_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}\Z")
+# Full-screen TUIs draw horizontal rules above and below the input box and
+# a status bar below the prompt.  Those lines carry no draft or turn state,
+# so they must not stand in for the prompt when the tail is classified.
+_DECORATIVE_LINE_RE = re.compile(r"^[─━═┄┅┈┉│┃╭╮╰╯├┤┬┴┼\-_.=]{4,}$")
 _ENTRY_KEYS = {
     "user",
     "session",
@@ -376,7 +380,11 @@ def pane_state(run: Runner, entry: MapEntry) -> tuple[bool, str]:
     result = run(["capture-pane", "-p", "-t", entry.target])
     if result.returncode != 0:
         raise BridgeError(f"tmux capture-pane failed: {result.stderr.strip()}")
-    lines = [line.rstrip() for line in result.stdout.splitlines() if line.strip()]
+    lines = [
+        line.rstrip()
+        for line in result.stdout.splitlines()
+        if line.strip() and not _DECORATIVE_LINE_RE.match(line.strip())
+    ]
     tail = lines[-CAPTURE_TAIL_LINES:]
     if not tail:
         return False, "pane is empty"

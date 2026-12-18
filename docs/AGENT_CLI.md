@@ -131,7 +131,9 @@ What install writes:
   The tuple carries `timeout`, optional `channels`, and optional `armAtHead`.
   The plugin runs `mansio-agent watch` with the opencode session id and calls
   `client.session.prompt` only on watcher exit 2. Default watcher timeout is
-  3600 s. `--no-wake` omits the plugin.
+  3600 s. `--no-wake` omits the plugin. `--no-mcp` still writes the plugin file
+  and tuple in `opencode.json` and skips the MCP registration; opencode has no
+  hook file of its own, so no `hooks` block is written.
 - for agy, a managed `Stop` handler under the hook name `mansio-wake`, running
   `mansio-agent agy-stop-hook`. Project scope writes `.agents/hooks.json`;
   user scope writes `~/.gemini/config/hooks.json`; the MCP entry is always
@@ -287,6 +289,12 @@ readable through `mansio_read`/`mansio-client read`. The installer includes
 this flag by default. The drain counts against `--timeout`; if it exhausts
 the budget the watcher exits 0 without waiting further.
 
+For Claude Code, `mansio-agent wake --runtime claude` writes a private wake
+intent under `MANSIO_WAKE_STATE_DIR`, `$XDG_STATE_HOME/mansio/wake`, or
+`$HOME/.local/state/mansio/wake`. A waiting `watch --format claude` consumes
+the intent on its next poll and exits 2, so the installed Stop hook wakes the
+idle session without waiting for the next turn boundary.
+
 The watcher takes a local exclusive lock for the current `(user, session)`
 cursor. A second watcher for that session exits 3 with a visible message
 instead of polling, so overlapping `Stop` events cannot double-deliver. The
@@ -421,10 +429,12 @@ How it behaves:
   example `esc to interrupt`): the bridge then checks the whole captured tail
   for the busy marker first and, only when it is absent, requires
   `prompt_pattern` to match the line directly above the status bar (the live
-  prompt), not an earlier transcript line or a dialog. Either way
-  `prompt_pattern` must not match a draft. If `command` is set, the pane's
-  `pane_current_command` must also match. A busy pane is skipped, the message
-  stays pending, and checks back off (doubling, up to 60 s).
+  prompt), not an earlier transcript line or a dialog. Decorative horizontal
+  rules drawn by the TUI above and below the input box are ignored when the
+  tail is classified. Either way `prompt_pattern` must not match a draft. If
+  `command` is set, the pane's `pane_current_command` must also match. A busy
+  pane is skipped, the message stays pending, and checks back off (doubling,
+  up to 60 s).
 - **One wake per message, rate limited.** A message is recorded only after
   the line was typed. Wakes to one pane are at least `--min-wake-interval`
   seconds apart (default 30).
