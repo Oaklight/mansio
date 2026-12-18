@@ -87,19 +87,13 @@ login from the earlier `--remote` deploy, and that cannot be rotated by
 recreating the container. The existing dev database has 0 tokens, 0
 messages and 0 namespaces (confirmed read-only against the live instance),
 so there is nothing to migrate — but back it up rather than deleting it,
-in case that changes before this runs:
-
-```bash
-cd /opt/mansio-dev/src/docker
-docker compose -f docker-compose.dev.yaml -p mansio-dev down
-TS="$(date -u +%Y%m%dT%H%M%SZ)"
-mv data-dev "data-dev.bak-$TS"   # preserves the old DB; never deleted
-mkdir -p data-dev
-```
-
-The next `up` (see *Remote commands* step 4) then starts against an empty
-`data-dev/mansio.db`, so `MANSIO_ADMIN_PASSWORD` bootstraps the root login
-fresh instead of being silently ignored.
+in case that changes before this runs. `docker compose` interpolates
+`${MANSIO_DEV_ADMIN_PASSWORD:?required}` for every subcommand, including
+`down` — not just `up` — so this must happen **after** the password is
+exported, not before. It is folded into *Remote commands* as steps 4a–4c
+below, in that order, rather than given as a separate command block here,
+precisely so the order can't be gotten wrong by running this section on
+its own ahead of exporting the password.
 
 ## Remote commands (for LocalMCP)
 
@@ -125,22 +119,30 @@ docker build -f docker/Dockerfile -t mansio-dev:local \
   --build-arg LOCAL_CORE_WHEEL="$(basename packages/mansio-core/dist/*.whl)" \
   --build-arg LOCAL_WHEEL="$(basename packages/mansio/dist/*.whl)" .
 
-# 3b. Do the one-time reset in "Reset the dev database" above if
-#     data-dev/mansio.db already has a root login from an earlier deploy
-#     (it does, as of this writing). Skip this step on a genuinely fresh
-#     data-dev.
-
-# 4. Bring up the isolated dev instance with an explicit, non-committed
-#    admin password. Generate a fresh dev-only password, do not reuse any
-#    production credential, and do not write it to a file in the repo.
-#    Required by the compose file (`${MANSIO_DEV_ADMIN_PASSWORD:?required}`)
-#    — omitting it fails the `up` instead of silently falling back to an
-#    auto-generated, unrecoverable password.
+# 4. Export the password BEFORE any `docker compose` command, including
+#    `down` — compose validates ${MANSIO_DEV_ADMIN_PASSWORD:?required} for
+#    every subcommand. Generate a fresh dev-only password, do not reuse
+#    any production credential, and do not write it to a file in the repo.
 export MANSIO_DEV_IMAGE=mansio-dev:local
 export MANSIO_DEV_ADMIN_PASSWORD="$(openssl rand -base64 24)"
 echo "Dev admin password (save it now, it is not logged): $MANSIO_DEV_ADMIN_PASSWORD"
 cd /opt/mansio-dev/src/docker
-mkdir -p data-dev
+
+# 4a. One-time reset: data-dev/mansio.db already has a root login from an
+#     earlier deploy (it does, as of this writing), which the export above
+#     alone cannot rotate. Skip 4a-4b on a genuinely fresh data-dev.
+docker compose -f docker-compose.dev.yaml -p mansio-dev down
+docker ps --filter name=mansio-dev --filter status=running -q | grep -q . && { echo "mansio-dev still running, aborting reset" >&2; exit 1; }
+TS="$(date -u +%Y%m%dT%H%M%SZ)"
+mv data-dev "data-dev.bak-$TS"   # preserves the old DB; never deleted
+
+# 4b. Recreate data-dev with the same 0700 mode as the directory it
+#     replaces (mkdir's default umask would leave it group/world-readable).
+install -d -m 700 data-dev
+
+# 4c. Bring the isolated dev instance up with the password exported in
+#     step 4 (fresh data-dev means it bootstraps the root login with it,
+#     instead of the export being silently ignored).
 docker compose -f docker-compose.dev.yaml -p mansio-dev up -d
 
 # 5. Verify health, container isolation, and that both projects coexist.
@@ -171,6 +173,11 @@ needs (`POST /api/tokens`), exercises the real `/v1/publish`, `/v1/query`,
 and prints `PASS`/`FAIL` with a non-zero exit on failure.
 
 ## Rollback
+
+Same required-variable caveat as the reset section above: `down` still
+needs a value for `${MANSIO_DEV_ADMIN_PASSWORD}` even just to tear down.
+Export it (the real one if you still have it, any non-empty value
+otherwise) before running this.
 
 ```bash
 cd /opt/mansio-dev/src/docker
