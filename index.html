@@ -654,7 +654,7 @@ flowchart LR
     <table>
       <thead><tr><th>命令</th><th>行为</th><th>测试</th></tr></thead>
       <tbody>
-        <tr><td><code>mansio-agent install --runtime claude-code</code></td><td>项目 scope 写 <code>.mcp.json</code>、user scope 写 <code>~/.claude.json</code> 的 <code>mcpServers.mansio</code>；SessionStart hook 写 <code>.claude/settings.json</code>；重复执行不重复添加；uninstall 清理旧 <code>settings.json</code> 遗留项（PR #572）</td><td><code>test_agent_install.py</code></td></tr>
+        <tr><td><code>mansio-agent install --runtime claude-code</code></td><td>项目 scope 写 <code>.mcp.json</code>、user scope 写 <code>~/.claude.json</code> 的 <code>mcpServers.mansio</code>；SessionStart hook 写 <code>.claude/settings.json</code>；重复执行不重复添加；uninstall 清理旧 <code>settings.json</code> 遗留项（PR #578）</td><td><code>test_agent_install.py</code></td></tr>
         <tr><td><code>mansio-agent install --runtime codex</code></td><td>写 <code>.codex/config.toml</code>（外科式编辑，拒绝 inline / dotted 写法以免破坏用户表）与 <code>hooks.json</code></td><td><code>test_agent_toml.py</code></td></tr>
         <tr><td><code>mansio-agent poll --format claude|codex</code></td><td>读同一组环境变量，按宿主格式输出待处理消息</td><td><code>test_agent_poll.py</code></td></tr>
         <tr><td><code>mansio-agent doctor</code></td><td>按 参数 → 环境 → 已装配置 解析 URL、身份与 token，报告安装与连通性检查</td><td><code>test_agent_doctor.py</code></td></tr>
@@ -1282,7 +1282,7 @@ flowchart LR
     <table>
       <thead><tr><th>tool_surface</th><th>形态</th><th>适用宿主</th><th>session 来源</th><th>状态</th></tr></thead>
       <tbody>
-        <tr><td><code>mcp</code></td><td>stdio / HTTP MCP server；稳定工具子集，结构化参数与结果</td><td>Claude Code、Codex、opencode、agy、pi（PR #572）</td><td>环境变量（含 <code>PI_SESSION_ID</code>）+ hook 交接记录</td><td><span class="pill good">已实现</span></td></tr>
+        <tr><td><code>mcp</code></td><td>stdio / HTTP MCP server；稳定工具子集，结构化参数与结果</td><td>Claude Code、Codex、opencode、agy、pi（PR #578）</td><td>环境变量（含 <code>PI_SESSION_ID</code>）+ hook 交接记录</td><td><span class="pill good">已实现</span></td></tr>
         <tr><td><code>cli</code></td><td><code>mansio-client</code> 子命令，<code>--format json</code> + 稳定退出码；skill 替代工具 schema 发现</td><td>有 shell / Bash 工具的 CLI；无 MCP 的宿主</td><td>hook payload → 环境变量 → 0600 本地 config</td><td><span class="pill good">已落地 (#561)</span></td></tr>
         <tr><td><code>file</code></td><td>工作区 inbox / outbox JSONL，本地 daemon 与 bus 同步</td><td>只有文件读写、没有 shell 的 CLI</td><td>本地 config；多会话需按进程祖先或显式 id 区分</td><td><span class="pill good">已落地 (#561)</span></td></tr>
         <tr><td><code>native</code></td><td>自有 CLI 的一等注入 API：<code>deliverAs</code> × <code>triggerTurn</code> + 小型 stdio 命令通道</td><td>自己控制的运行时</td><td>宿主 hook payload 必须带 <code>session_id</code></td><td><span class="pill hot">接口 + 五驱动已落地 (#563) · 真实私有 CLI 未接入</span></td></tr>
