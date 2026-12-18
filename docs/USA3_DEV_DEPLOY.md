@@ -1,0 +1,229 @@
+# usa3 dev instance — deploy plan
+
+Status: **deployed, auth not yet bootstrapped**. LocalMCP brought up the
+`mansio-dev` container on `usa3.svr.oaklight.top` from branch head
+`994b463` (parent `b8958e8`, before PR #580 merged `b9c2872`): health check
+passes, `18741`/`18742` are bound to `127.0.0.1` only, and the existing
+`piazza-deploy` `mansio` container on the same host was not touched. The
+deployed container used the image's default `--remote` command, which
+auto-generates an admin password that is never fully logged or persisted —
+so there is currently no way to log in and mint a dev token. This revision
+fixes that (an explicit, env-injected `--admin-password`) and corrects
+isolation claims and paths that didn't match the actual host. Redeploying
+onto this revision (or later) is the next step; the **message roundtrip
+has not been verified** yet.
+
+This session has no SSH access to usa3; LocalMCP
+(`root@usa3.svr.oaklight.top:38462`) runs the commands below.
+
+## Goal
+
+A second, isolated Mansio server on `usa3.svr.oaklight.top`, built from
+current `origin/master`, for agent-integration testing — without touching
+any existing container on that host.
+
+## What's actually on usa3 (corrected)
+
+usa3 is **not** a clean host. It already runs an unrelated, long-lived
+`mansio` container:
+
+- Compose project `piazza-deploy`, image `mansio:latest`.
+- Volume `/srv/agent/piazza-deploy/data`.
+- **Public** bindings `0.0.0.0:8741`/`8742` (not loopback).
+- Running for 3+ weeks as of this deploy.
+
+This is a pre-existing condition on usa3, not something this PR changes or
+is in scope to fix — but it must never be stopped, restarted, or read from,
+and its admin/test-password endpoint must never be probed. (It is a
+separate deployment from the `cloud.usa2`-hosted instance behind
+`piazza.service.oaklight.top` / `piazza-api.service.oaklight.top` that NPS
+routes to — usa3 apparently runs its own additional, independently
+deployed copy. Do not assume the two are the same credentials or data.)
+
+**Isolation for `mansio-dev` therefore comes from being a distinct compose
+project, network, volume, and host-port binding — not from running on a
+different host:**
+
+- **Different container/project name.** `mansio-dev`, project `mansio-dev`
+  (`-p mansio-dev`), never `piazza-deploy`.
+- **Different persistent storage.** `./data-dev/` under the dev clone
+  (`/opt/mansio-dev/src/docker/data-dev` on usa3 — see *Actual layout*
+  below), never `/srv/agent/piazza-deploy/data`.
+- **Loopback-only ports.** `127.0.0.1:18741`/`18742` on the host side,
+  confirmed via `docker inspect` — unlike `piazza-deploy`'s public
+  `0.0.0.0` bindings. No NPS host mapping has been created for `mansio-dev`.
+- **Different network.** Compose gives `mansio-dev` its own project network
+  by default; it is not attached to `piazza-deploy`'s.
+
+## Actual layout on usa3
+
+LocalMCP's deploy put the clone at `/opt/mansio-dev/src` (not
+`/opt/mansio-dev` directly as an earlier draft of this doc assumed), with
+`/opt/mansio-dev/build-start.sh` and `/opt/mansio-dev/logs/` alongside it.
+Compose files and `data-dev/` live under `/opt/mansio-dev/src/docker`. All
+commands below use that path.
+
+## What this plan does **not** do
+
+- Does not stop, restart, reconfigure, or read secrets from `piazza-deploy`
+  or any other existing container on usa3.
+- Does not create an `nps-ctl host add` mapping for
+  `mansio.service.oaklight.top` or any other public domain. That requires a
+  separate, explicit decision once authenticated access to `mansio-dev` and
+  the edge mapping itself have been tested, and TLS termination ownership
+  is settled — out of scope here.
+- Does not add usa3 as an NPS/NPC client.
+- Does not merge or force-push anything; this lands as a reviewed PR.
+
+## Remote commands (for LocalMCP)
+
+```bash
+# 1. Confirm no collision with the existing piazza-deploy project.
+docker ps -a --filter name=mansio
+ss -ltnp | grep -E ':(18741|18742)\b' || true   # only these must be free; 8741/8742 are already in use by piazza-deploy
+
+# 2. Update the dev clone to this branch at its current head.
+cd /opt/mansio-dev/src
+git fetch origin
+git checkout agent/coordinator/usa3-dev-instance
+git pull --ff-only origin agent/coordinator/usa3-dev-instance
+# To track current master instead of this PR's branch once merged:
+#   git checkout master && git pull --ff-only origin master
+
+# 3. Build the image locally (same Dockerfile production uses) rather than
+#    pulling a registry tag, so this exercises current origin/master.
+cd /opt/mansio-dev/src
+python3 -m build --wheel -o packages/mansio-core/dist packages/mansio-core
+python3 -m build --wheel -o packages/mansio/dist packages/mansio
+docker build -f docker/Dockerfile -t mansio-dev:local \
+  --build-arg LOCAL_CORE_WHEEL="$(basename packages/mansio-core/dist/*.whl)" \
+  --build-arg LOCAL_WHEEL="$(basename packages/mansio/dist/*.whl)" .
+
+# 4. Bring up the isolated dev instance with an explicit, non-committed
+#    admin password (replaces the old --remote auto-generated-and-
+#    unrecoverable one). Generate a fresh dev-only password, do not reuse
+#    any production credential, and do not write it to a file in the repo.
+export MANSIO_DEV_IMAGE=mansio-dev:local
+export MANSIO_DEV_ADMIN_PASSWORD="$(openssl rand -base64 24)"
+echo "Dev admin password (save it now, it is not logged): $MANSIO_DEV_ADMIN_PASSWORD"
+cd /opt/mansio-dev/src/docker
+mkdir -p data-dev
+docker compose -f docker-compose.dev.yaml -p mansio-dev up -d
+
+# 5. Verify health, container isolation, and that both projects coexist.
+docker ps --filter name=mansio-dev
+docker inspect mansio-dev --format '{{json .NetworkSettings.Ports}}'   # expect 127.0.0.1-only
+docker ps --filter name=piazza-deploy   # confirm it is still Up, untouched
+curl -fsS http://127.0.0.1:18742/health
+```
+
+If `mansio-dev` is already running from the earlier `--remote` deploy, it
+must be recreated (not `piazza-deploy` — only the `mansio-dev` project) to
+pick up the explicit admin password: `docker compose -f
+docker-compose.dev.yaml -p mansio-dev up -d --force-recreate`. Its SQLite
+data under `./data-dev/` is unaffected by a container recreate; only
+`tokens.db`'s auto-generated admin login entry changes.
+
+## Run the test suite
+
+```bash
+cd /opt/mansio-dev/src/docker/dev-smoke-test
+./roundtrip.sh           # test 1: two-agent channel publish/query roundtrip
+./dm_session.sh          # test 2: session-scoped directed DM
+./presence_heartbeat.sh  # test 3: presence + heartbeat visibility
+```
+
+`MANSIO_DEV_ADMIN_PASSWORD` must already be exported (step 4 set it in the
+same shell; export it again in a fresh shell/session using the value saved
+from step 4 — it is not retrievable from the container otherwise). Each
+script logs in to the admin panel (`POST /api/login`), mints the dev
+agent token(s) it needs (`POST /api/tokens`), exercises the real
+`/v1/publish`, `/v1/query`, `/v1/presence/heartbeat` and
+`/v1/presence/<user_id>` endpoints against `http://127.0.0.1:18742`
+(override with `MANSIO_DEV_API_URL` / `MANSIO_DEV_ADMIN_URL` if run through
+an SSH tunnel instead of on-host), and prints `PASS`/`FAIL` with a non-zero
+exit on failure.
+
+## Rollback
+
+```bash
+cd /opt/mansio-dev/src/docker
+docker compose -f docker-compose.dev.yaml -p mansio-dev down
+# data-dev/ is left on disk; remove explicitly only when the user confirms
+# the dev instance is no longer needed:
+#   rm -rf /opt/mansio-dev/src/docker/data-dev
+# build-start.sh and logs/ live alongside the clone at /opt/mansio-dev/,
+# not inside docker/; remove them in the same cleanup pass if retiring
+# the instance entirely:
+#   rm -f /opt/mansio-dev/build-start.sh
+#   rm -rf /opt/mansio-dev/logs
+```
+
+This never touches `piazza-deploy`, its compose project, or its
+`/srv/agent/piazza-deploy/data` volume — they are a distinct compose
+project and volume path on the same host, not something `-p mansio-dev`
+commands can address.
+
+## Security notes
+
+- The admin panel and HTTP API are loopback-only; reaching them from outside
+  usa3 requires an SSH tunnel, by design, until a public mapping is a
+  deliberate, approved decision.
+- `piazza-deploy` on this same host is **publicly** bound
+  (`0.0.0.0:8741`/`8742`). That is a pre-existing condition, not introduced
+  or changed by this plan — flagged here for visibility, not remediated in
+  this PR.
+- Dev tokens and the dev admin password must be distinct from any
+  production credential, and must not be committed. The smoke scripts never
+  hardcode a token or password — they read `MANSIO_DEV_ADMIN_PASSWORD` from
+  the environment and mint short-lived dev tokens via the admin API on each
+  run. The compose file takes the password the same way
+  (`${MANSIO_DEV_ADMIN_PASSWORD}`, substituted by `docker compose` from the
+  shell environment at `up` time) — it is never written into the compose
+  file or the image.
+- `/opt/mansio-dev` is a dedicated clone, not a copy of another agent's
+  worktree (`mansio-wt-555-retention`, `mansio-wt-coord-l4fix`, etc. stay
+  untouched — this plan does not read from or write to them).
+
+## Pending before any public mapping
+
+Do **not** run `nps-ctl host add -d mansio.service.oaklight.top ...` until:
+
+1. The dev instance's auth story (who can get a token, admin password
+   rotation) is decided — the bootstrap above is for operator use, not a
+   permanent credential-management story.
+2. Authenticated access to the dev instance through a candidate edge mapping
+   has actually been tested (not just assumed to work the same as
+   `piazza-deploy`'s), and TLS and ownership of that edge are confirmed
+   with the user.
+3. The user has explicitly approved adding the public mapping, having seen
+   points 1–2 addressed.
+
+## Agent integration test plan (3 tests)
+
+These are persistent, repeatable tests that exercise the dev instance as a
+real multi-agent bus, not unit tests against `MemoryBackend`. They run
+against `http://127.0.0.1:18742` (or through an SSH tunnel), using dev-only
+tokens minted per run. Implemented as `docker/dev-smoke-test/roundtrip.sh`,
+`dm_session.sh` and `presence_heartbeat.sh` (shared helpers in `lib.sh`),
+and verified end to end against a disposable local instance built from this
+same Dockerfile (not usa3, not any production container) before this
+revision was pushed:
+
+1. **Two-agent channel roundtrip** (`roundtrip.sh`). Agent A publishes to a
+   `broadcast:` channel via `POST /v1/publish`; Agent B reads it back via
+   `GET /v1/query`. Exercises the full publish/query path on a real
+   SQLite-backed server, not a mock. (`broadcast:` is used because a fresh
+   instance has no registered custom prefixes or namespaces yet — plain or
+   arbitrary `foo:` channel names are rejected until a prefix is
+   registered or a `project:`/`self:`/`tenant:` namespace is created.)
+2. **Directed DM across sessions** (`dm_session.sh`). Sender DMs one
+   `session_id` of the recipient (`dm:<a>:<b>:<session>`); a different
+   session of the same recipient must not see it (verified by expecting a
+   failed/empty read), while the sender reads it back from any of its own
+   sessions, including a session-less request. Pins the session-scoped DM
+   behavior against a live server.
+3. **Presence + heartbeat visibility** (`presence_heartbeat.sh`). Agent A
+   heartbeats with metadata; Agent B reads the roster via
+   `GET /v1/presence/<user_id>` and confirms the metadata is visible.
+   Exercises the SQLite presence path end to end.

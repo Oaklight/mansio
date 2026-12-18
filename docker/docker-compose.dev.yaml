@@ -1,0 +1,66 @@
+# Mansio — isolated dev instance (usa3)
+#
+# Separate from production docker-compose.yaml: distinct project name,
+# distinct container name, distinct data directory, loopback-only ports,
+# and an explicit, env-injected admin password (never `--remote`'s
+# auto-generated one, which is not recoverable from logs).
+#
+# usa3 also runs an existing, unrelated `mansio` container (project
+# `piazza-deploy`) on this same Docker host, publicly bound on
+# 0.0.0.0:8741/8742. This file must never be pointed at that container's
+# project name, network, or volume. Isolation here comes from a distinct
+# compose project (`-p mansio-dev`), a distinct volume (./data-dev), and
+# loopback-only host ports — not from running on a different host.
+#
+# Quick start (MANSIO_DEV_ADMIN_PASSWORD is required; never commit it):
+#   export MANSIO_DEV_ADMIN_PASSWORD='<generate one, dev-only>'
+#   docker compose -f docker-compose.dev.yaml -p mansio-dev up -d
+#
+# To test an unreleased build instead of the published oaklight/mansio
+# image, set MANSIO_DEV_IMAGE to a locally built tag before `up`:
+#   export MANSIO_DEV_IMAGE=mansio-dev:local
+#
+# The SQLite database is stored under ./data-dev/ on the host, separate
+# from production's ./data/ (or, on usa3, piazza-deploy's own volume).
+
+services:
+  mansio-dev:
+    image: ${MANSIO_DEV_IMAGE:-oaklight/mansio}
+    container_name: mansio-dev
+    ports:
+      - "127.0.0.1:18741:8741" # Admin panel — loopback only, no public mapping
+      - "127.0.0.1:18742:8742" # HTTP API (REST + SSE) — loopback only
+    volumes:
+      - ./data-dev:/data # Persistent SQLite storage, isolated from prod
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+    # Overrides the image's default CMD (which uses --remote: binds the
+    # admin panel to 0.0.0.0 inside the container and auto-generates a
+    # password that is never fully logged or persisted). An explicit
+    # --admin-password, injected from the shell environment at `up` time
+    # and never written to this file or the image, keeps the dev login
+    # executable without committing a credential. 0.0.0.0 inside the
+    # container is still fine: the host-side binding above is loopback-only.
+    command:
+      [
+        "mansio",
+        "serve",
+        "--db",
+        "/data/mansio.db",
+        "--http",
+        "0.0.0.0:8742",
+        "--host",
+        "0.0.0.0",
+        "--admin-port",
+        "8741",
+        "--admin-password",
+        "${MANSIO_DEV_ADMIN_PASSWORD}",
+      ]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8742/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
