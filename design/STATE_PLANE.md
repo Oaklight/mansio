@@ -57,9 +57,10 @@ two filters on one stream have independent subscriptions and cursors.
 | `check_unread` / `mansio_check_unread` | None | Scans from each stored subscription cursor |
 
 `read` never creates or advances a subscription and cannot clear unread.
-`check_unread_report` scans each matching stored subscription for the current
-session and unions message ids per channel (a channel with no subscription
-scans from the start). Each subscription is capped at 10 pages × 100 rows; a
+`check_unread_report` scans each matching stored subscription (for the current
+session when `X-Mansio-Session` is set; for all sessions of the user when no
+session header is set) and unions message ids per channel (a channel with no
+subscription scans from the start). Each subscription is capped at 10 pages × 100 rows; a
 channel that stops at the cap with rows remaining is listed in `capped`. The
 `include_own` argument of `check_unread` is explicit and is not inferred from a
 stored subscription filter.
@@ -105,8 +106,10 @@ closed to scoped callers and no longer read or written.
 Routes in `mansio/adapters/routes/subscriptions.py` delegate to
 `mansio/operations/subscriptions.py`:
 
-- `GET /v1/subscriptions` — list the caller's subscriptions for
-  `OperationContext.session_id` (privileged callers may name `user_id`).
+- `GET /v1/subscriptions` — list the caller's subscriptions. A non-empty
+  `OperationContext.session_id` (from `X-Mansio-Session`) restricts the list to
+  that exact session; `None` lists all sessions of the user. Privileged callers
+  may name `user_id`.
 - `POST /v1/subscriptions` — parse `stream`, `mode`, optional `filter`, and
   return the existing or new subscription for `(user, session, stream, mode, filter)`.
 - `POST /v1/subscriptions/<id>/advance` — body `{cursor}`; forward-only advance.
@@ -116,8 +119,9 @@ A scoped principal may address only its own `user_id` and its session scope;
 a privileged principal (`SUPERTOKEN`, `ADMIN`, `NO_AUTH` when allowed) may
 name another user for list/create/advance or address a subscription by id.
 Creating a subscription requires read access to the stream (`can_read` with
-the request session). `SubscriptionStore` absence maps to an `unavailable`
-operation error.
+the request session). Subscription operations map a `NotImplementedError`
+from storage to an `unavailable` error; shipped backends without
+`SubscriptionStore` are served by the Bus in-process fallback.
 
 ## 4. Client recovery and delivery
 
@@ -166,4 +170,3 @@ stream is a separate planned capability (issue #555), not implemented here.
 
 - Per-stream retention/TTL and compaction policy (#555).
 - Pattern subscriptions and registry-based discovery (#556).
-- Design rationale sync in `DESIGN.md` / `DESIGN_EN.md` (this change, #558).
