@@ -73,9 +73,11 @@ credentials for `soak-agent-a`/`soak-agent-b` around.
 ## Known residual exposure
 
 Neither this wrapper nor PR #581's `docker/dev-smoke-test/lib.sh` (as of
-its current head, `aef1192`) ever puts the password or a token on a
-command line: both pass the secret to curl on stdin (`curl -K -`), not
-via `-d`/`-H` argv. The remaining exposure is narrower: this wrapper's own
+its reviewed head, `aef1192`) puts the password or a token on a command
+line, but they use different stdin routes. This wrapper pipes the request
+body to curl with `--data-binary @-`. `lib.sh` pipes a curl config to
+`curl -K -` (the `Authorization` header and the login body). Neither uses
+`-d`/`-H` argv for a secret. The remaining exposure is narrower: this wrapper's own
 password variable, and the two minted tokens it exports for the smoke
 scripts and the soak harness, are readable from `/proc/<pid>/environ` of
 the processes that hold them (same-privilege/root only); separately,
