@@ -70,6 +70,17 @@ remain valid afterward (ordinary agent tokens, not single-use); revoke
 them via the admin panel if the dev instance should not keep standing
 credentials for `soak-agent-a`/`soak-agent-b` around.
 
+## Known residual exposure (out of this PR's scope)
+
+The wrapper's own login and token-minting calls never put the password or
+a token on a command line (verified — see the PR). The three PR #581
+smoke scripts it runs, however, each call their own `admin_login` inside
+`docker/dev-smoke-test/lib.sh`, which still does `curl ... -d "$body"`
+with the password embedded in that `-d` argument — briefly visible to
+`ps`/`/proc/<pid>/cmdline` for the few milliseconds each of those three
+curl calls runs. This is unchanged in PR #581 as of its current head and
+is that PR's scope to fix, not this one's.
+
 ## What this will never do against usa3
 
 - It will not touch the `piazza-deploy` container or any production
