@@ -28,8 +28,11 @@ echo "== dev token provisioning =="
 TOKEN=$(create_dev_token "usa3-dev-smoke")
 echo "provisioned a token for user_id=usa3-dev-smoke"
 
-CHANNEL="broadcast:usa3-dev-smoke-roundtrip"
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# Unique channel per run: the query returns the oldest `limit` messages, so a
+# fixed channel stops showing the new message after `limit` earlier runs.
+RUN_ID="$(date -u +%Y%m%dt%H%M%Sz)-$$"
+CHANNEL="broadcast:usa3-dev-smoke-roundtrip-$RUN_ID"
 
 echo "== publish =="
 PUBLISH_BODY=$(publish "$CHANNEL" "usa3-dev-smoke" "note" "roundtrip-$STAMP" "$TOKEN")

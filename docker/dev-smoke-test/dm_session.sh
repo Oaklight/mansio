@@ -24,8 +24,11 @@ TOKEN_B=$(create_dev_token "usa3-dev-smoke-b")
 echo "provisioned tokens for usa3-dev-smoke-a and usa3-dev-smoke-b"
 
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-SESSION_1="smoke-session-1"
-SESSION_2="smoke-session-2"
+# Unique sessions per run: the DM query returns the oldest `limit` messages, so
+# a fixed session stops showing the new message after `limit` earlier runs.
+RUN_ID="$(date -u +%Y%m%dt%H%M%Sz)-$$"
+SESSION_1="smoke-s1-$RUN_ID"
+SESSION_2="smoke-s2-$RUN_ID"
 CHANNEL="dm:usa3-dev-smoke-a:usa3-dev-smoke-b:$SESSION_1"
 
 echo "== A sends a directed DM to B's session $SESSION_1 =="
