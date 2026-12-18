@@ -109,7 +109,7 @@ Where the same-sender and same-thread rule is enforced: in the client's wake-blo
 Publication (producer):
 
 1. The producer stores the artifact **outside Mansio** and computes `sha256` and `bytes`.
-2. It publishes a normal message (metadata `kind: "resource.result"` with `schema_version: 1`; `Message` has no `msg_type` field, and `resource.result` is an existing `TAG_KINDS` value) with a short human summary as the body and the reference in metadata: `{uri, sha256, bytes, media_type, expires_at?}`.
+2. It publishes a normal message (metadata `kind: "resource.result"` with `schema_version: 1`; `resource.result` is an existing `TAG_KINDS` value; `msg_type` is a free-form `Message` field and may stay `text` or be set to `artifact`, since the server does not constrain it) with a short human summary as the body and the reference in metadata: `{uri, sha256, bytes, media_type, expires_at?}`.
 3. `uri` uses one of the existing forms: `artifact:<https-uri>`, `message:<id>`, `board:<project>/<entry>`. `file:` and bare host paths are not allowed: they are meaningless to another host and invite path abuse.
 
 Consumption (receiver):
@@ -177,8 +177,8 @@ Threshold values below (6 wakes per 10 min, hop limit 4) are the **unapproved pl
 2. Docs: add `attach`, ACK strength, and safe-point columns to `docs/AGENT_COMM_MATRIX.md`.
 3. Hosted-cell probes (no product code).
 4. Watcher budget and breaker, with a fake clock in tests.
-5. Revision and hop rendering, after the schema decision in section 6.
-6. Artifact reference builder next to `build_result` in `mansio_core.contracts.resources`.
+5. Revision and hop rendering (no schema decision is needed, section 6).
+6. Artifact reference builder next to `build_result` in `mansio_client/resource.py`.
 
 ## 10. Not verified
 
