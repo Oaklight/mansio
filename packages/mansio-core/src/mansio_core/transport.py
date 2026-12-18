@@ -91,6 +91,12 @@ class Transport(Protocol):
         """Delete a channel. Returns the number of messages removed."""
         ...
 
+    def streams_list(
+        self, namespace: str | None = None, stream_type: str | None = None
+    ) -> list[dict]:
+        """List namespace-bound registry streams from the server."""
+        ...
+
     # ── ACL ───────────────────────────────────────────────────────
 
     def acl_get(self, channel: str) -> list[ACLEntry]:
@@ -163,6 +169,22 @@ class Transport(Protocol):
 
     def subscription_delete(self, subscription_id: str) -> bool:
         """Delete one subscription. Returns whether it existed."""
+        ...
+
+    def subscription_poll(self, subscription_id: str, limit: int = 100) -> dict:
+        """Poll one page of a subscription, returning messages and truncation.
+
+        The returned mapping has ``messages`` (concrete ``Message`` objects),
+        ``truncated`` and ``next_position``. For a pattern subscription the
+        server resolves, authorizes and advances per-stream cursors.
+        """
+        ...
+
+    def subscription_unread(self, subscription_id: str, include_own: bool = False) -> dict:
+        """Count unread rows for one subscription without advancing it.
+
+        Returns ``{"unread": {stream: count}, "capped": [stream, ...]}``.
+        """
         ...
 
     # ── Presence ──────────────────────────────────────────────────

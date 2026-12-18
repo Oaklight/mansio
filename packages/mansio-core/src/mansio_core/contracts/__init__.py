@@ -64,6 +64,7 @@ from mansio_core.contracts.parsers import (
     parse_queue_claim,
     parse_queue_status,
     parse_registry_lookup,
+    parse_streams,
 )
 from mansio_core.contracts.presence import (
     PresenceAgentResult,
@@ -103,16 +104,23 @@ from mansio_core.contracts.sse import (
     stream_event_to_json,
     warning_event_to_json,
 )
+from mansio_core.contracts.streams import StreamInfo, StreamsRequest, StreamsResult
 from mansio_core.contracts.subscriptions import (
     SubscriptionAdvanceRequest,
     SubscriptionCreateRequest,
     SubscriptionListRequest,
+    SubscriptionPollRequest,
+    SubscriptionPollResult,
     SubscriptionResult,
     SubscriptionsResult,
+    SubscriptionUnreadRequest,
+    SubscriptionUnreadResult,
     parse_subscription_advance,
     parse_subscription_create,
     parse_subscription_id,
     parse_subscription_list,
+    parse_subscription_poll,
+    parse_subscription_unread,
 )
 from mansio_core.contracts.system import AuthCheckResult, HealthResult
 
@@ -167,6 +175,13 @@ __all__ = [
     "SubscriptionListRequest",
     "SubscriptionResult",
     "SubscriptionsResult",
+    "SubscriptionPollRequest",
+    "SubscriptionPollResult",
+    "SubscriptionUnreadRequest",
+    "SubscriptionUnreadResult",
+    "StreamInfo",
+    "StreamsRequest",
+    "StreamsResult",
     "PresenceAgentResult",
     "PresenceHeartbeatRequest",
     "PresenceHeartbeatResult",
@@ -209,6 +224,9 @@ __all__ = [
     "parse_subscription_create",
     "parse_subscription_id",
     "parse_subscription_list",
+    "parse_subscription_poll",
+    "parse_subscription_unread",
+    "parse_streams",
     "parse_warning_event",
     "stream_event_to_json",
     "warning_event_to_json",

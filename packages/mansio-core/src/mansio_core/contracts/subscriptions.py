@@ -8,14 +8,15 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from mansio_core.contracts.base import WireResult
 from mansio_core.contracts.errors import ContractError
-from mansio_core.types import SUBSCRIPTION_MODES, Subscription
+from mansio_core.types import SUBSCRIPTION_MODES, Message, Subscription
 
 MAX_SUBSCRIPTION_STREAM_LEN = 256
+MAX_SUBSCRIPTION_POLL_LIMIT = 10_000
 MAX_SUBSCRIPTION_FILTER_KEYS = 32
 MAX_SUBSCRIPTION_FILTER_VALUE_LEN = 256
 SUBSCRIPTION_FILTER_KEYS = frozenset(
@@ -73,6 +74,38 @@ class SubscriptionsResult(WireResult):
     """Response carrying a list of subscriptions."""
 
     subscriptions: list[Subscription]
+
+
+@dataclass(frozen=True, slots=True)
+class SubscriptionPollRequest:
+    """Body of ``POST /v1/subscriptions/<id>/poll``."""
+
+    limit: int = 100
+
+
+@dataclass(frozen=True, slots=True)
+class SubscriptionPollResult(WireResult):
+    """Response of ``POST /v1/subscriptions/<id>/poll``."""
+
+    messages: list[Message]
+    truncated: bool
+    next_position: str
+
+
+@dataclass(frozen=True, slots=True)
+class SubscriptionUnreadRequest:
+    """Query parameters of ``GET /v1/subscriptions/<id>/unread``."""
+
+    include_own: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class SubscriptionUnreadResult(WireResult):
+    """Response of ``GET /v1/subscriptions/<id>/unread``."""
+
+    unread: dict[str, int]
+    capped: list[str]
+    covered: list[str] = field(default_factory=list)
 
 
 def _first(params: Mapping[str, QueryValue], key: str) -> str | None:
@@ -176,3 +209,34 @@ def parse_subscription_advance(body: Any) -> SubscriptionAdvanceRequest:
 def parse_subscription_id(value: Any) -> str:
     """Validate a subscription id from a path segment."""
     return _subscription_id(value)
+
+
+def parse_subscription_poll(body: Any) -> SubscriptionPollRequest:
+    """Parse ``POST /v1/subscriptions/<id>/poll``."""
+    if body is None:
+        return SubscriptionPollRequest()
+    if not isinstance(body, dict):
+        raise ContractError("Request body must be a JSON object")
+    limit = body.get("limit", 100)
+    if (
+        isinstance(limit, bool)
+        or not isinstance(limit, int)
+        or limit < 1
+        or limit > MAX_SUBSCRIPTION_POLL_LIMIT
+    ):
+        raise ContractError(
+            f"'limit' must be an integer between 1 and {MAX_SUBSCRIPTION_POLL_LIMIT}",
+            field="limit",
+        )
+    return SubscriptionPollRequest(limit=limit)
+
+
+def parse_subscription_unread(params: Mapping[str, QueryValue]) -> SubscriptionUnreadRequest:
+    """Parse ``GET /v1/subscriptions/<id>/unread``."""
+    raw = _first(params, "include_own")
+    if raw is None or raw == "":
+        return SubscriptionUnreadRequest()
+    value = raw.strip().lower()
+    if value not in ("true", "false", "1", "0"):
+        raise ContractError("'include_own' must be true or false", field="include_own")
+    return SubscriptionUnreadRequest(include_own=value in ("true", "1"))

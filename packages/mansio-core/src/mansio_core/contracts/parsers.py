@@ -31,6 +31,7 @@ from mansio_core.contracts.queue import (
     QueueClaimRequest,
     QueueStatusRequest,
 )
+from mansio_core.contracts.streams import StreamsRequest
 from mansio_core.types import (
     ALLOWED_PERMISSIONS,
     MAX_RETENTION_TTL_SECONDS,
@@ -40,6 +41,7 @@ from mansio_core.types import (
     TAG_KINDS,
     TAG_SCHEMA_VERSION,
     RetentionPolicy,
+    is_valid_namespace_name,
 )
 
 PUBLISH_REQUIRED = ("channel", "sender", "msg_type", "payload")
@@ -418,6 +420,21 @@ def parse_namespaces(params: Mapping[str, QueryValue]) -> NamespacesRequest:
     if template is not None and template not in ("project", "tenant", "self"):
         raise ContractError("template must be 'project', 'tenant' or 'self'", field="template")
     return NamespacesRequest(template=template)
+
+
+def parse_streams(params: Mapping[str, QueryValue]) -> StreamsRequest:
+    """Parse ``GET /v1/streams`` query parameters."""
+    namespace = _first(params, "namespace")
+    if namespace is not None and not is_valid_namespace_name(namespace):
+        raise ContractError(
+            "namespace must be 'project:<name>', 'self:<user>' or 'tenant:<account>'",
+            field="namespace",
+        )
+    stream_type = _first(params, "type")
+    if stream_type is not None and stream_type not in STREAM_TYPES:
+        allowed = ", ".join(STREAM_TYPES)
+        raise ContractError(f"'type' must be one of: {allowed}", field="type")
+    return StreamsRequest(namespace=namespace, type=stream_type)
 
 
 def parse_namespace_create(body: Any) -> NamespaceCreateRequest:

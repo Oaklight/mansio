@@ -7,7 +7,7 @@ import json
 import threading
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -106,6 +106,7 @@ class MemoryBackend(
         # (user_id, session_id) → {last_seen, metadata}; "" is user-level.
         self._presence: dict[tuple[str, str], dict] = {}
         self._subscriptions: dict[str, Subscription] = {}
+        self._subscription_cursors: dict[str, dict[str, str]] = {}
         self._channels: dict[str, ChannelMeta] = {}
         self._acl: dict[str, dict[str, ACLEntry]] = defaultdict(dict)  # channel → {agent → entry}
         self._namespaces: dict[str, Namespace] = {}
@@ -553,11 +554,14 @@ class MemoryBackend(
                 self._forget_message(m.id)
 
     def delete_subscriptions_for_stream(self, stream: str) -> int:
-        """Delete every persisted subscription on *stream*; return count."""
+        """Delete concrete subscriptions and pattern cursors on *stream*."""
         with self._lock:
+            for cursor_map in self._subscription_cursors.values():
+                cursor_map.pop(stream, None)
             keys = [sub_id for sub_id, sub in self._subscriptions.items() if sub.stream == stream]
             for sub_id in keys:
                 del self._subscriptions[sub_id]
+                self._subscription_cursors.pop(sub_id, None)
             return len(keys)
 
     def has_unacked_claims(self, channel: str) -> bool:
@@ -788,6 +792,7 @@ class MemoryBackend(
             if sub is None or sub.user_id != user_id:
                 return False
             del self._subscriptions[sub_id]
+            self._subscription_cursors.pop(sub_id, None)
             return True
 
     def delete_subscriptions(self, user_id: str, session_id: str | None = None) -> int:
@@ -799,6 +804,7 @@ class MemoryBackend(
             ]
             for key in keys:
                 del self._subscriptions[key]
+                self._subscription_cursors.pop(key, None)
             return len(keys)
 
     def subscription_sessions(self, user_id: str) -> list[str]:
@@ -817,6 +823,32 @@ class MemoryBackend(
             for sub in self._subscriptions.values():
                 counts[sub.stream] = counts.get(sub.stream, 0) + 1
             return counts
+
+    def get_subscription_cursors(self, subscription_id: str) -> dict[str, str]:
+        with self._lock:
+            return dict(self._subscription_cursors.get(subscription_id, {}))
+
+    def advance_subscription_cursors(
+        self, subscription_id: str, cursors: Mapping[str, str]
+    ) -> dict[str, str]:
+        with self._lock:
+            if subscription_id not in self._subscriptions:
+                return {}
+            current = self._subscription_cursors.setdefault(subscription_id, {})
+            for stream, cursor in cursors.items():
+                if not isinstance(stream, str) or not isinstance(cursor, str) or not cursor:
+                    continue
+                if cursor > current.get(stream, ""):
+                    current[stream] = cursor
+            return dict(current)
+
+    def delete_subscription_cursors_for_stream(self, stream: str) -> int:
+        with self._lock:
+            removed = 0
+            for cursor_map in self._subscription_cursors.values():
+                if cursor_map.pop(stream, None) is not None:
+                    removed += 1
+            return removed
 
     # ── Presence ──────────────────────────────────────────────
 
@@ -953,6 +985,8 @@ class MemoryBackend(
         with self._lock:
             removed = self._channels.pop(name, None)
             self._acl.pop(name, None)
+            for cursor_map in self._subscription_cursors.values():
+                cursor_map.pop(name, None)
             return removed is not None
 
     def set_acl(self, channel: str, entries: list[ACLEntry]) -> None:
@@ -1032,10 +1066,13 @@ class MemoryBackend(
             for channel in channels:
                 self._channels.pop(channel, None)
                 self._acl.pop(channel, None)
+                for cursor_map in self._subscription_cursors.values():
+                    cursor_map.pop(channel, None)
                 for subscription_id in [
                     sub_id for sub_id, sub in self._subscriptions.items() if sub.stream == channel
                 ]:
                     self._subscriptions.pop(subscription_id, None)
+                    self._subscription_cursors.pop(subscription_id, None)
                 for message in self._messages.pop(channel, []):
                     self._messages_by_id.pop(message.id, None)
                     self._queue_status_map.pop(message.id, None)

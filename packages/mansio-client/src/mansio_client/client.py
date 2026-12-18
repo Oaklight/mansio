@@ -526,6 +526,20 @@ class MansioClient(
         """
         return self._transport.channels(detail=detail, include_system=include_system)
 
+    def stream_list(
+        self, *, namespace: str | None = None, stream_type: str | None = None
+    ) -> list[dict]:
+        """List namespace-bound registry streams visible to this caller.
+
+        Args:
+            namespace: Exact namespace name to filter by.
+            stream_type: One of ``log``, ``queue`` or ``record``.
+
+        Returns:
+            Stream metadata rows (including empty streams).
+        """
+        return self._transport.streams_list(namespace=namespace, stream_type=stream_type)
+
     # ── Queue ─────────────────────────────────────────────────────
 
     def queue_publish(

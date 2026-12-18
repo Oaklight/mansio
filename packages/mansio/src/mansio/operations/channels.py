@@ -9,8 +9,18 @@ formats. ``NotImplementedError`` is left to the adapter, which owns the
 
 from __future__ import annotations
 
-from mansio_core.contracts import ChannelCreateRequest, RegistryLookupRequest
-from mansio_core.types import STREAM_TYPES, ChannelMeta, split_namespace_stream
+from mansio_core.contracts import (
+    ChannelCreateRequest,
+    RegistryLookupRequest,
+    StreamInfo,
+    StreamsRequest,
+)
+from mansio_core.types import (
+    MAX_PATTERN_STREAMS,
+    STREAM_TYPES,
+    ChannelMeta,
+    split_namespace_stream,
+)
 
 from mansio.operations import OperationContext, OperationError
 from mansio.operations import accounts as account_operations
@@ -80,6 +90,18 @@ def _check_owned_channel_quota(
     )
 
 
+def _visible_channel_names(
+    ctx: OperationContext, user_id: str | None, names: list[str]
+) -> list[str]:
+    """Filter *names* through the shared batched listing ACL rule."""
+    if user_id is None:
+        return list(names)
+    if not names:
+        return []
+    allowed = ctx.authz.can_list_channels(user_id, names, session_id=ctx.session_id)
+    return [name for name in names if allowed[name]]
+
+
 def list_channels(
     ctx: OperationContext,
     principal: Principal,
@@ -97,20 +119,63 @@ def list_channels(
         rows: list[DetailRow] = ctx.bus.channels_detail()
         if not include_system:
             rows = [row for row in rows if not str(row["name"]).startswith(SYSTEM_PREFIX)]
-        if user_id is None:
-            return rows
-        allowed = ctx.authz.can_list_channels(
-            user_id, [row["name"] for row in rows], session_id=ctx.session_id
-        )
-        return [row for row in rows if allowed[row["name"]]]
+        visible = set(_visible_channel_names(ctx, user_id, [str(row["name"]) for row in rows]))
+        return [row for row in rows if str(row["name"]) in visible]
 
     names = ctx.bus.channels(detail=False)
     if not include_system:
         names = [name for name in names if not name.startswith(SYSTEM_PREFIX)]
-    if user_id is None:
-        return names
-    allowed = ctx.authz.can_list_channels(user_id, names, session_id=ctx.session_id)
-    return [name for name in names if allowed[name]]
+    return _visible_channel_names(ctx, user_id, names)
+
+
+def list_streams(
+    ctx: OperationContext, principal: Principal, dto: StreamsRequest
+) -> list[StreamInfo]:
+    """List namespace-bound registry streams visible to *principal*.
+
+    Backed by ``ChannelStore`` and ``NamespaceStore`` metadata, including
+    empty streams; structural ``dm:``, ``broadcast:`` and ``_system:``
+    channels are excluded. Unknown namespaces yield an empty list. The
+    visible set is capped at :data:`MAX_PATTERN_STREAMS` rather than
+    silently truncated.
+    """
+    if not ctx.bus.stream_registry_supported:
+        raise OperationError("unavailable", "The stream registry is not supported by this backend")
+    try:
+        metas = ctx.bus.list_channels_meta()
+    except NotImplementedError as exc:
+        raise OperationError(
+            "unavailable",
+            f"The stream registry is not supported by this backend: {exc}",
+        ) from exc
+    metas = [meta for meta in metas if meta.namespace is not None]
+    if dto.namespace is not None:
+        metas = [meta for meta in metas if meta.namespace == dto.namespace]
+    if dto.type is not None:
+        metas = [meta for meta in metas if meta.type == dto.type]
+    metas.sort(key=lambda meta: meta.name)
+    visible = set(_visible_channel_names(ctx, principal.user_id, [meta.name for meta in metas]))
+    visible_metas = [meta for meta in metas if meta.name in visible]
+    if len(visible_metas) > MAX_PATTERN_STREAMS:
+        raise OperationError(
+            "bad_request",
+            f"The stream listing matches {len(visible_metas)} visible streams; "
+            f"the limit is {MAX_PATTERN_STREAMS}; narrow the namespace or type filter",
+        )
+    return [
+        StreamInfo(
+            name=meta.name,
+            namespace=meta.namespace or "",
+            stream=meta.stream or "",
+            type=meta.type,
+            delivery=meta.delivery,
+            access=meta.access,
+            visibility=meta.visibility,
+            owner=meta.owner,
+            retention=meta.retention,
+        )
+        for meta in visible_metas
+    ]
 
 
 def create_channel(

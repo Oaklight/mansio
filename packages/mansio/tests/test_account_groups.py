@@ -267,7 +267,7 @@ class TestSchema:
             assert check_schema(conn, path) == "current"
         finally:
             conn.close()
-        assert SCHEMA_VERSION == 8  # change deliberately, with a migration, not by accident
+        assert SCHEMA_VERSION == 9  # change deliberately, with a migration, not by accident
 
 
 class TestGrantee:

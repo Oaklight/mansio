@@ -361,6 +361,22 @@ class HttpTransport:
         self._check_response(resp)
         return resp.json().get("channels", [])
 
+    def streams_list(
+        self, namespace: str | None = None, stream_type: str | None = None
+    ) -> list[dict]:
+        """List namespace-bound registry streams from the remote server."""
+        params: dict[str, str] = {}
+        if namespace is not None:
+            params["namespace"] = namespace
+        if stream_type is not None:
+            params["type"] = stream_type
+        url = f"{self._base_url}/v1/streams"
+        if params:
+            url += "?" + urllib.parse.urlencode(params)
+        resp = self._http.get(url)
+        self._check_response(resp)
+        return list(resp.json().get("streams", []))
+
     @property
     def require_auth(self) -> bool:
         """Whether the remote bus requires authentication.
@@ -428,6 +444,34 @@ class HttpTransport:
         if "deleted" in data:
             return bool(data["deleted"])
         return True
+
+    def subscription_poll(self, subscription_id: str, limit: int = 100) -> dict:
+        """Poll one server-side subscription page."""
+        quoted = urllib.parse.quote(subscription_id, safe="")
+        resp = self._http.post(
+            f"{self._base_url}/v1/subscriptions/{quoted}/poll",
+            json={"limit": limit},
+        )
+        self._check_response(resp)
+        data = resp.json()
+        return {
+            "messages": [self._dict_to_msg(item) for item in data.get("messages", [])],
+            "truncated": bool(data.get("truncated", False)),
+            "next_position": str(data.get("next_position", "")),
+        }
+
+    def subscription_unread(self, subscription_id: str, include_own: bool = False) -> dict:
+        """Count unread rows for one server-side subscription."""
+        quoted = urllib.parse.quote(subscription_id, safe="")
+        params = urllib.parse.urlencode({"include_own": "true" if include_own else "false"})
+        resp = self._http.get(f"{self._base_url}/v1/subscriptions/{quoted}/unread?{params}")
+        self._check_response(resp)
+        data = resp.json()
+        return {
+            "unread": {str(k): int(v) for k, v in data.get("unread", {}).items()},
+            "capped": [str(name) for name in data.get("capped", [])],
+            "covered": [str(name) for name in data.get("covered", [])],
+        }
 
     def users(self, timeout_seconds: int = 120) -> list[UserPresence]:
         """Return all known agents with computed online/offline status."""

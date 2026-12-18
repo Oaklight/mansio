@@ -20,7 +20,10 @@ from mansio_core.types import (
     ChannelMeta,
     ClaimResult,
     Message,
+    StreamPattern,
     UserPresence,
+    is_valid_namespace_name,
+    parse_stream_pattern,
     permission_allows,
 )
 
@@ -30,10 +33,13 @@ __all__ = [
     "ACLGroup",
     "PERMISSION_LEVELS",
     "ROLE_PRESETS",
+    "StreamPattern",
     "UserPresence",
     "VERBS",
     "ChannelMeta",
     "ClaimResult",
     "Message",
+    "is_valid_namespace_name",
+    "parse_stream_pattern",
     "permission_allows",
 ]
