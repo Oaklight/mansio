@@ -112,8 +112,14 @@ class SubscriptionMixin:
         msg_type: str | None = None,
         thread_id: str | None = None,
         intent: str | None = None,
+        include_own: bool = False,
     ) -> dict[str, Any] | None:
-        """Return the selector for a poll, or ``None`` when unfiltered."""
+        """Return the filter for a poll, or ``None`` when unfiltered.
+
+        ``include_own=True`` is recorded in the filter itself, so a poll that
+        includes this user's own messages uses a separate subscription and
+        cursor from the default own-excluding poll.
+        """
         values = {
             "msg_type": msg_type,
             "thread_id": thread_id,
@@ -125,7 +131,10 @@ class SubscriptionMixin:
             "reviewer": reviewer,
             "schema_version": schema_version,
         }
-        return {key: value for key, value in values.items() if value is not None} or None
+        result = {key: value for key, value in values.items() if value is not None}
+        if include_own:
+            result["include_own"] = True
+        return result or None
 
     def _restore_subscriptions(self: ClientState) -> None:
         """Load the caller's subscriptions at startup.
@@ -224,8 +233,10 @@ class SubscriptionMixin:
         """Return messages on *channel* since this subscription's last poll.
 
         Poll is the consuming operation: it returns messages and advances the
-        subscription. Each ``(channel, selector)`` pair has its own pull
-        subscription.
+        subscription. Each distinct ``(channel, selector, include_own)``
+        filter has its own pull subscription and cursor; joining the same
+        stream with ``include_own=True`` never reuses the default
+        own-excluding subscription's cursor.
 
         The scan advances to the last message in the query page, including
         messages that do not match the selector and messages sent by this
@@ -325,6 +336,7 @@ class SubscriptionMixin:
             msg_type=msg_type,
             thread_id=thread_id,
             intent=intent,
+            include_own=include_own,
         )
         subscription = self._find_or_create_pull_subscription(channel, tag_filter)
         page = self._transport.query(channel, after=subscription.cursor or None, limit=limit + 1)

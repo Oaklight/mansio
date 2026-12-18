@@ -249,7 +249,7 @@ class TestFilteredSubscriptions:
 
         assert [message.id for message in client.channel_poll("ch", kind="task")] == ["06"]
 
-    def test_high_water_includes_messages_hidden_by_include_own(self) -> None:
+    def test_include_own_uses_a_separate_subscription_and_cursor(self) -> None:
         server = _FakeServer(
             [
                 _message("01", "task", sender="me"),
@@ -259,7 +259,41 @@ class TestFilteredSubscriptions:
         client = _client(server)
 
         assert [message.id for message in client.channel_poll("ch", kind="task")] == ["02"]
-        assert client.channel_poll("ch", kind="task", include_own=True) == []
+        assert [
+            message.id for message in client.channel_poll("ch", kind="task", include_own=True)
+        ] == [
+            "01",
+            "02",
+        ]
+        filters = sorted(
+            json.dumps(row["filter"], sort_keys=True) for row in server.subscriptions.values()
+        )
+        assert filters == [
+            json.dumps({"include_own": True, "kind": "task"}, sort_keys=True),
+            json.dumps({"kind": "task"}, sort_keys=True),
+        ]
+
+        server.add(_message("03", "task", sender="peer"))
+        server.add(_message("04", "task", sender="me"))
+        assert [message.id for message in client.channel_poll("ch", kind="task")] == ["03"]
+        assert [
+            message.id for message in client.channel_poll("ch", kind="task", include_own=True)
+        ] == [
+            "03",
+            "04",
+        ]
+
+    def test_include_own_subscription_is_restored_without_recreate(self) -> None:
+        server = _FakeServer([_message("01", "task", sender="me")])
+        first = _client(server)
+        assert [message.id for message in first.channel_poll("ch", include_own=True)] == ["01"]
+        created = len(server.created)
+        assert created == 1
+
+        second = _client(server)
+        second._restore_subscriptions()
+        assert second.channel_poll("ch", include_own=True) == []
+        assert len(server.created) == created
 
     def test_high_water_includes_nonmatching_messages_in_the_page(self) -> None:
         server = _RawPageServer(

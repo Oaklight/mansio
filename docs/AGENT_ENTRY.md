@@ -119,9 +119,11 @@ caller.
 `mansio_read` accepts a selector: metadata tag filters (`kind`, `project`,
 `task`, `assignee`, `reviewer`, `schema_version`) plus the message fields
 `msg_type`, `thread_id` and `intent`. `mansio_poll` accepts the same selector.
-Each distinct `(stream, mode, selector)` is its own subscription with its own
-cursor, so a filtered poll advances past non-matching messages without hiding
-them from another subscription.
+Each distinct `(stream, mode, selector, include_own)` filter is its own
+subscription with its own cursor, so a filtered poll advances past
+non-matching messages without hiding them from another subscription.
+`include_own=True` is part of the poll subscription filter, so an own-including
+poll does not reuse the cursor of the default own-excluding poll.
 
 Known control kinds other than the resource envelope may appear in legacy
 metadata without `schema_version`; absence keeps the legacy behavior, including
@@ -275,10 +277,11 @@ create|list|get|delete` wraps the lifecycle calls.
 - `log` and `record` are both replay streams. `record` differs in access
   (owner), not in delivery semantics; it is not a third mode. Only `queue`
   uses lease/ack delivery.
-- A subscription is keyed by `(user, session, stream, mode, selector)`. Two
-  sessions of one agent do not share a poll position; two selectors on one
-  stream do not share a position either. A client without a session uses the
-  user-level scope.
+- A subscription is keyed by `(user, session, stream, mode, filter)`. Two
+  sessions of one agent do not share a poll position; two selectors, or
+  `include_own=True` versus the default own-excluding poll, on one stream do
+  not share a position either. A client without a session uses the user-level
+  scope.
 - The cursor is a scan high-water mark, not the last match. A filtered poll
   advances past non-matching messages, so they are not scanned twice and are
   not re-delivered to that subscription.

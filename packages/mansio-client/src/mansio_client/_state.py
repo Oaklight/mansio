@@ -76,6 +76,7 @@ if TYPE_CHECKING:
             msg_type: str | None = ...,
             thread_id: str | None = ...,
             intent: str | None = ...,
+            include_own: bool = ...,
         ) -> dict | None: ...
 
         def _find_or_create_pull_subscription(
