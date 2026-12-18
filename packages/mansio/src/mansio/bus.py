@@ -340,7 +340,10 @@ class Bus:
         Returns:
             Messages in chronological order (oldest first).
         """
-        self.reap_expired_channels()
+        if isinstance(self._backend, ChannelStore):
+            meta = self._backend.get_channel(channel)
+            if meta is not None:
+                self._expire_if_due(meta, datetime.now(timezone.utc))
         return self._backend.query(
             channel,
             after=after,
@@ -477,8 +480,11 @@ class Bus:
             Sorted list of channel names, or list of dicts when
             *detail* is True and supported by the backend.
         """
-        self.reap_expired_channels()
         if detail:
+            try:
+                metas = self.list_channels_meta()
+            except NotImplementedError:
+                metas = []
             try:
                 rows = self._backend.list_channels_detail()
             except NotImplementedError:
@@ -493,10 +499,6 @@ class Bus:
                     for name in self._backend.list_channels()
                 ]
             by_name = {row["name"]: row for row in rows}
-            try:
-                metas = self.list_channels_meta()
-            except NotImplementedError:
-                metas = []
             for meta in metas:
                 row = by_name.setdefault(
                     meta.name,
@@ -514,9 +516,12 @@ class Bus:
                 if meta.retention is not None:
                     row["retention"] = meta.retention.to_dict()
             return sorted(by_name.values(), key=lambda item: item["name"])
+        try:
+            metas = self.list_channels_meta()
+        except NotImplementedError:
+            metas = []
         names = set(self._backend.list_channels())
-        with contextlib.suppress(NotImplementedError):
-            names.update(meta.name for meta in self.list_channels_meta())
+        names.update(meta.name for meta in metas)
         return sorted(names)
 
     def channels_detail(self) -> list[dict]:
@@ -804,11 +809,48 @@ class Bus:
             return cs.get_channel(name) or meta
         return meta
 
+    @staticmethod
+    def _now_datetime(now: str | datetime | None) -> datetime:
+        if now is None:
+            return datetime.now(timezone.utc)
+        if isinstance(now, datetime):
+            return now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+        parsed = datetime.fromisoformat(now.replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+
+    @staticmethod
+    def _is_expired_meta(meta: ChannelMeta, now_dt: datetime) -> bool:
+        policy = meta.retention
+        if policy is None or policy.ttl_seconds is None:
+            return False
+        created = datetime.fromisoformat(meta.created_at.replace("Z", "+00:00"))
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        return now_dt >= created + timedelta(seconds=policy.ttl_seconds)
+
+    def _expire_if_due(self, meta: ChannelMeta, now_dt: datetime) -> bool:
+        """Delete *meta* when its TTL elapsed and no queue claim protects it."""
+        if not self._is_expired_meta(meta, now_dt):
+            return False
+        if (
+            meta.type == "queue"
+            and isinstance(self._backend, Retentionable)
+            and self._backend.has_unacked_claims(meta.name)
+        ):
+            return False
+        try:
+            self.delete_channel(meta.name)
+        except NotImplementedError:
+            return False
+        return True
+
     def get_channel_meta(self, name: str) -> ChannelMeta | None:
         """Return channel metadata, or None."""
         cs = self._require_channel_store()
-        self.reap_expired_channels()
-        return cs.get_channel(name)
+        meta = cs.get_channel(name)
+        if meta is None or self._expire_if_due(meta, datetime.now(timezone.utc)):
+            return None
+        return meta
 
     def list_channels_meta(self) -> list[ChannelMeta]:
         """Return metadata for every registered channel.
@@ -817,8 +859,9 @@ class Bus:
             NotImplementedError: If backend is not ChannelStore.
         """
         cs = self._require_channel_store()
-        self.reap_expired_channels()
-        return cs.list_channels_meta()
+        metas = cs.list_channels_meta()
+        now_dt = datetime.now(timezone.utc)
+        return [meta for meta in metas if not self._expire_if_due(meta, now_dt)]
 
     def apply_retention(self, channel: str) -> int:
         """Apply *channel*'s retention policy; return removed message count.
@@ -851,34 +894,11 @@ class Bus:
         """
         if not isinstance(self._backend, ChannelStore):
             return []
-        if now is None:
-            now_dt = datetime.now(timezone.utc)
-        elif isinstance(now, datetime):
-            now_dt = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
-        else:
-            parsed = datetime.fromisoformat(now.replace("Z", "+00:00"))
-            now_dt = parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+        now_dt = self._now_datetime(now)
         deleted: list[str] = []
         for meta in self._backend.list_channels_meta():
-            policy = meta.retention
-            if policy is None or policy.ttl_seconds is None:
-                continue
-            created = datetime.fromisoformat(meta.created_at.replace("Z", "+00:00"))
-            if created.tzinfo is None:
-                created = created.replace(tzinfo=timezone.utc)
-            if now_dt < created + timedelta(seconds=policy.ttl_seconds):
-                continue
-            if (
-                meta.type == "queue"
-                and isinstance(self._backend, Retentionable)
-                and self._backend.has_unacked_claims(meta.name)
-            ):
-                continue
-            try:
-                self.delete_channel(meta.name)
-            except NotImplementedError:
-                continue
-            deleted.append(meta.name)
+            if self._expire_if_due(meta, now_dt):
+                deleted.append(meta.name)
         return deleted
 
     def update_channel(
