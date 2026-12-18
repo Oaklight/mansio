@@ -229,10 +229,16 @@ test('channel, subscription, prefix, system and bucket adapters', () => {
         subscription_count: 2,
         watcher_count: 1,
         last_message_time: null,
+        retention: { max_messages: 5, max_bytes: 1024, compaction: 'none', ttl_seconds: null },
     });
     assert.equal(summary.name, 'general');
     assert.equal(summary.subscription_count, 2);
     assert.equal(summary.watcher_count, 1);
+    assert.equal(summary.retention.max_messages, 5);
+    assert.throws(
+        () => toChannelSummary({ ...summary, retention: 'bad' }),
+        ContractMismatch,
+    );
     assert.throws(
         () => toChannelSummary({ name: 'g', message_count: 1, sender_count: 1 }),
         ContractMismatch,
@@ -254,9 +260,11 @@ test('channel, subscription, prefix, system and bucket adapters', () => {
         senders: ['alice'],
         msg_types: [{ msg_type: 'text', count: 1 }],
         last_message_time: null,
+        retention: { max_messages: 5, max_bytes: null, compaction: 'none', ttl_seconds: 60 },
     });
     assert.deepEqual(detail.senders, ['alice']);
     assert.equal(detail.msg_types[0].count, 1);
+    assert.equal(detail.retention.ttl_seconds, 60);
     assert.throws(
         () => toChannelDetail({ name: 'g', message_count: 1, senders: [1], msg_types: [] }),
         ContractMismatch,

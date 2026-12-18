@@ -524,12 +524,15 @@ class AdminThroughputResult(WireResult):
 class AdminChannelSummary(WireResult):
     """One entry of ``GET /api/channels``."""
 
+    _omit_none = frozenset({"retention"})
+
     name: str
     message_count: int
     sender_count: int
     subscription_count: int
     watcher_count: int
     last_message_time: str | None = None
+    retention: dict | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -543,11 +546,14 @@ class AdminChannelsResult(WireResult):
 class AdminChannelDetail(WireResult):
     """Response of ``GET /api/channels/<name>``."""
 
+    _omit_none = frozenset({"retention"})
+
     name: str
     message_count: int
     senders: list = field(default_factory=list)
     msg_types: list = field(default_factory=list)
     last_message_time: str | None = None
+    retention: dict | None = None
 
 
 @dataclass(frozen=True, slots=True)

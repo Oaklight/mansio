@@ -33,10 +33,13 @@ from mansio_core.contracts.queue import (
 )
 from mansio_core.types import (
     ALLOWED_PERMISSIONS,
+    MAX_RETENTION_TTL_SECONDS,
+    RETENTION_COMPACTIONS,
     STREAM_TYPES,
     TAG_FIELDS,
     TAG_KINDS,
     TAG_SCHEMA_VERSION,
+    RetentionPolicy,
 )
 
 PUBLISH_REQUIRED = ("channel", "sender", "msg_type", "payload")
@@ -337,6 +340,48 @@ def parse_channels(params: Mapping[str, QueryValue]) -> ChannelsRequest:
     )
 
 
+_RETENTION_KEYS = frozenset({"max_messages", "max_bytes", "compaction", "ttl_seconds"})
+
+
+def parse_retention(value: Any, *, field: str = "retention") -> RetentionPolicy | None:
+    """Parse an optional retention declaration.
+
+    Absent/``None`` returns ``None`` (inherit for streams; unlimited for
+    namespaces). An object returns a :class:`RetentionPolicy`; an empty
+    object is an explicit unlimited override.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ContractError(f"'{field}' must be an object", field=field)
+    unknown = sorted(set(value) - _RETENTION_KEYS)
+    if unknown:
+        raise ContractError(f"unknown '{field}' key: {unknown[0]}", field=f"{field}.{unknown[0]}")
+    parsed: dict[str, Any] = {}
+    for key in ("max_messages", "max_bytes", "ttl_seconds"):
+        if key in value and value[key] is not None:
+            item = value[key]
+            if isinstance(item, bool) or not isinstance(item, int) or item < 1:
+                raise ContractError(
+                    f"'{field}.{key}' must be a positive integer", field=f"{field}.{key}"
+                )
+            if key == "ttl_seconds" and item > MAX_RETENTION_TTL_SECONDS:
+                raise ContractError(
+                    f"'{field}.ttl_seconds' must be at most {MAX_RETENTION_TTL_SECONDS}",
+                    field=f"{field}.ttl_seconds",
+                )
+            parsed[key] = item
+    if "compaction" in value and value["compaction"] is not None:
+        item = value["compaction"]
+        if not isinstance(item, str) or item not in RETENTION_COMPACTIONS:
+            allowed = ", ".join(RETENTION_COMPACTIONS)
+            raise ContractError(
+                f"'{field}.compaction' must be one of: {allowed}", field=f"{field}.compaction"
+            )
+        parsed["compaction"] = item
+    return RetentionPolicy(**parsed)
+
+
 def parse_channel_create(body: Any) -> ChannelCreateRequest:
     """Parse ``POST /v1/channels``."""
     data = _object(body)
@@ -360,7 +405,11 @@ def parse_channel_create(body: Any) -> ChannelCreateRequest:
         allowed = ", ".join(STREAM_TYPES)
         raise ContractError(f"'type' is required and must be one of: {allowed}", field="type")
 
-    return ChannelCreateRequest(name=name, owner=owner, visibility=visibility, type=stream_type)
+    retention = parse_retention(data.get("retention"), field="retention")
+
+    return ChannelCreateRequest(
+        name=name, owner=owner, visibility=visibility, type=stream_type, retention=retention
+    )
 
 
 def parse_namespaces(params: Mapping[str, QueryValue]) -> NamespacesRequest:
@@ -387,7 +436,8 @@ def parse_namespace_create(body: Any) -> NamespaceCreateRequest:
         raise ContractError("'owner' must be a string", field="owner")
     if template == "project" and not name:
         raise ContractError("'name' is required for a project namespace", field="name")
-    return NamespaceCreateRequest(template=template, name=name, owner=owner)
+    retention = parse_retention(data.get("retention"), field="retention")
+    return NamespaceCreateRequest(template=template, name=name, owner=owner, retention=retention)
 
 
 def _permission(value: Any) -> str:

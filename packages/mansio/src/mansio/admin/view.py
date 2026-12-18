@@ -104,21 +104,22 @@ class AdminView:
 
     def channels(self, principal: Principal, include_system: bool = False) -> AdminChannelsResult:
         summaries = admin_operations.channels(self._operations, principal, include_system)
-        return AdminChannelsResult(
-            channels=[
-                {
-                    "name": summary.name,
-                    "message_count": summary.message_count,
-                    "sender_count": summary.sender_count,
-                    "subscription_count": summary.subscription_count,
-                    "watcher_count": summary.watcher_count,
-                    "namespace": _namespace_of(summary.name),
-                    **_stream_type_fields(summary.type),
-                    "last_message_time": summary.last_message_time,
-                }
-                for summary in summaries
-            ]
-        )
+        rows = []
+        for summary in summaries:
+            row = {
+                "name": summary.name,
+                "message_count": summary.message_count,
+                "sender_count": summary.sender_count,
+                "subscription_count": summary.subscription_count,
+                "watcher_count": summary.watcher_count,
+                "namespace": _namespace_of(summary.name),
+                **_stream_type_fields(summary.type),
+                "last_message_time": summary.last_message_time,
+            }
+            if summary.retention is not None:
+                row["retention"] = summary.retention
+            rows.append(row)
+        return AdminChannelsResult(channels=rows)
 
     def channel_detail(self, principal: Principal, name: str) -> dict | None:
         detail = admin_operations.channel_detail(self._operations, principal, name)
@@ -130,6 +131,7 @@ class AdminView:
             senders=detail.senders,
             msg_types=detail.msg_types,
             last_message_time=detail.last_message_time,
+            retention=detail.retention,
         ).to_dict()
         document.update(_stream_type_fields(detail.type))
         document["namespace"] = _namespace_of(detail.name)

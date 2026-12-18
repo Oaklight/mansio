@@ -353,6 +353,7 @@ export function parseAdminAccountsResult(raw) {
  * @property {Array<Object>} senders
  * @property {Array<Object>} msg_types
  * @property {string|null} [last_message_time]
+ * @property {Object|null} [retention]
  */
 
 export function parseAdminChannelDetail(raw) {
@@ -369,6 +370,9 @@ export function parseAdminChannelDetail(raw) {
     if (obj.last_message_time !== undefined && obj.last_message_time !== null) {
         expectType(obj.last_message_time, 'string', `${document}: last_message_time must be string`);
     }
+    if (obj.retention !== undefined && obj.retention !== null) {
+        expectType(obj.retention, 'object', `${document}: retention must be object`);
+    }
     return Object.freeze({ ...obj });
 }
 
@@ -382,6 +386,7 @@ export function parseAdminChannelDetail(raw) {
  * @property {number} subscription_count
  * @property {number} watcher_count
  * @property {string|null} [last_message_time]
+ * @property {Object|null} [retention]
  */
 
 export function parseAdminChannelSummary(raw) {
@@ -399,6 +404,9 @@ export function parseAdminChannelSummary(raw) {
     expectType(obj.watcher_count, 'number', `${document}: watcher_count must be number`);
     if (obj.last_message_time !== undefined && obj.last_message_time !== null) {
         expectType(obj.last_message_time, 'string', `${document}: last_message_time must be string`);
+    }
+    if (obj.retention !== undefined && obj.retention !== null) {
+        expectType(obj.retention, 'object', `${document}: retention must be object`);
     }
     return Object.freeze({ ...obj });
 }

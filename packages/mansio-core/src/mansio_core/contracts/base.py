@@ -59,7 +59,7 @@ def _wire_value(value: Any) -> Any:
             data["acked_at"] = value.acked_at
         return data
     if isinstance(value, ChannelMeta):
-        return {
+        data = {
             "name": value.name,
             "owner": value.owner,
             "visibility": value.visibility,
@@ -69,8 +69,11 @@ def _wire_value(value: Any) -> Any:
             "access": value.access,
             "namespace": value.namespace,
         }
+        if value.retention is not None:
+            data["retention"] = value.retention.to_dict()
+        return data
     if isinstance(value, Namespace):
-        return {
+        data = {
             "name": value.name,
             "template": value.template,
             "owner": value.owner,
@@ -79,6 +82,9 @@ def _wire_value(value: Any) -> Any:
             "allowed_types": list(value.allowed_types),
             "default_streams": [stream for stream, _ in value.default_streams],
         }
+        if value.retention is not None:
+            data["retention"] = value.retention.to_dict()
+        return data
     if isinstance(value, Subscription):
         return {
             "id": value.id,
