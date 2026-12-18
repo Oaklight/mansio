@@ -19,16 +19,27 @@ admin_login() {
 		echo "lib.sh: MANSIO_DEV_ADMIN_PASSWORD is not set in the environment" >&2
 		return 1
 	fi
-	body=$(python3 -c '
+	# The password reaches curl only on stdin (a -K config), never on argv,
+	# so it is not visible in `ps` or /proc/<pid>/cmdline.
+	python3 -c '
 import json, os
 data = {"password": os.environ["MANSIO_DEV_ADMIN_PASSWORD"]}
 user = os.environ.get("MANSIO_DEV_ADMIN_USER")
 if user:
     data["username"] = user
-print(json.dumps(data))
-')
-	curl -fsS -c "$COOKIE_JAR" -X POST "$ADMIN_URL/api/login" \
-		-H 'Content-Type: application/json' -d "$body" >/dev/null
+body = json.dumps(data, ensure_ascii=False)
+body = body.replace("\\", "\\\\").replace("\"", "\\\"")
+print("data = \"" + body + "\"")
+' | curl -fsS -c "$COOKIE_JAR" -X POST "$ADMIN_URL/api/login" \
+		-H 'Content-Type: application/json' -K - >/dev/null
+}
+
+# Run curl with a bearer token supplied on stdin (-K -), not on argv.
+# $1 = token; remaining arguments are passed to curl.
+curl_auth() {
+	_t="$1"
+	shift
+	printf 'header = "Authorization: Bearer %s"\n' "$_t" | curl -K - "$@"
 }
 
 # Creates (or reuses, if the admin session already owns one) a dev agent
@@ -47,13 +58,13 @@ create_dev_token() {
 publish() {
 	session="${6:-}"
 	if [ -n "$session" ]; then
-		curl -fsS -X POST "$API_URL/v1/publish" \
-			-H "Authorization: Bearer $5" -H 'Content-Type: application/json' \
+		curl_auth "$5" -fsS -X POST "$API_URL/v1/publish" \
+			-H 'Content-Type: application/json' \
 			-H "X-Mansio-Session: $session" \
 			-d "$(python3 -c 'import json,sys; print(json.dumps({"channel": sys.argv[1], "sender": sys.argv[2], "msg_type": sys.argv[3], "payload": sys.argv[4]}))' "$1" "$2" "$3" "$4")"
 	else
-		curl -fsS -X POST "$API_URL/v1/publish" \
-			-H "Authorization: Bearer $5" -H 'Content-Type: application/json' \
+		curl_auth "$5" -fsS -X POST "$API_URL/v1/publish" \
+			-H 'Content-Type: application/json' \
 			-d "$(python3 -c 'import json,sys; print(json.dumps({"channel": sys.argv[1], "sender": sys.argv[2], "msg_type": sys.argv[3], "payload": sys.argv[4]}))' "$1" "$2" "$3" "$4")"
 	fi
 }
@@ -66,10 +77,10 @@ query_channel() {
 	session="${4:-}"
 	encoded=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "$channel")
 	if [ -n "$session" ]; then
-		curl -fsS "$API_URL/v1/query?channel=${encoded}&limit=${limit}" \
-			-H "Authorization: Bearer $token" -H "X-Mansio-Session: $session"
+		curl_auth "$token" -fsS "$API_URL/v1/query?channel=${encoded}&limit=${limit}" \
+			-H "X-Mansio-Session: $session"
 	else
-		curl -fsS "$API_URL/v1/query?channel=${encoded}&limit=${limit}" -H "Authorization: Bearer $token"
+		curl_auth "$token" -fsS "$API_URL/v1/query?channel=${encoded}&limit=${limit}"
 	fi
 }
 
@@ -78,8 +89,8 @@ heartbeat() {
 	user_id="$1"
 	token="$2"
 	metadata_json="${3:-\{\}}"
-	curl -fsS -X POST "$API_URL/v1/presence/heartbeat" \
-		-H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+	curl_auth "$token" -fsS -X POST "$API_URL/v1/presence/heartbeat" \
+		-H 'Content-Type: application/json' \
 		-d "$(python3 -c 'import json,sys; md=json.loads(sys.argv[2]); print(json.dumps({"user_id": sys.argv[1], "metadata": md}))' "$user_id" "$metadata_json")"
 }
 
@@ -88,8 +99,8 @@ presence_list() {
 	token="$1"
 	user_id="${2:-}"
 	if [ -n "$user_id" ]; then
-		curl -fsS "$API_URL/v1/presence/$user_id" -H "Authorization: Bearer $token"
+		curl_auth "$token" -fsS "$API_URL/v1/presence/$user_id"
 	else
-		curl -fsS "$API_URL/v1/presence" -H "Authorization: Bearer $token"
+		curl_auth "$token" -fsS "$API_URL/v1/presence"
 	fi
 }
