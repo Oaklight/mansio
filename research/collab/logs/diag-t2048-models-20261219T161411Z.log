@@ -1,0 +1,16 @@
+TRIAL models-homogeneous_inkling-s20261219-00 status=complete oracle=3/3 calls=9 tokens=1157 wall_ms=3523.701
+TRIAL models-mixed_inkling_muse_flash-s20261219-07 status=complete oracle=3/3 calls=9 tokens=1600 wall_ms=7621.548
+TRIAL models-homogeneous_flash-s20261219-03 status=complete oracle=3/3 calls=9 tokens=742 wall_ms=3724.78
+TRIAL models-mixed_nano_inkling_flash-s20261219-06 status=complete oracle=3/3 calls=9 tokens=915 wall_ms=3083.791
+TRIAL models-homogeneous_muse-s20261219-01 status=complete oracle=3/3 calls=9 tokens=3480 wall_ms=19326.313
+TRIAL models-homogeneous_nano-s20261219-04 status=complete oracle=3/3 calls=9 tokens=842 wall_ms=4207.485
+TRIAL models-mixed_nano_inkling_flash-s20261220-14 status=complete oracle=3/3 calls=9 tokens=945 wall_ms=3098.167
+TRIAL models-homogeneous_ergo-s20261219-02 status=complete oracle=3/3 calls=9 tokens=1419 wall_ms=11279.635
+TRIAL models-homogeneous_ergo-s20261220-10 status=complete oracle=3/3 calls=9 tokens=1380 wall_ms=11288.37
+TRIAL models-mixed_flash_inkling_ergo-s20261219-05 status=complete oracle=3/3 calls=9 tokens=1134 wall_ms=4786.428
+TRIAL models-homogeneous_nano-s20261220-12 status=complete oracle=3/3 calls=9 tokens=858 wall_ms=3683.782
+TRIAL models-homogeneous_inkling-s20261220-08 status=complete oracle=3/3 calls=9 tokens=1136 wall_ms=3601.558
+TRIAL models-mixed_inkling_muse_flash-s20261220-15 status=timeout oracle=2/3 calls=8 tokens=1310 wall_ms=120015.741
+TRIAL models-homogeneous_muse-s20261220-09 status=complete oracle=3/3 calls=9 tokens=3867 wall_ms=29420.131
+TRIAL models-mixed_flash_inkling_ergo-s20261220-13 status=complete oracle=3/3 calls=9 tokens=1080 wall_ms=4717.714
+TRIAL models-homogeneous_flash-s20261220-11 status=complete oracle=3/3 calls=9 tokens=804 wall_ms=4008.639

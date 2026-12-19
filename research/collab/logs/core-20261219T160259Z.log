@@ -1,0 +1,16 @@
+TRIAL core-mansio_v1-a2-s20261219-00 status=complete oracle=6/6 calls=18 tokens=2280 wall_ms=7037.531
+TRIAL core-sqlite_polling-a16-s20261219-07 status=complete oracle=6/6 calls=18 tokens=2258 wall_ms=6392.038
+TRIAL core-mansio_v1-a16-s20261219-03 status=complete oracle=6/6 calls=18 tokens=2264 wall_ms=6752.729
+TRIAL core-sqlite_polling-a8-s20261219-06 status=complete oracle=6/6 calls=18 tokens=2223 wall_ms=6822.197
+TRIAL core-mansio_v1-a4-s20261219-01 status=complete oracle=6/6 calls=18 tokens=2220 wall_ms=6477.379
+TRIAL core-sqlite_polling-a2-s20261219-04 status=complete oracle=6/6 calls=18 tokens=2216 wall_ms=6713.998
+TRIAL core-sqlite_polling-a8-s20261220-14 status=complete oracle=6/6 calls=18 tokens=2177 wall_ms=6530.382
+TRIAL core-mansio_v1-a8-s20261219-02 status=complete oracle=6/6 calls=18 tokens=2244 wall_ms=7108.817
+TRIAL core-mansio_v1-a8-s20261220-10 status=complete oracle=6/6 calls=18 tokens=2189 wall_ms=6639.547
+TRIAL core-sqlite_polling-a4-s20261219-05 status=complete oracle=6/6 calls=18 tokens=2239 wall_ms=6876.608
+TRIAL core-sqlite_polling-a2-s20261220-12 status=complete oracle=6/6 calls=18 tokens=2200 wall_ms=6625.856
+TRIAL core-mansio_v1-a2-s20261220-08 status=complete oracle=6/6 calls=18 tokens=2192 wall_ms=6626.088
+TRIAL core-sqlite_polling-a16-s20261220-15 status=complete oracle=6/6 calls=18 tokens=2215 wall_ms=6441.399
+TRIAL core-mansio_v1-a4-s20261220-09 status=complete oracle=6/6 calls=18 tokens=2218 wall_ms=7099.729
+TRIAL core-sqlite_polling-a4-s20261220-13 status=complete oracle=6/6 calls=18 tokens=2171 wall_ms=7314.676
+TRIAL core-mansio_v1-a16-s20261220-11 status=complete oracle=6/6 calls=18 tokens=2199 wall_ms=7137.8

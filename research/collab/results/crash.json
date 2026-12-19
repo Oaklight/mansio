@@ -1,0 +1,4060 @@
+{
+  "aggregates": {
+    "groups": {
+      "protocol=mansio_v1": {
+        "attempt_latency_ms_stats": {
+          "count": 13,
+          "max": 772.1114,
+          "min": 602.1418,
+          "p50": 684.5359,
+          "p95": 772.1114,
+          "p99": 772.1114,
+          "sum": 9031.4763
+        },
+        "completed_jobs_total": 4,
+        "completion_gini_mean": 0.625,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 2,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 13
+        },
+        "jobs_total": 4,
+        "logical_calls": 13,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 4,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 13,
+          "max": 0.028,
+          "min": 0.007,
+          "p50": 0.014,
+          "p95": 0.028,
+          "p99": 0.028,
+          "sum": 0.212
+        },
+        "real_attempts": 13,
+        "recovery_wall_ms_stats": {
+          "count": 2,
+          "max": 8142.175,
+          "min": 7377.378,
+          "p50": 7377.378,
+          "p95": 8142.175,
+          "p99": 8142.175,
+          "sum": 15519.553
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 415.0,
+        "tokens_total": 1660,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 5
+      },
+      "protocol=mansio_v1|crash=after_model": {
+        "attempt_latency_ms_stats": {
+          "count": 7,
+          "max": 772.1114,
+          "min": 602.1418,
+          "p50": 684.5359,
+          "p95": 772.1114,
+          "p99": 772.1114,
+          "sum": 4832.6309
+        },
+        "completed_jobs_total": 2,
+        "completion_gini_mean": 0.75,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 1,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 7
+        },
+        "jobs_total": 2,
+        "logical_calls": 7,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 2,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 7,
+          "max": 0.02,
+          "min": 0.007,
+          "p50": 0.013,
+          "p95": 0.02,
+          "p99": 0.02,
+          "sum": 0.093
+        },
+        "real_attempts": 7,
+        "recovery_wall_ms_stats": {
+          "count": 1,
+          "max": 7377.378,
+          "min": 7377.378,
+          "p50": 7377.378,
+          "p95": 7377.378,
+          "p99": 7377.378,
+          "sum": 7377.378
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 445.5,
+        "tokens_total": 891,
+        "trials": 1,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 3
+      },
+      "protocol=mansio_v1|crash=before_model": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 739.9352,
+          "min": 648.2866,
+          "p50": 682.1244,
+          "p95": 739.9352,
+          "p99": 739.9352,
+          "sum": 4198.8454
+        },
+        "completed_jobs_total": 2,
+        "completion_gini_mean": 0.5,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 1,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 6
+        },
+        "jobs_total": 2,
+        "logical_calls": 6,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 2,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 6,
+          "max": 0.028,
+          "min": 0.013,
+          "p50": 0.014,
+          "p95": 0.028,
+          "p99": 0.028,
+          "sum": 0.119
+        },
+        "real_attempts": 6,
+        "recovery_wall_ms_stats": {
+          "count": 1,
+          "max": 8142.175,
+          "min": 8142.175,
+          "p50": 8142.175,
+          "p95": 8142.175,
+          "p99": 8142.175,
+          "sum": 8142.175
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 384.5,
+        "tokens_total": 769,
+        "trials": 1,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 2
+      },
+      "protocol=sqlite_polling": {
+        "attempt_latency_ms_stats": {
+          "count": 13,
+          "max": 1463.2113,
+          "min": 588.1946,
+          "p50": 716.8768,
+          "p95": 1463.2113,
+          "p99": 1463.2113,
+          "sum": 10176.3855
+        },
+        "completed_jobs_total": 4,
+        "completion_gini_mean": 0.625,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 2,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 13
+        },
+        "jobs_total": 4,
+        "logical_calls": 13,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 4,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 13,
+          "max": 0.028,
+          "min": 0.011,
+          "p50": 0.014,
+          "p95": 0.028,
+          "p99": 0.028,
+          "sum": 0.217
+        },
+        "real_attempts": 13,
+        "recovery_wall_ms_stats": {
+          "count": 2,
+          "max": 8117.243,
+          "min": 6761.447,
+          "p50": 6761.447,
+          "p95": 8117.243,
+          "p99": 8117.243,
+          "sum": 14878.69
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 409.5,
+        "tokens_total": 1638,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 5
+      },
+      "protocol=sqlite_polling_naive": {
+        "attempt_latency_ms_stats": {
+          "count": 7,
+          "max": 715.5862,
+          "min": 604.633,
+          "p50": 646.1176,
+          "p95": 715.5862,
+          "p99": 715.5862,
+          "sum": 4585.1088
+        },
+        "completed_jobs_total": 2,
+        "completion_gini_mean": 0.75,
+        "completion_rate_pooled": 0.5,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 2,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 7
+        },
+        "jobs_total": 4,
+        "logical_calls": 7,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 0.5,
+        "oracle_success_total": 2,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 7,
+          "max": 0.03,
+          "min": 0.012,
+          "p50": 0.015,
+          "p95": 0.03,
+          "p99": 0.03,
+          "sum": 0.119
+        },
+        "real_attempts": 7,
+        "recovery_wall_ms_stats": {
+          "count": 2,
+          "max": 25032.418,
+          "min": 25023.81,
+          "p50": 25023.81,
+          "p95": 25032.418,
+          "p99": 25032.418,
+          "sum": 50056.228
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 430.5,
+        "tokens_total": 861,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 6
+      },
+      "protocol=sqlite_polling_naive|crash=after_model": {
+        "attempt_latency_ms_stats": {
+          "count": 4,
+          "max": 681.0481,
+          "min": 604.633,
+          "p50": 616.5518,
+          "p95": 681.0481,
+          "p99": 681.0481,
+          "sum": 2548.3505
+        },
+        "completed_jobs_total": 1,
+        "completion_gini_mean": 0.75,
+        "completion_rate_pooled": 0.5,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 1,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 4
+        },
+        "jobs_total": 2,
+        "logical_calls": 4,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 0.5,
+        "oracle_success_total": 1,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 4,
+          "max": 0.021,
+          "min": 0.012,
+          "p50": 0.013,
+          "p95": 0.021,
+          "p99": 0.021,
+          "sum": 0.059
+        },
+        "real_attempts": 4,
+        "recovery_wall_ms_stats": {
+          "count": 1,
+          "max": 25023.81,
+          "min": 25023.81,
+          "p50": 25023.81,
+          "p95": 25023.81,
+          "p99": 25023.81,
+          "sum": 25023.81
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 487.0,
+        "tokens_total": 487,
+        "trials": 1,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 3
+      },
+      "protocol=sqlite_polling_naive|crash=before_model": {
+        "attempt_latency_ms_stats": {
+          "count": 3,
+          "max": 715.5862,
+          "min": 626.2172,
+          "p50": 694.9549,
+          "p95": 715.5862,
+          "p99": 715.5862,
+          "sum": 2036.7583
+        },
+        "completed_jobs_total": 1,
+        "completion_gini_mean": 0.75,
+        "completion_rate_pooled": 0.5,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 1,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 3
+        },
+        "jobs_total": 2,
+        "logical_calls": 3,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 0.5,
+        "oracle_success_total": 1,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 3,
+          "max": 0.03,
+          "min": 0.015,
+          "p50": 0.015,
+          "p95": 0.03,
+          "p99": 0.03,
+          "sum": 0.06
+        },
+        "real_attempts": 3,
+        "recovery_wall_ms_stats": {
+          "count": 1,
+          "max": 25032.418,
+          "min": 25032.418,
+          "p50": 25032.418,
+          "p95": 25032.418,
+          "p99": 25032.418,
+          "sum": 25032.418
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 374.0,
+        "tokens_total": 374,
+        "trials": 1,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 3
+      },
+      "protocol=sqlite_polling|crash=after_model": {
+        "attempt_latency_ms_stats": {
+          "count": 7,
+          "max": 1463.2113,
+          "min": 588.1946,
+          "p50": 716.8768,
+          "p95": 1463.2113,
+          "p99": 1463.2113,
+          "sum": 5893.2469
+        },
+        "completed_jobs_total": 2,
+        "completion_gini_mean": 0.75,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 1,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 7
+        },
+        "jobs_total": 2,
+        "logical_calls": 7,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 2,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 7,
+          "max": 0.021,
+          "min": 0.012,
+          "p50": 0.014,
+          "p95": 0.021,
+          "p99": 0.021,
+          "sum": 0.105
+        },
+        "real_attempts": 7,
+        "recovery_wall_ms_stats": {
+          "count": 1,
+          "max": 6761.447,
+          "min": 6761.447,
+          "p50": 6761.447,
+          "p95": 6761.447,
+          "p99": 6761.447,
+          "sum": 6761.447
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 441.0,
+        "tokens_total": 882,
+        "trials": 1,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 3
+      },
+      "protocol=sqlite_polling|crash=before_model": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 788.6951,
+          "min": 635.6517,
+          "p50": 663.1593,
+          "p95": 788.6951,
+          "p99": 788.6951,
+          "sum": 4283.1386
+        },
+        "completed_jobs_total": 2,
+        "completion_gini_mean": 0.5,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 1,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 6
+        },
+        "jobs_total": 2,
+        "logical_calls": 6,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 2,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 6,
+          "max": 0.028,
+          "min": 0.011,
+          "p50": 0.014,
+          "p95": 0.028,
+          "p99": 0.028,
+          "sum": 0.112
+        },
+        "real_attempts": 6,
+        "recovery_wall_ms_stats": {
+          "count": 1,
+          "max": 8117.243,
+          "min": 8117.243,
+          "p50": 8117.243,
+          "p95": 8117.243,
+          "p99": 8117.243,
+          "sum": 8117.243
+        },
+        "redelivered_claims": 0,
+        "retries": 0,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 378.0,
+        "tokens_total": 756,
+        "trials": 1,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 0
+        },
+        "zero_completion_agent_total": 2
+      }
+    },
+    "trials_total": 6
+  },
+  "condition_order": [
+    {
+      "order_index": 0,
+      "protocol": "mansio_v1",
+      "seed": 20261220,
+      "trial_id": "crash-mansio_v1-s20261220-03"
+    },
+    {
+      "order_index": 1,
+      "protocol": "sqlite_polling_naive",
+      "seed": 20261219,
+      "trial_id": "crash-sqlite_polling_naive-s20261219-02"
+    },
+    {
+      "order_index": 2,
+      "protocol": "sqlite_polling",
+      "seed": 20261219,
+      "trial_id": "crash-sqlite_polling-s20261219-01"
+    },
+    {
+      "order_index": 3,
+      "protocol": "sqlite_polling_naive",
+      "seed": 20261220,
+      "trial_id": "crash-sqlite_polling_naive-s20261220-05"
+    },
+    {
+      "order_index": 4,
+      "protocol": "mansio_v1",
+      "seed": 20261219,
+      "trial_id": "crash-mansio_v1-s20261219-00"
+    },
+    {
+      "order_index": 5,
+      "protocol": "sqlite_polling",
+      "seed": 20261220,
+      "trial_id": "crash-sqlite_polling-s20261220-04"
+    }
+  ],
+  "filesystems": {
+    "active_fs": "ext4   /dev/md126p2",
+    "shared_fs": "nfs4   sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab"
+  },
+  "finished_at": "2026-12-19T16:12:22Z",
+  "gateway": {
+    "end": {
+      "api_base": "rosetta.service.oaklight.top",
+      "api_key_recorded": false,
+      "captured_at": "2026-12-19T16:12:22Z",
+      "health": {
+        "body": {
+          "detail_url": "/admin/api/metrics",
+          "errors_last_hour": 0,
+          "ready": true,
+          "requests_total": 131625,
+          "server_time": 1797696740235,
+          "server_tz_name": "UTC",
+          "server_tz_offset_minutes": 0,
+          "status": "degraded",
+          "uptime_seconds": 7366.2,
+          "versions": {
+            "core": "0.14.1",
+            "gateway": "0.14.1"
+          }
+        },
+        "elapsed_ms": 445.1078,
+        "http_status": 200,
+        "ok": true
+      },
+      "models_api": {
+        "count": 43,
+        "http_status": 200,
+        "id_mapping_note": "User-facing requested IDs nemohonk-flash/nano are not configured by Rosetta; exact API IDs nemochonk-flash/nano are used and labeled.",
+        "missing_requested": [],
+        "ok": true,
+        "requested_presence": {
+          "ergo": true,
+          "inkling-2-small": true,
+          "muse-spark-open": true,
+          "nemochonk-flash": true,
+          "nemochonk-nano": true
+        }
+      },
+      "tunnel": "127.0.0.1:18443"
+    },
+    "start": {
+      "api_base": "rosetta.service.oaklight.top",
+      "api_key_recorded": false,
+      "captured_at": "2026-12-19T16:10:53Z",
+      "health": {
+        "body": {
+          "detail_url": "/admin/api/metrics",
+          "errors_last_hour": 0,
+          "ready": true,
+          "requests_total": 131580,
+          "server_time": 1797696651718,
+          "server_tz_name": "UTC",
+          "server_tz_offset_minutes": 0,
+          "status": "degraded",
+          "uptime_seconds": 7277.7,
+          "versions": {
+            "core": "0.14.1",
+            "gateway": "0.14.1"
+          }
+        },
+        "elapsed_ms": 422.8495,
+        "http_status": 200,
+        "ok": true
+      },
+      "models_api": {
+        "count": 43,
+        "http_status": 200,
+        "id_mapping_note": "User-facing requested IDs nemohonk-flash/nano are not configured by Rosetta; exact API IDs nemochonk-flash/nano are used and labeled.",
+        "missing_requested": [],
+        "ok": true,
+        "requested_presence": {
+          "ergo": true,
+          "inkling-2-small": true,
+          "muse-spark-open": true,
+          "nemochonk-flash": true,
+          "nemochonk-nano": true
+        }
+      },
+      "tunnel": "127.0.0.1:18443"
+    }
+  },
+  "host": "lambda10",
+  "parameters": {
+    "agent_counts": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "call_timeout_s": 30.0,
+    "crash_agent": "agent-0",
+    "crash_timeout_s": 25.0,
+    "global_concurrency": 4,
+    "jobs": 2,
+    "lease_ms": 6000,
+    "max_model_attempts": 4,
+    "max_retry_after_s": 25.0,
+    "max_rpm": 60,
+    "max_tokens": 1024,
+    "max_tpm": 30000,
+    "min_start_interval_s": 0.05,
+    "model_configs": null,
+    "per_model_concurrency": 2,
+    "poll_sleep_ms": 5.0,
+    "protocols": [
+      "mansio_v1",
+      "sqlite_polling",
+      "sqlite_polling_naive"
+    ],
+    "reasoning_effort": "low",
+    "retry_backoff_s": 1.0,
+    "seeds": [
+      20261219,
+      20261220
+    ],
+    "stages": 3,
+    "suite": "crash",
+    "suite_budget_s": 900.0,
+    "temperature": 0.0,
+    "trial_max_calls": 200,
+    "trial_max_tokens": 100000,
+    "trial_timeout_s": 120.0
+  },
+  "paths": {
+    "active_root": "/var/tmp/pding/mansio-v1/active",
+    "result_out": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/collab-v1/crash.json",
+    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1"
+  },
+  "provenance": {
+    "mailbox_git": null,
+    "mailbox_py_sha256": "5270c108c799fde32b919f681a1f1c0824b9aa075806e641fdeff3acaa9392f1",
+    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-v1-dependent-collab/src",
+    "repo": {
+      "commit": "364d126c230d",
+      "dirty": false
+    },
+    "scripts": {
+      "analyze_collab.py": "942ea965146cd54de9d005ccc3337a4df356e8ba8368449feb63d5a3877ffccc",
+      "collab_harness.py": "adf6cc4a9e5894ae9667168d5521d310b6a5c56ceb6755d0cf192c2830409b04",
+      "model_client.py": "48b35ac1bbf81c546cef9c213c2fd506efa6bf8629ca2061f012ae19b052a8da",
+      "protocols.py": "8dbf58b950b23a5c1530881394653cda5a2d1fd8becd881a4b09f64e4d838b53",
+      "run_collab.sh": "14b32c274e1c24784a749987bdb521e398f910b609b1ea191746d036ff43d50e",
+      "workload.py": "34076e0c6d1e30802009e2250dd308f005a90c129f757c3ab9fcb78c2adf71a7"
+    }
+  },
+  "safety": {
+    "bounded_fixed_work_only": true,
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_benchmarks_run": false,
+    "safety_stop_events": [],
+    "site_owner_specific_approval": "unconfirmed",
+    "site_policy_checked": true,
+    "site_policy_confirmed": false,
+    "stop_conditions": {
+      "call_timeout_s": 30.0,
+      "max_load1_other_user_runnable": 4.0,
+      "min_available_mb": 32768.0,
+      "suite_budget_s": 900.0,
+      "trial_timeout_s": 120.0
+    }
+  },
+  "shared_sqlite_artifacts_after": [],
+  "skipped_conditions": [],
+  "started_at": "2026-12-19T16:10:51Z",
+  "status": "complete",
+  "suite": "crash",
+  "system_end": {
+    "captured_at": "2026-12-19T16:12:22Z",
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_count": 48,
+    "hostname": "lambda10",
+    "kernel": "5.15.0-177-generic",
+    "loadavg": [
+      1.162,
+      0.822,
+      0.902
+    ],
+    "mem_available_kb": 219418132,
+    "nice": 19,
+    "other_user_runnable": 0,
+    "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+    "python": "3.12.16",
+    "rlimits": {
+      "RLIMIT_AS": [
+        2147483648,
+        2147483648
+      ],
+      "RLIMIT_CPU": [
+        300,
+        300
+      ],
+      "RLIMIT_FSIZE": [
+        67108864,
+        67108864
+      ],
+      "RLIMIT_NOFILE": [
+        256,
+        256
+      ],
+      "RLIMIT_NPROC": [
+        1029821,
+        1029821
+      ]
+    },
+    "sqlite": "3.54.1"
+  },
+  "system_start": {
+    "captured_at": "2026-12-19T16:10:53Z",
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_count": 48,
+    "hostname": "lambda10",
+    "kernel": "5.15.0-177-generic",
+    "loadavg": [
+      0.253,
+      0.705,
+      0.88
+    ],
+    "mem_available_kb": 219423676,
+    "nice": 19,
+    "other_user_runnable": 0,
+    "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+    "python": "3.12.16",
+    "rlimits": {
+      "RLIMIT_AS": [
+        2147483648,
+        2147483648
+      ],
+      "RLIMIT_CPU": [
+        300,
+        300
+      ],
+      "RLIMIT_FSIZE": [
+        67108864,
+        67108864
+      ],
+      "RLIMIT_NOFILE": [
+        256,
+        256
+      ],
+      "RLIMIT_NPROC": [
+        1029821,
+        1029821
+      ]
+    },
+    "sqlite": "3.54.1"
+  },
+  "trials": [
+    {
+      "agent_count": 4,
+      "agent_summaries": [
+        {
+          "agent_id": "agent-0",
+          "claims": 1,
+          "completions": 0,
+          "model_calls": 1,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 6,
+          "completions": 6,
+          "model_calls": 6,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 473,
+            "prompt_tokens": 284,
+            "reasoning_tokens": 425,
+            "total_tokens": 757
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "85",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 684.5359,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 684.9513,
+          "content_head": "85",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 85,
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.012,
+              "content": "92",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 602.1418,
+              "ok": true,
+              "queue_wait_ms": 0.012,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 602.5359,
+          "content_head": "92",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 38,
+          "job": "j01",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 92,
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.02,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 752.6513,
+              "ok": true,
+              "queue_wait_ms": 0.02,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 63,
+                "total_tokens": 117
+              }
+            }
+          ],
+          "call_wall_ms": 753.2465,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 92,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 71,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 63,
+            "total_tokens": 117
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 772.1114,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 63,
+                "total_tokens": 121
+              }
+            }
+          ],
+          "call_wall_ms": 772.6703,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 26,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 71,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 63,
+            "total_tokens": 121
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "85",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 639.0299,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 639.5712,
+          "content_head": "85",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 3,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 85,
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "87",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 733.4941,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 734.0256,
+          "content_head": "87",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 4,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 87,
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.007,
+              "content": "45",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 648.6665,
+              "ok": true,
+              "queue_wait_ms": 0.007,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 87,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 79,
+                "total_tokens": 137
+              }
+            }
+          ],
+          "call_wall_ms": 649.0451,
+          "content_head": "45",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 5,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 45,
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 87,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 79,
+            "total_tokens": 137
+          }
+        }
+      ],
+      "condition_order": 0,
+      "crash_marker": {
+        "agent_id": "agent-0",
+        "at": "2026-12-19T16:10:54Z",
+        "attempt": 1,
+        "crash_point": "after_model",
+        "fence": 1,
+        "job": "j00",
+        "model_calls_before_crash": 1,
+        "result_computed_but_not_acked": "85",
+        "stage": 0,
+        "tokens_before_crash": {
+          "completion_tokens": 88,
+          "prompt_tokens": 46,
+          "reasoning_tokens": 80,
+          "total_tokens": 134
+        }
+      },
+      "finished_at": "2026-12-19T16:11:02Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "45",
+          "base": 87,
+          "completed": true,
+          "expected_final": "45",
+          "job_id": "j00",
+          "oracle_ok": true,
+          "stage_attempts": [
+            2,
+            1,
+            1
+          ],
+          "stage_results": [
+            "85",
+            "87",
+            "45"
+          ]
+        },
+        {
+          "actual_final": "26",
+          "base": 38,
+          "completed": true,
+          "expected_final": "26",
+          "job_id": "j01",
+          "oracle_ok": true,
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "92",
+            "26",
+            "26"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 7,
+          "max": 772.1114,
+          "min": 602.1418,
+          "p50": 684.5359,
+          "p95": 772.1114,
+          "p99": 772.1114,
+          "sum": 4832.6309
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_elapsed_ms": 888.642,
+        "crash_observed": true,
+        "crash_point": "after_model",
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.678571,
+          "claims_per_agent": {
+            "agent-0": 1,
+            "agent-1": 0,
+            "agent-2": 6,
+            "agent-3": 0
+          },
+          "completion_gini": 0.75,
+          "completions_per_agent": {
+            "agent-0": 0,
+            "agent-1": 0,
+            "agent-2": 6,
+            "agent-3": 0
+          },
+          "zero_completion_agents": [
+            "agent-0",
+            "agent-1",
+            "agent-3"
+          ]
+        },
+        "http_status_counts": {
+          "200": 7
+        },
+        "jobs": 2,
+        "logical_calls": 7,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "pre_crash_unacked_stage_records": 1,
+        "protocol_errors": 0,
+        "real_attempts": 7,
+        "recovery_wall_ms": 7377.378,
+        "retries": 0,
+        "stale_completions": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 445.5,
+        "tokens_total": {
+          "completion_tokens": 561,
+          "prompt_tokens": 330,
+          "reasoning_tokens": 505,
+          "total_tokens": 891
+        },
+        "wall_ms_from_recovery_spawn_to_finals": 7377.378,
+        "wasted_model_calls_before_crash": 1
+      },
+      "protocol": "mansio_v1",
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 5,
+          "2": 1
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "max_attempt": 2,
+        "message_count": 6,
+        "protocol": "mansio_v1",
+        "redelivered_items": 1,
+        "stale_completions": 0,
+        "status_counts": {
+          "acked": 6
+        }
+      },
+      "seed": 20261220,
+      "stage_events": [
+        {
+          "acked": false,
+          "agent_id": "agent-0",
+          "at": "2026-12-19T16:10:54Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "result": "85",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:10:55Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 38,
+          "job": "j01",
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "result": "92",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:10:56Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 92,
+          "job": "j01",
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "result": "26",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:10:57Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 26,
+          "job": "j01",
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "result": "26",
+          "stage": 2
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:11:00Z",
+          "attempt": 2,
+          "fence": 2,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "result": "85",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:11:01Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "result": "87",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:11:01Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "result": "45",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T16:10:53Z",
+      "status": "complete",
+      "trial_id": "crash-mansio_v1-s20261220-03"
+    },
+    {
+      "agent_count": 4,
+      "agent_summaries": [
+        {
+          "agent_id": "agent-0",
+          "claims": 1,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 3,
+          "completions": 3,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 232,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 208,
+            "total_tokens": 374
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.015,
+              "content": "75",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 626.2172,
+              "ok": true,
+              "queue_wait_ms": 0.015,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 59,
+                "total_tokens": 113
+              }
+            }
+          ],
+          "call_wall_ms": 626.7117,
+          "content_head": "75",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 32,
+          "job": "j01",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 75,
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 67,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 59,
+            "total_tokens": 113
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.03,
+              "content": "58",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 715.5862,
+              "ok": true,
+              "queue_wait_ms": 0.03,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 73,
+                "total_tokens": 127
+              }
+            }
+          ],
+          "call_wall_ms": 716.2917,
+          "content_head": "58",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 75,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 58,
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 73,
+            "total_tokens": 127
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.015,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 694.9549,
+              "ok": true,
+              "queue_wait_ms": 0.015,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 84,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 76,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 695.516,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 58,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 84,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 76,
+            "total_tokens": 134
+          }
+        }
+      ],
+      "condition_order": 1,
+      "crash_marker": {
+        "agent_id": "agent-0",
+        "at": "2026-12-19T16:11:02Z",
+        "attempt": 1,
+        "crash_point": "before_model",
+        "fence": 1,
+        "job": "j00",
+        "model_calls_before_crash": 0,
+        "stage": 0,
+        "tokens_before_crash": {
+          "completion_tokens": 0,
+          "prompt_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      "finished_at": "2026-12-19T16:11:27Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": null,
+          "base": 85,
+          "completed": false,
+          "expected_final": "35",
+          "job_id": "j00",
+          "oracle_ok": false,
+          "stage_attempts": [],
+          "stage_results": []
+        },
+        {
+          "actual_final": "71",
+          "base": 32,
+          "completed": true,
+          "expected_final": "71",
+          "job_id": "j01",
+          "oracle_ok": true,
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "75",
+            "58",
+            "71"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 3,
+          "max": 715.5862,
+          "min": 626.2172,
+          "p50": 694.9549,
+          "p95": 715.5862,
+          "p99": 715.5862,
+          "sum": 2036.7583
+        },
+        "completed_jobs": 1,
+        "completion_rate": 0.5,
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_elapsed_ms": 306.108,
+        "crash_observed": true,
+        "crash_point": "before_model",
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.625,
+          "claims_per_agent": {
+            "agent-0": 1,
+            "agent-1": 0,
+            "agent-2": 0,
+            "agent-3": 3
+          },
+          "completion_gini": 0.75,
+          "completions_per_agent": {
+            "agent-0": 0,
+            "agent-1": 0,
+            "agent-2": 0,
+            "agent-3": 3
+          },
+          "zero_completion_agents": [
+            "agent-0",
+            "agent-1",
+            "agent-2"
+          ]
+        },
+        "http_status_counts": {
+          "200": 3
+        },
+        "jobs": 2,
+        "logical_calls": 3,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 1,
+        "oracle_success_rate": 0.5,
+        "pre_crash_unacked_stage_records": 0,
+        "protocol_errors": 0,
+        "real_attempts": 3,
+        "recovery_wall_ms": 25032.418,
+        "retries": 0,
+        "stale_completions": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 374.0,
+        "tokens_total": {
+          "completion_tokens": 232,
+          "prompt_tokens": 142,
+          "reasoning_tokens": 208,
+          "total_tokens": 374
+        },
+        "wall_ms_from_recovery_spawn_to_finals": 25032.418,
+        "wasted_model_calls_before_crash": 0
+      },
+      "protocol": "sqlite_polling_naive",
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 4
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "lease_recoveries": 0,
+        "max_attempt": 1,
+        "message_count": 4,
+        "protocol": "sqlite_polling_naive",
+        "redelivered_items": 0,
+        "stale_completions": 0,
+        "status_counts": {
+          "claimed": 1,
+          "done": 3
+        }
+      },
+      "seed": 20261219,
+      "stage_events": [
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:11:03Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 32,
+          "job": "j01",
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "result": "75",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:11:04Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 75,
+          "job": "j01",
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "result": "58",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:11:04Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 58,
+          "job": "j01",
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "result": "71",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T16:11:02Z",
+      "status": "timeout",
+      "trial_id": "crash-sqlite_polling_naive-s20261219-02"
+    },
+    {
+      "agent_count": 4,
+      "agent_summaries": [
+        {
+          "agent_id": "agent-0",
+          "claims": 1,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 3,
+          "completions": 3,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 230,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 206,
+            "total_tokens": 372
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 3,
+          "completions": 3,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 242,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 218,
+            "total_tokens": 384
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.011,
+              "content": "75",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 779.8902,
+              "ok": true,
+              "queue_wait_ms": 0.011,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 59,
+                "total_tokens": 113
+              }
+            }
+          ],
+          "call_wall_ms": 780.3118,
+          "content_head": "75",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 32,
+          "job": "j01",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 75,
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 67,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 59,
+            "total_tokens": 113
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.021,
+              "content": "58",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 762.8562,
+              "ok": true,
+              "queue_wait_ms": 0.021,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 73,
+                "total_tokens": 127
+              }
+            }
+          ],
+          "call_wall_ms": 763.4023,
+          "content_head": "58",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 75,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 58,
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 73,
+            "total_tokens": 127
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.012,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 635.6517,
+              "ok": true,
+              "queue_wait_ms": 0.012,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 82,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 74,
+                "total_tokens": 132
+              }
+            }
+          ],
+          "call_wall_ms": 636.173,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 58,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 82,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 74,
+            "total_tokens": 132
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.028,
+              "content": "33",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 663.1593,
+              "ok": true,
+              "queue_wait_ms": 0.028,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 74,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 66,
+                "total_tokens": 120
+              }
+            }
+          ],
+          "call_wall_ms": 663.867,
+          "content_head": "33",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 33,
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 74,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 66,
+            "total_tokens": 120
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.026,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 652.8861,
+              "ok": true,
+              "queue_wait_ms": 0.026,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 87,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 79,
+                "total_tokens": 133
+              }
+            }
+          ],
+          "call_wall_ms": 653.5627,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 33,
+          "job": "j00",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 87,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 79,
+            "total_tokens": 133
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "35",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 788.6951,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 73,
+                "total_tokens": 131
+              }
+            }
+          ],
+          "call_wall_ms": 789.2567,
+          "content_head": "35",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 71,
+          "job": "j00",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 35,
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 73,
+            "total_tokens": 131
+          }
+        }
+      ],
+      "condition_order": 2,
+      "crash_marker": {
+        "agent_id": "agent-0",
+        "at": "2026-12-19T16:11:27Z",
+        "attempt": 1,
+        "crash_point": "before_model",
+        "fence": 1,
+        "job": "j00",
+        "model_calls_before_crash": 0,
+        "stage": 0,
+        "tokens_before_crash": {
+          "completion_tokens": 0,
+          "prompt_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      "finished_at": "2026-12-19T16:11:36Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "35",
+          "base": 85,
+          "completed": true,
+          "expected_final": "35",
+          "job_id": "j00",
+          "oracle_ok": true,
+          "stage_attempts": [
+            2,
+            1,
+            1
+          ],
+          "stage_results": [
+            "33",
+            "71",
+            "35"
+          ]
+        },
+        {
+          "actual_final": "71",
+          "base": 32,
+          "completed": true,
+          "expected_final": "71",
+          "job_id": "j01",
+          "oracle_ok": true,
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "75",
+            "58",
+            "71"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 788.6951,
+          "min": 635.6517,
+          "p50": 663.1593,
+          "p95": 788.6951,
+          "p99": 788.6951,
+          "sum": 4283.1386
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_elapsed_ms": 198.708,
+        "crash_observed": true,
+        "crash_point": "before_model",
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.392857,
+          "claims_per_agent": {
+            "agent-0": 1,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 3
+          },
+          "completion_gini": 0.5,
+          "completions_per_agent": {
+            "agent-0": 0,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 3
+          },
+          "zero_completion_agents": [
+            "agent-0",
+            "agent-2"
+          ]
+        },
+        "http_status_counts": {
+          "200": 6
+        },
+        "jobs": 2,
+        "logical_calls": 6,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "pre_crash_unacked_stage_records": 0,
+        "protocol_errors": 0,
+        "real_attempts": 6,
+        "recovery_wall_ms": 8117.243,
+        "retries": 0,
+        "stale_completions": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 378.0,
+        "tokens_total": {
+          "completion_tokens": 472,
+          "prompt_tokens": 284,
+          "reasoning_tokens": 424,
+          "total_tokens": 756
+        },
+        "wall_ms_from_recovery_spawn_to_finals": 8117.243,
+        "wasted_model_calls_before_crash": 0
+      },
+      "protocol": "sqlite_polling",
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 5,
+          "2": 1
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "lease_recoveries": 0,
+        "max_attempt": 2,
+        "message_count": 6,
+        "protocol": "sqlite_polling",
+        "redelivered_items": 1,
+        "stale_completions": 0,
+        "status_counts": {
+          "done": 6
+        }
+      },
+      "seed": 20261219,
+      "stage_events": [
+        {
+          "acked": true,
+          "agent_id": "agent-1",
+          "at": "2026-12-19T16:11:29Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 32,
+          "job": "j01",
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "result": "75",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-1",
+          "at": "2026-12-19T16:11:29Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 75,
+          "job": "j01",
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "result": "58",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-1",
+          "at": "2026-12-19T16:11:30Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 58,
+          "job": "j01",
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "result": "71",
+          "stage": 2
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:11:34Z",
+          "attempt": 2,
+          "fence": 2,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "result": "33",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:11:35Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 33,
+          "job": "j00",
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "result": "71",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:11:36Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 71,
+          "job": "j00",
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "result": "35",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T16:11:27Z",
+      "status": "complete",
+      "trial_id": "crash-sqlite_polling-s20261219-01"
+    },
+    {
+      "agent_count": 4,
+      "agent_summaries": [
+        {
+          "agent_id": "agent-0",
+          "claims": 1,
+          "completions": 0,
+          "model_calls": 1,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 3,
+          "completions": 3,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 211,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 187,
+            "total_tokens": 353
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.012,
+              "content": "85",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 616.5518,
+              "ok": true,
+              "queue_wait_ms": 0.012,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 616.9778,
+          "content_head": "85",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 85,
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "92",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 604.633,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 605.0205,
+          "content_head": "92",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 38,
+          "job": "j01",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 92,
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.021,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 646.1176,
+              "ok": true,
+              "queue_wait_ms": 0.021,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 63,
+                "total_tokens": 117
+              }
+            }
+          ],
+          "call_wall_ms": 646.6725,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 92,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 71,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 63,
+            "total_tokens": 117
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 681.0481,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 54,
+                "total_tokens": 112
+              }
+            }
+          ],
+          "call_wall_ms": 681.5758,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 26,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 62,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 54,
+            "total_tokens": 112
+          }
+        }
+      ],
+      "condition_order": 3,
+      "crash_marker": {
+        "agent_id": "agent-0",
+        "at": "2026-12-19T16:11:37Z",
+        "attempt": 1,
+        "crash_point": "after_model",
+        "fence": 1,
+        "job": "j00",
+        "model_calls_before_crash": 1,
+        "result_computed_but_not_acked": "85",
+        "stage": 0,
+        "tokens_before_crash": {
+          "completion_tokens": 88,
+          "prompt_tokens": 46,
+          "reasoning_tokens": 80,
+          "total_tokens": 134
+        }
+      },
+      "finished_at": "2026-12-19T16:12:02Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": null,
+          "base": 87,
+          "completed": false,
+          "expected_final": "45",
+          "job_id": "j00",
+          "oracle_ok": false,
+          "stage_attempts": [],
+          "stage_results": []
+        },
+        {
+          "actual_final": "26",
+          "base": 38,
+          "completed": true,
+          "expected_final": "26",
+          "job_id": "j01",
+          "oracle_ok": true,
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "92",
+            "26",
+            "26"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 4,
+          "max": 681.0481,
+          "min": 604.633,
+          "p50": 616.5518,
+          "p95": 681.0481,
+          "p99": 681.0481,
+          "sum": 2548.3505
+        },
+        "completed_jobs": 1,
+        "completion_rate": 0.5,
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_elapsed_ms": 886.847,
+        "crash_observed": true,
+        "crash_point": "after_model",
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.625,
+          "claims_per_agent": {
+            "agent-0": 1,
+            "agent-1": 0,
+            "agent-2": 3,
+            "agent-3": 0
+          },
+          "completion_gini": 0.75,
+          "completions_per_agent": {
+            "agent-0": 0,
+            "agent-1": 0,
+            "agent-2": 3,
+            "agent-3": 0
+          },
+          "zero_completion_agents": [
+            "agent-0",
+            "agent-1",
+            "agent-3"
+          ]
+        },
+        "http_status_counts": {
+          "200": 4
+        },
+        "jobs": 2,
+        "logical_calls": 4,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 1,
+        "oracle_success_rate": 0.5,
+        "pre_crash_unacked_stage_records": 1,
+        "protocol_errors": 0,
+        "real_attempts": 4,
+        "recovery_wall_ms": 25023.81,
+        "retries": 0,
+        "stale_completions": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 487.0,
+        "tokens_total": {
+          "completion_tokens": 299,
+          "prompt_tokens": 188,
+          "reasoning_tokens": 267,
+          "total_tokens": 487
+        },
+        "wall_ms_from_recovery_spawn_to_finals": 25023.81,
+        "wasted_model_calls_before_crash": 1
+      },
+      "protocol": "sqlite_polling_naive",
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 4
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "lease_recoveries": 0,
+        "max_attempt": 1,
+        "message_count": 4,
+        "protocol": "sqlite_polling_naive",
+        "redelivered_items": 0,
+        "stale_completions": 0,
+        "status_counts": {
+          "claimed": 1,
+          "done": 3
+        }
+      },
+      "seed": 20261220,
+      "stage_events": [
+        {
+          "acked": false,
+          "agent_id": "agent-0",
+          "at": "2026-12-19T16:11:37Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "result": "85",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:11:38Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 38,
+          "job": "j01",
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "result": "92",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:11:38Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 92,
+          "job": "j01",
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "result": "26",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:11:39Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 26,
+          "job": "j01",
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "result": "26",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T16:11:36Z",
+      "status": "timeout",
+      "trial_id": "crash-sqlite_polling_naive-s20261220-05"
+    },
+    {
+      "agent_count": 4,
+      "agent_summaries": [
+        {
+          "agent_id": "agent-0",
+          "claims": 1,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 3,
+          "completions": 3,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 230,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 206,
+            "total_tokens": 372
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 3,
+          "completions": 3,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 255,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 231,
+            "total_tokens": 397
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "75",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 739.9352,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 59,
+                "total_tokens": 113
+              }
+            }
+          ],
+          "call_wall_ms": 740.4264,
+          "content_head": "75",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 32,
+          "job": "j01",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 75,
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 67,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 59,
+            "total_tokens": 113
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.026,
+              "content": "58",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 714.9462,
+              "ok": true,
+              "queue_wait_ms": 0.026,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 73,
+                "total_tokens": 127
+              }
+            }
+          ],
+          "call_wall_ms": 715.6372,
+          "content_head": "58",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 75,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 58,
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 73,
+            "total_tokens": 127
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 648.2866,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 82,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 74,
+                "total_tokens": 132
+              }
+            }
+          ],
+          "call_wall_ms": 648.8547,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 58,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 82,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 74,
+            "total_tokens": 132
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.028,
+              "content": "33",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 682.1244,
+              "ok": true,
+              "queue_wait_ms": 0.028,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 86,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 78,
+                "total_tokens": 132
+              }
+            }
+          ],
+          "call_wall_ms": 682.7836,
+          "content_head": "33",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 33,
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 86,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 78,
+            "total_tokens": 132
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.024,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 734.1561,
+              "ok": true,
+              "queue_wait_ms": 0.024,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 734.7627,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 33,
+          "job": "j00",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "35",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 679.3969,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 73,
+                "total_tokens": 131
+              }
+            }
+          ],
+          "call_wall_ms": 680.2836,
+          "content_head": "35",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 71,
+          "job": "j00",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 35,
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 73,
+            "total_tokens": 131
+          }
+        }
+      ],
+      "condition_order": 4,
+      "crash_marker": {
+        "agent_id": "agent-0",
+        "at": "2026-12-19T16:12:02Z",
+        "attempt": 1,
+        "crash_point": "before_model",
+        "fence": 1,
+        "job": "j00",
+        "model_calls_before_crash": 0,
+        "stage": 0,
+        "tokens_before_crash": {
+          "completion_tokens": 0,
+          "prompt_tokens": 0,
+          "reasoning_tokens": 0,
+          "total_tokens": 0
+        }
+      },
+      "finished_at": "2026-12-19T16:12:11Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "35",
+          "base": 85,
+          "completed": true,
+          "expected_final": "35",
+          "job_id": "j00",
+          "oracle_ok": true,
+          "stage_attempts": [
+            2,
+            1,
+            1
+          ],
+          "stage_results": [
+            "33",
+            "71",
+            "35"
+          ]
+        },
+        {
+          "actual_final": "71",
+          "base": 32,
+          "completed": true,
+          "expected_final": "71",
+          "job_id": "j01",
+          "oracle_ok": true,
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "75",
+            "58",
+            "71"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 739.9352,
+          "min": 648.2866,
+          "p50": 682.1244,
+          "p95": 739.9352,
+          "p99": 739.9352,
+          "sum": 4198.8454
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_elapsed_ms": 377.758,
+        "crash_observed": true,
+        "crash_point": "before_model",
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.392857,
+          "claims_per_agent": {
+            "agent-0": 1,
+            "agent-1": 0,
+            "agent-2": 3,
+            "agent-3": 3
+          },
+          "completion_gini": 0.5,
+          "completions_per_agent": {
+            "agent-0": 0,
+            "agent-1": 0,
+            "agent-2": 3,
+            "agent-3": 3
+          },
+          "zero_completion_agents": [
+            "agent-0",
+            "agent-1"
+          ]
+        },
+        "http_status_counts": {
+          "200": 6
+        },
+        "jobs": 2,
+        "logical_calls": 6,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "pre_crash_unacked_stage_records": 0,
+        "protocol_errors": 0,
+        "real_attempts": 6,
+        "recovery_wall_ms": 8142.175,
+        "retries": 0,
+        "stale_completions": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 384.5,
+        "tokens_total": {
+          "completion_tokens": 485,
+          "prompt_tokens": 284,
+          "reasoning_tokens": 437,
+          "total_tokens": 769
+        },
+        "wall_ms_from_recovery_spawn_to_finals": 8142.175,
+        "wasted_model_calls_before_crash": 0
+      },
+      "protocol": "mansio_v1",
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 5,
+          "2": 1
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "max_attempt": 2,
+        "message_count": 6,
+        "protocol": "mansio_v1",
+        "redelivered_items": 1,
+        "stale_completions": 0,
+        "status_counts": {
+          "acked": 6
+        }
+      },
+      "seed": 20261219,
+      "stage_events": [
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:04Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 32,
+          "job": "j01",
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "result": "75",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:04Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 75,
+          "job": "j01",
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "result": "58",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:05Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 58,
+          "job": "j01",
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "result": "71",
+          "stage": 2
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:12:09Z",
+          "attempt": 2,
+          "fence": 2,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "result": "33",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:12:10Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 33,
+          "job": "j00",
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "result": "71",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-3",
+          "at": "2026-12-19T16:12:10Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 71,
+          "job": "j00",
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "result": "35",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T16:12:02Z",
+      "status": "complete",
+      "trial_id": "crash-mansio_v1-s20261219-00"
+    },
+    {
+      "agent_count": 4,
+      "agent_summaries": [
+        {
+          "agent_id": "agent-0",
+          "claims": 1,
+          "completions": 0,
+          "model_calls": 1,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 6,
+          "completions": 6,
+          "model_calls": 6,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 464,
+            "prompt_tokens": 284,
+            "reasoning_tokens": 416,
+            "total_tokens": 748
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 0,
+          "completions": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "85",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 1463.2113,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 1463.7581,
+          "content_head": "85",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 85,
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.012,
+              "content": "92",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 588.1946,
+              "ok": true,
+              "queue_wait_ms": 0.012,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 588.5798,
+          "content_head": "92",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 38,
+          "job": "j01",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 92,
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.021,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 716.8768,
+              "ok": true,
+              "queue_wait_ms": 0.021,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 63,
+                "total_tokens": 117
+              }
+            }
+          ],
+          "call_wall_ms": 717.4752,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 92,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 71,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 63,
+            "total_tokens": 117
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 942.7176,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 54,
+                "total_tokens": 112
+              }
+            }
+          ],
+          "call_wall_ms": 943.3407,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 26,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 62,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 54,
+            "total_tokens": 112
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.015,
+              "content": "85",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 699.8242,
+              "ok": true,
+              "queue_wait_ms": 0.015,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 700.3974,
+          "content_head": "85",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 3,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 85,
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.015,
+              "content": "87",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 716.6873,
+              "ok": true,
+              "queue_wait_ms": 0.015,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 717.3577,
+          "content_head": "87",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 4,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 87,
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.014,
+              "content": "45",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 765.7351,
+              "ok": true,
+              "queue_wait_ms": 0.014,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 87,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 79,
+                "total_tokens": 137
+              }
+            }
+          ],
+          "call_wall_ms": 766.3025,
+          "content_head": "45",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 5,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 45,
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 87,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 79,
+            "total_tokens": 137
+          }
+        }
+      ],
+      "condition_order": 5,
+      "crash_marker": {
+        "agent_id": "agent-0",
+        "at": "2026-12-19T16:12:12Z",
+        "attempt": 1,
+        "crash_point": "after_model",
+        "fence": 1,
+        "job": "j00",
+        "model_calls_before_crash": 1,
+        "result_computed_but_not_acked": "85",
+        "stage": 0,
+        "tokens_before_crash": {
+          "completion_tokens": 88,
+          "prompt_tokens": 46,
+          "reasoning_tokens": 80,
+          "total_tokens": 134
+        }
+      },
+      "finished_at": "2026-12-19T16:12:19Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "45",
+          "base": 87,
+          "completed": true,
+          "expected_final": "45",
+          "job_id": "j00",
+          "oracle_ok": true,
+          "stage_attempts": [
+            2,
+            1,
+            1
+          ],
+          "stage_results": [
+            "85",
+            "87",
+            "45"
+          ]
+        },
+        {
+          "actual_final": "26",
+          "base": 38,
+          "completed": true,
+          "expected_final": "26",
+          "job_id": "j01",
+          "oracle_ok": true,
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "92",
+            "26",
+            "26"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 7,
+          "max": 1463.2113,
+          "min": 588.1946,
+          "p50": 716.8768,
+          "p95": 1463.2113,
+          "p99": 1463.2113,
+          "sum": 5893.2469
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_elapsed_ms": 1678.107,
+        "crash_observed": true,
+        "crash_point": "after_model",
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.678571,
+          "claims_per_agent": {
+            "agent-0": 1,
+            "agent-1": 0,
+            "agent-2": 6,
+            "agent-3": 0
+          },
+          "completion_gini": 0.75,
+          "completions_per_agent": {
+            "agent-0": 0,
+            "agent-1": 0,
+            "agent-2": 6,
+            "agent-3": 0
+          },
+          "zero_completion_agents": [
+            "agent-0",
+            "agent-1",
+            "agent-3"
+          ]
+        },
+        "http_status_counts": {
+          "200": 7
+        },
+        "jobs": 2,
+        "logical_calls": 7,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "pre_crash_unacked_stage_records": 1,
+        "protocol_errors": 0,
+        "real_attempts": 7,
+        "recovery_wall_ms": 6761.447,
+        "retries": 0,
+        "stale_completions": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 441.0,
+        "tokens_total": {
+          "completion_tokens": 552,
+          "prompt_tokens": 330,
+          "reasoning_tokens": 496,
+          "total_tokens": 882
+        },
+        "wall_ms_from_recovery_spawn_to_finals": 6761.447,
+        "wasted_model_calls_before_crash": 1
+      },
+      "protocol": "sqlite_polling",
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 5,
+          "2": 1
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "lease_recoveries": 0,
+        "max_attempt": 2,
+        "message_count": 6,
+        "protocol": "sqlite_polling",
+        "redelivered_items": 1,
+        "stale_completions": 0,
+        "status_counts": {
+          "done": 6
+        }
+      },
+      "seed": 20261220,
+      "stage_events": [
+        {
+          "acked": false,
+          "agent_id": "agent-0",
+          "at": "2026-12-19T16:12:12Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "result": "85",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:13Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 38,
+          "job": "j01",
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "result": "92",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:14Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 92,
+          "job": "j01",
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "result": "26",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:15Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 26,
+          "job": "j01",
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "result": "26",
+          "stage": 2
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:18Z",
+          "attempt": 2,
+          "fence": 2,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "result": "85",
+          "stage": 0
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:18Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "result": "87",
+          "stage": 1
+        },
+        {
+          "acked": true,
+          "agent_id": "agent-2",
+          "at": "2026-12-19T16:12:19Z",
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "result": "45",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T16:12:11Z",
+      "status": "complete",
+      "trial_id": "crash-sqlite_polling-s20261220-04"
+    }
+  ]
+}

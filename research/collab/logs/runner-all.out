@@ -1,0 +1,21 @@
+
+== COLLAB core (2026-12-19T16:02:59Z) ==
+MANIFEST core -> /homes/pding/ml_lab/mansio-v1/results/collab-v1/manifest-core.json
+DONE core log=/homes/pding/ml_lab/mansio-v1/logs/collab-v1/core-20261219T160259Z.log result=/homes/pding/ml_lab/mansio-v1/results/collab-v1/core.json
+
+== COLLAB models (2026-12-19T16:04:59Z) ==
+MANIFEST models -> /homes/pding/ml_lab/mansio-v1/results/collab-v1/manifest-models.json
+DONE models log=/homes/pding/ml_lab/mansio-v1/logs/collab-v1/models-20261219T160459Z.log result=/homes/pding/ml_lab/mansio-v1/results/collab-v1/models.json
+
+== COLLAB fault521 (2026-12-19T16:10:33Z) ==
+MANIFEST fault521 -> /homes/pding/ml_lab/mansio-v1/results/collab-v1/manifest-fault521.json
+DONE fault521 log=/homes/pding/ml_lab/mansio-v1/logs/collab-v1/fault521-20261219T161033Z.log result=/homes/pding/ml_lab/mansio-v1/results/collab-v1/fault521.json
+
+== COLLAB crash (2026-12-19T16:10:51Z) ==
+MANIFEST crash -> /homes/pding/ml_lab/mansio-v1/results/collab-v1/manifest-crash.json
+DONE crash log=/homes/pding/ml_lab/mansio-v1/logs/collab-v1/crash-20261219T161051Z.log result=/homes/pding/ml_lab/mansio-v1/results/collab-v1/crash.json
+
+== COLLAB stale (2026-12-19T16:12:23Z) ==
+MANIFEST stale -> /homes/pding/ml_lab/mansio-v1/results/collab-v1/manifest-stale.json
+DONE stale log=/homes/pding/ml_lab/mansio-v1/logs/collab-v1/stale-20261219T161223Z.log result=/homes/pding/ml_lab/mansio-v1/results/collab-v1/stale.json
+ALL DONE: all
