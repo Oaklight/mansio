@@ -324,8 +324,9 @@ type is not a valid reference.
 Every read operation has a bound: a predicate, a limit on returned records, a
 byte limit on the response, and a cursor or snapshot revision. An unbounded
 list or a "read all" operation is not part of the contract. The mailbox core
-provides point lookup (`get`) and bounded lookup (`list_messages`) ordered by
-insertion; it defines no subscription cursor and no snapshot isolation. This
+provides point lookup (`get`) and filter lookup (`list_messages`, unbounded)
+ordered by insertion; it defines no subscription cursor and no snapshot
+isolation. This
 ADR assigns cursor stability and per-page snapshot semantics to the future
 subscription/consumption layer as its own requirement: that layer advances its
 cursor with the response and must read each page from one declared revision so
