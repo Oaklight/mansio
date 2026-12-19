@@ -1,0 +1,31 @@
+AVAIL inkling-2-small->inkling-2-small: ok=True http=200 latency=1094.9969ms
+AVAIL muse-spark-open->muse-spark-open: ok=True http=200 latency=11481.5728ms
+AVAIL ergo->ergo: ok=True http=200 latency=749.4264ms
+AVAIL nemohonk-flash->nemochonk-flash: ok=True http=200 latency=1148.8933ms
+AVAIL nemohonk-nano->nemochonk-nano: ok=True http=200 latency=785.8296ms
+R6 models={'inkling-2-small': 'inkling-2-small', 'muse-spark-open': 'muse-spark-open', 'ergo': 'ergo', 'nemohonk-flash': 'nemochonk-flash', 'nemohonk-nano': 'nemochonk-nano'} configs=12 scales=[4, 8] slots=2
+TRIAL homogeneous:inkling-2-small scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=2098 wall=10872.908ms
+TRIAL homogeneous:inkling-2-small scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2610 wall=11323.239ms
+TRIAL homogeneous:muse-spark-open scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=5150 wall=77757.839ms
+TRIAL homogeneous:muse-spark-open scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=6 retries=1 fail=1 timeout=0 tokens=6549 wall=110051.423ms
+TRIAL homogeneous:ergo scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=1919 wall=8015.338ms
+TRIAL homogeneous:ergo scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2742 wall=10016.335ms
+TRIAL homogeneous:nemochonk-flash scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=1448 wall=6745.483ms
+TRIAL homogeneous:nemochonk-flash scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=1969 wall=7677.15ms
+TRIAL homogeneous:nemochonk-nano scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=1565 wall=5642.953ms
+TRIAL homogeneous:nemochonk-nano scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2016 wall=6110.062ms
+TRIAL role_swap:router=ergo scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=2165 wall=10447.96ms
+TRIAL role_swap:router=ergo scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2620 wall=11741.243ms
+TRIAL role_swap:planner=ergo scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=1955 wall=8465.618ms
+TRIAL role_swap:planner=ergo scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2545 wall=11058.491ms
+TRIAL role_swap:worker=ergo scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=2084 wall=12173.435ms
+TRIAL role_swap:worker=ergo scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2979 wall=17711.297ms
+TRIAL role_swap:verifier=ergo scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=2137 wall=9216.929ms
+TRIAL role_swap:verifier=ergo scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2835 wall=14910.94ms
+TRIAL mixed:inkling_router_planner_flash_worker_ergo_verifier scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=1938 wall=8419.066ms
+TRIAL mixed:inkling_router_planner_flash_worker_ergo_verifier scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=2495 wall=13625.126ms
+TRIAL mixed:inkling_router_muse_planner_nano_worker_flash_verifier scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=2440 wall=23817.24ms
+TRIAL mixed:inkling_router_muse_planner_nano_worker_flash_verifier scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=3044 wall=23803.448ms
+TRIAL mixed:four_model_roles scale=4: completion=4/4 oracle=4/4 verified=4/4 calls=5 retries=0 fail=0 timeout=0 tokens=2821 wall=24851.36ms
+TRIAL mixed:four_model_roles scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=3184 wall=25709.382ms
+RESULT r6 status=complete configs=12/12 trials=24/24 calls=126 tokens=63716

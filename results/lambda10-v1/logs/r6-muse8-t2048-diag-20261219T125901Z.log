@@ -1,4 +1,0 @@
-AVAIL muse-spark-open->muse-spark-open: ok=True http=200 latency=3839.5796ms
-R6 models={'muse-spark-open': 'muse-spark-open'} configs=1 scales=[8] slots=2
-TRIAL homogeneous:muse-spark-open scale=8: completion=8/8 oracle=8/8 verified=8/8 calls=5 retries=0 fail=0 timeout=0 tokens=6101 wall=67055.631ms
-RESULT r6 status=complete configs=1/1 trials=1/1 calls=6 tokens=6491

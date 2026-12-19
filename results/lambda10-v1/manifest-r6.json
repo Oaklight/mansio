@@ -1,6 +1,6 @@
 {
   "command": "/homes/pding/ml_lab/envs/pyco/bin/python3.12 -B /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-scaling-ladder/scripts/migration/experiments/r6_multi_model.py --active-root /var/tmp/pding/mansio-v1/active --shared-root /nfs/ml_lab/projects/ml_lab/pding/mansio-v1 --mailbox-src /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src --out /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r6.json --label '' --api-base https://rosetta.service.oaklight.top --connect-to rosetta.service.oaklight.top:443:127.0.0.1:18443 --api-key-env MANSIO_ROSETTA_API_KEY --requested-models inkling-2-small\\,muse-spark-open\\,ergo\\,nemohonk-flash\\,nemohonk-nano --model-alias nemohonk-flash=nemochonk-flash --model-alias nemohonk-nano=nemochonk-nano --scales 4\\,8 --worker-slots 2 --task-seed 20261219 --model-seed 20261219 --max-tokens 1024 --max-prompt-chars 4000 --max-retries 1 --model-timeout-s 30 --concurrency 1 --max-requests-per-minute 60 --max-tokens-per-minute 30000 --max-total-calls 320 --max-total-tokens 250000 --total-budget-s 900 --max-load1 4.0 --min-avail-mb 32768 --limit-configs 0 --config-filter ''",
-  "created_at": "2026-12-19T12:43:31Z",
+  "created_at": "2026-12-19T13:29:54Z",
   "experiment": "r6",
   "host": "lambda10",
   "kernel": "5.15.0-177-generic",
@@ -82,12 +82,12 @@
   "script_sha256": {
     "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
     "model_http.py": "491fee4162a7d802dddce8f650bedb9b77bd3fc28590cb3f328453fc18a44219",
-    "r6_multi_model.py": "ff009f18e55ceed9c780f4389996abbe5fbfd229c3e941ce86cf793ed9f68560",
+    "r6_multi_model.py": "440dada0325376a51ac71caf649e0151cd502c3d9543418b5150fbbeef823d28",
     "run_multi_model.sh": "01a5f17b28f4787da03ebe3e403c4e74e9a3ccff198386d7633280e3cf0051af",
     "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f"
   },
   "source_commits": {
-    "experiment_script_dir": "605aca160e26",
+    "experiment_script_dir": "d343ceb34d99",
     "mansio_checkout_shared": "2810140c717a",
     "pr594_minimal_core_src": "754e348ad930"
   },

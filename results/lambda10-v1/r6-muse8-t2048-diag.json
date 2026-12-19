@@ -17,57 +17,59 @@
           "latency_ms": {
             "all_attempts": {
               "count": 5,
-              "max": 17081.0015,
-              "min": 11068.1587,
-              "p50": 13485.774,
-              "p95": 17081.0015,
-              "p99": 17081.0015,
-              "sum": 67013.8796
+              "max": 16981.021,
+              "min": 10766.1138,
+              "p50": 13261.9846,
+              "p95": 16981.021,
+              "p99": 16981.021,
+              "sum": 66086.803
             },
             "by_role": {
               "planner": {
                 "count": 1,
-                "max": 13880.1181,
-                "min": 13880.1181,
-                "p50": 13880.1181,
-                "p95": 13880.1181,
-                "p99": 13880.1181,
-                "sum": 13880.1181
+                "max": 13261.9846,
+                "min": 13261.9846,
+                "p50": 13261.9846,
+                "p95": 13261.9846,
+                "p99": 13261.9846,
+                "sum": 13261.9846
               },
               "router": {
                 "count": 1,
-                "max": 13485.774,
-                "min": 13485.774,
-                "p50": 13485.774,
-                "p95": 13485.774,
-                "p99": 13485.774,
-                "sum": 13485.774
+                "max": 11306.9367,
+                "min": 11306.9367,
+                "p50": 11306.9367,
+                "p95": 11306.9367,
+                "p99": 11306.9367,
+                "sum": 11306.9367
               },
               "verifier": {
                 "count": 1,
-                "max": 17081.0015,
-                "min": 17081.0015,
-                "p50": 17081.0015,
-                "p95": 17081.0015,
-                "p99": 17081.0015,
-                "sum": 17081.0015
+                "max": 16981.021,
+                "min": 16981.021,
+                "p50": 16981.021,
+                "p95": 16981.021,
+                "p99": 16981.021,
+                "sum": 16981.021
               },
               "worker": {
                 "count": 2,
-                "max": 11498.8273,
-                "min": 11068.1587,
-                "p50": 11068.1587,
-                "p95": 11498.8273,
-                "p99": 11498.8273,
-                "sum": 22566.986
+                "max": 13770.7469,
+                "min": 10766.1138,
+                "p50": 10766.1138,
+                "p95": 13770.7469,
+                "p99": 13770.7469,
+                "sum": 24536.8607
               }
             }
           },
+          "mailbox_duplicate_claims": 0,
           "mailbox_duplicates": 0,
           "mailbox_errors": 0,
           "mailbox_redelivered": 0,
           "oracle_correct_count": 8,
           "oracle_correct_rate": 1.0,
+          "plan_preserved_count": 1,
           "planner_valid_count": 1,
           "retry_count": 0,
           "router_valid_count": 1,
@@ -77,10 +79,10 @@
           "tasks_total": 8,
           "timeout_count": 0,
           "tokens": {
-            "completion_tokens": 4556,
+            "completion_tokens": 4289,
             "prompt_tokens": 1545,
-            "reasoning_tokens": 4020,
-            "total_tokens": 6101
+            "reasoning_tokens": 3753,
+            "total_tokens": 5834
           },
           "tokens_by_role": {
             "planner": {
@@ -88,12 +90,12 @@
               "calls": 1,
               "latency_ms": {
                 "count": 1,
-                "max": 13880.1181,
-                "min": 13880.1181,
-                "p50": 13880.1181,
-                "p95": 13880.1181,
-                "p99": 13880.1181,
-                "sum": 13880.1181
+                "max": 13261.9846,
+                "min": 13261.9846,
+                "p50": 13261.9846,
+                "p95": 13261.9846,
+                "p99": 13261.9846,
+                "sum": 13261.9846
               },
               "tokens": {
                 "completion_tokens": 941,
@@ -107,18 +109,18 @@
               "calls": 1,
               "latency_ms": {
                 "count": 1,
-                "max": 13485.774,
-                "min": 13485.774,
-                "p50": 13485.774,
-                "p95": 13485.774,
-                "p99": 13485.774,
-                "sum": 13485.774
+                "max": 11306.9367,
+                "min": 11306.9367,
+                "p50": 11306.9367,
+                "p95": 11306.9367,
+                "p99": 11306.9367,
+                "sum": 11306.9367
               },
               "tokens": {
-                "completion_tokens": 928,
+                "completion_tokens": 661,
                 "prompt_tokens": 251,
-                "reasoning_tokens": 851,
-                "total_tokens": 1179
+                "reasoning_tokens": 584,
+                "total_tokens": 912
               }
             },
             "verifier": {
@@ -126,12 +128,12 @@
               "calls": 1,
               "latency_ms": {
                 "count": 1,
-                "max": 17081.0015,
-                "min": 17081.0015,
-                "p50": 17081.0015,
-                "p95": 17081.0015,
-                "p99": 17081.0015,
-                "sum": 17081.0015
+                "max": 16981.021,
+                "min": 16981.021,
+                "p50": 16981.021,
+                "p95": 16981.021,
+                "p99": 16981.021,
+                "sum": 16981.021
               },
               "tokens": {
                 "completion_tokens": 1196,
@@ -145,12 +147,12 @@
               "calls": 2,
               "latency_ms": {
                 "count": 2,
-                "max": 11498.8273,
-                "min": 11068.1587,
-                "p50": 11068.1587,
-                "p95": 11498.8273,
-                "p99": 11498.8273,
-                "sum": 22566.986
+                "max": 13770.7469,
+                "min": 10766.1138,
+                "p50": 10766.1138,
+                "p95": 13770.7469,
+                "p99": 13770.7469,
+                "sum": 24536.8607
               },
               "tokens": {
                 "completion_tokens": 1491,
@@ -160,7 +162,7 @@
               }
             }
           },
-          "tokens_per_verified_result": 762.625,
+          "tokens_per_verified_result": 729.25,
           "trials": 1,
           "verified_yield_count": 8,
           "verified_yield_rate": 1.0,
@@ -168,12 +170,12 @@
           "verifier_decisions": 8,
           "wall_ms": {
             "count": 1,
-            "max": 67055.631,
-            "min": 67055.631,
-            "p50": 67055.631,
-            "p95": 67055.631,
-            "p99": 67055.631,
-            "sum": 67055.631
+            "max": 66123.775,
+            "min": 66123.775,
+            "p50": 66123.775,
+            "p95": 66123.775,
+            "p99": 66123.775,
+            "sum": 66123.775
           }
         }
       },
@@ -193,57 +195,59 @@
       "latency_ms": {
         "all_attempts": {
           "count": 5,
-          "max": 17081.0015,
-          "min": 11068.1587,
-          "p50": 13485.774,
-          "p95": 17081.0015,
-          "p99": 17081.0015,
-          "sum": 67013.8796
+          "max": 16981.021,
+          "min": 10766.1138,
+          "p50": 13261.9846,
+          "p95": 16981.021,
+          "p99": 16981.021,
+          "sum": 66086.803
         },
         "by_role": {
           "planner": {
             "count": 1,
-            "max": 13880.1181,
-            "min": 13880.1181,
-            "p50": 13880.1181,
-            "p95": 13880.1181,
-            "p99": 13880.1181,
-            "sum": 13880.1181
+            "max": 13261.9846,
+            "min": 13261.9846,
+            "p50": 13261.9846,
+            "p95": 13261.9846,
+            "p99": 13261.9846,
+            "sum": 13261.9846
           },
           "router": {
             "count": 1,
-            "max": 13485.774,
-            "min": 13485.774,
-            "p50": 13485.774,
-            "p95": 13485.774,
-            "p99": 13485.774,
-            "sum": 13485.774
+            "max": 11306.9367,
+            "min": 11306.9367,
+            "p50": 11306.9367,
+            "p95": 11306.9367,
+            "p99": 11306.9367,
+            "sum": 11306.9367
           },
           "verifier": {
             "count": 1,
-            "max": 17081.0015,
-            "min": 17081.0015,
-            "p50": 17081.0015,
-            "p95": 17081.0015,
-            "p99": 17081.0015,
-            "sum": 17081.0015
+            "max": 16981.021,
+            "min": 16981.021,
+            "p50": 16981.021,
+            "p95": 16981.021,
+            "p99": 16981.021,
+            "sum": 16981.021
           },
           "worker": {
             "count": 2,
-            "max": 11498.8273,
-            "min": 11068.1587,
-            "p50": 11068.1587,
-            "p95": 11498.8273,
-            "p99": 11498.8273,
-            "sum": 22566.986
+            "max": 13770.7469,
+            "min": 10766.1138,
+            "p50": 10766.1138,
+            "p95": 13770.7469,
+            "p99": 13770.7469,
+            "sum": 24536.8607
           }
         }
       },
+      "mailbox_duplicate_claims": 0,
       "mailbox_duplicates": 0,
       "mailbox_errors": 0,
       "mailbox_redelivered": 0,
       "oracle_correct_count": 8,
       "oracle_correct_rate": 1.0,
+      "plan_preserved_count": 1,
       "planner_valid_count": 1,
       "retry_count": 0,
       "roles": {
@@ -261,10 +265,10 @@
       "team_type": "homogeneous",
       "timeout_count": 0,
       "tokens": {
-        "completion_tokens": 4556,
+        "completion_tokens": 4289,
         "prompt_tokens": 1545,
-        "reasoning_tokens": 4020,
-        "total_tokens": 6101
+        "reasoning_tokens": 3753,
+        "total_tokens": 5834
       },
       "tokens_by_role": {
         "planner": {
@@ -272,12 +276,12 @@
           "calls": 1,
           "latency_ms": {
             "count": 1,
-            "max": 13880.1181,
-            "min": 13880.1181,
-            "p50": 13880.1181,
-            "p95": 13880.1181,
-            "p99": 13880.1181,
-            "sum": 13880.1181
+            "max": 13261.9846,
+            "min": 13261.9846,
+            "p50": 13261.9846,
+            "p95": 13261.9846,
+            "p99": 13261.9846,
+            "sum": 13261.9846
           },
           "tokens": {
             "completion_tokens": 941,
@@ -291,18 +295,18 @@
           "calls": 1,
           "latency_ms": {
             "count": 1,
-            "max": 13485.774,
-            "min": 13485.774,
-            "p50": 13485.774,
-            "p95": 13485.774,
-            "p99": 13485.774,
-            "sum": 13485.774
+            "max": 11306.9367,
+            "min": 11306.9367,
+            "p50": 11306.9367,
+            "p95": 11306.9367,
+            "p99": 11306.9367,
+            "sum": 11306.9367
           },
           "tokens": {
-            "completion_tokens": 928,
+            "completion_tokens": 661,
             "prompt_tokens": 251,
-            "reasoning_tokens": 851,
-            "total_tokens": 1179
+            "reasoning_tokens": 584,
+            "total_tokens": 912
           }
         },
         "verifier": {
@@ -310,12 +314,12 @@
           "calls": 1,
           "latency_ms": {
             "count": 1,
-            "max": 17081.0015,
-            "min": 17081.0015,
-            "p50": 17081.0015,
-            "p95": 17081.0015,
-            "p99": 17081.0015,
-            "sum": 17081.0015
+            "max": 16981.021,
+            "min": 16981.021,
+            "p50": 16981.021,
+            "p95": 16981.021,
+            "p99": 16981.021,
+            "sum": 16981.021
           },
           "tokens": {
             "completion_tokens": 1196,
@@ -329,12 +333,12 @@
           "calls": 2,
           "latency_ms": {
             "count": 2,
-            "max": 11498.8273,
-            "min": 11068.1587,
-            "p50": 11068.1587,
-            "p95": 11498.8273,
-            "p99": 11498.8273,
-            "sum": 22566.986
+            "max": 13770.7469,
+            "min": 10766.1138,
+            "p50": 10766.1138,
+            "p95": 13770.7469,
+            "p99": 13770.7469,
+            "sum": 24536.8607
           },
           "tokens": {
             "completion_tokens": 1491,
@@ -344,7 +348,7 @@
           }
         }
       },
-      "tokens_per_verified_result": 762.625,
+      "tokens_per_verified_result": 729.25,
       "trials": 1,
       "verified_yield_count": 8,
       "verified_yield_rate": 1.0,
@@ -352,12 +356,12 @@
       "verifier_decisions": 8,
       "wall_ms": {
         "count": 1,
-        "max": 67055.631,
-        "min": 67055.631,
-        "p50": 67055.631,
-        "p95": 67055.631,
-        "p99": 67055.631,
-        "sum": 67055.631
+        "max": 66123.775,
+        "min": 66123.775,
+        "p50": 66123.775,
+        "p95": 66123.775,
+        "p99": 66123.775,
+        "sum": 66123.775
       }
     }
   ],
@@ -412,12 +416,12 @@
     "tools_enabled": false,
     "verification_oracle": "deterministic integer arithmetic oracle; verified yield = oracle-correct worker answer accepted by verifier"
   },
-  "elapsed_s": 76.961,
+  "elapsed_s": 75.782,
   "experiment": "r6_multi_model",
   "failures": [],
-  "finished_at": "2026-12-19T13:00:18Z",
+  "finished_at": "2026-12-19T13:09:06Z",
   "host_snapshot": {
-    "captured_at": "2026-12-19T12:59:02Z",
+    "captured_at": "2026-12-19T13:07:51Z",
     "cpu_affinity": [
       0
     ],
@@ -425,11 +429,11 @@
     "hostname": "lambda10",
     "kernel": "5.15.0-177-generic",
     "loadavg": [
-      0.206,
-      0.243,
-      1.248
+      0.583,
+      0.359,
+      0.858
     ],
-    "mem_available_kb": 219687488,
+    "mem_available_kb": 219673564,
     "mem_total_kb": 263754660,
     "nice": 19,
     "other_user_runnable": 0,
@@ -508,7 +512,7 @@
       "nemochonk-nano"
     ],
     "api_model_count": 43,
-    "checked_at": "2026-12-19T12:59:02Z",
+    "checked_at": "2026-12-19T13:07:51Z",
     "endpoint": "https://rosetta.service.oaklight.top/v1/models",
     "missing_requested": [],
     "probe_calls_accounted_in_model_calls_total": true,
@@ -519,7 +523,7 @@
         "error": null,
         "finish_reason": "stop",
         "http_status": 200,
-        "latency_ms": 3839.5796,
+        "latency_ms": 6117.0012,
         "model": "muse-spark-open",
         "ok": true,
         "requested": "muse-spark-open",
@@ -612,7 +616,7 @@
     "max_total_tokens": 250000,
     "total_budget_s": 900.0
   },
-  "rate_limit_wait_total_ms": 0.087,
+  "rate_limit_wait_total_ms": 0.105,
   "safety": {
     "contention_stop_metric": "other_user_runnable_tasks",
     "cpu_affinity": [
@@ -633,15 +637,15 @@
   "script_sha256": {
     "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
     "model_http.py": "491fee4162a7d802dddce8f650bedb9b77bd3fc28590cb3f328453fc18a44219",
-    "r6_multi_model.py": "ff009f18e55ceed9c780f4389996abbe5fbfd229c3e941ce86cf793ed9f68560",
+    "r6_multi_model.py": "440dada0325376a51ac71caf649e0151cd502c3d9543418b5150fbbeef823d28",
     "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f"
   },
   "shared_sqlite_artifacts_after": [],
   "source_commits": {
-    "experiment_script_dir": "605aca160e26",
+    "experiment_script_dir": "d343ceb34d99",
     "pr594_minimal_core_src": "754e348ad930"
   },
-  "started_at": "2026-12-19T12:59:01Z",
+  "started_at": "2026-12-19T13:07:50Z",
   "status": "complete",
   "stopped": null,
   "tasks_by_scale": {
@@ -691,7 +695,7 @@
       ]
     }
   },
-  "total_tokens_all_calls": 6491,
+  "total_tokens_all_calls": 6224,
   "trials": [
     {
       "call_count": 5,
@@ -704,17 +708,17 @@
               "content_sha256": "ea2259d38e3f9c507e1cdc86cda357f68f8947a724db1f51e96224756b3aa5f2",
               "finish_reason": "stop",
               "http_status": 200,
-              "latency_ms": 13485.774,
+              "latency_ms": 11306.9367,
               "ok": true,
               "prompt_chars": 336,
               "rate_limit_wait_ms": 0.016,
-              "request_id": "chatcmpl-8092b53db34f3dea",
+              "request_id": "chatcmpl-acf73c64f8eeb013",
               "response_model": "muse-spark-bf16",
               "usage": {
-                "completion_tokens": 928,
+                "completion_tokens": 661,
                 "prompt_tokens": 251,
-                "reasoning_tokens": 851,
-                "total_tokens": 1179
+                "reasoning_tokens": 584,
+                "total_tokens": 912
               }
             }
           ],
@@ -737,10 +741,10 @@
           "scale": 8,
           "slot": null,
           "tokens": {
-            "completion_tokens": 928,
+            "completion_tokens": 661,
             "prompt_tokens": 251,
-            "reasoning_tokens": 851,
-            "total_tokens": 1179
+            "reasoning_tokens": 584,
+            "total_tokens": 912
           }
         },
         {
@@ -751,11 +755,11 @@
               "content_sha256": "f972e0d712eb89ae2041958c6a95febf5f8cb84f64aabb32a202fb293cf0a18f",
               "finish_reason": "stop",
               "http_status": 200,
-              "latency_ms": 13880.1181,
+              "latency_ms": 13261.9846,
               "ok": true,
               "prompt_chars": 396,
-              "rate_limit_wait_ms": 0.017,
-              "request_id": "chatcmpl-a38a159ed7fe581e",
+              "rate_limit_wait_ms": 0.019,
+              "request_id": "chatcmpl-b7a571a14563514e",
               "response_model": "muse-spark-bf16",
               "usage": {
                 "completion_tokens": 941,
@@ -802,11 +806,11 @@
               "content_sha256": "a45cb8e618a5a6a3e016e8901880ec2ff6a6dedaf8358aca192adc27d9dd3eb8",
               "finish_reason": "stop",
               "http_status": 200,
-              "latency_ms": 11498.8273,
+              "latency_ms": 13770.7469,
               "ok": true,
               "prompt_chars": 508,
-              "rate_limit_wait_ms": 0.011,
-              "request_id": "chatcmpl-89bf5f44bdc9cb47",
+              "rate_limit_wait_ms": 0.01,
+              "request_id": "chatcmpl-880789bcf6144025",
               "response_model": "muse-spark-bf16",
               "usage": {
                 "completion_tokens": 791,
@@ -845,11 +849,11 @@
               "content_sha256": "53567784e9e7ada002a3162a34c37156956e51a4445827ff5bcfa4042fbef8d1",
               "finish_reason": "stop",
               "http_status": 200,
-              "latency_ms": 11068.1587,
+              "latency_ms": 10766.1138,
               "ok": true,
               "prompt_chars": 509,
-              "rate_limit_wait_ms": 0.012,
-              "request_id": "chatcmpl-aca9635f2eba350b",
+              "rate_limit_wait_ms": 0.011,
+              "request_id": "chatcmpl-b96202f6d3b696f6",
               "response_model": "muse-spark-bf16",
               "usage": {
                 "completion_tokens": 700,
@@ -888,11 +892,11 @@
               "content_sha256": "e7fb3dbb675281c01ab30327a218eafd42872a6a6f2cc722fd6f32aa26382e06",
               "finish_reason": "stop",
               "http_status": 200,
-              "latency_ms": 17081.0015,
+              "latency_ms": 16981.021,
               "ok": true,
               "prompt_chars": 949,
-              "rate_limit_wait_ms": 0.013,
-              "request_id": "chatcmpl-82eb8c80e6434037",
+              "rate_limit_wait_ms": 0.024,
+              "request_id": "chatcmpl-aabe9f7e374db295",
               "response_model": "muse-spark-bf16",
               "usage": {
                 "completion_tokens": 1196,
@@ -984,53 +988,53 @@
       ],
       "failure_count": 0,
       "failure_events": [],
-      "finished_at": "2026-12-19T13:00:17Z",
+      "finished_at": "2026-12-19T13:09:05Z",
       "latency_ms": {
         "all_attempts": {
           "count": 5,
-          "max": 17081.0015,
-          "min": 11068.1587,
-          "p50": 13485.774,
-          "p95": 17081.0015,
-          "p99": 17081.0015,
-          "sum": 67013.8796
+          "max": 16981.021,
+          "min": 10766.1138,
+          "p50": 13261.9846,
+          "p95": 16981.021,
+          "p99": 16981.021,
+          "sum": 66086.803
         },
         "by_role": {
           "planner": {
             "count": 1,
-            "max": 13880.1181,
-            "min": 13880.1181,
-            "p50": 13880.1181,
-            "p95": 13880.1181,
-            "p99": 13880.1181,
-            "sum": 13880.1181
+            "max": 13261.9846,
+            "min": 13261.9846,
+            "p50": 13261.9846,
+            "p95": 13261.9846,
+            "p99": 13261.9846,
+            "sum": 13261.9846
           },
           "router": {
             "count": 1,
-            "max": 13485.774,
-            "min": 13485.774,
-            "p50": 13485.774,
-            "p95": 13485.774,
-            "p99": 13485.774,
-            "sum": 13485.774
+            "max": 11306.9367,
+            "min": 11306.9367,
+            "p50": 11306.9367,
+            "p95": 11306.9367,
+            "p99": 11306.9367,
+            "sum": 11306.9367
           },
           "verifier": {
             "count": 1,
-            "max": 17081.0015,
-            "min": 17081.0015,
-            "p50": 17081.0015,
-            "p95": 17081.0015,
-            "p99": 17081.0015,
-            "sum": 17081.0015
+            "max": 16981.021,
+            "min": 16981.021,
+            "p50": 16981.021,
+            "p95": 16981.021,
+            "p99": 16981.021,
+            "sum": 16981.021
           },
           "worker": {
             "count": 2,
-            "max": 11498.8273,
-            "min": 11068.1587,
-            "p50": 11068.1587,
-            "p95": 11498.8273,
-            "p99": 11498.8273,
-            "sum": 22566.986
+            "max": 13770.7469,
+            "min": 10766.1138,
+            "p50": 10766.1138,
+            "p95": 13770.7469,
+            "p99": 13770.7469,
+            "sum": 24536.8607
           }
         }
       },
@@ -1039,10 +1043,13 @@
           1
         ],
         "created": true,
+        "duplicate_claims": 0,
+        "duplicate_messages": 0,
         "duplicates": 0,
         "errors": [],
         "messages": 8,
         "not_acked": 0,
+        "plan_preserved": true,
         "redelivered": 0,
         "status_counts": {
           "acked": 8
@@ -1129,7 +1136,7 @@
       },
       "scale": 8,
       "single_model": true,
-      "started_at": "2026-12-19T12:59:10Z",
+      "started_at": "2026-12-19T13:07:59Z",
       "task_outcomes": [
         {
           "candidate": "740",
@@ -1200,10 +1207,10 @@
       "team_type": "homogeneous",
       "timeout_count": 0,
       "tokens": {
-        "completion_tokens": 4556,
+        "completion_tokens": 4289,
         "prompt_tokens": 1545,
-        "reasoning_tokens": 4020,
-        "total_tokens": 6101
+        "reasoning_tokens": 3753,
+        "total_tokens": 5834
       },
       "tokens_by_role": {
         "planner": {
@@ -1217,10 +1224,10 @@
         "router": {
           "attempts": 1,
           "calls": 1,
-          "completion_tokens": 928,
+          "completion_tokens": 661,
           "prompt_tokens": 251,
-          "reasoning_tokens": 851,
-          "total_tokens": 1179
+          "reasoning_tokens": 584,
+          "total_tokens": 912
         },
         "verifier": {
           "attempts": 1,
@@ -1239,10 +1246,10 @@
           "total_tokens": 2079
         }
       },
-      "tokens_per_verified_result": 762.625,
+      "tokens_per_verified_result": 729.25,
       "verified_yield_count": 8,
       "verified_yield_rate": 1.0,
-      "wall_ms": 67055.631
+      "wall_ms": 66123.775
     }
   ],
   "trials_completed": 1,
