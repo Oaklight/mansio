@@ -1,0 +1,165 @@
+# Runtime worker and Agent↔Agent vertical slice (v1)
+
+Status: **minimal vertical slice for MIGRATION.md gates 1, 2, and 5**. No
+server, no production deployment, no NFS SQLite WAL, and no new third-party
+dependency.
+
+## Baseline proof and missing interfaces
+
+On v1 `main` at `e8c6b84` (mailbox from #594, artifact contract from #595) a
+manual two-agent flow was run with real Rosetta `inkling-2-small` through the
+documented TLS tunnel (`127.0.0.1:18443`, SNI
+`rosetta.service.oaklight.top`):
+
+| Check | Result |
+| --- | --- |
+| user → alice (solve 6*7) → bob (verify artifact) → ack | passed in 1.6 s |
+| alice answer / bob verdict | `42` / `PASS` |
+| artifact handoff | published and resolved by digest through `LocalCas` |
+| worker/adapter contract | missing |
+| crash-safe side-effect idempotency | missing; a crash between runtime call and ACK repeats work |
+| safe-point/budget/revision handling | missing; only raw mailbox fencing exists |
+| typed message envelope / hop / revision validation | missing |
+
+The baseline script is a proof only; it has no worker layer, so every
+reset/retry/validation step had to be written by hand.
+
+## Implemented slice
+
+New stdlib modules:
+
+- `src/mansio_v1/envelope.py` — versioned typed body: `text`, optional
+  `ArtifactRef`, `hop`, `revises`, `retracts`; rejects unknown fields,
+  malformed artifacts, control characters, oversized text, and invalid hops.
+- `src/mansio_v1/runtime.py` — narrow `RuntimeAdapter` protocol
+  (`capabilities`, `safe_point`, `invoke`), agentabi-shaped
+  `RuntimeCapabilities`, `SafePoint`/`SafePointPolicy`, and deterministic
+  `WakeBudget`/`CircuitBreaker`.
+- `src/mansio_v1/worker.py` — `AgentWorker` over `Mailbox` + `LocalCas` with a
+  namespaced `runtime_meta`/`runtime_effects` journal.
+- `src/mansio_v1/rosetta.py` — OpenAI-compatible chat adapter using the
+  documented tunnel `connect_to` pattern and stdlib HTTPS only.
+- `src/mansio_v1/agentabi_adapter.py` — optional, lazy-import adapter. No
+  module-level `agentabi` import and no declared dependency; default
+  capabilities stay `theoretical`, so the worker defers until a live probe
+  justifies `verified`.
+
+### Worker contract
+
+1. `poll_once()` flushes pending replies, recovers expired claims for the
+   recipient, checks for a pending row, and asks the safe-point policy and
+   circuit breaker before claiming. No row means no claim and no budget use.
+2. `Mailbox.claim` leases one row with owner/fence/revision. `wake_hint()` is
+   only a hint: delivery always comes from the durable row.
+3. The envelope is validated, hop limit is enforced, and an attached
+   `ArtifactRef` is resolved and integrity-checked through `LocalCas` as the
+   recipient before the adapter runs.
+4. Effect key = `message_id + body SHA-256`. If the journal already holds a
+   result for that key, the adapter is not called again.
+5. After `adapter.invoke`, the worker renews the claim. Renewal fails with
+   `StaleFence`/`RevisionConflict` if the lease expired, another worker took
+   over, or the message was superseded; the result is discarded and no reply
+   is sent.
+6. Artifact payloads are published idempotently with `producer`,
+   `task=message_id`, `base_revision=claim.revision`, and readers limited to
+   reply recipient/sender (excluding the producer).
+7. The result and deterministic reply body/id are committed to
+   `runtime_effects`. A crash before ACK replays the stored result without a
+   second model call.
+8. `Mailbox.ack` is fenced. After ACK, the deterministic reply is enqueued
+   (`sender=worker`, `revises=trigger id`, `hop=trigger hop + 1`). A crash
+   between ACK and reply is repaired by `flush_pending_effects()`. Replies are
+   idempotent because the message id and body are deterministic.
+9. Supersession gives the new body a different digest and therefore a
+   different effect key; stale journal rows are marked `stale` and never sent.
+
+Schema ownership stays namespaced: `runtime_meta` stores schema version 1 and
+`runtime_effects` holds results. The module never reads or writes
+`PRAGMA user_version`, so mailbox, artifact catalog, and runtime journal share
+one SQLite file on local ext4.
+
+### Safe points, budget, revision (selective RFC #584)
+
+- **Safe points**: `IDLE` (S0), `TURN_BOUNDARY` (S1), `MID_TURN` (S2). A point
+  is usable only when its capability status is `verified`; `experimental`,
+  `theoretical`, and `unsupported` do not enable delivery, and there is no S3
+  entry. Unverified points defer without claiming.
+- **Budget/breaker**: sliding window of admitted wakes; exhaustion opens a
+  breaker with exactly one warning and leaves the message pending and readable;
+  after cooldown a single half-open trial closes on success or reopens on
+  failure; operator `reset()` is explicit.
+- **Revision**: mailbox fencing plus worker renew-before-commit; `revises`
+  requires an existing same-sender target and rejects cycles; retractions need
+  non-empty text; replies carry `revises` and incremented `hop`.
+- **Hop**: messages at `max_hop` are acknowledged as `hop_limit` without
+  invoking the runtime and remain readable in the mailbox.
+
+## Comparison of existing source interfaces
+
+| Source | Actual interface observed | Decision / reuse |
+| --- | --- | --- |
+| agentabi `0.5.0` / `ccf68c0` | `Provider` and `PeerAdapter` protocols (`send`/`steer`/`wait`/`inbox`); additive `RuntimeCapabilities` statuses `verified`/`theoretical`/`unsupported` on research branch, absent from 0.5.0 | Adopt the Protocol + typed capability shape; lazy optional `AgentAbiSessionAdapter`; no dependency; unprobed defaults stay non-verified |
+| toolregistry | `ExecutionBackend`/`ToolProjection` protocols with no imports from internals; shared async loop in `AsyncRuntime` | Reuse the narrow-protocol, no-internal-import seam; keep worker synchronous (no shared loop needed for one blocking turn) |
+| llm-rosetta | Converter/gateway IR plus stdlib HTTP client helpers; no client class for outbound chat | No translation needed for one OpenAI-compatible endpoint; reuse stdlib transport seam and tunnel pattern, not the gateway |
+| Mansio v0 (`mansio-client`) | `WakeDriver` (`enqueued`/`processed`/`failed`), `MANIFESTS` tier support with `nextTurn` degradation, advisory `loop.py` | Reuse semantics: notification hint is not delivery proof; safe-point degradation; turn budget/breaker replaces advisory-only counting; no v0 imports |
+| cicada | General agent framework built on `openai` SDK classes; no narrow runtime capability protocol | Not adopted; too broad for this seam |
+| toolregistry-hub / polyseek | Tool-provider modules and API clients | Not applicable to agent turn execution |
+| fairness / multimodel probes | Proven TLS SNI `connect_to` socket pattern to `127.0.0.1:18443` | Reused directly in `rosetta.py`; public DNS is never resolved by default |
+
+### Dependency decision
+
+No third-party dependency is added. The slice needs only stdlib (`sqlite3`,
+`http.client`, `ssl`, `socket`, `json`, `hashlib`). A modest dependency is
+justified when adding provider translation or async fan-out; the seams are
+`RuntimeAdapter` and the journal/worker split, so a later adapter can wrap
+`llm-rosetta` or a client library without changing coordination code.
+
+## Tests and evidence
+
+Deterministic suite:
+
+```bash
+python3 -m pytest tests -q
+```
+
+New coverage (`tests/test_runtime_contract.py`, `tests/test_worker.py`):
+
+- envelope validation roundtrip and rejection rules;
+- agentabi capability mapping, verified-only safe-point policy, mid-turn refusal;
+- breaker window edge `T-ε`/`T`, one warning, half-open single trial, close/reopen;
+- two-agent artifact handoff with `LocalCas` access checks;
+- crash after effect commit replays without re-invoking the runtime;
+- crash after ACK flushes deterministic reply exactly once;
+- supersede during invoke and after effect commit fences stale results;
+- lease takeover rejects stale ACK; wake hint without row does nothing;
+- budget exhaustion keeps the message pending and readable; hop suppression;
+- revision/retraction/cycle validation; shared DB schema versioning;
+- optional agentabi adapter and Rosetta adapter configuration/prompt tests.
+
+Live opt-in E2E (`tests/test_e2e_rosetta.py`,
+`scripts/e2e_two_agent.py`):
+
+```bash
+# tunnel to 127.0.0.1:18443 must exist; ROSETTA_API_KEY in env
+MANSIO_RUN_LIVE_ROSETTA=1 python3 -m pytest tests/test_e2e_rosetta.py -q
+python3 scripts/e2e_two_agent.py
+```
+
+Observed 2026-12-19 with `inkling-2-small` over `127.0.0.1:18443` (SNI
+`rosetta.service.oaklight.top`): three turns (`alice` → `bob` → `alice`), four
+mailbox rows (three acked, final pending for `user`), final hop 3, final
+artifact `sha256:f0bdd81e...` resolving as `user` with `pass: true`, elapsed
+about 2.5 s. (Re-run values vary by model output.)
+
+## Limits and rollback
+
+- Runtime invocation is at-least-once if a crash occurs before the journal
+  commit; the journal makes commit/ack/reply idempotent after that point.
+- No background lease heartbeat: set `lease_ms` longer than the adapter timeout
+  or add a heartbeat before long-running adapters.
+- Budget/breaker state is per worker instance in memory; persistence and
+  single-flight wake scheduling remain later work.
+- Delivery uses polling (`poll_once`); `wake_hint` is not a transport.
+- Local SQLite file only; no cross-host lease, authentication, or server.
+- Rollback: revert the new modules, tests, script, and docs; no existing
+  mailbox/artifact schema or file is modified.

@@ -15,3 +15,5 @@ This is the new independent development line. The previous server-centric Mansio
 See [MIGRATION.md](MIGRATION.md) for the phased integration gates. No existing v0 implementation has been merged into this branch.
 
 Minimal SQLite WAL mailbox core: `src/mansio_v1/mailbox.py` (Python stdlib only; owner-only files, namespaced schema version); see [docs/mailbox.md](docs/mailbox.md).
+
+Minimal runtime worker and two-agent handoff slice: `src/mansio_v1/worker.py`, `runtime.py`, `envelope.py`, `rosetta.py`, `agentabi_adapter.py`; see [docs/runtime.md](docs/runtime.md).

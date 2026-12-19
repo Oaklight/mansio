@@ -1,0 +1,818 @@
+"""Crash-safe mailbox worker for Mansio v1.
+
+The worker is the narrow vertical slice between the durable mailbox and a
+runtime adapter:
+
+* **Wake is a hint.** ``wake_hint()`` only marks that a poll is wanted.  The
+  worker still claims work from the SQLite mailbox; a wake without a row does
+  nothing and a row without a wake is still delivered.
+* **Poll / claim / ACK.** Claims use the mailbox lease and fence.  The worker
+  renews the lease (which also checks owner, fence, and revision) after the
+  adapter returns and before committing.
+* **Idempotent side effects.** Completed runtime output is written to a
+  namespaced ``runtime_effects`` journal keyed by message id and body digest.
+  A crash after the journal commit but before ACK replays the stored result
+  without calling the runtime again.  Replies use deterministic message ids,
+  and artifact publication is idempotent, so a crash after ACK before reply
+  is repaired by ``flush_pending_effects()``.
+* **Fencing / revision.** A superseded message, an expired lease, or a stale
+  owner fails ``renew``/``ack``; the worker discards the result and never
+  sends its reply.  A superseded body has a different digest and therefore a
+  different effect key, so a stale result is never reused for new content.
+* **Artifact handoff.** An envelope may carry an ``ArtifactRef``.  The worker
+  resolves and verifies it through ``LocalCas`` before invoking the adapter;
+  an adapter may return artifact bytes that the worker publishes and attaches
+  to its deterministic reply.
+* **Safe point, budget, hop.** The worker refuses to claim when the adapter
+  is not at a verified safe point or the circuit breaker is open.  Messages at
+  the configured hop limit are acknowledged as suppressed without invoking
+  the runtime, and stay readable in the mailbox.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from mansio_v1.artifacts import ArtifactError, ArtifactRef, LocalCas
+from mansio_v1.db import connect
+from mansio_v1.envelope import MAX_HOP, Envelope, EnvelopeError
+from mansio_v1.mailbox import (
+    Claim,
+    InvalidTransition,
+    Mailbox,
+    Message,
+    NotFound,
+    RevisionConflict,
+    StaleFence,
+)
+from mansio_v1.runtime import (
+    BreakerState,
+    CircuitBreaker,
+    RuntimeAdapter,
+    SafePointPolicy,
+    TurnRequest,
+    TurnResult,
+    WakeBudget,
+)
+
+RUNTIME_DB_SCHEMA_VERSION = 1
+
+_RUNTIME_SCHEMA = (
+    """
+    CREATE TABLE runtime_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE runtime_effects (
+        effect_key TEXT PRIMARY KEY,
+        message_id TEXT NOT NULL,
+        content_sha256 TEXT NOT NULL,
+        owner TEXT NOT NULL,
+        fence INTEGER NOT NULL,
+        revision INTEGER NOT NULL,
+        result_json TEXT NOT NULL,
+        reply_to TEXT,
+        reply_message_id TEXT,
+        reply_body TEXT,
+        state TEXT NOT NULL DEFAULT 'computed'
+            CHECK (state IN ('computed', 'acked', 'done', 'stale')),
+        created_at_ms INTEGER NOT NULL,
+        updated_at_ms INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX idx_runtime_effects_message ON runtime_effects(message_id)",
+    "CREATE INDEX idx_runtime_effects_state ON runtime_effects(state)",
+)
+
+_REQUIRED_EFFECT_COLUMNS = frozenset(
+    {
+        "effect_key",
+        "message_id",
+        "content_sha256",
+        "owner",
+        "fence",
+        "revision",
+        "result_json",
+        "reply_to",
+        "reply_message_id",
+        "reply_body",
+        "state",
+        "created_at_ms",
+        "updated_at_ms",
+    }
+)
+
+
+class WorkerError(Exception):
+    """Base error for worker operations."""
+
+
+class RuntimeSchemaError(WorkerError):
+    """The runtime journal schema cannot be used safely."""
+
+
+class RuntimeSchemaVersionError(RuntimeSchemaError):
+    def __init__(self, expected: int, actual: int) -> None:
+        self.expected = expected
+        self.actual = actual
+        super().__init__(
+            f"unsupported runtime schema version: expected {expected}, actual {actual}"
+        )
+
+
+class RuntimeSchemaMismatch(RuntimeSchemaError):
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(f"runtime schema mismatch: {reason}")
+
+
+@dataclass(frozen=True, slots=True)
+class RunResult:
+    """Outcome of one ``poll_once`` call."""
+
+    status: str
+    message_id: str | None = None
+    fence: int | None = None
+    revision: int | None = None
+    reply_to: str | None = None
+    reply_message_id: str | None = None
+    reused_effect: bool = False
+    woke_hint: bool = False
+    detail: str = ""
+
+
+def _default_clock_ms() -> int:
+    return time.time_ns() // 1_000_000
+
+
+def _table_exists(conn: sqlite3.Connection, name: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
+    ).fetchone()
+    return row is not None
+
+
+def _sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+class _EffectJournal:
+    """Namespaced SQLite journal sharing the v1 database file."""
+
+    def __init__(
+        self,
+        db_path: str | Path,
+        *,
+        clock: Callable[[], int],
+        busy_timeout_ms: int = 10_000,
+    ) -> None:
+        self._path = str(db_path)
+        self._clock = clock
+        self._busy_timeout_ms = busy_timeout_ms
+        if self._path != ":memory:":
+            Path(self._path).parent.mkdir(parents=True, exist_ok=True)
+        self._conn = connect(self._path, busy_timeout_ms=busy_timeout_ms)
+        try:
+            self._init_schema()
+        except BaseException:
+            self._conn.close()
+            raise
+
+    def _init_schema(self) -> None:
+        conn = self._conn
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            has_meta = _table_exists(conn, "runtime_meta")
+            has_effects = _table_exists(conn, "runtime_effects")
+            if has_meta:
+                row = conn.execute(
+                    "SELECT value FROM runtime_meta WHERE key = 'schema_version'"
+                ).fetchone()
+                if row is None:
+                    raise RuntimeSchemaMismatch("runtime_meta is missing schema_version")
+                try:
+                    version = int(row["value"])
+                except (TypeError, ValueError):
+                    raise RuntimeSchemaMismatch(
+                        f"invalid runtime schema_version {row['value']!r}"
+                    ) from None
+                if version != RUNTIME_DB_SCHEMA_VERSION:
+                    raise RuntimeSchemaVersionError(
+                        RUNTIME_DB_SCHEMA_VERSION, version
+                    )
+                if not has_effects:
+                    raise RuntimeSchemaMismatch(
+                        "runtime_meta exists but runtime_effects is missing"
+                    )
+                columns = {
+                    row[1]
+                    for row in conn.execute("PRAGMA table_info(runtime_effects)")
+                }
+                missing = _REQUIRED_EFFECT_COLUMNS - columns
+                if missing:
+                    raise RuntimeSchemaMismatch(
+                        "runtime_effects is missing columns: "
+                        + ", ".join(sorted(missing))
+                    )
+                conn.execute("COMMIT")
+                return
+            if has_effects:
+                raise RuntimeSchemaMismatch(
+                    "runtime_effects exists without runtime_meta; refusing to adopt"
+                )
+            for statement in _RUNTIME_SCHEMA:
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO runtime_meta (key, value) VALUES ('schema_version', ?)",
+                (str(RUNTIME_DB_SCHEMA_VERSION),),
+            )
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def get(self, effect_key: str) -> dict[str, Any] | None:
+        row = self._conn.execute(
+            "SELECT * FROM runtime_effects WHERE effect_key = ?", (effect_key,)
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+    def save_result(
+        self,
+        *,
+        effect_key: str,
+        message_id: str,
+        content_sha256: str,
+        owner: str,
+        fence: int,
+        revision: int,
+        result_json: str,
+        reply_to: str | None,
+        reply_message_id: str | None,
+        reply_body: str | None,
+    ) -> None:
+        """Insert the computed result, or re-fence an existing result row.
+
+        Replaying a crash after the result commit keeps the stored result and
+        reply payload; only the current owner/fence/revision change.
+        """
+        now = self._clock()
+        conn = self._conn
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT content_sha256, result_json FROM runtime_effects "
+                "WHERE effect_key = ?",
+                (effect_key,),
+            ).fetchone()
+            if existing is not None:
+                if (
+                    existing["content_sha256"] != content_sha256
+                    or existing["result_json"] != result_json
+                ):
+                    raise WorkerError(
+                        f"effect {effect_key!r} already exists with different bytes"
+                    )
+                conn.execute(
+                    "UPDATE runtime_effects SET owner = ?, fence = ?, revision = ?, "
+                    "state = 'computed', updated_at_ms = ? WHERE effect_key = ?",
+                    (owner, fence, revision, now, effect_key),
+                )
+            else:
+                conn.execute(
+                    "INSERT INTO runtime_effects ("
+                    "effect_key, message_id, content_sha256, owner, fence, revision, "
+                    "result_json, reply_to, reply_message_id, reply_body, state, "
+                    "created_at_ms, updated_at_ms"
+                    ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'computed', ?, ?)",
+                    (
+                        effect_key,
+                        message_id,
+                        content_sha256,
+                        owner,
+                        fence,
+                        revision,
+                        result_json,
+                        reply_to,
+                        reply_message_id,
+                        reply_body,
+                        now,
+                        now,
+                    ),
+                )
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+
+    def set_state(self, effect_key: str, state: str) -> None:
+        now = self._clock()
+        conn = self._conn
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            conn.execute(
+                "UPDATE runtime_effects SET state = ?, updated_at_ms = ? "
+                "WHERE effect_key = ?",
+                (state, now, effect_key),
+            )
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+
+    def pending(self) -> list[dict[str, Any]]:
+        rows = self._conn.execute(
+            "SELECT * FROM runtime_effects WHERE state IN ('computed', 'acked') "
+            "ORDER BY rowid"
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+class AgentWorker:
+    """One agent identity polling the durable mailbox.
+
+    ``owner`` must be unique per live process/instance (see P0 review L-1);
+    the constructor generates a random suffix.
+    """
+
+    def __init__(
+        self,
+        agent_id: str,
+        mailbox: Mailbox,
+        adapter: RuntimeAdapter,
+        *,
+        db_path: str | Path | None = None,
+        cas: LocalCas | None = None,
+        clock: Callable[[], int] | None = None,
+        lease_ms: int = 30_000,
+        max_hop: int = 4,
+        budget: WakeBudget | None = None,
+        breaker: CircuitBreaker | None = None,
+        busy_timeout_ms: int = 10_000,
+    ) -> None:
+        if not isinstance(agent_id, str) or not agent_id:
+            raise ValueError("agent_id must be non-empty")
+        if lease_ms <= 0:
+            raise ValueError("lease_ms must be positive")
+        if max_hop < 1 or max_hop > MAX_HOP:
+            raise ValueError(f"max_hop must be in [1, {MAX_HOP}]")
+        self.agent_id = agent_id
+        self.owner = f"{agent_id}-{uuid.uuid4().hex[:16]}"
+        self._mailbox = mailbox
+        self._adapter = adapter
+        self._cas = cas
+        self._clock = clock or _default_clock_ms
+        self._lease_ms = lease_ms
+        self._max_hop = max_hop
+        if breaker is None:
+            breaker = CircuitBreaker(
+                budget=budget or WakeBudget(), clock=self._clock
+            )
+        self.breaker = breaker
+        self._policy = SafePointPolicy(adapter.capabilities())
+        if db_path is None:
+            raw = getattr(mailbox, "_path", None)
+            if not isinstance(raw, str) or not raw:
+                raise ValueError("db_path is required for this mailbox")
+            db_path = raw
+        if str(db_path) == ":memory:":
+            raise ValueError("AgentWorker requires a file-backed database")
+        self._journal = _EffectJournal(
+            db_path, clock=self._clock, busy_timeout_ms=busy_timeout_ms
+        )
+        self._wake_hint = False
+
+    def close(self) -> None:
+        self._journal.close()
+
+    def __enter__(self) -> AgentWorker:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    # -- hints and outbound helpers --------------------------------------
+
+    def wake_hint(self) -> None:
+        """Record a wake hint.  Delivery still requires a durable mailbox row."""
+        self._wake_hint = True
+
+    def send(
+        self,
+        recipient: str,
+        text: str,
+        *,
+        message_id: str | None = None,
+        artifact: ArtifactRef | None = None,
+        hop: int | None = None,
+        revises: str | None = None,
+        retracts: bool = False,
+    ) -> Message:
+        """Enqueue one typed envelope from this agent.
+
+        A ``revises`` target must exist, belong to this sender, and not form a
+        cycle.  Retractions require a non-empty text (RFC #584 convention).
+        """
+        if not isinstance(recipient, str) or not recipient:
+            raise WorkerError("recipient must be non-empty")
+        if message_id is None:
+            message_id = uuid.uuid4().hex
+        if revises is not None:
+            target = self._mailbox.get(revises)
+            if target is None:
+                raise NotFound(revises)
+            if target.sender != self.agent_id:
+                raise WorkerError("revises target must have the same sender")
+            self._reject_cycle(message_id=message_id, revises=revises)
+            target_env = self._try_envelope(target.body)
+            if hop is None and target_env is not None:
+                hop = target_env.next_hop()
+        if hop is None:
+            hop = 0
+        envelope = Envelope(
+            text=text,
+            artifact=artifact,
+            hop=hop,
+            revises=revises,
+            retracts=retracts,
+        )
+        return self._mailbox.enqueue(
+            recipient,
+            envelope.to_body(),
+            sender=self.agent_id,
+            message_id=message_id,
+        )
+
+    def _reject_cycle(self, *, message_id: str, revises: str) -> None:
+        seen = {message_id, revises}
+        current_id = revises
+        for _ in range(64):
+            row = self._mailbox.get(current_id)
+            if row is None:
+                return
+            env = self._try_envelope(row.body)
+            if env is None or env.revises is None:
+                return
+            if env.revises in seen:
+                raise WorkerError("revises chain contains a cycle")
+            seen.add(env.revises)
+            current_id = env.revises
+        raise WorkerError("revises chain is too long")
+
+    @staticmethod
+    def _try_envelope(body: str) -> Envelope | None:
+        try:
+            return Envelope.from_body(body)
+        except EnvelopeError:
+            return None
+
+    # -- crash / test seam -----------------------------------------------
+
+    def _on_stage(self, stage: str, **info: Any) -> None:
+        """No-op observable stage hook; tests override it to simulate crashes."""
+        _ = (stage, info)
+
+    # -- reply recovery ---------------------------------------------------
+
+    def flush_pending_effects(self) -> int:
+        """Deliver replies for effects whose ACK committed before a crash."""
+        delivered = 0
+        for effect in self._journal.pending():
+            if self._reconcile_effect(effect):
+                delivered += 1
+        return delivered
+
+    def _reconcile_effect(self, effect: dict[str, Any]) -> bool:
+        effect_key = str(effect["effect_key"])
+        row = self._mailbox.get(str(effect["message_id"]))
+        if row is None:
+            self._journal.set_state(effect_key, "stale")
+            return False
+        body_hash = _sha256_text(row.body)
+        if (
+            row.status == "pending"
+            and body_hash != effect["content_sha256"]
+        ):
+            self._journal.set_state(effect_key, "stale")
+            return False
+        if row.status in ("dead",):
+            self._journal.set_state(effect_key, "stale")
+            return False
+        if row.status == "acked":
+            if (
+                row.fence != effect["fence"]
+                or row.claim_owner != effect["owner"]
+            ):
+                self._journal.set_state(effect_key, "stale")
+                return False
+            if effect["state"] == "done":
+                return False
+            self._deliver_reply(effect)
+            self._journal.set_state(effect_key, "done")
+            return True
+        return False
+
+    def _deliver_reply(self, effect: dict[str, Any]) -> None:
+        reply_to = effect["reply_to"]
+        reply_message_id = effect["reply_message_id"]
+        reply_body = effect["reply_body"]
+        if not reply_to or not reply_message_id or reply_body is None:
+            return
+        self._mailbox.enqueue(
+            str(reply_to),
+            str(reply_body),
+            sender=self.agent_id,
+            message_id=str(reply_message_id),
+        )
+
+    # -- poll / claim / execute / ack ------------------------------------
+
+    def poll_once(self) -> RunResult:
+        """Flush pending replies, then process at most one mailbox message."""
+        self.flush_pending_effects()
+        woke = self._wake_hint
+        self._wake_hint = False
+        # Recover expired claims before peeking so a crashed worker's row is
+        # visible as pending again; claim() repeats this atomically.
+        self._mailbox.recover_expired(recipient=self.agent_id)
+        pending = self._mailbox.list_messages(
+            recipient=self.agent_id, status="pending"
+        )
+        if not pending:
+            return RunResult(status="idle", woke_hint=woke)
+        safe_point = self._policy.resolve(self._adapter.safe_point())
+        if safe_point is None:
+            return RunResult(status="deferred_safe_point", woke_hint=woke)
+        if not self.breaker.acquire():
+            status = (
+                "breaker_half_open_busy"
+                if self.breaker.state is BreakerState.HALF_OPEN
+                else "budget_exhausted"
+            )
+            return RunResult(status=status, woke_hint=woke)
+        claim = self._mailbox.claim(self.agent_id, self.owner, lease_ms=self._lease_ms)
+        if claim is None:
+            self.breaker.report(True)
+            return RunResult(status="idle", woke_hint=woke)
+        self._on_stage("claimed", claim=claim)
+        result = self._process_claim(claim, safe_point, woke=woke)
+        return result
+
+    def _process_claim(
+        self, claim: Claim, safe_point: Any, *, woke: bool
+    ) -> RunResult:
+        try:
+            envelope = Envelope.from_body(claim.body)
+        except EnvelopeError as exc:
+            self._ack_error(claim, "invalid_envelope", str(exc))
+            self.breaker.report(True)
+            return RunResult(
+                status="invalid_envelope",
+                message_id=claim.message_id,
+                fence=claim.fence,
+                revision=claim.revision,
+                woke_hint=woke,
+                detail=str(exc),
+            )
+        if envelope.hop >= self._max_hop:
+            self._ack_error(claim, "hop_limit", f"hop {envelope.hop}")
+            self.breaker.report(True)
+            return RunResult(
+                status="hop_limit",
+                message_id=claim.message_id,
+                fence=claim.fence,
+                revision=claim.revision,
+                woke_hint=woke,
+            )
+        artifact_content: bytes | None = None
+        if envelope.artifact is not None:
+            if self._cas is None:
+                self._ack_error(claim, "artifact_error", "no local CAS configured")
+                self.breaker.report(True)
+                return RunResult(
+                    status="artifact_error",
+                    message_id=claim.message_id,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    woke_hint=woke,
+                    detail="no local CAS configured",
+                )
+            try:
+                artifact_content = self._cas.resolve(
+                    envelope.artifact, self.agent_id
+                )
+            except ArtifactError as exc:
+                self._ack_error(claim, "artifact_error", str(exc))
+                self.breaker.report(True)
+                return RunResult(
+                    status="artifact_error",
+                    message_id=claim.message_id,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    woke_hint=woke,
+                    detail=str(exc),
+                )
+        content_sha256 = _sha256_text(claim.body)
+        effect_key = f"{claim.message_id}:{content_sha256}"
+        existing = self._journal.get(effect_key)
+        reused = existing is not None
+        request = TurnRequest(
+            message_id=claim.message_id,
+            sender=claim.sender,
+            recipient=claim.recipient,
+            text=envelope.text,
+            artifact=envelope.artifact,
+            artifact_content=artifact_content,
+            hop=envelope.hop,
+            revises=envelope.revises,
+            retracts=envelope.retracts,
+            fence=claim.fence,
+            revision=claim.revision,
+        )
+        if existing is not None:
+            effect_payload = json.loads(existing["result_json"])
+        else:
+            self._on_stage("before_invoke", claim=claim, request=request)
+            try:
+                turn = self._adapter.invoke(request, safe_point)
+            except Exception as exc:
+                self.breaker.report(False)
+                return RunResult(
+                    status="runtime_error",
+                    message_id=claim.message_id,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    woke_hint=woke,
+                    detail=str(exc),
+                )
+            self._on_stage("after_invoke", claim=claim, result=turn)
+            effect_payload = None
+            turn_result: TurnResult = turn
+        try:
+            claim = self._mailbox.renew(claim, lease_ms=self._lease_ms)
+        except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+            self.breaker.report(True)
+            return RunResult(
+                status="stale",
+                message_id=claim.message_id,
+                fence=claim.fence,
+                revision=claim.revision,
+                woke_hint=woke,
+                detail=str(exc),
+            )
+        if not reused:
+            assert effect_payload is None
+            ref: ArtifactRef | None = None
+            if turn_result.artifact is not None:
+                if self._cas is None:
+                    raise WorkerError("adapter returned an artifact without a LocalCas")
+                readers = sorted(
+                    {
+                        reader
+                        for reader in (turn_result.reply_to, claim.sender)
+                        if reader and reader != self.agent_id
+                    }
+                )
+                ref = self._cas.publish(
+                    turn_result.artifact.content,
+                    media_type=turn_result.artifact.media_type,
+                    producer=self.agent_id,
+                    task=claim.message_id,
+                    base_revision=str(claim.revision),
+                    readers=readers,
+                )
+            reply_to = turn_result.reply_to
+            reply_message_id: str | None = None
+            reply_body: str | None = None
+            if reply_to:
+                if envelope.hop + 1 >= MAX_HOP:
+                    reply_to = None
+                else:
+                    reply_env = Envelope(
+                        text=turn_result.text,
+                        artifact=ref,
+                        hop=envelope.hop + 1,
+                        revises=(
+                            turn_result.revises
+                            if turn_result.revises is not None
+                            else claim.message_id
+                        ),
+                        retracts=turn_result.retracts,
+                    )
+                    reply_body = reply_env.to_body()
+                    digest = hashlib.sha256(
+                        f"{claim.message_id}:{effect_key}:{reply_to}".encode("utf-8")
+                    ).hexdigest()[:24]
+                    reply_message_id = f"reply-{digest}"
+            effect_payload = {
+                "text": turn_result.text,
+                "artifact": ref.to_dict() if ref is not None else None,
+                "reply_to": reply_to,
+                "revises": turn_result.revises,
+                "retracts": turn_result.retracts,
+            }
+            result_json = json.dumps(
+                effect_payload,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+            )
+            self._journal.save_result(
+                effect_key=effect_key,
+                message_id=claim.message_id,
+                content_sha256=content_sha256,
+                owner=claim.owner,
+                fence=claim.fence,
+                revision=claim.revision,
+                result_json=result_json,
+                reply_to=reply_to,
+                reply_message_id=reply_message_id,
+                reply_body=reply_body,
+            )
+        else:
+            assert existing is not None
+            result_json = existing["result_json"]
+            reply_to = existing["reply_to"]
+            reply_message_id = existing["reply_message_id"]
+            self._journal.save_result(
+                effect_key=effect_key,
+                message_id=claim.message_id,
+                content_sha256=content_sha256,
+                owner=claim.owner,
+                fence=claim.fence,
+                revision=claim.revision,
+                result_json=result_json,
+                reply_to=reply_to,
+                reply_message_id=reply_message_id,
+                reply_body=existing["reply_body"],
+            )
+            effect_payload = existing
+        self._on_stage("after_effect_commit", effect_key=effect_key, claim=claim)
+        try:
+            self._mailbox.ack(claim, result=result_json)
+        except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+            self.breaker.report(True)
+            return RunResult(
+                status="stale",
+                message_id=claim.message_id,
+                fence=claim.fence,
+                revision=claim.revision,
+                woke_hint=woke,
+                detail=str(exc),
+            )
+        self._on_stage("after_ack", effect_key=effect_key, claim=claim)
+        self._journal.set_state(effect_key, "acked")
+        effect_row = self._journal.get(effect_key)
+        assert effect_row is not None
+        self._deliver_reply(effect_row)
+        self._on_stage("after_reply", effect_key=effect_key, claim=claim)
+        self._journal.set_state(effect_key, "done")
+        self.breaker.report(True)
+        return RunResult(
+            status="acked",
+            message_id=claim.message_id,
+            fence=claim.fence,
+            revision=claim.revision,
+            reply_to=reply_to,
+            reply_message_id=reply_message_id,
+            reused_effect=reused,
+            woke_hint=woke,
+        )
+
+    def _ack_error(self, claim: Claim, code: str, detail: str) -> None:
+        result = json.dumps(
+            {"error": code, "detail": detail},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        try:
+            self._mailbox.ack(claim, result=result)
+        except (StaleFence, RevisionConflict, InvalidTransition):
+            pass
+
+
+__all__ = [
+    "RUNTIME_DB_SCHEMA_VERSION",
+    "AgentWorker",
+    "RunResult",
+    "RuntimeSchemaError",
+    "RuntimeSchemaMismatch",
+    "RuntimeSchemaVersionError",
+    "WorkerError",
+]
