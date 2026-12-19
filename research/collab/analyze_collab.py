@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Derive summary tables and consistency checks from committed collab results.
+
+Usage: analyze_collab.py --results-dir research/collab/results [--out summary.json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+SUITES = ("core", "models", "fault521", "crash", "stale")
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_suites(results_dir: Path) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    suites: dict[str, dict[str, Any]] = {}
+    hashes: dict[str, str] = {}
+    for suite in SUITES:
+        path = results_dir / f"{suite}.json"
+        if not path.is_file():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        suites[suite] = data
+        hashes[path.name] = sha256_file(path)
+    return suites, hashes
+
+
+def row_core(suite: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    groups = suite.get("aggregates", {}).get("groups", {})
+    for label in sorted(groups):
+        if not label.startswith("protocol=") or "|agents=" not in label:
+            continue
+        parts = dict(piece.split("=", 1) for piece in label.split("|"))
+        g = groups[label]
+        rows.append(
+            {
+                "protocol": parts["protocol"],
+                "agents": int(parts["agents"]),
+                "trials": g["trials"],
+                "jobs_total": g["jobs_total"],
+                "oracle_success": g["oracle_success_total"],
+                "oracle_success_rate": g["oracle_success_rate_pooled"],
+                "wall_ms_p50": g["wall_ms_stats"].get("p50"),
+                "wall_ms_p95": g["wall_ms_stats"].get("p95"),
+                "tokens_total": g["tokens_total"],
+                "tokens_per_oracle_success": g["tokens_per_oracle_success_pooled"],
+                "logical_calls": g["logical_calls"],
+                "retries": g["retries"],
+                "observed_http_521": g["observed_http_521"],
+                "duplicate_stage_completions": g["duplicate_stage_completions"],
+                "stale_completions": g["stale_completions"],
+                "protocol_errors": g["protocol_errors"],
+                "completion_gini_mean": g["completion_gini_mean"],
+                "zero_completion_agent_total": g["zero_completion_agent_total"],
+                "attempt_latency_ms_p50": g["attempt_latency_ms_stats"].get("p50"),
+                "attempt_latency_ms_p95": g["attempt_latency_ms_stats"].get("p95"),
+                "queue_wait_ms_p50": g["queue_wait_ms_stats"].get("p50"),
+                "queue_wait_ms_p95": g["queue_wait_ms_stats"].get("p95"),
+            }
+        )
+    rows.sort(key=lambda r: (r["protocol"], r["agents"]))
+    return rows
+
+
+def row_models(suite: dict[str, Any]) -> list[dict[str, Any]]:
+    trials_by_config: dict[str, list[dict[str, Any]]] = {}
+    for trial in suite.get("trials", []):
+        trials_by_config.setdefault(trial["model_config_name"], []).append(trial)
+    rows = []
+    for name in sorted(trials_by_config):
+        ts = trials_by_config[name]
+        stage_models = ts[0]["stage_models"]
+        jobs = sum(t["metrics"]["jobs"] for t in ts)
+        success = sum(t["metrics"]["oracle_success"] for t in ts)
+        tokens = sum(t["metrics"]["tokens_total"]["total_tokens"] for t in ts)
+        walls = [t["metrics"]["wall_ms"] for t in ts]
+        lat = [
+            float(a["latency_ms"])
+            for t in ts
+            for c in t.get("call_records", [])
+            for a in c.get("attempts", [])
+            if not a.get("synthetic_fault") and a.get("latency_ms") is not None
+        ]
+        retries = sum(t["metrics"]["retries"] for t in ts)
+        rows.append(
+            {
+                "config": name,
+                "type": ts[0].get("model_config_type"),
+                "stage_models": stage_models,
+                "trials": len(ts),
+                "jobs_total": jobs,
+                "oracle_success": success,
+                "oracle_success_rate": round(success / jobs, 6) if jobs else None,
+                "wall_ms_p50": sorted(walls)[len(walls) // 2] if walls else None,
+                "wall_ms_max": max(walls) if walls else None,
+                "tokens_total": tokens,
+                "tokens_per_oracle_success": round(tokens / success, 4) if success else None,
+                "logical_calls": sum(t["metrics"]["logical_calls"] for t in ts),
+                "retries": retries,
+                "model_failures": sum(t["metrics"]["model_failures"] for t in ts),
+                "attempt_p50_ms": sorted(lat)[len(lat) // 2] if lat else None,
+                "attempt_p95_ms": sorted(lat)[max(0, int(0.95 * len(lat)) - 1)] if lat else None,
+                "observed_http_521": sum(t["metrics"]["observed_http_521"] for t in ts),
+            }
+        )
+    return rows
+
+
+def row_crash(suite: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    groups = suite.get("aggregates", {}).get("groups", {})
+    for label in sorted(groups):
+        if not label.startswith("protocol=") or "|crash=" in label:
+            continue
+        protocol = label.split("=", 1)[1]
+        g = groups[label]
+        rows.append(
+            {
+                "protocol": protocol,
+                "trials": g["trials"],
+                "jobs_total": g["jobs_total"],
+                "completed_jobs": g["completed_jobs_total"],
+                "oracle_success": g["oracle_success_total"],
+                "crash_observed_trials": g["crash_observed_trials"],
+                "stale_completions": g["stale_completions"],
+                "duplicate_stage_completions": g["duplicate_stage_completions"],
+                "recovery_wall_ms_p50": g["recovery_wall_ms_stats"].get("p50"),
+                "recovery_wall_ms_max": g["recovery_wall_ms_stats"].get("max"),
+                "tokens_total": g["tokens_total"],
+                "protocol_errors": g["protocol_errors"],
+            }
+        )
+    return rows
+
+
+def row_fault521(suite: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    groups = suite.get("aggregates", {}).get("groups", {})
+    for label in sorted(groups):
+        protocol = label.split("=", 1)[1]
+        g = groups[label]
+        rows.append(
+            {
+                "protocol": protocol,
+                "trials": g["trials"],
+                "oracle_success": g["oracle_success_total"],
+                "jobs_total": g["jobs_total"],
+                "synthetic_521_attempts": g["synthetic_521_attempts"],
+                "observed_http_521": g["observed_http_521"],
+                "retries": g["retries"],
+                "tokens_total": g["tokens_total"],
+                "protocol_errors": g["protocol_errors"],
+            }
+        )
+    return rows
+
+
+def row_stale(suite: dict[str, Any]) -> list[dict[str, Any]]:
+    by: dict[str, dict[str, int]] = {}
+    for trial in suite.get("trials", []):
+        proto = trial["protocol"]
+        b = by.setdefault(proto, {"trials": 0, "takeover": 0, "stale_rejected": 0, "second_ok": 0, "naive_accepted": 0})
+        b["trials"] += 1
+        b["takeover"] += 1 if trial.get("takeover_observed") else 0
+        b["stale_rejected"] += 1 if trial.get("stale_completion_rejected") is True else 0
+        b["second_ok"] += 1 if trial.get("second_complete_ok") else 0
+        b["naive_accepted"] += 1 if trial.get("naive_accepted_stale_completion") is True else 0
+    return [{"protocol": p, **values} for p, values in sorted(by.items())]
+
+
+def dependency_checks(suite: dict[str, Any]) -> dict[str, Any]:
+    total = 0
+    inconsistent = 0
+    for trial in suite.get("trials", []):
+        for job in trial.get("jobs_detail", []):
+            total += 1
+            if not job.get("all_dependencies_consistent", False):
+                inconsistent += 1
+    return {"job_replicates_checked": total, "inconsistent_dependency_chains": inconsistent}
+
+
+def build_summary(results_dir: Path) -> dict[str, Any]:
+    suites, hashes = load_suites(results_dir)
+    summary: dict[str, Any] = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "generated_from_sha256": hashes,
+        "suites_present": sorted(suites),
+        "tables": {},
+        "checks": {},
+    }
+    if "core" in suites:
+        summary["tables"]["core"] = row_core(suites["core"])
+        summary["checks"]["core"] = {
+            **dependency_checks(suites["core"]),
+            "trials": len(suites["core"].get("trials", [])),
+            "oracle_success_total": sum(t["metrics"]["oracle_success"] for t in suites["core"]["trials"]),
+            "jobs_total": sum(t["metrics"]["jobs"] for t in suites["core"]["trials"]),
+            "duplicate_stage_completions_total": sum(
+                t["metrics"]["duplicate_stage_completions"] for t in suites["core"]["trials"]
+            ),
+            "stale_completions_total": sum(
+                t["metrics"]["stale_completions"] for t in suites["core"]["trials"]
+            ),
+            "observed_http_521_total": sum(
+                t["metrics"]["observed_http_521"] for t in suites["core"]["trials"]
+            ),
+        }
+    if "models" in suites:
+        summary["tables"]["models"] = row_models(suites["models"])
+        summary["checks"]["models"] = {
+            **dependency_checks(suites["models"]),
+            "trials": len(suites["models"].get("trials", [])),
+            "oracle_success_total": sum(t["metrics"]["oracle_success"] for t in suites["models"]["trials"]),
+            "jobs_total": sum(t["metrics"]["jobs"] for t in suites["models"]["trials"]),
+            "duplicate_stage_completions_total": sum(
+                t["metrics"]["duplicate_stage_completions"] for t in suites["models"]["trials"]
+            ),
+        }
+    if "fault521" in suites:
+        summary["tables"]["fault521"] = row_fault521(suites["fault521"])
+        summary["checks"]["fault521"] = {
+            "trials": len(suites["fault521"].get("trials", [])),
+            "synthetic_521_attempts_total": sum(
+                t["metrics"]["synthetic_521_attempts"] for t in suites["fault521"]["trials"]
+            ),
+            "oracle_success_total": sum(
+                t["metrics"]["oracle_success"] for t in suites["fault521"]["trials"]
+            ),
+            "jobs_total": sum(t["metrics"]["jobs"] for t in suites["fault521"]["trials"]),
+        }
+    if "crash" in suites:
+        summary["tables"]["crash"] = row_crash(suites["crash"])
+        summary["checks"]["crash"] = {
+            "trials": len(suites["crash"].get("trials", [])),
+            "crash_observed_trials": sum(
+                1 for t in suites["crash"]["trials"] if t["metrics"].get("crash_observed")
+            ),
+            "oracle_success_total": sum(t["metrics"]["oracle_success"] for t in suites["crash"]["trials"]),
+            "jobs_total": sum(t["metrics"]["jobs"] for t in suites["crash"]["trials"]),
+            "duplicate_stage_completions_total": sum(
+                t["metrics"]["duplicate_stage_completions"] for t in suites["crash"]["trials"]
+            ),
+        }
+    if "stale" in suites:
+        summary["tables"]["stale"] = row_stale(suites["stale"])
+        summary["checks"]["stale"] = dict(suites["stale"].get("aggregates", {}).get("stale_summary", {}))
+
+    totals = {"logical_calls": 0, "tokens_total": 0, "observed_http_521": 0, "synthetic_521": 0, "cost_status": "unavailable"}
+    for suite_name, suite in suites.items():
+        for trial in suite.get("trials", []):
+            m = trial.get("metrics")
+            if not isinstance(m, dict):
+                continue
+            totals["logical_calls"] += int(m.get("logical_calls", 0))
+            totals["tokens_total"] += int(m.get("tokens_total", {}).get("total_tokens", 0))
+            totals["observed_http_521"] += int(m.get("observed_http_521", 0))
+            totals["synthetic_521"] += int(m.get("synthetic_521_attempts", 0))
+    summary["global_totals"] = totals
+    return summary
+
+
+def print_markdown(summary: dict[str, Any]) -> None:
+    for name, rows in summary.get("tables", {}).items():
+        print(f"\n## {name}\n")
+        if not rows:
+            print("(no rows)")
+            continue
+        cols = list(rows[0].keys())
+        print("| " + " | ".join(cols) + " |")
+        print("|" + "|".join("---" for _ in cols) + "|")
+        for row in rows:
+            print("| " + " | ".join(str(row.get(c)) for c in cols) + " |")
+    print("\n## checks\n")
+    print(json.dumps(summary.get("checks", {}), indent=2, sort_keys=True))
+    print("\n## global_totals\n")
+    print(json.dumps(summary.get("global_totals", {}), indent=2, sort_keys=True))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results-dir", default=str(Path(__file__).resolve().parent / "results"))
+    parser.add_argument("--out", default="")
+    args = parser.parse_args()
+    results_dir = Path(args.results_dir)
+    summary = build_summary(results_dir)
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(out.name + ".tmp")
+        tmp.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        tmp.replace(out)
+    print_markdown(summary)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
