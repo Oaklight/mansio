@@ -6,79 +6,79 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 36,
-              "max": 8636.849,
-              "mean": 1317.759,
-              "min": 0.007,
+              "max": 2133.456,
+              "mean": 228.722,
+              "min": 0.009,
               "p50": 0.011,
-              "p95": 7491.28
+              "p95": 1774.303
             },
             "interval_wait_ms": {
               "count": 36,
-              "max": 48.264,
-              "mean": 1.341,
+              "max": 0.0,
+              "mean": 0.0,
               "min": 0.0,
               "p50": 0.0,
               "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 36,
-              "max": 8636.849,
-              "mean": 1319.1,
-              "min": 0.007,
+              "max": 2133.456,
+              "mean": 228.722,
+              "min": 0.009,
               "p50": 0.011,
-              "p95": 7491.28
+              "p95": 1774.303
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 180,
-              "max": 2823.438,
-              "mean": 784.208,
+              "max": 6553.448,
+              "mean": 1431.857,
               "min": 0.004,
-              "p50": 961.709,
-              "p95": 1745.512
+              "p50": 1566.629,
+              "p95": 3145.595
             },
             "interval_wait_ms": {
               "count": 180,
-              "max": 99.243,
-              "mean": 3.953,
+              "max": 99.251,
+              "mean": 7.62,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 12.717
+              "p95": 81.06
             },
             "queue_wait_ms": {
               "count": 180,
-              "max": 2823.438,
-              "mean": 788.16,
-              "min": 0.005,
-              "p50": 968.216,
-              "p95": 1745.512
+              "max": 6553.448,
+              "mean": 1439.476,
+              "min": 0.006,
+              "p50": 1566.629,
+              "p95": 3145.595
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 36,
-              "max": 9866.669,
-              "mean": 4393.139,
+              "max": 12331.726,
+              "mean": 4838.172,
               "min": 0.004,
-              "p50": 4957.621,
-              "p95": 9831.437
+              "p50": 4328.359,
+              "p95": 10931.745
             },
             "interval_wait_ms": {
               "count": 36,
-              "max": 99.091,
-              "mean": 3.843,
+              "max": 99.124,
+              "mean": 2.753,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 39.245
+              "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 36,
-              "max": 9866.669,
-              "mean": 4396.981,
+              "max": 12331.726,
+              "mean": 4840.925,
               "min": 0.006,
-              "p50": 4957.621,
-              "p95": 9831.437
+              "p50": 4328.359,
+              "p95": 10931.745
             }
           },
           "nemochonk-flash": {
@@ -110,47 +110,47 @@
           "nemochonk-nano": {
             "concurrency_wait_ms": {
               "count": 36,
-              "max": 898.137,
-              "mean": 91.085,
+              "max": 2944.332,
+              "mean": 196.079,
               "min": 0.004,
               "p50": 0.009,
-              "p95": 880.81
+              "p95": 2303.3
             },
             "interval_wait_ms": {
               "count": 36,
-              "max": 99.146,
-              "mean": 11.61,
+              "max": 99.927,
+              "mean": 7.716,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.124
+              "p95": 99.187
             },
             "queue_wait_ms": {
               "count": 36,
-              "max": 981.22,
-              "mean": 102.695,
-              "min": 0.007,
+              "max": 2944.332,
+              "mean": 203.795,
+              "min": 0.004,
               "p50": 0.009,
-              "p95": 880.81
+              "p95": 2303.3
             }
           }
         },
         "peak_inflight": 4,
         "per_model_peak": {
           "ergo": 2,
-          "inkling-2-small": 1,
+          "inkling-2-small": 2,
           "muse-spark-open": 2,
           "nemochonk-nano": 2
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 104678.41,
+      "arm_wall_ms": 82720.475,
       "attempt_latency_ms": {
         "count": 72,
-        "max": 31571.498,
-        "mean": 4245.93,
-        "min": 597.067,
-        "p50": 1086.765,
-        "p95": 18532.423
+        "max": 13341.931,
+        "mean": 3261.181,
+        "min": 588.424,
+        "p50": 1770.6,
+        "p95": 10561.298
       },
       "by_role": {
         "planner": {
@@ -159,16 +159,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 15855.573,
-            "mean": 10909.11,
-            "min": 5867.099,
-            "p50": 10190.975,
-            "p95": 15855.573
+            "max": 16531.925,
+            "mean": 12246.288,
+            "min": 6795.488,
+            "p50": 12559.106,
+            "p95": 16531.925
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 10526,
+          "tokens_total": 10382,
           "truncated_responses": 0
         },
         "router": {
@@ -177,16 +177,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 1507.016,
-            "mean": 787.039,
-            "min": 597.258,
-            "p50": 678.209,
-            "p95": 1507.016
+            "max": 1720.553,
+            "mean": 914.696,
+            "min": 588.63,
+            "p50": 769.467,
+            "p95": 1720.553
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3002,
+          "tokens_total": 3044,
           "truncated_responses": 0
         },
         "verifier": {
@@ -195,16 +195,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 32567.927,
-            "mean": 8778.184,
-            "min": 699.386,
-            "p50": 4499.289,
-            "p95": 32567.927
+            "max": 2736.18,
+            "mean": 1578.763,
+            "min": 788.912,
+            "p50": 1245.85,
+            "p95": 2736.18
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4477,
+          "tokens_total": 4293,
           "truncated_responses": 0
         },
         "worker": {
@@ -213,39 +213,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2808.304,
-            "mean": 1203.97,
-            "min": 776.579,
-            "p50": 1060.783,
-            "p95": 2808.304
+            "max": 5362.538,
+            "mean": 2359.531,
+            "min": 1554.887,
+            "p50": 1976.37,
+            "p95": 5362.538
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3628,
+          "tokens_total": 3577,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 72,
-        "max": 32567.927,
-        "mean": 5419.576,
-        "min": 597.258,
-        "p50": 1356.573,
-        "p95": 19692.018
+        "max": 16531.925,
+        "mean": 4274.82,
+        "min": 588.63,
+        "p50": 1770.808,
+        "p95": 15549.541
       },
       "calls": 72,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 10936,
+      "completion_tokens": 10600,
       "concurrency_wait_ms": {
         "count": 72,
-        "max": 9464.852,
-        "mean": 1170.948,
+        "max": 9167.695,
+        "mean": 1012.035,
         "min": 0.004,
         "p50": 0.01,
-        "p95": 7491.28
+        "p95": 7885.05
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -285,22 +285,22 @@
       "heterogeneous": true,
       "interval_wait_ms": {
         "count": 72,
-        "max": 99.124,
-        "mean": 2.48,
+        "max": 99.187,
+        "mean": 1.378,
         "min": 0.0,
         "p50": 0.0,
         "p95": 0.0
       },
-      "prompt_tokens": 10697,
+      "prompt_tokens": 10696,
       "queue_wait_ms": {
         "count": 72,
-        "max": 9464.852,
-        "mean": 1173.427,
-        "min": 0.007,
-        "p50": 0.01,
-        "p95": 7491.28
+        "max": 9167.695,
+        "mean": 1013.412,
+        "min": 0.006,
+        "p50": 0.011,
+        "p95": 7885.05
       },
-      "reasoning_tokens": 9875,
+      "reasoning_tokens": 9539,
       "retries": 0,
       "roles": {
         "planner": "muse-spark-open",
@@ -312,17 +312,17 @@
       "single_model": false,
       "task_wall_ms": {
         "count": 18,
-        "max": 43548.267,
-        "mean": 21678.708,
-        "min": 9822.897,
-        "p50": 18353.295,
-        "p95": 43548.267
+        "max": 20895.968,
+        "mean": 17099.707,
+        "min": 11713.785,
+        "p50": 17518.267,
+        "p95": 20895.968
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.172,
+      "throughput_tasks_per_s": 0.2176,
       "timeouts": 0,
-      "tokens_per_verified": 1201.833,
-      "tokens_total": 21633,
+      "tokens_per_verified": 1183.111,
+      "tokens_total": 21296,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -362,53 +362,53 @@
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 54,
-              "max": 2444.943,
-              "mean": 862.305,
+              "max": 4544.858,
+              "mean": 1666.796,
               "min": 0.004,
-              "p50": 1110.143,
-              "p95": 1811.467
+              "p50": 2057.623,
+              "p95": 4336.418
             },
             "interval_wait_ms": {
               "count": 54,
-              "max": 99.239,
-              "mean": 3.128,
+              "max": 99.241,
+              "mean": 7.88,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 0.0
+              "p95": 78.048
             },
             "queue_wait_ms": {
               "count": 54,
-              "max": 2444.943,
-              "mean": 865.433,
-              "min": 0.005,
-              "p50": 1110.143,
-              "p95": 1811.467
+              "max": 4544.858,
+              "mean": 1674.676,
+              "min": 0.008,
+              "p50": 2057.623,
+              "p95": 4336.418
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6054.421,
+              "max": 12331.726,
+              "mean": 5728.844,
               "min": 0.004,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.091,
-              "mean": 5.505,
+              "max": 99.124,
+              "mean": 5.507,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.091
+              "p95": 99.124
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6059.926,
+              "max": 12331.726,
+              "mean": 5734.351,
               "min": 0.006,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             }
           },
           "nemochonk-flash": {
@@ -470,14 +470,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 26763.851,
+      "arm_wall_ms": 49843.201,
       "attempt_latency_ms": {
         "count": 36,
-        "max": 2912.682,
-        "mean": 1441.865,
-        "min": 936.996,
-        "p50": 1365.495,
-        "p95": 2312.85
+        "max": 5805.474,
+        "mean": 2710.576,
+        "min": 1345.636,
+        "p50": 2592.05,
+        "p95": 4526.215
       },
       "by_role": {
         "planner": {
@@ -486,16 +486,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 4137.035,
-            "mean": 2950.993,
-            "min": 1488.835,
-            "p50": 2968.737,
-            "p95": 4137.035
+            "max": 7137.155,
+            "mean": 5281.319,
+            "min": 2906.196,
+            "p50": 5509.649,
+            "p95": 7137.155
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3566,
+          "tokens_total": 3545,
           "truncated_responses": 0
         },
         "worker": {
@@ -504,39 +504,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3881.303,
-            "mean": 2529.475,
-            "min": 1302.3,
-            "p50": 2541.148,
-            "p95": 3881.303
+            "max": 10142.151,
+            "mean": 5164.332,
+            "min": 3539.741,
+            "p50": 4831.978,
+            "p95": 10142.151
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3492,
+          "tokens_total": 3500,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 36,
-        "max": 4137.035,
-        "mean": 2740.234,
-        "min": 1302.3,
-        "p50": 2710.477,
-        "p95": 3881.303
+        "max": 10142.151,
+        "mean": 5222.826,
+        "min": 2906.196,
+        "p50": 5103.448,
+        "p95": 7137.155
       },
       "calls": 36,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 3793,
+      "completion_tokens": 3760,
       "concurrency_wait_ms": {
         "count": 36,
-        "max": 2444.943,
-        "mean": 1293.452,
+        "max": 4544.858,
+        "mean": 2500.188,
         "min": 0.004,
-        "p50": 1354.731,
-        "p95": 2103.449
+        "p50": 2565.294,
+        "p95": 4485.232
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -572,22 +572,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 36,
-        "max": 99.239,
-        "mean": 4.692,
+        "max": 99.241,
+        "mean": 11.82,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 69.673
+        "p95": 88.624
       },
-      "prompt_tokens": 3265,
+      "prompt_tokens": 3285,
       "queue_wait_ms": {
         "count": 36,
-        "max": 2444.943,
-        "mean": 1298.144,
-        "min": 0.005,
-        "p50": 1354.731,
-        "p95": 2103.449
+        "max": 4544.858,
+        "mean": 2512.008,
+        "min": 0.009,
+        "p50": 2592.469,
+        "p95": 4485.232
       },
-      "reasoning_tokens": 3055,
+      "reasoning_tokens": 3001,
       "retries": 0,
       "roles": {
         "planner": "inkling-2-small",
@@ -597,17 +597,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 7118.127,
-        "mean": 5480.614,
-        "min": 4323.122,
-        "p50": 5439.517,
-        "p95": 7118.127
+        "max": 15920.704,
+        "mean": 10445.811,
+        "min": 7678.882,
+        "p50": 9941.759,
+        "p95": 15920.704
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.6725,
+      "throughput_tasks_per_s": 0.3611,
       "timeouts": 0,
-      "tokens_per_verified": 392.111,
-      "tokens_total": 7058,
+      "tokens_per_verified": 391.389,
+      "tokens_total": 7045,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -649,7 +649,7 @@
               "count": 18,
               "max": 0.012,
               "mean": 0.01,
-              "min": 0.009,
+              "min": 0.008,
               "p50": 0.01,
               "p95": 0.012
             },
@@ -665,7 +665,7 @@
               "count": 18,
               "max": 0.012,
               "mean": 0.01,
-              "min": 0.009,
+              "min": 0.008,
               "p50": 0.01,
               "p95": 0.012
             }
@@ -673,27 +673,27 @@
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6054.421,
+              "max": 12331.726,
+              "mean": 5728.844,
               "min": 0.004,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.091,
-              "mean": 5.505,
+              "max": 99.124,
+              "mean": 5.507,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.091
+              "p95": 99.124
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6059.926,
+              "max": 12331.726,
+              "mean": 5734.351,
               "min": 0.006,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             }
           },
           "nemochonk-flash": {
@@ -756,14 +756,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 76181.725,
+      "arm_wall_ms": 83486.32,
       "attempt_latency_ms": {
         "count": 36,
-        "max": 11930.471,
-        "mean": 4692.993,
-        "min": 872.155,
-        "p50": 2635.701,
-        "p95": 10878.188
+        "max": 12628.126,
+        "mean": 5373.288,
+        "min": 945.931,
+        "p50": 4033.702,
+        "p95": 12524.785
       },
       "by_role": {
         "planner": {
@@ -772,16 +772,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 19532.643,
-            "mean": 14134.609,
-            "min": 6608.726,
-            "p50": 14505.644,
-            "p95": 19532.643
+            "max": 21481.895,
+            "mean": 14321.092,
+            "min": 8736.658,
+            "p50": 12913.81,
+            "p95": 21481.895
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 9878,
+          "tokens_total": 10354,
           "truncated_responses": 0
         },
         "worker": {
@@ -790,39 +790,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2635.959,
-            "mean": 1311.785,
-            "min": 872.351,
-            "p50": 1135.481,
-            "p95": 2635.959
+            "max": 4033.937,
+            "mean": 2160.331,
+            "min": 946.163,
+            "p50": 2043.08,
+            "p95": 4033.937
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3500,
+          "tokens_total": 3396,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 36,
-        "max": 19532.643,
-        "mean": 7723.197,
-        "min": 872.351,
-        "p50": 2635.959,
-        "p95": 18325.143
+        "max": 21481.895,
+        "mean": 8240.712,
+        "min": 946.163,
+        "p50": 4033.937,
+        "p95": 19207.228
       },
       "calls": 36,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 7807,
+      "completion_tokens": 8170,
       "concurrency_wait_ms": {
         "count": 36,
-        "max": 9866.669,
-        "mean": 3027.216,
+        "max": 12331.726,
+        "mean": 2864.427,
         "min": 0.004,
         "p50": 0.011,
-        "p95": 9831.437
+        "p95": 10931.745
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -858,22 +858,22 @@
       "heterogeneous": true,
       "interval_wait_ms": {
         "count": 36,
-        "max": 99.091,
+        "max": 99.124,
         "mean": 2.753,
         "min": 0.0,
         "p50": 0.0,
         "p95": 0.0
       },
-      "prompt_tokens": 5571,
+      "prompt_tokens": 5580,
       "queue_wait_ms": {
         "count": 36,
-        "max": 9866.669,
-        "mean": 3029.968,
+        "max": 12331.726,
+        "mean": 2867.181,
         "min": 0.006,
         "p50": 0.011,
-        "p95": 9831.437
+        "p95": 10931.745
       },
-      "reasoning_tokens": 6964,
+      "reasoning_tokens": 7320,
       "retries": 0,
       "roles": {
         "planner": "muse-spark-open",
@@ -883,17 +883,17 @@
       "single_model": false,
       "task_wall_ms": {
         "count": 18,
-        "max": 21715.7,
-        "mean": 15446.55,
-        "min": 8188.033,
-        "p50": 15782.895,
-        "p95": 21715.7
+        "max": 24302.798,
+        "mean": 16481.587,
+        "min": 9682.978,
+        "p50": 15444.036,
+        "p95": 24302.798
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.2363,
+      "throughput_tasks_per_s": 0.2156,
       "timeouts": 0,
-      "tokens_per_verified": 743.222,
-      "tokens_total": 13378,
+      "tokens_per_verified": 763.889,
+      "tokens_total": 13750,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -907,79 +907,79 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 3557.085,
-              "mean": 766.926,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 48.264,
-              "mean": 2.681,
+              "max": 0.0,
+              "mean": 0.0,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 48.264
+              "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 3557.085,
-              "mean": 769.607,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 162,
-              "max": 2823.438,
-              "mean": 871.341,
+              "max": 6553.448,
+              "mean": 1590.951,
               "min": 0.004,
-              "p50": 994.927,
-              "p95": 1796.612
+              "p50": 1652.521,
+              "p95": 3323.416
             },
             "interval_wait_ms": {
               "count": 162,
-              "max": 99.243,
-              "mean": 4.392,
+              "max": 99.251,
+              "mean": 8.466,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 19.832
+              "p95": 82.164
             },
             "queue_wait_ms": {
               "count": 162,
-              "max": 2823.438,
-              "mean": 875.732,
-              "min": 0.005,
-              "p50": 1003.808,
-              "p95": 1796.612
+              "max": 6553.448,
+              "mean": 1599.417,
+              "min": 0.006,
+              "p50": 1682.28,
+              "p95": 3323.416
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6054.421,
+              "max": 12331.726,
+              "mean": 5728.844,
               "min": 0.004,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.091,
-              "mean": 5.505,
+              "max": 99.124,
+              "mean": 5.507,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.091
+              "p95": 99.124
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6059.926,
+              "max": 12331.726,
+              "mean": 5734.351,
               "min": 0.006,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             }
           },
           "nemochonk-flash": {
@@ -1011,27 +1011,27 @@
           "nemochonk-nano": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 898.137,
-              "mean": 98.838,
+              "max": 2944.332,
+              "mean": 291.541,
               "min": 0.004,
-              "p50": 0.009,
-              "p95": 898.137
+              "p50": 0.006,
+              "p95": 2944.332
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.146,
-              "mean": 15.482,
+              "max": 99.927,
+              "mean": 9.921,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.146
+              "p95": 99.927
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 981.22,
-              "mean": 114.32,
-              "min": 0.008,
+              "max": 2944.332,
+              "mean": 301.462,
+              "min": 0.004,
               "p50": 0.009,
-              "p95": 981.22
+              "p95": 2944.332
             }
           }
         },
@@ -1041,14 +1041,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 22323.454,
+      "arm_wall_ms": 38444.586,
       "attempt_latency_ms": {
         "count": 36,
-        "max": 2766.084,
-        "mean": 1210.089,
-        "min": 869.271,
-        "p50": 1102.529,
-        "p95": 1886.107
+        "max": 3042.967,
+        "mean": 2044.148,
+        "min": 1318.103,
+        "p50": 1923.611,
+        "p95": 2971.07
       },
       "by_role": {
         "router": {
@@ -1057,16 +1057,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3501.193,
-            "mean": 2311.249,
-            "min": 995.932,
-            "p50": 2325.903,
-            "p95": 3501.193
+            "max": 5479.411,
+            "mean": 3927.669,
+            "min": 1741.001,
+            "p50": 4198.353,
+            "p95": 5479.411
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3826,
+          "tokens_total": 3788,
           "truncated_responses": 0
         },
         "worker": {
@@ -1075,39 +1075,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3971.156,
-            "mean": 2229.097,
-            "min": 1334.622,
-            "p50": 2151.115,
-            "p95": 3971.156
+            "max": 5698.038,
+            "mean": 3811.447,
+            "min": 1783.134,
+            "p50": 3903.591,
+            "p95": 5698.038
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3009,
+          "tokens_total": 2998,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 36,
-        "max": 3971.156,
-        "mean": 2270.173,
-        "min": 995.932,
-        "p50": 2243.491,
-        "p95": 3501.193
+        "max": 5698.038,
+        "mean": 3869.558,
+        "min": 1741.001,
+        "p50": 4183.45,
+        "p95": 5479.411
       },
       "calls": 36,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 2958,
+      "completion_tokens": 2909,
       "concurrency_wait_ms": {
         "count": 36,
-        "max": 2203.824,
-        "mean": 1057.098,
+        "max": 3043.428,
+        "mean": 1809.349,
         "min": 0.004,
-        "p50": 1093.672,
-        "p95": 1508.632
+        "p50": 1772.449,
+        "p95": 2954.671
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -1143,22 +1143,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 36,
-        "max": 99.227,
-        "mean": 2.756,
+        "max": 99.208,
+        "mean": 15.827,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 0.0
+        "p95": 99.176
       },
       "prompt_tokens": 3877,
       "queue_wait_ms": {
         "count": 36,
-        "max": 2203.824,
-        "mean": 1059.854,
-        "min": 0.006,
-        "p50": 1093.672,
-        "p95": 1508.632
+        "max": 3043.428,
+        "mean": 1825.176,
+        "min": 0.009,
+        "p50": 1783.969,
+        "p95": 2954.671
       },
-      "reasoning_tokens": 2658,
+      "reasoning_tokens": 2609,
       "retries": 0,
       "roles": {
         "router": "inkling-2-small",
@@ -1168,17 +1168,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 6573.435,
-        "mean": 4540.557,
-        "min": 3209.098,
-        "p50": 4444.83,
-        "p95": 6573.435
+        "max": 9176.326,
+        "mean": 7739.33,
+        "min": 5798.56,
+        "p50": 7737.009,
+        "p95": 9176.326
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.8063,
+      "throughput_tasks_per_s": 0.4682,
       "timeouts": 0,
-      "tokens_per_verified": 379.722,
-      "tokens_total": 6835,
+      "tokens_per_verified": 377.0,
+      "tokens_total": 6786,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -1192,79 +1192,79 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 3557.085,
-              "mean": 766.926,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 48.264,
-              "mean": 2.681,
+              "max": 0.0,
+              "mean": 0.0,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 48.264
+              "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 3557.085,
-              "mean": 769.607,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 126,
-              "max": 2823.438,
-              "mean": 818.267,
+              "max": 6553.448,
+              "mean": 1528.551,
               "min": 0.004,
-              "p50": 938.377,
-              "p95": 1811.467
+              "p50": 1566.629,
+              "p95": 3558.603
             },
             "interval_wait_ms": {
               "count": 126,
-              "max": 99.243,
-              "mean": 4.859,
+              "max": 99.251,
+              "mean": 6.363,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 63.546
+              "p95": 78.048
             },
             "queue_wait_ms": {
               "count": 126,
-              "max": 2823.438,
-              "mean": 823.126,
-              "min": 0.005,
-              "p50": 946.148,
-              "p95": 1811.467
+              "max": 6553.448,
+              "mean": 1534.914,
+              "min": 0.006,
+              "p50": 1566.629,
+              "p95": 3558.603
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6054.421,
+              "max": 12331.726,
+              "mean": 5728.844,
               "min": 0.004,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.091,
-              "mean": 5.505,
+              "max": 99.124,
+              "mean": 5.507,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.091
+              "p95": 99.124
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6059.926,
+              "max": 12331.726,
+              "mean": 5734.351,
               "min": 0.006,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             }
           },
           "nemochonk-flash": {
@@ -1296,27 +1296,27 @@
           "nemochonk-nano": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 898.137,
-              "mean": 98.838,
+              "max": 2944.332,
+              "mean": 291.541,
               "min": 0.004,
-              "p50": 0.009,
-              "p95": 898.137
+              "p50": 0.006,
+              "p95": 2944.332
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.146,
-              "mean": 15.482,
+              "max": 99.927,
+              "mean": 9.921,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.146
+              "p95": 99.927
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 981.22,
-              "mean": 114.32,
-              "min": 0.008,
+              "max": 2944.332,
+              "mean": 301.462,
+              "min": 0.004,
               "p50": 0.009,
-              "p95": 981.22
+              "p95": 2944.332
             }
           }
         },
@@ -1327,14 +1327,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 12132.291,
+      "arm_wall_ms": 26760.165,
       "attempt_latency_ms": {
         "count": 36,
-        "max": 2133.425,
-        "mean": 950.589,
-        "min": 612.161,
-        "p50": 864.393,
-        "p95": 1527.607
+        "max": 8905.863,
+        "mean": 1958.8,
+        "min": 672.908,
+        "p50": 1589.384,
+        "p95": 3999.527
       },
       "by_role": {
         "router": {
@@ -1343,16 +1343,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 1674.98,
-            "mean": 831.481,
-            "min": 612.364,
-            "p50": 727.088,
-            "p95": 1674.98
+            "max": 3617.44,
+            "mean": 1595.236,
+            "min": 732.735,
+            "p50": 1221.126,
+            "p95": 3617.44
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2989,
+          "tokens_total": 2935,
           "truncated_responses": 0
         },
         "worker": {
@@ -1361,39 +1361,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2621.306,
-            "mean": 1608.427,
-            "min": 946.742,
-            "p50": 1531.573,
-            "p95": 2621.306
+            "max": 10627.095,
+            "mean": 3800.295,
+            "min": 1816.154,
+            "p50": 3147.104,
+            "p95": 10627.095
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2824,
+          "tokens_total": 3212,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 36,
-        "max": 2621.306,
-        "mean": 1219.954,
-        "min": 612.364,
-        "p50": 1189.98,
-        "p95": 2491.003
+        "max": 10627.095,
+        "mean": 2697.765,
+        "min": 732.735,
+        "p50": 2302.478,
+        "p95": 6227.117
       },
       "calls": 36,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 1993,
+      "completion_tokens": 2327,
       "concurrency_wait_ms": {
         "count": 36,
-        "max": 1260.424,
-        "mean": 256.38,
+        "max": 3558.603,
+        "mean": 731.621,
         "min": 0.004,
-        "p50": 0.009,
-        "p95": 898.137
+        "p50": 0.01,
+        "p95": 2944.332
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -1429,22 +1429,22 @@
       "heterogeneous": true,
       "interval_wait_ms": {
         "count": 36,
-        "max": 99.146,
-        "mean": 12.779,
+        "max": 99.927,
+        "mean": 7.164,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 83.083
+        "p95": 79.315
       },
       "prompt_tokens": 3820,
       "queue_wait_ms": {
         "count": 36,
-        "max": 1260.424,
-        "mean": 269.159,
-        "min": 0.006,
-        "p50": 99.15,
-        "p95": 981.22
+        "max": 3558.603,
+        "mean": 738.785,
+        "min": 0.004,
+        "p50": 99.931,
+        "p95": 2944.332
       },
-      "reasoning_tokens": 1765,
+      "reasoning_tokens": 2099,
       "retries": 0,
       "roles": {
         "router": "nemochonk-nano",
@@ -1454,17 +1454,17 @@
       "single_model": false,
       "task_wall_ms": {
         "count": 18,
-        "max": 3349.185,
-        "mean": 2440.129,
-        "min": 1845.235,
-        "p50": 2320.066,
-        "p95": 3349.185
+        "max": 11807.23,
+        "mean": 5395.727,
+        "min": 2901.698,
+        "p50": 4844.103,
+        "p95": 11807.23
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 1.4836,
+      "throughput_tasks_per_s": 0.6726,
       "timeouts": 0,
-      "tokens_per_verified": 322.944,
-      "tokens_total": 5813,
+      "tokens_per_verified": 341.5,
+      "tokens_total": 6147,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -1475,14 +1475,14 @@
     "scale_c1__worker_only_inkling-2-small": {
       "activity": null,
       "advisory_failure_counts": {},
-      "arm_wall_ms": 21594.835,
+      "arm_wall_ms": 39594.17,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 1654.554,
-        "mean": 1199.114,
-        "min": 853.157,
-        "p50": 1173.794,
-        "p95": 1654.554
+        "max": 3446.633,
+        "mean": 2199.079,
+        "min": 1325.462,
+        "p50": 2155.793,
+        "p95": 3446.633
       },
       "by_role": {
         "worker": {
@@ -1491,39 +1491,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 1654.793,
-            "mean": 1199.34,
-            "min": 853.361,
-            "p50": 1174.107,
-            "p95": 1654.793
+            "max": 3446.862,
+            "mean": 2199.303,
+            "min": 1325.676,
+            "p50": 2155.979,
+            "p95": 3446.862
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2723,
+          "tokens_total": 2863,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 1654.793,
-        "mean": 1199.34,
-        "min": 853.361,
-        "p50": 1174.107,
-        "p95": 1654.793
+        "max": 3446.862,
+        "mean": 2199.303,
+        "min": 1325.676,
+        "p50": 2155.979,
+        "p95": 3446.862
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 1452,
+      "completion_tokens": 1592,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 0.013,
+        "max": 0.011,
         "mean": 0.009,
-        "min": 0.005,
-        "p50": 0.009,
-        "p95": 0.013
+        "min": 0.006,
+        "p50": 0.01,
+        "p95": 0.011
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -1566,13 +1566,13 @@
       "prompt_tokens": 1271,
       "queue_wait_ms": {
         "count": 18,
-        "max": 0.013,
+        "max": 0.011,
         "mean": 0.009,
-        "min": 0.005,
-        "p50": 0.009,
-        "p95": 0.013
+        "min": 0.006,
+        "p50": 0.01,
+        "p95": 0.011
       },
-      "reasoning_tokens": 1296,
+      "reasoning_tokens": 1436,
       "retries": 0,
       "roles": {
         "worker": "inkling-2-small"
@@ -1583,11 +1583,11 @@
         "limiter_waits": {
           "concurrency_wait_ms": {
             "count": 18,
-            "max": 0.013,
+            "max": 0.011,
             "mean": 0.009,
-            "min": 0.005,
-            "p50": 0.009,
-            "p95": 0.013
+            "min": 0.006,
+            "p50": 0.01,
+            "p95": 0.011
           },
           "interval_wait_ms": {
             "count": 18,
@@ -1599,11 +1599,11 @@
           },
           "queue_wait_ms": {
             "count": 18,
-            "max": 0.013,
+            "max": 0.011,
             "mean": 0.009,
-            "min": 0.005,
-            "p50": 0.009,
-            "p95": 0.013
+            "min": 0.006,
+            "p50": 0.01,
+            "p95": 0.011
           }
         },
         "min_interval_s": 0.1,
@@ -1615,17 +1615,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 1654.885,
-        "mean": 1199.429,
-        "min": 853.437,
-        "p50": 1174.211,
-        "p95": 1654.885
+        "max": 3446.951,
+        "mean": 2199.394,
+        "min": 1325.765,
+        "p50": 2156.085,
+        "p95": 3446.951
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.8335,
+      "throughput_tasks_per_s": 0.4546,
       "timeouts": 0,
-      "tokens_per_verified": 151.278,
-      "tokens_total": 2723,
+      "tokens_per_verified": 159.056,
+      "tokens_total": 2863,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -1636,14 +1636,14 @@
     "scale_c1__worker_only_nemochonk-nano": {
       "activity": null,
       "advisory_failure_counts": {},
-      "arm_wall_ms": 16631.786,
+      "arm_wall_ms": 12893.446,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 1485.233,
-        "mean": 923.597,
-        "min": 669.718,
-        "p50": 812.547,
-        "p95": 1485.233
+        "max": 1046.391,
+        "mean": 715.906,
+        "min": 561.455,
+        "p50": 701.89,
+        "p95": 1046.391
       },
       "by_role": {
         "worker": {
@@ -1652,36 +1652,36 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 1485.439,
-            "mean": 923.798,
-            "min": 669.93,
-            "p50": 812.763,
-            "p95": 1485.439
+            "max": 1046.606,
+            "mean": 716.112,
+            "min": 561.669,
+            "p50": 702.104,
+            "p95": 1046.606
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 1945,
+          "tokens_total": 1985,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 1485.439,
-        "mean": 923.798,
-        "min": 669.93,
-        "p50": 812.763,
-        "p95": 1485.439
+        "max": 1046.606,
+        "mean": 716.112,
+        "min": 561.669,
+        "p50": 702.104,
+        "p95": 1046.606
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 713,
+      "completion_tokens": 753,
       "concurrency_wait_ms": {
         "count": 18,
         "max": 0.01,
-        "mean": 0.008,
+        "mean": 0.009,
         "min": 0.005,
         "p50": 0.009,
         "p95": 0.01
@@ -1728,12 +1728,12 @@
       "queue_wait_ms": {
         "count": 18,
         "max": 0.01,
-        "mean": 0.008,
+        "mean": 0.009,
         "min": 0.005,
         "p50": 0.009,
         "p95": 0.01
       },
-      "reasoning_tokens": 628,
+      "reasoning_tokens": 668,
       "retries": 0,
       "roles": {
         "worker": "nemochonk-nano"
@@ -1745,7 +1745,7 @@
           "concurrency_wait_ms": {
             "count": 18,
             "max": 0.01,
-            "mean": 0.008,
+            "mean": 0.009,
             "min": 0.005,
             "p50": 0.009,
             "p95": 0.01
@@ -1761,7 +1761,7 @@
           "queue_wait_ms": {
             "count": 18,
             "max": 0.01,
-            "mean": 0.008,
+            "mean": 0.009,
             "min": 0.005,
             "p50": 0.009,
             "p95": 0.01
@@ -1776,17 +1776,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 1485.502,
-        "mean": 923.882,
-        "min": 670.021,
-        "p50": 812.831,
-        "p95": 1485.502
+        "max": 1046.69,
+        "mean": 716.196,
+        "min": 561.755,
+        "p50": 702.189,
+        "p95": 1046.69
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 1.0823,
+      "throughput_tasks_per_s": 1.3961,
       "timeouts": 0,
-      "tokens_per_verified": 108.056,
-      "tokens_total": 1945,
+      "tokens_per_verified": 110.278,
+      "tokens_total": 1985,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -1797,14 +1797,14 @@
     "scale_c4__worker_only_inkling-2-small": {
       "activity": null,
       "advisory_failure_counts": {},
-      "arm_wall_ms": 7467.273,
+      "arm_wall_ms": 10776.727,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 2655.075,
-        "mean": 1471.934,
-        "min": 1013.719,
-        "p50": 1483.66,
-        "p95": 2655.075
+        "max": 4875.674,
+        "mean": 1996.429,
+        "min": 1154.286,
+        "p50": 1634.216,
+        "p95": 4875.674
       },
       "by_role": {
         "worker": {
@@ -1813,39 +1813,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2655.284,
-            "mean": 1518.17,
-            "min": 1013.879,
-            "p50": 1509.577,
-            "p95": 2655.284
+            "max": 4875.894,
+            "mean": 2032.792,
+            "min": 1207.048,
+            "p50": 1634.434,
+            "p95": 4875.894
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2786,
+          "tokens_total": 2891,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 2655.284,
-        "mean": 1518.17,
-        "min": 1013.879,
-        "p50": 1509.577,
-        "p95": 2655.284
+        "max": 4875.894,
+        "mean": 2032.792,
+        "min": 1207.048,
+        "p50": 1634.434,
+        "p95": 4875.894
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 1515,
+      "completion_tokens": 1620,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 199.925,
-        "mean": 19.408,
+        "max": 200.049,
+        "mean": 16.671,
         "min": 0.004,
-        "p50": 0.007,
-        "p95": 199.925
+        "p50": 0.009,
+        "p95": 200.049
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -1879,22 +1879,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.122,
-        "mean": 26.64,
+        "max": 102.644,
+        "mean": 19.499,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.122
+        "p95": 102.644
       },
       "prompt_tokens": 1271,
       "queue_wait_ms": {
         "count": 18,
-        "max": 299.047,
-        "mean": 46.047,
-        "min": 0.004,
+        "max": 302.693,
+        "mean": 36.17,
+        "min": 0.006,
         "p50": 0.009,
-        "p95": 299.047
+        "p95": 302.693
       },
-      "reasoning_tokens": 1359,
+      "reasoning_tokens": 1464,
       "retries": 0,
       "roles": {
         "worker": "inkling-2-small"
@@ -1905,27 +1905,27 @@
         "limiter_waits": {
           "concurrency_wait_ms": {
             "count": 18,
-            "max": 199.925,
-            "mean": 19.408,
+            "max": 200.049,
+            "mean": 16.671,
             "min": 0.004,
-            "p50": 0.007,
-            "p95": 199.925
+            "p50": 0.009,
+            "p95": 200.049
           },
           "interval_wait_ms": {
             "count": 18,
-            "max": 99.122,
-            "mean": 26.64,
+            "max": 102.644,
+            "mean": 19.499,
             "min": 0.0,
             "p50": 0.0,
-            "p95": 99.122
+            "p95": 102.644
           },
           "queue_wait_ms": {
             "count": 18,
-            "max": 299.047,
-            "mean": 46.047,
-            "min": 0.004,
+            "max": 302.693,
+            "mean": 36.17,
+            "min": 0.006,
             "p50": 0.009,
-            "p95": 299.047
+            "p95": 302.693
           }
         },
         "min_interval_s": 0.1,
@@ -1937,17 +1937,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 2655.35,
-        "mean": 1518.242,
-        "min": 1013.965,
-        "p50": 1509.655,
-        "p95": 2655.35
+        "max": 4875.976,
+        "mean": 2032.871,
+        "min": 1207.135,
+        "p50": 1634.519,
+        "p95": 4875.976
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 2.4105,
+      "throughput_tasks_per_s": 1.6703,
       "timeouts": 0,
-      "tokens_per_verified": 154.778,
-      "tokens_total": 2786,
+      "tokens_per_verified": 160.611,
+      "tokens_total": 2891,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -1958,14 +1958,14 @@
     "scale_c4__worker_only_nemochonk-nano": {
       "activity": null,
       "advisory_failure_counts": {},
-      "arm_wall_ms": 4059.627,
+      "arm_wall_ms": 3978.326,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 1087.177,
-        "mean": 785.312,
-        "min": 629.628,
-        "p50": 721.162,
-        "p95": 1087.177
+        "max": 1046.195,
+        "mean": 740.177,
+        "min": 599.418,
+        "p50": 694.381,
+        "p95": 1046.195
       },
       "by_role": {
         "worker": {
@@ -1974,39 +1974,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 1087.337,
-            "mean": 832.541,
-            "min": 641.6,
-            "p50": 744.664,
-            "p95": 1087.337
+            "max": 1046.4,
+            "mean": 799.097,
+            "min": 599.604,
+            "p50": 777.091,
+            "p95": 1046.4
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 1996,
+          "tokens_total": 2000,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 1087.337,
-        "mean": 832.541,
-        "min": 641.6,
-        "p50": 744.664,
-        "p95": 1087.337
+        "max": 1046.4,
+        "mean": 799.097,
+        "min": 599.604,
+        "p50": 777.091,
+        "p95": 1046.4
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 764,
+      "completion_tokens": 768,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 200.112,
-        "mean": 16.688,
-        "min": 0.003,
-        "p50": 0.006,
-        "p95": 200.112
+        "max": 200.229,
+        "mean": 16.699,
+        "min": 0.004,
+        "p50": 0.007,
+        "p95": 200.229
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -2040,22 +2040,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.427,
-        "mean": 30.354,
+        "max": 99.321,
+        "mean": 42.029,
         "min": 0.0,
-        "p50": 0.0,
-        "p95": 99.427
+        "p50": 34.709,
+        "p95": 99.321
       },
       "prompt_tokens": 1232,
       "queue_wait_ms": {
         "count": 18,
-        "max": 299.457,
-        "mean": 47.042,
-        "min": 0.004,
-        "p50": 0.01,
-        "p95": 299.457
+        "max": 299.346,
+        "mean": 58.728,
+        "min": 0.006,
+        "p50": 34.716,
+        "p95": 299.346
       },
-      "reasoning_tokens": 679,
+      "reasoning_tokens": 683,
       "retries": 0,
       "roles": {
         "worker": "nemochonk-nano"
@@ -2066,27 +2066,27 @@
         "limiter_waits": {
           "concurrency_wait_ms": {
             "count": 18,
-            "max": 200.112,
-            "mean": 16.688,
-            "min": 0.003,
-            "p50": 0.006,
-            "p95": 200.112
+            "max": 200.229,
+            "mean": 16.699,
+            "min": 0.004,
+            "p50": 0.007,
+            "p95": 200.229
           },
           "interval_wait_ms": {
             "count": 18,
-            "max": 99.427,
-            "mean": 30.354,
+            "max": 99.321,
+            "mean": 42.029,
             "min": 0.0,
-            "p50": 0.0,
-            "p95": 99.427
+            "p50": 34.709,
+            "p95": 99.321
           },
           "queue_wait_ms": {
             "count": 18,
-            "max": 299.457,
-            "mean": 47.042,
-            "min": 0.004,
-            "p50": 0.01,
-            "p95": 299.457
+            "max": 299.346,
+            "mean": 58.728,
+            "min": 0.006,
+            "p50": 34.716,
+            "p95": 299.346
           }
         },
         "min_interval_s": 0.1,
@@ -2098,17 +2098,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 1087.41,
-        "mean": 832.612,
-        "min": 641.673,
-        "p50": 744.763,
-        "p95": 1087.41
+        "max": 1046.487,
+        "mean": 799.176,
+        "min": 599.67,
+        "p50": 777.168,
+        "p95": 1046.487
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 4.4339,
+      "throughput_tasks_per_s": 4.5245,
       "timeouts": 0,
-      "tokens_per_verified": 110.889,
-      "tokens_total": 1996,
+      "tokens_per_verified": 111.111,
+      "tokens_total": 2000,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -2119,14 +2119,14 @@
     "scale_c8__worker_only_inkling-2-small": {
       "activity": null,
       "advisory_failure_counts": {},
-      "arm_wall_ms": 7252.266,
+      "arm_wall_ms": 13618.534,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 2236.764,
-        "mean": 1419.327,
-        "min": 946.019,
-        "p50": 1258.015,
-        "p95": 2236.764
+        "max": 7555.544,
+        "mean": 2066.974,
+        "min": 1160.07,
+        "p50": 1602.024,
+        "p95": 7555.544
       },
       "by_role": {
         "worker": {
@@ -2135,39 +2135,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3754.207,
-            "mean": 2570.38,
-            "min": 1121.453,
-            "p50": 2566.089,
-            "p95": 3754.207
+            "max": 9719.119,
+            "mean": 3470.168,
+            "min": 1259.673,
+            "p50": 3337.228,
+            "p95": 9719.119
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2815,
+          "tokens_total": 3094,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 3754.207,
-        "mean": 2570.38,
-        "min": 1121.453,
-        "p50": 2566.089,
-        "p95": 3754.207
+        "max": 9719.119,
+        "mean": 3470.168,
+        "min": 1259.673,
+        "p50": 3337.228,
+        "p95": 9719.119
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 1544,
+      "completion_tokens": 1823,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 1882.351,
-        "mean": 1129.661,
-        "min": 0.003,
-        "p50": 1278.256,
-        "p95": 1882.351
+        "max": 2368.526,
+        "mean": 1383.753,
+        "min": 0.004,
+        "p50": 1543.729,
+        "p95": 2368.526
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -2201,22 +2201,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.342,
-        "mean": 21.151,
+        "max": 99.337,
+        "mean": 19.215,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.342
+        "p95": 99.337
       },
       "prompt_tokens": 1271,
       "queue_wait_ms": {
         "count": 18,
-        "max": 1882.351,
-        "mean": 1150.812,
-        "min": 0.008,
-        "p50": 1278.256,
-        "p95": 1882.351
+        "max": 2416.99,
+        "mean": 1402.968,
+        "min": 0.009,
+        "p50": 1543.729,
+        "p95": 2416.99
       },
-      "reasoning_tokens": 1388,
+      "reasoning_tokens": 1667,
       "retries": 0,
       "roles": {
         "worker": "inkling-2-small"
@@ -2227,27 +2227,27 @@
         "limiter_waits": {
           "concurrency_wait_ms": {
             "count": 18,
-            "max": 1882.351,
-            "mean": 1129.661,
-            "min": 0.003,
-            "p50": 1278.256,
-            "p95": 1882.351
+            "max": 2368.526,
+            "mean": 1383.753,
+            "min": 0.004,
+            "p50": 1543.729,
+            "p95": 2368.526
           },
           "interval_wait_ms": {
             "count": 18,
-            "max": 99.342,
-            "mean": 21.151,
+            "max": 99.337,
+            "mean": 19.215,
             "min": 0.0,
             "p50": 0.0,
-            "p95": 99.342
+            "p95": 99.337
           },
           "queue_wait_ms": {
             "count": 18,
-            "max": 1882.351,
-            "mean": 1150.812,
-            "min": 0.008,
-            "p50": 1278.256,
-            "p95": 1882.351
+            "max": 2416.99,
+            "mean": 1402.968,
+            "min": 0.009,
+            "p50": 1543.729,
+            "p95": 2416.99
           }
         },
         "min_interval_s": 0.1,
@@ -2259,17 +2259,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 3754.289,
-        "mean": 2570.455,
-        "min": 1121.514,
-        "p50": 2566.178,
-        "p95": 3754.289
+        "max": 9719.206,
+        "mean": 3470.241,
+        "min": 1259.739,
+        "p50": 3337.282,
+        "p95": 9719.206
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 2.482,
+      "throughput_tasks_per_s": 1.3217,
       "timeouts": 0,
-      "tokens_per_verified": 156.389,
-      "tokens_total": 2815,
+      "tokens_per_verified": 171.889,
+      "tokens_total": 3094,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -2280,14 +2280,14 @@
     "scale_c8__worker_only_nemochonk-nano": {
       "activity": null,
       "advisory_failure_counts": {},
-      "arm_wall_ms": 3714.811,
+      "arm_wall_ms": 4269.587,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 919.471,
-        "mean": 734.314,
-        "min": 625.836,
-        "p50": 718.181,
-        "p95": 919.471
+        "max": 1168.513,
+        "mean": 814.863,
+        "min": 616.245,
+        "p50": 719.943,
+        "p95": 1168.513
       },
       "by_role": {
         "worker": {
@@ -2296,39 +2296,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 1799.936,
-            "mean": 1366.766,
-            "min": 653.686,
-            "p50": 1440.679,
-            "p95": 1799.936
+            "max": 2130.932,
+            "mean": 1557.848,
+            "min": 1139.313,
+            "p50": 1427.949,
+            "p95": 2130.932
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2008,
+          "tokens_total": 1992,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 1799.936,
-        "mean": 1366.766,
-        "min": 653.686,
-        "p50": 1440.679,
-        "p95": 1799.936
+        "max": 2130.932,
+        "mean": 1557.848,
+        "min": 1139.313,
+        "p50": 1427.949,
+        "p95": 2130.932
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 776,
+      "completion_tokens": 760,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 1023.32,
-        "mean": 609.945,
+        "max": 1340.009,
+        "mean": 706.404,
         "min": 0.004,
-        "p50": 718.284,
-        "p95": 1023.32
+        "p50": 707.801,
+        "p95": 1340.009
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -2362,22 +2362,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.34,
-        "mean": 22.287,
+        "max": 99.272,
+        "mean": 36.363,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.34
+        "p95": 99.272
       },
       "prompt_tokens": 1232,
       "queue_wait_ms": {
         "count": 18,
-        "max": 1049.67,
-        "mean": 632.232,
-        "min": 0.005,
-        "p50": 719.349,
-        "p95": 1049.67
+        "max": 1439.118,
+        "mean": 742.767,
+        "min": 0.008,
+        "p50": 707.801,
+        "p95": 1439.118
       },
-      "reasoning_tokens": 691,
+      "reasoning_tokens": 675,
       "retries": 0,
       "roles": {
         "worker": "nemochonk-nano"
@@ -2388,27 +2388,27 @@
         "limiter_waits": {
           "concurrency_wait_ms": {
             "count": 18,
-            "max": 1023.32,
-            "mean": 609.945,
+            "max": 1340.009,
+            "mean": 706.404,
             "min": 0.004,
-            "p50": 718.284,
-            "p95": 1023.32
+            "p50": 707.801,
+            "p95": 1340.009
           },
           "interval_wait_ms": {
             "count": 18,
-            "max": 99.34,
-            "mean": 22.287,
+            "max": 99.272,
+            "mean": 36.363,
             "min": 0.0,
             "p50": 0.0,
-            "p95": 99.34
+            "p95": 99.272
           },
           "queue_wait_ms": {
             "count": 18,
-            "max": 1049.67,
-            "mean": 632.232,
-            "min": 0.005,
-            "p50": 719.349,
-            "p95": 1049.67
+            "max": 1439.118,
+            "mean": 742.767,
+            "min": 0.008,
+            "p50": 707.801,
+            "p95": 1439.118
           }
         },
         "min_interval_s": 0.1,
@@ -2420,17 +2420,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 1799.983,
-        "mean": 1366.837,
-        "min": 653.774,
-        "p50": 1440.733,
-        "p95": 1799.983
+        "max": 2130.985,
+        "mean": 1557.915,
+        "min": 1139.379,
+        "p50": 1428.03,
+        "p95": 2130.985
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 4.8455,
+      "throughput_tasks_per_s": 4.2159,
       "timeouts": 0,
-      "tokens_per_verified": 111.556,
-      "tokens_total": 2008,
+      "tokens_per_verified": 110.667,
+      "tokens_total": 1992,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -2443,80 +2443,80 @@
         "limiter_waits": {
           "ergo": {
             "concurrency_wait_ms": {
-              "count": 74,
-              "max": 34652.786,
-              "mean": 5239.108,
+              "count": 72,
+              "max": 10782.047,
+              "mean": 2760.275,
               "min": 0.005,
-              "p50": 2365.613,
-              "p95": 26624.585
+              "p50": 2174.719,
+              "p95": 8986.722
             },
             "interval_wait_ms": {
-              "count": 74,
-              "max": 99.196,
-              "mean": 1.846,
+              "count": 72,
+              "max": 99.326,
+              "mean": 3.587,
               "min": 0.0,
               "p50": 0.0,
               "p95": 0.0
             },
             "queue_wait_ms": {
-              "count": 74,
-              "max": 34652.786,
-              "mean": 5240.953,
+              "count": 72,
+              "max": 10782.047,
+              "mean": 2763.862,
               "min": 0.009,
-              "p50": 2365.613,
-              "p95": 26624.585
+              "p50": 2174.719,
+              "p95": 8986.722
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1252.045,
+              "max": 2508.3,
+              "mean": 1314.865,
               "min": 0.004,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "p50": 1366.349,
+              "p95": 2218.523
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.36,
-              "mean": 3.315,
+              "max": 99.09,
+              "mean": 5.154,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 26.949
+              "p95": 52.829
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1255.36,
-              "min": 0.006,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "max": 2508.3,
+              "mean": 1320.019,
+              "min": 0.009,
+              "p50": 1366.349,
+              "p95": 2218.523
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4001.567,
+              "max": 10778.152,
+              "mean": 3769.764,
               "min": 0.004,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "p50": 2996.568,
+              "p95": 8881.956
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.326,
-              "mean": 7.932,
+              "max": 99.128,
+              "mean": 2.288,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 81.292
+              "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4009.499,
-              "min": 0.01,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "max": 10778.152,
+              "mean": 3772.053,
+              "min": 0.006,
+              "p50": 2996.568,
+              "p95": 8881.956
             }
           },
           "nemochonk-flash": {
@@ -2578,14 +2578,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 207020.475,
+      "arm_wall_ms": 148977.57,
       "attempt_latency_ms": {
         "count": 72,
-        "max": 44857.808,
-        "mean": 4453.851,
-        "min": 610.076,
-        "p50": 1509.849,
-        "p95": 25824.297
+        "max": 39424.342,
+        "mean": 3575.147,
+        "min": 654.098,
+        "p50": 2053.64,
+        "p95": 10781.551
       },
       "by_role": {
         "planner": {
@@ -2594,16 +2594,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 88166.178,
-            "mean": 20593.087,
-            "min": 2831.477,
-            "p50": 9490.173,
-            "p95": 88166.178
+            "max": 14226.294,
+            "mean": 8090.238,
+            "min": 2507.561,
+            "p50": 7522.328,
+            "p95": 14226.294
           },
-          "retries": 2,
+          "retries": 0,
           "successes": 18,
-          "timeouts": 2,
-          "tokens_total": 7892,
+          "timeouts": 0,
+          "tokens_total": 7289,
           "truncated_responses": 0
         },
         "router": {
@@ -2612,16 +2612,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 35371.0,
-            "mean": 6437.01,
-            "min": 914.506,
-            "p50": 3365.064,
-            "p95": 35371.0
+            "max": 14165.609,
+            "mean": 4696.474,
+            "min": 686.531,
+            "p50": 3772.903,
+            "p95": 14165.609
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4023,
+          "tokens_total": 4144,
           "truncated_responses": 0
         },
         "verifier": {
@@ -2630,16 +2630,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 45321.694,
-            "mean": 9402.895,
-            "min": 1309.455,
-            "p50": 4086.034,
-            "p95": 45321.694
+            "max": 39424.582,
+            "mean": 7416.261,
+            "min": 2040.786,
+            "p50": 5450.665,
+            "p95": 39424.582
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4132,
+          "tokens_total": 4195,
           "truncated_responses": 0
         },
         "worker": {
@@ -2648,39 +2648,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 40023.629,
-            "mean": 8098.082,
-            "min": 839.009,
-            "p50": 4281.231,
-            "p95": 40023.629
+            "max": 13551.673,
+            "mean": 5154.05,
+            "min": 807.536,
+            "p50": 4706.643,
+            "p95": 13551.673
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3824,
+          "tokens_total": 3897,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 72,
-        "max": 88166.178,
-        "mean": 11132.768,
-        "min": 839.009,
-        "p50": 5085.689,
-        "p95": 45321.694
+        "max": 39424.582,
+        "mean": 6339.256,
+        "min": 686.531,
+        "p50": 4802.642,
+        "p95": 13551.673
       },
       "calls": 72,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 9697,
+      "completion_tokens": 9323,
       "concurrency_wait_ms": {
         "count": 72,
-        "max": 34652.786,
-        "mean": 5320.678,
+        "max": 10782.047,
+        "mean": 2760.275,
         "min": 0.005,
-        "p50": 2436.793,
-        "p95": 26624.585
+        "p50": 2174.719,
+        "p95": 8986.722
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -2720,23 +2720,23 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 72,
-        "max": 99.196,
-        "mean": 1.897,
+        "max": 99.326,
+        "mean": 3.587,
         "min": 0.0,
         "p50": 0.0,
         "p95": 0.0
       },
-      "prompt_tokens": 10174,
+      "prompt_tokens": 10202,
       "queue_wait_ms": {
         "count": 72,
-        "max": 34652.786,
-        "mean": 5322.576,
+        "max": 10782.047,
+        "mean": 2763.862,
         "min": 0.009,
-        "p50": 2436.793,
-        "p95": 26624.585
+        "p50": 2174.719,
+        "p95": 8986.722
       },
-      "reasoning_tokens": 8964,
-      "retries": 2,
+      "reasoning_tokens": 8563,
+      "retries": 0,
       "roles": {
         "planner": "ergo",
         "router": "ergo",
@@ -2747,17 +2747,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 98667.521,
-        "mean": 44531.491,
-        "min": 12773.519,
-        "p50": 29209.994,
-        "p95": 98667.521
+        "max": 59755.697,
+        "mean": 25357.45,
+        "min": 15989.403,
+        "p50": 23188.606,
+        "p95": 59755.697
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.0869,
-      "timeouts": 2,
-      "tokens_per_verified": 1103.944,
-      "tokens_total": 19871,
+      "throughput_tasks_per_s": 0.1208,
+      "timeouts": 0,
+      "tokens_per_verified": 1084.722,
+      "tokens_total": 19525,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -2770,106 +2770,106 @@
         "limiter_waits": {
           "ergo": {
             "concurrency_wait_ms": {
-              "count": 74,
-              "max": 34652.786,
-              "mean": 5239.108,
+              "count": 72,
+              "max": 10782.047,
+              "mean": 2760.275,
               "min": 0.005,
-              "p50": 2365.613,
-              "p95": 26624.585
+              "p50": 2174.719,
+              "p95": 8986.722
             },
             "interval_wait_ms": {
-              "count": 74,
-              "max": 99.196,
-              "mean": 1.846,
+              "count": 72,
+              "max": 99.326,
+              "mean": 3.587,
               "min": 0.0,
               "p50": 0.0,
               "p95": 0.0
             },
             "queue_wait_ms": {
-              "count": 74,
-              "max": 34652.786,
-              "mean": 5240.953,
+              "count": 72,
+              "max": 10782.047,
+              "mean": 2763.862,
               "min": 0.009,
-              "p50": 2365.613,
-              "p95": 26624.585
+              "p50": 2174.719,
+              "p95": 8986.722
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1252.045,
+              "max": 2508.3,
+              "mean": 1314.865,
               "min": 0.004,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "p50": 1366.349,
+              "p95": 2218.523
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.36,
-              "mean": 3.315,
+              "max": 99.09,
+              "mean": 5.154,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 26.949
+              "p95": 52.829
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1255.36,
-              "min": 0.006,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "max": 2508.3,
+              "mean": 1320.019,
+              "min": 0.009,
+              "p50": 1366.349,
+              "p95": 2218.523
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4001.567,
+              "max": 10778.152,
+              "mean": 3769.764,
               "min": 0.004,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "p50": 2996.568,
+              "p95": 8881.956
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.326,
-              "mean": 7.932,
+              "max": 99.128,
+              "mean": 2.288,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 81.292
+              "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4009.499,
-              "min": 0.01,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "max": 10778.152,
+              "mean": 3772.053,
+              "min": 0.006,
+              "p50": 2996.568,
+              "p95": 8881.956
             }
           },
           "nemochonk-flash": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 4811.466,
-              "mean": 1119.054,
-              "min": 0.005,
-              "p50": 1003.19,
-              "p95": 2028.34
+              "max": 2420.094,
+              "mean": 1045.577,
+              "min": 0.006,
+              "p50": 900.041,
+              "p95": 1963.309
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.236,
-              "mean": 6.101,
+              "max": 99.161,
+              "mean": 7.466,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 77.881
+              "p95": 77.713
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 4811.466,
-              "mean": 1125.155,
+              "max": 2420.094,
+              "mean": 1053.043,
               "min": 0.006,
-              "p50": 1003.19,
-              "p95": 2028.34
+              "p50": 900.041,
+              "p95": 1963.309
             }
           },
           "nemochonk-nano": {
@@ -2905,14 +2905,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 45490.481,
+      "arm_wall_ms": 42934.555,
       "attempt_latency_ms": {
         "count": 72,
-        "max": 4809.827,
-        "mean": 1238.528,
-        "min": 581.562,
-        "p50": 997.721,
-        "p95": 2447.693
+        "max": 2837.379,
+        "mean": 1177.176,
+        "min": 595.52,
+        "p50": 981.548,
+        "p95": 2283.104
       },
       "by_role": {
         "planner": {
@@ -2921,16 +2921,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 4163.833,
-            "mean": 2517.208,
-            "min": 1098.146,
-            "p50": 2368.258,
-            "p95": 4163.833
+            "max": 5257.708,
+            "mean": 3013.927,
+            "min": 1972.458,
+            "p50": 2868.367,
+            "p95": 5257.708
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4146,
+          "tokens_total": 4189,
           "truncated_responses": 0
         },
         "router": {
@@ -2939,16 +2939,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2526.991,
-            "mean": 1881.918,
-            "min": 1053.59,
-            "p50": 1840.162,
-            "p95": 2526.991
+            "max": 3019.865,
+            "mean": 1965.879,
+            "min": 830.95,
+            "p50": 1899.552,
+            "p95": 3019.865
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2878,
+          "tokens_total": 2884,
           "truncated_responses": 0
         },
         "verifier": {
@@ -2957,16 +2957,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 6137.983,
-            "mean": 2763.727,
-            "min": 986.823,
-            "p50": 2300.237,
-            "p95": 6137.983
+            "max": 2825.262,
+            "mean": 1993.238,
+            "min": 851.059,
+            "p50": 1963.671,
+            "p95": 2825.262
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2737,
+          "tokens_total": 2720,
           "truncated_responses": 0
         },
         "worker": {
@@ -2975,39 +2975,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 6355.653,
-            "mean": 2292.794,
-            "min": 754.025,
-            "p50": 2056.043,
-            "p95": 6355.653
+            "max": 2917.388,
+            "mean": 1948.814,
+            "min": 781.121,
+            "p50": 1988.142,
+            "p95": 2917.388
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2341,
+          "tokens_total": 2367,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 72,
-        "max": 6355.653,
-        "mean": 2363.912,
-        "min": 754.025,
-        "p50": 2161.208,
-        "p95": 5617.695
+        "max": 5257.708,
+        "mean": 2230.464,
+        "min": 781.121,
+        "p50": 2197.761,
+        "p95": 3373.965
       },
       "calls": 72,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 4570,
+      "completion_tokens": 4630,
       "concurrency_wait_ms": {
         "count": 72,
-        "max": 4811.466,
-        "mean": 1119.054,
-        "min": 0.005,
-        "p50": 1003.19,
-        "p95": 2028.34
+        "max": 2420.094,
+        "mean": 1045.577,
+        "min": 0.006,
+        "p50": 900.041,
+        "p95": 1963.309
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -3047,22 +3047,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 72,
-        "max": 99.236,
-        "mean": 6.101,
+        "max": 99.161,
+        "mean": 7.466,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 77.881
+        "p95": 77.713
       },
-      "prompt_tokens": 7532,
+      "prompt_tokens": 7530,
       "queue_wait_ms": {
         "count": 72,
-        "max": 4811.466,
-        "mean": 1125.155,
+        "max": 2420.094,
+        "mean": 1053.043,
         "min": 0.006,
-        "p50": 1003.19,
-        "p95": 2028.34
+        "p50": 900.041,
+        "p95": 1963.309
       },
-      "reasoning_tokens": 3843,
+      "reasoning_tokens": 3907,
       "retries": 0,
       "roles": {
         "planner": "nemochonk-flash",
@@ -3074,17 +3074,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 13091.29,
-        "mean": 9456.05,
-        "min": 5992.156,
-        "p50": 8808.804,
-        "p95": 13091.29
+        "max": 10869.69,
+        "mean": 8922.292,
+        "min": 6426.352,
+        "p50": 8784.465,
+        "p95": 10869.69
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.3957,
+      "throughput_tasks_per_s": 0.4192,
       "timeouts": 0,
-      "tokens_per_verified": 672.333,
-      "tokens_total": 12102,
+      "tokens_per_verified": 675.556,
+      "tokens_total": 12160,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -3124,27 +3124,27 @@
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1252.045,
+              "max": 2508.3,
+              "mean": 1314.865,
               "min": 0.004,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "p50": 1366.349,
+              "p95": 2218.523
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.36,
-              "mean": 3.315,
+              "max": 99.09,
+              "mean": 5.154,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 26.949
+              "p95": 52.829
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1255.36,
-              "min": 0.006,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "max": 2508.3,
+              "mean": 1320.019,
+              "min": 0.009,
+              "p50": 1366.349,
+              "p95": 2218.523
             }
           },
           "muse-spark-open": {
@@ -3232,14 +3232,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 52237.577,
+      "arm_wall_ms": 53600.616,
       "attempt_latency_ms": {
         "count": 72,
-        "max": 2484.475,
-        "mean": 1412.631,
-        "min": 804.264,
-        "p50": 1346.562,
-        "p95": 2213.93
+        "max": 2547.307,
+        "mean": 1454.676,
+        "min": 933.571,
+        "p50": 1398.465,
+        "p95": 2226.623
       },
       "by_role": {
         "planner": {
@@ -3248,16 +3248,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 4623.064,
-            "mean": 2986.06,
-            "min": 1811.752,
-            "p50": 2914.89,
-            "p95": 4623.064
+            "max": 4345.922,
+            "mean": 3221.145,
+            "min": 1791.096,
+            "p50": 3066.699,
+            "p95": 4345.922
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3789,
+          "tokens_total": 3871,
           "truncated_responses": 0
         },
         "router": {
@@ -3266,16 +3266,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3428.49,
-            "mean": 2336.126,
-            "min": 916.912,
-            "p50": 2349.983,
-            "p95": 3428.49
+            "max": 3654.227,
+            "mean": 2437.426,
+            "min": 1012.502,
+            "p50": 2499.914,
+            "p95": 3654.227
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3779,
+          "tokens_total": 3755,
           "truncated_responses": 0
         },
         "verifier": {
@@ -3284,16 +3284,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3807.763,
-            "mean": 2677.103,
-            "min": 1034.056,
-            "p50": 2630.138,
-            "p95": 3807.763
+            "max": 3987.143,
+            "mean": 2729.842,
+            "min": 1197.999,
+            "p50": 2687.879,
+            "p95": 3987.143
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4079,
+          "tokens_total": 4161,
           "truncated_responses": 0
         },
         "worker": {
@@ -3302,39 +3302,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3655.649,
-            "mean": 2673.595,
-            "min": 1079.322,
-            "p50": 2798.435,
-            "p95": 3655.649
+            "max": 3970.285,
+            "mean": 2711.34,
+            "min": 1407.118,
+            "p50": 2545.891,
+            "p95": 3970.285
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3591,
+          "tokens_total": 3352,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 72,
-        "max": 4623.064,
-        "mean": 2668.221,
-        "min": 916.912,
-        "p50": 2672.97,
-        "p95": 3655.649
+        "max": 4345.922,
+        "mean": 2774.938,
+        "min": 1012.502,
+        "p50": 2699.792,
+        "p95": 3987.143
       },
       "calls": 72,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 7330,
+      "completion_tokens": 7219,
       "concurrency_wait_ms": {
         "count": 72,
-        "max": 2360.042,
-        "mean": 1252.045,
+        "max": 2508.3,
+        "mean": 1314.865,
         "min": 0.004,
-        "p50": 1295.782,
-        "p95": 2138.365
+        "p50": 1366.349,
+        "p95": 2218.523
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -3374,22 +3374,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 72,
-        "max": 99.36,
-        "mean": 3.315,
+        "max": 99.09,
+        "mean": 5.154,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 26.949
+        "p95": 52.829
       },
-      "prompt_tokens": 7908,
+      "prompt_tokens": 7920,
       "queue_wait_ms": {
         "count": 72,
-        "max": 2360.042,
-        "mean": 1255.36,
-        "min": 0.006,
-        "p50": 1295.782,
-        "p95": 2138.365
+        "max": 2508.3,
+        "mean": 1320.019,
+        "min": 0.009,
+        "p50": 1366.349,
+        "p95": 2218.523
       },
-      "reasoning_tokens": 6261,
+      "reasoning_tokens": 6138,
       "retries": 0,
       "roles": {
         "planner": "inkling-2-small",
@@ -3401,17 +3401,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 11979.625,
-        "mean": 10673.36,
-        "min": 7062.752,
-        "p50": 10889.428,
-        "p95": 11979.625
+        "max": 14029.977,
+        "mean": 11100.238,
+        "min": 8512.482,
+        "p50": 11345.436,
+        "p95": 14029.977
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.3446,
+      "throughput_tasks_per_s": 0.3358,
       "timeouts": 0,
-      "tokens_per_verified": 846.556,
-      "tokens_total": 15238,
+      "tokens_per_verified": 841.056,
+      "tokens_total": 15139,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -3451,53 +3451,53 @@
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1252.045,
+              "max": 2508.3,
+              "mean": 1314.865,
               "min": 0.004,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "p50": 1366.349,
+              "p95": 2218.523
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.36,
-              "mean": 3.315,
+              "max": 99.09,
+              "mean": 5.154,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 26.949
+              "p95": 52.829
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1255.36,
-              "min": 0.006,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "max": 2508.3,
+              "mean": 1320.019,
+              "min": 0.009,
+              "p50": 1366.349,
+              "p95": 2218.523
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4001.567,
+              "max": 10778.152,
+              "mean": 3769.764,
               "min": 0.004,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "p50": 2996.568,
+              "p95": 8881.956
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.326,
-              "mean": 7.932,
+              "max": 99.128,
+              "mean": 2.288,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 81.292
+              "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4009.499,
-              "min": 0.01,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "max": 10778.152,
+              "mean": 3772.053,
+              "min": 0.006,
+              "p50": 2996.568,
+              "p95": 8881.956
             }
           },
           "nemochonk-flash": {
@@ -3559,14 +3559,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 166318.711,
+      "arm_wall_ms": 158558.014,
       "attempt_latency_ms": {
         "count": 72,
-        "max": 10603.097,
-        "mean": 4538.007,
-        "min": 2095.72,
-        "p50": 3809.971,
-        "p95": 9877.542
+        "max": 10777.602,
+        "mean": 4247.18,
+        "min": 1757.201,
+        "p50": 3277.444,
+        "p95": 9003.269
       },
       "by_role": {
         "planner": {
@@ -3575,16 +3575,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 21110.863,
-            "mean": 12759.857,
-            "min": 6284.569,
-            "p50": 12341.494,
-            "p95": 21110.863
+            "max": 19127.903,
+            "mean": 11286.528,
+            "min": 5704.487,
+            "p50": 10550.285,
+            "p95": 19127.903
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 9668,
+          "tokens_total": 10567,
           "truncated_responses": 0
         },
         "router": {
@@ -3593,16 +3593,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 8476.866,
-            "mean": 6685.921,
-            "min": 2728.635,
-            "p50": 6908.626,
-            "p95": 8476.866
+            "max": 14427.005,
+            "mean": 6426.257,
+            "min": 3107.18,
+            "p50": 5549.927,
+            "p95": 14427.005
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 7277,
+          "tokens_total": 7257,
           "truncated_responses": 0
         },
         "verifier": {
@@ -3611,16 +3611,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 8589.795,
-            "mean": 6747.072,
-            "min": 4233.738,
-            "p50": 6874.962,
-            "p95": 8589.795
+            "max": 15309.926,
+            "mean": 7058.719,
+            "min": 3039.532,
+            "p50": 5829.968,
+            "p95": 15309.926
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 7072,
+          "tokens_total": 7051,
           "truncated_responses": 0
         },
         "worker": {
@@ -3629,39 +3629,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 13845.256,
-            "mean": 7998.152,
-            "min": 4804.449,
-            "p50": 6788.613,
-            "p95": 13845.256
+            "max": 13377.535,
+            "mean": 7306.456,
+            "min": 4101.69,
+            "p50": 5709.994,
+            "p95": 13377.535
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 6663,
+          "tokens_total": 6676,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 72,
-        "max": 21110.863,
-        "mean": 8547.75,
-        "min": 2728.635,
-        "p50": 7565.033,
-        "p95": 14675.692
+        "max": 19127.903,
+        "mean": 8019.49,
+        "min": 3039.532,
+        "p50": 6642.547,
+        "p95": 15410.692
       },
       "calls": 72,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 13846,
+      "completion_tokens": 14709,
       "concurrency_wait_ms": {
         "count": 72,
-        "max": 10603.516,
-        "mean": 4001.567,
+        "max": 10778.152,
+        "mean": 3769.764,
         "min": 0.004,
-        "p50": 3510.192,
-        "p95": 9040.066
+        "p50": 2996.568,
+        "p95": 8881.956
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -3701,22 +3701,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 72,
-        "max": 99.326,
-        "mean": 7.932,
+        "max": 99.128,
+        "mean": 2.288,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 81.292
+        "p95": 0.0
       },
-      "prompt_tokens": 16834,
+      "prompt_tokens": 16842,
       "queue_wait_ms": {
         "count": 72,
-        "max": 10603.516,
-        "mean": 4009.499,
-        "min": 0.01,
-        "p50": 3510.192,
-        "p95": 9040.066
+        "max": 10778.152,
+        "mean": 3772.053,
+        "min": 0.006,
+        "p50": 2996.568,
+        "p95": 8881.956
       },
-      "reasoning_tokens": 12474,
+      "reasoning_tokens": 13329,
       "retries": 0,
       "roles": {
         "planner": "muse-spark-open",
@@ -3728,17 +3728,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 43440.973,
-        "mean": 34191.41,
-        "min": 23360.888,
-        "p50": 33496.304,
-        "p95": 43440.973
+        "max": 37690.933,
+        "mean": 32078.376,
+        "min": 23119.802,
+        "p50": 32501.806,
+        "p95": 37690.933
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.1082,
+      "throughput_tasks_per_s": 0.1135,
       "timeouts": 0,
-      "tokens_per_verified": 1704.444,
-      "tokens_total": 30680,
+      "tokens_per_verified": 1752.833,
+      "tokens_total": 31551,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -3751,132 +3751,132 @@
         "limiter_waits": {
           "ergo": {
             "concurrency_wait_ms": {
-              "count": 74,
-              "max": 34652.786,
-              "mean": 5239.108,
+              "count": 72,
+              "max": 10782.047,
+              "mean": 2760.275,
               "min": 0.005,
-              "p50": 2365.613,
-              "p95": 26624.585
+              "p50": 2174.719,
+              "p95": 8986.722
             },
             "interval_wait_ms": {
-              "count": 74,
-              "max": 99.196,
-              "mean": 1.846,
+              "count": 72,
+              "max": 99.326,
+              "mean": 3.587,
               "min": 0.0,
               "p50": 0.0,
               "p95": 0.0
             },
             "queue_wait_ms": {
-              "count": 74,
-              "max": 34652.786,
-              "mean": 5240.953,
+              "count": 72,
+              "max": 10782.047,
+              "mean": 2763.862,
               "min": 0.009,
-              "p50": 2365.613,
-              "p95": 26624.585
+              "p50": 2174.719,
+              "p95": 8986.722
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1252.045,
+              "max": 2508.3,
+              "mean": 1314.865,
               "min": 0.004,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "p50": 1366.349,
+              "p95": 2218.523
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.36,
-              "mean": 3.315,
+              "max": 99.09,
+              "mean": 5.154,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 26.949
+              "p95": 52.829
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 2360.042,
-              "mean": 1255.36,
-              "min": 0.006,
-              "p50": 1295.782,
-              "p95": 2138.365
+              "max": 2508.3,
+              "mean": 1320.019,
+              "min": 0.009,
+              "p50": 1366.349,
+              "p95": 2218.523
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4001.567,
+              "max": 10778.152,
+              "mean": 3769.764,
               "min": 0.004,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "p50": 2996.568,
+              "p95": 8881.956
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.326,
-              "mean": 7.932,
+              "max": 99.128,
+              "mean": 2.288,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 81.292
+              "p95": 0.0
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 10603.516,
-              "mean": 4009.499,
-              "min": 0.01,
-              "p50": 3510.192,
-              "p95": 9040.066
+              "max": 10778.152,
+              "mean": 3772.053,
+              "min": 0.006,
+              "p50": 2996.568,
+              "p95": 8881.956
             }
           },
           "nemochonk-flash": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 4811.466,
-              "mean": 1119.054,
-              "min": 0.005,
-              "p50": 1003.19,
-              "p95": 2028.34
+              "max": 2420.094,
+              "mean": 1045.577,
+              "min": 0.006,
+              "p50": 900.041,
+              "p95": 1963.309
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.236,
-              "mean": 6.101,
+              "max": 99.161,
+              "mean": 7.466,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 77.881
+              "p95": 77.713
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 4811.466,
-              "mean": 1125.155,
+              "max": 2420.094,
+              "mean": 1053.043,
               "min": 0.006,
-              "p50": 1003.19,
-              "p95": 2028.34
+              "p50": 900.041,
+              "p95": 1963.309
             }
           },
           "nemochonk-nano": {
             "concurrency_wait_ms": {
               "count": 72,
-              "max": 1701.935,
-              "mean": 892.077,
-              "min": 0.004,
-              "p50": 913.019,
-              "p95": 1538.166
+              "max": 1852.591,
+              "mean": 904.373,
+              "min": 0.005,
+              "p50": 863.54,
+              "p95": 1657.871
             },
             "interval_wait_ms": {
               "count": 72,
-              "max": 99.272,
-              "mean": 13.002,
+              "max": 99.166,
+              "mean": 8.682,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.17
+              "p95": 81.978
             },
             "queue_wait_ms": {
               "count": 72,
-              "max": 1736.485,
-              "mean": 905.079,
-              "min": 0.006,
-              "p50": 920.359,
-              "p95": 1538.166
+              "max": 1852.591,
+              "mean": 913.055,
+              "min": 0.009,
+              "p50": 898.754,
+              "p95": 1741.135
             }
           }
         },
@@ -3886,14 +3886,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 35699.621,
+      "arm_wall_ms": 36477.497,
       "attempt_latency_ms": {
         "count": 72,
-        "max": 1917.754,
-        "mean": 964.072,
-        "min": 617.79,
-        "p50": 912.32,
-        "p95": 1602.607
+        "max": 1858.732,
+        "mean": 1000.02,
+        "min": 599.638,
+        "p50": 929.464,
+        "p95": 1674.247
       },
       "by_role": {
         "planner": {
@@ -3902,16 +3902,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3234.746,
-            "mean": 2089.361,
-            "min": 1171.562,
-            "p50": 2094.119,
-            "p95": 3234.746
+            "max": 3324.411,
+            "mean": 2217.243,
+            "min": 1178.2,
+            "p50": 2149.268,
+            "p95": 3324.411
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4327,
+          "tokens_total": 4480,
           "truncated_responses": 0
         },
         "router": {
@@ -3920,16 +3920,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2572.669,
-            "mean": 1819.56,
-            "min": 1328.315,
-            "p50": 1685.206,
-            "p95": 2572.669
+            "max": 2229.009,
+            "mean": 1724.822,
+            "min": 1010.836,
+            "p50": 1787.84,
+            "p95": 2229.009
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2960,
+          "tokens_total": 3118,
           "truncated_responses": 0
         },
         "verifier": {
@@ -3938,16 +3938,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2477.752,
-            "mean": 1643.952,
-            "min": 754.199,
-            "p50": 1640.409,
-            "p95": 2477.752
+            "max": 2585.469,
+            "mean": 1780.74,
+            "min": 1300.389,
+            "p50": 1665.685,
+            "p95": 2585.469
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2756,
+          "tokens_total": 2770,
           "truncated_responses": 0
         },
         "worker": {
@@ -3956,39 +3956,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2812.351,
-            "mean": 1924.641,
-            "min": 715.848,
-            "p50": 1990.866,
-            "p95": 2812.351
+            "max": 2682.022,
+            "mean": 1930.437,
+            "min": 644.644,
+            "p50": 1984.159,
+            "p95": 2682.022
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2437,
+          "tokens_total": 2503,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 72,
-        "max": 3234.746,
-        "mean": 1869.378,
-        "min": 715.848,
-        "p50": 1817.299,
-        "p95": 2648.081
+        "max": 3324.411,
+        "mean": 1913.31,
+        "min": 644.644,
+        "p50": 1860.247,
+        "p95": 2815.793
       },
       "calls": 72,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 4972,
+      "completion_tokens": 5364,
       "concurrency_wait_ms": {
         "count": 72,
-        "max": 1701.935,
-        "mean": 892.077,
-        "min": 0.004,
-        "p50": 913.019,
-        "p95": 1538.166
+        "max": 1852.591,
+        "mean": 904.373,
+        "min": 0.005,
+        "p50": 863.54,
+        "p95": 1657.871
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -4028,22 +4028,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 72,
-        "max": 99.272,
-        "mean": 13.002,
+        "max": 99.166,
+        "mean": 8.682,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.17
+        "p95": 81.978
       },
-      "prompt_tokens": 7508,
+      "prompt_tokens": 7507,
       "queue_wait_ms": {
         "count": 72,
-        "max": 1736.485,
-        "mean": 905.079,
-        "min": 0.006,
-        "p50": 920.359,
-        "p95": 1538.166
+        "max": 1852.591,
+        "mean": 913.055,
+        "min": 0.009,
+        "p50": 898.754,
+        "p95": 1741.135
       },
-      "reasoning_tokens": 4272,
+      "reasoning_tokens": 4664,
       "retries": 0,
       "roles": {
         "planner": "nemochonk-nano",
@@ -4055,17 +4055,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 9477.856,
-        "mean": 7477.911,
-        "min": 4093.628,
-        "p50": 7651.536,
-        "p95": 9477.856
+        "max": 8997.139,
+        "mean": 7653.664,
+        "min": 5149.576,
+        "p50": 7730.291,
+        "p95": 8997.139
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.5042,
+      "throughput_tasks_per_s": 0.4935,
       "timeouts": 0,
-      "tokens_per_verified": 693.333,
-      "tokens_total": 12480,
+      "tokens_per_verified": 715.056,
+      "tokens_total": 12871,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -4079,79 +4079,79 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 3557.085,
-              "mean": 766.926,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 48.264,
-              "mean": 2.681,
-              "min": 0.0,
-              "p50": 0.0,
-              "p95": 48.264
-            },
-            "queue_wait_ms": {
-              "count": 18,
-              "max": 3557.085,
-              "mean": 769.607,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
-            }
-          },
-          "inkling-2-small": {
-            "concurrency_wait_ms": {
-              "count": 72,
-              "max": 2444.943,
-              "mean": 695.998,
-              "min": 0.004,
-              "p50": 420.21,
-              "p95": 1796.612
-            },
-            "interval_wait_ms": {
-              "count": 72,
-              "max": 99.243,
-              "mean": 3.724,
+              "max": 0.0,
+              "mean": 0.0,
               "min": 0.0,
               "p50": 0.0,
               "p95": 0.0
             },
             "queue_wait_ms": {
+              "count": 18,
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
+            }
+          },
+          "inkling-2-small": {
+            "concurrency_wait_ms": {
               "count": 72,
-              "max": 2444.943,
-              "mean": 699.722,
-              "min": 0.005,
-              "p50": 420.21,
-              "p95": 1796.612
+              "max": 4544.858,
+              "mean": 1322.471,
+              "min": 0.004,
+              "p50": 696.43,
+              "p95": 3406.632
+            },
+            "interval_wait_ms": {
+              "count": 72,
+              "max": 99.251,
+              "mean": 7.288,
+              "min": 0.0,
+              "p50": 0.0,
+              "p95": 78.048
+            },
+            "queue_wait_ms": {
+              "count": 72,
+              "max": 4544.858,
+              "mean": 1329.76,
+              "min": 0.006,
+              "p50": 696.43,
+              "p95": 3406.632
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6054.421,
+              "max": 12331.726,
+              "mean": 5728.844,
               "min": 0.004,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.091,
-              "mean": 5.505,
+              "max": 99.124,
+              "mean": 5.507,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.091
+              "p95": 99.124
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6059.926,
+              "max": 12331.726,
+              "mean": 5734.351,
               "min": 0.006,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             }
           },
           "nemochonk-flash": {
@@ -4214,14 +4214,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 24745.599,
+      "arm_wall_ms": 22858.906,
       "attempt_latency_ms": {
         "count": 36,
-        "max": 6023.487,
-        "mean": 1768.208,
-        "min": 686.712,
-        "p50": 1270.767,
-        "p95": 5585.044
+        "max": 3605.249,
+        "mean": 1907.231,
+        "min": 717.568,
+        "p50": 1759.951,
+        "p95": 3553.543
       },
       "by_role": {
         "verifier": {
@@ -4230,16 +4230,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 7542.253,
-            "mean": 3076.603,
-            "min": 772.271,
-            "p50": 2606.724,
-            "p95": 7542.253
+            "max": 5328.063,
+            "mean": 2540.018,
+            "min": 717.799,
+            "p50": 2353.013,
+            "p95": 5328.063
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4404,
+          "tokens_total": 4219,
           "truncated_responses": 0
         },
         "worker": {
@@ -4248,39 +4248,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2851.691,
-            "mean": 1432.433,
-            "min": 817.531,
-            "p50": 1411.299,
-            "p95": 2851.691
+            "max": 3424.736,
+            "mean": 2027.339,
+            "min": 1128.985,
+            "p50": 1912.59,
+            "p95": 3424.736
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2748,
+          "tokens_total": 2552,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 36,
-        "max": 7542.253,
-        "mean": 2254.518,
-        "min": 772.271,
-        "p50": 1431.967,
-        "p95": 7351.005
+        "max": 5328.063,
+        "mean": 2283.679,
+        "min": 717.799,
+        "p50": 1968.336,
+        "p95": 4698.201
       },
       "calls": 36,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 3402,
+      "completion_tokens": 3021,
       "concurrency_wait_ms": {
         "count": 36,
-        "max": 3557.085,
-        "mean": 482.001,
+        "max": 2133.456,
+        "mean": 373.465,
         "min": 0.004,
         "p50": 0.01,
-        "p95": 3250.97
+        "p95": 1774.303
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -4316,22 +4316,22 @@
       "heterogeneous": true,
       "interval_wait_ms": {
         "count": 36,
-        "max": 99.243,
-        "mean": 4.097,
+        "max": 99.251,
+        "mean": 2.757,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 48.264
+        "p95": 0.0
       },
       "prompt_tokens": 3750,
       "queue_wait_ms": {
         "count": 36,
-        "max": 3557.085,
-        "mean": 486.098,
+        "max": 2133.456,
+        "mean": 376.222,
         "min": 0.006,
         "p50": 0.011,
-        "p95": 3250.97
+        "p95": 1774.303
       },
-      "reasoning_tokens": 3124,
+      "reasoning_tokens": 2743,
       "retries": 0,
       "roles": {
         "verifier": "ergo",
@@ -4341,17 +4341,17 @@
       "single_model": false,
       "task_wall_ms": {
         "count": 18,
-        "max": 8813.474,
-        "mean": 4509.274,
-        "min": 1738.612,
-        "p50": 4038.888,
-        "p95": 8813.474
+        "max": 7012.841,
+        "mean": 4567.613,
+        "min": 1933.243,
+        "p50": 4723.672,
+        "p95": 7012.841
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.7274,
+      "throughput_tasks_per_s": 0.7874,
       "timeouts": 0,
-      "tokens_per_verified": 397.333,
-      "tokens_total": 7152,
+      "tokens_per_verified": 376.167,
+      "tokens_total": 6771,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -4365,79 +4365,79 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 3557.085,
-              "mean": 766.926,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 48.264,
-              "mean": 2.681,
-              "min": 0.0,
-              "p50": 0.0,
-              "p95": 48.264
-            },
-            "queue_wait_ms": {
-              "count": 18,
-              "max": 3557.085,
-              "mean": 769.607,
-              "min": 0.007,
-              "p50": 85.354,
-              "p95": 3557.085
-            }
-          },
-          "inkling-2-small": {
-            "concurrency_wait_ms": {
-              "count": 108,
-              "max": 2823.438,
-              "mean": 885.658,
-              "min": 0.004,
-              "p50": 1050.718,
-              "p95": 1825.007
-            },
-            "interval_wait_ms": {
-              "count": 108,
-              "max": 99.243,
-              "mean": 3.99,
+              "max": 0.0,
+              "mean": 0.0,
               "min": 0.0,
               "p50": 0.0,
               "p95": 0.0
             },
             "queue_wait_ms": {
+              "count": 18,
+              "max": 2133.456,
+              "mean": 457.433,
+              "min": 0.009,
+              "p50": 0.011,
+              "p95": 2133.456
+            }
+          },
+          "inkling-2-small": {
+            "concurrency_wait_ms": {
               "count": 108,
-              "max": 2823.438,
-              "mean": 889.647,
-              "min": 0.005,
-              "p50": 1050.718,
-              "p95": 1825.007
+              "max": 6553.448,
+              "mean": 1588.026,
+              "min": 0.004,
+              "p50": 1688.825,
+              "p95": 4336.418
+            },
+            "interval_wait_ms": {
+              "count": 108,
+              "max": 99.251,
+              "mean": 6.689,
+              "min": 0.0,
+              "p50": 0.0,
+              "p95": 78.048
+            },
+            "queue_wait_ms": {
+              "count": 108,
+              "max": 6553.448,
+              "mean": 1594.715,
+              "min": 0.006,
+              "p50": 1688.825,
+              "p95": 4336.418
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6054.421,
+              "max": 12331.726,
+              "mean": 5728.844,
               "min": 0.004,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.091,
-              "mean": 5.505,
+              "max": 99.124,
+              "mean": 5.507,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.091
+              "p95": 99.124
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 9866.669,
-              "mean": 6059.926,
+              "max": 12331.726,
+              "mean": 5734.351,
               "min": 0.006,
-              "p50": 6652.72,
-              "p95": 9866.669
+              "p50": 5523.606,
+              "p95": 12331.726
             }
           },
           "nemochonk-flash": {
@@ -4499,14 +4499,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 25814.127,
+      "arm_wall_ms": 43586.245,
       "attempt_latency_ms": {
         "count": 36,
-        "max": 2859.582,
-        "mean": 1391.737,
-        "min": 810.01,
-        "p50": 1325.636,
-        "p95": 2186.962
+        "max": 6553.022,
+        "mean": 2366.784,
+        "min": 1302.572,
+        "p50": 2053.414,
+        "p95": 4980.458
       },
       "by_role": {
         "verifier": {
@@ -4515,16 +4515,16 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 4600.728,
-            "mean": 2909.691,
-            "min": 1996.543,
-            "p50": 2837.374,
-            "p95": 4600.728
+            "max": 9352.301,
+            "mean": 4829.77,
+            "min": 2781.006,
+            "p50": 4179.502,
+            "p95": 9352.301
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 4254,
+          "tokens_total": 4083,
           "truncated_responses": 0
         },
         "worker": {
@@ -4533,39 +4533,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 4417.371,
-            "mean": 2413.246,
-            "min": 909.434,
-            "p50": 2372.01,
-            "p95": 4417.371
+            "max": 8562.732,
+            "mean": 4153.526,
+            "min": 1507.117,
+            "p50": 3827.487,
+            "p95": 8562.732
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2957,
+          "tokens_total": 2677,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 36,
-        "max": 4600.728,
-        "mean": 2661.469,
-        "min": 909.434,
-        "p50": 2568.059,
-        "p95": 4417.371
+        "max": 9352.301,
+        "mean": 4491.648,
+        "min": 1507.117,
+        "p50": 3974.24,
+        "p95": 8562.732
       },
       "calls": 36,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 3981,
+      "completion_tokens": 3530,
       "concurrency_wait_ms": {
         "count": 36,
-        "max": 2823.438,
-        "mean": 1264.978,
+        "max": 6553.448,
+        "mean": 2119.137,
         "min": 0.005,
-        "p50": 1317.505,
-        "p95": 1869.441
+        "p50": 2009.451,
+        "p95": 4981.032
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -4601,22 +4601,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 36,
-        "max": 99.172,
-        "mean": 4.52,
+        "max": 99.229,
+        "mean": 5.491,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 63.546
+        "p95": 98.429
       },
       "prompt_tokens": 3230,
       "queue_wait_ms": {
         "count": 36,
-        "max": 2823.438,
-        "mean": 1269.498,
-        "min": 0.01,
-        "p50": 1326.23,
-        "p95": 1869.441
+        "max": 6553.448,
+        "mean": 2124.627,
+        "min": 0.006,
+        "p50": 2009.451,
+        "p95": 5079.462
       },
-      "reasoning_tokens": 3623,
+      "reasoning_tokens": 3172,
       "retries": 0,
       "roles": {
         "verifier": "inkling-2-small",
@@ -4626,17 +4626,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 8086.756,
-        "mean": 5323.139,
-        "min": 3768.854,
-        "p50": 5185.605,
-        "p95": 8086.756
+        "max": 14342.229,
+        "mean": 8983.515,
+        "min": 4758.179,
+        "p50": 8332.628,
+        "p95": 14342.229
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.6973,
+      "throughput_tasks_per_s": 0.413,
       "timeouts": 0,
-      "tokens_per_verified": 400.611,
-      "tokens_total": 7211,
+      "tokens_per_verified": 375.556,
+      "tokens_total": 6760,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -4650,79 +4650,79 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 1782.234,
-              "mean": 1016.718,
+              "max": 4309.877,
+              "mean": 1666.428,
               "min": 0.004,
-              "p50": 1075.967,
-              "p95": 1782.234
+              "p50": 1376.394,
+              "p95": 4309.877
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.153,
-              "mean": 5.508,
+              "max": 99.247,
+              "mean": 7.978,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.153
+              "p95": 99.247
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 1782.234,
-              "mean": 1022.226,
-              "min": 0.009,
-              "p50": 1075.967,
-              "p95": 1782.234
+              "max": 4309.877,
+              "mean": 1674.406,
+              "min": 0.005,
+              "p50": 1376.394,
+              "p95": 4309.877
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1151.085,
+              "max": 1541.192,
+              "mean": 1096.639,
               "min": 0.004,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "p50": 1180.158,
+              "p95": 1541.192
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.185,
-              "mean": 16.298,
+              "max": 99.111,
+              "mean": 13.337,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.185
+              "p95": 99.111
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1167.383,
-              "min": 0.006,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "max": 1541.192,
+              "mean": 1109.976,
+              "min": 0.005,
+              "p50": 1183.999,
+              "p95": 1541.192
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3181.688,
+              "max": 4672.295,
+              "mean": 3117.94,
               "min": 0.004,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "p50": 3274.869,
+              "p95": 4672.295
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.223,
-              "mean": 5.512,
+              "max": 102.569,
+              "mean": 5.698,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.223
+              "p95": 102.569
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3187.201,
-              "min": 0.009,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "max": 4672.295,
+              "mean": 3123.638,
+              "min": 0.011,
+              "p50": 3274.869,
+              "p95": 4672.295
             }
           },
           "nemochonk-flash": {
@@ -4784,14 +4784,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 10394.641,
+      "arm_wall_ms": 19351.48,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 1978.486,
-        "mean": 1129.99,
-        "min": 605.175,
-        "p50": 931.304,
-        "p95": 1978.486
+        "max": 5162.807,
+        "mean": 2018.27,
+        "min": 666.865,
+        "p50": 1430.26,
+        "p95": 5162.807
       },
       "by_role": {
         "worker": {
@@ -4800,39 +4800,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3094.63,
-            "mean": 2152.44,
-            "min": 705.01,
-            "p50": 2189.864,
-            "p95": 3094.63
+            "max": 6840.997,
+            "mean": 3692.877,
+            "min": 787.239,
+            "p50": 3418.949,
+            "p95": 6840.997
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 3403,
+          "tokens_total": 3334,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 3094.63,
-        "mean": 2152.44,
-        "min": 705.01,
-        "p50": 2189.864,
-        "p95": 3094.63
+        "max": 6840.997,
+        "mean": 3692.877,
+        "min": 787.239,
+        "p50": 3418.949,
+        "p95": 6840.997
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 1532,
+      "completion_tokens": 1463,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 1782.234,
-        "mean": 1016.718,
+        "max": 4309.877,
+        "mean": 1666.428,
         "min": 0.004,
-        "p50": 1075.967,
-        "p95": 1782.234
+        "p50": 1376.394,
+        "p95": 4309.877
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -4866,22 +4866,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.153,
-        "mean": 5.509,
+        "max": 99.247,
+        "mean": 7.978,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.153
+        "p95": 99.247
       },
       "prompt_tokens": 1871,
       "queue_wait_ms": {
         "count": 18,
-        "max": 1782.234,
-        "mean": 1022.226,
-        "min": 0.009,
-        "p50": 1075.967,
-        "p95": 1782.234
+        "max": 4309.877,
+        "mean": 1674.406,
+        "min": 0.005,
+        "p50": 1376.394,
+        "p95": 4309.877
       },
-      "reasoning_tokens": 1456,
+      "reasoning_tokens": 1387,
       "retries": 0,
       "roles": {
         "worker": "ergo"
@@ -4890,17 +4890,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 3094.708,
-        "mean": 2152.52,
-        "min": 705.084,
-        "p50": 2189.942,
-        "p95": 3094.708
+        "max": 6841.049,
+        "mean": 3692.949,
+        "min": 787.301,
+        "p50": 3419.006,
+        "p95": 6841.049
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 1.7317,
+      "throughput_tasks_per_s": 0.9302,
       "timeouts": 0,
-      "tokens_per_verified": 189.056,
-      "tokens_total": 3403,
+      "tokens_per_verified": 185.222,
+      "tokens_total": 3334,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -4914,105 +4914,105 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 1782.234,
-              "mean": 1016.718,
+              "max": 4309.877,
+              "mean": 1666.428,
               "min": 0.004,
-              "p50": 1075.967,
-              "p95": 1782.234
+              "p50": 1376.394,
+              "p95": 4309.877
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.153,
-              "mean": 5.508,
+              "max": 99.247,
+              "mean": 7.978,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.153
+              "p95": 99.247
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 1782.234,
-              "mean": 1022.226,
-              "min": 0.009,
-              "p50": 1075.967,
-              "p95": 1782.234
+              "max": 4309.877,
+              "mean": 1674.406,
+              "min": 0.005,
+              "p50": 1376.394,
+              "p95": 4309.877
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1151.085,
+              "max": 1541.192,
+              "mean": 1096.639,
               "min": 0.004,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "p50": 1180.158,
+              "p95": 1541.192
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.185,
-              "mean": 16.298,
+              "max": 99.111,
+              "mean": 13.337,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.185
+              "p95": 99.111
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1167.383,
-              "min": 0.006,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "max": 1541.192,
+              "mean": 1109.976,
+              "min": 0.005,
+              "p50": 1183.999,
+              "p95": 1541.192
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3181.688,
+              "max": 4672.295,
+              "mean": 3117.94,
               "min": 0.004,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "p50": 3274.869,
+              "p95": 4672.295
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.223,
-              "mean": 5.512,
+              "max": 102.569,
+              "mean": 5.698,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.223
+              "p95": 102.569
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3187.201,
-              "min": 0.009,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "max": 4672.295,
+              "mean": 3123.638,
+              "min": 0.011,
+              "p50": 3274.869,
+              "p95": 4672.295
             }
           },
           "nemochonk-flash": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 1126.286,
-              "mean": 675.431,
+              "max": 1438.15,
+              "mean": 798.539,
               "min": 0.004,
-              "p50": 736.912,
-              "p95": 1126.286
+              "p50": 790.606,
+              "p95": 1438.15
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.361,
-              "mean": 16.165,
+              "max": 99.211,
+              "mean": 13.343,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.361
+              "p95": 99.211
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 1126.286,
-              "mean": 691.597,
-              "min": 0.005,
-              "p50": 741.684,
-              "p95": 1126.286
+              "max": 1438.15,
+              "mean": 811.882,
+              "min": 0.009,
+              "p50": 790.606,
+              "p95": 1438.15
             }
           },
           "nemochonk-nano": {
@@ -5048,14 +5048,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 7193.415,
+      "arm_wall_ms": 8615.734,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 1125.929,
-        "mean": 747.606,
-        "min": 618.85,
-        "p50": 741.212,
-        "p95": 1125.929
+        "max": 1437.899,
+        "mean": 892.981,
+        "min": 644.397,
+        "p50": 837.65,
+        "p95": 1437.899
       },
       "by_role": {
         "worker": {
@@ -5064,39 +5064,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 2012.298,
-            "mean": 1439.444,
-            "min": 750.096,
-            "p50": 1482.968,
-            "p95": 2012.298
+            "max": 2371.545,
+            "mean": 1705.07,
+            "min": 1013.804,
+            "p50": 1671.522,
+            "p95": 2371.545
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 1880,
+          "tokens_total": 1895,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 2012.298,
-        "mean": 1439.444,
-        "min": 750.096,
-        "p50": 1482.968,
-        "p95": 2012.298
+        "max": 2371.545,
+        "mean": 1705.07,
+        "min": 1013.804,
+        "p50": 1671.522,
+        "p95": 2371.545
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 648,
+      "completion_tokens": 663,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 1126.286,
-        "mean": 675.432,
+        "max": 1438.15,
+        "mean": 798.539,
         "min": 0.004,
-        "p50": 736.912,
-        "p95": 1126.286
+        "p50": 790.606,
+        "p95": 1438.15
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -5130,22 +5130,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.361,
-        "mean": 16.165,
+        "max": 99.211,
+        "mean": 13.343,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.361
+        "p95": 99.211
       },
       "prompt_tokens": 1232,
       "queue_wait_ms": {
         "count": 18,
-        "max": 1126.286,
-        "mean": 691.597,
-        "min": 0.005,
-        "p50": 741.684,
-        "p95": 1126.286
+        "max": 1438.15,
+        "mean": 811.882,
+        "min": 0.009,
+        "p50": 790.606,
+        "p95": 1438.15
       },
-      "reasoning_tokens": 563,
+      "reasoning_tokens": 578,
       "retries": 0,
       "roles": {
         "worker": "nemochonk-flash"
@@ -5154,17 +5154,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 2012.377,
-        "mean": 1439.528,
-        "min": 750.157,
-        "p50": 1483.044,
-        "p95": 2012.377
+        "max": 2371.621,
+        "mean": 1705.144,
+        "min": 1013.886,
+        "p50": 1671.586,
+        "p95": 2371.621
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 2.5023,
+      "throughput_tasks_per_s": 2.0892,
       "timeouts": 0,
-      "tokens_per_verified": 104.444,
-      "tokens_total": 1880,
+      "tokens_per_verified": 105.278,
+      "tokens_total": 1895,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -5204,27 +5204,27 @@
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1151.085,
+              "max": 1541.192,
+              "mean": 1096.639,
               "min": 0.004,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "p50": 1180.158,
+              "p95": 1541.192
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.185,
-              "mean": 16.298,
+              "max": 99.111,
+              "mean": 13.337,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.185
+              "p95": 99.111
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1167.383,
-              "min": 0.006,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "max": 1541.192,
+              "mean": 1109.976,
+              "min": 0.005,
+              "p50": 1183.999,
+              "p95": 1541.192
             }
           },
           "muse-spark-open": {
@@ -5312,14 +5312,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 12171.823,
+      "arm_wall_ms": 11526.257,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 2156.975,
-        "mean": 1268.169,
-        "min": 832.086,
-        "p50": 1057.279,
-        "p95": 2156.975
+        "max": 1620.308,
+        "mean": 1231.28,
+        "min": 990.821,
+        "p50": 1179.695,
+        "p95": 1620.308
       },
       "by_role": {
         "worker": {
@@ -5328,39 +5328,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 3645.324,
-            "mean": 2435.769,
-            "min": 1102.293,
-            "p50": 2297.979,
-            "p95": 3645.324
+            "max": 2832.312,
+            "mean": 2341.495,
+            "min": 1185.027,
+            "p50": 2372.67,
+            "p95": 2832.312
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 2714,
+          "tokens_total": 2684,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 3645.324,
-        "mean": 2435.769,
-        "min": 1102.293,
-        "p50": 2297.979,
-        "p95": 3645.324
+        "max": 2832.312,
+        "mean": 2341.495,
+        "min": 1185.027,
+        "p50": 2372.67,
+        "p95": 2832.312
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 1443,
+      "completion_tokens": 1413,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 2157.496,
-        "mean": 1151.085,
+        "max": 1541.192,
+        "mean": 1096.639,
         "min": 0.004,
-        "p50": 1102.333,
-        "p95": 2157.496
+        "p50": 1180.158,
+        "p95": 1541.192
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -5394,22 +5394,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.185,
-        "mean": 16.298,
+        "max": 99.111,
+        "mean": 13.337,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.185
+        "p95": 99.111
       },
       "prompt_tokens": 1271,
       "queue_wait_ms": {
         "count": 18,
-        "max": 2157.496,
-        "mean": 1167.383,
-        "min": 0.006,
-        "p50": 1102.333,
-        "p95": 2157.496
+        "max": 1541.192,
+        "mean": 1109.976,
+        "min": 0.005,
+        "p50": 1183.999,
+        "p95": 1541.192
       },
-      "reasoning_tokens": 1287,
+      "reasoning_tokens": 1257,
       "retries": 0,
       "roles": {
         "worker": "inkling-2-small"
@@ -5418,17 +5418,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 3645.398,
-        "mean": 2435.844,
-        "min": 1102.362,
-        "p50": 2298.058,
-        "p95": 3645.398
+        "max": 2832.397,
+        "mean": 2341.579,
+        "min": 1185.141,
+        "p50": 2372.757,
+        "p95": 2832.397
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 1.4788,
+      "throughput_tasks_per_s": 1.5617,
       "timeouts": 0,
-      "tokens_per_verified": 150.778,
-      "tokens_total": 2714,
+      "tokens_per_verified": 149.111,
+      "tokens_total": 2684,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -5468,53 +5468,53 @@
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1151.085,
+              "max": 1541.192,
+              "mean": 1096.639,
               "min": 0.004,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "p50": 1180.158,
+              "p95": 1541.192
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.185,
-              "mean": 16.298,
+              "max": 99.111,
+              "mean": 13.337,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.185
+              "p95": 99.111
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1167.383,
-              "min": 0.006,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "max": 1541.192,
+              "mean": 1109.976,
+              "min": 0.005,
+              "p50": 1183.999,
+              "p95": 1541.192
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3181.688,
+              "max": 4672.295,
+              "mean": 3117.94,
               "min": 0.004,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "p50": 3274.869,
+              "p95": 4672.295
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.223,
-              "mean": 5.512,
+              "max": 102.569,
+              "mean": 5.698,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.223
+              "p95": 102.569
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3187.201,
-              "min": 0.009,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "max": 4672.295,
+              "mean": 3123.638,
+              "min": 0.011,
+              "p50": 3274.869,
+              "p95": 4672.295
             }
           },
           "nemochonk-flash": {
@@ -5576,14 +5576,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 32739.13,
+      "arm_wall_ms": 32252.517,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 4672.157,
-        "mean": 3613.918,
-        "min": 2218.212,
-        "p50": 3801.207,
-        "p95": 4672.157
+        "max": 4671.869,
+        "mean": 3544.435,
+        "min": 2229.756,
+        "p50": 3774.327,
+        "p95": 4671.869
       },
       "by_role": {
         "worker": {
@@ -5592,39 +5592,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 8492.351,
-            "mean": 6801.358,
-            "min": 2317.695,
-            "p50": 7532.898,
-            "p95": 8492.351
+            "max": 8365.801,
+            "mean": 6668.276,
+            "min": 2332.495,
+            "p50": 7011.695,
+            "p95": 8365.801
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 5699,
+          "tokens_total": 5667,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 8492.351,
-        "mean": 6801.358,
-        "min": 2317.695,
-        "p50": 7532.898,
-        "p95": 8492.351
+        "max": 8365.801,
+        "mean": 6668.276,
+        "min": 2332.495,
+        "p50": 7011.695,
+        "p95": 8365.801
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 2150,
+      "completion_tokens": 2118,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 4672.657,
-        "mean": 3181.688,
+        "max": 4672.295,
+        "mean": 3117.94,
         "min": 0.004,
-        "p50": 3611.838,
-        "p95": 4672.657
+        "p50": 3274.869,
+        "p95": 4672.295
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -5658,22 +5658,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.223,
-        "mean": 5.512,
+        "max": 102.569,
+        "mean": 5.698,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.223
+        "p95": 102.569
       },
       "prompt_tokens": 3549,
       "queue_wait_ms": {
         "count": 18,
-        "max": 4672.657,
-        "mean": 3187.201,
-        "min": 0.009,
-        "p50": 3611.838,
-        "p95": 4672.657
+        "max": 4672.295,
+        "mean": 3123.638,
+        "min": 0.011,
+        "p50": 3274.869,
+        "p95": 4672.295
       },
-      "reasoning_tokens": 1941,
+      "reasoning_tokens": 1909,
       "retries": 0,
       "roles": {
         "worker": "muse-spark-open"
@@ -5682,17 +5682,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 8492.421,
-        "mean": 6801.442,
-        "min": 2317.771,
-        "p50": 7532.984,
-        "p95": 8492.421
+        "max": 8365.867,
+        "mean": 6668.348,
+        "min": 2332.558,
+        "p50": 7011.772,
+        "p95": 8365.867
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 0.5498,
+      "throughput_tasks_per_s": 0.5581,
       "timeouts": 0,
-      "tokens_per_verified": 316.611,
-      "tokens_total": 5699,
+      "tokens_per_verified": 314.833,
+      "tokens_total": 5667,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -5706,131 +5706,131 @@
           "ergo": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 1782.234,
-              "mean": 1016.718,
+              "max": 4309.877,
+              "mean": 1666.428,
               "min": 0.004,
-              "p50": 1075.967,
-              "p95": 1782.234
+              "p50": 1376.394,
+              "p95": 4309.877
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.153,
-              "mean": 5.508,
+              "max": 99.247,
+              "mean": 7.978,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.153
+              "p95": 99.247
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 1782.234,
-              "mean": 1022.226,
-              "min": 0.009,
-              "p50": 1075.967,
-              "p95": 1782.234
+              "max": 4309.877,
+              "mean": 1674.406,
+              "min": 0.005,
+              "p50": 1376.394,
+              "p95": 4309.877
             }
           },
           "inkling-2-small": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1151.085,
+              "max": 1541.192,
+              "mean": 1096.639,
               "min": 0.004,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "p50": 1180.158,
+              "p95": 1541.192
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.185,
-              "mean": 16.298,
+              "max": 99.111,
+              "mean": 13.337,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.185
+              "p95": 99.111
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 2157.496,
-              "mean": 1167.383,
-              "min": 0.006,
-              "p50": 1102.333,
-              "p95": 2157.496
+              "max": 1541.192,
+              "mean": 1109.976,
+              "min": 0.005,
+              "p50": 1183.999,
+              "p95": 1541.192
             }
           },
           "muse-spark-open": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3181.688,
+              "max": 4672.295,
+              "mean": 3117.94,
               "min": 0.004,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "p50": 3274.869,
+              "p95": 4672.295
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.223,
-              "mean": 5.512,
+              "max": 102.569,
+              "mean": 5.698,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.223
+              "p95": 102.569
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 4672.657,
-              "mean": 3187.201,
-              "min": 0.009,
-              "p50": 3611.838,
-              "p95": 4672.657
+              "max": 4672.295,
+              "mean": 3123.638,
+              "min": 0.011,
+              "p50": 3274.869,
+              "p95": 4672.295
             }
           },
           "nemochonk-flash": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 1126.286,
-              "mean": 675.431,
+              "max": 1438.15,
+              "mean": 798.539,
               "min": 0.004,
-              "p50": 736.912,
-              "p95": 1126.286
+              "p50": 790.606,
+              "p95": 1438.15
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.361,
-              "mean": 16.165,
+              "max": 99.211,
+              "mean": 13.343,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.361
+              "p95": 99.211
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 1126.286,
-              "mean": 691.597,
-              "min": 0.005,
-              "p50": 741.684,
-              "p95": 1126.286
+              "max": 1438.15,
+              "mean": 811.882,
+              "min": 0.009,
+              "p50": 790.606,
+              "p95": 1438.15
             }
           },
           "nemochonk-nano": {
             "concurrency_wait_ms": {
               "count": 18,
-              "max": 850.192,
-              "mean": 608.462,
-              "min": 0.004,
-              "p50": 668.338,
-              "p95": 850.192
+              "max": 1030.027,
+              "mean": 680.109,
+              "min": 0.005,
+              "p50": 732.798,
+              "p95": 1030.027
             },
             "interval_wait_ms": {
               "count": 18,
-              "max": 99.379,
-              "mean": 9.404,
+              "max": 99.264,
+              "mean": 8.651,
               "min": 0.0,
               "p50": 0.0,
-              "p95": 99.379
+              "p95": 99.264
             },
             "queue_wait_ms": {
               "count": 18,
-              "max": 850.192,
-              "mean": 617.866,
-              "min": 0.005,
-              "p50": 668.338,
-              "p95": 850.192
+              "max": 1030.027,
+              "mean": 688.76,
+              "min": 0.006,
+              "p50": 732.798,
+              "p95": 1030.027
             }
           }
         },
@@ -5840,14 +5840,14 @@
         }
       },
       "advisory_failure_counts": {},
-      "arm_wall_ms": 6402.275,
+      "arm_wall_ms": 7292.904,
       "attempt_latency_ms": {
         "count": 18,
-        "max": 849.701,
-        "mean": 672.42,
-        "min": 593.392,
-        "p50": 667.828,
-        "p95": 849.701
+        "max": 973.093,
+        "mean": 758.22,
+        "min": 647.46,
+        "p50": 733.532,
+        "p95": 973.093
       },
       "by_role": {
         "worker": {
@@ -5856,39 +5856,39 @@
           "failures": 0,
           "latency_ms": {
             "count": 18,
-            "max": 1491.469,
-            "mean": 1290.505,
-            "min": 674.429,
-            "p50": 1335.411,
-            "p95": 1491.469
+            "max": 1837.644,
+            "mean": 1447.205,
+            "min": 733.734,
+            "p50": 1455.704,
+            "p95": 1837.644
           },
           "retries": 0,
           "successes": 18,
           "timeouts": 0,
-          "tokens_total": 1965,
+          "tokens_total": 2022,
           "truncated_responses": 0
         }
       },
       "call_failures": 0,
       "call_latency_ms": {
         "count": 18,
-        "max": 1491.469,
-        "mean": 1290.505,
-        "min": 674.429,
-        "p50": 1335.411,
-        "p95": 1491.469
+        "max": 1837.644,
+        "mean": 1447.205,
+        "min": 733.734,
+        "p50": 1455.704,
+        "p95": 1837.644
       },
       "calls": 18,
       "completed_tasks": 18,
       "completion_rate": 1.0,
-      "completion_tokens": 733,
+      "completion_tokens": 790,
       "concurrency_wait_ms": {
         "count": 18,
-        "max": 850.192,
-        "mean": 608.462,
-        "min": 0.004,
-        "p50": 668.338,
-        "p95": 850.192
+        "max": 1030.027,
+        "mean": 680.109,
+        "min": 0.005,
+        "p50": 732.798,
+        "p95": 1030.027
       },
       "coordination": {
         "final_verified_yield": 1.0,
@@ -5922,22 +5922,22 @@
       "heterogeneous": false,
       "interval_wait_ms": {
         "count": 18,
-        "max": 99.379,
-        "mean": 9.404,
+        "max": 99.264,
+        "mean": 8.651,
         "min": 0.0,
         "p50": 0.0,
-        "p95": 99.379
+        "p95": 99.264
       },
       "prompt_tokens": 1232,
       "queue_wait_ms": {
         "count": 18,
-        "max": 850.192,
-        "mean": 617.866,
-        "min": 0.005,
-        "p50": 668.338,
-        "p95": 850.192
+        "max": 1030.027,
+        "mean": 688.76,
+        "min": 0.006,
+        "p50": 732.798,
+        "p95": 1030.027
       },
-      "reasoning_tokens": 648,
+      "reasoning_tokens": 705,
       "retries": 0,
       "roles": {
         "worker": "nemochonk-nano"
@@ -5946,17 +5946,17 @@
       "single_model": true,
       "task_wall_ms": {
         "count": 18,
-        "max": 1491.557,
-        "mean": 1290.583,
-        "min": 674.525,
-        "p50": 1335.486,
-        "p95": 1491.557
+        "max": 1837.729,
+        "mean": 1447.291,
+        "min": 733.828,
+        "p50": 1455.787,
+        "p95": 1837.729
       },
       "tasks": 18,
-      "throughput_tasks_per_s": 2.8115,
+      "throughput_tasks_per_s": 2.4682,
       "timeouts": 0,
-      "tokens_per_verified": 109.167,
-      "tokens_total": 1965,
+      "tokens_per_verified": 112.333,
+      "tokens_total": 2022,
       "truncated_responses": 0,
       "usd_cost": null,
       "usd_cost_per_verified": null,
@@ -5990,6 +5990,19 @@
         "timeout_s": 45.0,
         "tools": []
       },
+      "direct_probe_accounting": {
+        "attempts": 5,
+        "calls": 5,
+        "completion_tokens": 24,
+        "failed_calls": 2,
+        "note": "Direct /v1/chat/completions availability probes run once per requested model before matrix arms; their calls and tokens are listed here and are NOT included in totals.calls or totals token sums.",
+        "prompt_tokens": 222,
+        "reasoning_tokens": 19,
+        "retries": 0,
+        "scope": "outside_matrix_totals",
+        "successful_calls": 3,
+        "total_tokens": 246
+      },
       "filesystems": {
         "output_parent": "nfs4",
         "script_dir": "ext4"
@@ -5998,14 +6011,14 @@
         "end": {
           "data": {
             "detail_url": "/admin/api/metrics",
-            "errors_last_hour": 2,
+            "errors_last_hour": 0,
             "ready": true,
-            "requests_total": 121484,
-            "server_time": 1797692156685,
+            "requests_total": 123617,
+            "server_time": 1797693555981,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 2782.6,
+            "uptime_seconds": 4182.0,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6018,12 +6031,12 @@
             "detail_url": "/admin/api/metrics",
             "errors_last_hour": 0,
             "ready": true,
-            "requests_total": 121142,
-            "server_time": 1797691854848,
+            "requests_total": 122926,
+            "server_time": 1797693194720,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 2480.9,
+            "uptime_seconds": 3820.7,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6035,29 +6048,166 @@
       "models_api": {
         "direct_probes": [
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 5048.025
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 5048.025,
             "model": "inkling-2-small",
-            "response_model": "inkling-2-small"
+            "prompt_tokens": 20,
+            "reasoning_tokens": 6,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "inkling-2-small",
+            "success": true,
+            "total_tokens": 28,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 6
+              },
+              "prompt_tokens": 20,
+              "total_tokens": 28
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 1390.717
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 1390.717,
             "model": "muse-spark-open",
-            "response_model": "muse-spark-bf16"
+            "prompt_tokens": 149,
+            "reasoning_tokens": 5,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "muse-spark-bf16",
+            "success": true,
+            "total_tokens": 157,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 5
+              },
+              "prompt_tokens": 149,
+              "total_tokens": 157
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 1018.962
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 1018.962,
             "model": "ergo",
-            "response_model": "ergo"
+            "prompt_tokens": 53,
+            "reasoning_tokens": 8,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "ergo",
+            "success": true,
+            "total_tokens": 61,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 8
+              },
+              "prompt_tokens": 53,
+              "total_tokens": 61
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 452.846
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
             "http_status": 404,
-            "model": "nemohonk-flash"
+            "latency_ms": 452.846,
+            "model": "nemohonk-flash",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 508.347
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
             "http_status": 404,
-            "model": "nemohonk-nano"
+            "latency_ms": 508.347,
+            "model": "nemohonk-nano",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           }
         ],
         "http_status": 200,
@@ -6179,8 +6329,8 @@
         "status": "not_available",
         "usd": null
       },
-      "repo_commit": "3eb949d947eb2cf95d637e74c0bd583aa6229361",
-      "script_sha256": "807a49b05a3da815fb1532668741817db92d42894276008ed5642213524e5f00",
+      "repo_commit": "ea210cda11b69fb69fd406eb0047fa5de7577e0c",
+      "script_sha256": "c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6",
       "suite": "ablation",
       "system": {
         "machine": "x86_64",
@@ -6192,20 +6342,20 @@
       "totals": {
         "arms": 7,
         "calls": 288,
-        "completion_tokens": 34870,
+        "completion_tokens": 34317,
         "context_budget_violations_actual": 0,
         "context_budget_violations_allocated": 0,
         "cost_status": "not_available: Rosetta models API exposes no price/cost field",
         "empty_responses": 0,
         "failed_calls": 0,
-        "max_prompt_plus_completion_tokens": 788,
+        "max_prompt_plus_completion_tokens": 759,
         "max_prompt_plus_max_tokens": 1255,
-        "prompt_tokens": 34210,
-        "reasoning_tokens": 31064,
+        "prompt_tokens": 34238,
+        "reasoning_tokens": 30483,
         "retries": 0,
         "successful_calls": 288,
         "timeouts": 0,
-        "total_tokens": 69080,
+        "total_tokens": 68555,
         "truncated_responses": 0,
         "usd_cost": null
       }
@@ -6246,6 +6396,19 @@
         "timeout_s": 45.0,
         "tools": []
       },
+      "direct_probe_accounting": {
+        "attempts": 5,
+        "calls": 5,
+        "completion_tokens": 24,
+        "failed_calls": 2,
+        "note": "Direct /v1/chat/completions availability probes run once per requested model before matrix arms; their calls and tokens are listed here and are NOT included in totals.calls or totals token sums.",
+        "prompt_tokens": 222,
+        "reasoning_tokens": 19,
+        "retries": 0,
+        "scope": "outside_matrix_totals",
+        "successful_calls": 3,
+        "total_tokens": 246
+      },
       "filesystems": {
         "output_parent": "nfs4",
         "script_dir": "ext4"
@@ -6256,12 +6419,12 @@
             "detail_url": "/admin/api/metrics",
             "errors_last_hour": 2,
             "ready": true,
-            "requests_total": 121610,
-            "server_time": 1797692236071,
+            "requests_total": 123853,
+            "server_time": 1797693654799,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 2862.1,
+            "uptime_seconds": 4280.8,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6274,12 +6437,12 @@
             "detail_url": "/admin/api/metrics",
             "errors_last_hour": 0,
             "ready": true,
-            "requests_total": 121486,
-            "server_time": 1797692165288,
+            "requests_total": 123624,
+            "server_time": 1797693563675,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 2791.3,
+            "uptime_seconds": 4189.7,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6291,29 +6454,166 @@
       "models_api": {
         "direct_probes": [
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 923.202
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 923.202,
             "model": "inkling-2-small",
-            "response_model": "inkling-2-small"
+            "prompt_tokens": 20,
+            "reasoning_tokens": 6,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "inkling-2-small",
+            "success": true,
+            "total_tokens": 28,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 6
+              },
+              "prompt_tokens": 20,
+              "total_tokens": 28
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 675.448
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 675.448,
             "model": "muse-spark-open",
-            "response_model": "muse-spark-bf16"
+            "prompt_tokens": 149,
+            "reasoning_tokens": 5,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "muse-spark-bf16",
+            "success": true,
+            "total_tokens": 157,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 5
+              },
+              "prompt_tokens": 149,
+              "total_tokens": 157
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 904.717
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 904.717,
             "model": "ergo",
-            "response_model": "ergo"
+            "prompt_tokens": 53,
+            "reasoning_tokens": 8,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "ergo",
+            "success": true,
+            "total_tokens": 61,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 8
+              },
+              "prompt_tokens": 53,
+              "total_tokens": 61
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 493.628
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
             "http_status": 404,
-            "model": "nemohonk-flash"
+            "latency_ms": 493.628,
+            "model": "nemohonk-flash",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 502.399
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
             "http_status": 404,
-            "model": "nemohonk-nano"
+            "latency_ms": 502.399,
+            "model": "nemohonk-nano",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           }
         ],
         "http_status": 200,
@@ -6418,8 +6718,8 @@
         "status": "not_available",
         "usd": null
       },
-      "repo_commit": "3eb949d947eb2cf95d637e74c0bd583aa6229361",
-      "script_sha256": "807a49b05a3da815fb1532668741817db92d42894276008ed5642213524e5f00",
+      "repo_commit": "ea210cda11b69fb69fd406eb0047fa5de7577e0c",
+      "script_sha256": "c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6",
       "suite": "scale",
       "system": {
         "machine": "x86_64",
@@ -6431,20 +6731,20 @@
       "totals": {
         "arms": 6,
         "calls": 108,
-        "completion_tokens": 6764,
+        "completion_tokens": 7316,
         "context_budget_violations_actual": 0,
         "context_budget_violations_allocated": 0,
         "cost_status": "not_available: Rosetta models API exposes no price/cost field",
         "empty_responses": 0,
         "failed_calls": 0,
-        "max_prompt_plus_completion_tokens": 346,
+        "max_prompt_plus_completion_tokens": 579,
         "max_prompt_plus_max_tokens": 1114,
         "prompt_tokens": 7509,
-        "reasoning_tokens": 6041,
+        "reasoning_tokens": 6593,
         "retries": 0,
         "successful_calls": 108,
         "timeouts": 0,
-        "total_tokens": 14273,
+        "total_tokens": 14825,
         "truncated_responses": 0,
         "usd_cost": null
       }
@@ -6472,6 +6772,19 @@
         "timeout_s": 45.0,
         "tools": []
       },
+      "direct_probe_accounting": {
+        "attempts": 5,
+        "calls": 5,
+        "completion_tokens": 24,
+        "failed_calls": 2,
+        "note": "Direct /v1/chat/completions availability probes run once per requested model before matrix arms; their calls and tokens are listed here and are NOT included in totals.calls or totals token sums.",
+        "prompt_tokens": 222,
+        "reasoning_tokens": 19,
+        "retries": 0,
+        "scope": "outside_matrix_totals",
+        "successful_calls": 3,
+        "total_tokens": 246
+      },
       "filesystems": {
         "output_parent": "nfs4",
         "script_dir": "ext4"
@@ -6482,12 +6795,12 @@
             "detail_url": "/admin/api/metrics",
             "errors_last_hour": 0,
             "ready": true,
-            "requests_total": 121139,
-            "server_time": 1797691847287,
+            "requests_total": 122920,
+            "server_time": 1797693187695,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 2473.2,
+            "uptime_seconds": 3813.7,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6500,12 +6813,12 @@
             "detail_url": "/admin/api/metrics",
             "errors_last_hour": 2,
             "ready": true,
-            "requests_total": 120341,
-            "server_time": 1797691334950,
+            "requests_total": 122268,
+            "server_time": 1797692741481,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 1961.0,
+            "uptime_seconds": 3367.5,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6517,29 +6830,166 @@
       "models_api": {
         "direct_probes": [
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 777.797
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 777.797,
             "model": "inkling-2-small",
-            "response_model": "inkling-2-small"
+            "prompt_tokens": 20,
+            "reasoning_tokens": 6,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "inkling-2-small",
+            "success": true,
+            "total_tokens": 28,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 6
+              },
+              "prompt_tokens": 20,
+              "total_tokens": 28
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 665.232
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 665.232,
             "model": "muse-spark-open",
-            "response_model": "muse-spark-bf16"
+            "prompt_tokens": 149,
+            "reasoning_tokens": 5,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "muse-spark-bf16",
+            "success": true,
+            "total_tokens": 157,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 5
+              },
+              "prompt_tokens": 149,
+              "total_tokens": 157
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 605.719
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 605.719,
             "model": "ergo",
-            "response_model": "ergo"
+            "prompt_tokens": 53,
+            "reasoning_tokens": 8,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "ergo",
+            "success": true,
+            "total_tokens": 61,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 8
+              },
+              "prompt_tokens": 53,
+              "total_tokens": 61
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 470.308
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
             "http_status": 404,
-            "model": "nemohonk-flash"
+            "latency_ms": 470.308,
+            "model": "nemohonk-flash",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 549.928
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
             "http_status": 404,
-            "model": "nemohonk-nano"
+            "latency_ms": 549.928,
+            "model": "nemohonk-nano",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           }
         ],
         "http_status": 200,
@@ -6661,8 +7111,8 @@
         "status": "not_available",
         "usd": null
       },
-      "repo_commit": "3eb949d947eb2cf95d637e74c0bd583aa6229361",
-      "script_sha256": "807a49b05a3da815fb1532668741817db92d42894276008ed5642213524e5f00",
+      "repo_commit": "ea210cda11b69fb69fd406eb0047fa5de7577e0c",
+      "script_sha256": "c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6",
       "suite": "team4",
       "system": {
         "machine": "x86_64",
@@ -6674,20 +7124,20 @@
       "totals": {
         "arms": 5,
         "calls": 360,
-        "completion_tokens": 40415,
+        "completion_tokens": 41245,
         "context_budget_violations_actual": 0,
         "context_budget_violations_allocated": 0,
         "cost_status": "not_available: Rosetta models API exposes no price/cost field",
         "empty_responses": 0,
         "failed_calls": 0,
-        "max_prompt_plus_completion_tokens": 857,
+        "max_prompt_plus_completion_tokens": 759,
         "max_prompt_plus_max_tokens": 1307,
-        "prompt_tokens": 49956,
-        "reasoning_tokens": 35814,
-        "retries": 2,
+        "prompt_tokens": 50001,
+        "reasoning_tokens": 36601,
+        "retries": 0,
         "successful_calls": 360,
-        "timeouts": 2,
-        "total_tokens": 90371,
+        "timeouts": 0,
+        "total_tokens": 91246,
         "truncated_responses": 0,
         "usd_cost": null
       }
@@ -6715,6 +7165,19 @@
         "timeout_s": 45.0,
         "tools": []
       },
+      "direct_probe_accounting": {
+        "attempts": 5,
+        "calls": 5,
+        "completion_tokens": 24,
+        "failed_calls": 2,
+        "note": "Direct /v1/chat/completions availability probes run once per requested model before matrix arms; their calls and tokens are listed here and are NOT included in totals.calls or totals token sums.",
+        "prompt_tokens": 222,
+        "reasoning_tokens": 19,
+        "retries": 0,
+        "scope": "outside_matrix_totals",
+        "successful_calls": 3,
+        "total_tokens": 246
+      },
       "filesystems": {
         "output_parent": "nfs4",
         "script_dir": "ext4"
@@ -6725,12 +7188,12 @@
             "detail_url": "/admin/api/metrics",
             "errors_last_hour": 2,
             "ready": true,
-            "requests_total": 120339,
-            "server_time": 1797691328006,
+            "requests_total": 122265,
+            "server_time": 1797692734951,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 1954.0,
+            "uptime_seconds": 3361.0,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6743,12 +7206,12 @@
             "detail_url": "/admin/api/metrics",
             "errors_last_hour": 0,
             "ready": true,
-            "requests_total": 120230,
-            "server_time": 1797691249929,
+            "requests_total": 122145,
+            "server_time": 1797692643131,
             "server_tz_name": "UTC",
             "server_tz_offset_minutes": 0,
             "status": "degraded",
-            "uptime_seconds": 1875.9,
+            "uptime_seconds": 3269.1,
             "versions": {
               "core": "0.14.1",
               "gateway": "0.14.1"
@@ -6760,29 +7223,166 @@
       "models_api": {
         "direct_probes": [
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 919.638
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 919.638,
             "model": "inkling-2-small",
-            "response_model": "inkling-2-small"
+            "prompt_tokens": 20,
+            "reasoning_tokens": 6,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "inkling-2-small",
+            "success": true,
+            "total_tokens": 28,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 6
+              },
+              "prompt_tokens": 20,
+              "total_tokens": 28
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 775.85
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 775.85,
             "model": "muse-spark-open",
-            "response_model": "muse-spark-bf16"
+            "prompt_tokens": 149,
+            "reasoning_tokens": 5,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "muse-spark-bf16",
+            "success": true,
+            "total_tokens": 157,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 5
+              },
+              "prompt_tokens": 149,
+              "total_tokens": 157
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 200,
+                "latency_ms": 4630.904
+              }
+            ],
+            "completion_tokens": 8,
+            "error": null,
+            "finish_reason": "length",
             "http_status": 200,
+            "latency_ms": 4630.904,
             "model": "ergo",
-            "response_model": "ergo"
+            "prompt_tokens": 53,
+            "reasoning_tokens": 8,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "response_model": "ergo",
+            "success": true,
+            "total_tokens": 61,
+            "usage": {
+              "completion_tokens": 8,
+              "completion_tokens_details": {
+                "reasoning_tokens": 8
+              },
+              "prompt_tokens": 53,
+              "total_tokens": 61
+            },
+            "usage_present": true
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 451.102
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-flash'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-s",
             "http_status": 404,
-            "model": "nemohonk-flash"
+            "latency_ms": 451.102,
+            "model": "nemohonk-flash",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           },
           {
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "attempts": [
+              {
+                "attempt": 1,
+                "http_status": 404,
+                "latency_ms": 484.204
+              }
+            ],
             "body_head": "{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
+            "completion_tokens": 0,
+            "error": "http_404:{\"error\": {\"message\": \"Unknown model: 'nemohonk-nano'. Configured models: anthropic/claude-haiku-4.5, beam-1.0-fp8, claude-haiku-5.5, claude-opus-5.5, claude-so",
             "http_status": 404,
-            "model": "nemohonk-nano"
+            "latency_ms": 484.204,
+            "model": "nemohonk-nano",
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "request_params": {
+              "max_attempts": 1,
+              "max_tokens": 8,
+              "temperature": 0,
+              "tools": []
+            },
+            "success": false,
+            "total_tokens": 0,
+            "usage_present": false
           }
         ],
         "http_status": 200,
@@ -6904,8 +7504,8 @@
         "status": "not_available",
         "usd": null
       },
-      "repo_commit": "3eb949d947eb2cf95d637e74c0bd583aa6229361",
-      "script_sha256": "807a49b05a3da815fb1532668741817db92d42894276008ed5642213524e5f00",
+      "repo_commit": "ea210cda11b69fb69fd406eb0047fa5de7577e0c",
+      "script_sha256": "c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6",
       "suite": "worker_only",
       "system": {
         "machine": "x86_64",
@@ -6917,7 +7517,7 @@
       "totals": {
         "arms": 5,
         "calls": 90,
-        "completion_tokens": 6506,
+        "completion_tokens": 6447,
         "context_budget_violations_actual": 0,
         "context_budget_violations_allocated": 0,
         "cost_status": "not_available: Rosetta models API exposes no price/cost field",
@@ -6926,11 +7526,11 @@
         "max_prompt_plus_completion_tokens": 358,
         "max_prompt_plus_max_tokens": 1241,
         "prompt_tokens": 9155,
-        "reasoning_tokens": 5895,
+        "reasoning_tokens": 5836,
         "retries": 0,
         "successful_calls": 90,
         "timeouts": 0,
-        "total_tokens": 15661,
+        "total_tokens": 15602,
         "truncated_responses": 0,
         "usd_cost": null
       }
@@ -6938,21 +7538,24 @@
   },
   "generator": {
     "file": "summarize_results.py",
-    "sha256": "11648d4783f336a283e7ac5e66b4c1db26a4063cda1ac0745744d67f64e4e0ae"
+    "sha256": "5f26809340584215de154f95a6b3b4e3a751904672d638fd93dc998e364b5921"
   },
   "grand_totals": {
     "arms": 23,
     "calls": 846,
     "completed_tasks": 414,
+    "direct_probe_calls": 20,
+    "direct_probe_failed_calls": 8,
+    "direct_probe_total_tokens": 984,
     "empty_responses": 0,
     "failed_calls": 0,
-    "retries": 2,
+    "retries": 0,
     "successful_calls": 846,
     "tasks": 414,
-    "timeouts": 2,
-    "total_tokens": 189385,
+    "timeouts": 0,
+    "total_tokens": 190228,
     "truncated_responses": 0,
     "verified_tasks": 414
   },
-  "script_sha256": "807a49b05a3da815fb1532668741817db92d42894276008ed5642213524e5f00"
+  "script_sha256": "c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6"
 }

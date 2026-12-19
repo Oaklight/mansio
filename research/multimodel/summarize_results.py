@@ -70,6 +70,9 @@ def main() -> int:
         "tasks": 0,
         "completed_tasks": 0,
         "verified_tasks": 0,
+        "direct_probe_calls": 0,
+        "direct_probe_failed_calls": 0,
+        "direct_probe_total_tokens": 0,
     }
     for name in FILES:
         path = res_dir / name
@@ -83,6 +86,7 @@ def main() -> int:
             "suite": data.get("suite"),
             "config": data.get("config"),
             "models_api": data.get("models_api"),
+            "direct_probe_accounting": data.get("direct_probe_accounting"),
             "gateway_health": data.get("gateway_health"),
             "system": data.get("system"),
             "filesystems": data.get("filesystems"),
@@ -94,6 +98,12 @@ def main() -> int:
                 grand[field] += len(data["arms"])
             elif field in ("tasks", "completed_tasks", "verified_tasks"):
                 grand[field] += sum(a["aggregate"][field] for a in data["arms"])
+            elif field == "direct_probe_calls":
+                grand[field] += int(data.get("direct_probe_accounting", {}).get("calls", 0) or 0)
+            elif field == "direct_probe_failed_calls":
+                grand[field] += int(data.get("direct_probe_accounting", {}).get("failed_calls", 0) or 0)
+            elif field == "direct_probe_total_tokens":
+                grand[field] += int(data.get("direct_probe_accounting", {}).get("total_tokens", 0) or 0)
             else:
                 grand[field] += int(data["totals"].get(field, 0) or 0)
         for arm in data["arms"]:
