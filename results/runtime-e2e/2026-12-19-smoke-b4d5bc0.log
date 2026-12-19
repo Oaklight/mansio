@@ -1,0 +1,12 @@
+captured_at_utc=2026-12-19T23:59:20Z
+source_commit=b4d5bc0d40234a9040369f0ff26da197183055a6
+script_sha256=28d62c4fc38fff97d3a68e361616fa82db6516696439e204739b4db15dc53b6b
+command=timeout 300 python3 scripts/e2e_two_agent.py --workdir <tmp_local_ext4>
+exit_code=0
+tunnel=documented 127.0.0.1:18443 via temporary ssh forward to lambda10 (closed after run)
+model_requested=inkling-2-small model_returned=inkling-2-small
+probe_http_status=200 probe_total_tokens=60
+turns_acked=3 final_pending_for_user=1 turns=3
+gateway_errors=[] errors=[]
+stderr_bytes=0
+api_key_recorded=false api_key_scanned_clean=true

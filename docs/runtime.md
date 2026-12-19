@@ -183,7 +183,9 @@ mailbox rows (three acked, final pending for `user`), final hop 3, final
 artifact `sha256:f0bdd81e...` resolving as `user` with `pass: true`, elapsed
 about 2.5 s. (Re-run values vary by model output.) The script now runs one
 initial `probe()` request before those turns; the observation above predates
-that probe addition and was not re-run in this rewrite.
+that probe addition. A sanitized smoke manifest and log captured at exact HEAD
+`b4d5bc0` are archived under
+`results/runtime-e2e/2026-12-19-smoke-b4d5bc0.manifest.json` and `.log`.
 
 ## Limits and rollback
 

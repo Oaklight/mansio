@@ -1,0 +1,179 @@
+{
+  "api_key_recorded": false,
+  "api_key_scanned_clean": true,
+  "artifacts": [
+    {
+      "digest": "sha256:9d13dafc5fb0bdb7ba41b0d5ad98cb5b85bdaf90056c4669799b9bb9fead76e2",
+      "message_id": "reply-6ea5c05c35e740cbbafbea95",
+      "producer": "alice",
+      "recipient": "bob",
+      "sender": "alice",
+      "size": 34
+    },
+    {
+      "digest": "sha256:f0bdd81e1128dc51e86028ccb68d24b8f33f0583b83b52b7f4c0531839186345",
+      "message_id": "reply-550ce4d481b2502fa68f731a",
+      "producer": "bob",
+      "recipient": "alice",
+      "sender": "bob",
+      "size": 122
+    }
+  ],
+  "captured_at_utc": "2026-12-19T23:59:20Z",
+  "command": "timeout 300 python3 scripts/e2e_two_agent.py --workdir <tmp_local_ext4>",
+  "elapsed_s": 3.533,
+  "errors": [],
+  "exit_code": 0,
+  "final": {
+    "artifact": {
+      "content": {
+        "pass": true,
+        "reviewed_digest": "sha256:9d13dafc5fb0bdb7ba41b0d5ad98cb5b85bdaf90056c4669799b9bb9fead76e2",
+        "verdict": "PASS"
+      },
+      "digest": "sha256:f0bdd81e1128dc51e86028ccb68d24b8f33f0583b83b52b7f4c0531839186345",
+      "size": 122,
+      "uri": "cas://sha256/f0bdd81e1128dc51e86028ccb68d24b8f33f0583b83b52b7f4c0531839186345"
+    },
+    "hop": 3,
+    "revises": "reply-550ce4d481b2502fa68f731a",
+    "text": "OK"
+  },
+  "gateway_errors": [],
+  "http_status": 200,
+  "http_status_evidence": "probe recorded HTTP 200; each turn reaches acked only after a 200 response (non-200 raises RosettaError)",
+  "kind": "single low-call sequential smoke (1 probe + 3 turns, concurrency 1)",
+  "messages": [
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "task-1",
+      "recipient": "alice",
+      "revision": 4,
+      "sender": "user",
+      "status": "acked"
+    },
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "reply-6ea5c05c35e740cbbafbea95",
+      "recipient": "bob",
+      "revision": 4,
+      "sender": "alice",
+      "status": "acked"
+    },
+    {
+      "attempt": 1,
+      "fence": 1,
+      "id": "reply-550ce4d481b2502fa68f731a",
+      "recipient": "alice",
+      "revision": 4,
+      "sender": "bob",
+      "status": "acked"
+    },
+    {
+      "attempt": 0,
+      "fence": 0,
+      "id": "reply-e7641a22863bd263d5b5f9e5",
+      "recipient": "user",
+      "revision": 1,
+      "sender": "alice",
+      "status": "pending"
+    }
+  ],
+  "model_requested": "inkling-2-small",
+  "model_returned": "inkling-2-small",
+  "ok": true,
+  "policy": {
+    "authorization_basis": "user-level bounded research authorization; no site-owner ticket",
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_run": false,
+    "site_owner_specific_approval": "unconfirmed",
+    "site_policy_checked": true,
+    "sqlite_location": "local tmp ext4 workdir"
+  },
+  "probe": {
+    "finish_reason": "stop",
+    "http_status": 200,
+    "ok": true,
+    "response_model": "inkling-2-small",
+    "usage": {
+      "completion_tokens": 40,
+      "prompt_tokens": 20,
+      "reasoning_tokens": 32,
+      "total_tokens": 60
+    }
+  },
+  "record": "mansio-v1-runtime-e2e-live-smoke",
+  "script": "scripts/e2e_two_agent.py",
+  "script_sha256": "28d62c4fc38fff97d3a68e361616fa82db6516696439e204739b4db15dc53b6b",
+  "source_commit": "b4d5bc0d40234a9040369f0ff26da197183055a6",
+  "stderr_bytes": 0,
+  "tunnel": {
+    "connect_to": [
+      "127.0.0.1",
+      18443
+    ],
+    "documented": true,
+    "host": "rosetta.service.oaklight.top",
+    "lambda10_health": {
+      "http_status": 200,
+      "remote_ip": "127.0.0.1",
+      "ssl_verify_result": 0
+    },
+    "lambda10_listener": "127.0.0.1:18443",
+    "public_dns_used": false,
+    "transport": "temporary ssh local forward 127.0.0.1:18443 -> lambda10 127.0.0.1:18443, closed after run",
+    "workstation_unit": "lambda10-rosetta-tunnel.service active"
+  },
+  "turns": [
+    {
+      "agent": "alice",
+      "fence": 1,
+      "finish_reason": "stop",
+      "message_id": "task-1",
+      "reply_message_id": "reply-6ea5c05c35e740cbbafbea95",
+      "reply_to": "bob",
+      "response_model": "inkling-2-small",
+      "reused_effect": false,
+      "usage": {
+        "completion_tokens": 39,
+        "prompt_tokens": 31,
+        "reasoning_tokens": 31,
+        "total_tokens": 70
+      }
+    },
+    {
+      "agent": "bob",
+      "fence": 1,
+      "finish_reason": "stop",
+      "message_id": "reply-6ea5c05c35e740cbbafbea95",
+      "reply_message_id": "reply-550ce4d481b2502fa68f731a",
+      "reply_to": "alice",
+      "response_model": "inkling-2-small",
+      "reused_effect": false,
+      "usage": {
+        "completion_tokens": 64,
+        "prompt_tokens": 66,
+        "reasoning_tokens": 56,
+        "total_tokens": 130
+      }
+    },
+    {
+      "agent": "alice",
+      "fence": 1,
+      "finish_reason": "stop",
+      "message_id": "reply-550ce4d481b2502fa68f731a",
+      "reply_message_id": "reply-e7641a22863bd263d5b5f9e5",
+      "reply_to": "user",
+      "response_model": "inkling-2-small",
+      "reused_effect": false,
+      "usage": {
+        "completion_tokens": 117,
+        "prompt_tokens": 110,
+        "reasoning_tokens": 109,
+        "total_tokens": 227
+      }
+    }
+  ]
+}
