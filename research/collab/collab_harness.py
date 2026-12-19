@@ -1617,6 +1617,17 @@ def _collect_queue_waits(trials: list[dict[str, Any]]) -> list[float]:
 
 
 def aggregate_suite(args: argparse.Namespace, trials: list[dict[str, Any]]) -> dict[str, Any]:
+    if args.suite == "stale":
+        return {
+            "trials_total": len(trials),
+            "groups": {},
+            "stale_summary": {
+                "takeover_trials": sum(1 for t in trials if t.get("takeover_observed")),
+                "stale_rejected_trials": sum(1 for t in trials if t.get("stale_completion_rejected") is True),
+                "second_complete_ok_trials": sum(1 for t in trials if t.get("second_complete_ok")),
+                "naive_accepted_stale_trials": sum(1 for t in trials if t.get("naive_accepted_stale_completion") is True),
+            },
+        }
     groups: dict[str, list[dict[str, Any]]] = {}
 
     def add(label: str, trial: dict[str, Any]) -> None:
