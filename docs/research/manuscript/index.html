@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mansio v1 — Database-First Agent Coordination: A Systems Research Manuscript</title>
+<meta name="description" content="Mansio v1 research manuscript: database-first many-to-many agent coordination, SQLite WAL mailbox, evidence and limitations.">
+<style>
+:root{--bg:#fcfcfa;--fg:#1a1a1e;--muted:#5b5b66;--accent:#1a4d7a;--border:#e2e2de;--card:#fff;--code:#f2f2ef;--warn:#7a4a00;--warnbg:#fef6e6}
+:root[data-theme=dark]{--bg:#121214;--fg:#e8e8ea;--muted:#9a9aa3;--accent:#6aa6e0;--border:#2a2a30;--card:#1c1c20;--code:#25252b;--warnbg:#2a2210}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.7 "Source Serif 4",Georgia,serif;background:var(--bg);color:var(--fg)}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
+a:hover{border-bottom-color:currentColor}
+header.hero{max-width:900px;margin:0 auto;padding:3rem 1rem 1.5rem}
+header.hero h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4rem}
+header.hero .subtitle{color:var(--muted);font-size:1.05rem}
+header.hero .meta{margin-top:1rem;font-size:.88rem;color:var(--muted)}
+nav.toc{max-width:900px;margin:0 auto;padding:1rem;background:var(--card);border:1px solid var(--border);border-radius:10px}
+nav.toc ol{margin:.4rem 0;padding-left:1.4rem}
+nav.toc li{margin:.2rem 0}
+main{max-width:900px;margin:1.5rem auto;padding:0 1rem}
+section{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem 1.4rem;margin:1.2rem 0}
+h2{font-size:1.25rem;margin:0 0 .6rem;border-bottom:1px solid var(--border);padding-bottom:.35rem}
+h3{font-size:1.05rem;margin:1rem 0 .4rem}
+p{margin:.6rem 0}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin:.6rem 0}
+th,td{border:1px solid var(--border);padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--code)}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:.88em}
+code{background:var(--code);padding:.1em .35em;border-radius:6px}
+pre{background:var(--code);padding:.8rem;border-radius:8px;overflow:auto}
+.badge{display:inline-block;font-size:.72rem;padding:.15rem .45rem;border-radius:999px;border:1px solid var(--border);background:var(--code);color:var(--muted)}
+.callout{border-left:4px solid #b78a1a;background:var(--warnbg);padding:.7rem .9rem;border-radius:8px;margin:.8rem 0;font-size:.93rem}
+figure{margin:.8rem 0;text-align:center}
+figure svg{max-width:100%;height:auto}
+figcaption{font-size:.85rem;color:var(--muted);margin-top:.3rem}
+footer{max-width:900px;margin:1rem auto 3rem;padding:0 1rem;color:var(--muted);font-size:.85rem}
+@media(max-width:700px){header.hero h1{font-size:1.45rem}section{padding:1rem}}
+</style>
+</head>
+<body>
+<header class="hero">
+<h1>Mansio v1: Database-First Coordination for Many-to-Many Agent Collaboration</h1>
+<div class="subtitle">A systems research manuscript — evolving draft, evidence-grounded, no production-readiness claims</div>
+<div class="meta">
+Draft 2026-12-19 · Branch <code>research/mansio-v1-manuscript</code> · Base <code>main@633ee6a</code><br>
+Authors: Mansio v1 contributors · License: same as repository · <span class="badge">DRAFT</span> <span class="badge">NOT PRODUCTION READY</span>
+</div>
+</header>
+
+<nav class="toc">
+<strong>Contents</strong>
+<ol>
+<li><a href="#abstract">Abstract</a></li>
+<li><a href="#motivation">Motivation &amp; Problem Definition</a></li>
+<li><a href="#model">System Model: Many-to-Many Membership</a></li>
+<li><a href="#architecture">Architecture &amp; Semantics</a></li>
+<li><a href="#rqs">Research Questions &amp; Hypotheses</a></li>
+<li><a href="#methods">Methods &amp; Baselines</a></li>
+<li><a href="#evidence">Evidence (verified only)</a></li>
+<li><a href="#findings">Findings, Negative Results &amp; Limitations</a></li>
+<li><a href="#threats">Threats to Validity</a></li>
+<li><a href="#planned">Planned Long-Horizon Study — PLANNED</a></li>
+<li><a href="#repro">Reproducibility &amp; Provenance</a></li>
+<li><a href="#refs">References</a></li>
+</ol>
+</nav>
+
+<main>
+
+<section id="abstract">
+<h2>1. Abstract</h2>
+<p>Mansio v1 explores <strong>database-first</strong> coordination for LLM agents: the durable database is the source of truth for messages, task leases, cursors, revisions, and acknowledgements. Runtime adapters decide when to wake a live agent; notification is a hint, not delivery proof. We study many-to-many membership (agents work on multiple concurrent projects; projects have many agents) over SQLite WAL with single-flight inbox delivery, leases/fencing, idempotency, and artifact references decoupled from transport.</p>
+<p>This manuscript reports the current state as of 2026-12-19 on <code>main@633ee6a</code> plus two open PRs: <a href="https://github.com/Oaklight/mansio/pull/603">PR #603</a> (crash-safe worker / two-agent handoff) and <a href="https://github.com/Oaklight/mansio/pull/604">PR #604</a> (dependent collaboration harness). Only verified, committed artifacts are cited. Planned work is explicitly marked <span class="badge">PLANNED</span>.</p>
+</section>
+
+<section id="motivation">
+<h2>2. Motivation &amp; Problem Definition</h2>
+<h3>Novelty</h3>
+<p>Prior Mansio v0 was server-centric. v1 inverts this: no mandatory central write queue or always-on orchestrator; SQLite locally, with other backends validated empirically per <code>MIGRATION.md</code> gates. Artifact references are independent of Git/filesystem/object-store. The research contribution is the coordination semantics under overlapping groups and long-horizon, potentially self-hosting workloads.</p>
+<h3>Problem</h3>
+<p>How to provide exactly-once-per-recipient delivery, crash recovery, stale-task fencing, bounded wake coalescing, and artifact integrity without a central coordinator, while allowing an agent to participate in multiple projects concurrently?</p>
+</section>
+
+<section id="model">
+<h2>3. System Model: Many-to-Many Membership</h2>
+<figure>
+<svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t1">
+<title id="t1">Agents and projects as bipartite membership</title>
+<rect width="700" height="260" rx="12" fill="none" stroke="#ddd"/>
+<!-- agents -->
+<g font-family="sans-serif" font-size="13">
+<circle cx="120" cy="60" r="28" fill="#e8eef6" stroke="#1a4d7a"/><text x="120" y="65" text-anchor="middle">A1</text>
+<circle cx="120" cy="130" r="28" fill="#e8eef6" stroke="#1a4d7a"/><text x="120" y="135" text-anchor="middle">A2</text>
+<circle cx="120" cy="200" r="28" fill="#e8eef6" stroke="#1a4d7a"/><text x="120" y="205" text-anchor="middle">A3</text>
+<rect x="480" y="30" width="120" height="40" rx="8" fill="#fef6e6" stroke="#b78a1a"/><text x="540" y="55" text-anchor="middle">Project P1</text>
+<rect x="480" y="110" width="120" height="40" rx="8" fill="#fef6e6" stroke="#b78a1a"/><text x="540" y="135" text-anchor="middle">Project P2</text>
+<rect x="480" y="190" width="120" height="40" rx="8" fill="#fef6e6" stroke="#b78a1a"/><text x="540" y="215" text-anchor="middle">Project P3</text>
+<g stroke="#888" stroke-width="1.6" fill="none">
+<path d="M150 70 C260 60 360 40 480 45"/><path d="M150 125 C300 100 360 120 480 125"/>
+<path d="M150 135 C300 170 360 195 480 205"/><path d="M150 190 C300 210 360 125 480 130"/>
+</g>
+</g>
+</svg>
+<figcaption>Fig. 1 — Agents may belong to multiple projects; projects have many agents. Overlapping groups share leases, cursors, and artifact namespaces per-project.</figcaption>
+</figure>
+<p>Membership is a bipartite relation. Scheduling is per-project isolated; cross-project contention is handled by per-project leases and idempotency keys, not global locks.</p>
+</section>
+
+<section id="architecture">
+<h2>4. Architecture &amp; Semantics</h2>
+<h3>Components</h3>
+<ul>
+<li><strong>SQLite WAL mailbox</strong> — durable source of truth for messages, cursors, ACKs, revisions. Node-local ext4 only for WAL (no NFS WAL).</li>
+<li><strong>Mailbox &amp; Worker</strong> — <code>Mailbox</code> (PR #594) + <code>AgentWorker</code> (PR #603): claim/renew/fenced ACK, namespaced <code>runtime_meta</code>/<code>runtime_effects</code> journal (<code>schema_version=1</code>, never touches <code>PRAGMA user_version</code>), replay/idempotency, hop/revision/retraction/cycle validation.</li>
+<li><strong>Runtime adapters</strong> — <code>RuntimeAdapter</code> protocol, <code>RuntimeCapabilities</code> (agentabi-shaped), <code>SafePoint</code> S0/S1/S2 only, sliding-window <code>WakeBudget</code> + circuit breaker.</li>
+<li><strong>Artifacts</strong> — immutable content digest/size/type/reference; optional local CAS after integrity/lifecycle tests. Decoupled from transport.</li>
+<li><strong>Project isolation &amp; scheduling</strong> — per-project namespaces; delivery is polling (wake is hint); bounded coalescing.</li>
+</ul>
+<figure>
+<svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
+<rect x="20" y="30" width="140" height="60" rx="8" fill="#eef6ee" stroke="#2a6b2a"/><text x="90" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Agents / Runtimes</text><text x="90" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">wake hint</text>
+<rect x="200" y="30" width="140" height="60" rx="8" fill="#e8eef6" stroke="#1a4d7a"/><text x="270" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Mailbox (SQLite WAL)</text><text x="270" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">single-flight</text>
+<rect x="380" y="30" width="140" height="60" rx="8" fill="#fef6e6" stroke="#b78a1a"/><text x="450" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Leases / Fencing</text><text x="450" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">claim/renew/ACK</text>
+<rect x="560" y="30" width="140" height="60" rx="8" fill="#f2eef8" stroke="#5a3d8a"/><text x="630" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Artifacts (CAS)</text><text x="630" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">digest ref</text>
+<g stroke="#888" fill="none" stroke-width="1.6" marker-end="url(#a)"><defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#888"/></marker></defs>
+<line x1="160" y1="60" x2="200" y2="60"/><line x1="340" y1="60" x2="380" y2="60"/><line x1="520" y1="60" x2="560" y2="60"/>
+</g>
+<text x="360" y="150" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#5b5b66">Notification = hint · Delivery proof = DB ACK · No central write queue</text>
+</svg>
+<figcaption>Fig. 2 — Data plane: polling mailbox with lease/fencing; wake hints do not imply delivery.</figcaption>
+</figure>
+</section>
+
+<section id="rqs">
+<h2>5. Research Questions &amp; Hypotheses</h2>
+<p>Per PR #604 predeclared RQs (README at <code>88c6761</code>): H1a steady-state benefit, H1b crash recovery, H2 token/wall overhead vs fair SQLite polling, H3 model/pipeline effects, H4 retry on 521, H5 stale fencing, H6 cost. Negative-outcome criteria predeclared. Only H1-H6 as stated in #604 are treated as tested; others are <span class="badge">PLANNED</span>.</p>
+</section>
+
+<section id="methods">
+<h2>6. Methods &amp; Baselines</h2>
+<h3>Suites (PR #604)</h3>
+<table>
+<tr><th>Suite</th><th>Config</th><th>Status</th></tr>
+<tr><td>core</td><td>2 protocols × agents 2/4/8/16 × 2 seeds; 3-stage dependency chain</td><td>16/16 trials complete (2026-12-19)</td></tr>
+<tr><td>models</td><td>5 homogeneous + 3 mixed-role × 4 agents × 2 seeds</td><td>47/48 jobs verified (1 truncated)</td></tr>
+<tr><td>fault521</td><td>synthetic HTTP 521 injection</td><td>8/8 retried, 0 real 521 observed</td></tr>
+<tr><td>crash / stale</td><td>SIGKILL before/after model; lease takeover with stale payload</td><td>verified (see Evidence)</td></tr>
+</table>
+<h3>Baselines</h3>
+<p><strong>Fair SQLite polling</strong> with leases/fences (independent implementation, not Mansio code) vs Mansio <code>mansio_v1.mailbox.Mailbox</code> (PR #594 blob <code>6484414f…</code>) vs <code>sqlite_polling_naive</code> ablation (no lease recovery/fencing). WAL on node-local ext4; results/logs on NFS; 1 CPU, nice 19, ulimits, bounded rate limits.</p>
+<p>Deterministic local tests: PR #603 <code>pytest tests -o addopts="" -q → 121 passed, 1 skipped</code>; PR #604 <code>research/collab/tests/test_collab.py → 13 passed</code>.</p>
+</section>
+
+<section id="evidence">
+<h2>7. Evidence — Verified Only</h2>
+<div class="callout"><strong>Provenance rule:</strong> Numbers below are from PR #604 body citing HEAD <code>232b1f6</code>, script <code>2026dd7</code>, window 2026-12-19T16:55–17:07Z. No values are invented. Where pricing is unavailable, cost is reported as <code>null</code>.</div>
+<ul>
+<li><strong>Core (H1a/H2):</strong> 96/96 jobs oracle-verified; 0 duplicates/stale/protocol errors/retries/429/521. Both protocols 100%. Tokens/verified within 0.79%; wall p50 within 14.1% with inconsistent sign — below predeclared 20% materiality → <em>negative for steady-state Mansio benefit on this bounded workload</em>. <code>in_flight_calls_at_timeout=0</code>, <code>threads_alive_after_join=0</code>.</li>
+<li><strong>Models (H3):</strong> cheap/mixed-cheap 6/6 (e.g. flash 262.0, nano 284.8 tokens/verified); homogeneous_muse 6/6 at 1138.3 tokens/verified; mixed_inkling_muse_flash 5/6 (muse stage returned empty <code>finish_reason=length</code> at 1024 cap).</li>
+<li><strong>Fault521 (H4):</strong> 8/8 synthetic retries succeeded; 0 real 521 observed.</li>
+<li><strong>Crash/stale (H1b/H5):</strong> Mansio and fair polling each 4/4 verified after SIGKILL, recovery p50 7.49 s / 7.42 s (6 s lease included); naive 2/4. Stale completion rejected 4/4 with no premature next-stage side effect; naive accepted 2/2 with wrong input.</li>
+<li><strong>Cost (H6):</strong> <code>cost_usd</code> null / unavailable — gateway exposes no pricing; tokens used as proxy.</li>
+<li><strong>Runtime E2E (PR #603):</strong> live opt-in via <code>127.0.0.1:18443</code> SNI <code>rosetta.service.oaklight.top</code> through stdlib <code>http.client/ssl/socket</code>; <code>e2e_two_agent.py</code> 3 turns, 4 mailbox rows, final hop 3, artifact sha256 resolved, ~2.5 s; <code>ruff check → All checks passed</code>.</li>
+</ul>
+</section>
+
+<section id="findings">
+<h2>8. Findings, Negative Results &amp; Limitations</h2>
+<ul>
+<li>No measurable steady-state benefit of Mansio over fair polling on the tested 3-stage chain at 2–16 agents — negative result, valuable for scoping.</li>
+<li>Fencing/lease recovery matters: naive ablation fails crash/stale cases; correct fencing prevents wrong next-stage inputs.</li>
+<li>Model choice dominates tokens/verified (cheap pipelines ~260–470 vs muse ~1138); truncation at token caps can break pipelines.</li>
+<li>Limits: single-node SQLite only; no cross-backend comparison; bounded chain length; 1-CPU lambda10; no production readiness; at-least-once invocation if crash before journal commit; no lease heartbeat (set <code>lease_ms</code> &gt; adapter timeout); breaker per worker instance.</li>
+</ul>
+</section>
+
+<section id="threats">
+<h2>9. Threats to Validity</h2>
+<ul>
+<li>Single hardware profile (lambda10, 1 CPU, nice 19) — generalization untested.</li>
+<li>Synthetic dependency chain may not reflect real overlapping-group contention.</li>
+<li>No adversarial load or multi-datacenter latency; polling interval not varied systematically.</li>
+<li>Model behavior non-stationary; gateway pricing absent; token proxy imperfect for cost.</li>
+</ul>
+</section>
+
+<section id="planned">
+<h2>10. Planned Multi-Project 8+ Agent Long-Horizon / Self-Hosting Study — <span class="badge">PLANNED — NOT COMPLETED</span></h2>
+<div class="callout">This section describes <strong>planned</strong> work only. No results are claimed. It will require predeclared protocol, independent review, and gated integration per MIGRATION.md.</div>
+<p>Planned: multi-project (≥3 projects), 8+ concurrent agents, long-horizon tasks with overlapping membership, self-hosting variant where agents contribute to the manuscript/repo under fencing and review. Pre-registration, failure injection, and human-in-the-loop checks to be specified. Coordination with PR #604 agent for updates when results land, without blocking.</p>
+</section>
+
+<section id="repro">
+<h2>11. Reproducibility &amp; Provenance</h2>
+<ul>
+<li>Base: <code>main@633ee6a</code> — <code>README.md</code> + <code>MIGRATION.md</code> only.</li>
+<li>Evidence branches: <code>v1/runtime-e2e</code> (PR #603), <code>research/v1-dependent-collab</code> (PR #604).</li>
+<li>PR #604 artifacts: scripts, result JSONs, manifests with parameter maps, logs, <code>summary.json</code> with oracle recomputation, <code>SHA256SUMS</code>; API keys never recorded; WAL on node-local ext4, NFS only for results.</li>
+<li>Verification: deterministic pytest suites (121+13 passed), ruff, independent re-review PASS on both PRs, oracle recomputation.</li>
+<li>Chronology: 2026-12-19 foundation → PR #603 E2E → PR #604 suites (16:55–17:07Z) → this manuscript draft.</li>
+</ul>
+<pre>git fetch origin main research/v1-dependent-collab v1/runtime-e2e
+git show 633ee6a:README.md
+gh pr view 603 --json title,body,headRefName
+gh pr view 604 --json title,body,headRefName
+# reproduce deterministic tests
+python3 -m pytest tests -o addopts="" -q
+python3 -m pytest research/collab/tests/test_collab.py -q</pre>
+</section>
+
+<section id="refs">
+<h2>12. References</h2>
+<ol>
+<li>Mansio v1 — <code>README.md</code>, <code>MIGRATION.md</code> at <code>633ee6a</code>.</li>
+<li>Mailbox WAL — PR #594 / <code>e8c6b84</code>, blob <code>6484414f…</code>.</li>
+<li>Artifact contract / LocalCas — PR #595.</li>
+<li>Runtime &amp; worker — PR #603 (<code>v1/runtime-e2e</code>), docs/runtime.md.</li>
+<li>Dependent collaboration harness — PR #604 (<code>research/v1-dependent-collab</code>).</li>
+<li>Issue #602 — migration/experiment tracking.</li>
+<li>agentabi 0.5.0, toolregistry, llm-rosetta — as cited in PR #603 comparison table.</li>
+</ol>
+<p>Source files for this manuscript: <code>docs/research/manuscript/index.html</code> (this file). Optional companion: <code>docs/research/manuscript/methodology.html</code>.</p>
+</section>
+
+</main>
+
+<footer>
+<p>Mansio v1 research manuscript — draft. Content is research documentation, not marketing. No fabricated measurements, citations, or production-readiness claims. Validate links and rendering locally before PR.</p>
+<p><a href="methodology.html">Methodology companion →</a> · <a href="https://github.com/Oaklight/mansio">Repository</a></p>
+</footer>
+
+<script>
+// minimal: theme toggle, no deps
+(function(){
+  const k='mansio-theme';
+  function apply(t){ document.documentElement.setAttribute('data-theme', t); try{localStorage.setItem(k,t);}catch(e){} }
+  try{ const s=localStorage.getItem(k); if(s) apply(s); }catch(e){}
+})();
+</script>
+</body>
+</html>

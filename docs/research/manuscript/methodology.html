@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Methodology — Mansio v1 Manuscript</title>
+<style>
+:root{--bg:#fcfcfa;--fg:#1a1a1e;--muted:#5b5b66;--accent:#1a4d7a;--border:#e2e2de;--card:#fff;--code:#f2f2ef}
+body{margin:0;font:16px/1.7 Georgia,serif;background:var(--bg);color:var(--fg)}
+main{max-width:900px;margin:1.5rem auto;padding:0 1rem}
+section{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin:1rem 0}
+a{color:var(--accent)} code{background:var(--code);padding:.1em .35em;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:.9rem} th,td{border:1px solid var(--border);padding:.4rem .6rem} th{background:var(--code)}
+</style></head><body>
+<main>
+<p><a href="index.html">← Back to manuscript</a></p>
+<section>
+<h2>Methodology Companion</h2>
+<p>Detailed methods for PR #604 suites: parameters, seeds, stop conditions, and validation. Source: PR #604 body and committed manifests.</p>
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Seeds</td><td>e.g. 20261220 (models suite); 2 seeds per core config</td></tr>
+<tr><td>Protocols</td><td>mansio_v1 (Mailbox), sqlite_polling (fair, leases/fences), sqlite_polling_naive (ablation)</td></tr>
+<tr><td>Lease</td><td>6 s (recovery p50 ~7.4 s includes lease)</td></tr>
+<tr><td>Resources</td><td>lambda10, 1 CPU, nice 19, ulimits, bounded rate limits, ext4 WAL / NFS results</td></tr>
+<tr><td>Oracle</td><td>recomputed in summary.json; 96/96 jobs verified in core</td></tr>
+<tr><td>Checks</td><td>in_flight_calls_at_timeout=0, threads_alive_after_join=0, no duplicates</td></tr>
+</table>
+<p>All numbers must be traced to committed JSONs/SHA256SUMS; no extrapolation.</p>
+</section>
+</main>
+</body></html>
