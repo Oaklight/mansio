@@ -1272,9 +1272,15 @@ def main(argv: list[str] | None = None) -> int:
             set(m.strip() for m in args.scale_models.split(",") if m.strip())
         )
     health_start = client.fetch_health()
+    health_data = health_start.get("data") or {}
+    # /health returns "degraded" whenever ANY provider in the gateway is
+    # critical, including providers this probe does not call.  Fail closed on
+    # a missing/non-200 response or an unready gateway, but allow a ready
+    # gateway that reports degraded and record the exact start/end state.
     if (
         health_start.get("http_status") != 200
-        or (health_start.get("data") or {}).get("status") != "ok"
+        or health_data.get("ready") is not True
+        or health_data.get("status") not in ("ok", "degraded")
     ):
         raise SystemExit(f"gateway not healthy at start: {health_start}")
     models_audit = build_models_audit(client, run_models)
