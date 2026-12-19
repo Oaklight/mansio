@@ -107,6 +107,30 @@ def scalar_aggregate(trials: list[dict], path: str) -> dict[str, Any]:
     }
 
 
+def other_runnable_tasks() -> int:
+    """Count runnable tasks owned by other users without counting our workers."""
+    my_uid = os.getuid()
+    count = 0
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return 0
+    for entry in entries:
+        if not entry.isdigit():
+            continue
+        path = f"/proc/{entry}"
+        try:
+            if os.stat(path).st_uid == my_uid:
+                continue
+            stat = Path(path, "stat").read_text(encoding="utf-8", errors="replace")
+            tail = stat.rsplit(")", 1)[1].strip().split()
+            if tail and tail[0] == "R":
+                count += 1
+        except (OSError, IndexError):
+            continue
+    return count
+
+
 def host_snapshot() -> dict[str, Any]:
     """Capture read-only host load, memory, affinity, and limit facts."""
     load1, load5, load15 = os.getloadavg()
@@ -147,6 +171,7 @@ def host_snapshot() -> dict[str, Any]:
         "cpu_affinity": affinity,
         "nice": os.nice(0),
         "loadavg": [round(load1, 3), round(load5, 3), round(load15, 3)],
+        "other_user_runnable": other_runnable_tasks(),
         "mem_total_kb": meminfo.get("MemTotal"),
         "mem_available_kb": meminfo.get("MemAvailable"),
         "rlimits": limits,
@@ -161,11 +186,20 @@ def check_safety(
     total_budget_s: float,
     started_monotonic: float,
     where: str,
+    initial_load: bool = False,
 ) -> str | None:
-    """Return a stop reason if a host or budget stop condition is triggered."""
+    """Return a stop reason if a host or budget stop condition is triggered.
+
+    The one-minute load average is checked at preflight only: our own fixed-work
+    workers pinned to one CPU inflate the host load average while a trial runs.
+    Subsequent checks use runnable tasks owned by other users instead.
+    """
     load1 = os.getloadavg()[0]
-    if load1 > max_load1:
+    if initial_load and load1 > max_load1:
         return f"load_average {load1:.3f} > {max_load1} at {where}"
+    other = other_runnable_tasks()
+    if other > max_load1:
+        return f"other_user_runnable {other} > {max_load1} at {where}"
     try:
         meminfo = Path("/proc/meminfo").read_text(encoding="utf-8")
         avail_kb = 0

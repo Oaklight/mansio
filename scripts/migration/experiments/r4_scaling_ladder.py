@@ -215,6 +215,16 @@ def main() -> int:
     trials_failed = 0
     warmups_total = 0
     try:
+        reason = rt.check_safety(
+            max_load1=args.max_load1,
+            min_avail_mb=args.min_avail_mb,
+            total_budget_s=args.total_budget_s,
+            started_monotonic=started_monotonic,
+            where="preflight",
+            initial_load=True,
+        )
+        if reason:
+            raise StopLadder(reason)
         for messages in args.messages:
             if status != "running":
                 break

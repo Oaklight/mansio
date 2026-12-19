@@ -715,6 +715,7 @@ def main() -> int:
             total_budget_s=args.total_budget_s,
             started_monotonic=started_monotonic,
             where="warmup",
+            initial_load=True,
         )
         if reason:
             raise StopLadder(reason)
