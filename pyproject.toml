@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mansio-v1"
-version = "0.0.0"
-description = "Mansio v1 minimal core (under development; not production ready)"
+version = "0.1.0"
+description = "Mansio v1 database-first core (minimal artifact contract and local CAS, no server)"
 requires-python = ">=3.11"
 dependencies = []
 
@@ -16,3 +16,8 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
