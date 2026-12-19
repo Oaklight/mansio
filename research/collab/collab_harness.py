@@ -16,6 +16,8 @@ an env var or key file and never serialized; logs and results exclude them.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -915,6 +917,47 @@ class InProcessTrial:
 # -- subprocess worker (crash suite) ----------------------------------------
 
 
+@contextlib.contextmanager
+def _file_slot(slot_dir: str, slot_count: int):
+    """Cross-process concurrency cap using flock slot files.
+
+    A crashed worker releases its flock automatically when its process exits,
+    so the crash suite exercises real multi-process model concurrency limits
+    without a daemon or a stale slot file.
+    """
+    if not slot_dir or slot_count < 1:
+        yield 0.0
+        return
+    directory = Path(slot_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    fd = -1
+    while True:
+        for index in range(slot_count):
+            candidate = directory / f"slot-{index}.lock"
+            try:
+                candidate_fd = os.open(candidate, os.O_CREAT | os.O_RDWR, 0o600)
+            except OSError:
+                continue
+            try:
+                fcntl.flock(candidate_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                os.close(candidate_fd)
+                continue
+            fd = candidate_fd
+            break
+        if fd >= 0:
+            break
+        time.sleep(0.02)
+    try:
+        yield round((time.monotonic() - started) * 1000.0, 3)
+    finally:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+
+
 def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
@@ -943,6 +986,7 @@ def run_worker(args: argparse.Namespace) -> int:
         "protocol_errors": 0,
         "stage_events": [],
         "call_records": [],
+        "slot_wait_ms_total": 0.0,
         "started_at": now_iso(),
     }
     metrics_path = Path(args.metrics_out)
@@ -1025,15 +1069,19 @@ def run_worker(args: argparse.Namespace) -> int:
             input_value = wl.input_from_prompt(prompt)
             call_started = time.monotonic()
             try:
-                result = caller.generate(
-                    model=args.model,
-                    prompt=prompt,
-                    seed=args.seed,
-                    max_tokens=args.max_tokens,
-                    temperature=args.temperature,
-                    reasoning_effort=args.reasoning_effort,
-                    timeout_s=args.call_timeout_s,
-                )
+                with _file_slot(args.slot_dir, args.slot_count) as slot_wait_ms:
+                    metrics["slot_wait_ms_total"] = round(
+                        float(metrics.get("slot_wait_ms_total", 0.0)) + slot_wait_ms, 3
+                    )
+                    result = caller.generate(
+                        model=args.model,
+                        prompt=prompt,
+                        seed=args.seed,
+                        max_tokens=args.max_tokens,
+                        temperature=args.temperature,
+                        reasoning_effort=args.reasoning_effort,
+                        timeout_s=args.call_timeout_s,
+                    )
             except mc.BudgetExceeded as exc:
                 metrics["abort_reason"] = str(exc)
                 break
@@ -1173,6 +1221,8 @@ def _spawn_worker(
         "--retry-backoff-s", str(args.retry_backoff_s),
         "--metrics-out", str(metrics_path),
         "--max-child-seconds", str(args.crash_timeout_s + args.call_timeout_s),
+        "--slot-dir", str(trial_dir / "slots"),
+        "--slot-count", str(args.crash_model_concurrency),
     ]
     if crash_point is not None:
         cmd.extend(["--crash-first-claim", "--crash-point", crash_point, "--crash-marker", str(marker_path)])
@@ -1307,10 +1357,10 @@ def run_crash_trial(
             if len(finals) >= len(jobs):
                 break
             time.sleep(0.05)
-        finals = parent.final_results()
-        completed = len(finals) >= len(jobs)
         done_monotonic = time.monotonic()
         _terminate_children(procs)
+        finals = parent.final_results()
+        completed = len(finals) >= len(jobs)
         snapshot = parent.snapshot_stats()
         stage_events: list[dict[str, Any]] = []
         call_records: list[dict[str, Any]] = []
@@ -2168,7 +2218,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--reasoning-effort", default="low")
         p.add_argument("--call-timeout-s", type=float, default=30.0)
         p.add_argument("--max-model-attempts", type=int, default=3)
-        p.add_argument("--retry-backoff-s", type=float, default=0.5)
+        p.add_argument("--retry-backoff-s", type=float, default=1.0)
         p.add_argument("--global-concurrency", type=int, default=4)
         p.add_argument("--per-model-concurrency", type=int, default=2)
         p.add_argument("--min-start-interval-s", type=float, default=0.05)
@@ -2179,6 +2229,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--trial-max-tokens", type=int, default=100000)
         p.add_argument("--suite-budget-s", type=float, default=900.0)
         p.add_argument("--crash-timeout-s", type=float, default=25.0)
+        p.add_argument("--crash-model-concurrency", type=int, default=2)
         p.add_argument("--max-load1", type=float, default=4.0)
         p.add_argument("--min-avail-mb", type=float, default=32768.0)
         p.add_argument("--randomization-seed", type=int, default=20261219)
@@ -2208,6 +2259,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_worker.add_argument("--crash-first-claim", action="store_true")
     p_worker.add_argument("--crash-point", default="before_model")
     p_worker.add_argument("--crash-marker", default="")
+    p_worker.add_argument("--slot-dir", default="")
+    p_worker.add_argument("--slot-count", type=int, default=2)
     return parser
 
 
