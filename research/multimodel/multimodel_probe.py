@@ -754,16 +754,19 @@ def _run_arm(
                 all_calls.append(call)
             return call
 
+        advisory_failures: list[str] = []
         hint = ""
         if "router" in roles:
             prompt = ROUTER_TEMPLATE.format(task=task["prompt"])
             call = do_call("router", prompt)
             if not call["success"]:
-                failed_stage = "router"
+                advisory_failures.append("router_failed")
                 role_status["router"] = "failed"
+                router_parse_ok = False
             elif not (call["content"] or "").strip():
-                failed_stage = "router_empty"
+                advisory_failures.append("router_empty")
                 role_status["router"] = "empty"
+                router_parse_ok = False
             else:
                 role_status["router"] = "ok"
                 router_category, router_parse_ok = parse_router_category(call["content"])
@@ -771,47 +774,56 @@ def _run_arm(
                 hint = f"\n\nCategory hint: {router_category}"
 
         plan_block = ""
-        if failed_stage is None and "planner" in roles:
+        if "planner" in roles:
             prompt = PLANNER_TEMPLATE.format(task=task["prompt"], hint=hint)
             call = do_call("planner", prompt)
             if not call["success"]:
-                failed_stage = "planner"
+                advisory_failures.append("planner_failed")
                 role_status["planner"] = "failed"
+                plan_text = ""
             elif not (call["content"] or "").strip():
-                failed_stage = "planner_empty"
+                advisory_failures.append("planner_empty")
                 role_status["planner"] = "empty"
+                plan_text = ""
             else:
                 role_status["planner"] = "ok"
                 plan_text = (call["content"] or "").strip()
                 plan_block = f"\n\nPlan: {plan_text[:600]}"
 
-        if failed_stage is None:
-            prompt = WORKER_TEMPLATE.format(
-                task=task["prompt"], hint=hint, plan=plan_block
-            )
-            call = do_call("worker", prompt)
-            if not call["success"]:
-                failed_stage = "worker"
-                role_status["worker"] = "failed"
-            elif not (call["content"] or "").strip():
-                failed_stage = "worker_empty"
-                role_status["worker"] = "empty"
-            else:
-                role_status["worker"] = "ok"
-                worker_raw = call["content"] or ""
-                worker_verified = oracle_verify(task, worker_raw)
-                final_answer = worker_raw
+        prompt = WORKER_TEMPLATE.format(
+            task=task["prompt"], hint=hint, plan=plan_block
+        )
+        call = do_call("worker", prompt)
+        if not call["success"]:
+            failed_stage = "worker"
+            role_status["worker"] = "failed"
+        elif not (call["content"] or "").strip():
+            failed_stage = "worker_empty"
+            role_status["worker"] = "empty"
+        else:
+            role_status["worker"] = "ok"
+            worker_raw = call["content"] or ""
+            worker_verified = oracle_verify(task, worker_raw)
+            final_answer = worker_raw
 
         if failed_stage is None and "verifier" in roles:
             candidate = (worker_raw or "").strip()[:400]
             prompt = VERIFIER_TEMPLATE.format(task=task["prompt"], candidate=candidate)
             call = do_call("verifier", prompt)
             if not call["success"]:
-                failed_stage = "verifier"
+                advisory_failures.append("verifier_failed")
                 role_status["verifier"] = "failed"
+                verifier_action = "FAILED"
+                verifier_parse_ok = False
+                verifier_changed = False
+                final_answer = worker_raw
             elif not (call["content"] or "").strip():
-                failed_stage = "verifier_empty"
+                advisory_failures.append("verifier_empty")
                 role_status["verifier"] = "empty"
+                verifier_action = "EMPTY"
+                verifier_parse_ok = False
+                verifier_changed = False
+                final_answer = worker_raw
             else:
                 role_status["verifier"] = "ok"
                 verifier_action, verified_answer, verifier_parse_ok = parse_verifier(
@@ -846,6 +858,7 @@ def _run_arm(
             "role_finish_reasons": role_finish_reasons,
             "completed": completed,
             "failed_stage": failed_stage,
+            "advisory_failures": advisory_failures,
             "role_status": role_status,
             "final_answer": (final_answer or "")[:500] if final_answer is not None else None,
             "verified": final_verified,
@@ -918,6 +931,14 @@ def _count_failed_stages(task_results: list[dict]) -> dict[str, int]:
     return counts
 
 
+def _count_advisory_failures(task_results: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for result in task_results:
+        for item in result.get("advisory_failures", []):
+            counts[item] = counts.get(item, 0) + 1
+    return counts
+
+
 def _aggregate_arm(
     arm_name: str,
     role_models: dict[str, str],
@@ -983,6 +1004,21 @@ def _aggregate_arm(
         "router_parse_failures": sum(
             1 for r in router_tasks if r["router_parse_ok"] is False
         ),
+        "router_failures": sum(
+            1
+            for r in router_tasks
+            if any(f.startswith("router_") for f in r.get("advisory_failures", []))
+        ),
+        "planner_failures": sum(
+            1
+            for r in planner_tasks
+            if any(f.startswith("planner_") for f in r.get("advisory_failures", []))
+        ),
+        "verifier_failures": sum(
+            1
+            for r in verifier_tasks
+            if any(f.startswith("verifier_") for f in r.get("advisory_failures", []))
+        ),
         "planner_nonempty_rate": (
             round(
                 sum(1 for r in planner_tasks if r["planner_nonempty"]) / len(planner_tasks),
@@ -1032,6 +1068,7 @@ def _aggregate_arm(
         "empty_responses": empty_responses,
         "truncated_responses": truncated_responses,
         "failed_stage_counts": _count_failed_stages(task_results),
+        "advisory_failure_counts": _count_advisory_failures(task_results),
         "retries": retries,
         "timeouts": timeouts,
         "latency_ms": _stats(latencies),
