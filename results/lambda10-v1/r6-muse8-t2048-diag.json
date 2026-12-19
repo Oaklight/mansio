@@ -1,0 +1,1264 @@
+{
+  "aggregates": [
+    {
+      "all_stages_parsed_count": 1,
+      "by_scale": {
+        "8": {
+          "all_stages_parsed_count": 1,
+          "call_count": 5,
+          "completion_count": 8,
+          "completion_rate": 1.0,
+          "cost_per_verified_result_usd": null,
+          "cost_status": "unavailable",
+          "cost_usd": null,
+          "failure_count": 0,
+          "false_accepts": 0,
+          "false_rejects": 0,
+          "latency_ms": {
+            "all_attempts": {
+              "count": 5,
+              "max": 17081.0015,
+              "min": 11068.1587,
+              "p50": 13485.774,
+              "p95": 17081.0015,
+              "p99": 17081.0015,
+              "sum": 67013.8796
+            },
+            "by_role": {
+              "planner": {
+                "count": 1,
+                "max": 13880.1181,
+                "min": 13880.1181,
+                "p50": 13880.1181,
+                "p95": 13880.1181,
+                "p99": 13880.1181,
+                "sum": 13880.1181
+              },
+              "router": {
+                "count": 1,
+                "max": 13485.774,
+                "min": 13485.774,
+                "p50": 13485.774,
+                "p95": 13485.774,
+                "p99": 13485.774,
+                "sum": 13485.774
+              },
+              "verifier": {
+                "count": 1,
+                "max": 17081.0015,
+                "min": 17081.0015,
+                "p50": 17081.0015,
+                "p95": 17081.0015,
+                "p99": 17081.0015,
+                "sum": 17081.0015
+              },
+              "worker": {
+                "count": 2,
+                "max": 11498.8273,
+                "min": 11068.1587,
+                "p50": 11068.1587,
+                "p95": 11498.8273,
+                "p99": 11498.8273,
+                "sum": 22566.986
+              }
+            }
+          },
+          "mailbox_duplicates": 0,
+          "mailbox_errors": 0,
+          "mailbox_redelivered": 0,
+          "oracle_correct_count": 8,
+          "oracle_correct_rate": 1.0,
+          "planner_valid_count": 1,
+          "retry_count": 0,
+          "router_valid_count": 1,
+          "routing_gini_values": [
+            0.0
+          ],
+          "tasks_total": 8,
+          "timeout_count": 0,
+          "tokens": {
+            "completion_tokens": 4556,
+            "prompt_tokens": 1545,
+            "reasoning_tokens": 4020,
+            "total_tokens": 6101
+          },
+          "tokens_by_role": {
+            "planner": {
+              "attempts": 1,
+              "calls": 1,
+              "latency_ms": {
+                "count": 1,
+                "max": 13880.1181,
+                "min": 13880.1181,
+                "p50": 13880.1181,
+                "p95": 13880.1181,
+                "p99": 13880.1181,
+                "sum": 13880.1181
+              },
+              "tokens": {
+                "completion_tokens": 941,
+                "prompt_tokens": 264,
+                "reasoning_tokens": 881,
+                "total_tokens": 1205
+              }
+            },
+            "router": {
+              "attempts": 1,
+              "calls": 1,
+              "latency_ms": {
+                "count": 1,
+                "max": 13485.774,
+                "min": 13485.774,
+                "p50": 13485.774,
+                "p95": 13485.774,
+                "p99": 13485.774,
+                "sum": 13485.774
+              },
+              "tokens": {
+                "completion_tokens": 928,
+                "prompt_tokens": 251,
+                "reasoning_tokens": 851,
+                "total_tokens": 1179
+              }
+            },
+            "verifier": {
+              "attempts": 1,
+              "calls": 1,
+              "latency_ms": {
+                "count": 1,
+                "max": 17081.0015,
+                "min": 17081.0015,
+                "p50": 17081.0015,
+                "p95": 17081.0015,
+                "p99": 17081.0015,
+                "sum": 17081.0015
+              },
+              "tokens": {
+                "completion_tokens": 1196,
+                "prompt_tokens": 442,
+                "reasoning_tokens": 950,
+                "total_tokens": 1638
+              }
+            },
+            "worker": {
+              "attempts": 2,
+              "calls": 2,
+              "latency_ms": {
+                "count": 2,
+                "max": 11498.8273,
+                "min": 11068.1587,
+                "p50": 11068.1587,
+                "p95": 11498.8273,
+                "p99": 11498.8273,
+                "sum": 22566.986
+              },
+              "tokens": {
+                "completion_tokens": 1491,
+                "prompt_tokens": 588,
+                "reasoning_tokens": 1338,
+                "total_tokens": 2079
+              }
+            }
+          },
+          "tokens_per_verified_result": 762.625,
+          "trials": 1,
+          "verified_yield_count": 8,
+          "verified_yield_rate": 1.0,
+          "verifier_agreement_count": 8,
+          "verifier_decisions": 8,
+          "wall_ms": {
+            "count": 1,
+            "max": 67055.631,
+            "min": 67055.631,
+            "p50": 67055.631,
+            "p95": 67055.631,
+            "p99": 67055.631,
+            "sum": 67055.631
+          }
+        }
+      },
+      "call_count": 5,
+      "completion_count": 8,
+      "completion_rate": 1.0,
+      "config_id": "homogeneous:muse-spark-open",
+      "cost_per_verified_result_usd": null,
+      "cost_status": "unavailable",
+      "cost_usd": null,
+      "distinct_models": [
+        "muse-spark-open"
+      ],
+      "failure_count": 0,
+      "false_accepts": 0,
+      "false_rejects": 0,
+      "latency_ms": {
+        "all_attempts": {
+          "count": 5,
+          "max": 17081.0015,
+          "min": 11068.1587,
+          "p50": 13485.774,
+          "p95": 17081.0015,
+          "p99": 17081.0015,
+          "sum": 67013.8796
+        },
+        "by_role": {
+          "planner": {
+            "count": 1,
+            "max": 13880.1181,
+            "min": 13880.1181,
+            "p50": 13880.1181,
+            "p95": 13880.1181,
+            "p99": 13880.1181,
+            "sum": 13880.1181
+          },
+          "router": {
+            "count": 1,
+            "max": 13485.774,
+            "min": 13485.774,
+            "p50": 13485.774,
+            "p95": 13485.774,
+            "p99": 13485.774,
+            "sum": 13485.774
+          },
+          "verifier": {
+            "count": 1,
+            "max": 17081.0015,
+            "min": 17081.0015,
+            "p50": 17081.0015,
+            "p95": 17081.0015,
+            "p99": 17081.0015,
+            "sum": 17081.0015
+          },
+          "worker": {
+            "count": 2,
+            "max": 11498.8273,
+            "min": 11068.1587,
+            "p50": 11068.1587,
+            "p95": 11498.8273,
+            "p99": 11498.8273,
+            "sum": 22566.986
+          }
+        }
+      },
+      "mailbox_duplicates": 0,
+      "mailbox_errors": 0,
+      "mailbox_redelivered": 0,
+      "oracle_correct_count": 8,
+      "oracle_correct_rate": 1.0,
+      "planner_valid_count": 1,
+      "retry_count": 0,
+      "roles": {
+        "planner": "muse-spark-open",
+        "router": "muse-spark-open",
+        "verifier": "muse-spark-open",
+        "worker": "muse-spark-open"
+      },
+      "router_valid_count": 1,
+      "routing_gini_values": [
+        0.0
+      ],
+      "single_model": true,
+      "tasks_total": 8,
+      "team_type": "homogeneous",
+      "timeout_count": 0,
+      "tokens": {
+        "completion_tokens": 4556,
+        "prompt_tokens": 1545,
+        "reasoning_tokens": 4020,
+        "total_tokens": 6101
+      },
+      "tokens_by_role": {
+        "planner": {
+          "attempts": 1,
+          "calls": 1,
+          "latency_ms": {
+            "count": 1,
+            "max": 13880.1181,
+            "min": 13880.1181,
+            "p50": 13880.1181,
+            "p95": 13880.1181,
+            "p99": 13880.1181,
+            "sum": 13880.1181
+          },
+          "tokens": {
+            "completion_tokens": 941,
+            "prompt_tokens": 264,
+            "reasoning_tokens": 881,
+            "total_tokens": 1205
+          }
+        },
+        "router": {
+          "attempts": 1,
+          "calls": 1,
+          "latency_ms": {
+            "count": 1,
+            "max": 13485.774,
+            "min": 13485.774,
+            "p50": 13485.774,
+            "p95": 13485.774,
+            "p99": 13485.774,
+            "sum": 13485.774
+          },
+          "tokens": {
+            "completion_tokens": 928,
+            "prompt_tokens": 251,
+            "reasoning_tokens": 851,
+            "total_tokens": 1179
+          }
+        },
+        "verifier": {
+          "attempts": 1,
+          "calls": 1,
+          "latency_ms": {
+            "count": 1,
+            "max": 17081.0015,
+            "min": 17081.0015,
+            "p50": 17081.0015,
+            "p95": 17081.0015,
+            "p99": 17081.0015,
+            "sum": 17081.0015
+          },
+          "tokens": {
+            "completion_tokens": 1196,
+            "prompt_tokens": 442,
+            "reasoning_tokens": 950,
+            "total_tokens": 1638
+          }
+        },
+        "worker": {
+          "attempts": 2,
+          "calls": 2,
+          "latency_ms": {
+            "count": 2,
+            "max": 11498.8273,
+            "min": 11068.1587,
+            "p50": 11068.1587,
+            "p95": 11498.8273,
+            "p99": 11498.8273,
+            "sum": 22566.986
+          },
+          "tokens": {
+            "completion_tokens": 1491,
+            "prompt_tokens": 588,
+            "reasoning_tokens": 1338,
+            "total_tokens": 2079
+          }
+        }
+      },
+      "tokens_per_verified_result": 762.625,
+      "trials": 1,
+      "verified_yield_count": 8,
+      "verified_yield_rate": 1.0,
+      "verifier_agreement_count": 8,
+      "verifier_decisions": 8,
+      "wall_ms": {
+        "count": 1,
+        "max": 67055.631,
+        "min": 67055.631,
+        "p50": 67055.631,
+        "p95": 67055.631,
+        "p99": 67055.631,
+        "sum": 67055.631
+      }
+    }
+  ],
+  "availability_probe_calls": 1,
+  "configs": [
+    {
+      "id": "homogeneous:muse-spark-open",
+      "roles": {
+        "planner": "muse-spark-open",
+        "router": "muse-spark-open",
+        "verifier": "muse-spark-open",
+        "worker": "muse-spark-open"
+      },
+      "single_model": true,
+      "team_type": "homogeneous"
+    }
+  ],
+  "configs_requested": 1,
+  "controls": {
+    "concurrency_requests": 1,
+    "context_budget": {
+      "max_prompt_chars": 4000,
+      "max_tokens": 2048
+    },
+    "cost": "unavailable: Rosetta /v1/models exposes no pricing metadata",
+    "model_role": "roles router/planner/worker/verifier recorded per call and config",
+    "model_seed": 20261219,
+    "prompt_template_sha256": {
+      "planner_system": "6bf38642206d6e21282fd652190f01dda0c8722af62afb4eda650e63a8bb792d",
+      "planner_user": "f3772a8fef420c9f8e93f903a6492499a8ef1ee802d41fc39ae048b528c9fb77",
+      "router_system": "05a4ddd29dc8df414de346938d9c77807528a7ecf3bb7c2e97052ce3f7f6b8d1",
+      "router_user": "e47db4c16bd068c89f30bfb46c075086aba50841aa36a04411dd75ed3032213f",
+      "verifier_system": "a0726626bb150181b0f0a2b3f3d20095f4bb2938edb4ed90c9418a7bb784c91c",
+      "verifier_user": "411b4833d5ed2b284c713416428017a27559777ebbd1cda5194dd834380c71a5",
+      "worker_system": "5fe3c46e323318c4b81bb3dfc7fd46c9d552bc2349108c5c105b3301abf94160",
+      "worker_user": "05ab663819f365a540273c3f139b02d6e357c1a56dbc7ee5dfbc7feaffdd78af"
+    },
+    "rate_limits": {
+      "concurrency_requests": 1,
+      "max_requests_per_minute": 60.0,
+      "max_tokens_per_minute": 30000.0,
+      "max_total_calls": 320,
+      "max_total_tokens": 250000,
+      "total_budget_s": 900.0
+    },
+    "retry_rules": "max_retries=1 on transport/timeout/HTTP/invalid-JSON/schema errors; no semantic retry on wrong answers",
+    "same_prompt_templates": true,
+    "same_task_set_across_configs": true,
+    "task_seed": 20261219,
+    "team_type": "homogeneous, role_swap, mixed; single_model flag recorded",
+    "tool_policy": "no tools; JSON text only",
+    "tools_enabled": false,
+    "verification_oracle": "deterministic integer arithmetic oracle; verified yield = oracle-correct worker answer accepted by verifier"
+  },
+  "elapsed_s": 76.961,
+  "experiment": "r6_multi_model",
+  "failures": [],
+  "finished_at": "2026-12-19T13:00:18Z",
+  "host_snapshot": {
+    "captured_at": "2026-12-19T12:59:02Z",
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_count": 48,
+    "hostname": "lambda10",
+    "kernel": "5.15.0-177-generic",
+    "loadavg": [
+      0.206,
+      0.243,
+      1.248
+    ],
+    "mem_available_kb": 219687488,
+    "mem_total_kb": 263754660,
+    "nice": 19,
+    "other_user_runnable": 0,
+    "platform": "linux",
+    "python": "3.12.16",
+    "rlimits": {
+      "RLIMIT_AS": [
+        2147483648,
+        2147483648
+      ],
+      "RLIMIT_CPU": [
+        120,
+        120
+      ],
+      "RLIMIT_FSIZE": [
+        67108864,
+        67108864
+      ],
+      "RLIMIT_NOFILE": [
+        256,
+        256
+      ],
+      "RLIMIT_NPROC": [
+        1029821,
+        1029821
+      ]
+    },
+    "sqlite": "3.54.1"
+  },
+  "label": "muse8-t2048-diag",
+  "model_availability": {
+    "aliases": {},
+    "api_ids": [
+      "anthropic/claude-haiku-4.5",
+      "beam-1.0-fp8",
+      "bge-m3",
+      "bge-reranker-v2-m3",
+      "claude-haiku-5.5",
+      "claude-opus-5.5",
+      "claude-sonnet-5.5",
+      "deepseek-v4.1-flash",
+      "doubao-seed-2.0-lite",
+      "doubao-seed-2.0-pro",
+      "doubao-seed-2.1-pro",
+      "doubao-seed-2.1-turbo",
+      "doubao-seed-evolving",
+      "drex-v2.0",
+      "drex-v2.0-free",
+      "ergo",
+      "gemini-3.1-flash-lite",
+      "gemini-3.5-flash",
+      "gemini-3.7-flash",
+      "gemini-3.8-flash",
+      "gemini-4-argon",
+      "glm-5.3-flash",
+      "glm-5.4",
+      "gpt-5.6-luna",
+      "gpt-5.6-sol",
+      "gpt-6-luna",
+      "gpt-6.1-terra",
+      "gpt-6.2-astra",
+      "gpt-6.2-sol",
+      "gpt-6.3-astra",
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "hy4-flash",
+      "inkling",
+      "inkling-2-small",
+      "jev-preview",
+      "mimo-v2.6-flash",
+      "mimo-v2.6-pro",
+      "minimax-m4",
+      "mistral-large-4",
+      "muse-spark-open",
+      "nemochonk-flash",
+      "nemochonk-nano"
+    ],
+    "api_model_count": 43,
+    "checked_at": "2026-12-19T12:59:02Z",
+    "endpoint": "https://rosetta.service.oaklight.top/v1/models",
+    "missing_requested": [],
+    "probe_calls_accounted_in_model_calls_total": true,
+    "probes": [
+      {
+        "attempts": 1,
+        "content_preview": "PONG",
+        "error": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 3839.5796,
+        "model": "muse-spark-open",
+        "ok": true,
+        "requested": "muse-spark-open",
+        "usage": {
+          "completion_tokens": 240,
+          "prompt_tokens": 150,
+          "reasoning_tokens": 228,
+          "total_tokens": 390
+        }
+      }
+    ],
+    "requested": [
+      "muse-spark-open"
+    ],
+    "resolved": {
+      "muse-spark-open": {
+        "actual": "muse-spark-open",
+        "alias_used": false,
+        "present_in_api": true
+      }
+    },
+    "resolved_model_metadata": {
+      "muse-spark-open": {
+        "api_standard": "chat_completions",
+        "capabilities": [
+          "text",
+          "vision",
+          "tools",
+          "reasoning"
+        ],
+        "id": "muse-spark-open",
+        "owned_by": "alcf-tara"
+      }
+    },
+    "resolved_models": {
+      "muse-spark-open": "muse-spark-open"
+    }
+  },
+  "model_calls_definition": "includes availability probes and all task-role attempts",
+  "model_calls_total": 6,
+  "model_timeouts_total": 0,
+  "parameters": {
+    "api_base": "https://rosetta.service.oaklight.top",
+    "api_key_env": "MANSIO_ROSETTA_API_KEY",
+    "concurrency_requests": 1,
+    "connect_to": "rosetta.service.oaklight.top:443:127.0.0.1:18443",
+    "max_prompt_chars": 4000,
+    "max_requests_per_minute": 60.0,
+    "max_retries": 1,
+    "max_tokens": 2048,
+    "max_tokens_per_minute": 30000.0,
+    "max_total_calls": 320,
+    "max_total_tokens": 250000,
+    "model_aliases": {},
+    "model_seed": 20261219,
+    "model_timeout_s": 30.0,
+    "requested_models": [
+      "muse-spark-open"
+    ],
+    "scales": [
+      8
+    ],
+    "task_seed": 20261219,
+    "temperature": 0.0,
+    "total_budget_s": 900.0,
+    "worker_slots": 2
+  },
+  "paths": {
+    "active_fs": "ext4",
+    "active_root": "/var/tmp/pding/mansio-v1/active",
+    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+    "shared_fs": "nfs4",
+    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1"
+  },
+  "policy": {
+    "checked": true,
+    "decision": "bounded sequential model-assisted trials with explicit rate limits, 1-CPU affinity, nice 19, ulimits, time/token/call budgets, and host contention/memory stop conditions",
+    "lambda10_classification": "CELS managed compute environment (LAMBDA) listed under managed compute for the 240 data center; compute nodes permit CPU jobs",
+    "site_owner_specific_approval": "unconfirmed: no local permission/quota file or ticket found; user explicitly confirmed lambda10 + model runs for Mansio research within site policy and bounded resource safety",
+    "sources": [
+      "https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/",
+      "https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/",
+      "https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/"
+    ]
+  },
+  "rate_limit_accounting": {
+    "max_requests_per_minute": 60.0,
+    "max_tokens_per_minute": 30000.0,
+    "max_total_calls": 320,
+    "max_total_tokens": 250000,
+    "total_budget_s": 900.0
+  },
+  "rate_limit_wait_total_ms": 0.087,
+  "safety": {
+    "contention_stop_metric": "other_user_runnable_tasks",
+    "cpu_affinity": [
+      0
+    ],
+    "max_load1": 4.0,
+    "max_other_user_runnable": 4.0,
+    "max_total_rss_mb": 2048.0,
+    "min_avail_mb": 32768.0,
+    "nice": 19,
+    "outer_runner_ulimits": {
+      "cpu_s": 120,
+      "file_size_kib": 65536,
+      "open_files": 256,
+      "virtual_memory_kib": 2097152
+    }
+  },
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "model_http.py": "491fee4162a7d802dddce8f650bedb9b77bd3fc28590cb3f328453fc18a44219",
+    "r6_multi_model.py": "ff009f18e55ceed9c780f4389996abbe5fbfd229c3e941ce86cf793ed9f68560",
+    "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f"
+  },
+  "shared_sqlite_artifacts_after": [],
+  "source_commits": {
+    "experiment_script_dir": "605aca160e26",
+    "pr594_minimal_core_src": "754e348ad930"
+  },
+  "started_at": "2026-12-19T12:59:01Z",
+  "status": "complete",
+  "stopped": null,
+  "tasks_by_scale": {
+    "8": {
+      "task_set_sha256": "8237ce91fc4362f3bcda9ffce744e2be05b1a74a378fd25f2e1ad3c787ae8d59",
+      "tasks": [
+        {
+          "expected": "740",
+          "id": "t-000",
+          "prompt": "Compute (61 + 13) * 10. Return the integer result."
+        },
+        {
+          "expected": "5376",
+          "id": "t-001",
+          "prompt": "Compute (85 * 63) + 21. Return the integer result."
+        },
+        {
+          "expected": "3518",
+          "id": "t-002",
+          "prompt": "Compute (95 * 37) + 3. Return the integer result."
+        },
+        {
+          "expected": "2317",
+          "id": "t-003",
+          "prompt": "Compute (95 * 24) + 37. Return the integer result."
+        },
+        {
+          "expected": "1212",
+          "id": "t-004",
+          "prompt": "Compute (68 + 33) * 12. Return the integer result."
+        },
+        {
+          "expected": "1908",
+          "id": "t-005",
+          "prompt": "Compute (92 + 67) * 12. Return the integer result."
+        },
+        {
+          "expected": "3672",
+          "id": "t-006",
+          "prompt": "Compute (61 + 75) * 27. Return the integer result."
+        },
+        {
+          "expected": "1492",
+          "id": "t-007",
+          "prompt": "Compute (18 * 82) + 16. Return the integer result."
+        }
+      ]
+    }
+  },
+  "total_tokens_all_calls": 6491,
+  "trials": [
+    {
+      "call_count": 5,
+      "calls": [
+        {
+          "attempts": [
+            {
+              "attempt": 1,
+              "content_preview": "{\"routes\": {\"t-000\": 0, \"t-001\": 1, \"t-002\": 0, \"t-003\": 1, \"t-004\": 0, \"t-005\": 1, \"t-006\": 0, \"t-007\": 1}}",
+              "content_sha256": "ea2259d38e3f9c507e1cdc86cda357f68f8947a724db1f51e96224756b3aa5f2",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "latency_ms": 13485.774,
+              "ok": true,
+              "prompt_chars": 336,
+              "rate_limit_wait_ms": 0.016,
+              "request_id": "chatcmpl-8092b53db34f3dea",
+              "response_model": "muse-spark-bf16",
+              "usage": {
+                "completion_tokens": 928,
+                "prompt_tokens": 251,
+                "reasoning_tokens": 851,
+                "total_tokens": 1179
+              }
+            }
+          ],
+          "config_id": "homogeneous:muse-spark-open",
+          "error": null,
+          "model": "muse-spark-open",
+          "ok": true,
+          "parsed": {
+            "t-000": 0,
+            "t-001": 1,
+            "t-002": 0,
+            "t-003": 1,
+            "t-004": 0,
+            "t-005": 1,
+            "t-006": 0,
+            "t-007": 1
+          },
+          "retries": 0,
+          "role": "router",
+          "scale": 8,
+          "slot": null,
+          "tokens": {
+            "completion_tokens": 928,
+            "prompt_tokens": 251,
+            "reasoning_tokens": 851,
+            "total_tokens": 1179
+          }
+        },
+        {
+          "attempts": [
+            {
+              "attempt": 1,
+              "content_preview": "{\"plans\": {\"0\": [\"t-000\", \"t-002\", \"t-004\", \"t-006\"], \"1\": [\"t-001\", \"t-003\", \"t-005\", \"t-007\"]}}",
+              "content_sha256": "f972e0d712eb89ae2041958c6a95febf5f8cb84f64aabb32a202fb293cf0a18f",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "latency_ms": 13880.1181,
+              "ok": true,
+              "prompt_chars": 396,
+              "rate_limit_wait_ms": 0.017,
+              "request_id": "chatcmpl-a38a159ed7fe581e",
+              "response_model": "muse-spark-bf16",
+              "usage": {
+                "completion_tokens": 941,
+                "prompt_tokens": 264,
+                "reasoning_tokens": 881,
+                "total_tokens": 1205
+              }
+            }
+          ],
+          "config_id": "homogeneous:muse-spark-open",
+          "error": null,
+          "model": "muse-spark-open",
+          "ok": true,
+          "parsed": {
+            "0": [
+              "t-000",
+              "t-002",
+              "t-004",
+              "t-006"
+            ],
+            "1": [
+              "t-001",
+              "t-003",
+              "t-005",
+              "t-007"
+            ]
+          },
+          "retries": 0,
+          "role": "planner",
+          "scale": 8,
+          "slot": null,
+          "tokens": {
+            "completion_tokens": 941,
+            "prompt_tokens": 264,
+            "reasoning_tokens": 881,
+            "total_tokens": 1205
+          }
+        },
+        {
+          "attempts": [
+            {
+              "attempt": 1,
+              "content_preview": "{\"results\": [{\"task_id\": \"t-000\", \"answer\": 740}, {\"task_id\": \"t-002\", \"answer\": 3518}, {\"task_id\": \"t-004\", \"answer\": 1212}, {\"task_id\": \"t-006\", \"answer\": 3672}]}",
+              "content_sha256": "a45cb8e618a5a6a3e016e8901880ec2ff6a6dedaf8358aca192adc27d9dd3eb8",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "latency_ms": 11498.8273,
+              "ok": true,
+              "prompt_chars": 508,
+              "rate_limit_wait_ms": 0.011,
+              "request_id": "chatcmpl-89bf5f44bdc9cb47",
+              "response_model": "muse-spark-bf16",
+              "usage": {
+                "completion_tokens": 791,
+                "prompt_tokens": 294,
+                "reasoning_tokens": 715,
+                "total_tokens": 1085
+              }
+            }
+          ],
+          "config_id": "homogeneous:muse-spark-open",
+          "error": null,
+          "model": "muse-spark-open",
+          "ok": true,
+          "parsed": {
+            "t-000": "740",
+            "t-002": "3518",
+            "t-004": "1212",
+            "t-006": "3672"
+          },
+          "retries": 0,
+          "role": "worker",
+          "scale": 8,
+          "slot": 0,
+          "tokens": {
+            "completion_tokens": 791,
+            "prompt_tokens": 294,
+            "reasoning_tokens": 715,
+            "total_tokens": 1085
+          }
+        },
+        {
+          "attempts": [
+            {
+              "attempt": 1,
+              "content_preview": "{\"results\": [{\"task_id\": \"t-001\", \"answer\": 5376}, {\"task_id\": \"t-003\", \"answer\": 2317}, {\"task_id\": \"t-005\", \"answer\": 1908}, {\"task_id\": \"t-007\", \"answer\": 1492}]}",
+              "content_sha256": "53567784e9e7ada002a3162a34c37156956e51a4445827ff5bcfa4042fbef8d1",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "latency_ms": 11068.1587,
+              "ok": true,
+              "prompt_chars": 509,
+              "rate_limit_wait_ms": 0.012,
+              "request_id": "chatcmpl-aca9635f2eba350b",
+              "response_model": "muse-spark-bf16",
+              "usage": {
+                "completion_tokens": 700,
+                "prompt_tokens": 294,
+                "reasoning_tokens": 623,
+                "total_tokens": 994
+              }
+            }
+          ],
+          "config_id": "homogeneous:muse-spark-open",
+          "error": null,
+          "model": "muse-spark-open",
+          "ok": true,
+          "parsed": {
+            "t-001": "5376",
+            "t-003": "2317",
+            "t-005": "1908",
+            "t-007": "1492"
+          },
+          "retries": 0,
+          "role": "worker",
+          "scale": 8,
+          "slot": 1,
+          "tokens": {
+            "completion_tokens": 700,
+            "prompt_tokens": 294,
+            "reasoning_tokens": 623,
+            "total_tokens": 994
+          }
+        },
+        {
+          "attempts": [
+            {
+              "attempt": 1,
+              "content_preview": "{\"verifications\": [{\"task_id\": \"t-000\", \"verified\": true, \"reason\": \"(61+13)*10=740 matches candidate\"}, {\"task_id\": \"t-001\", \"verified\": true, \"reason\": \"85*63+21=5376 matches candidate\"}, {\"task_id\": \"t-002\", \"verified\": true, \"reason\": \"95*37+3=3518 matches candidate\"}, {\"task_id\": \"t-003\", \"verified\": true, \"reason\": \"95*24+37=2317 matches candidate\"}, {\"task_id\": \"t-004\", \"verified\": true, \"reason\": \"(68+33)*12=1212 matches candidate\"}, {\"task_id\": \"t-005\", \"verified\": true, \"reason\": \"(92+",
+              "content_sha256": "e7fb3dbb675281c01ab30327a218eafd42872a6a6f2cc722fd6f32aa26382e06",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "latency_ms": 17081.0015,
+              "ok": true,
+              "prompt_chars": 949,
+              "rate_limit_wait_ms": 0.013,
+              "request_id": "chatcmpl-82eb8c80e6434037",
+              "response_model": "muse-spark-bf16",
+              "usage": {
+                "completion_tokens": 1196,
+                "prompt_tokens": 442,
+                "reasoning_tokens": 950,
+                "total_tokens": 1638
+              }
+            }
+          ],
+          "config_id": "homogeneous:muse-spark-open",
+          "error": null,
+          "model": "muse-spark-open",
+          "ok": true,
+          "parsed": {
+            "t-000": {
+              "reason": "(61+13)*10=740 matches candidate",
+              "verified": true
+            },
+            "t-001": {
+              "reason": "85*63+21=5376 matches candidate",
+              "verified": true
+            },
+            "t-002": {
+              "reason": "95*37+3=3518 matches candidate",
+              "verified": true
+            },
+            "t-003": {
+              "reason": "95*24+37=2317 matches candidate",
+              "verified": true
+            },
+            "t-004": {
+              "reason": "(68+33)*12=1212 matches candidate",
+              "verified": true
+            },
+            "t-005": {
+              "reason": "(92+67)*12=1908 matches candidate",
+              "verified": true
+            },
+            "t-006": {
+              "reason": "(61+75)*27=3672 matches candidate",
+              "verified": true
+            },
+            "t-007": {
+              "reason": "18*82+16=1492 matches candidate",
+              "verified": true
+            }
+          },
+          "retries": 0,
+          "role": "verifier",
+          "scale": 8,
+          "slot": null,
+          "tokens": {
+            "completion_tokens": 1196,
+            "prompt_tokens": 442,
+            "reasoning_tokens": 950,
+            "total_tokens": 1638
+          }
+        }
+      ],
+      "completion_count": 8,
+      "completion_rate": 1.0,
+      "config_id": "homogeneous:muse-spark-open",
+      "coordination": {
+        "all_stages_parsed": true,
+        "false_accepts": 0,
+        "false_rejects": 0,
+        "plan_preserved": true,
+        "planner_valid": true,
+        "router_valid": true,
+        "routing_counts": [
+          4,
+          4
+        ],
+        "routing_gini": 0.0,
+        "stage_failures": [],
+        "verifier_agreement_count": 8,
+        "verifier_agreement_rate": 1.0,
+        "verifier_decisions": 8,
+        "verifier_valid": true,
+        "worker_calls_made": 2,
+        "worker_calls_ok": 2,
+        "worker_slots_skipped": 0
+      },
+      "cost_per_verified_result_usd": null,
+      "cost_status": "unavailable",
+      "cost_usd": null,
+      "distinct_models": [
+        "muse-spark-open"
+      ],
+      "failure_count": 0,
+      "failure_events": [],
+      "finished_at": "2026-12-19T13:00:17Z",
+      "latency_ms": {
+        "all_attempts": {
+          "count": 5,
+          "max": 17081.0015,
+          "min": 11068.1587,
+          "p50": 13485.774,
+          "p95": 17081.0015,
+          "p99": 17081.0015,
+          "sum": 67013.8796
+        },
+        "by_role": {
+          "planner": {
+            "count": 1,
+            "max": 13880.1181,
+            "min": 13880.1181,
+            "p50": 13880.1181,
+            "p95": 13880.1181,
+            "p99": 13880.1181,
+            "sum": 13880.1181
+          },
+          "router": {
+            "count": 1,
+            "max": 13485.774,
+            "min": 13485.774,
+            "p50": 13485.774,
+            "p95": 13485.774,
+            "p99": 13485.774,
+            "sum": 13485.774
+          },
+          "verifier": {
+            "count": 1,
+            "max": 17081.0015,
+            "min": 17081.0015,
+            "p50": 17081.0015,
+            "p95": 17081.0015,
+            "p99": 17081.0015,
+            "sum": 17081.0015
+          },
+          "worker": {
+            "count": 2,
+            "max": 11498.8273,
+            "min": 11068.1587,
+            "p50": 11068.1587,
+            "p95": 11498.8273,
+            "p99": 11498.8273,
+            "sum": 22566.986
+          }
+        }
+      },
+      "mailbox": {
+        "attempt_values": [
+          1
+        ],
+        "created": true,
+        "duplicates": 0,
+        "errors": [],
+        "messages": 8,
+        "not_acked": 0,
+        "redelivered": 0,
+        "status_counts": {
+          "acked": 8
+        }
+      },
+      "oracle_correct_count": 8,
+      "oracle_correct_rate": 1.0,
+      "outputs": {
+        "answers": {
+          "t-000": "740",
+          "t-001": "5376",
+          "t-002": "3518",
+          "t-003": "2317",
+          "t-004": "1212",
+          "t-005": "1908",
+          "t-006": "3672",
+          "t-007": "1492"
+        },
+        "plans": {
+          "0": [
+            "t-000",
+            "t-002",
+            "t-004",
+            "t-006"
+          ],
+          "1": [
+            "t-001",
+            "t-003",
+            "t-005",
+            "t-007"
+          ]
+        },
+        "routes": {
+          "t-000": 0,
+          "t-001": 1,
+          "t-002": 0,
+          "t-003": 1,
+          "t-004": 0,
+          "t-005": 1,
+          "t-006": 0,
+          "t-007": 1
+        },
+        "verifications": {
+          "t-000": {
+            "reason": "(61+13)*10=740 matches candidate",
+            "verified": true
+          },
+          "t-001": {
+            "reason": "85*63+21=5376 matches candidate",
+            "verified": true
+          },
+          "t-002": {
+            "reason": "95*37+3=3518 matches candidate",
+            "verified": true
+          },
+          "t-003": {
+            "reason": "95*24+37=2317 matches candidate",
+            "verified": true
+          },
+          "t-004": {
+            "reason": "(68+33)*12=1212 matches candidate",
+            "verified": true
+          },
+          "t-005": {
+            "reason": "(92+67)*12=1908 matches candidate",
+            "verified": true
+          },
+          "t-006": {
+            "reason": "(61+75)*27=3672 matches candidate",
+            "verified": true
+          },
+          "t-007": {
+            "reason": "18*82+16=1492 matches candidate",
+            "verified": true
+          }
+        }
+      },
+      "retry_count": 0,
+      "roles": {
+        "planner": "muse-spark-open",
+        "router": "muse-spark-open",
+        "verifier": "muse-spark-open",
+        "worker": "muse-spark-open"
+      },
+      "scale": 8,
+      "single_model": true,
+      "started_at": "2026-12-19T12:59:10Z",
+      "task_outcomes": [
+        {
+          "candidate": "740",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-000",
+          "verified": true,
+          "verifier_verified": true
+        },
+        {
+          "candidate": "5376",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-001",
+          "verified": true,
+          "verifier_verified": true
+        },
+        {
+          "candidate": "3518",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-002",
+          "verified": true,
+          "verifier_verified": true
+        },
+        {
+          "candidate": "2317",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-003",
+          "verified": true,
+          "verifier_verified": true
+        },
+        {
+          "candidate": "1212",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-004",
+          "verified": true,
+          "verifier_verified": true
+        },
+        {
+          "candidate": "1908",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-005",
+          "verified": true,
+          "verifier_verified": true
+        },
+        {
+          "candidate": "3672",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-006",
+          "verified": true,
+          "verifier_verified": true
+        },
+        {
+          "candidate": "1492",
+          "completion": true,
+          "oracle_correct": true,
+          "task_id": "t-007",
+          "verified": true,
+          "verifier_verified": true
+        }
+      ],
+      "tasks_total": 8,
+      "team_type": "homogeneous",
+      "timeout_count": 0,
+      "tokens": {
+        "completion_tokens": 4556,
+        "prompt_tokens": 1545,
+        "reasoning_tokens": 4020,
+        "total_tokens": 6101
+      },
+      "tokens_by_role": {
+        "planner": {
+          "attempts": 1,
+          "calls": 1,
+          "completion_tokens": 941,
+          "prompt_tokens": 264,
+          "reasoning_tokens": 881,
+          "total_tokens": 1205
+        },
+        "router": {
+          "attempts": 1,
+          "calls": 1,
+          "completion_tokens": 928,
+          "prompt_tokens": 251,
+          "reasoning_tokens": 851,
+          "total_tokens": 1179
+        },
+        "verifier": {
+          "attempts": 1,
+          "calls": 1,
+          "completion_tokens": 1196,
+          "prompt_tokens": 442,
+          "reasoning_tokens": 950,
+          "total_tokens": 1638
+        },
+        "worker": {
+          "attempts": 2,
+          "calls": 2,
+          "completion_tokens": 1491,
+          "prompt_tokens": 588,
+          "reasoning_tokens": 1338,
+          "total_tokens": 2079
+        }
+      },
+      "tokens_per_verified_result": 762.625,
+      "verified_yield_count": 8,
+      "verified_yield_rate": 1.0,
+      "wall_ms": 67055.631
+    }
+  ],
+  "trials_completed": 1,
+  "trials_requested": 1,
+  "user_authorization": {
+    "basis": "user requested this controlled multi-model R6 experiment (muse-spark-open, ergo, nemohonk-flash, nemohonk-nano alongside inkling-2-small) with explicit rate limits and site policy; earlier user message confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety",
+    "budgets": {
+      "max_requests_per_minute": 60.0,
+      "max_tokens_per_minute": 30000.0,
+      "max_total_calls": 320,
+      "max_total_tokens": 250000,
+      "total_budget_s": 900.0
+    },
+    "models_requested": [
+      "muse-spark-open"
+    ],
+    "scope": "user-level approval only; not a site-owner ticket, quota confirmation, or local policy file"
+  }
+}

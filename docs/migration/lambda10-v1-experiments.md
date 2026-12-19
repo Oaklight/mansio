@@ -1,9 +1,9 @@
-# Lambda10 Mansio v1 bounded experiments (R0-R5)
+# Lambda10 Mansio v1 bounded experiments (R0-R6)
 
-Status: **bounded functional checks and the bounded fixed-work scaling ladder are completed and verified on lambda10**.
-R0-R3 passed 34/34. R4 completed 24/24 cells and 72/72 measured trials each for the PR #594 baseline `754e348` and fairness fix `f3dc915` (plus 24 warmups each), with 0 duplicates and 0 redelivery. R5 completed 10/10 model-assisted trials each for baseline and fix with valid plans and 0 duplicates/redelivery. No production change was made. Results are bounded fixed-work observations, not sustained-load or capacity claims.
+Status: **bounded functional checks, the R4 fixed-work scaling ladder, R5 inkling-2-small model-assisted trials, and the R6 controlled multi-model matrix are completed and verified on lambda10**.
+R0-R3 passed 34/34. R4 completed 24/24 cells and 72/72 measured trials each for the PR #594 baseline `754e348` and fairness fix `f3dc915` (plus 24 warmups each), with 0 duplicates and 0 redelivery. R5 completed 10/10 model-assisted trials each for baseline and fix with valid plans and 0 duplicates/redelivery. R6 completed 12/12 configs and 24/24 trials (one trial per config and scale 4/8; 144 task outcomes): completion and oracle-correct were 144/144, verified yield was 136/144 (94.4%), with 0 duplicates and 0 redelivery; the only failed cell was homogeneous `muse-spark-open` at scale 8 (verified 0/8) because its verifier call hit `finish_reason=length` at the shared 1024 completion-token cap. R6 is a single-trial bounded matrix on small task counts, not a repeated, sustained-load, or capacity claim. No production change was made.
 
-Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and prohibits them on home/login nodes; lambda10 is listed in the LAMBDA managed compute environment. No site-owner ticket was found and manifests keep `site_owner_specific_approval: unconfirmed`; the user explicitly confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety. Runs used 1-CPU affinity, nice 19, ulimits, per-trial and total timeouts, and load/memory stop conditions.
+Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and prohibits them on home/login nodes; lambda10 is listed in the LAMBDA managed compute environment. No site-owner ticket was found and manifests keep `site_owner_specific_approval: unconfirmed`; the user explicitly confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety. Runs used 1-CPU affinity, nice 19, ulimits, per-trial and total timeouts, and load/memory stop conditions. R6 used five explicitly requested models under user-level authorization only (no site-owner ticket or quota); see the model-verification and authorization notes below and in the R6 result/manifest.
 
 ## Scope and safety constraints
 
@@ -43,9 +43,11 @@ Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and 
 - CELS Virtual Helpdesk: home nodes are for light shell access and must never be used for computations; compute nodes are for more CPU-heavy compute jobs (`https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/`, `https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/`).
 - The CELS 240 data center notice lists `LAMBDA` under "Managed compute ... (in 240)" (`https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/`); `/etc/hosts` maps `lambda10` to `140.221.79.20` (`lambda10.cels.anl.gov`).
 - No local permission/quota file was found; `quota -s` exits 1, the NFS/home mounts show no quota option, `/etc/security/limits.d` is empty, and no scheduler/container runtime was found. `/etc/motd` is the federal system-use notice. `site_owner_specific_approval` is therefore **未确认**; manifests record `site_policy_checked: true` and the source URLs.
-- User confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety. Manifests record the bounded scope: no sustained load, stress, disk IO, or unrelated network benchmark.
+- **Authorization basis (user-level only, not site-owner):** the first user message confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety; the follow-up user message explicitly requested controlled multi-model R6 experiments with muse-spark-open, ergo, nemohonk-flash, nemohonk-nano alongside inkling-2-small, explicit rate limits, and site policy. No site-owner ticket, quota confirmation, or local host policy file exists; these are public CELS policy references and user approval, not site-owner approval. Manifests keep `site_policy_confirmed: false` and `site_owner_specific_approval: "unconfirmed"` and record the user authorization scope and budgets where applicable.
+- **Model ID verification (R6):** Rosetta `/v1/models` lists `inkling-2-small`, `muse-spark-open`, `ergo`, `nemochonk-flash`, and `nemochonk-nano`; the requested IDs `nemohonk-flash` and `nemohonk-nano` are absent. R6 passes explicit aliases `nemohonk-flash=nemochonk-flash` and `nemohonk-nano=nemochonk-nano` and records requested/actual IDs and notes; no model is silently substituted. Rosetta exposes no pricing/cost fields, so dollar cost and cost per verified result are `null`/`unavailable`.
 - Outer runner limits: `taskset -c 0`, `nice -n 19`, `ulimit -t 120`, `-v 2097152` KiB, `-n 256`, `-f 65536` KiB.
 - R4/R5 worker limits: `RLIMIT_AS` 512 MiB, `RLIMIT_CPU` 20 s, `RLIMIT_NOFILE` 128, `RLIMIT_FSIZE` 64 MiB. R4: 30 s per-trial timeout, 300 s total budget, stop if other-user runnable tasks > 4, available memory < 32 GiB, or summed worker max RSS > 2 GiB. R5: 30 s cell timeout, 180 s total budget, 30 s model-call timeout, 1 retry.
+- R6 limits (defaults, recorded in manifest/result): sequential model calls (`concurrency=1`), max 60 requests/min, 30,000 tokens/min, 320 total calls, 250,000 total tokens, 900 s total budget, 30 s per-call timeout, 1 retry, 1024 max tokens/call, 4000 prompt chars/call, no tools. Same host contention/memory stop conditions as R4/R5.
 - The host contention stop counts runnable tasks owned by other human users (uid not current and uid >= 1000), excluding root/kernel tasks and our own workers. The one-minute load average is recorded but not used as a stop signal because our own fixed-work workers pinned to one CPU inflate it during and shortly after a run.
 
 ## Commands
@@ -66,9 +68,10 @@ in the separate `checkouts/v1-artifact-reduction-f704b56` worktree, so pass
 `MANSIO_CAS_SRC` as above to exercise the current implementation. The
 `2d084b8` tree fails the owner-only object-mode assertion by design.
 
-Only R0-R5 are implemented; any other argument exits with status 2. The
-runner exits non-zero and prints the failed experiment names if any
-experiment subprocess returns non-zero.
+`run_experiments.sh` implements only R0-R5; any other argument (including R6)
+exits with status 2. R6 uses `run_multi_model.sh`. The runner exits non-zero
+and prints the failed experiment names if any experiment subprocess returns
+non-zero.
 
 Additional bounded runs on lambda10 (new isolated worktree
 `checkouts/research-lambda10-scaling-ladder`):
@@ -88,12 +91,37 @@ MANSIO_ROSETTA_API_KEY=... MANSIO_R5_CONNECT_TO=rosetta.service.oaklight.top:443
   bash "$W/scripts/migration/experiments/run_experiments.sh" R5
 ```
 
+R6 controlled multi-model matrix (separate `run_multi_model.sh`; same
+worktree and NFS/ext4 roots):
+
+```bash
+MANSIO_R6_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443 \
+  MANSIO_R6_MODEL_ALIASES=nemohonk-flash=nemochonk-flash,nemohonk-nano=nemochonk-nano \
+  MANSIO_ROSETTA_API_KEY=... \
+  bash "$W/scripts/migration/experiments/run_multi_model.sh"
+
+# R6 single-cell diagnostic (not part of the matched matrix), max_tokens=2048:
+MANSIO_RUN_LABEL=muse8-t2048-diag \
+  MANSIO_R6_REQUESTED_MODELS=muse-spark-open MANSIO_R6_SCALES=8 \
+  MANSIO_R6_MAX_TOKENS=2048 \
+  MANSIO_R6_CONFIG_FILTER=homogeneous:muse-spark-open \
+  MANSIO_R6_LIMIT_CONFIGS=1 \
+  MANSIO_R6_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443 \
+  MANSIO_ROSETTA_API_KEY=... \
+  bash "$W/scripts/migration/experiments/run_multi_model.sh"
+```
+
+`--requested-models` selects the requested-to-actual model map used by R6;
+role-swap and mixed configs still fill missing roles from the resolved map, so
+diagnostic runs must also pass `--config-filter` and/or `--limit-configs` to
+limit the matrix.
+
 `MANSIO_RUN_LABEL` adds `-<label>` to result, manifest, and log names. On
 lambda10 the Rosetta API is reached through the existing reverse tunnel
-`127.0.0.1:18443` with TLS SNI `rosetta.service.oaklight.top`; the runner
-supports this with `MANSIO_R5_CONNECT_TO`. The API key is read from
-`MANSIO_ROSETTA_API_KEY`, passed over stdin, and never written to results,
-manifests, logs, or repository files.
+`127.0.0.1:18443` with TLS SNI `rosetta.service.oaklight.top`; the runners
+support this with `MANSIO_R5_CONNECT_TO` / `MANSIO_R6_CONNECT_TO`. The API
+key is read from `MANSIO_ROSETTA_API_KEY`, passed over stdin, and never
+written to results, manifests, logs, or repository files.
 
 Each experiment writes `$MANSIO_SHARED_ROOT/results/lambda10-v1/<exp>.json`, a
 matching `manifest-<exp>.json`, and a timestamped log under
@@ -118,8 +146,12 @@ unchanged and match every manifest `script_sha256` value and every
 that manifest hash refers to the historical R0-R3 runner at `4215fd9`. The
 current runner adds R4/R5 support and label/manifest fields. R4/R5 manifests
 and result JSONs at script commit `6cd8719915f6` match all current committed
-`scripts/migration/experiments/*` files. The full source commits are also
-listed in the report and README.
+`scripts/migration/experiments/*` files. R6 primary and diagnostic manifests
+and results at script commit `605aca160e26` match the committed
+`r6_multi_model.py`, `model_http.py`, `scaling_runtime.py`, `common.py`, and
+`run_multi_model.sh`; `summarize_r6.py` was corrected after the run (display
+column `wall_ms.p50` and header counts) and is not part of the call-script
+hashes. The full source commits are also listed in the report and README.
 
 ## Baseline unit tests re-verified (PR #597 smoke script)
 
@@ -325,6 +357,79 @@ Baseline `r5.json` (`754e348`) and fix `r5-fix-f3dc915.json` (`f3dc915`): 10/10 
 
 Aggregate mailbox medians (baseline -> fix): wall 223.4 -> 207.1 ms; throughput 223.5 -> 321.0 msg/s; lock wait total median 703.9 -> 663.6 ms; max lock wait 34584 -> 10377 ms; queue p50 755.6 -> 700.0 ms; queue p95 841.9 -> 783.0 ms; queue p99 846.7 -> 801.7 ms. All model calls succeeded and every plan covered tasks 0..M-1 exactly once; the model plan Gini matched the executed per-worker distribution in these trials. Sample count is 10 trials per run plus one warmup; this is a repeated bounded workflow check, not a capacity or cost/pricing claim.
 
+## R6 controlled multi-model matrix (lambda10, 2026-12-19T12:43:31Z-12:51:10Z)
+
+Scripts: `scripts/migration/experiments/r6_multi_model.py`,
+`run_multi_model.sh`, `model_http.py`; markdown summary:
+`summarize_r6.py`. Primary evidence: `results/lambda10-v1/r6.json`,
+`manifest-r6.json`, `logs/r6-20261219T124331Z.log`.
+
+Models and availability:
+- Rosetta `/v1/models` was queried at `2026-12-19T12:43:31Z` and returned 43 model ids. The requested ids `inkling-2-small`, `muse-spark-open`, `ergo`, `nemohonk-flash`, and `nemohonk-nano` were mapped through explicit caller aliases: `nemohonk-flash` and `nemohonk-nano` are absent from the API and were explicitly aliased to `nemochonk-flash` and `nemochonk-nano`; the mapping and notes are recorded in the result, with no silent substitution. All calls also record the API `response_model`: `muse-spark-open` responses reported `muse-spark-bf16`; the others reported the requested id.
+- All five availability probes succeeded (`ok=true`). The result has 5 probe records and 6 probe attempts (the `muse-spark-open` probe retried once); probe calls use `ModelRunner`, share the budget/rate accounting, and are included in the totals (`model_calls_total=127`, `total_tokens_all_calls=63,594`).
+- Rosetta `/v1/models` metadata exposes no pricing fields. `cost_usd` and `cost_per_verified_result_usd` are `null` with `cost_status="unavailable"`; this is not a zero-cost claim.
+
+Controls and design:
+- Same deterministic arithmetic task set and oracle for every config, task seed and model seed `20261219`, scales `4` and `8` tasks, 2 worker slots, no tools, `max_prompt_chars=4000`, `max_tokens=1024`, temperature 0, concurrency 1 (sequential calls), 60 requests/min, 30,000 tokens/min, 320 total calls, 250,000 total tokens, 900 s total budget, 30 s per-call timeout, and at most 1 retry on transport/timeout/HTTP/invalid-JSON/schema errors (no semantic retry on wrong answers). Prompt template SHA-256 values, roles, and task-set hashes are recorded in `controls` and `tasks_by_scale`.
+- Each trial routes task ids to worker slots (router), assigns an execution order per slot (planner), runs the planned per-recipient queues through the real SQLite WAL mailbox on node-local ext4, solves each non-empty slot (worker), and checks candidates (verifier). Verified yield means oracle-correct **and** verifier-verified. Model role is recorded per call; `single_model` and `distinct_models` distinguish homogeneous, role-swap, and mixed teams.
+- Config set: 5 homogeneous single-model configs (`inkling-2-small`, `muse-spark-open`, `ergo`, `nemochonk-flash`, `nemochonk-nano`); 4 `role_swap` configs around inkling-2-small with `ergo` substituted in one role at a time (`router=ergo`, `planner=ergo`, `worker=ergo`, `verifier=ergo`); 3 mixed configs: `mixed:inkling_router_planner_flash_worker_ergo_verifier`, `mixed:inkling_router_muse_planner_nano_worker_flash_verifier`, and `mixed:four_model_roles` (inkling router, muse planner, ergo worker, flash verifier).
+
+Iteration and failure record:
+- The first R6 attempt failed at `homogeneous:inkling-2-small` scale 8 because the router prompt included full task text; the model exhausted the token budget with `finish_reason=length` and empty content. The router prompt was changed to task ids only (commit `605aca1`), and the full matrix was rerun. Review fixes in that commit also route probes through `ModelRunner`, quote manifest command arguments, and record user-authorization scope.
+- The only nonzero failure in the final matrix is `homogeneous:muse-spark-open` scale 8 verifier: both attempts hit `finish_reason=length` at 1024 completion tokens (attempt 1 `EmptyContent`; attempt 2 `SchemaError` invalid JSON; one retry consumed). Completion and oracle correctness were 8/8, but verified yield was 0/8. The aggregate `false_rejects=8` for that cell reflects the missing verifier decision, not an explicit false verdict; verifier agreement is 4/4 from scale 4 only. This is a model/token-budget behavior under the shared cap, not a harness failure.
+- A separate single-config single-trial diagnostic (`r6-muse8-t2048-diag.json`, `manifest-r6-muse8-t2048-diag.json`, `logs/r6-muse8-t2048-diag-20261219T125901Z.log`) reran `homogeneous:muse-spark-open` at scale 8 with `max_tokens=2048`: verified 8/8, 5 calls, 0 retries, 6101 task tokens, wall 67,055.6 ms. It is not part of the matched matrix and is not used as a matched baseline; it isolates the token cap as the cause of the primary failure.
+
+Results (status=complete, 12/12 configs, 24/24 trials, one trial per config and scale):
+- `elapsed_s=458.814` (within 900 s), no safety stop, no duplicates (`0`), no redelivery (`0`), no SQLite artifacts under the shared root, all router/planner stages valid, routing Gini `0.0` for every trial, 121 task-role call attempts (including 1 retry) + 6 probe attempts = 127 calls, 62,581 task tokens + 1,013 probe tokens = 63,594 total tokens, rate-limit wait total 1,485.3 ms.
+- Completion and oracle correctness were 144/144 task outcomes; verified yield was 136/144 (94.4%): 11 configs were 12/12 (100%) and `homogeneous:muse-spark-open` was 4/12 (33.3%) because scale 8 was not verified. Cost fields are `null`/`unavailable`.
+
+| config | type | roles (r/p/w/v) | trials | completion | oracle | verified yield | verifier agree | false acc/rej | calls | retries | timeouts | failures | latency p50/p95 ms | tokens (p/c/r/total) | tokens/verified | cost USD | cost/verified |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | --- | --- |
+| homogeneous:inkling-2-small | homogeneous | r=inkling-2-small / p=inkling-2-small / w=inkling-2-small / v=inkling-2-small | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1924/3120 | 1758/2950/1866/4708 | 392.3333 | unavailable | unavailable |
+| homogeneous:muse-spark-open | homogeneous | r=muse-spark-open / p=muse-spark-open / w=muse-spark-open / v=muse-spark-open | 2 | 100.0% | 100.0% | 33.3% | 4/4 | 0/8 | 11 | 1 | 0 | 2 | 13393/15514 | 3304/8268/7586/11572 | 2893.0 | unavailable | unavailable |
+| homogeneous:ergo | homogeneous | r=ergo / p=ergo / w=ergo / v=ergo | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1562/4896 | 1794/3008/2101/4802 | 400.1667 | unavailable | unavailable |
+| homogeneous:nemochonk-flash | homogeneous | r=nemochonk-flash / p=nemochonk-flash / w=nemochonk-flash / v=nemochonk-flash | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1302/2364 | 1596/1811/1120/3407 | 283.9167 | unavailable | unavailable |
+| homogeneous:nemochonk-nano | homogeneous | r=nemochonk-nano / p=nemochonk-nano / w=nemochonk-nano / v=nemochonk-nano | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1060/1787 | 1596/2020/1285/3616 | 301.3333 | unavailable | unavailable |
+| role_swap:router=ergo | role_swap | r=ergo / p=inkling-2-small / w=inkling-2-small / v=inkling-2-small | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 2006/3179 | 1762/2948/1894/4710 | 392.5 | unavailable | unavailable |
+| role_swap:planner=ergo | role_swap | r=inkling-2-small / p=ergo / w=inkling-2-small / v=inkling-2-small | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1871/3075 | 1750/2721/1669/4471 | 372.5833 | unavailable | unavailable |
+| role_swap:worker=ergo | role_swap | r=inkling-2-small / p=inkling-2-small / w=ergo / v=inkling-2-small | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 2657/5045 | 1748/3109/2110/4857 | 404.75 | unavailable | unavailable |
+| role_swap:verifier=ergo | role_swap | r=inkling-2-small / p=inkling-2-small / w=inkling-2-small / v=ergo | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1874/4696 | 1808/3132/2000/4940 | 411.6667 | unavailable | unavailable |
+| mixed:inkling_router_planner_flash_worker_ergo_verifier | mixed | r=inkling-2-small / p=inkling-2-small / w=nemochonk-flash / v=ergo | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1573/4075 | 1732/2810/1902/4542 | 378.5 | unavailable | unavailable |
+| mixed:inkling_router_muse_planner_nano_worker_flash_verifier | mixed | r=inkling-2-small / p=muse-spark-open / w=nemochonk-nano / v=nemochonk-flash | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 1586/17607 | 1868/3157/2387/5025 | 418.75 | unavailable | unavailable |
+| mixed:four_model_roles | mixed | r=inkling-2-small / p=muse-spark-open / w=ergo / v=nemochonk-flash | 2 | 100.0% | 100.0% | 100.0% | 12/12 | 0/0 | 10 | 0 | 0 | 0 | 2356/16908 | 1934/3997/3132/5931 | 494.25 | unavailable | unavailable |
+
+| config | scale | tasks | completion | oracle | verified | calls | tokens | wall ms | p50/p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| homogeneous:inkling-2-small | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 2098 | 10784 | 1897/3120 |
+| homogeneous:inkling-2-small | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2610 | 10997 | 2004/3036 |
+| homogeneous:muse-spark-open | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 4465 | 67333 | 12599/15514 |
+| homogeneous:muse-spark-open | 8 | 8 | 100.0% | 100.0% | 0.0% | 6 | 7107 | 79038 | 13393/15099 |
+| homogeneous:ergo | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 1973 | 13341 | 2393/4896 |
+| homogeneous:ergo | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2829 | 11412 | 1562/4479 |
+| homogeneous:nemochonk-flash | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 1443 | 6535 | 1238/1778 |
+| homogeneous:nemochonk-flash | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 1964 | 7931 | 1454/2364 |
+| homogeneous:nemochonk-nano | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 1492 | 5494 | 1060/1287 |
+| homogeneous:nemochonk-nano | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2124 | 6413 | 1282/1787 |
+| role_swap:router=ergo | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 2091 | 11536 | 2353/3179 |
+| role_swap:router=ergo | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2619 | 10238 | 2006/3084 |
+| role_swap:planner=ergo | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 1890 | 10395 | 1871/2969 |
+| role_swap:planner=ergo | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2581 | 9843 | 1881/3075 |
+| role_swap:worker=ergo | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 2211 | 13653 | 2657/5045 |
+| role_swap:worker=ergo | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2646 | 14315 | 2851/4297 |
+| role_swap:verifier=ergo | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 2145 | 12823 | 1884/4696 |
+| role_swap:verifier=ergo | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2795 | 9492 | 1874/2284 |
+| mixed:inkling_router_planner_flash_worker_ergo_verifier | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 1902 | 11176 | 1368/4075 |
+| mixed:inkling_router_planner_flash_worker_ergo_verifier | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2640 | 10034 | 1612/3112 |
+| mixed:inkling_router_muse_planner_nano_worker_flash_verifier | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 2229 | 23051 | 1586/17607 |
+| mixed:inkling_router_muse_planner_nano_worker_flash_verifier | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 2796 | 21207 | 1665/15004 |
+| mixed:four_model_roles | 4 | 4 | 100.0% | 100.0% | 100.0% | 5 | 2616 | 39390 | 3513/16908 |
+| mixed:four_model_roles | 8 | 8 | 100.0% | 100.0% | 100.0% | 5 | 3315 | 22895 | 2356/13151 |
+
+Observations, bounded to this one trial per cell and small task counts:
+- Among the 11 configs without the verifier truncation, verified yield was 100%; `nemochonk-flash` and `nemochonk-nano` used fewer tokens per verified result (283.9 and 301.3) than `inkling-2-small` (392.3), `ergo` (400.2), and the four-model mixed team (494.3); role-swap configs ranged from 372.6 to 411.7 tokens/verified. These are single-trial observations, not statistically established rankings.
+- Mixed teams with `muse-spark-open` as planner had high latency tails (the four-model config p95 16.9 s; the inkling/muse mixed config p95 17.6 s) and the homogeneous muse config p50 13.4 s. Homogeneous flash/nano had the lowest p50 latencies (1.3 s / 1.1 s). Per-call and per-role latencies are in `r6.json`.
+- Because n=1 per config/scale, scales are only 4 and 8 tasks, and cost is unavailable, R6 does not establish capacity, production scheduling policy, model superiority, or scale success. Repeated trials and R6+ sustained/fan-out tests require separate approval and budgets.
+
 ## Reproducible experiment matrix
 
 | ID | Scope | Status on lambda10 | Bounded settings |
@@ -335,7 +440,8 @@ Aggregate mailbox medians (baseline -> fix): wall 223.4 -> 207.1 ms; throughput 
 | R3 | Coordination patterns and scaling: single-flight, isolation, takeover, supersede, duplicate enqueue | **已完成, 已验证** (6/6) | 1/2/4/8 consumers, 24 messages |
 | R4 | Fixed-work scaling ladder: 4 message levels x 6 consumer levels, warmup + 3 repeats, fairness/lock/CPU/memory, baseline vs fix | **已完成, 已验证** (24/24 cells, 72/72 trials each for `754e348` and `f3dc915`) | 1 CPU, nice 19, 1 ms work/message, 30 s timeout, 300 s budget, stop thresholds above |
 | R5 | Model-assisted coordination trials with `inkling-2-small`: plan allocation + SQLite execution, tokens/latency/cost | **已完成, 已验证** (10/10 trials each for baseline and fix) | sequential model calls, 1 retry, 1024 max tokens, 180 s budget, same worker limits |
-| R6+ | Sustained load, multi-host/fanout, large artifact transfer, capacity campaign | **未开始** | requires site-owner confirmation and allocated compute resources; not started |
+| R6 | Controlled multi-model matrix: 5 homogeneous + 4 role-swap + 3 mixed teams; scales 4 and 8 tasks; prompt/seed/tools/budget/rate controls; tokens/latency/verified yield | **已完成, 已验证** (12/12 configs, 24/24 trials; 136/144 verified; muse scale-8 verifier truncated at 1024 cap; separate 2048-token diagnostic passed) | sequential calls, 60 RPM/30k TPM, 320 calls/250k tokens/900 s, 1024 max tokens, 1 retry, same worker limits |
+| R6+ | Sustained load, multi-host/fan-out, large artifact transfer, capacity campaign | **未开始** | requires site-owner confirmation and allocated compute resources; not started |
 
 Every matrix cell has a manifest with commit pins, script SHA-256 values,
 worktree dirty flags, parameters, filesystem types, Python and SQLite
@@ -345,9 +451,10 @@ verified against the lambda10 copies during the copy step.
 
 ## Blockers and follow-ups
 
-- Site-owner ticket/confirmation for shared-host benchmark policy and quotas: **未确认**. CELS public policy was checked and lambda10 is classified as a LAMBDA managed compute environment; the bounded R4/R5 runs stayed within 1 CPU/nice 19/ulimits and stop conditions, with no site-owner ticket on file. Sustained load or multi-host capacity work remains **未开始** until site-owner confirmation and an allocated host are available.
+- Site-owner ticket/confirmation for shared-host benchmark policy and quotas: **未确认**. CELS public policy was checked and lambda10 is classified as a LAMBDA managed compute environment; the bounded R4/R5/R6 runs stayed within 1 CPU/nice 19/ulimits and stop conditions, with no site-owner ticket on file. User-level authorization covers the bounded research runs and models, not a site-owner quota or sustained load; R6+ sustained load or multi-host capacity work remains **未开始** until site-owner confirmation and an allocated host are available.
 - R4 fairness comparison reports a single-CPU 32-consumer oversubscription tradeoff for fix `f3dc915`: fairness improves and mid-concurrency median throughput improves, while wall and lock wait rise at 32 consumers on one pinned CPU. A follow-up can evaluate the fix with multiple allowed CPUs or tuned retry backoff before drawing capacity conclusions.
-- R0-R3 provenance: the final R0-R3 run used script commit `4215fd9`, whose branch history was rewritten to drop a GitGuardian-flagged blob. R0-R3 `script_sha256` values match the committed scripts except `run_experiments.sh`, whose manifest hash is the historical R0-R3 runner before R4/R5 support was added. R4/R5 final runs used script commit `6cd8719915f6`; every manifest and result `script_sha256` matches the committed scripts.
+- R0-R3 provenance: the final R0-R3 run used script commit `4215fd9`, whose branch history was rewritten to drop a GitGuardian-flagged blob. R0-R3 `script_sha256` values match the committed scripts except `run_experiments.sh`, whose manifest hash is the historical R0-R3 runner before R4/R5 support was added. R4/R5 final runs used script commit `6cd8719915f6`; R6 primary and diagnostic runs used script commit `605aca160e26`; every manifest and result `script_sha256` matches the committed scripts (R6 manifests also hash `run_multi_model.sh`). `summarize_r6.py` was corrected after the runs only for display formatting and is not hashed as a call script.
+- R6 model caveats: `nemohonk-flash`/`nemohonk-nano` are not Rosetta API ids and were used only through the explicit `nemochonk-*` aliases recorded in the result; `muse-spark-open` responses report `muse-spark-bf16` in `response_model`. R6 cost is unavailable, n=1 per config/scale, tasks are only 4/8 items, and one muse scale-8 verifier cell hit the 1024 completion-token cap; do not treat the matrix as a repeated or capacity result.
 - PR #594 and PR #595 still carry pre-rebase doc citations `#585`/`#587`; left untouched per the PR #597 coordination note.
 - R1's v0 server ran from the archive ref worktree (`checkouts/mansio-v0-archive`, `4e4b2a1`) using the `research/auth-diagnosis` harness from the prepared checkout; no v0 source was modified.
 - No production changes, no host configuration, DNS, SSH, tunnel, or egress changes were made; R5 reused the existing lambda10-to-Rosetta TLS tunnel.

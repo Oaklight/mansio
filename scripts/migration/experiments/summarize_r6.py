@@ -34,7 +34,8 @@ def main() -> int:
     availability = data.get("model_availability", {})
     lines: list[str] = []
     lines.append(
-        f"status={data.get('status')} configs={data.get('trials_completed')}/"
+        f"status={data.get('status')} configs={len(data.get('configs', []))}/"
+        f"{data.get('configs_requested')} trials={data.get('trials_completed')}/"
         f"{data.get('trials_requested')} calls={data.get('model_calls_total')} "
         f"tokens={data.get('total_tokens_all_calls')} elapsed={data.get('elapsed_s')}s"
     )
@@ -107,7 +108,7 @@ def main() -> int:
                 f"{_pct(row.get('completion_rate'))} | {_pct(row.get('oracle_correct_rate'))} | "
                 f"{_pct(row.get('verified_yield_rate'))} | {row.get('call_count', 0)} | "
                 f"{row.get('tokens', {}).get('total_tokens', 0)} | "
-                f"{_num(row.get('wall_ms', {}).get('median'))} | "
+                f"{_num(row.get('wall_ms', {}).get('p50'))} | "
                 f"{_num(lat.get('p50'))}/{_num(lat.get('p95'))} |"
             )
     text = "\n".join(lines) + "\n"
