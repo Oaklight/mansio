@@ -139,6 +139,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--min-avail-mb", type=float, default=32768.0)
     parser.add_argument("--max-total-rss-mb", type=float, default=2048.0)
     parser.add_argument("--limit-configs", type=int, default=0)
+    parser.add_argument("--config-filter", default="")
     parser.add_argument("--skip-availability-probes", action="store_true")
     args = parser.parse_args()
     aliases = _parse_aliases(args.model_alias)
@@ -1578,6 +1579,8 @@ def main() -> int:
             ),
         }
     configs = _build_configs(resolved)
+    if args.config_filter:
+        configs = [config for config in configs if args.config_filter in config["id"]]
     if args.limit_configs > 0:
         configs = configs[: args.limit_configs]
     context["configs"] = configs

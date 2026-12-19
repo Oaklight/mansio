@@ -39,6 +39,7 @@ Environment overrides:
   MANSIO_R6_CONNECT_TO        optional TLS tunnel HOST:PORT:DEST_HOST:DEST_PORT
   MANSIO_R6_API_KEY_ENV       API key env var name (default: MANSIO_ROSETTA_API_KEY)
   MANSIO_R6_LIMIT_CONFIGS     optional config count limit for smoke runs (default: 0 = all)
+  MANSIO_R6_CONFIG_FILTER     optional substring filter for smoke runs (default: all)
   MANSIO_R6_SKIP_AVAIL_PROBES set 1 to skip tiny availability probes (default: 0)
 
 The API key must be present in the named environment variable and is never
@@ -92,6 +93,7 @@ R6_API_BASE="${MANSIO_R6_API_BASE:-https://rosetta.service.oaklight.top}"
 R6_CONNECT_TO="${MANSIO_R6_CONNECT_TO:-}"
 R6_API_KEY_ENV="${MANSIO_R6_API_KEY_ENV:-MANSIO_ROSETTA_API_KEY}"
 R6_LIMIT_CONFIGS="${MANSIO_R6_LIMIT_CONFIGS:-0}"
+R6_CONFIG_FILTER="${MANSIO_R6_CONFIG_FILTER:-}"
 R6_SKIP_AVAIL_PROBES="${MANSIO_R6_SKIP_AVAIL_PROBES:-0}"
 LABEL_SUFFIX="${RUN_LABEL:+-$RUN_LABEL}"
 API_KEY_VALUE="${!R6_API_KEY_ENV:-}"
@@ -144,7 +146,7 @@ if [ "$R6_SKIP_AVAIL_PROBES" = "1" ]; then
 	SKIP_PROBE_ARGS+=(--skip-availability-probes)
 fi
 
-CMD="$PYTHON_BIN -B $SELF_DIR/r6_multi_model.py --active-root $active_resolved --shared-root $shared_resolved --mailbox-src $MAILBOX_SRC --out $OUT_JSON --label $RUN_LABEL --api-base $R6_API_BASE --connect-to $R6_CONNECT_TO --api-key-env $R6_API_KEY_ENV --requested-models $R6_REQUESTED_MODELS$ALIAS_DISPLAY --scales $R6_SCALES --worker-slots $R6_WORKER_SLOTS --task-seed $R6_TASK_SEED --model-seed $R6_MODEL_SEED --max-tokens $R6_MAX_TOKENS --max-prompt-chars $R6_MAX_PROMPT_CHARS --max-retries $R6_MAX_RETRIES --model-timeout-s $R6_MODEL_TIMEOUT_S --concurrency $R6_CONCURRENCY --max-requests-per-minute $R6_MAX_RPM --max-tokens-per-minute $R6_MAX_TPM --max-total-calls $R6_MAX_TOTAL_CALLS --max-total-tokens $R6_MAX_TOTAL_TOKENS --total-budget-s $R6_TOTAL_BUDGET_S --max-load1 $R6_MAX_LOAD1 --min-avail-mb $R6_MIN_AVAIL_MB --limit-configs $R6_LIMIT_CONFIGS"
+CMD="$PYTHON_BIN -B $SELF_DIR/r6_multi_model.py --active-root $active_resolved --shared-root $shared_resolved --mailbox-src $MAILBOX_SRC --out $OUT_JSON --label $RUN_LABEL --api-base $R6_API_BASE --connect-to $R6_CONNECT_TO --api-key-env $R6_API_KEY_ENV --requested-models $R6_REQUESTED_MODELS$ALIAS_DISPLAY --scales $R6_SCALES --worker-slots $R6_WORKER_SLOTS --task-seed $R6_TASK_SEED --model-seed $R6_MODEL_SEED --max-tokens $R6_MAX_TOKENS --max-prompt-chars $R6_MAX_PROMPT_CHARS --max-retries $R6_MAX_RETRIES --model-timeout-s $R6_MODEL_TIMEOUT_S --concurrency $R6_CONCURRENCY --max-requests-per-minute $R6_MAX_RPM --max-tokens-per-minute $R6_MAX_TPM --max-total-calls $R6_MAX_TOTAL_CALLS --max-total-tokens $R6_MAX_TOTAL_TOKENS --total-budget-s $R6_TOTAL_BUDGET_S --max-load1 $R6_MAX_LOAD1 --min-avail-mb $R6_MIN_AVAIL_MB --limit-configs $R6_LIMIT_CONFIGS --config-filter $R6_CONFIG_FILTER"
 
 export MANSIO_PYTHON="$PYTHON_BIN" MANSIO_SHARED_ROOT="$shared_resolved" \
 	MANSIO_LOCAL_ACTIVE="$active_resolved" MANSIO_MAILBOX_SRC="$MAILBOX_SRC" \
@@ -160,7 +162,8 @@ export MANSIO_PYTHON="$PYTHON_BIN" MANSIO_SHARED_ROOT="$shared_resolved" \
 	MANSIO_R6_TOTAL_BUDGET_S="$R6_TOTAL_BUDGET_S" MANSIO_R6_MAX_LOAD1="$R6_MAX_LOAD1" \
 	MANSIO_R6_MIN_AVAIL_MB="$R6_MIN_AVAIL_MB" MANSIO_R6_API_BASE="$R6_API_BASE" \
 	MANSIO_R6_CONNECT_TO="$R6_CONNECT_TO" MANSIO_R6_API_KEY_ENV="$R6_API_KEY_ENV" \
-	MANSIO_R6_LIMIT_CONFIGS="$R6_LIMIT_CONFIGS" MANSIO_R6_SKIP_AVAIL_PROBES="$R6_SKIP_AVAIL_PROBES" \
+	MANSIO_R6_LIMIT_CONFIGS="$R6_LIMIT_CONFIGS" MANSIO_R6_CONFIG_FILTER="$R6_CONFIG_FILTER" \
+	MANSIO_R6_SKIP_AVAIL_PROBES="$R6_SKIP_AVAIL_PROBES" \
 	MANSIO_CPU_AFFINITY="$CPU_AFFINITY" MANSIO_NICE="$NICE_LEVEL"
 
 # Manifest with provenance and safety parameters (never includes the API key).
@@ -171,7 +174,7 @@ from pathlib import Path
 (out_path,) = sys.argv[1:]
 out_json = Path(out_path)
 results_dir = out_json.parent
-exp = "r6_multi_model"
+exp = "r6"
 
 def sha256_file(path):
     h = hashlib.sha256()
@@ -271,6 +274,7 @@ manifest = {
         "api_base": os.environ.get("MANSIO_R6_API_BASE", "https://rosetta.service.oaklight.top"),
         "connect_to": os.environ.get("MANSIO_R6_CONNECT_TO", ""),
         "limit_configs": os.environ.get("MANSIO_R6_LIMIT_CONFIGS", "0"),
+        "config_filter": os.environ.get("MANSIO_R6_CONFIG_FILTER", ""),
         "skip_availability_probes": os.environ.get("MANSIO_R6_SKIP_AVAIL_PROBES", "0"),
     },
     "model": {
@@ -355,7 +359,7 @@ run_limited "$LOG_PATH" "$PYTHON_BIN" -B "$SELF_DIR/r6_multi_model.py" \
 	--max-requests-per-minute "$R6_MAX_RPM" --max-tokens-per-minute "$R6_MAX_TPM" \
 	--max-total-calls "$R6_MAX_TOTAL_CALLS" --max-total-tokens "$R6_MAX_TOTAL_TOKENS" \
 	--total-budget-s "$R6_TOTAL_BUDGET_S" --max-load1 "$R6_MAX_LOAD1" \
-	--min-avail-mb "$R6_MIN_AVAIL_MB" --limit-configs "$R6_LIMIT_CONFIGS" \
+	--min-avail-mb "$R6_MIN_AVAIL_MB" --limit-configs "$R6_LIMIT_CONFIGS" --config-filter "$R6_CONFIG_FILTER" \
 	"${SKIP_PROBE_ARGS[@]}" || rc=$?
 if [ "$rc" -ne 0 ]; then
 	printf 'FAILED R6 rc=%s log=%s\n' "$rc" "$LOG_PATH" >&2
