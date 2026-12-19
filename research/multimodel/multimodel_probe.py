@@ -68,6 +68,7 @@ ROUTER_TEMPLATE = (
     "- json: reading or transforming fields of a JSON object\n"
     "- logic: comparing variables\n"
     "- code: tracing a loop or code snippet\n"
+    "If the task includes a JSON object, choose json. "
     "Reply with the category name only. Do not solve the task.\n\nTask: {task}"
 )
 PLANNER_TEMPLATE = (
