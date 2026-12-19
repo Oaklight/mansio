@@ -1,0 +1,7 @@
+PASS r2_crash_redelivery/sigkill_mid_transaction_rolls_back (92.518 ms)
+PASS r2_crash_redelivery/sigkill_after_claim_redelivery_and_stale_ack (640.01 ms)
+PASS r2_crash_redelivery/idempotent_ack_replay_after_lease_expiry (400.294 ms)
+PASS r2_crash_redelivery/concurrent_process_fresh_open_umask000 (515.634 ms)
+PASS r2_crash_redelivery/concurrent_process_claim_ack_single_flight (521.915 ms)
+PASS r2_crash_redelivery/no_sqlite_files_under_shared_root (530.064 ms)
+RESULT r2_crash_redelivery: 6 passed, 0 failed -> /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r2.json

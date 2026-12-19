@@ -1,0 +1,12 @@
+2026-12-19 10:06:54.117 | INFO     | Initializing fresh database    db=/var/tmp/pding/mansio-v1/active/r1-work-6r0j3olm/r1-semantics.db
+PASS r1_notification_auth/auth_decision_semantics_real_profile (410.17 ms)
+PASS r1_notification_auth/none_profile_open_api_semantics (358.17 ms)
+2026-12-19 10:06:54.915 | INFO     | Initializing fresh database    db=/var/tmp/pding/mansio-v1/active/r1-work-6r0j3olm/r1-latency-1.db
+PASS r1_notification_auth/sequential_latency_tokens1_none (362.771 ms)
+PASS r1_notification_auth/sequential_latency_tokens1_real (377.911 ms)
+PASS r1_notification_auth/sequential_latency_tokens1_fixed (379.808 ms)
+2026-12-19 10:06:56.059 | INFO     | Initializing fresh database    db=/var/tmp/pding/mansio-v1/active/r1-work-6r0j3olm/r1-latency-100.db
+PASS r1_notification_auth/sequential_latency_tokens100_none (380.579 ms)
+PASS r1_notification_auth/sequential_latency_tokens100_real (373.518 ms)
+PASS r1_notification_auth/sequential_latency_tokens100_fixed (370.202 ms)
+RESULT r1_notification_auth: 8 passed, 0 failed -> /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r1.json
