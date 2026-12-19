@@ -329,7 +329,7 @@ Separate full models-suite rerun at `max_tokens=2048` with the same script,
 seeds, controls, and randomized order (16 trials, 48 jobs, 143 logical calls,
 24,147 tokens): **47/48 verified**. `homogeneous_muse` verified 6/6 (1098.3
 tokens/verified, wall p50 18.0 s / max 26.0 s, 0 retries). `mixed_inkling_muse_flash`
-seed `20261220` stayed 5/6 (seed trial 2/3): its `j02` stage-1 `muse` call
+seed `20261220` seed trial stayed 2/3 (config total 5/6): its `j02` stage-1 `muse` call
 returned one truncated response (2223 tokens, `retry_sleep_s=1.0`), then timed
 out after 30 s on three further attempts (retry sleeps 2 s and 3 s; call wall
 129.1 s, captured tokens 2223, cancelled at the 4th attempt); the 120 s trial
@@ -411,6 +411,22 @@ pricing data exposed; stale is a no-model probe with no metrics).
 | H4 HTTP 521 retry | **Confirmed for synthetic 521** (8/8 recovered, 0 duplicates); no observed real 521 in final run. |
 | H5 stale lease/fencing | **Confirmed** for both fair protocols including no next-stage side effect; naive accepts stale and poisons next input/stalls. |
 | H6 USD cost | **Confirmed unavailable** (`null`); no fabricated cost. |
+
+### Independent review
+
+- First review at HEAD `29bdb67` (script commit `364d126`) returned **BLOCK**:
+  in-process timeout accounting/thread join, stale-completion wrapper side
+  effect before ack, and README inaccuracies. Fixes were applied in `ae00012`
+  and results rerun.
+- Re-review at HEAD `010c2bf` (script commit `ae00012`) returned **PASS** with
+  minor items, including truncated-response retry sleep/cancellation.
+- Fix in `2026dd7` addressed that item; final re-review at HEAD `232b1f6`
+  (script commit `2026dd7`) returned **PASS** with no blockers or major
+  findings (one cosmetic wording clarification applied after). Reviewer
+  independently recomputed oracle results (0 mismatches), checksums, script
+  hashes, tests (13 passed), stale/crash/fault outcomes, and secret scans; no
+  edits or PR state changes were made by the reviewer. The raw review
+  transcripts are external session logs, not committed.
 
 ### Limitations and threats to validity
 
