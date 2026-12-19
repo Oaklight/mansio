@@ -5,7 +5,9 @@
 - Scope: v1 retention, record identity, provenance, and lifecycle boundaries
 - Supersedes: none
 - Related: `MIGRATION.md` gates 2 and 4; v0 per-stream `RetentionPolicy`
-  (`max_messages`, `max_bytes`, `compaction`, `ttl_seconds`)
+  (`archive/mansio-v0` `packages/mansio-core/src/mansio_core/types.py:254-300`;
+  fields `max_messages`, `max_bytes`, `compaction`, `ttl_seconds`) and its
+  canonical size measure `message_size_bytes` (`types.py:302-322`)
 
 ## Context
 
@@ -42,7 +44,7 @@ record history: eligible records are retired, never rewritten. Identity,
 provenance, and verification state are separate immutable fields, not filter
 attributes. Every read is bounded. Content-addressed bodies are collected only
 after no live record references them. The four deck stores are record roles
-over the existing `log` / `queue` / `record` stream primitives, not new
+over the v0 `log` / `queue` / `record` stream presets adopted below, not new
 transport types. Rate limits and budgets are durable state tables enforced at
 admission; Mansio never calls a model or schedules an oracle on behalf of an
 agent.
@@ -73,10 +75,10 @@ for v1 records; wire encoding is a separate contract.
 
 | Field | Requirement | Notes |
 | --- | --- | --- |
-| `record_id` | Immutable, unique within a stream; idempotency key on write | Deterministic or caller-supplied; replay with the same id and same digest is idempotent; same id with different digest is a conflict. |
-| `ns` / `stream` | Canonical address, immutable | Satisfies the v1 namespace rule: one namespace per stream, no move. |
+| `record_id` | Immutable, unique within a stream; idempotency key on write | Deterministic or caller-supplied; replay with the same id and the same record digest is idempotent; the same id with a different record digest is a conflict. |
+| `ns` / `stream` | Canonical address, immutable | This ADR adopts the rule that a stream has exactly one namespace and cannot move; relocating content creates a new stream in the destination namespace. |
 | `record_type` | Typed name, e.g. `task`, `verified_result`, `claim`, `escalation` | Role names are profile-defined; the envelope is common. |
-| `content_digest` | Hash of the record content, e.g. `sha256:...` | **Structured records** use the canonical serialization digest. **Artifacts** referenced by a record use the stored-byte digest from the artifact contract (see `design/ARTIFACT_CONTRACT.md`); the record carries the artifact digest, size, and media type. Digest is of content, not envelope; the pointer is immutable. |
+| `record_digest` | SHA-256 digest of the complete canonical record | `sha256:<64 hex>` over the complete canonical record JSON including the envelope fields, provenance, producer, and creation time, as defined in ADR 0002 section 3.1. The envelope is part of the canonical bytes; this is not a content-only digest. If cross-producer payload deduplication is needed, it uses a separate `payload_digest` domain over canonical payload bytes; record and payload digests never compare equal or substitute for one another. **Artifacts** referenced by a record use the stored-byte digest from the artifact contract (see `design/ARTIFACT_CONTRACT.md`); the record carries the artifact digest, size, and media type, and never uses the artifact digest as a record digest. |
 | `provenance` | Producer identity, producer version/tool, parent/input digests, run/campaign, timestamp source | Required, bounded. Includes the tool or runtime that produced the record and the inputs it consumed. |
 | `verification` | Status and verifier: `unverified`, `verified`, `rejected`, `disputed`; grade from profile; verifier and method digests | Set by a verifier record, not editable by the producer or a consumer. |
 | `refs` | Digests and record ids this record depends on or supersedes | Includes `supersedes` for corrections; superseded records stay readable until retention retires them. |
@@ -92,18 +94,27 @@ Invariants:
   `unverified`. A proxy-grade verdict cannot be mutated into a deductive or
   numerical verdict.
 - **I3 — Provenance is mandatory.** No record is accepted without producer and
-  content digest. Missing or oversized provenance is a validation error.
-- **I4 — Agreement is not verification.** Duplicate identical digests are one
-  content fact, not independent corroboration. The store records the set of
-  producers that submitted a digest; it does not count copies as votes.
+  record digest. Missing or oversized provenance is a validation error.
+- **I4 — Agreement is not verification.** Identical canonical record bytes
+  produce one `record_digest` and one stored record; copies are not independent
+  corroboration. Because ADR 0002 section 3.1 includes provenance, producer,
+  and creation time in the record digest, the same payload from a different
+  producer is a distinct record with a distinct digest. If the implementation
+  deduplicates payloads across producers, it uses the separate
+  `payload_digest` domain, records the set of producers that submitted that
+  payload digest, and never counts the set size or duplicate copies as votes.
 - **I5 — Bounded reads.** Every list/replay/poll takes an explicit bound and
   returns a continuation cursor and a `truncated` (or equivalent) flag.
   Unbounded replay of a stream is not an API.
 
 ### 3. Store roles over stream primitives
 
-The existing v1 stream presets (`log`, `queue`, `record`) remain the storage
-and access primitives. The deck's four stores are typed roles:
+This ADR adopts the v0 stream presets (`log`, `queue`, `record`;
+`archive/mansio-v0` `packages/mansio-core/src/mansio_core/types.py:242`) as
+the v1 storage and access primitives. v1 `main` has no stream-type enum yet,
+so the first implementation PR that introduces streams must create this
+storage shape and the single-namespace rule in section 2. The deck's four
+stores are typed roles:
 
 | Role | Primitive | Mutability | Default retention profile | Key invariant |
 | --- | --- | --- | --- | --- |
@@ -147,8 +158,13 @@ lifecycle rules needed by typed records:
 
 - `max_messages`, `max_bytes`: soft bounds. Oldest **eligible** records are
   retired first. Canonical size counts envelope metadata and payload, not only
-  payload bytes (v0 measured the canonical wire message; v1 must include
-  provenance/refs so metadata cannot bypass `max_bytes`).
+  payload bytes. v0 defines this measure as `message_size_bytes`, the compact
+  sorted-key UTF-8 JSON size of the wire message
+  (`archive/mansio-v0` `packages/mansio-core/src/mansio_core/types.py:302-322`),
+  and uses it for `max_bytes` trimming
+  (`packages/mansio/src/mansio/backend_ports.py:953,1002`); v1 must include
+  provenance and refs in the canonical size so metadata cannot bypass
+  `max_bytes`.
 - `ttl_seconds`: lifetime. For stream TTL it starts at stream creation as in
   v0; for record retention it starts from a declared `expires_at` or the
   record's commit time, whichever the profile fixes. Expired streams are
@@ -173,9 +189,14 @@ Retention MUST NOT retire:
 1. a queue record with an active lease or unacknowledged claim;
 2. a verified result or verification record still referenced by an active
    claim, task, escalation, subscription cursor with replay obligation, or
-   another retained record's `refs` (reference protection is bounded by
-   `retention_horizon`; cycles are allowed in refs but do not extend beyond
-   the horizon);
+   another retained record's `refs`. Reference protection is bounded by
+   `retention_horizon`: the finite protection window that starts at the
+   referencing record's commit time and is capped by the longest applicable
+   retention class of the referenced and referencing records. When the horizon
+   expires, a retained reference no longer protects the target record. Cycles
+   in refs are allowed but do not extend protection beyond the horizon. The
+   default horizon value and whether to add an explicit pin table are open
+   question 2;
 3. a claim/lease audit record within its class retention;
 4. a tombstone until its own retention class expires.
 
@@ -202,10 +223,12 @@ violate I1 to meet a bound.
 ### 5. Content-addressed storage and garbage collection
 
 - Record content and referenced artifact bodies live in content-addressed
-  storage. Structured record bytes are addressed by the canonical
-  serialization digest; artifact bodies are addressed by the stored-byte
-  digest from the artifact reference contract. The database stores the
-  envelope and digests/references; bytes never travel in control messages.
+  storage. Structured record bytes are addressed by the `record_digest` over
+  the complete canonical record JSON from ADR 0002 section 3.1; a separately
+  stored canonical payload, if any, is addressed by `payload_digest`; artifact
+  bodies are addressed by the stored-byte digest from the artifact reference
+  contract. The database stores the envelope and digests/references; bytes
+  never travel in control messages.
 - Deduplication is within a trust boundary. Two tenants submitting identical
   bytes may share physical storage only through a tenant-aware layer that
   verifies access; digest existence MUST NOT reveal cross-tenant content or
