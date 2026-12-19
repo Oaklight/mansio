@@ -14,6 +14,7 @@ from mansio_v1.envelope import Envelope
 from mansio_v1.mailbox import Mailbox, NotFound, StaleFence
 from mansio_v1.runtime import (
     ArtifactPayload,
+    BreakerState,
     RuntimeCapabilities,
     SafePoint,
     TurnResult,
@@ -611,3 +612,272 @@ def test_rosetta_adapter_config_and_prompt() -> None:
     )
     prompt = default_prompt(request)
     assert "check this" in prompt and "untrusted data" in prompt and "data" in prompt
+
+
+def test_half_open_exception_reports_failure_and_never_wedges(tmp_path: Path) -> None:
+    clock = Clock(0)
+    db, cas, box = _make(tmp_path, clock)
+    calls = []
+
+    failed = {"done": False}
+
+    class RaisingAtInvoke(AgentWorker):
+        def _on_stage(self, stage, **info):
+            if (
+                stage == "after_invoke"
+                and info["claim"].message_id == "m2"
+                and not failed["done"]
+            ):
+                failed["done"] = True
+                raise RuntimeError("boom during half-open trial")
+
+    adapter = FakeAdapter(lambda req, sp: (calls.append(req.message_id), TurnResult(text="ok", reply_to="user"))[1])
+    adapter._caps = _caps()
+    budget = WakeBudget(max_turns=1, window_ms=10_000, cooldown_ms=50)
+    with RaisingAtInvoke(
+        "alice", box, adapter, db_path=db, cas=cas, clock=clock, budget=budget,
+        lease_ms=100,
+    ) as worker:
+        box.enqueue("alice", _envelope_body("one"), sender="user", message_id="m1")
+        assert worker.poll_once().status == "acked"
+        box.enqueue("alice", _envelope_body("two"), sender="user", message_id="m2")
+        assert worker.poll_once().status == "budget_exhausted"
+        assert worker.breaker.state is BreakerState.OPEN
+        clock.advance(50)
+        with pytest.raises(RuntimeError, match="boom"):
+            worker.poll_once()
+        # The failed half-open trial reports exactly once and reopens.
+        assert worker.breaker.state is BreakerState.OPEN
+        assert worker.breaker.trial_in_flight is False
+        assert worker.breaker.warnings_emitted == 1
+        # Cooldown elapses and the abandoned claim's lease expires.
+        clock.advance(100)
+        result = worker.poll_once()
+        assert result.status == "acked"
+        # The crashed trial's claim expired and was retried once.
+        assert calls == ["m1", "m2", "m2"]
+        assert worker.breaker.state is BreakerState.CLOSED
+
+
+def test_half_open_invalid_output_does_not_wedge_or_retry_forever(tmp_path: Path) -> None:
+    clock = Clock(0)
+    db, cas, box = _make(tmp_path, clock)
+    calls = []
+    mode = {"malformed": False}
+
+    def handler(request, safe_point):
+        calls.append(request.message_id)
+        if mode["malformed"]:
+            # Artifact without a configured CAS used to raise WorkerError out
+            # of poll_once and leave the half-open trial stuck forever.
+            return TurnResult(
+                text="bad",
+                artifact=ArtifactPayload(b"bytes", "text/plain"),
+                reply_to="user",
+            )
+        return TurnResult(text="ok", reply_to="user")
+
+    adapter = FakeAdapter(handler)
+    budget = WakeBudget(max_turns=1, window_ms=10_000, cooldown_ms=50)
+    with AgentWorker(
+        "alice", box, adapter, db_path=db, cas=None, clock=clock, budget=budget
+    ) as worker:
+        box.enqueue("alice", _envelope_body("one"), sender="user", message_id="m1")
+        assert worker.poll_once().status == "acked"
+        box.enqueue("alice", _envelope_body("two"), sender="user", message_id="m2")
+        assert worker.poll_once().status == "budget_exhausted"
+        clock.advance(50)
+        mode["malformed"] = True
+        result = worker.poll_once()
+        assert result.status == "invalid_output"
+        assert box.get("m2").status == "acked"
+        assert "invalid_output" in box.get("m2").result
+        assert worker.breaker.state is BreakerState.OPEN
+        assert worker.breaker.trial_in_flight is False
+        # m2 was consumed with an error instead of staying claimed and being
+        # charged attempts again. Only m1's earlier reply exists for user.
+        replies = box.list_messages(recipient="user")
+        assert len(replies) == 1
+        assert Envelope.from_body(replies[0].body).text == "ok"
+        clock.advance(50)
+        mode["malformed"] = False
+        box.enqueue("alice", _envelope_body("three"), sender="user", message_id="m3")
+        assert worker.poll_once().status == "acked"
+        assert calls == ["m1", "m2", "m3"]
+        assert worker.breaker.state is BreakerState.CLOSED
+
+
+def test_expired_lease_during_publish_cannot_persist_reusable_effect(tmp_path: Path) -> None:
+    clock = Clock(1000)
+    db, cas, box = _make(tmp_path, clock)
+    calls = []
+
+    class SlowPublishingCas:
+        def __init__(self, inner: LocalCas, clock_: Clock, advance_ms: int) -> None:
+            self._inner = inner
+            self._clock = clock_
+            self._advance_ms = advance_ms
+
+        def resolve(self, ref, caller):
+            return self._inner.resolve(ref, caller)
+
+        def publish(self, content, **kwargs):
+            self._clock.advance(self._advance_ms)
+            return self._inner.publish(content, **kwargs)
+
+    slow_cas = SlowPublishingCas(cas, clock, 150)
+
+    def handler_a(request, safe_point):
+        calls.append("A")
+        return TurnResult(
+            text="A-stale",
+            artifact=ArtifactPayload(b"stale-artifact", "text/plain"),
+            reply_to="user",
+        )
+
+    adapter_a = FakeAdapter(handler_a)
+
+    def handler_b(request, safe_point):
+        calls.append("B")
+        return TurnResult(text="B-fresh", reply_to="user")
+
+    adapter_b = FakeAdapter(handler_b)
+    with AgentWorker(
+        "alice", box, adapter_a, db_path=db, cas=slow_cas, clock=clock, lease_ms=100
+    ) as worker_a:
+        box.enqueue("alice", _envelope_body("work"), sender="user", message_id="m1")
+        result_a = worker_a.poll_once()
+        assert result_a.status == "stale"
+        assert calls == ["A"]
+        assert box.get("m1").status == "claimed"
+        assert box.list_messages(recipient="user") == []
+        # The expired-lease effect was rejected inside the journal transaction.
+        import sqlite3
+
+        conn = sqlite3.connect(db)
+        try:
+            assert conn.execute("SELECT COUNT(*) FROM runtime_effects").fetchone()[0] == 0
+        finally:
+            conn.close()
+
+    clock.advance(1)
+    with AgentWorker(
+        "alice", box, adapter_b, db_path=db, cas=cas, clock=clock, lease_ms=100
+    ) as worker_b:
+        result_b = worker_b.poll_once()
+        assert result_b.status == "acked"
+        assert result_b.reused_effect is False
+        assert calls == ["A", "B"]
+        replies = box.list_messages(recipient="user")
+        assert len(replies) == 1
+        assert Envelope.from_body(replies[0].body).text == "B-fresh"
+
+
+def test_crash_replay_does_not_need_unpublished_input_artifact(tmp_path: Path) -> None:
+    clock = Clock(1000)
+    db, cas, box = _make(tmp_path, clock)
+    input_ref = cas.publish(
+        b"input data",
+        media_type="text/plain",
+        producer="user",
+        task="task-1",
+        base_revision="1",
+        readers=["alice"],
+    )
+    calls = []
+
+    def handler_first(request, safe_point):
+        calls.append(request.message_id)
+        assert request.artifact_content == b"input data"
+        return TurnResult(text="done-from-journal", reply_to="user")
+
+    with CrashWorker(
+        "alice", box, FakeAdapter(handler_first), db_path=db, cas=cas,
+        clock=clock, lease_ms=100, crash_stages={"after_effect_commit"},
+    ) as first:
+        box.enqueue(
+            "alice",
+            _envelope_body("use input", artifact=input_ref),
+            sender="user",
+            message_id="m1",
+        )
+        with pytest.raises(SimulatedCrash):
+            first.poll_once()
+    assert calls == ["m1"]
+    assert box.get("m1").status == "claimed"
+    # The committed effect is already durable; the input artifact is gone.
+    cas.unpublish(input_ref, "user")
+    clock.advance(101)
+
+    replay_calls = []
+
+    def handler_replay(request, safe_point):
+        replay_calls.append(request.message_id)
+        return TurnResult(text="SHOULD NOT RUN", reply_to="user")
+
+    with AgentWorker(
+        "alice", box, FakeAdapter(handler_replay), db_path=db, cas=cas,
+        clock=clock, lease_ms=100,
+    ) as second:
+        result = second.poll_once()
+        assert result.status == "acked"
+        assert result.reused_effect is True
+        assert replay_calls == []
+        replies = box.list_messages(recipient="user")
+        assert len(replies) == 1
+        assert Envelope.from_body(replies[0].body).text == "done-from-journal"
+
+
+def test_oversized_adapter_output_is_acked_error_not_retried(tmp_path: Path) -> None:
+    clock = Clock(1000)
+    db, cas, box = _make(tmp_path, clock)
+    calls = []
+    oversized = "x" * 16_385
+
+    def handler(request, safe_point):
+        calls.append(request.message_id)
+        return TurnResult(text=oversized, reply_to="user")
+
+    adapter = FakeAdapter(handler)
+    with AgentWorker("alice", box, adapter, db_path=db, cas=cas, clock=clock) as worker:
+        box.enqueue("alice", _envelope_body("work"), sender="user", message_id="m1")
+        result = worker.poll_once()
+        assert result.status == "invalid_output"
+        assert calls == ["m1"]
+        row = box.get("m1")
+        assert row.status == "acked"
+        assert "invalid_output" in row.result
+        assert box.list_messages(recipient="user") == []
+        # A second poll does not re-claim and re-invoke the adapter.
+        assert worker.poll_once().status == "idle"
+        assert calls == ["m1"]
+
+
+def test_rosetta_response_read_is_bounded(monkeypatch) -> None:
+    import mansio_v1.rosetta as rosetta
+
+    class OversizedResponse:
+        status = 200
+
+        def read(self, amt=None):
+            assert amt == rosetta.MAX_RESPONSE_BYTES + 1
+            return b"x" * amt
+
+    class FakeConn:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def request(self, *args, **kwargs):
+            pass
+
+        def getresponse(self):
+            return OversizedResponse()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(rosetta, "_TunnelHTTPSConnection", FakeConn)
+    adapter = rosetta.RosettaChatAdapter(api_key="test-key")
+    with pytest.raises(rosetta.RosettaError, match="exceeds"):
+        adapter._request("prompt")
+    assert adapter.capabilities().spawn == "unsupported"

@@ -37,13 +37,13 @@ import sqlite3
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from mansio_v1.artifacts import ArtifactError, ArtifactRef, LocalCas
 from mansio_v1.db import connect
-from mansio_v1.envelope import MAX_HOP, Envelope, EnvelopeError
+from mansio_v1.envelope import MAX_HOP, MAX_TEXT_CHARS, Envelope, EnvelopeError
 from mansio_v1.mailbox import (
     Claim,
     InvalidTransition,
@@ -54,6 +54,7 @@ from mansio_v1.mailbox import (
     StaleFence,
 )
 from mansio_v1.runtime import (
+    ArtifactPayload,
     BreakerState,
     CircuitBreaker,
     RuntimeAdapter,
@@ -134,6 +135,13 @@ class RuntimeSchemaMismatch(RuntimeSchemaError):
     def __init__(self, reason: str) -> None:
         self.reason = reason
         super().__init__(f"runtime schema mismatch: {reason}")
+
+
+class AdapterOutputError(WorkerError):
+    """The adapter returned a value that cannot be published or replied."""
+
+
+_BREAKER_FAILURE_STATUSES = frozenset({"runtime_error", "invalid_output"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -265,21 +273,39 @@ class _EffectJournal:
         reply_message_id: str | None,
         reply_body: str | None,
     ) -> None:
-        """Insert the computed result, or re-fence an existing result row.
+        """Commit a computed result only while its mailbox claim is live.
 
-        Replaying a crash after the result commit keeps the stored result and
-        reply payload; only the current owner/fence/revision change.
+        The lease/fence check runs in the same ``BEGIN IMMEDIATE`` transaction
+        as the journal write, so a slow artifact publication or a lease expiry
+        after ``renew`` cannot persist an authoritative effect row.  Replaying
+        a crash after a valid commit keeps the stored result and reply payload;
+        only the current owner/fence/revision change.
         """
-        now = self._clock()
         conn = self._conn
         conn.execute("BEGIN IMMEDIATE")
         try:
+            now = self._clock()
+            claim = conn.execute(
+                "SELECT status, claim_owner, fence, revision, lease_until_ms "
+                "FROM mailbox_messages WHERE id = ?",
+                (message_id,),
+            ).fetchone()
+            if claim is None:
+                raise StaleFence(message_id, "missing")
+            if claim["status"] != "claimed":
+                raise StaleFence(message_id, "fenced")
+            if claim["lease_until_ms"] is None or now >= claim["lease_until_ms"]:
+                raise StaleFence(message_id, "lease_expired")
+            if claim["claim_owner"] != owner or claim["fence"] != fence:
+                raise StaleFence(message_id, "fenced")
+            if claim["revision"] != revision:
+                raise RevisionConflict(message_id, revision, claim["revision"])
             existing = conn.execute(
-                "SELECT content_sha256, result_json FROM runtime_effects "
+                "SELECT content_sha256, result_json, state FROM runtime_effects "
                 "WHERE effect_key = ?",
                 (effect_key,),
             ).fetchone()
-            if existing is not None:
+            if existing is not None and existing["state"] != "stale":
                 if (
                     existing["content_sha256"] != content_sha256
                     or existing["result_json"] != result_json
@@ -291,6 +317,25 @@ class _EffectJournal:
                     "UPDATE runtime_effects SET owner = ?, fence = ?, revision = ?, "
                     "state = 'computed', updated_at_ms = ? WHERE effect_key = ?",
                     (owner, fence, revision, now, effect_key),
+                )
+            elif existing is not None:
+                conn.execute(
+                    "UPDATE runtime_effects SET content_sha256 = ?, owner = ?, "
+                    "fence = ?, revision = ?, result_json = ?, reply_to = ?, "
+                    "reply_message_id = ?, reply_body = ?, state = 'computed', "
+                    "updated_at_ms = ? WHERE effect_key = ?",
+                    (
+                        content_sha256,
+                        owner,
+                        fence,
+                        revision,
+                        result_json,
+                        reply_to,
+                        reply_message_id,
+                        reply_body,
+                        now,
+                        effect_key,
+                    ),
                 )
             else:
                 conn.execute(
@@ -342,6 +387,15 @@ class _EffectJournal:
             "ORDER BY rowid"
         ).fetchall()
         return [dict(row) for row in rows]
+
+
+@dataclass(frozen=True, slots=True)
+class _ValidatedOutput:
+    reply_to: str | None
+    reply_template: Envelope | None
+    reply_message_id: str | None
+    revises: str | None
+    retracts: bool
 
 
 class AgentWorker:
@@ -566,13 +620,83 @@ class AgentWorker:
                 else "budget_exhausted"
             )
             return RunResult(status=status, woke_hint=woke)
-        claim = self._mailbox.claim(self.agent_id, self.owner, lease_ms=self._lease_ms)
-        if claim is None:
-            self.breaker.report(True)
-            return RunResult(status="idle", woke_hint=woke)
-        self._on_stage("claimed", claim=claim)
-        result = self._process_claim(claim, safe_point, woke=woke)
+        try:
+            claim = self._mailbox.claim(
+                self.agent_id, self.owner, lease_ms=self._lease_ms
+            )
+            if claim is None:
+                self.breaker.report(True)
+                return RunResult(status="idle", woke_hint=woke)
+            self._on_stage("claimed", claim=claim)
+            result = self._process_claim(claim, safe_point, woke=woke)
+        except BaseException:
+            # Every admitted breaker trial must report exactly once; otherwise
+            # a half-open trial stays in flight forever.
+            self.breaker.report(False)
+            raise
+        self.breaker.report(result.status not in _BREAKER_FAILURE_STATUSES)
         return result
+
+    def _validate_turn_output(
+        self,
+        turn: object,
+        envelope: Envelope,
+        claim: Claim,
+        effect_key: str,
+    ) -> _ValidatedOutput:
+        if not isinstance(turn, TurnResult):
+            raise AdapterOutputError(
+                f"adapter returned {type(turn).__name__}, not TurnResult"
+            )
+        text = turn.text
+        if not isinstance(text, str):
+            raise AdapterOutputError("'text' must be a string")
+        if len(text) > MAX_TEXT_CHARS:
+            raise AdapterOutputError(
+                f"'text' exceeds {MAX_TEXT_CHARS} characters"
+            )
+        reply_to = turn.reply_to
+        if reply_to is not None and (
+            not isinstance(reply_to, str) or not reply_to
+        ):
+            raise AdapterOutputError("'reply_to' must be a non-empty string or None")
+        revises = turn.revises
+        if revises is not None and not isinstance(revises, str):
+            raise AdapterOutputError("'revises' must be a string or None")
+        if not isinstance(turn.retracts, bool):
+            raise AdapterOutputError("'retracts' must be a boolean")
+        artifact = turn.artifact
+        if artifact is not None and not isinstance(artifact, ArtifactPayload):
+            raise AdapterOutputError("'artifact' must be an ArtifactPayload or None")
+        if artifact is not None and self._cas is None:
+            raise AdapterOutputError("adapter returned an artifact without a LocalCas")
+        template: Envelope | None = None
+        reply_message_id: str | None = None
+        if reply_to:
+            if envelope.hop + 1 >= MAX_HOP:
+                reply_to = None
+            else:
+                try:
+                    template = Envelope(
+                        text=text,
+                        artifact=None,
+                        hop=envelope.hop + 1,
+                        revises=revises if revises is not None else claim.message_id,
+                        retracts=turn.retracts,
+                    )
+                except EnvelopeError as exc:
+                    raise AdapterOutputError(str(exc)) from exc
+                digest = hashlib.sha256(
+                    f"{claim.message_id}:{effect_key}:{reply_to}".encode("utf-8")
+                ).hexdigest()[:24]
+                reply_message_id = f"reply-{digest}"
+        return _ValidatedOutput(
+            reply_to=reply_to,
+            reply_template=template,
+            reply_message_id=reply_message_id,
+            revises=revises,
+            retracts=turn.retracts,
+        )
 
     def _process_claim(
         self, claim: Claim, safe_point: Any, *, woke: bool
@@ -581,7 +705,6 @@ class AgentWorker:
             envelope = Envelope.from_body(claim.body)
         except EnvelopeError as exc:
             self._ack_error(claim, "invalid_envelope", str(exc))
-            self.breaker.report(True)
             return RunResult(
                 status="invalid_envelope",
                 message_id=claim.message_id,
@@ -592,7 +715,6 @@ class AgentWorker:
             )
         if envelope.hop >= self._max_hop:
             self._ack_error(claim, "hop_limit", f"hop {envelope.hop}")
-            self.breaker.report(True)
             return RunResult(
                 status="hop_limit",
                 message_id=claim.message_id,
@@ -600,59 +722,60 @@ class AgentWorker:
                 revision=claim.revision,
                 woke_hint=woke,
             )
-        artifact_content: bytes | None = None
-        if envelope.artifact is not None:
-            if self._cas is None:
-                self._ack_error(claim, "artifact_error", "no local CAS configured")
-                self.breaker.report(True)
-                return RunResult(
-                    status="artifact_error",
-                    message_id=claim.message_id,
-                    fence=claim.fence,
-                    revision=claim.revision,
-                    woke_hint=woke,
-                    detail="no local CAS configured",
-                )
-            try:
-                artifact_content = self._cas.resolve(
-                    envelope.artifact, self.agent_id
-                )
-            except ArtifactError as exc:
-                self._ack_error(claim, "artifact_error", str(exc))
-                self.breaker.report(True)
-                return RunResult(
-                    status="artifact_error",
-                    message_id=claim.message_id,
-                    fence=claim.fence,
-                    revision=claim.revision,
-                    woke_hint=woke,
-                    detail=str(exc),
-                )
         content_sha256 = _sha256_text(claim.body)
         effect_key = f"{claim.message_id}:{content_sha256}"
         existing = self._journal.get(effect_key)
+        if existing is not None and existing["state"] == "stale":
+            existing = None
         reused = existing is not None
-        request = TurnRequest(
-            message_id=claim.message_id,
-            sender=claim.sender,
-            recipient=claim.recipient,
-            text=envelope.text,
-            artifact=envelope.artifact,
-            artifact_content=artifact_content,
-            hop=envelope.hop,
-            revises=envelope.revises,
-            retracts=envelope.retracts,
-            fence=claim.fence,
-            revision=claim.revision,
-        )
-        if existing is not None:
-            effect_payload = json.loads(existing["result_json"])
-        else:
+        validated: _ValidatedOutput | None = None
+        turn: TurnResult | None = None
+        if not reused:
+            artifact_content: bytes | None = None
+            if envelope.artifact is not None:
+                if self._cas is None:
+                    self._ack_error(
+                        claim, "artifact_error", "no local CAS configured"
+                    )
+                    return RunResult(
+                        status="artifact_error",
+                        message_id=claim.message_id,
+                        fence=claim.fence,
+                        revision=claim.revision,
+                        woke_hint=woke,
+                        detail="no local CAS configured",
+                    )
+                try:
+                    artifact_content = self._cas.resolve(
+                        envelope.artifact, self.agent_id
+                    )
+                except ArtifactError as exc:
+                    self._ack_error(claim, "artifact_error", str(exc))
+                    return RunResult(
+                        status="artifact_error",
+                        message_id=claim.message_id,
+                        fence=claim.fence,
+                        revision=claim.revision,
+                        woke_hint=woke,
+                        detail=str(exc),
+                    )
+            request = TurnRequest(
+                message_id=claim.message_id,
+                sender=claim.sender,
+                recipient=claim.recipient,
+                text=envelope.text,
+                artifact=envelope.artifact,
+                artifact_content=artifact_content,
+                hop=envelope.hop,
+                revises=envelope.revises,
+                retracts=envelope.retracts,
+                fence=claim.fence,
+                revision=claim.revision,
+            )
             self._on_stage("before_invoke", claim=claim, request=request)
             try:
                 turn = self._adapter.invoke(request, safe_point)
             except Exception as exc:
-                self.breaker.report(False)
                 return RunResult(
                     status="runtime_error",
                     message_id=claim.message_id,
@@ -662,12 +785,23 @@ class AgentWorker:
                     detail=str(exc),
                 )
             self._on_stage("after_invoke", claim=claim, result=turn)
-            effect_payload = None
-            turn_result: TurnResult = turn
+            try:
+                validated = self._validate_turn_output(
+                    turn, envelope, claim, effect_key
+                )
+            except AdapterOutputError as exc:
+                self._ack_error(claim, "invalid_output", str(exc))
+                return RunResult(
+                    status="invalid_output",
+                    message_id=claim.message_id,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    woke_hint=woke,
+                    detail=str(exc),
+                )
         try:
             claim = self._mailbox.renew(claim, lease_ms=self._lease_ms)
         except (StaleFence, RevisionConflict, InvalidTransition) as exc:
-            self.breaker.report(True)
             return RunResult(
                 status="stale",
                 message_id=claim.message_id,
@@ -677,55 +811,47 @@ class AgentWorker:
                 detail=str(exc),
             )
         if not reused:
-            assert effect_payload is None
+            assert validated is not None and turn is not None
             ref: ArtifactRef | None = None
-            if turn_result.artifact is not None:
-                if self._cas is None:
-                    raise WorkerError("adapter returned an artifact without a LocalCas")
+            if turn.artifact is not None:
+                assert self._cas is not None
                 readers = sorted(
                     {
                         reader
-                        for reader in (turn_result.reply_to, claim.sender)
+                        for reader in (validated.reply_to, claim.sender)
                         if reader and reader != self.agent_id
                     }
                 )
                 ref = self._cas.publish(
-                    turn_result.artifact.content,
-                    media_type=turn_result.artifact.media_type,
+                    turn.artifact.content,
+                    media_type=turn.artifact.media_type,
                     producer=self.agent_id,
                     task=claim.message_id,
                     base_revision=str(claim.revision),
                     readers=readers,
                 )
-            reply_to = turn_result.reply_to
-            reply_message_id: str | None = None
             reply_body: str | None = None
-            if reply_to:
-                if envelope.hop + 1 >= MAX_HOP:
-                    reply_to = None
-                else:
-                    reply_env = Envelope(
-                        text=turn_result.text,
-                        artifact=ref,
-                        hop=envelope.hop + 1,
-                        revises=(
-                            turn_result.revises
-                            if turn_result.revises is not None
-                            else claim.message_id
-                        ),
-                        retracts=turn_result.retracts,
+            if validated.reply_template is not None:
+                try:
+                    reply_body = replace(
+                        validated.reply_template, artifact=ref
+                    ).to_body()
+                except EnvelopeError as exc:
+                    self._ack_error(claim, "invalid_output", str(exc))
+                    return RunResult(
+                        status="invalid_output",
+                        message_id=claim.message_id,
+                        fence=claim.fence,
+                        revision=claim.revision,
+                        woke_hint=woke,
+                        detail=str(exc),
                     )
-                    reply_body = reply_env.to_body()
-                    digest = hashlib.sha256(
-                        f"{claim.message_id}:{effect_key}:{reply_to}".encode("utf-8")
-                    ).hexdigest()[:24]
-                    reply_message_id = f"reply-{digest}"
             effect_payload = {
-                "text": turn_result.text,
+                "text": turn.text,
                 "artifact": ref.to_dict() if ref is not None else None,
-                "reply_to": reply_to,
-                "revises": turn_result.revises,
-                "retracts": turn_result.retracts,
+                "reply_to": validated.reply_to,
+                "revises": validated.revises,
+                "retracts": validated.retracts,
             }
             result_json = json.dumps(
                 effect_payload,
@@ -733,41 +859,63 @@ class AgentWorker:
                 separators=(",", ":"),
                 ensure_ascii=False,
             )
-            self._journal.save_result(
-                effect_key=effect_key,
-                message_id=claim.message_id,
-                content_sha256=content_sha256,
-                owner=claim.owner,
-                fence=claim.fence,
-                revision=claim.revision,
-                result_json=result_json,
-                reply_to=reply_to,
-                reply_message_id=reply_message_id,
-                reply_body=reply_body,
-            )
+            reply_to = validated.reply_to
+            reply_message_id = validated.reply_message_id
+            try:
+                self._journal.save_result(
+                    effect_key=effect_key,
+                    message_id=claim.message_id,
+                    content_sha256=content_sha256,
+                    owner=claim.owner,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    result_json=result_json,
+                    reply_to=reply_to,
+                    reply_message_id=reply_message_id,
+                    reply_body=reply_body,
+                )
+            except (StaleFence, RevisionConflict) as exc:
+                return RunResult(
+                    status="stale",
+                    message_id=claim.message_id,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    woke_hint=woke,
+                    detail=str(exc),
+                )
+            effect_row_reply_body = reply_body
         else:
             assert existing is not None
             result_json = existing["result_json"]
             reply_to = existing["reply_to"]
             reply_message_id = existing["reply_message_id"]
-            self._journal.save_result(
-                effect_key=effect_key,
-                message_id=claim.message_id,
-                content_sha256=content_sha256,
-                owner=claim.owner,
-                fence=claim.fence,
-                revision=claim.revision,
-                result_json=result_json,
-                reply_to=reply_to,
-                reply_message_id=reply_message_id,
-                reply_body=existing["reply_body"],
-            )
-            effect_payload = existing
+            effect_row_reply_body = existing["reply_body"]
+            try:
+                self._journal.save_result(
+                    effect_key=effect_key,
+                    message_id=claim.message_id,
+                    content_sha256=content_sha256,
+                    owner=claim.owner,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    result_json=result_json,
+                    reply_to=reply_to,
+                    reply_message_id=reply_message_id,
+                    reply_body=effect_row_reply_body,
+                )
+            except (StaleFence, RevisionConflict) as exc:
+                return RunResult(
+                    status="stale",
+                    message_id=claim.message_id,
+                    fence=claim.fence,
+                    revision=claim.revision,
+                    woke_hint=woke,
+                    detail=str(exc),
+                )
         self._on_stage("after_effect_commit", effect_key=effect_key, claim=claim)
         try:
             self._mailbox.ack(claim, result=result_json)
         except (StaleFence, RevisionConflict, InvalidTransition) as exc:
-            self.breaker.report(True)
             return RunResult(
                 status="stale",
                 message_id=claim.message_id,
@@ -783,7 +931,6 @@ class AgentWorker:
         self._deliver_reply(effect_row)
         self._on_stage("after_reply", effect_key=effect_key, claim=claim)
         self._journal.set_state(effect_key, "done")
-        self.breaker.report(True)
         return RunResult(
             status="acked",
             message_id=claim.message_id,
@@ -809,6 +956,7 @@ class AgentWorker:
 
 __all__ = [
     "RUNTIME_DB_SCHEMA_VERSION",
+    "AdapterOutputError",
     "AgentWorker",
     "RunResult",
     "RuntimeSchemaError",

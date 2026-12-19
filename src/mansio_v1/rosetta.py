@@ -35,6 +35,7 @@ DEFAULT_MODEL = "inkling-2-small"
 DEFAULT_MAX_TOKENS = 512
 DEFAULT_TIMEOUT_SECONDS = 90.0
 MAX_ARTIFACT_PROMPT_CHARS = 16_384
+MAX_RESPONSE_BYTES = 1_048_576
 
 
 class RosettaError(RuntimeError):
@@ -138,7 +139,7 @@ class RosettaChatAdapter:
             queue_next_turn="unsupported",
             cancel="unsupported",
             resume="unsupported",
-            spawn="verified",
+            spawn="unsupported",
             events="unsupported",
             hooks="unsupported",
         )
@@ -186,12 +187,16 @@ class RosettaChatAdapter:
         try:
             conn.request("POST", "/v1/chat/completions", payload, headers)
             response = conn.getresponse()
-            raw = response.read()
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
             status = response.status
-        except OSError as exc:
+        except (OSError, http.client.HTTPException) as exc:
             raise RosettaError(f"Rosetta request failed: {exc}") from exc
         finally:
             conn.close()
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise RosettaError(
+                f"Rosetta response exceeds {MAX_RESPONSE_BYTES} bytes"
+            )
         if status != 200:
             snippet = raw[:200].decode("utf-8", errors="replace")
             raise RosettaError(f"Rosetta returned HTTP {status}: {snippet}")
@@ -229,6 +234,7 @@ __all__ = [
     "DEFAULT_MAX_TOKENS",
     "DEFAULT_MODEL",
     "DEFAULT_ROSETTA_HOST",
+    "MAX_RESPONSE_BYTES",
     "RosettaChatAdapter",
     "RosettaError",
     "default_prompt",

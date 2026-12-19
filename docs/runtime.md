@@ -63,15 +63,28 @@ New stdlib modules:
 6. Artifact payloads are published idempotently with `producer`,
    `task=message_id`, `base_revision=claim.revision`, and readers limited to
    reply recipient/sender (excluding the producer).
-7. The result and deterministic reply body/id are committed to
-   `runtime_effects`. A crash before ACK replays the stored result without a
-   second model call.
-8. `Mailbox.ack` is fenced. After ACK, the deterministic reply is enqueued
+7. Adapter output is validated before side effects: text length/bounds,
+   types, reply envelope, and artifact/cas pairing. Invalid output is ACKed
+   with an `invalid_output` error result instead of escaping `poll_once` or
+   being retried on every lease.
+8. The result and deterministic reply body/id are committed to
+   `runtime_effects` in a `BEGIN IMMEDIATE` transaction that also checks the
+   mailbox claim is still live (`status=claimed`, matching owner/fence/
+   revision, and `now < lease_until_ms`). A lease expiry during artifact
+   publication therefore cannot persist a reusable effect row. A crash before
+   ACK with a validly committed effect replays the stored result without a
+   second model call; the journal is checked before resolving an input
+   artifact, so an artifact unpublished after commit does not break replay.
+9. `Mailbox.ack` is fenced. After ACK, the deterministic reply is enqueued
    (`sender=worker`, `revises=trigger id`, `hop=trigger hop + 1`). A crash
    between ACK and reply is repaired by `flush_pending_effects()`. Replies are
    idempotent because the message id and body are deterministic.
-9. Supersession gives the new body a different digest and therefore a
-   different effect key; stale journal rows are marked `stale` and never sent.
+10. Supersession gives the new body a different digest and therefore a
+    different effect key; stale journal rows are marked `stale` and never sent.
+11. Every admitted circuit-breaker trial reports exactly once: uncaught
+    exceptions call `report(False)` before propagating, so a half-open trial
+    cannot stay in flight forever. Non-exception failure statuses report a
+    failed trial.
 
 Schema ownership stays namespaced: `runtime_meta` stores schema version 1 and
 `runtime_effects` holds results. The module never reads or writes
