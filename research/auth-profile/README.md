@@ -35,6 +35,32 @@ Run alone (loadavg 0.06/0.15/0.26 before, no other benchmark process, per-cell l
 
 The throughput is **bimodal**: cells with the ~830 ms single-request stall run at ~50 rps (5 of 10: repeats 2, 3, 8, 9, 10), the others at 140-171 rps. Median per-request latency is 5.5-6.4 ms in all 10 repro cells; loadavg stayed 0.22-0.41, so host load does not explain the split. Conclusion: the ~50 vs ~150+ rps difference is the stall, not a steady-state rate; the repeat-to-repeat median (57.6 vs 96.6) is not reproducible because the stall hits about half the cells. The original `no_write` cells never show it; `fast` never shows it; one `no_has_tokens` cell (which keeps the write) does. Do not quote an `indexed` single-client rps as a stable number.
 
+## Write-path stall investigation (instrumented)
+Tooling: `sqlite_trace.py` (research-only: replaces `sqlite3.connect` inside the research server process and times every `execute`/`executemany`/`executescript`/`commit`/connect), `stall_probe.py` (fresh DB copy + fresh server per repeat, 150 sequential requests, per-request monotonic timestamps joined to the server trace), `pressure_run.sh`. Mode `indexed`, 1000 tokens, c=1, 10 repeats per condition, 150/150 requests ok in every non-pressure condition. Raw: `results/stall_*.json` (per-request ms, all connect/commit timings, WAL sizes, loadavg per repeat), `results/stall_*.log`, `results/pressure_runs.log`.
+
+| condition (10 repeats) | first request >=100 ms | later requests >=100 ms (pressure rows: all requests, of 1500) | first request median / max (ms) | note |
+|---|---:|---:|---|---|
+| baseline | 4/10 | 0/1490 | 56 / 741 | commit of 268, 270, 650, 702 ms |
+| baseline, run again later | 0/10 | 0/1490 | 47 / 60 | same config, no stall |
+| `fsync` the DB copy before start | 0/10 | 0/1490 | 33 / 55 | |
+| one write+commit in a separate connection first | 0/10 | 0/1490 | 37 / 58 | |
+| DB on tmpfs | 0/10 | 0/1490 | 22 / 25 | |
+| `real` mode baseline | 6/10 | 1/1490 | 147 / 746 | same pattern, smaller |
+| background write pressure, no prep (2 runs) | 6/10, 2/10 | 217 and 188 of 1500 | 155 / 4945 and 75 / 15076 | one request hit the 15 s timeout (1499/1500 ok) |
+| background write pressure, `fsync` prep (2 runs) | 4/10, 7/10 | 333 and 49 of 1500 | 89 / 3189 and 136 / 2627 | one 15 s timeout |
+
+What the raw trace shows (evidence):
+1. In every stalled baseline repeat (4 of 4 inspected), the stall is **one `commit` call**: 267.9, 269.6, 649.5, 702.2 ms. The preceding `UPDATE` execute, the connection creation (0.15-0.21 ms), `PRAGMA journal_mode=WAL` (1-2.5 ms) and the token SELECT are all fast. The other commits in the same run take 1-3 ms. So the delay is not connection setup and not a lock wait at the `UPDATE`.
+2. The stall hits the **first request** (index 0) in all baseline stalls; after 20 requests the steady median is 8-9 ms and no later request is slow.
+3. The stall duration is **not a constant**. The ~830 ms seen in the matrix runs is one observation; here 268-1002 ms occurred. Do not quote 830 ms as a property of the system.
+4. It is **intermittent and time-dependent**: the same configuration gave 4/10 and later 0/10.
+5. Under concurrent buffered writes on the same filesystem, slow commits appear **throughout** the run (not only the first request), up to a 15 s timeout, so commit latency here tracks write pressure on the filesystem.
+6. `fsync`-ing the copied DB before the server starts did **not** remove stalls under pressure (4/10 and 7/10). The "freshly copied dirty pages" explanation is therefore not supported by the pressure runs. The no-pressure `fsync`, warm-write and tmpfs runs showed 0/10, but the matching baseline-repeat also showed 0/10, so those three runs do not discriminate.
+
+Inference (not proven): the stall is filesystem commit/fsync latency (the DB lives on btrfs with zstd compression, a copy-on-write filesystem; other sessions on this host also write to it), most visible on the first WAL commit because that one creates the `-wal` file. Not tested: the first-commit-creates-WAL explanation specifically, the btrfs mount options, SQLite `synchronous` level (default FULL in this process, unchanged), and a non-btrfs NVMe filesystem.
+
+Other limits: host load was not controlled (loadavg 1.4-4.2 in no-pressure runs and 4-9 in pressure runs; other agent sessions were running); the pressure runs are a deliberate stress (a looping 768 MiB buffered `dd` into `~/.cache`, removed afterwards), not a model of production I/O. No product code was changed. A product-level conclusion (for example whether `last_used_at` should be written on every request) is out of scope here.
+
 ## Limits (not verified)
 One host, loopback, SQLite, one process; 3 repeats per cell, only median and range reported (not confidence intervals); the single token used is the middle row (the scan breaks at a match, so worst case is somewhat worse); `fast`/`no_write`/`indexed`/`no_has_tokens` are research patches, not product code and not security-reviewed; Phase A ran on tmpfs; no change to the auth path was made or proposed for merge. Whether `validate_detailed` should use the index is a separate product decision.
 

@@ -1,0 +1,11 @@
+{"repeat": 1, "ok": 150, "slow_count": 0, "first_request_ms": 39.006, "p50_ms": 10.56, "n_connections": 4, "slow_idx": []}
+{"repeat": 2, "ok": 150, "slow_count": 0, "first_request_ms": 25.87, "p50_ms": 12.14, "n_connections": 4, "slow_idx": []}
+{"repeat": 3, "ok": 150, "slow_count": 0, "first_request_ms": 58.362, "p50_ms": 18.57, "n_connections": 4, "slow_idx": []}
+{"repeat": 4, "ok": 150, "slow_count": 0, "first_request_ms": 47.269, "p50_ms": 12.03, "n_connections": 4, "slow_idx": []}
+{"repeat": 5, "ok": 150, "slow_count": 0, "first_request_ms": 35.574, "p50_ms": 8.48, "n_connections": 4, "slow_idx": []}
+{"repeat": 6, "ok": 150, "slow_count": 0, "first_request_ms": 33.361, "p50_ms": 8.22, "n_connections": 4, "slow_idx": []}
+{"repeat": 7, "ok": 150, "slow_count": 0, "first_request_ms": 33.691, "p50_ms": 8.3, "n_connections": 4, "slow_idx": []}
+{"repeat": 8, "ok": 150, "slow_count": 0, "first_request_ms": 35.496, "p50_ms": 9.14, "n_connections": 4, "slow_idx": []}
+{"repeat": 9, "ok": 150, "slow_count": 0, "first_request_ms": 45.071, "p50_ms": 18.28, "n_connections": 4, "slow_idx": []}
+{"repeat": 10, "ok": 150, "slow_count": 0, "first_request_ms": 44.516, "p50_ms": 16.47, "n_connections": 4, "slow_idx": []}
+wrote auth-profile/results/stall_indexed_prep_warmwrite.json

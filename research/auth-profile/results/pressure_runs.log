@@ -1,0 +1,52 @@
+pressure loop pid=706427 loadavg=4.08 5.13 3.86
+{"repeat": 1, "ok": 150, "slow_count": 0, "first_request_ms": 45.94, "p50_ms": 22.28, "n_connections": 4, "slow_idx": []}
+{"repeat": 2, "ok": 150, "slow_count": 7, "first_request_ms": 66.126, "p50_ms": 33.43, "n_connections": 4, "slow_idx": [1, 36, 42, 43, 118, 119, 149]}
+{"repeat": 3, "ok": 149, "slow_count": 12, "first_request_ms": 15076.376, "p50_ms": 23.06, "n_connections": 5, "slow_idx": [0, 1, 10, 11, 12, 13, 22, 41, 42, 43, 44, 127]}
+{"repeat": 4, "ok": 150, "slow_count": 1, "first_request_ms": 94.996, "p50_ms": 21.06, "n_connections": 4, "slow_idx": [86]}
+{"repeat": 5, "ok": 150, "slow_count": 8, "first_request_ms": 1483.688, "p50_ms": 27.53, "n_connections": 4, "slow_idx": [0, 54, 109, 111, 136, 141, 143, 149]}
+{"repeat": 6, "ok": 150, "slow_count": 66, "first_request_ms": 73.171, "p50_ms": 75.21, "n_connections": 4, "slow_idx": [35, 47, 51, 52, 53, 55, 56, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 72, 73, 74, 75, 76, 77, 78, 79, 80, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 105, 106, 107, 109, 110, 111, 112, 113, 114, 115, 118, 119, 120, 121, 122, 123, 124, 125, 127, 128, 129, 130, 131, 132, 135, 136, 137]}
+{"repeat": 7, "ok": 150, "slow_count": 37, "first_request_ms": 76.465, "p50_ms": 72.51, "n_connections": 4, "slow_idx": [34, 35, 36, 37, 38, 39, 40, 41, 44, 45, 46, 47, 48, 51, 53, 54, 55, 58, 59, 60, 61, 62, 64, 65, 66, 67, 69, 70, 71, 76, 85, 95, 128, 129, 141, 144, 148]}
+{"repeat": 8, "ok": 150, "slow_count": 51, "first_request_ms": 52.049, "p50_ms": 56.96, "n_connections": 4, "slow_idx": [2, 26, 30, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 53, 54, 67, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 95, 96, 97, 103, 127, 132, 135, 143]}
+{"repeat": 9, "ok": 150, "slow_count": 6, "first_request_ms": 80.863, "p50_ms": 20.73, "n_connections": 4, "slow_idx": [7, 14, 15, 18, 23, 44]}
+{"repeat": 10, "ok": 150, "slow_count": 0, "first_request_ms": 72.461, "p50_ms": 24.22, "n_connections": 4, "slow_idx": []}
+wrote /home/pding/projects/mansio-wt-auth-profile/research/auth-profile/results/stall_pressure_none_20524.json
+probe exit=0 loadavg=6.98 6.22 4.58
+pressure loop pid=709068 loadavg=6.22 6.08 4.55
+{"repeat": 1, "ok": 150, "slow_count": 4, "first_request_ms": 76.057, "p50_ms": 25.71, "n_connections": 4, "slow_idx": [15, 18, 19, 36]}
+{"repeat": 2, "ok": 150, "slow_count": 1, "first_request_ms": 137.444, "p50_ms": 29.61, "n_connections": 4, "slow_idx": [0]}
+{"repeat": 3, "ok": 150, "slow_count": 4, "first_request_ms": 2627.412, "p50_ms": 18.93, "n_connections": 4, "slow_idx": [0, 1, 15, 55]}
+{"repeat": 4, "ok": 150, "slow_count": 5, "first_request_ms": 58.888, "p50_ms": 46.06, "n_connections": 4, "slow_idx": [113, 132, 141, 145, 147]}
+{"repeat": 5, "ok": 150, "slow_count": 25, "first_request_ms": 194.438, "p50_ms": 76.79, "n_connections": 4, "slow_idx": [0, 4, 5, 8, 9, 10, 11, 12, 30, 32, 33, 36, 37, 38, 39, 40, 41, 42, 43, 50, 53, 58, 62, 133, 143]}
+{"repeat": 6, "ok": 150, "slow_count": 2, "first_request_ms": 849.578, "p50_ms": 43.73, "n_connections": 4, "slow_idx": [0, 6]}
+{"repeat": 7, "ok": 150, "slow_count": 1, "first_request_ms": 97.071, "p50_ms": 58.69, "n_connections": 4, "slow_idx": [78]}
+{"repeat": 8, "ok": 150, "slow_count": 2, "first_request_ms": 126.716, "p50_ms": 35.7, "n_connections": 4, "slow_idx": [0, 35]}
+{"repeat": 9, "ok": 150, "slow_count": 3, "first_request_ms": 982.68, "p50_ms": 50.02, "n_connections": 4, "slow_idx": [0, 18, 31]}
+{"repeat": 10, "ok": 150, "slow_count": 2, "first_request_ms": 133.577, "p50_ms": 25.66, "n_connections": 4, "slow_idx": [0, 108]}
+wrote /home/pding/projects/mansio-wt-auth-profile/research/auth-profile/results/stall_pressure_fsync_29196.json
+probe exit=0 loadavg=8.92 7.35 5.33
+pressure loop pid=711104 loadavg=8.02 7.21 5.31
+{"repeat": 1, "ok": 150, "slow_count": 18, "first_request_ms": 198.216, "p50_ms": 31.13, "n_connections": 4, "slow_idx": [0, 41, 46, 52, 74, 75, 76, 77, 78, 81, 82, 83, 84, 105, 108, 109, 128, 147]}
+{"repeat": 2, "ok": 150, "slow_count": 32, "first_request_ms": 47.633, "p50_ms": 36.72, "n_connections": 4, "slow_idx": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 47, 63, 64, 65, 66, 67, 68, 85, 86, 87, 88, 91, 92, 93, 94, 95, 139, 140, 143]}
+{"repeat": 3, "ok": 150, "slow_count": 63, "first_request_ms": 230.624, "p50_ms": 59.41, "n_connections": 4, "slow_idx": [0, 1, 2, 3, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16, 34, 35, 36, 37, 38, 39, 40, 41, 55, 56, 57, 58, 59, 62, 63, 75, 80, 81, 82, 83, 84, 85, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 137, 138, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149]}
+{"repeat": 4, "ok": 150, "slow_count": 81, "first_request_ms": 254.941, "p50_ms": 136.23, "n_connections": 4, "slow_idx": [0, 29, 30, 31, 32, 35, 36, 37, 38, 43, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 59, 61, 62, 63, 73, 74, 75, 76, 78, 79, 80, 81, 83, 84, 85, 86, 87, 88, 89, 90, 93, 94, 95, 96, 97, 98, 99, 100, 102, 103, 104, 105, 108, 109, 110, 111, 115, 116, 117, 118, 120, 121, 122, 123, 124, 126, 127, 128, 129, 133, 134, 135, 136, 140, 141, 142, 143, 146, 147, 148, 149]}
+{"repeat": 5, "ok": 150, "slow_count": 16, "first_request_ms": 81.38, "p50_ms": 35.57, "n_connections": 4, "slow_idx": [4, 8, 28, 29, 30, 31, 32, 45, 46, 51, 52, 53, 54, 55, 57, 114]}
+{"repeat": 6, "ok": 150, "slow_count": 0, "first_request_ms": 50.89, "p50_ms": 19.58, "n_connections": 4, "slow_idx": []}
+{"repeat": 7, "ok": 150, "slow_count": 1, "first_request_ms": 49.555, "p50_ms": 24.47, "n_connections": 4, "slow_idx": [33]}
+{"repeat": 8, "ok": 150, "slow_count": 3, "first_request_ms": 879.505, "p50_ms": 25.18, "n_connections": 4, "slow_idx": [0, 59, 94]}
+{"repeat": 9, "ok": 150, "slow_count": 1, "first_request_ms": 111.157, "p50_ms": 22.98, "n_connections": 4, "slow_idx": [0]}
+{"repeat": 10, "ok": 150, "slow_count": 2, "first_request_ms": 4945.457, "p50_ms": 17.18, "n_connections": 4, "slow_idx": [0, 94]}
+wrote /home/pding/projects/mansio-wt-auth-profile/research/auth-profile/results/stall_pressure_none_17475.json
+probe exit=0 loadavg=7.61 8.27 6.22
+pressure loop pid=713585 loadavg=7.00 8.13 6.19
+{"repeat": 1, "ok": 150, "slow_count": 4, "first_request_ms": 84.37, "p50_ms": 26.37, "n_connections": 4, "slow_idx": [35, 70, 101, 106]}
+{"repeat": 2, "ok": 150, "slow_count": 1, "first_request_ms": 93.369, "p50_ms": 37.02, "n_connections": 4, "slow_idx": [8]}
+{"repeat": 3, "ok": 150, "slow_count": 14, "first_request_ms": 48.988, "p50_ms": 24.75, "n_connections": 4, "slow_idx": [9, 133, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149]}
+{"repeat": 4, "ok": 149, "slow_count": 71, "first_request_ms": 1553.566, "p50_ms": 91.88, "n_connections": 4, "slow_idx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 30, 31, 32, 33, 34, 35, 37, 38, 39, 40, 41, 42, 43, 44, 46, 47, 48, 50, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 82, 83, 84, 87, 88, 89, 90, 91, 92, 93, 94, 97, 98, 99, 100, 104, 105, 140, 143]}
+{"repeat": 5, "ok": 150, "slow_count": 73, "first_request_ms": 122.626, "p50_ms": 92.26, "n_connections": 4, "slow_idx": [0, 2, 10, 11, 12, 13, 16, 17, 18, 19, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 106, 107, 108, 109, 110, 111, 113, 114, 140, 141, 142, 143, 144, 146, 147, 148, 149]}
+{"repeat": 6, "ok": 150, "slow_count": 90, "first_request_ms": 322.473, "p50_ms": 127.67, "n_connections": 4, "slow_idx": [0, 1, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 18, 19, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 39, 40, 41, 42, 43, 45, 46, 47, 48, 49, 51, 52, 53, 54, 55, 56, 59, 60, 61, 62, 63, 64, 66, 67, 68, 69, 70, 73, 74, 75, 76, 77, 80, 81, 82, 83, 84, 85, 86, 88, 89, 90, 92, 93, 94, 95, 96, 130, 131, 132, 133, 138, 139, 140, 141, 145, 146, 147, 148, 149]}
+{"repeat": 7, "ok": 150, "slow_count": 77, "first_request_ms": 57.502, "p50_ms": 114.65, "n_connections": 4, "slow_idx": [2, 4, 5, 8, 9, 10, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62, 63, 64, 65, 66, 80, 81, 82, 84, 85, 86, 87, 89, 90, 91, 92, 93, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 111, 112, 120, 121, 122, 125, 126, 141, 142, 143]}
+{"repeat": 8, "ok": 150, "slow_count": 0, "first_request_ms": 61.852, "p50_ms": 28.98, "n_connections": 4, "slow_idx": []}
+{"repeat": 9, "ok": 150, "slow_count": 3, "first_request_ms": 3189.366, "p50_ms": 22.87, "n_connections": 4, "slow_idx": [0, 29, 49]}
+{"repeat": 10, "ok": 150, "slow_count": 0, "first_request_ms": 53.588, "p50_ms": 25.81, "n_connections": 4, "slow_idx": []}
+wrote /home/pding/projects/mansio-wt-auth-profile/research/auth-profile/results/stall_pressure_fsync_24401.json
+probe exit=0 loadavg=7.02 6.88 6.19

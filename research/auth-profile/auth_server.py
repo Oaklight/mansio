@@ -102,10 +102,15 @@ def main() -> int:
     ap.add_argument("--db", required=True)
     ap.add_argument("--mode", required=True)
     ap.add_argument("--pin", default="20,21")
+    ap.add_argument("--trace", default="")
     args = ap.parse_args()
     if args.pin:
         os.sched_setaffinity(0, {int(x) for x in args.pin.split(",")})
     os.nice(5)
+    if args.trace:
+        import sqlite_trace
+
+        sqlite_trace.install(args.trace)
     fast = args.mode == "fast"
     if not fast:
         from mansio.token_store import TokenStore
