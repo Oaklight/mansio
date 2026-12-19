@@ -1,4 +1,4 @@
-# ADR 0001: Typed record semantics for communication and coordination
+# ADR 0002: Typed record semantics for communication and coordination
 
 - Status: Proposed
 - Date: 2026-12-19
@@ -13,8 +13,8 @@ Inputs reviewed:
   reports of completed runs.
 - `README.md` and `MIGRATION.md` on v1 `main`.
 - P0 review `reviews/2026-12-19-p0-agentabi-coordination-review.md` (PR #588).
-- Minimal artifact reference contract (PR #585) and minimal SQLite mailbox core
-  (PR #587), both for v1 gate alignment.
+- Minimal artifact reference contract (PR #595) and minimal SQLite mailbox core
+  (PR #594), both for v1 gate alignment.
 
 ## 1. Context
 
@@ -53,9 +53,12 @@ review findings referenced in section 10.
    separation is required; separate services are not.
 3. **Immutable evidence is content addressed; mutable coordination state is
    revised and fenced.** Claims, attestations, verified results, and migration
-   records are immutable and named by the digest of their canonical form.
-   Tasks and escalations have a stable id, a monotonic revision, and a claim
-   fence; every accepted transition is also an immutable record.
+   records are immutable and named by the SHA-256 digest of their complete
+   canonical form, including provenance, producer, and creation time.
+   Identical canonical record bytes return one stored record; the same
+   statement or result with different provenance is a distinct record. Tasks
+   and escalations have a stable id, a monotonic revision, and a claim fence;
+   every accepted transition is also an immutable record.
 4. **Provenance is mandatory.** Every claim, attestation, verified result, and
    migration record names its producer, input digests, tool or oracle identity
    and version, method or parameters, and time. Missing provenance rejects the
@@ -96,15 +99,24 @@ required. Record types are closed per schema version. Unknown fields, missing
 required fields, out-of-range values, and strings above their schema bound are
 rejected. Deserialization never fills missing control fields with defaults.
 
-Canonical serialization for digests uses UTF-8 JSON with sorted object keys,
-compact separators, and no insignificant whitespace, matching the approach in
-the artifact contract. Numeric fields in canonical records use integers or
-decimal strings, not binary floating point. Large or arbitrary-precision
-results stay in artifacts and enter records as references.
+Record digests and artifact digests are separate domains. A record digest is
+`sha256:<64 lowercase hex>` over the complete canonical record JSON, including
+provenance, producer, and creation time. Canonical serialization uses UTF-8
+JSON with sorted object keys, compact separators, and no insignificant
+whitespace. Numeric fields in canonical records use integers or decimal
+strings, not binary floating point. An artifact reference carries
+`sha256:<64 lowercase hex>` over the stored content bytes, as defined by the
+artifact contract; it is never computed over canonical record JSON. The two
+digest domains never compare equal or substitute for each other. Large or
+arbitrary-precision results stay in artifacts and enter records as references.
 
 A record body and every metadata or provenance field count against bounded row
 sizes. The size of a record is not a transport detail; it is part of the
-record's admission contract.
+record's admission contract. The coordination record write path owns the
+full-row byte check and rejects an over-size record before storage. The
+mailbox layer owns its own full-row bound for message and delivery rows under
+P0 review finding M-1. Neither layer relies on the other to enforce the bound
+on rows it writes.
 
 `summary`, `question`, and similar descriptive text fields are bounded and
 human-facing. They are never parsed to choose an action, select an oracle,
@@ -126,7 +138,7 @@ every claim takeover. A task carries:
 | Shape | One declared coordination pattern, or a run-level pattern reference |
 | Consumer | Consumer id, admitted width (count per consumer cycle or explicit top-k), and delivery class |
 | Budget | Budget and bucket tags used for admission accounting |
-| Timing | Created and updated times, optional deadline, lease owner, lease deadline |
+| Timing | Created and updated times, expected duration estimate or declared cost class, optional deadline, lease owner, lease deadline |
 | State | Closed state set, for example pending, claimed, accepted, rejected, failed, cancelled, dead |
 
 Invariants:
@@ -151,9 +163,10 @@ Invariants:
 ### 3.3 Claim store
 
 A claim is an immutable record asserting a candidate result, hypothesis, or
-discrepancy. Its identity is the digest of its canonical content. It carries
-the task reference and revision, producer, claim schema and payload, bounded
-statement, evidence references (input digests and artifacts), and provenance.
+discrepancy. Its identity is the digest of its complete canonical record,
+including provenance, producer, and creation time. It carries the task
+reference and revision, producer, claim schema and payload, bounded statement,
+evidence references (input digests and artifacts), and provenance.
 
 Claim status is derived from linked attestations and supersession records; the
 record itself is not edited. The derived states are unverified, attested,
@@ -162,9 +175,10 @@ unverified regardless of how many agents repeat it.
 
 Rules:
 
-- Repeating identical content produces the same digest and returns the existing
-  record. The same statement with different evidence, method, or producer is a
-  distinct claim because its provenance differs.
+- Repeating identical canonical record bytes produces the same digest and
+  returns the existing record. The same statement with different evidence,
+  method, producer, or creation time is a distinct claim record because the
+  digest covers the whole record, not just the statement.
 - A refutation or discrepancy claim in a shared registry records the target
   record digest and must reference an independent reproduction attempt before
   it can be published to a shared consumer. The attempt record names a
@@ -260,9 +274,12 @@ Rules:
 ## 4. Content addressing and provenance
 
 Content addressing has two jobs: deduplication of immutable evidence and stable
-references between records. It is not a claim of truth. Two agents that record
-the same claim content share one record; two records with different
-provenance remain distinct even if their statements match.
+references between records. It is not a claim of truth. Two writers that record
+identical canonical record bytes share one record. Two records with different
+provenance remain distinct even if their statements match. There is no separate
+producer set attached to a digest: producer identity, time, and provenance are
+fields inside the canonical record, so a digest names exactly one complete
+record. Result bytes are deduplicated separately by artifact digest.
 
 The digest is always computed by the store on write from the canonical record
 or artifact bytes. Producers do not supply trusted digests or sizes. An
@@ -278,10 +295,11 @@ dependency or promoted. Locators such as URIs are hints for retrieval and are
 never trusted for content identity; content is trusted only after digest and
 size verification.
 
-Record digests and artifact digests are separate domains. A record digest
-names canonical record bytes. An artifact digest names content bytes. A record
-references artifacts by artifact reference or by digest plus metadata, so
-large results never appear inline in coordination records.
+Record digests and artifact digests are separate domains, as stated in
+section 3.1. A record digest names complete canonical record bytes, including
+provenance. An artifact reference carries the digest of stored content bytes.
+A record references artifacts by artifact reference or by artifact digest plus
+metadata, so large results never appear inline in coordination records.
 
 ## 5. Bounded reads, consumer width, and backpressure
 
@@ -348,15 +366,18 @@ are fixed when the first implementation is reviewed.
 The scarce resource is the oracle or the consumer, not the pool of agents. A
 task names its oracle and consumer, and admission checks three facts before the
 task becomes claimable: the named oracle has capacity under its budget and
-bucket; the consumer can accept output within its declared width; and an
-admitted long-running task can finish before its deadline. A task that cannot
-finish is refused with backpressure instead of occupying a lease or producing
-output for a consumer that cannot take it. Long jobs and short jobs may be
-separated into different oracle pools or capacities, and idle workers claim
-eligible work from the shared task store. Binning by expected cost, work
-stealing, duplicate-cost avoidance, successive halving, and pool assignment
-are scheduler policies over these records. They do not add a scheduler process
-to the core.
+bucket; the consumer can accept output within its declared width; and the
+task's expected duration estimate or declared cost class, converted to a
+duration bound by policy, fits before its deadline. The duration input is
+required on the task record (section 3.2). The estimate is advisory: the
+deadline and lease remain authoritative if actual duration exceeds it. A task
+that cannot finish is refused with backpressure instead of occupying a lease
+or producing output for a consumer that cannot take it. Long jobs and short
+jobs may be separated into different oracle pools or capacities, and idle
+workers claim eligible work from the shared task store. Binning by expected
+cost, work stealing, duplicate-cost avoidance, successive halving, and pool
+assignment are scheduler policies over these records. They do not add a
+scheduler process to the core.
 
 ## 7. Five coordination patterns
 
@@ -436,7 +457,7 @@ widths, top-k rules, enabled escalation triggers, and pattern selection.
 
 ## 10. Relationship to existing v1 work
 
-The mailbox core from PR #587 remains the message transport and state machine.
+The mailbox core from PR #594 remains the message transport and state machine.
 A mailbox message carries the sender, recipient, timing, and a reference to a
 record digest, not the semantic payload that controls work. Message identity,
 delivery state, cursor, and ACK answer "was this envelope delivered to a live
@@ -444,7 +465,7 @@ reader". They do not answer "is this claim verified". Record identity and
 attestation answer the second question. Record tasks do not reuse a mailbox
 message as their state row.
 
-The artifact contract from PR #585 supplies the content reference shape for
+The artifact contract from PR #595 supplies the content reference shape for
 result bytes. A verified result references artifacts with digest, size, and
 media type; the record digest is a separate digest over canonical record
 content. The optional local CAS can store result artifacts behind that
@@ -467,6 +488,8 @@ The P0 review findings are implementation preconditions for later record work:
 
 These findings are not fixed by this ADR. Any implementation that uses the
 mailbox with this record layer must resolve them under `MIGRATION.md` gate 2.
+For row bounds, the record write path rejects over-size coordination records
+and the mailbox owns the full-row bound for message and delivery rows.
 
 ## 11. Consequences
 
@@ -530,7 +553,7 @@ Rollback:
 ## 13. Open questions for review
 
 1. **Envelope schema details.** Should the canonical envelope be fixed in a
-   second ADR before any implementation, including timestamp units, digest
+   follow-up ADR before any implementation, including timestamp units, digest
    algorithm agility, and how domain claim schemas are named and versioned?
 2. **Physical layout.** Is one namespaced `records` table with a record kind
    preferred over four tables, given versioned schema ownership and the
@@ -587,5 +610,5 @@ least:
   2026-11-21. Slides 1-17 and 33-36 cover tests, records, patterns, and the
   report metric; slides 18-32 apply them to worked cases.
 - `reviews/2026-12-19-p0-agentabi-coordination-review.md` (PR #588).
-- `design/ARTIFACT_CONTRACT.md` (PR #585).
-- `docs/mailbox.md` (PR #587).
+- `design/ARTIFACT_CONTRACT.md` (PR #595).
+- `docs/mailbox.md` (PR #594).
