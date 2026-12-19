@@ -1,19 +1,21 @@
 # Lambda10 bounded experiment results (R0-R6)
 
-Committed results are byte copies of files written on `lambda10` under
-`/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/` and
-`/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/logs/lambda10-v1/` (logs are
-copied here under `logs/`). `SHA256SUMS` covers every committed file in this
-directory. Live SQLite WAL databases stayed under node-local ext4
-`/var/tmp/pding/mansio-v1/active/`; only artifacts, logs, and results are on
-NFS.
+Committed results are derived from files written on `lambda10` under
+`$MANSIO_SHARED_ROOT/results/lambda10-v1/` and
+`$MANSIO_SHARED_ROOT/logs/lambda10-v1/` (logs are copied here under `logs/`).
+Hostnames and absolute home paths were normalized to `$MANSIO_SHARED_ROOT` /
+`$MANSIO_LOCAL_ACTIVE` / `$HOME` placeholders for the public repository, with
+measurements unchanged. `SHA256SUMS` covers every committed file in this
+directory in this normalized form. Live SQLite WAL databases stayed under
+node-local ext4 `$MANSIO_LOCAL_ACTIVE/`; only artifacts, logs, and results
+are on NFS.
 
 ## R0-R3 bounded functional checks (2026-12-19T10:06Z, script commit `4215fd9`)
 
 - `r0.json` ... `r3.json`: per-case results (14 + 8 + 6 + 6 cases, all passed). Each file echoes its own `source_commits` and `script_sha256`.
 - `manifest-r0.json` ... `manifest-r3.json`: commit pins, per-script SHA-256 values, worktree dirty flags, parameters (`MANSIO_R1_SEQ`, `MANSIO_R3_MESSAGES`), filesystem types, Python/SQLite versions, commands, and resource limits.
 - `logs/r0-20261219T100652Z.log` ... `logs/r3-20261219T100700Z.log`: matching logs.
-- Historical: `r0-pr595-2d084b8.json` / `manifest-r0-pr595-2d084b8.json` (earlier R0 at PR #595 `2d084b8`, object mode `0o444`) and `r0-pr595-f704b56.json` / `manifest-r0-pr595-f704b56.json` (first R0 rerun at `f704b56`, script commit `34d44fe`). Both are superseded by the final `r0.json`, which ran at `f704b56` with object mode `0o400`. The `4215fd9` project pin is no longer on the branch after a history rewrite that dropped a GitGuardian-flagged blob. R0-R3 script bytes match every manifest `script_sha256` except `run_experiments.sh`, whose hash is the historical R0-R3 runner before R4/R5 support was added.
+- Historical: `r0-pr595-2d084b8.json` / `manifest-r0-pr595-2d084b8.json` (earlier R0 at PR #595 `2d084b8`, object mode `0o444`) and `r0-pr595-f704b56.json` / `manifest-r0-pr595-f704b56.json` (first R0 rerun at `f704b56`, script commit `34d44fe`). Both are superseded by the final `r0.json`, which ran at `f704b56` with object mode `0o400`. The `4215fd9` project pin is no longer on the branch after a history rewrite that dropped a GitGuardian-flagged blob; the per-script `script_sha256` values are the provenance of record. R0-R3 script bytes match every manifest `script_sha256` except `run_experiments.sh`, whose hash is the historical R0-R3 runner before R4/R5 support was added.
 
 ## R4 bounded scaling ladder (2026-12-19T12:09Z-12:15Z, script commit `6cd8719915f6`)
 

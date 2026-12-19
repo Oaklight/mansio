@@ -1,5 +1,5 @@
 {
-  "active_root": "/var/tmp/pding/mansio-v1/active",
+  "active_root": "$MANSIO_LOCAL_ACTIVE",
   "bounded_functional_only": true,
   "cases": [
     {
@@ -160,7 +160,7 @@
     }
   ],
   "concurrency_requests": 0,
-  "diag_dir": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments/research/auth-diagnosis",
+  "diag_dir": "$MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/research/auth-diagnosis",
   "experiment": "r1_notification_auth",
   "failed": 0,
   "finished_at": "2026-12-19T10:06:57Z",
@@ -285,7 +285,7 @@
     "valid_user": 200
   },
   "seq_per_cell": 10,
-  "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
+  "shared_root": "$MANSIO_SHARED_ROOT",
   "source_commits": {
     "diagnosis_dir": "4215fd96d80e",
     "experiment_script_dir": "4215fd96d80e",
@@ -293,5 +293,5 @@
   },
   "sqlite": "3.54.1",
   "started_at": "2026-12-19T10:06:53Z",
-  "v0_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/mansio-v0-archive"
+  "v0_root": "$MANSIO_SHARED_ROOT/checkouts/mansio-v0-archive"
 }

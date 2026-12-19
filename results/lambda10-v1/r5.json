@@ -177,10 +177,10 @@
   },
   "paths": {
     "active_fs": "ext4",
-    "active_root": "/var/tmp/pding/mansio-v1/active",
-    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+    "active_root": "$MANSIO_LOCAL_ACTIVE",
+    "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
     "shared_fs": "nfs4",
-    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1"
+    "shared_root": "$MANSIO_SHARED_ROOT"
   },
   "policy": {
     "checked": true,

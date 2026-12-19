@@ -8,10 +8,10 @@ Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and 
 ## Scope and safety constraints
 
 - Every live SQLite database, `-wal`/`-shm` sidecar, and temporary directory
-  is under `/var/tmp/pding/mansio-v1/active` on node-local ext4
-  (`/dev/md126p2`, 1.5T free, mode `0700`).
+  is under `$MANSIO_LOCAL_ACTIVE` on node-local ext4
+  (`local-root-ext4`, 1.5T free, mode `0700`).
 - Artifact object bytes and all durable results/logs are under
-  `/nfs/ml_lab/projects/ml_lab/pding/mansio-v1` on NFSv4.2 (mode `0700`).
+  `$MANSIO_SHARED_ROOT` on NFSv4.2 (mode `0700`).
   No live SQLite WAL database or multi-node writer is placed on NFS. The
   harness only ever constructs catalog/mailbox database paths under the
   active root; additional post-hoc checks list the shared `artifacts/`
@@ -32,16 +32,18 @@ Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and 
 - The runner writes durable output to
   `$MANSIO_SHARED_ROOT/logs/lambda10-v1/` and
   `$MANSIO_SHARED_ROOT/results/lambda10-v1/` on NFS. The committed
-  `results/lambda10-v1/` in this branch is a byte copy of those files taken
-  from lambda10 in this session (logs are copied into
-  `results/lambda10-v1/logs/`). `results/lambda10-v1/SHA256SUMS` records
-  SHA-256 for every committed result, manifest, and log so a reader can
-  verify them.
+  `results/lambda10-v1/` in this branch is derived from those files taken from
+  lambda10 in this session (logs are copied into
+  `results/lambda10-v1/logs/`); hostnames and absolute home paths were then
+  normalized to `$MANSIO_SHARED_ROOT` / `$MANSIO_LOCAL_ACTIVE` / `$HOME`
+  placeholders for the public repository, with measurements unchanged.
+  `results/lambda10-v1/SHA256SUMS` records SHA-256 for every committed result,
+  manifest, and log in this normalized form so a reader can verify them.
 
 ## Host policy, quota, and safety findings
 
 - CELS Virtual Helpdesk: home nodes are for light shell access and must never be used for computations; compute nodes are for more CPU-heavy compute jobs (`https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/`, `https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/`).
-- The CELS 240 data center notice lists `LAMBDA` under "Managed compute ... (in 240)" (`https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/`); `/etc/hosts` maps `lambda10` to `140.221.79.20` (`lambda10.cels.anl.gov`).
+- The CELS 240 data center notice lists `LAMBDA` under "Managed compute ... (in 240)" (`https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/`); `/etc/hosts` maps `lambda10` to `140.221.79.20` (`research-host`).
 - No local permission/quota file was found; `quota -s` exits 1, the NFS/home mounts show no quota option, `/etc/security/limits.d` is empty, and no scheduler/container runtime was found. `/etc/motd` is the federal system-use notice. `site_owner_specific_approval` is therefore **未确认**; manifests record `site_policy_checked: true` and the source URLs.
 - **Authorization basis (user-level only, not site-owner):** the first user message confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety; the follow-up user message explicitly requested controlled multi-model R6 experiments with muse-spark-open, ergo, nemohonk-flash, nemohonk-nano alongside inkling-2-small, explicit rate limits, and site policy. No site-owner ticket, quota confirmation, or local host policy file exists; these are public CELS policy references and user approval, not site-owner approval. Manifests keep `site_policy_confirmed: false` and `site_owner_specific_approval: "unconfirmed"` and record the user authorization scope and budgets where applicable.
 - **Model ID verification (R6):** Rosetta `/v1/models` lists `inkling-2-small`, `muse-spark-open`, `ergo`, `nemochonk-flash`, and `nemochonk-nano`; the requested IDs `nemohonk-flash` and `nemohonk-nano` are absent. R6 passes explicit aliases `nemohonk-flash=nemochonk-flash` and `nemohonk-nano=nemochonk-nano` and records requested/actual IDs and notes; no model is silently substituted. Rosetta exposes no pricing/cost fields, so dollar cost and cost per verified result are `null`/`unavailable`.
@@ -55,9 +57,9 @@ Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and 
 From the checkout on `lambda10`:
 
 ```bash
-W=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments
+W=$MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments
 # Main R0-R3 across PR #594 754e348 and PR #595 f704b56:
-MANSIO_CAS_SRC=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction-f704b56/src \
+MANSIO_CAS_SRC=$MANSIO_SHARED_ROOT/checkouts/v1-artifact-reduction-f704b56/src \
   bash "$W/scripts/migration/experiments/run_experiments.sh" R0 R1 R2 R3
 ```
 
@@ -77,17 +79,17 @@ Additional bounded runs on lambda10 (new isolated worktree
 `checkouts/research-lambda10-scaling-ladder`):
 
 ```bash
-W=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-scaling-ladder
+W=$MANSIO_SHARED_ROOT/checkouts/research-lambda10-scaling-ladder
 # R4 baseline (PR #594 754e348):
 bash "$W/scripts/migration/experiments/run_experiments.sh" R4
 # R4 fairness fix (PR #594 f3dc915, separate read-only checkout):
-MANSIO_MAILBOX_SRC=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core-f3dc915/src \
+MANSIO_MAILBOX_SRC=$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core-f3dc915/src \
   MANSIO_RUN_LABEL=fix-f3dc915 \
   bash "$W/scripts/migration/experiments/run_experiments.sh" R4
 # R5 model-assisted trials (key exported only in the process environment; never recorded):
 MANSIO_ROSETTA_API_KEY=... MANSIO_R5_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443 \
   MANSIO_RUN_LABEL=fix-f3dc915 \
-  MANSIO_MAILBOX_SRC=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core-f3dc915/src \
+  MANSIO_MAILBOX_SRC=$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core-f3dc915/src \
   bash "$W/scripts/migration/experiments/run_experiments.sh" R5
 ```
 
@@ -289,7 +291,7 @@ Scripts: `scripts/migration/experiments/r4_scaling_ladder.py`,
 
 Design:
 - Cells: messages `24,100,300,1000` x consumers `1,2,4,8,16,32`; 1 warmup plus 3 measured repeats per cell. Warmups are recorded and excluded from aggregates.
-- Each trial creates a fresh SQLite WAL database under `/var/tmp/pding/mansio-v1/active/` (node-local ext4) and removes it after extracting metrics. No SQLite file is created under NFS.
+- Each trial creates a fresh SQLite WAL database under `$MANSIO_LOCAL_ACTIVE/` (node-local ext4) and removes it after extracting metrics. No SQLite file is created under NFS.
 - Workers start from a shared start-file barrier. `work_ms=1` simulates 1 ms of per-message work between claim and ack; lease is 30 s; busy timeout is 10 s.
 - Metrics: per-worker acked/claimed/empty polls, Gini over all consumer counts (including zero-work workers), per-message queue latency (enqueue complete to ack; includes pre-barrier worker spawn), barrier-to-ack latency, claim-to-ack service latency, p50/p95/p99, throughput, lock wait from a test-side timed `_tx` wrapper around lock acquisition (including SQLite busy waits or `_begin_immediate` retries), worker CPU/max RSS, duplicates, redelivery (attempt > 1), dead/not-acked DB state, and WAL locality.
 - Final runs used script commit `6cd8719915f6`; baseline source `754e348ad930`, fix source `f3dc915781d4` (PR #594, fairness research script/results in PR #599). All three worktree dirty flags are `false` in the final manifests.
@@ -456,14 +458,15 @@ Observations, bounded to this one trial per cell and small task counts:
 Every matrix cell has a manifest with commit pins, script SHA-256 values,
 worktree dirty flags, parameters, filesystem types, Python and SQLite
 versions, commands, and resource limits. The committed result, manifest, and
-log files are listed in `results/lambda10-v1/SHA256SUMS`; the JSON hashes were
-verified against the lambda10 copies during the copy step.
+log files are listed in `results/lambda10-v1/SHA256SUMS` after path
+normalization; the per-script `script_sha256` values are the provenance of
+record for each run.
 
 ## Blockers and follow-ups
 
 - Site-owner ticket/confirmation for shared-host benchmark policy and quotas: **未确认**. CELS public policy was checked and lambda10 is classified as a LAMBDA managed compute environment; the bounded R4/R5/R6 runs stayed within 1 CPU/nice 19/ulimits and stop conditions, with no site-owner ticket on file. User-level authorization covers the bounded research runs and models, not a site-owner quota or sustained load; R6+ sustained load or multi-host capacity work remains **未开始** until site-owner confirmation and an allocated host are available.
 - R4 fairness comparison reports a single-CPU 32-consumer oversubscription tradeoff for fix `f3dc915`: fairness improves and mid-concurrency median throughput improves, while wall and lock wait rise at 32 consumers on one pinned CPU. A follow-up can evaluate the fix with multiple allowed CPUs or tuned retry backoff before drawing capacity conclusions.
-- R0-R3 provenance: the final R0-R3 run used script commit `4215fd9`, whose branch history was rewritten to drop a GitGuardian-flagged blob. R0-R3 `script_sha256` values match the committed scripts except `run_experiments.sh`, whose manifest hash is the historical R0-R3 runner before R4/R5 support was added. R4/R5 final runs used script commit `6cd8719915f6`; R6 primary and diagnostic runs used script commit `d343ceb34d99`; every manifest and result `script_sha256` matches the committed scripts (R6 manifests also hash `run_multi_model.sh`). `summarize_r6.py` was corrected after the runs only for display formatting and is not hashed as a call script.
+- R0-R3 provenance: the final R0-R3 run used script commit `4215fd9`, whose branch history was rewritten to drop a GitGuardian-flagged blob; that commit is unreachable and the per-script `script_sha256` values are the provenance of record. R0-R3 `script_sha256` values match the committed scripts except `run_experiments.sh`, whose manifest hash is the historical R0-R3 runner before R4/R5 support was added. R4/R5 final runs used script commit `6cd8719915f6`; R6 primary and diagnostic runs used script commit `d343ceb34d99`; every manifest and result `script_sha256` matches the committed scripts (R6 manifests also hash `run_multi_model.sh`). `summarize_r6.py` was corrected after the runs only for display formatting and is not hashed as a call script.
 - R6 model caveats: `nemohonk-flash`/`nemohonk-nano` are not Rosetta API ids and were used only through the explicit `nemochonk-*` aliases recorded in the result; `muse-spark-open` responses report `muse-spark-bf16` in `response_model`. R6 cost is unavailable, n=1 per config/scale, and tasks are only 4/8 items; one muse scale-8 router attempt hit the 1024 completion-token cap and succeeded on retry. Two intermediate fixed-metric reruns were discarded after upstream Rosetta read timeouts (2 trials) and HTTP 521 gateway errors (13 trials); the final run completed after an upstream health check. Do not treat the matrix as a repeated or capacity result.
 - PR #594 and PR #595 still carry pre-rebase doc citations `#585`/`#587`; left untouched per the PR #597 coordination note.
 - R1's v0 server ran from the archive ref worktree (`checkouts/mansio-v0-archive`, `4e4b2a1`) using the `research/auth-diagnosis` harness from the prepared checkout; no v0 source was modified.
