@@ -63,11 +63,14 @@ review findings referenced in section 10.
    migration record names its producer, input digests, tool or oracle identity
    and version, method or parameters, and time. Missing provenance rejects the
    record.
-5. **Only a registered oracle attestation creates a verified result.** Oracle
-   grades are deductive (a), numerical within a validated range (b), and proxy
-   (c). Grade c never promotes a result. Agreement, votes, confidence, and
-   duplicate producer identity are not verification evidence. Proxy filters
-   are audited on accepted and rejected output.
+5. **Only a registered oracle attestation creates a verified result.**
+   Verification grades are profile-defined; the default v1 profile names
+   deductive (a), numerical within a validated range (b), and proxy (c). The
+   active profile declares which grades may satisfy task acceptance and which
+   are non-promoting. A non-promoting proxy grade never promotes a result.
+   Agreement, votes, confidence, and duplicate producer identity are not
+   verification evidence. Proxy filters are audited on accepted and rejected
+   output.
 6. **All reads are bounded, and output is bounded by the consumer.** Reads
    require a predicate, a row limit, a byte limit, and a cursor. There is no
    broadcast or unbounded list operation. Tasks declare their consumer and
@@ -144,9 +147,11 @@ every claim takeover. A task carries:
 Invariants:
 
 - A task is admitted only with an acceptance specification that names a
-  registered oracle of grade a or b, or with an explicit non-verifying form
-  whose consumer is an external experiment or human and whose outputs are
-  proposals. A task cannot name grade c as its acceptance oracle.
+  registered oracle whose grade the active verification profile admits for
+  acceptance (grade a or b in the default profile), or with an explicit
+  non-verifying form whose consumer is an external experiment or human and
+  whose outputs are proposals. A task cannot name a non-promoting proxy grade
+  (c in the default profile) as its acceptance oracle.
 - A task that depends on verified input resolves that dependency only to a
   verified-result record. A dependency on an unverified claim is permitted only
   for hypothesis-generation tasks and is marked as such.
@@ -195,16 +200,25 @@ This store is append-only. It holds oracle attestations and verified-result
 records. No row is updated or deleted in place; corrections are new records
 that reference the prior digest.
 
+Verification grades are profile-defined. The default v1 profile names three
+classes: a deductive proof checked by a deterministic checker, b numerical
+within a validated range with an error bound, and c proxy triage. A task's
+acceptance specification names the verification profile it uses. Unless
+stated otherwise, the grade names a, b, and c in this ADR refer to the
+default profile's classes; the promotion rules below read the profile value,
+not the literal grade string.
+
 An oracle attestation records:
 
-- oracle id, version, grade (a, b, or c), and registration reference;
+- oracle id, version, profile-defined grade value (default profile: a, b, or
+  c), and registration reference;
 - the exact input digests and candidate result or artifact digest checked;
 - the check procedure and checker version, with a dedicated proof artifact for
-  grade a;
+  a deductive grade (a in the default profile);
 - verdict (accept, reject, or inconclusive), the acceptance rule evaluated,
   and the time and duration;
-- for grade b, the method, validated input range, convergence criteria, and
-  measured error bound or uncertainty;
+- for a numerical grade (b in the default profile), the method, validated input
+  range, convergence criteria, and measured error bound or uncertainty;
 - raw output artifact reference for audit when the oracle produces one.
 
 A verified-result record contains the result artifact reference (digest, size,
@@ -216,18 +230,20 @@ following hold in one transaction:
    acceptance specification.
 2. The attestation verdict is accept and its input and output digests equal the
    task inputs and the result artifact digests.
-3. The oracle grade is a, or is b with the result inside the oracle's validated
-   range and with the required uncertainty recorded.
+3. The oracle grade is admitted for acceptance by the profile: deductive (a),
+   or numerical (b) with the result inside the oracle's validated range and
+   with the required uncertainty recorded.
 4. No conflicting accepted attestation for the same result exists.
 
 Attestations with verdict reject or inconclusive are retained as evidence and
 are visible to the task and its audit queries. They do not create a verified
-result. Grade c records are stored as proxy scores in the claim store or as
-non-promoting evidence; they never create a verified result and never satisfy a
-task acceptance rule. A task or run that uses grade c filters declares an audit
-plan that samples both admitted and rejected candidates with a grade a or b
-oracle, records the audit results, and reports the estimated false-negative
-rate.
+result. Proxy-grade records (c in the default profile) are stored as proxy
+scores in the claim store or as non-promoting evidence; they never create a
+verified result and never satisfy a task acceptance rule. A task or run that
+uses proxy-grade filters declares an audit plan that samples both admitted and
+rejected candidates with an oracle admitted for acceptance (grade a or b in the
+default profile), records the audit results, and reports the estimated
+false-negative rate.
 
 Two valid attestations that disagree do not create a majority decision. The
 claim is marked contested and requires a re-check or an escalation. A verified
@@ -298,17 +314,23 @@ size verification.
 Record digests and artifact digests are separate domains, as stated in
 section 3.1. A record digest names complete canonical record bytes, including
 provenance. An artifact reference carries the digest of stored content bytes.
-A record references artifacts by artifact reference or by artifact digest plus
-metadata, so large results never appear inline in coordination records.
+A record references artifacts by artifact reference, or by artifact digest
+together with byte length and media type, so large results never appear inline
+in coordination records. A bare artifact digest without byte length and media
+type is not a valid reference.
 
 ## 5. Bounded reads, consumer width, and backpressure
 
 Every read operation has a bound: a predicate, a limit on returned records, a
 byte limit on the response, and a cursor or snapshot revision. An unbounded
-list or a "read all" operation is not part of the contract. Deterministic
-ordering, cursor stability, and snapshot isolation follow the mailbox core
-rules. Limits apply to the full encoded row, including metadata and provenance,
-not only to the body or summary.
+list or a "read all" operation is not part of the contract. The mailbox core
+provides point lookup (`get`) and bounded lookup (`list_messages`) ordered by
+insertion; it defines no subscription cursor and no snapshot isolation. This
+ADR assigns cursor stability and per-page snapshot semantics to the future
+subscription/consumption layer as its own requirement: that layer advances its
+cursor with the response and must read each page from one declared revision so
+a consumer sees a stable view for that page. Limits apply to the full encoded
+row, including metadata and provenance, not only to the body or summary.
 
 There is no broadcast write or fanout read. A record is addressed to a
 recipient, task, run, or predicate, and each consumer advances its own cursor.
@@ -325,9 +347,11 @@ new task revision from the consumer side.
 
 Backpressure is a first-class result. When a bounded queue, consumer stream, or
 row budget is full, admission returns backpressure with a retry hint. Records
-that were already accepted remain durable. Cursor movement and enqueue commit
-in one transaction, so a partial-page failure cannot skip records, consistent
-with finding H-1 of the P0 review.
+that were already accepted remain durable. For the future subscription layer,
+cursor advancement and inbox enqueue must commit in one transaction so a
+partial-page failure cannot skip records. This restates the requirement behind
+P0 review finding H-1 for v1; the mailbox core itself has no cursor, and the
+v0 delivery layer where H-1 was observed is not carried into v1.
 
 ## 6. Budgets and token buckets
 
@@ -340,8 +364,12 @@ Two mechanisms bound scarce resources:
 
 Both are stored in the durable database and checked and debited in the same
 transaction as the transition being admitted. Time comes from the same
-injectable clock as the mailbox. A clock that moves backwards is handled
-conservatively and is not assumed away.
+injectable clock as the mailbox. The mailbox contract keeps its assumption
+that this clock does not move backward for lease and expiry correctness. The
+budget layer adds one own guard: it clamps a negative elapsed interval to zero
+before refilling, so a backward clock step cannot create tokens or erase a
+debit. That guard does not relax the mailbox's non-decreasing-clock assumption
+for leases.
 
 The minimum scopes are producer or agent identity, root task subtree, run,
 oracle, and consumer. Every task and escalation records its root task and run
@@ -419,9 +447,10 @@ digest in provenance. The adapter reports the model identity, version,
 parameters relevant to interpretation, and usage against the relevant budget.
 Prose in a model answer does not become a task, claim, or verified result by
 itself. An adapter or validator must produce a schema-valid record, and a
-judge's verdict is an attestation under the grade rules: a model judge is
-grade c unless its error is calibrated over a declared range (grade b), and
-never grade a without a deductive checker.
+judge's verdict is an attestation under the active profile's grade rules: in
+the default profile a model judge is proxy grade c unless its error is
+calibrated over a declared range (numerical grade b), and never deductive
+grade a without a deterministic checker.
 
 Sparsity of frontier calls is achieved by record semantics and policy:
 escalation triggers come from tools and checks, submissions pass token buckets
@@ -441,7 +470,7 @@ setting. Only the second column is normative for Mansio.
 | Records | Four named stores, plus an oracle scheduler and escalation bus | Four logical record roles in one durable store; no required service or scheduler process; physical layout is an implementation choice |
 | "Never chat" | Informal phrase contrasting typed records with free-text chatter | Control fields are typed and validated; descriptive text is bounded and non-authoritative; no parsing of prose for decisions |
 | Verification ratios | V/G around 10^-3 for Lean, 10^2 for ML-potential to DFT, unbounded for wet lab | Every task declares an acceptance oracle or is explicitly a non-verifying proposal task. The ratio guides pattern choice and admission policy, not record validation |
-| Oracle grades | Deductive, numerical, proxy, with scenario-specific reliability | Grade taxonomy, registration, range checks, non-promotion of proxies, and mandatory audit of proxy filters. Specific method validity is deployment evidence |
+| Oracle grades | Deductive, numerical, proxy, with scenario-specific reliability | Profile-defined grade values with declared promotion rules; the default v1 profile names deductive (a), numerical (b), and proxy (c), requires registration and range checks, forbids proxy promotion, and mandates audit of proxy filters. Specific method validity is deployment evidence |
 | OAY | Formula and thresholds below 1%, 1 to 10%, above 10% | Optional run metric reported from records: agent-hours yielding a new oracle-attested result over total agent-hours. It is a reporting definition, not a health gate in core |
 | Output width | Wet lab 10^3 assays per month, beamline 10^2 per cycle, database effectively unlimited | Consumer width must be declared on tasks and enforced at delivery; values are consumer policy |
 | Pruning asymmetry | False negatives below 1% at up to 10x oracle calls | Proxy pruning must record an audit plan and measured false-negative estimate; threshold and multiplier are policy |
@@ -460,10 +489,11 @@ widths, top-k rules, enabled escalation triggers, and pattern selection.
 The mailbox core from PR #594 remains the message transport and state machine.
 A mailbox message carries the sender, recipient, timing, and a reference to a
 record digest, not the semantic payload that controls work. Message identity,
-delivery state, cursor, and ACK answer "was this envelope delivered to a live
-reader". They do not answer "is this claim verified". Record identity and
-attestation answer the second question. Record tasks do not reuse a mailbox
-message as their state row.
+delivery state, and ACK answer "was this envelope delivered to a live reader".
+The mailbox core has no subscription cursor; the future subscription layer owns
+cursors as stated in section 5. None of these answer "is this claim
+verified". Record identity and attestation answer the second question. Record
+tasks do not reuse a mailbox message as their state row.
 
 The artifact contract from PR #595 supplies the content reference shape for
 result bytes. A verified result references artifacts with digest, size, and
@@ -474,7 +504,9 @@ reference once gate 4 passes.
 The P0 review findings are implementation preconditions for later record work:
 
 - H-1: cursor movement and enqueue are transactional; no skipped record on
-  backpressure.
+  backpressure. In the P0 prototype the cursor lived in the v0 delivery layer;
+  in v1 the subscription/consumption layer owns that transaction as required
+  by section 5.
 - H-2: wake coverage is defined at emission, with lease renewal for slow
   emitters.
 - H-3: processed and ACK mutations check the delivery owner generation or a
@@ -564,9 +596,10 @@ Rollback:
 4. **Retention coupling.** What happens to a verified result whose artifact or
    input record has expired? Should the reference become unresolvable, mark
    the result stale, or require renewal before expiry?
-5. **Oracle trust bootstrap.** Who may register a grade a or b oracle, how are
-   versions rotated, and how are validation ranges updated without rewriting
-   historical attestations?
+5. **Oracle trust bootstrap.** Who may register an oracle admitted for
+   acceptance (grade a or b in the default profile), how are versions rotated,
+   and how are validation ranges updated without rewriting historical
+   attestations?
 6. **Independence for refutation.** How should producer identity and runtime
    lineage be recorded so an "independent attempt" for P5 cannot be supplied
    by the same compromised or shared context? Authentication itself is outside
@@ -590,9 +623,10 @@ least:
 - writing identical immutable content twice yields one record and one digest;
 - a record with missing provenance or an unknown field is rejected;
 - a stale revision or fenced task claim is rejected;
-- a grade c attestation cannot create a verified result;
-- a grade b attestation outside its validated range cannot create a verified
-  result;
+- a non-promoting proxy attestation (c in the default profile) cannot create a
+  verified result;
+- a numerical attestation (b in the default profile) outside its validated
+  range cannot create a verified result;
 - conflicting accepted attestations mark the claim contested without a vote;
 - a read without a limit or over the byte cap is refused or bounded;
 - output beyond the consumer width is not delivered to that consumer;
