@@ -267,9 +267,7 @@ def provenance(args: argparse.Namespace) -> dict[str, Any]:
         "repo": git_info(repo_root),
         "mailbox_src": str(Path(args.mailbox_src).resolve()),
         "mailbox_py_sha256": sha256_file(mailbox_path) if mailbox_path.is_file() else None,
-        "mailbox_git": git_info(Path(args.mailbox_src).resolve().parent.parent)
-        if (Path(args.mailbox_src).resolve().parent.parent / ".git").exists()
-        else None,
+        "mailbox_git": git_info(Path(args.mailbox_src).resolve().parent.parent),
     }
 
 
@@ -281,6 +279,8 @@ def gateway_metadata(client: mc.GatewayClient) -> dict[str, Any]:
         for item in models_resp["parsed"].get("data", []):
             if isinstance(item, dict) and item.get("id"):
                 model_ids.append(str(item["id"]))
+    legacy_aliases = ["nemohonk-flash", "nemohonk-nano"]
+    model_ids_sorted = sorted(model_ids)
     return {
         "api_base": client.host,
         "tunnel": f"{client._tunnel[0]}:{client._tunnel[1]}" if client._tunnel else None,
@@ -295,7 +295,9 @@ def gateway_metadata(client: mc.GatewayClient) -> dict[str, Any]:
             "ok": models_resp.get("ok"),
             "http_status": models_resp.get("http_status"),
             "count": len(model_ids),
+            "model_ids": model_ids_sorted,
             "requested_presence": {m: (m in model_ids) for m in MODELS},
+            "legacy_alias_presence": {m: (m in model_ids) for m in legacy_aliases},
             "missing_requested": [m for m in MODELS if m not in model_ids],
             "id_mapping_note": (
                 "User-facing requested IDs nemohonk-flash/nano are not configured by "
@@ -372,6 +374,7 @@ def trim_attempt(item: dict[str, Any]) -> dict[str, Any]:
             "finish_reason",
             "response_model",
             "usage",
+            "retry_sleep_s",
         }
     }
     if "content" in item:
@@ -451,7 +454,11 @@ class InProcessTrial:
         self.stop_event = threading.Event()
         self.done_event = threading.Event()
         self.abort_event = threading.Event()
+        self.cancel_event = threading.Event()
         self.start_event = threading.Event()
+        self.threads_alive_after_join = 0
+        self.join_wait_ms = 0.0
+        self.in_flight_at_timeout = 0
         self.abort_reason: str | None = None
         self.call_records: list[dict[str, Any]] = []
         self.stage_events: list[dict[str, Any]] = []
@@ -466,9 +473,13 @@ class InProcessTrial:
                 self.abort_reason = reason
         self.abort_event.set()
         self.stop_event.set()
+        self.cancel_event.set()
 
     def agent_loop(self, agent_id: str, barrier: threading.Barrier) -> None:
         stats = make_agent_stats(agent_id)
+        stats["in_flight_calls"] = 0
+        with self.lock:
+            self.agent_stats[agent_id] = stats
         proto = None
         try:
             proto = proto_mod.make_protocol(
@@ -522,6 +533,7 @@ class InProcessTrial:
                 prompt = str(item.payload["prompt"])
                 input_value = wl.input_from_prompt(prompt)
                 call_started = time.monotonic()
+                stats["in_flight_calls"] += 1
                 try:
                     result = caller.generate(
                         model=model,
@@ -533,9 +545,11 @@ class InProcessTrial:
                         timeout_s=self.args.call_timeout_s,
                     )
                 except mc.BudgetExceeded as exc:
+                    stats["in_flight_calls"] -= 1
                     self.abort(f"budget: {exc}")
                     break
                 call_wall_ms = (time.monotonic() - call_started) * 1000.0
+                stats["in_flight_calls"] -= 1
                 parsed = wl.parse_int_answer(result.get("content")) if result.get("ok") else None
                 stats["model_calls"] += 1
                 usage = result.get("usage", {})
@@ -657,6 +671,7 @@ class InProcessTrial:
                 ),
                 inject_521_calls=self.inject_521_calls,
                 max_retry_after_s=getattr(self.args, "max_retry_after_s", 25.0),
+                cancel_event=self.cancel_event,
             )
             barrier = threading.Barrier(self.agent_count + 1)
             threads = []
@@ -688,9 +703,18 @@ class InProcessTrial:
             if timed_out:
                 self.abort("trial_timeout")
             self.stop_mono = time.monotonic()
+            with self.lock:
+                self.in_flight_at_timeout = sum(
+                    int(stats.get("in_flight_calls", 0)) for stats in self.agent_stats.values()
+                )
             self.stop_event.set()
+            self.cancel_event.set()
+            join_started = time.monotonic()
+            join_deadline = join_started + max(5.0, self.args.call_timeout_s + 10.0)
             for thread in threads:
-                thread.join(timeout=max(5.0, self.args.call_timeout_s))
+                thread.join(timeout=max(0.1, join_deadline - time.monotonic()))
+            self.join_wait_ms = round((time.monotonic() - join_started) * 1000.0, 3)
+            self.threads_alive_after_join = sum(1 for thread in threads if thread.is_alive())
             status = "complete" if self.done_event.is_set() else (
                 "timeout" if self.abort_reason == "trial_timeout" else (self.abort_reason or "aborted")
             )
@@ -848,6 +872,9 @@ class InProcessTrial:
             "oracle_success_rate": round(oracle_success / self.jobs_count, 6),
             "tokens_per_oracle_success": tokens_per_success,
             "wall_ms": wall_ms,
+            "join_wait_ms": self.join_wait_ms,
+            "threads_alive_after_join": self.threads_alive_after_join,
+            "in_flight_calls_at_timeout": self.in_flight_at_timeout,
             "task_wall_ms_stats": wl.ms_stats(task_walls),
             "logical_calls": len(self.call_records),
             "real_attempts": len(real_attempts),
@@ -1410,6 +1437,27 @@ def run_crash_trial(
             oracle_success += 1 if ok else 0
             if len(evs) == wl.STAGES:
                 completed_jobs += 1
+            dep_checks = []
+            for idx, ev in enumerate(evs):
+                if idx == 0:
+                    dep_checks.append(
+                        {
+                            "stage": 0,
+                            "input_value": ev.get("input_value"),
+                            "previous_stage_result": None,
+                            "consistent": str(ev.get("input_value")) == str(job["base"]),
+                        }
+                    )
+                else:
+                    prev_ev = evs[idx - 1]
+                    dep_checks.append(
+                        {
+                            "stage": idx,
+                            "input_value": ev.get("input_value"),
+                            "previous_stage_result": prev_ev.get("result"),
+                            "consistent": str(ev.get("input_value")) == str(prev_ev.get("result")),
+                        }
+                    )
             jobs_detail.append(
                 {
                     "job_id": jid,
@@ -1420,6 +1468,8 @@ def run_crash_trial(
                     "completed": len(evs) == wl.STAGES,
                     "stage_results": [e.get("result") for e in evs],
                     "stage_attempts": [e.get("attempt") for e in evs],
+                    "dependency_checks": dep_checks,
+                    "all_dependencies_consistent": len(evs) == wl.STAGES and all(c["consistent"] for c in dep_checks),
                 }
             )
         usage_total = {
@@ -1546,7 +1596,11 @@ def run_stale_trial(
             protocol_name, trial_dir / "collab.db", mailbox_src=args.mailbox_src,
             lease_ms=lease_ms, max_attempts=3, agent_id="C", init_schema=False,
         )
+        expected0 = job["expected_stages"][0]
+        stale_result = str(int(expected0) + 1)
         item_a = client_a.claim("A")
+        next_payload_correct = wl.next_payload(item_a.payload, expected0)
+        next_payload_stale = wl.next_payload(item_a.payload, stale_result)
         time.sleep(lease_ms / 1000.0 + 0.15)
         item_b = client_b.claim("B")
         takeover = item_b is not None
@@ -1554,10 +1608,11 @@ def run_stale_trial(
         stale_error = None
         second_complete_ok = False
         naive_accepted = None
-        next_payload = wl.next_payload(item_a.payload, job["expected_stages"][0])
+        premature_item = None
+        stale_side_effect_prevented = None
         if item_b is not None:
             try:
-                client_a.complete(item_a, "A", job["expected_stages"][0], next_payload)
+                client_a.complete(item_a, "A", stale_result, next_payload_stale)
                 stale_rejected = False
                 stale_error = "old completion accepted"
             except proto_mod.StaleCompletion as exc:
@@ -1566,20 +1621,26 @@ def run_stale_trial(
             except Exception as exc:  # noqa: BLE001
                 stale_rejected = False
                 stale_error = f"{type(exc).__name__}: {exc}"
+            # Before the new owner completes, the next stage must not have
+            # become visible from the rejected stale completion.
+            premature_item = client_c.claim("C")
+            stale_side_effect_prevented = premature_item is None
             try:
-                client_b.complete(item_b, "B", job["expected_stages"][0], next_payload)
+                client_b.complete(item_b, "B", expected0, next_payload_correct)
                 second_complete_ok = True
             except Exception as exc:  # noqa: BLE001
                 second_complete_ok = False
                 stale_error = (stale_error or "") + f"; B complete: {type(exc).__name__}: {exc}"
+            next_item = premature_item if premature_item is not None else client_c.claim("C")
         else:
             try:
-                client_a.complete(item_a, "A", job["expected_stages"][0], next_payload)
+                client_a.complete(item_a, "A", stale_result, next_payload_stale)
                 naive_accepted = True
             except Exception as exc:  # noqa: BLE001
                 naive_accepted = False
                 stale_error = f"{type(exc).__name__}: {exc}"
-        next_item = client_c.claim("C")
+            next_item = client_c.claim("C")
+        next_input = wl.input_from_prompt(str(next_item.payload.get("prompt", ""))) if next_item is not None else None
         return {
             "trial_id": trial_id,
             "condition_order": condition_index,
@@ -1589,6 +1650,8 @@ def run_stale_trial(
             "protocol": protocol_name,
             "lease_ms": lease_ms,
             "status": "complete",
+            "stale_result_used": stale_result,
+            "expected_result": expected0,
             "first_claim": {"job": item_a.job, "stage": item_a.stage, "attempt": item_a.attempt, "fence": item_a.fence},
             "takeover_observed": takeover,
             "second_claim": (
@@ -1597,9 +1660,13 @@ def run_stale_trial(
                 else None
             ),
             "stale_completion_rejected": stale_rejected,
+            "stale_side_effect_prevented": stale_side_effect_prevented,
+            "premature_next_stage_claimed": premature_item is not None,
             "second_complete_ok": second_complete_ok,
             "naive_accepted_stale_completion": naive_accepted,
             "next_stage_claimed": next_item is not None,
+            "next_stage_input": next_input,
+            "next_stage_input_correct": (next_item is not None and next_item.stage == 1 and next_input == int(expected0)),
             "error": stale_error,
         }
     finally:
@@ -1711,6 +1778,8 @@ def aggregate_suite(args: argparse.Namespace, trials: list[dict[str, Any]]) -> d
                 "takeover_trials": sum(1 for t in trials if t.get("takeover_observed")),
                 "stale_rejected_trials": sum(1 for t in trials if t.get("stale_completion_rejected") is True),
                 "second_complete_ok_trials": sum(1 for t in trials if t.get("second_complete_ok")),
+                "stale_side_effect_prevented_trials": sum(1 for t in trials if t.get("stale_side_effect_prevented") is True),
+                "next_stage_input_correct_trials": sum(1 for t in trials if t.get("next_stage_input_correct") is True),
                 "naive_accepted_stale_trials": sum(1 for t in trials if t.get("naive_accepted_stale_completion") is True),
             },
         }
@@ -2169,6 +2238,10 @@ def run_stale_suite(*, args: argparse.Namespace, filesystems: dict[str, Any]) ->
         for protocol in args.protocols:
             conditions.append({"trial_id": f"stale-{protocol}-s{seed}-{idx:02d}", "protocol": protocol, "seed": seed})
             idx += 1
+    rng = random.Random(args.randomization_seed + 2)
+    order = list(range(len(conditions)))
+    rng.shuffle(order)
+    conditions = [conditions[i] for i in order]
     trials = []
     condition_order = []
     for index, cond in enumerate(conditions):
@@ -2221,6 +2294,8 @@ def run_stale_suite(*, args: argparse.Namespace, filesystems: dict[str, Any]) ->
             "takeover_trials": sum(1 for t in trials if t.get("takeover_observed")),
             "stale_rejected_trials": sum(1 for t in trials if t.get("stale_completion_rejected") is True),
             "second_complete_ok_trials": sum(1 for t in trials if t.get("second_complete_ok")),
+            "stale_side_effect_prevented_trials": sum(1 for t in trials if t.get("stale_side_effect_prevented") is True),
+            "next_stage_input_correct_trials": sum(1 for t in trials if t.get("next_stage_input_correct") is True),
             "naive_accepted_stale_trials": sum(1 for t in trials if t.get("naive_accepted_stale_completion") is True),
         },
     }

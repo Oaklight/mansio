@@ -311,6 +311,7 @@ class ModelCaller:
         started_monotonic: float | None = None,
         inject_521_calls: frozenset[int] = frozenset(),
         max_retry_after_s: float = 25.0,
+        cancel_event: threading.Event | None = None,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("max_attempts must be >= 1")
@@ -324,6 +325,7 @@ class ModelCaller:
         self.started_monotonic = time.monotonic() if started_monotonic is None else started_monotonic
         self.inject_521_calls = set(inject_521_calls)
         self.max_retry_after_s = max(0.0, max_retry_after_s)
+        self.cancel_event = cancel_event
         self._lock = threading.Lock()
         self._logical_calls = 0
         self.attempt_count = 0
@@ -360,6 +362,18 @@ class ModelCaller:
                     return None
         return None
 
+    def _sleep_or_cancel(self, wait_s: float) -> bool:
+        """Sleep up to wait_s; return False if cancellation was requested."""
+        if wait_s <= 0:
+            return not self._cancelled()
+        if self.cancel_event is not None:
+            return not self.cancel_event.wait(timeout=wait_s)
+        time.sleep(wait_s)
+        return True
+
+    def _cancelled(self) -> bool:
+        return self.cancel_event is not None and self.cancel_event.is_set()
+
     def generate(
         self,
         *,
@@ -387,6 +401,24 @@ class ModelCaller:
         last_error: str | None = None
         last_status: int | None = None
         for attempt_no in range(1, self.max_attempts + 1):
+            if self._cancelled():
+                last_error = "cancelled: trial timeout or budget abort"
+                attempts.append(
+                    {
+                        "attempt": attempt_no,
+                        "synthetic_fault": False,
+                        "ok": False,
+                        "http_status": None,
+                        "error_type": "Cancelled",
+                        "error": last_error,
+                        "latency_ms": 0.0,
+                        "queue_wait_ms": 0.0,
+                        "interval_wait_ms": 0.0,
+                        "concurrency_wait_ms": 0.0,
+                        "usage": {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0},
+                    }
+                )
+                break
             inject = attempt_no == 1 and logical_index in self.inject_521_calls
             self._check_budget()
             with self._lock:
@@ -416,8 +448,8 @@ class ModelCaller:
                     attempts.append(attempt)
                     with self._lock:
                         self.retries += 1
-                    if wait_s:
-                        time.sleep(wait_s)
+                    if not self._sleep_or_cancel(wait_s):
+                        break
                 else:
                     attempts.append(attempt)
                 continue
@@ -532,10 +564,12 @@ class ModelCaller:
                 if suggested is not None:
                     wait_s = max(wait_s, min(suggested, self.max_retry_after_s))
                 attempt["retry_sleep_s"] = round(wait_s, 3)
-                if wait_s:
-                    time.sleep(wait_s)
+                if not self._sleep_or_cancel(wait_s):
+                    break
                 continue
             break
+        if self._cancelled() and last_error is not None and not last_error.startswith("cancelled"):
+            last_error = f"cancelled: {last_error}"
         return {
             "ok": False,
             "attempts": attempts,

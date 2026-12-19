@@ -132,8 +132,14 @@ class MansioProtocol:
         next_payload: dict[str, Any] | None,
     ) -> str | None:
         next_id = None
+        claim = item.receipt
         try:
             if next_payload is not None:
+                # Validate owner/fence/revision/lease before any side effect.
+                # renew extends the lease so the subsequent enqueue and ack
+                # stay inside a live claim window (still two Mailbox
+                # transactions; a narrow expiry race remains possible).
+                claim = self.mailbox.renew(claim, lease_ms=self.lease_ms)
                 next_id = f"{item.job}-s{next_payload['stage']}"
                 body = json.dumps(next_payload, sort_keys=True, separators=(",", ":"))
                 try:
@@ -146,7 +152,7 @@ class MansioProtocol:
                     with self._lock:
                         self.conflicts += 1
                     raise ProtocolConflict(f"next message id conflict: {next_id}") from exc
-            self.mailbox.ack(item.receipt, result=result_text)
+            self.mailbox.ack(claim, result=result_text)
         except self.mb.StaleFence as exc:
             with self._lock:
                 self.stale_completions += 1

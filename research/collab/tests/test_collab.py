@@ -383,3 +383,138 @@ def test_model_caller_retries_truncated_or_empty_content():
     res2 = caller2.generate(model="inkling-2-small", prompt="x", seed=1)
     assert res2["ok"] and res2["retries"] == 1
     assert res2["attempts"][0]["error_type"] == "EmptyContent"
+
+
+def test_model_caller_honors_retry_after_and_records_sleep():
+    throttled = {
+        "ok": False,
+        "http_status": 429,
+        "latency_ms": 1.0,
+        "error_type": "HTTPStatus",
+        "error": '{"error":{"message":"Concurrent requests above 32. Retry in 0.01 seconds."}}',
+        "parsed": None,
+        "raw_head": "",
+    }
+    fake = FakeGateway([throttled, _response("7")])
+    caller = mc.ModelCaller(
+        client=fake,
+        limiter=_limiter(),
+        max_attempts=2,
+        retry_backoff_s=0.0,
+        max_retry_after_s=1.0,
+    )
+    res = caller.generate(model="inkling-2-small", prompt="x", seed=1)
+    assert res["ok"] and res["content"] == "7"
+    assert res["retries"] == 1
+    assert res["attempts"][0]["http_status"] == 429
+    assert 0.005 <= res["attempts"][0]["retry_sleep_s"] <= 0.02
+    import collab_harness as ch
+
+    trimmed = ch.trim_attempt({"attempt": 1, "retry_sleep_s": 0.25, "ok": False})
+    assert trimmed["retry_sleep_s"] == 0.25
+
+
+def test_stale_completion_with_differing_payload_has_no_side_effect(tmp_path):
+    job = wl.build_jobs(1, 11)[0]
+    expected = job["expected_stages"][0]
+    wrong = str(int(expected) + 1)
+    for protocol_name in ("mansio_v1", "sqlite_polling"):
+        db = tmp_path / f"stale-side-{protocol_name}.db"
+        parent = proto_mod.make_protocol(
+            protocol_name, db, mailbox_src=MAILBOX_SRC, lease_ms=100, agent_id="parent", init_schema=True
+        )
+        a = proto_mod.make_protocol(
+            protocol_name, db, mailbox_src=MAILBOX_SRC, lease_ms=100, agent_id="A", init_schema=False
+        )
+        b = proto_mod.make_protocol(
+            protocol_name, db, mailbox_src=MAILBOX_SRC, lease_ms=100, agent_id="B", init_schema=False
+        )
+        c = proto_mod.make_protocol(
+            protocol_name, db, mailbox_src=MAILBOX_SRC, lease_ms=100, agent_id="C", init_schema=False
+        )
+        try:
+            parent.enqueue_initial(job["job_id"], wl.initial_payload(job))
+            item_a = a.claim("A")
+            time.sleep(0.22)
+            item_b = b.claim("B")
+            assert item_b is not None
+            try:
+                a.complete(item_a, "A", wrong, wl.next_payload(item_a.payload, wrong))
+                raise AssertionError("stale completion should be rejected")
+            except proto_mod.StaleCompletion:
+                pass
+            # The rejected stale attempt must not enqueue the next stage.
+            assert c.claim("C") is None
+            b.complete(item_b, "B", expected, wl.next_payload(item_b.payload, expected))
+            next_item = c.claim("C")
+            assert next_item is not None and next_item.stage == 1
+            assert wl.input_from_prompt(next_item.payload["prompt"]) == int(expected)
+        finally:
+            for p in (a, b, c, parent):
+                p.close()
+
+
+def test_timeout_records_in_flight_call_and_joins_threads(tmp_path):
+    import argparse
+    import collab_harness as ch
+
+    class SlowGateway:
+        def __init__(self):
+            self.calls = 0
+
+        def chat_completion(self, payload, *, timeout_s=None):
+            self.calls += 1
+            time.sleep(0.25)
+            return _response("1")
+
+    args = argparse.Namespace(
+        suite="core",
+        mailbox_src=MAILBOX_SRC,
+        lease_ms=10000,
+        poll_sleep_ms=2.0,
+        max_tokens=32,
+        temperature=0.0,
+        reasoning_effort="low",
+        call_timeout_s=0.5,
+        max_model_attempts=3,
+        retry_backoff_s=0.0,
+        max_retry_after_s=1.0,
+        global_concurrency=4,
+        per_model_concurrency=2,
+        min_start_interval_s=0.0,
+        max_rpm=0,
+        max_tpm=0,
+        trial_timeout_s=0.15,
+        trial_max_calls=20,
+        trial_max_tokens=20000,
+        suite_budget_s=30.0,
+    )
+    trial_dir = tmp_path / "timeout-trial"
+    trial_dir.mkdir()
+    trial = ch.InProcessTrial(
+        args=args,
+        client=SlowGateway(),
+        seed=20261219,
+        protocol_name="mansio_v1",
+        agent_count=1,
+        jobs_count=1,
+        stage_models=["inkling-2-small"] * 3,
+        model_config_name="homogeneous_inkling",
+        trial_id="timeout-local",
+        trial_dir=trial_dir,
+    )
+    result = trial.run()
+    metrics = result["metrics"]
+    assert result["status"] == "timeout"
+    assert metrics["threads_alive_after_join"] == 0
+    assert metrics["in_flight_calls_at_timeout"] == 1
+    assert metrics["logical_calls"] == 1
+    assert metrics["oracle_success"] == 0
+    agents = {a["agent_id"]: a for a in result["agents"]}
+    assert agents["agent-0"]["claims"] == 1
+    assert agents["agent-0"]["model_calls"] == 1
+    assert sum(metrics["fairness"]["completions_per_agent"].values()) == 0
+    # The timed-out trial's call is accounted even though it finished after
+    # the timeout deadline.
+    metric_tokens = metrics["tokens_total"]["total_tokens"]
+    assert metric_tokens == 15

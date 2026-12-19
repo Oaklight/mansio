@@ -133,6 +133,14 @@ write_manifest() {
 	MANSIO_COLLAB_SRC="$SELF_DIR" MANSIO_SHARED_ROOT="$shared_resolved" \
 	MANSIO_LOCAL_ACTIVE="$active_resolved" MANSIO_COLLAB_MAILBOX_SRC="$MAILBOX_SRC" \
 	MANSIO_COLLAB_RESULTS_DIR="$RESULTS_DIR" MANSIO_COLLAB_RUN_LABEL="$RUN_LABEL" \
+	MANSIO_PARAM_SEEDS="$SEEDS" MANSIO_PARAM_PROTOCOLS="$CUR_PROTOCOLS" \
+	MANSIO_PARAM_AGENT_COUNTS="$AGENT_COUNTS" MANSIO_PARAM_AGENT_COUNT="$CUR_AGENTS" \
+	MANSIO_PARAM_JOBS="$CUR_JOBS" MANSIO_PARAM_LEASE_MS="$CUR_LEASE" \
+	MANSIO_PARAM_MAX_TOKENS="$MAX_TOKENS" MANSIO_PARAM_MAX_MODEL_ATTEMPTS="$MAX_MODEL_ATTEMPTS" \
+	MANSIO_PARAM_MAX_RETRY_AFTER_S="$MAX_RETRY_AFTER_S" \
+	MANSIO_PARAM_CALL_TIMEOUT_S="$CALL_TIMEOUT_S" MANSIO_PARAM_TRIAL_TIMEOUT_S="$TRIAL_TIMEOUT_S" \
+	MANSIO_PARAM_SUITE_BUDGET_S="$SUITE_BUDGET_S" MANSIO_PARAM_CRASH_TIMEOUT_S="$CRASH_TIMEOUT_S" \
+	MANSIO_PARAM_RANDOMIZATION_SEED="$RANDOMIZATION_SEED" \
 	MANSIO_MANIFEST_SUITE="$suite" MANSIO_MANIFEST_CMD="$cmd" MANSIO_MANIFEST_STARTED="$started" \
 	MANSIO_MANIFEST_FINISHED="$finished" MANSIO_MANIFEST_RC="$rc" MANSIO_MANIFEST_LOG="$log_path" \
 	"$PYTHON_BIN" -B - <<'PY'
@@ -179,7 +187,7 @@ manifest = {
     "result_json": str(results / f"{suite}{('-'+os.environ['MANSIO_COLLAB_RUN_LABEL']) if os.environ.get('MANSIO_COLLAB_RUN_LABEL') else ''}.json"),
     "source_commits": {
         "research_collab_src": git(repo, "rev-parse", "--short=12", "HEAD"),
-        "mailbox_src_repo": git(mailbox_src.parent.parent, "rev-parse", "--short=12", "HEAD") if (mailbox_src.parent.parent / ".git").exists() else "unknown",
+        "mailbox_src_repo": git(mailbox_src.parent.parent, "rev-parse", "--short=12", "HEAD"),
         "mailbox_py_sha256": sha256(mailbox_src / "mansio_v1" / "mailbox.py") if (mailbox_src / "mansio_v1" / "mailbox.py").is_file() else "missing",
     },
     "paths": {
@@ -193,14 +201,20 @@ manifest = {
     "script_sha256": {name: sha256(src / name) for name in scripts if (src / name).is_file()},
     "worktree_dirty": {"research_collab_src": bool(status.strip()) if status != "unknown" else None},
     "parameters": {
-        k: os.environ.get(k, "")
-        for k in (
-            "MANSIO_COLLAB_SEEDS", "MANSIO_COLLAB_PROTOCOLS", "MANSIO_COLLAB_AGENT_COUNTS",
-            "MANSIO_COLLAB_MAX_TOKENS", "MANSIO_COLLAB_MAX_MODEL_ATTEMPTS",
-            "MANSIO_COLLAB_CALL_TIMEOUT_S", "MANSIO_COLLAB_SUITE_BUDGET_S",
-            "MANSIO_COLLAB_TRIAL_TIMEOUT_S", "MANSIO_COLLAB_CRASH_TIMEOUT_S",
-            "MANSIO_COLLAB_RANDOMIZATION_SEED",
-        )
+        "seeds": os.environ.get("MANSIO_PARAM_SEEDS", ""),
+        "protocols": os.environ.get("MANSIO_PARAM_PROTOCOLS", ""),
+        "agent_counts": os.environ.get("MANSIO_PARAM_AGENT_COUNTS", ""),
+        "agent_count": os.environ.get("MANSIO_PARAM_AGENT_COUNT", ""),
+        "jobs": os.environ.get("MANSIO_PARAM_JOBS", ""),
+        "lease_ms": os.environ.get("MANSIO_PARAM_LEASE_MS", ""),
+        "max_tokens": os.environ.get("MANSIO_PARAM_MAX_TOKENS", ""),
+        "max_model_attempts": os.environ.get("MANSIO_PARAM_MAX_MODEL_ATTEMPTS", ""),
+        "max_retry_after_s": os.environ.get("MANSIO_PARAM_MAX_RETRY_AFTER_S", ""),
+        "call_timeout_s": os.environ.get("MANSIO_PARAM_CALL_TIMEOUT_S", ""),
+        "trial_timeout_s": os.environ.get("MANSIO_PARAM_TRIAL_TIMEOUT_S", ""),
+        "suite_budget_s": os.environ.get("MANSIO_PARAM_SUITE_BUDGET_S", ""),
+        "crash_timeout_s": os.environ.get("MANSIO_PARAM_CRASH_TIMEOUT_S", ""),
+        "randomization_seed": os.environ.get("MANSIO_PARAM_RANDOMIZATION_SEED", ""),
     },
     "resource_limits": {
         "cpu_affinity": "0",
@@ -292,6 +306,10 @@ for suite in "${SUITES[@]}"; do
 		--randomization-seed "$RANDOMIZATION_SEED"
 	)
 	cmd_display="$(printf '%q ' "$PYTHON_BIN" -B "$SELF_DIR/collab_harness.py" "${args[@]}")"
+	CUR_PROTOCOLS="$suite_protocols"
+	CUR_AGENTS="$suite_agents"
+	CUR_JOBS="$suite_jobs"
+	CUR_LEASE="$suite_lease"
 	started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	printf '\n== COLLAB %s (%s) ==\n' "$suite" "$started"
 	rc=0

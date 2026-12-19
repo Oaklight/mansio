@@ -9,9 +9,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 import time
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import workload as wl  # noqa: E402
 
 SUITES = ("core", "models", "fault521", "crash", "stale")
 
@@ -131,7 +135,7 @@ def row_models(suite: dict[str, Any]) -> list[dict[str, Any]]:
                 "jobs_total": jobs,
                 "oracle_success": success,
                 "oracle_success_rate": round(success / jobs, 6) if jobs else None,
-                "wall_ms_p50": sorted(walls)[len(walls) // 2] if walls else None,
+                "wall_ms_p50": wl.ms_stats([float(w) for w in walls]).get("p50") if walls else None,
                 "wall_ms_max": max(walls) if walls else None,
                 "tokens_total": tokens,
                 "tokens_per_oracle_success": round(tokens / success, 4) if success else None,
@@ -210,24 +214,75 @@ def row_stale(suite: dict[str, Any]) -> list[dict[str, Any]]:
     by: dict[str, dict[str, int]] = {}
     for trial in suite.get("trials", []):
         proto = trial["protocol"]
-        b = by.setdefault(proto, {"trials": 0, "takeover": 0, "stale_rejected": 0, "second_ok": 0, "naive_accepted": 0})
+        b = by.setdefault(
+            proto,
+            {
+                "trials": 0,
+                "takeover": 0,
+                "stale_rejected": 0,
+                "side_effect_prevented": 0,
+                "second_ok": 0,
+                "next_input_correct": 0,
+                "naive_accepted": 0,
+            },
+        )
         b["trials"] += 1
         b["takeover"] += 1 if trial.get("takeover_observed") else 0
         b["stale_rejected"] += 1 if trial.get("stale_completion_rejected") is True else 0
+        b["side_effect_prevented"] += 1 if trial.get("stale_side_effect_prevented") is True else 0
         b["second_ok"] += 1 if trial.get("second_complete_ok") else 0
+        b["next_input_correct"] += 1 if trial.get("next_stage_input_correct") is True else 0
         b["naive_accepted"] += 1 if trial.get("naive_accepted_stale_completion") is True else 0
     return [{"protocol": p, **values} for p, values in sorted(by.items())]
 
 
 def dependency_checks(suite: dict[str, Any]) -> dict[str, Any]:
     total = 0
-    inconsistent = 0
+    incomplete = 0
+    inconsistent_completed = 0
     for trial in suite.get("trials", []):
         for job in trial.get("jobs_detail", []):
             total += 1
-            if not job.get("all_dependencies_consistent", False):
-                inconsistent += 1
-    return {"job_replicates_checked": total, "inconsistent_dependency_chains": inconsistent}
+            if not job.get("completed", False):
+                incomplete += 1
+            elif not job.get("all_dependencies_consistent", False):
+                inconsistent_completed += 1
+    return {
+        "job_replicates_checked": total,
+        "incomplete_jobs": incomplete,
+        "inconsistent_completed_dependency_chains": inconsistent_completed,
+    }
+
+
+def recompute_oracle(suite: dict[str, Any]) -> dict[str, Any]:
+    """Independently rebuild each trial's job chain and compare finals."""
+    checked = 0
+    mismatches = 0
+    details: list[str] = []
+    for trial in suite.get("trials", []):
+        seed = trial.get("seed")
+        if seed is None:
+            continue
+        jobs = trial.get("jobs_detail", [])
+        if not jobs:
+            continue
+        expected_jobs = {j["job_id"]: j for j in wl.build_jobs(len(jobs), seed)}
+        for job in jobs:
+            jid = job.get("job_id")
+            exp = expected_jobs.get(jid)
+            if exp is None:
+                mismatches += 1
+                details.append(f"{trial.get('trial_id')}:{jid}:missing_expected")
+                continue
+            checked += 1
+            recomputed_ok = (
+                job.get("actual_final") is not None
+                and wl.parse_int_answer(job.get("actual_final")) == int(exp["expected_final"])
+            )
+            if bool(job.get("oracle_ok")) != recomputed_ok or job.get("expected_final") != exp["expected_final"]:
+                mismatches += 1
+                details.append(f"{trial.get('trial_id')}:{jid}:recorded={job.get('oracle_ok')} recomputed={recomputed_ok}")
+    return {"oracle_recompute_checked": checked, "oracle_recompute_mismatches": mismatches, "details": details[:20]}
 
 
 def build_summary(results_dir: Path) -> dict[str, Any]:
@@ -243,6 +298,7 @@ def build_summary(results_dir: Path) -> dict[str, Any]:
         summary["tables"]["core"] = row_core(suites["core"])
         summary["checks"]["core"] = {
             **dependency_checks(suites["core"]),
+            **recompute_oracle(suites["core"]),
             "trials": len(suites["core"].get("trials", [])),
             "oracle_success_total": sum(t["metrics"]["oracle_success"] for t in suites["core"]["trials"]),
             "jobs_total": sum(t["metrics"]["jobs"] for t in suites["core"]["trials"]),
@@ -260,6 +316,7 @@ def build_summary(results_dir: Path) -> dict[str, Any]:
         summary["tables"]["models"] = row_models(suites["models"])
         summary["checks"]["models"] = {
             **dependency_checks(suites["models"]),
+            **recompute_oracle(suites["models"]),
             "trials": len(suites["models"].get("trials", [])),
             "oracle_success_total": sum(t["metrics"]["oracle_success"] for t in suites["models"]["trials"]),
             "jobs_total": sum(t["metrics"]["jobs"] for t in suites["models"]["trials"]),
@@ -270,6 +327,7 @@ def build_summary(results_dir: Path) -> dict[str, Any]:
     if "fault521" in suites:
         summary["tables"]["fault521"] = row_fault521(suites["fault521"])
         summary["checks"]["fault521"] = {
+            **recompute_oracle(suites["fault521"]),
             "trials": len(suites["fault521"].get("trials", [])),
             "synthetic_521_attempts_total": sum(
                 t["metrics"]["synthetic_521_attempts"] for t in suites["fault521"]["trials"]
@@ -282,6 +340,7 @@ def build_summary(results_dir: Path) -> dict[str, Any]:
     if "crash" in suites:
         summary["tables"]["crash"] = row_crash(suites["crash"])
         summary["checks"]["crash"] = {
+            **recompute_oracle(suites["crash"]),
             "trials": len(suites["crash"].get("trials", [])),
             "crash_observed_trials": sum(
                 1 for t in suites["crash"]["trials"] if t["metrics"].get("crash_observed")
