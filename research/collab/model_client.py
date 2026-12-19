@@ -433,20 +433,43 @@ class ModelCaller:
                             str(part.get("text", "")) if isinstance(part, dict) else str(part)
                             for part in content
                         )
+                    content_text = content if isinstance(content, str) else ""
+                    finish_reason = first.get("finish_reason")
                     attempt.update(
                         {
-                            "content": content if isinstance(content, str) else "",
-                            "finish_reason": first.get("finish_reason"),
+                            "content": content_text,
+                            "finish_reason": finish_reason,
                             "response_model": parsed.get("model"),
                             "reasoning_content_present": bool(message.get("reasoning_content")),
                         }
                     )
+                    if not content_text.strip() or finish_reason == "length":
+                        # HTTP 200 without a usable answer (empty content or a
+                        # completion-token truncation) is retried as a bounded
+                        # generation failure, never as a semantic answer retry.
+                        attempt["ok"] = False
+                        attempt["error_type"] = (
+                            "TruncatedResponse" if finish_reason == "length" else "EmptyContent"
+                        )
+                        attempt["error"] = (
+                            f"finish_reason={finish_reason!r}, content_len={len(content_text)}"
+                        )
+                        attempts.append(attempt)
+                        last_error = f"{attempt['error_type']}: {attempt['error']}"
+                        last_status = status
+                        if attempt_no < self.max_attempts:
+                            with self._lock:
+                                self.retries += 1
+                            if self.retry_backoff_s:
+                                time.sleep(self.retry_backoff_s * attempt_no)
+                            continue
+                        break
                     attempts.append(attempt)
                     return {
                         "ok": True,
                         "attempts": attempts,
-                        "content": attempt["content"],
-                        "finish_reason": attempt.get("finish_reason"),
+                        "content": content_text,
+                        "finish_reason": finish_reason,
                         "response_model": attempt.get("response_model"),
                         "usage": usage_total,
                         "retries": len(attempts) - 1,

@@ -362,3 +362,24 @@ def test_inprocess_trial_completes_dependent_jobs_for_both_protocols(tmp_path):
         assert sum(metrics["fairness"]["completions_per_agent"].values()) == 9
         for job in result["jobs_detail"]:
             assert job["completed"] and job["all_dependencies_consistent"]
+
+
+def test_model_caller_retries_truncated_or_empty_content():
+    truncated = _response("")
+    truncated["parsed"]["choices"][0]["finish_reason"] = "length"
+    fake = FakeGateway([truncated, _response("31")])
+    caller = mc.ModelCaller(client=fake, limiter=_limiter(), max_attempts=2, retry_backoff_s=0.0)
+    res = caller.generate(model="muse-spark-open", prompt="x", seed=1)
+    assert res["ok"] and res["content"] == "31"
+    assert res["retries"] == 1
+    assert res["attempts"][0]["error_type"] == "TruncatedResponse"
+    assert res["attempts"][0]["http_status"] == 200
+    # Spent tokens from the truncated attempt are still counted.
+    assert res["usage"]["total_tokens"] == 30
+
+    empty = _response("")
+    fake2 = FakeGateway([empty, _response("5")])
+    caller2 = mc.ModelCaller(client=fake2, limiter=_limiter(), max_attempts=2, retry_backoff_s=0.0)
+    res2 = caller2.generate(model="inkling-2-small", prompt="x", seed=1)
+    assert res2["ok"] and res2["retries"] == 1
+    assert res2["attempts"][0]["error_type"] == "EmptyContent"
