@@ -714,6 +714,7 @@ def _run_trial(
     answers: dict[str, str] = {}
     verifications: dict[str, dict[str, Any]] = {}
     mailbox_metrics: dict[str, Any] = {"created": False}
+    plan_preserved = False
     task_outcomes: list[dict[str, Any]] = [
         {
             "task_id": task["id"],
@@ -768,6 +769,9 @@ def _run_trial(
         if plans is not None:
             db_path = trial_dir / "mailbox.db"
             box = None
+            claimed_ids: list[str] = []
+            claimed_by_slot: dict[int, list[str]] = {}
+            acked_ids: list[str] = []
             try:
                 box = mailbox_mod.Mailbox(db_path)
                 for slot in range(slots):
@@ -784,6 +788,7 @@ def _run_trial(
                         worker_slots_skipped += 1
                         continue
                     claims = []
+                    slot_claim_ids: list[str] = []
                     for _ in slot_ids:
                         claim = box.claim(
                             f"slot-{slot}",
@@ -796,8 +801,10 @@ def _run_trial(
                             )
                             break
                         claims.append(claim)
-                    claimed_ids = [claim.message_id for claim in claims]
-                    claimed_tasks = [task_by_id[mid] for mid in claimed_ids]
+                        slot_claim_ids.append(claim.message_id)
+                        claimed_ids.append(claim.message_id)
+                    claimed_by_slot[slot] = slot_claim_ids
+                    claimed_tasks = [task_by_id[mid] for mid in slot_claim_ids]
                     w_sys, w_user = worker_messages(slot, claimed_tasks)
                     worker_call = runner.call(
                         role="worker",
@@ -805,7 +812,7 @@ def _run_trial(
                         model=config["roles"]["worker"],
                         system=w_sys,
                         user=w_user,
-                        parser=lambda content, ids=claimed_ids: parse_worker_results(
+                        parser=lambda content, ids=slot_claim_ids: parse_worker_results(
                             content, ids
                         ),
                         config_id=config["id"],
@@ -827,6 +834,7 @@ def _run_trial(
                         )
                         try:
                             box.ack(claim, result=result_text)
+                            acked_ids.append(claim.message_id)
                         except Exception as exc:  # noqa: BLE001
                             mailbox_errors.append(
                                 f"ack_error_{claim.message_id}: "
@@ -836,15 +844,43 @@ def _run_trial(
                 status_counts: dict[str, int] = {}
                 for msg in messages:
                     status_counts[msg.status] = status_counts.get(msg.status, 0) + 1
+                expected_slot_by_id = {
+                    task_id: slot
+                    for slot in range(slots)
+                    for task_id in plans[slot]
+                }
+                message_ids = [msg.id for msg in messages]
+                plan_preserved = bool(
+                    len(messages) == len(expected_slot_by_id)
+                    and set(message_ids) == set(expected_slot_by_id)
+                    and all(
+                        msg.recipient == f"slot-{expected_slot_by_id[msg.id]}"
+                        for msg in messages
+                    )
+                    and all(msg.status == "acked" for msg in messages)
+                    and all(
+                        claimed_by_slot.get(slot, []) == plans[slot]
+                        for slot in range(slots)
+                    )
+                    and len(acked_ids) == len(expected_slot_by_id)
+                    and set(acked_ids) == set(expected_slot_by_id)
+                    and all(
+                        msg.result == answers.get(msg.id, "__worker_unparsed__")
+                        for msg in messages
+                    )
+                )
                 mailbox_metrics = {
                     "created": True,
                     "messages": len(messages),
                     "status_counts": status_counts,
                     "attempt_values": sorted({msg.attempt for msg in messages}),
                     "redelivered": sum(1 for msg in messages if msg.attempt > 1),
-                    "duplicates": 0,
+                    "duplicates": len(acked_ids) - len(set(acked_ids)),
+                    "duplicate_claims": len(claimed_ids) - len(set(claimed_ids)),
+                    "duplicate_messages": len(message_ids) - len(set(message_ids)),
                     "not_acked": sum(1 for msg in messages if msg.status != "acked"),
                     "errors": mailbox_errors,
+                    "plan_preserved": plan_preserved,
                 }
             except Exception as exc:  # noqa: BLE001
                 stage_failures.append(f"mailbox_failed: {type(exc).__name__}: {exc}")
@@ -1007,7 +1043,7 @@ def _run_trial(
         "coordination": {
             "router_valid": routes is not None,
             "planner_valid": plans is not None,
-            "plan_preserved": plans is not None,
+            "plan_preserved": plan_preserved,
             "routing_counts": routing_counts,
             "routing_gini": routing_gini,
             "worker_calls_made": len(worker_calls),
@@ -1137,6 +1173,9 @@ def _aggregate_rows(
         "planner_valid_count": sum(
             1 for row in rows if row["coordination"]["planner_valid"]
         ),
+        "plan_preserved_count": sum(
+            1 for row in rows if row["coordination"]["plan_preserved"]
+        ),
         "all_stages_parsed_count": sum(
             1 for row in rows if row["coordination"]["all_stages_parsed"]
         ),
@@ -1155,6 +1194,9 @@ def _aggregate_rows(
         ],
         "mailbox_duplicates": sum(
             int(row["mailbox"].get("duplicates", 0)) for row in rows
+        ),
+        "mailbox_duplicate_claims": sum(
+            int(row["mailbox"].get("duplicate_claims", 0)) for row in rows
         ),
         "mailbox_redelivered": sum(
             int(row["mailbox"].get("redelivered", 0)) for row in rows
