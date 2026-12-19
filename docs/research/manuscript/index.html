@@ -60,6 +60,7 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 <li><a href="#methods">Methods &amp; Baselines</a></li>
 <li><a href="#evidence">Evidence (verified only)</a></li>
 <li><a href="#findings">Findings, Negative Results &amp; Limitations</a></li>
+<li><a href="#related">Related Work: Minimal Queue Baseline (SWE-sweep / mini-swarm)</a></li>
 <li><a href="#threats">Threats to Validity</a></li>
 <li><a href="#planned">Planned Long-Horizon Study — PLANNED</a></li>
 <li><a href="#repro">Reproducibility &amp; Provenance</a></li>
@@ -176,8 +177,76 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 </ul>
 </section>
 
+
+<section id="related">
+<h2>9. Related Work: Minimal Queue Baseline — SWE-sweep &amp; mini-swarm</h2>
+<div class="callout"><strong>Grounded only in cited sources.</strong> No invented numbers. See <a href="https://swesweep.com/multi-agent/">swesweep.com/multi-agent</a>, <a href="https://github.com/Awayfaring/mini-swarm">Awayfaring/mini-swarm</a> and <a href="https://github.com/Awayfaring/mini-swarm/blob/main/docs/QUEUE.md">docs/QUEUE.md</a> (accessed 2026-12-19). Some SWE-sweep runs were still in progress at publication.</div>
+
+<h3>9.1 What the baseline is</h3>
+<p>SWE-sweep challenges an agent to find and fix bugs in a real repository (thousands of LOC) without hints, graded on hidden tests; a single broken test can wipe a repo result. <strong>mini-swarm</strong> is a minimal agent swarm: N stock <code>mini-swe-agent</code> loops share one checkout and one <strong>shared work queue</strong>. Agents add units, <em>atomically claim</em> one, and mark it done. No hierarchy or roles are imposed.</p>
+
+<h3>9.2 The queue mechanism (POSIX file + flock)</h3>
+<p>Implementation is deliberately small: <code>units.sh</code> — a POSIX shell script over plain files under <code>flock</code> (requires <code>sh, flock, awk, grep, tail, mv, rm, mkdir, mktemp, chmod, cat, date</code>). Commands behave as if serialized: one winner per claim, claim limit holds (default <code>max_claims=2</code>), ids have no gaps, titles are deduplicated case-insensitively. When an agent ends, its claims are released (logged as <code>units_released</code> in <code>events.jsonl</code>); if the swarm is killed hard, claims are not released. The queue lives at <code>&lt;run&gt;/queue/</code> (mounted at same path in containers), with <code>open.txt / claimed.txt / done.txt / events.log</code>. A lock holder that stalls blocks others; agents may still edit queue files directly — the harness treats the queue as untrusted.</p>
+<figure>
+<svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rq1">
+<title id="rq1">Shared queue on one worktree</title>
+<rect width="720" height="180" rx="12" fill="none" stroke="#ddd"/>
+<g font-family="sans-serif" font-size="12">
+<rect x="30" y="50" width="100" height="40" rx="8" fill="#eef6ee" stroke="#2a6b2a"/><text x="80" y="74" text-anchor="middle">A0</text>
+<rect x="30" y="105" width="100" height="40" rx="8" fill="#eef6ee" stroke="#2a6b2a"/><text x="80" y="129" text-anchor="middle">A4 (×5)</text>
+<rect x="260" y="35" width="200" height="110" rx="10" fill="#f2f2ef" stroke="#888"/><text x="360" y="55" text-anchor="middle" font-weight="600">queue/ (flock)</text><text x="360" y="75" text-anchor="middle" font-size="11">open / claimed / done</text><text x="360" y="92" text-anchor="middle" font-size="11">units add / claim / done</text><text x="360" y="110" text-anchor="middle" font-size="11">atomic claim, max 2/agent</text>
+<rect x="560" y="50" width="130" height="70" rx="8" fill="#e8eef6" stroke="#1a4d7a"/><text x="625" y="80" text-anchor="middle">One worktree</text><text x="625" y="98" text-anchor="middle" font-size="11">submission.diff</text>
+<g stroke="#888" fill="none" stroke-width="1.5" marker-end="url(#a2)"><defs><marker id="a2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#888"/></marker></defs>
+<line x1="130" y1="70" x2="260" y2="70"/><line x1="130" y1="125" x2="260" y2="110"/><line x1="460" y1="80" x2="560" y2="80"/>
+</g>
+</g>
+</svg>
+<figcaption>Fig. 3 — mini-swarm minimal coordination: shared POSIX queue, no hierarchy, one checkout.</figcaption>
+</figure>
+
+<h3>9.3 Experimental setup in the source study</h3>
+<p>Experiments reported for SWE-sweep use 5 repos (v, pandas, nim, symfony, rails; 948 bugs total per Luna 5.6 table), 2-hour limit (swarm), same initial prompt per model, and a 1-hour minimum before submit to avoid early-submission noise. Models reported include Luna 5.6 (xhigh), Sonnet 5.5 (xhigh), Sol 6.1 (xhigh), Argon (high). The page notes <em>some runs still in progress</em>.</p>
+
+<h3>9.4 Baselines compared on SWE-sweep</h3>
+<table>
+<tr><th>System</th><th>What it does</th><th>What its score means</th></tr>
+<tr><td>Single-agent</td><td>One mini-swe-agent loop</td><td>Hidden-test bugs fixed by one run</td></tr>
+<tr><td>Sequential multi-agent (N)</td><td>One agent runs N times in a row; each starts from code left by previous; scored on final cumulative patch</td><td>Cumulative patch over N serial runs</td></tr>
+<tr><td>Union multi-agent (N)</td><td>N independent agents, same task, no communication</td><td><strong>Oracle upper bound</strong>: union of bugs fixed by <em>any</em> run. <em>Not</em> an executable merged patch — patches may conflict.</td></tr>
+<tr><td>Agent swarm (mini-swarm, N)</td><td>N agents on one worktree via shared queue</td><td>One joint <code>submission.diff</code></td></tr>
+</table>
+<p class="callout"><strong>Union ≠ merge.</strong> The source defines union scoring explicitly as “a best-case upper bound for independent runs, not a merged patch.” Conflating the union count with a runnable patch overstates it; Mansio treats this distinction as load-bearing for its own merge/fencing work.</p>
+
+<h3>9.5 What the source reports (and does not claim)</h3>
+<p>We cite only page-level comparisons as phrased there; for exact per-N counts see the page tables (cost/steps/agent-hours cumulative):</p>
+<ul>
+<li>One stock agent → 5-agent swarm: <em>about twice the bugs</em> for Luna 5.6 and Sonnet 5.5; <em>more</em> for Sol 6.1 and Argon.</li>
+<li>Swarm vs union (5 agents): swarm resolved more bugs for every model.</li>
+<li>Swarm vs sequential (5 agents): clearly ahead for Argon; within rerun noise for Luna 5.6 and Sol 6.1; Sonnet 5.5 sequential did better but took 6–10 h/repo vs swarm’s 2 h.</li>
+<li>Same wall-time (Luna 5.6, 2 h): 5 independent agents did as well as the 5-agent swarm (22 vs 18.5); at 10 agents only the swarm <em>with compaction</em> pulled clearly ahead (51 vs 26; 33 without compaction).</li>
+<li>Best configuration still resolved only ~11% of bugs.</li>
+</ul>
+
+<h3>9.6 Confounds and limits stated or implied</h3>
+<ul>
+<li><strong>Limited reruns:</strong> many points are single runs (tables show <code>Runs=1</code>); some figures still filling in; “within rerun noise” noted explicitly.</li>
+<li><strong>Budget matching:</strong> sequential accumulates N× wall-time and cost; swarm is bounded by a 2 h limit. Same-time vs same-cost comparisons differ (see 2 h same-time result above).</li>
+<li><strong>Compaction:</strong> at 10 agents, swarm advantage depends on compaction (51 with vs 33 without); compaction is thus a confound, not just “more agents.”</li>
+<li><strong>Harness &amp; early-submit guard:</strong> 1-hour minimum submit, harness limits, and “single broken test wipes a repo” all shape scores.</li>
+</ul>
+
+<h3>9.7 What this baseline means for Mansio research questions</h3>
+<p>mini-swarm is the <em>minimal coordination</em> point in the design space: shared POSIX queue + atomic claim, no mailbox, no leases/fencing beyond claim limits, no per-project isolation. Mansio v1 asks the next questions for <strong>overlapping project membership</strong> (agent works on multiple concurrent projects; project has many agents):</p>
+<ul>
+<li>When does adding durable mailbox, lease/fencing/idempotency, and artifact CAS help beyond a POSIX queue — i.e., when does the swarm-vs-union gap require fencing/merging vs just claim serialization?</li>
+<li>How to schedule an agent across overlapping projects with per-project namespaces, bounded coalescing, and backpressure without a central orchestrator — and what failure modes (crash before commit, stale takeover, hard kill) the POSIX queue leaves open that Mansio’s fencing must close?</li>
+<li>Cost model: with matched time <em>and</em> matched cost, does swarm advantage persist without compaction, and does it generalize beyond the 5 repos / 2 h / 5-agent point?</li>
+</ul>
+<p>We will use the minimal queue as an explicit comparator in future Mansio multi-project experiments, keeping the union-oracle vs merged-patch distinction and reporting wall-time, cost, steps, and agent-hours separately.</p>
+</section>
+
 <section id="threats">
-<h2>9. Threats to Validity</h2>
+<h2>10. Threats to Validity</h2>
 <ul>
 <li>Single hardware profile (lambda10, 1 CPU, nice 19) — generalization untested.</li>
 <li>Synthetic dependency chain may not reflect real overlapping-group contention.</li>
@@ -187,13 +256,13 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 </section>
 
 <section id="planned">
-<h2>10. Planned Multi-Project 8+ Agent Long-Horizon / Self-Hosting Study — <span class="badge">PLANNED — NOT COMPLETED</span></h2>
+<h2>11. Planned Multi-Project 8+ Agent Long-Horizon / Self-Hosting Study — <span class="badge">PLANNED — NOT COMPLETED</span></h2>
 <div class="callout">This section describes <strong>planned</strong> work only. No results are claimed. It will require predeclared protocol, independent review, and gated integration per MIGRATION.md.</div>
 <p>Planned: multi-project (≥3 projects), 8+ concurrent agents, long-horizon tasks with overlapping membership, self-hosting variant where agents contribute to the manuscript/repo under fencing and review. Pre-registration, failure injection, and human-in-the-loop checks to be specified. Coordination with PR #604 agent for updates when results land, without blocking.</p>
 </section>
 
 <section id="repro">
-<h2>11. Reproducibility &amp; Provenance</h2>
+<h2>12. Reproducibility &amp; Provenance</h2>
 <ul>
 <li>Base: <code>main@633ee6a</code> — <code>README.md</code> + <code>MIGRATION.md</code> only.</li>
 <li>Evidence branches: <code>v1/runtime-e2e</code> (PR #603), <code>research/v1-dependent-collab</code> (PR #604).</li>
@@ -211,7 +280,7 @@ python3 -m pytest research/collab/tests/test_collab.py -q</pre>
 </section>
 
 <section id="refs">
-<h2>12. References</h2>
+<h2>13. References</h2>
 <ol>
 <li>Mansio v1 — <code>README.md</code>, <code>MIGRATION.md</code> at <code>633ee6a</code>.</li>
 <li>Mailbox WAL — PR #594 / <code>e8c6b84</code>, blob <code>6484414f…</code>.</li>
@@ -220,6 +289,8 @@ python3 -m pytest research/collab/tests/test_collab.py -q</pre>
 <li>Dependent collaboration harness — PR #604 (<code>research/v1-dependent-collab</code>).</li>
 <li>Issue #602 — migration/experiment tracking.</li>
 <li>agentabi 0.5.0, toolregistry, llm-rosetta — as cited in PR #603 comparison table.</li>
+<li>SWE-sweep multi-agent — <a href="https://swesweep.com/multi-agent/">swesweep.com/multi-agent</a> (accessed 2026-12-19): single/sequential/union/swarm definitions, 5 repos (v, pandas, nim, symfony, rails), union as oracle upper bound, 5-agent swarm vs baselines, 2-hour limit, limited reruns; some runs still in progress.</li>
+<li>mini-swarm — <a href="https://github.com/Awayfaring/mini-swarm">Awayfaring/mini-swarm</a> and <a href="https://github.com/Awayfaring/mini-swarm/blob/main/docs/QUEUE.md">docs/QUEUE.md</a> (accessed 2026-12-19): POSIX file+flock queue (units.sh), atomic claim, max_claims, no hierarchy, one worktree.</li>
 </ol>
 <p>Source files for this manuscript: <code>docs/research/manuscript/index.html</code> (this file). Optional companion: <code>docs/research/manuscript/methodology.html</code>.</p>
 </section>
