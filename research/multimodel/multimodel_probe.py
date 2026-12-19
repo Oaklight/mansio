@@ -1235,6 +1235,11 @@ def main(argv: list[str] | None = None) -> int:
             set(m.strip() for m in args.scale_models.split(",") if m.strip())
         )
     health_start = client.fetch_health()
+    if (
+        health_start.get("http_status") != 200
+        or (health_start.get("data") or {}).get("status") != "ok"
+    ):
+        raise SystemExit(f"gateway not healthy at start: {health_start}")
     models_audit = build_models_audit(client, run_models)
     if models_audit["http_status"] != 200:
         raise SystemExit(f"models API failed: {models_audit['http_status']}")
