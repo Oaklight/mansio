@@ -5,7 +5,7 @@
 - Scope: v1 retention, record identity, provenance, and lifecycle boundaries
 - Supersedes: none
 - Related: `MIGRATION.md` gates 2 and 4; v0 per-stream `RetentionPolicy`
-  (`archive/mansio-v0` `packages/mansio-core/src/mansio_core/types.py:254-300`;
+  (`archive/mansio-v0` `packages/mansio-core/src/mansio_core/types.py:254-299`;
   fields `max_messages`, `max_bytes`, `compaction`, `ttl_seconds`) and its
   canonical size measure `message_size_bytes` (`types.py:302-322`)
 
@@ -82,6 +82,7 @@ for v1 records; wire encoding is a separate contract.
 | `provenance` | Producer identity, producer version/tool, parent/input digests, run/campaign, timestamp source | Required, bounded. Includes the tool or runtime that produced the record and the inputs it consumed. |
 | `verification` | Status and verifier: `unverified`, `verified`, `rejected`, `disputed`; grade from profile; verifier and method digests | Set by a verifier record, not editable by the producer or a consumer. |
 | `refs` | Digests and record ids this record depends on or supersedes | Includes `supersedes` for corrections; superseded records stay readable until retention retires them. |
+| `expires_at` (optional) | Optional record-level expiration deadline, integer milliseconds since the epoch, supplied by the producer or run profile | Optional and immutable. When present, record-level TTL starts from `expires_at` or commit time as the profile fixes; whether stream policy or record `expires_at` takes precedence is open question 1. It never overrides the protected-record rules. |
 | `budget` / `usage` (optional) | Caller-declared budget tag and measured usage counters | Accounting metadata; enforcement is a separate admission decision. |
 
 Invariants:
@@ -166,9 +167,10 @@ lifecycle rules needed by typed records:
   provenance and refs in the canonical size so metadata cannot bypass
   `max_bytes`.
 - `ttl_seconds`: lifetime. For stream TTL it starts at stream creation as in
-  v0; for record retention it starts from a declared `expires_at` or the
-  record's commit time, whichever the profile fixes. Expired streams are
-  lazily reclaimed; active claims block reclamation.
+  v0; for record retention it starts from the envelope's optional
+  `expires_at` field or the record's commit time, whichever the profile fixes
+  (precedence between stream policy and record `expires_at` is open question
+  1). Expired streams are lazily reclaimed; active claims block reclamation.
 - `compaction`: `none` and safe compaction only. `keep_latest_per_sender` is
   valid for chat-like logs. It MUST NOT be applied to task, claim, verified
   result, or escalation roles, because dropping older records changes
@@ -198,7 +200,10 @@ Retention MUST NOT retire:
    default horizon value and whether to add an explicit pin table are open
    question 2;
 3. a claim/lease audit record within its class retention;
-4. a tombstone until its own retention class expires.
+4. a tombstone until its own retention class expires. A tombstone for a
+   record still reachable through a retained reference is bounded by that
+   reference's `retention_horizon`; once the tombstone's own retention class
+   expires and no horizon protects it, it may be retired.
 
 When protected records keep a stream above a soft bound, the stream reports
 `retention_exceeded` with the blocking count. It MUST NOT break a lease or
@@ -331,8 +336,10 @@ counters; it does not auto-select a pattern.
 ## Open questions (resolve before implementation)
 
 1. Should `retention_class` be part of the stream retention policy or the
-   record envelope? This ADR allows policy on the stream and optional
-   per-record `expires_at`; the exact precedence needs review.
+   record envelope? How do stream `ttl_seconds` and the optional per-record
+   envelope `expires_at` interact (which takes precedence when both are set)?
+   The envelope table defines `expires_at` as an optional field; the exact
+   precedence needs review.
 2. Reference protection described here can retain more than a soft bound.
    Should the first v1 implementation bound it by `retention_horizon` or
    provide an explicit pin table?

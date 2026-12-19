@@ -10,8 +10,8 @@ ADR numbers are unique; open ADR PRs must not reuse a number. Status values:
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-identity-and-presence.md) | Identity and presence | Proposed |
+| [0002](0002-communication-semantics.md) | Typed record semantics for communication and coordination | Proposed |
+| [0003](0003-retention-and-record-lifecycle.md) | Retention and lifecycle for typed records and coordination stores | Proposed |
 
-Open ADR PRs have agreed unique numbers: `0002` communication semantics
-(PR #593, `docs/adr/0002-communication-semantics.md`) and `0003` retention and
-record lifecycle (PR #596, `docs/adr/0003-retention-and-record-lifecycle.md`).
-Those PRs add their files and should link them in this table when merged.
+`0002` was added by PR #593 (merged) and `0003` by PR #596. New ADR PRs must
+reserve unique numbers and add their row when merged.
