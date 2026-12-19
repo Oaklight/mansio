@@ -123,8 +123,17 @@ After a crash between claim and ack:
 - No Python-level lock or writer thread is used. Each `Mailbox` owns one
   SQLite connection and must be used by one thread at a time.
 - Multiple `Mailbox` instances over one database file, in threads or
-  processes, serialize writes through SQLite's `BEGIN IMMEDIATE` and
-  `busy_timeout` (10 s default).
+  processes, serialize writes through SQLite's `BEGIN IMMEDIATE`.
+- `busy_timeout_ms` (10 s default) bounds the total wait for the write lock.
+  Rather than relying on SQLite's default busy-handler backoff (1, 2, 5, 10,
+  ..., 100 ms sleeps), `_begin_immediate` retries a locked `BEGIN IMMEDIATE`
+  with a short, jittered 0.5-2 ms delay in a monotonic-time loop. Other
+  `OperationalError` values propagate unchanged. A zero budget fails
+  immediately. This is a bounded retry policy, not a strict fairness
+  guarantee: it reduces convoying so contending workers can acquire the lock
+  between short write transactions. The connection sets
+  `PRAGMA busy_timeout = 0` after the WAL switch, which remains unchanged in
+  `_connect`; WAL readers do not block on the writer lock.
 - Opening a fresh database concurrently is safe: the WAL switch reads the
   current mode first and retries a short lock wait, and schema initialization
   is serialized by `BEGIN IMMEDIATE` with metadata validation.
@@ -152,10 +161,14 @@ dead-lettering, crash recovery across separate connections, schema-version
 preservation (foreign tables and `PRAGMA user_version`), rejection of
 unsupported or malformed schemas, owner-only database/WAL permissions,
 tightening of existing loose files, in-memory mode, concurrent fresh-database
-initialization, and threaded races (identical claims, enqueue versus claim,
-stale versus current ack, ack versus supersede, duplicate id enqueue). Race
-tests use a barrier and one connection per thread with a fixed clock; no
-sleeps decide outcomes.
+initialization, threaded races (identical claims, enqueue versus claim,
+stale versus current ack, ack versus supersede, duplicate id enqueue),
+synchronized eager-drain single-flight, concurrent in-flight claims with FIFO
+order, lease renewal versus concurrent takeover, expired-claim head retry and
+bounded dead-lettering, and write-lock retry with a fake clock (short bounded
+backoff, budget exhaustion, non-lock error propagation, zero budget). Race
+tests use a barrier and one connection per thread with a fixed or atomic
+clock; no sleeps decide outcomes.
 
 `tests/conftest.py` adds `src/` to `sys.path` so the suite runs without a
 root `pyproject.toml`; the shared package scaffold is owned by PR #585.

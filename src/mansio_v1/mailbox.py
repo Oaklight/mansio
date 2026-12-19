@@ -30,6 +30,7 @@ created and kept owner-only (mode ``0600``).
 from __future__ import annotations
 
 import os
+import random
 import sqlite3
 import time
 import uuid
@@ -336,12 +337,17 @@ class Mailbox:
         self._path = str(path)
         self._clock = clock or _default_clock_ms
         self._max_attempts = max_attempts
+        self._busy_timeout_ms = busy_timeout_ms
+        self._retry_rng = random.Random()
         self._is_memory = self._path == ":memory:"
         if not self._is_memory:
             Path(self._path).parent.mkdir(parents=True, exist_ok=True)
             self._secure_db_files(create=True)
         self._conn = self._connect(busy_timeout_ms)
         try:
+            # Writes use _begin_immediate's short jittered retry loop instead
+            # of SQLite's default busy-handler backoff (1-100 ms sleeps).
+            self._conn.execute("PRAGMA busy_timeout = 0")
             self._init_schema()
         except BaseException:
             self._conn.close()
@@ -434,10 +440,33 @@ class Mailbox:
             raise TypeError("clock must return int milliseconds")
         return now
 
+    def _begin_immediate(self, conn: sqlite3.Connection) -> None:
+        """Acquire the write lock with short, jittered retries.
+
+        SQLite's default busy handler sleeps 1, 2, 5, 10, ..., 100 ms between
+        attempts. Under multi-worker contention a waiter can sleep through
+        many short free windows while an eager worker re-enters the lock; a
+        bounded 0.5-2 ms jittered retry keeps every waiter in contention. The
+        total wait remains bounded by ``busy_timeout_ms``.
+        """
+        deadline = time.monotonic() + self._busy_timeout_ms / 1000.0
+        while True:
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                return
+            except sqlite3.OperationalError as exc:
+                message = str(exc).lower()
+                if "locked" not in message and "busy" not in message:
+                    raise
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                time.sleep(min(remaining, 0.0005 + self._retry_rng.random() * 0.0015))
+
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
         conn = self._conn
-        conn.execute("BEGIN IMMEDIATE")
+        self._begin_immediate(conn)
         try:
             yield conn
             conn.execute("COMMIT")

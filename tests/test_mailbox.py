@@ -816,3 +816,314 @@ def test_race_ack_versus_supersede_has_one_winner(db_path: Path, clock: Clock) -
             assert msg.status == "pending" and msg.body == "new"
             assert msg.revision == claim.revision + 1
             assert msg.fence == claim.fence + 1
+
+
+# -- deterministic fairness, scheduling, and write-retry regression tests --
+
+
+class AtomicClock:
+    """Thread-safe monotonically increasing millisecond clock for claim order."""
+
+    def __init__(self, start_ms: int = 1_000, step_ms: int = 10) -> None:
+        self._now_ms = start_ms
+        self._step_ms = step_ms
+        self._lock = threading.Lock()
+
+    def __call__(self) -> int:
+        with self._lock:
+            self._now_ms += self._step_ms
+            return self._now_ms
+
+
+def test_race_inflight_work_allows_parallel_claims_in_fifo_order(
+    db_path: Path,
+) -> None:
+    clock = AtomicClock()
+    with Mailbox(db_path, clock=clock) as setup:
+        for index in range(3):
+            setup.enqueue("alice", f"body-{index}", message_id=f"m{index}")
+
+    workers = 3
+    barrier = threading.Barrier(workers)
+    all_claimed = threading.Event()
+    release_work = threading.Event()
+    claims: list[Claim] = []
+    errors: list[str] = []
+    lock = threading.Lock()
+
+    def worker(index: int) -> None:
+        try:
+            with Mailbox(db_path, clock=clock) as box:
+                barrier.wait(timeout=10)
+                claim = box.claim("alice", f"worker-{index}", lease_ms=60_000)
+                assert claim is not None
+                with lock:
+                    claims.append(claim)
+                    if len(claims) == workers:
+                        all_claimed.set()
+                # Nontrivial per-task work happens while the claim is held.
+                assert release_work.wait(timeout=10)
+                box.ack(claim, result=f"done-{index}")
+        except Exception as exc:  # pragma: no cover - failure diagnostic
+            with lock:
+                errors.append(f"{type(exc).__name__}: {exc}")
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(workers)]
+    for thread in threads:
+        thread.start()
+    assert all_claimed.wait(timeout=15), (
+        "workers did not hold distinct claims concurrently"
+    )
+
+    # Every message is in flight at once under a distinct owner, before any
+    # ack: one busy worker does not serialize the other workers' claims.
+    with Mailbox(db_path, clock=clock) as check:
+        in_flight = check.list_messages()
+        assert len(in_flight) == workers
+        assert all(
+            msg.status == "claimed" and msg.attempt == 1 and msg.fence == 1
+            for msg in in_flight
+        )
+        assert len({msg.claim_owner for msg in in_flight}) == workers
+
+    release_work.set()
+    for thread in threads:
+        thread.join(timeout=20)
+    assert errors == []
+
+    assert len(claims) == workers
+    assert {claim.message_id for claim in claims} == {"m0", "m1", "m2"}
+    assert len({claim.claimed_at_ms for claim in claims}) == workers
+    # Concurrent claims serialize through BEGIN IMMEDIATE; FIFO requires the
+    # oldest pending row to be claimed first.
+    assert [
+        claim.message_id for claim in sorted(claims, key=lambda c: c.claimed_at_ms)
+    ] == ["m0", "m1", "m2"]
+    with Mailbox(db_path, clock=clock) as check:
+        assert all(msg.status == "acked" for msg in check.list_messages())
+
+
+def test_race_synchronized_eager_workers_claim_each_message_once(
+    db_path: Path, clock: Clock
+) -> None:
+    total = 20
+    workers = 4
+    with Mailbox(db_path, clock=clock) as setup:
+        for index in range(total):
+            setup.enqueue("alice", f"body-{index}", message_id=f"m{index}")
+
+    barrier = threading.Barrier(workers)
+    claimed: list[str] = []
+    errors: list[str] = []
+    lock = threading.Lock()
+
+    def worker(index: int) -> None:
+        try:
+            with Mailbox(db_path, clock=clock) as box:
+                barrier.wait(timeout=10)
+                while True:
+                    claim = box.claim("alice", f"worker-{index}", lease_ms=60_000)
+                    if claim is None:
+                        break
+                    box.ack(claim)
+                    with lock:
+                        claimed.append(claim.message_id)
+        except Exception as exc:  # pragma: no cover - failure diagnostic
+            with lock:
+                errors.append(f"{type(exc).__name__}: {exc}")
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(workers)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=20)
+
+    assert errors == []
+    # Distribution across workers is deliberately not asserted: with instant
+    # ack loops one worker may drain a small preloaded batch. Single-flight and
+    # exactly-once delivery are the invariants.
+    assert len(claimed) == total
+    assert set(claimed) == {f"m{index}" for index in range(total)}
+    with Mailbox(db_path, clock=clock) as check:
+        messages = check.list_messages()
+        assert len(messages) == total
+        assert all(
+            msg.status == "acked" and msg.attempt == 1 and msg.fence == 1
+            for msg in messages
+        )
+
+
+def test_renew_keeps_claim_live_while_another_worker_claims_next(
+    box: Mailbox, clock: Clock
+) -> None:
+    box.enqueue("alice", "first", message_id="m1")
+    box.enqueue("alice", "second", message_id="m2")
+    first = box.claim("alice", "worker-a", lease_ms=100)
+    assert first is not None
+    clock.advance(60)
+    renewed = box.renew(first, lease_ms=100)
+    clock.advance(60)  # past the original lease, inside the renewed lease
+
+    second = box.claim("alice", "worker-b", lease_ms=100)
+    assert second is not None
+    assert (second.message_id, second.attempt, second.fence) == ("m2", 1, 1)
+    still_claimed = box.get("m1")
+    assert still_claimed is not None
+    assert still_claimed.status == "claimed"
+    assert still_claimed.claim_owner == "worker-a"
+
+    clock.advance(40)  # renewed lease expires exactly now
+    third = box.claim("alice", "worker-c", lease_ms=100)
+    assert third is not None
+    assert (third.message_id, third.attempt, third.fence) == ("m1", 2, 2)
+    with pytest.raises(StaleFence):
+        box.ack(renewed)
+    assert box.ack(third).status == "acked"
+    assert box.ack(second).status == "acked"
+
+
+def test_expired_claim_stays_at_fifo_head_and_dead_letters_bounded(
+    db_path: Path, clock: Clock
+) -> None:
+    with Mailbox(db_path, clock=clock, max_attempts=3) as box:
+        box.enqueue("alice", "poison", message_id="m0")
+        box.enqueue("alice", "next", message_id="m1")
+        first = box.claim("alice", "w1", lease_ms=100)
+        assert first is not None and first.message_id == "m0"
+
+        clock.advance(100)
+        # A requeued expired claim keeps its FIFO head position ahead of m1.
+        second = box.claim("alice", "w2", lease_ms=100)
+        assert second is not None
+        assert (second.message_id, second.attempt, second.fence) == ("m0", 2, 2)
+
+        clock.advance(100)
+        third = box.claim("alice", "w3", lease_ms=100)
+        assert third is not None
+        assert (third.message_id, third.attempt, third.fence) == ("m0", 3, 3)
+
+        clock.advance(100)
+        # A poison message is dead-lettered at max_attempts and the next
+        # pending message is claimed instead of starving behind it.
+        fourth = box.claim("alice", "w4", lease_ms=100)
+        assert fourth is not None
+        assert (fourth.message_id, fourth.attempt, fourth.fence) == ("m1", 1, 1)
+        dead = box.get("m0")
+        assert dead is not None and dead.status == "dead"
+        with pytest.raises(StaleFence):
+            box.ack(third)
+        assert box.ack(fourth).status == "acked"
+
+
+class _FakeTime:
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.sleeps: list[float] = []
+
+    def monotonic(self) -> float:
+        return self.now
+
+    def sleep(self, delay: float) -> None:
+        self.sleeps.append(delay)
+        self.now += delay
+
+
+class _LockedThenOkConnection:
+    def __init__(self, locked_attempts: int) -> None:
+        self.locked_attempts = locked_attempts
+        self.executed: list[str] = []
+
+    def execute(self, sql: str) -> None:
+        self.executed.append(sql)
+        if sql == "BEGIN IMMEDIATE" and len(self.executed) <= self.locked_attempts:
+            raise sqlite3.OperationalError("database is locked")
+
+
+def test_begin_immediate_retries_locked_with_short_bounded_backoff(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import mansio_v1.mailbox as mailbox_mod
+
+    fake_time = _FakeTime()
+    monkeypatch.setattr(mailbox_mod, "time", fake_time)
+    with Mailbox(":memory:", busy_timeout_ms=1_000) as box:
+        conn = _LockedThenOkConnection(locked_attempts=4)
+        box._begin_immediate(conn)  # type: ignore[arg-type]
+
+    assert conn.executed == ["BEGIN IMMEDIATE"] * 5
+    assert len(fake_time.sleeps) == 4
+    assert all(0.0005 <= delay <= 0.002 for delay in fake_time.sleeps)
+
+
+def test_begin_immediate_honors_busy_timeout_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import mansio_v1.mailbox as mailbox_mod
+
+    fake_time = _FakeTime()
+    monkeypatch.setattr(mailbox_mod, "time", fake_time)
+    with Mailbox(":memory:", busy_timeout_ms=20) as box:
+        conn = _LockedThenOkConnection(locked_attempts=10_000)
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            box._begin_immediate(conn)  # type: ignore[arg-type]
+
+    assert conn.executed.count("BEGIN IMMEDIATE") > 1
+    assert fake_time.now >= 0.020
+
+
+class _ErrorConnection:
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+        self.executed: list[str] = []
+
+    def execute(self, sql: str) -> None:
+        self.executed.append(sql)
+        raise self.error
+
+
+def test_begin_immediate_propagates_non_lock_errors_without_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import mansio_v1.mailbox as mailbox_mod
+
+    fake_time = _FakeTime()
+    monkeypatch.setattr(mailbox_mod, "time", fake_time)
+    with Mailbox(":memory:", busy_timeout_ms=1_000) as box:
+        conn = _ErrorConnection(sqlite3.OperationalError("disk I/O error"))
+        with pytest.raises(sqlite3.OperationalError, match="disk I/O error"):
+            box._begin_immediate(conn)  # type: ignore[arg-type]
+
+    assert conn.executed == ["BEGIN IMMEDIATE"]
+    assert fake_time.sleeps == []
+
+
+def test_begin_immediate_zero_budget_fails_without_sleeping(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import mansio_v1.mailbox as mailbox_mod
+
+    fake_time = _FakeTime()
+    monkeypatch.setattr(mailbox_mod, "time", fake_time)
+    with Mailbox(":memory:", busy_timeout_ms=0) as box:
+        conn = _LockedThenOkConnection(locked_attempts=10_000)
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            box._begin_immediate(conn)  # type: ignore[arg-type]
+
+    assert conn.executed == ["BEGIN IMMEDIATE"]
+    assert fake_time.sleeps == []
+
+
+def test_locked_write_with_zero_budget_fails_immediately(
+    db_path: Path, clock: Clock
+) -> None:
+    with Mailbox(db_path, clock=clock, busy_timeout_ms=0) as box:
+        holder = sqlite3.connect(db_path, isolation_level=None)
+        try:
+            holder.execute("BEGIN IMMEDIATE")
+            with pytest.raises(sqlite3.OperationalError, match="locked"):
+                box.enqueue("alice", "body", message_id="m1")
+        finally:
+            if holder.in_transaction:
+                holder.execute("ROLLBACK")
+            holder.close()
+        assert box.get("m1") is None
