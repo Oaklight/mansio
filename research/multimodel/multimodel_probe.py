@@ -30,9 +30,9 @@ import threading
 import time
 from pathlib import Path
 
-TUNNEL_HOST = "127.0.0.1"
-TUNNEL_PORT = 18443
-TUNNEL_SNI = "rosetta.service.oaklight.top"
+TUNNEL_HOST = os.environ.get("MANSIO_ROSETTA_TUNNEL_HOST", "127.0.0.1")
+TUNNEL_PORT = int(os.environ.get("MANSIO_ROSETTA_TUNNEL_PORT", "0"))
+TUNNEL_SNI = os.environ.get("MANSIO_ROSETTA_TUNNEL_SNI", "rosetta-gateway.invalid")
 CHAT_PATH = "/v1/chat/completions"
 MODELS_PATH = "/v1/models"
 

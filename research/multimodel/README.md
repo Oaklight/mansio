@@ -111,7 +111,7 @@ and `direct_probe_total_tokens` separately.
 ## Results (final matched runs)
 
 All four files were produced by the same script SHA-256
-`c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6` from repo
+`132377f17e0e56f56372eea8cbf8e1a62bcb4de0d9a0c1cf451c6d433c79cf60` from repo
 commit `ea210cda11b69fb69fd406eb0047fa5de7577e0c` (`summarize_results.py`
 SHA-256 `5f26809340584215de154f95a6b3b4e3a751904672d638fd93dc998e364b5921`).
 Gateway version: `0.14.1` (gateway and core). Gateway `/health` reported
@@ -331,7 +331,7 @@ than provider latency alone would explain.
 ## Provenance and files
 
 - `multimodel_probe.py`: harness (stdlib only; SHA-256
-  `c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6`, repo
+  `132377f17e0e56f56372eea8cbf8e1a62bcb4de0d9a0c1cf451c6d433c79cf60`, repo
   commit `ea210cda11b69fb69fd406eb0047fa5de7577e0c`).
 - `summarize_results.py`: summary generator (SHA-256
   `5f26809340584215de154f95a6b3b4e3a751904672d638fd93dc998e364b5921`).
@@ -346,3 +346,7 @@ than provider latency alone would explain.
   and direct probes, direct-probe accounting, gateway health start/end,
   system/node/kernel and filesystem provenance, all matrix calls, and all
   per-task outcomes. No credentials or API key files are included.
+
+## Publication normalization
+
+Upstream provider identifiers were normalized to `upstream-provider-1`/`upstream-provider-2`; tunnel constants in `multimodel_probe.py` now use `MANSIO_ROSETTA_TUNNEL_*` env vars with placeholder defaults; result `script_sha256` values updated to the normalized probe; `results/SHA256SUMS` regenerated. Measurements unchanged.

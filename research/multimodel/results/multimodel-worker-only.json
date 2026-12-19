@@ -9524,14 +9524,14 @@
           "reasoning"
         ],
         "id": "ergo",
-        "owned_by": "alcf-minerva",
+        "owned_by": "upstream-provider-1",
         "providers": [
           {
-            "name": "alcf-minerva",
+            "name": "upstream-provider-1",
             "weight": 1
           },
           {
-            "name": "alcf-tara",
+            "name": "upstream-provider-2",
             "weight": 1
           }
         ]
@@ -9545,14 +9545,14 @@
           "reasoning"
         ],
         "id": "inkling-2-small",
-        "owned_by": "alcf-minerva",
+        "owned_by": "upstream-provider-1",
         "providers": [
           {
-            "name": "alcf-minerva",
+            "name": "upstream-provider-1",
             "weight": 1
           },
           {
-            "name": "alcf-tara",
+            "name": "upstream-provider-2",
             "weight": 1
           }
         ]
@@ -9566,7 +9566,7 @@
           "reasoning"
         ],
         "id": "muse-spark-open",
-        "owned_by": "alcf-tara"
+        "owned_by": "upstream-provider-2"
       },
       "nemochonk-flash": {
         "api_standard": "chat_completions",
@@ -9577,7 +9577,7 @@
           "reasoning"
         ],
         "id": "nemochonk-flash",
-        "owned_by": "alcf-minerva"
+        "owned_by": "upstream-provider-1"
       },
       "nemochonk-nano": {
         "api_standard": "chat_completions",
@@ -9588,7 +9588,7 @@
           "reasoning"
         ],
         "id": "nemochonk-nano",
-        "owned_by": "alcf-minerva"
+        "owned_by": "upstream-provider-1"
       }
     },
     "missing_requested_models": [
@@ -9639,7 +9639,7 @@
   },
   "python": "3.10.12",
   "repo_commit": "ea210cda11b69fb69fd406eb0047fa5de7577e0c",
-  "script_sha256": "c07c2cfe7914a924ad37dd8972deb9dfb9d6a1e076e77ffbe44a8041d461b9e6",
+  "script_sha256": "132377f17e0e56f56372eea8cbf8e1a62bcb4de0d9a0c1cf451c6d433c79cf60",
   "sqlite": "3.37.2",
   "started_at": "2026-12-19T15:04:02Z",
   "suite": "worker_only",
