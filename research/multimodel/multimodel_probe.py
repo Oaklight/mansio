@@ -12,16 +12,19 @@ Secrets are read from --api-key-file and never written to results or stdout.
 from __future__ import annotations
 
 import argparse
+import collections
 import concurrent.futures
 import contextlib
 import hashlib
 import http.client
 import json
 import os
+import platform
 import re
 import socket
 import ssl
 import stat
+import subprocess
 import sys
 import threading
 import time
@@ -346,28 +349,78 @@ def parse_verifier(text: str | None, candidate: str) -> tuple[str, str, bool]:
 
 
 class ModelLimiter:
+    """Fair FIFO admission limiter with explicit wait instrumentation.
+
+    Tickets are admitted strictly in arrival order; a ticket may be admitted
+    only when it is at the head, an active slot is free, and the minimum
+    inter-admission interval has elapsed. This prevents later tasks from
+    stealing slots from queued waiters.
+    """
+
     def __init__(self, per_model_concurrency: int, min_interval_s: float) -> None:
-        self._sem = threading.Semaphore(per_model_concurrency)
-        self._lock = threading.Lock()
+        self._cond = threading.Condition()
+        self._max = per_model_concurrency
+        self._active = 0
+        self._tickets: collections.deque[int] = collections.deque()
+        self._next_ticket = 0
         self._min_interval = min_interval_s
         self._next_start = 0.0
-        self.wait_ms: list[float] = []
+        self.queue_wait_ms: list[float] = []
+        self.interval_wait_ms: list[float] = []
+        self.concurrency_wait_ms: list[float] = []
+
+    def stats(self) -> dict:
+        return {
+            "queue_wait_ms": _stats(self.queue_wait_ms),
+            "interval_wait_ms": _stats(self.interval_wait_ms),
+            "concurrency_wait_ms": _stats(self.concurrency_wait_ms),
+        }
 
     @contextlib.contextmanager
     def slot(self):
-        self._sem.acquire()
+        t_enqueue = time.perf_counter()
+        interval_wait_started = None
+        with self._cond:
+            ticket = self._next_ticket
+            self._next_ticket += 1
+            self._tickets.append(ticket)
+            while True:
+                now_mono = time.monotonic()
+                head = bool(self._tickets) and self._tickets[0] == ticket
+                if head and self._active < self._max:
+                    if now_mono >= self._next_start:
+                        self._tickets.popleft()
+                        self._active += 1
+                        self._next_start = now_mono + self._min_interval
+                        break
+                    if interval_wait_started is None:
+                        interval_wait_started = time.perf_counter()
+                    wait_for = max(0.0, self._next_start - now_mono)
+                    self._cond.wait(timeout=min(0.05, wait_for))
+                else:
+                    self._cond.wait(timeout=0.05)
+            t_admitted = time.perf_counter()
+            queue_wait = (t_admitted - t_enqueue) * 1000.0
+            interval_wait = (
+                0.0
+                if interval_wait_started is None
+                else (t_admitted - interval_wait_started) * 1000.0
+            )
+            self.queue_wait_ms.append(queue_wait)
+            self.interval_wait_ms.append(interval_wait)
+            self.concurrency_wait_ms.append(max(0.0, queue_wait - interval_wait))
+            self._cond.notify_all()
+            info = {
+                "queue_wait_ms": round(queue_wait, 3),
+                "interval_wait_ms": round(interval_wait, 3),
+                "concurrency_wait_ms": round(max(0.0, queue_wait - interval_wait), 3),
+            }
         try:
-            with self._lock:
-                now = time.monotonic()
-                wait = max(0.0, self._next_start - now)
-                self._next_start = max(now, self._next_start) + self._min_interval
-            if wait > 0:
-                time.sleep(wait)
-            if wait > 0:
-                self.wait_ms.append(wait * 1000.0)
-            yield
+            yield info
         finally:
-            self._sem.release()
+            with self._cond:
+                self._active -= 1
+                self._cond.notify_all()
 
 
 class CallBudget:
@@ -437,6 +490,29 @@ class RosettaClient:
     def chat(self, body: dict) -> tuple[int, bytes]:
         return self._request("POST", CHAT_PATH, body)
 
+    def probe_model(self, model: str) -> dict:
+        body = {
+            "model": model,
+            "messages": [{"role": "user", "content": "Reply with exactly: OK"}],
+            "max_tokens": 8,
+            "temperature": 0,
+        }
+        try:
+            status, raw = self.chat(body)
+            head = raw[:200].decode("utf-8", "replace")
+            result = {"model": model, "http_status": status}
+            if status == 200:
+                try:
+                    data = json.loads(raw)
+                    result["response_model"] = data.get("model")
+                except json.JSONDecodeError:
+                    result["body_head"] = head[:160]
+            else:
+                result["body_head"] = head[:160]
+            return result
+        except Exception as exc:  # noqa: BLE001
+            return {"model": model, "error": type(exc).__name__ + ": " + str(exc)[:160]}
+
 
 def _extract_content(message: dict) -> str:
     content = message.get("content")
@@ -500,6 +576,9 @@ def call_model(
         "total_tokens": 0,
         "reasoning_tokens": 0,
         "latency_ms": None,
+        "queue_wait_ms": 0.0,
+        "interval_wait_ms": 0.0,
+        "concurrency_wait_ms": 0.0,
         "attempt_latencies_ms": [],
         "retries": 0,
         "timeouts": 0,
@@ -514,7 +593,9 @@ def call_model(
         except RuntimeError as exc:
             call["error"] = "budget:" + str(exc)
             break
-        with limiter.slot():
+        slot_info = {"queue_wait_ms": 0.0, "interval_wait_ms": 0.0, "concurrency_wait_ms": 0.0}
+        with limiter.slot() as admitted:
+            slot_info = admitted
             t0 = time.perf_counter()
             with activity["lock"]:
                 activity["inflight"] += 1
@@ -543,9 +624,15 @@ def call_model(
                 with activity["lock"]:
                     activity["inflight"] -= 1
                     per_model["inflight"] -= 1
+        call["queue_wait_ms"] = slot_info["queue_wait_ms"]
+        call["interval_wait_ms"] = slot_info["interval_wait_ms"]
+        call["concurrency_wait_ms"] = slot_info["concurrency_wait_ms"]
         attempt_rec = {
             "attempt": attempt,
             "latency_ms": round(elapsed_ms, 3),
+            "queue_wait_ms": slot_info["queue_wait_ms"],
+            "interval_wait_ms": slot_info["interval_wait_ms"],
+            "concurrency_wait_ms": slot_info["concurrency_wait_ms"],
             "http_status": status,
             "error_type": error_type,
             "error": error_msg,
@@ -1031,6 +1118,32 @@ def build_arms(group: str, args) -> list[tuple[str, dict[str, str]]]:
     return arms
 
 
+def _git_head_for_repo() -> str:
+    root = Path(__file__).resolve().parents[2]
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "--short=12", "HEAD"],
+            text=True,
+            timeout=10,
+            stderr=subprocess.DEVNULL,
+        ).strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _fs_type(path: Path) -> str:
+    try:
+        out = subprocess.check_output(
+            ["findmnt", "-no", "FSTYPE", "-T", str(path)],
+            text=True,
+            timeout=10,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return out.splitlines()[0] if out else "unknown"
+    except Exception:
+        return "unknown"
+
+
 def build_models_audit(client: RosettaClient, run_models: list[str]) -> dict:
     status, data = client.fetch_models()
     ids = []
@@ -1075,6 +1188,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-key-file", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--host-label", default="lambda10")
+    parser.add_argument("--repo-commit", default="")
     parser.add_argument("--tasks", type=int, default=18)
     parser.add_argument("--seed", type=int, default=DEFAULT_GEN["seed"])
     parser.add_argument("--temperature", type=float, default=DEFAULT_GEN["temperature"])
@@ -1127,6 +1241,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(
             f"run models missing from /v1/models: {models_audit['missing_run_models']}"
         )
+    models_audit["direct_probes"] = [
+        client.probe_model(model) for model in REQUESTED_MODELS
+    ]
 
     all_calls: list[dict] = []
     arm_outputs: list[dict] = []
@@ -1186,7 +1303,7 @@ def main(argv: list[str] | None = None) -> int:
                     "peak_inflight": activity["peak_inflight"],
                     "per_model_peak": activity["per_model"].get(model, {}).get("peak", 0),
                     "calls": len(all_calls) - before_calls,
-                    "limiter_wait_ms": _stats(limiter.wait_ms),
+                    "limiter_waits": limiter.stats(),
                 }
                 arm_outputs.append(out)
                 print(
@@ -1237,8 +1354,8 @@ def main(argv: list[str] | None = None) -> int:
                 "per_model_peak": {
                     m: v["peak"] for m, v in activity["per_model"].items()
                 },
-                "limiter_wait_ms": {
-                    m: _stats(lim.wait_ms) for m, lim in limiters.items()
+                "limiter_waits": {
+                    m: lim.stats() for m, lim in limiters.items()
                 },
             }
             arm_outputs.append(out)
@@ -1265,7 +1382,20 @@ def main(argv: list[str] | None = None) -> int:
         "started_at": started_at,
         "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "python": sys.version.split()[0],
+        "sqlite": __import__("sqlite3").sqlite_version,
         "script_sha256": _sha256_file(Path(__file__).resolve()),
+        "repo_commit": args.repo_commit or _git_head_for_repo(),
+        "system": {
+            "system": platform.system(),
+            "release": platform.release(),
+            "machine": platform.machine(),
+            "platform": platform.platform(),
+            "node": platform.node(),
+        },
+        "filesystems": {
+            "script_dir": _fs_type(Path(__file__).resolve().parent),
+            "output_parent": _fs_type(Path(args.out).resolve().parent),
+        },
         "gateway_health": {"start": health_start, "end": health_end},
         "models_api": models_audit,
         "config": {
@@ -1276,6 +1406,11 @@ def main(argv: list[str] | None = None) -> int:
             "max_tokens": args.max_tokens,
             "reasoning_effort": args.reasoning_effort,
             "context_budget_tokens": args.context_budget_tokens,
+            "context_budget_definition": (
+                "context_budget_tokens is the input+output allowance per request; "
+                "allocated = prompt_tokens + max_tokens; actual = prompt_tokens + "
+                "completion_tokens"
+            ),
             "tools": [],
             "timeout_s": args.timeout,
             "max_attempts": args.max_attempts,
@@ -1324,12 +1459,35 @@ def main(argv: list[str] | None = None) -> int:
             "timeouts": sum(c["timeouts"] for c in all_calls),
             "empty_responses": sum(1 for c in all_calls if c.get("empty_content")),
             "truncated_responses": sum(1 for c in all_calls if c.get("truncated")),
-            "context_budget_violations": sum(
+            "context_budget_violations_allocated": sum(
                 1
                 for c in all_calls
                 if c["success"]
                 and c["prompt_tokens"] + args.max_tokens
                 > args.context_budget_tokens
+            ),
+            "context_budget_violations_actual": sum(
+                1
+                for c in all_calls
+                if c["success"]
+                and c["prompt_tokens"] + c["completion_tokens"]
+                > args.context_budget_tokens
+            ),
+            "max_prompt_plus_max_tokens": max(
+                (
+                    c["prompt_tokens"] + args.max_tokens
+                    for c in all_calls
+                    if c["success"]
+                ),
+                default=0,
+            ),
+            "max_prompt_plus_completion_tokens": max(
+                (
+                    c["prompt_tokens"] + c["completion_tokens"]
+                    for c in all_calls
+                    if c["success"]
+                ),
+                default=0,
             ),
             "prompt_tokens": sum(c["prompt_tokens"] for c in all_calls),
             "completion_tokens": sum(c["completion_tokens"] for c in all_calls),
