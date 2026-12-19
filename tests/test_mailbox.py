@@ -7,10 +7,16 @@ decided by SQLite's ``BEGIN IMMEDIATE`` serialization, not by sleeps.
 
 from __future__ import annotations
 
+import json
 import os
+import select
+import signal
 import sqlite3
 import stat
+import subprocess
+import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -1127,3 +1133,436 @@ def test_locked_write_with_zero_budget_fails_immediately(
                 holder.execute("ROLLBACK")
             holder.close()
         assert box.get("m1") is None
+
+
+# -- committed SIGKILL and multi-process regressions ----------------------
+
+_SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+_CHILD_TIMEOUT_S = 15.0
+
+
+def _spawn_child(script: str, *args: str) -> subprocess.Popen[str]:
+    env = os.environ.copy()
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    existing = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = str(_SRC_DIR) + (os.pathsep + existing if existing else "")
+    return subprocess.Popen(
+        [sys.executable, "-c", script, *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+
+
+def _close_child_pipes(proc: subprocess.Popen[str]) -> None:
+    for stream in (proc.stdout, proc.stderr):
+        if stream is not None and not stream.closed:
+            stream.close()
+
+
+def _kill_and_reap(proc: subprocess.Popen[str]) -> None:
+    try:
+        if proc.poll() is None:
+            os.kill(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:  # pragma: no cover - defensive bound
+        proc.kill()
+        proc.wait(timeout=10)
+    _close_child_pipes(proc)
+
+
+def _kill_with_sigkill(proc: subprocess.Popen[str]) -> tuple[int, str]:
+    assert proc.poll() is None, "child exited before SIGKILL could be sent"
+    os.kill(proc.pid, signal.SIGKILL)
+    returncode = proc.wait(timeout=10)
+    stdout = proc.stdout.read() if proc.stdout is not None else ""
+    stderr = proc.stderr.read() if proc.stderr is not None else ""
+    _close_child_pipes(proc)
+    return returncode, stdout + stderr
+
+
+def _read_child_line(
+    proc: subprocess.Popen[str], timeout: float = _CHILD_TIMEOUT_S
+) -> str:
+    assert proc.stdout is not None
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            _kill_and_reap(proc)
+            raise AssertionError(f"child timed out after {timeout}s waiting for a line")
+        ready, _, _ = select.select([proc.stdout], [], [], min(remaining, 0.25))
+        if not ready:
+            continue
+        line = proc.stdout.readline()
+        if line == "":
+            proc.wait(timeout=5)
+            stderr = proc.stderr.read() if proc.stderr is not None else ""
+            raise AssertionError(
+                f"child exited with {proc.returncode} before a line: {stderr!r}"
+            )
+        return line.rstrip("\n")
+
+
+def _wait_and_capture(
+    proc: subprocess.Popen[str], timeout: float = _CHILD_TIMEOUT_S
+) -> tuple[int, str, str]:
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _kill_and_reap(proc)
+        raise AssertionError(f"child timed out after {timeout}s") from None
+    return proc.returncode, stdout, stderr
+
+
+def _integrity_check(path: Path) -> str:
+    conn = sqlite3.connect(path)
+    try:
+        return str(conn.execute("PRAGMA integrity_check").fetchone()[0])
+    finally:
+        conn.close()
+
+
+def _wait_for_start(start_marker: Path, timeout: float = 20.0) -> None:
+    deadline = time.monotonic() + timeout
+    while not start_marker.exists():
+        if time.monotonic() > deadline:
+            raise SystemExit("start marker timeout")
+        time.sleep(0.001)
+
+
+_CHILD_CLAIM_THEN_SLEEP = """
+import json, sys, time
+from dataclasses import asdict
+from mansio_v1.mailbox import Mailbox
+
+db = sys.argv[1]
+box = Mailbox(db, clock=lambda: 1000)
+box.enqueue("alice", "hello", sender="bob", message_id="m1")
+claim = box.claim("alice", "worker-a", lease_ms=100)
+if claim is None:
+    raise SystemExit("claim failed")
+print(json.dumps(asdict(claim)), flush=True)
+time.sleep(60)
+"""
+
+_CHILD_ACK_THEN_SLEEP = """
+import json, sys, time
+from mansio_v1.mailbox import Mailbox
+
+db = sys.argv[1]
+box = Mailbox(db, clock=lambda: 1000)
+box.enqueue("alice", "hello", message_id="m1")
+claim = box.claim("alice", "worker-a", lease_ms=100)
+if claim is None:
+    raise SystemExit("claim failed")
+acked = box.ack(claim, result="done")
+print(json.dumps({
+    "status": acked.status,
+    "result": acked.result,
+    "revision": acked.revision,
+    "fence": acked.fence,
+    "attempt": acked.attempt,
+}), flush=True)
+time.sleep(60)
+"""
+
+_CHILD_UNCOMMITTED_TX_THEN_SLEEP = """
+import sys, time
+from mansio_v1.mailbox import Mailbox
+
+db = sys.argv[1]
+box = Mailbox(db, clock=lambda: 1000)
+conn = box._conn
+conn.execute("BEGIN IMMEDIATE")
+conn.execute(
+    "INSERT INTO mailbox_messages ("
+    "id, recipient, sender, body, status, revision, attempt, fence, "
+    "created_at_ms, updated_at_ms"
+    ") VALUES ('uncommitted', 'alice', '', 'partial', 'pending', 1, 0, 0, 1000, 1000)"
+)
+print("ready", flush=True)
+time.sleep(60)
+"""
+
+_CHILD_CLAIM_LOOP = """
+import json, os, sys, time
+from mansio_v1.mailbox import Mailbox
+
+db, start_marker, worker = sys.argv[1], sys.argv[2], sys.argv[3]
+box = Mailbox(db, clock=lambda: 1000)
+print("ready", flush=True)
+deadline = time.monotonic() + 20.0
+while not os.path.exists(start_marker):
+    if time.monotonic() > deadline:
+        raise SystemExit("start marker timeout")
+    time.sleep(0.001)
+claimed = []
+while True:
+    claim = box.claim("alice", worker, lease_ms=60_000)
+    if claim is None:
+        break
+    acked = box.ack(claim, result=worker)
+    claimed.append({
+        "message_id": claim.message_id,
+        "attempt": claim.attempt,
+        "fence": claim.fence,
+        "revision": claim.revision,
+        "status": acked.status,
+        "acked_fence": acked.fence,
+    })
+print(json.dumps(claimed), flush=True)
+"""
+
+_CHILD_CLAIM_ONCE = """
+import json, os, sys, time
+from dataclasses import asdict
+from mansio_v1.mailbox import Mailbox
+
+db, start_marker, worker = sys.argv[1], sys.argv[2], sys.argv[3]
+box = Mailbox(db, clock=lambda: 1200)
+print("ready", flush=True)
+deadline = time.monotonic() + 20.0
+while not os.path.exists(start_marker):
+    if time.monotonic() > deadline:
+        raise SystemExit("start marker timeout")
+    time.sleep(0.001)
+claim = box.claim("alice", worker, lease_ms=60_000)
+print(json.dumps(asdict(claim) if claim is not None else None), flush=True)
+"""
+
+
+def test_sigkill_after_committed_claim_fences_stale_ack(
+    db_path: Path,
+) -> None:
+    proc = _spawn_child(_CHILD_CLAIM_THEN_SLEEP, str(db_path))
+    try:
+        stale = Claim(**json.loads(_read_child_line(proc)))
+        returncode, output = _kill_with_sigkill(proc)
+        assert returncode == -signal.SIGKILL, output
+    finally:
+        _kill_and_reap(proc)
+
+    assert stale.message_id == "m1" and stale.fence == 1 and stale.attempt == 1
+    with Mailbox(db_path, clock=lambda: 2_000) as box:
+        durable = box.get("m1")
+        assert durable is not None
+        assert (
+            durable.status,
+            durable.claim_owner,
+            durable.fence,
+            durable.attempt,
+            durable.revision,
+        ) == ("claimed", "worker-a", 1, 1, 2)
+
+        current = box.claim("alice", "worker-b", lease_ms=100)
+        assert current is not None
+        assert (
+            current.message_id,
+            current.attempt,
+            current.fence,
+            current.revision,
+        ) == ("m1", 2, 2, 4)
+        with pytest.raises(StaleFence) as excinfo:
+            box.ack(stale)
+        assert excinfo.value.reason == "fenced"
+        acked = box.ack(current, result="done")
+        assert acked.status == "acked" and acked.result == "done"
+
+    assert _integrity_check(db_path) == "ok"
+    with Mailbox(db_path, clock=lambda: 2_000) as reopened:
+        final = reopened.get("m1")
+        assert final is not None and final.status == "acked"
+        assert final.fence == 2 and final.result == "done"
+
+
+def test_sigkill_after_committed_ack_keeps_terminal_state_durable(
+    db_path: Path,
+) -> None:
+    proc = _spawn_child(_CHILD_ACK_THEN_SLEEP, str(db_path))
+    try:
+        info = json.loads(_read_child_line(proc))
+        assert info == {
+            "status": "acked",
+            "result": "done",
+            "revision": 3,
+            "fence": 1,
+            "attempt": 1,
+        }
+        returncode, output = _kill_with_sigkill(proc)
+        assert returncode == -signal.SIGKILL, output
+    finally:
+        _kill_and_reap(proc)
+
+    assert _integrity_check(db_path) == "ok"
+    with Mailbox(db_path, clock=lambda: 2_000) as box:
+        final = box.get("m1")
+        assert final is not None
+        assert (
+            final.status,
+            final.result,
+            final.revision,
+            final.fence,
+            final.attempt,
+        ) == ("acked", "done", 3, 1, 1)
+        assert box.claim("alice", "worker-b", lease_ms=100) is None
+        assert box.list_messages(status="acked") == [final]
+
+
+def test_sigkill_mid_transaction_rolls_back_uncommitted_write(
+    db_path: Path,
+) -> None:
+    with Mailbox(db_path, clock=lambda: 1000) as setup:
+        setup.enqueue("alice", "kept", message_id="kept")
+
+    proc = _spawn_child(_CHILD_UNCOMMITTED_TX_THEN_SLEEP, str(db_path))
+    try:
+        assert _read_child_line(proc) == "ready"
+        returncode, output = _kill_with_sigkill(proc)
+        assert returncode == -signal.SIGKILL, output
+    finally:
+        _kill_and_reap(proc)
+
+    assert _integrity_check(db_path) == "ok"
+    with Mailbox(db_path, clock=lambda: 2000) as box:
+        assert box.get("uncommitted") is None
+        kept = box.list_messages()
+        assert [msg.id for msg in kept] == ["kept"]
+        assert (kept[0].status, kept[0].revision, kept[0].attempt) == (
+            "pending",
+            1,
+            0,
+        )
+        box.enqueue("alice", "after-crash", message_id="m2")
+        claim = box.claim("alice", "worker-b", lease_ms=100)
+        assert claim is not None and claim.message_id == "kept"
+        assert box.ack(claim).status == "acked"
+        next_claim = box.claim("alice", "worker-b", lease_ms=100)
+        assert next_claim is not None and next_claim.message_id == "m2"
+        assert box.ack(next_claim).status == "acked"
+
+    conn = sqlite3.connect(db_path)
+    try:
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) FROM mailbox_messages WHERE id = 'uncommitted'"
+            ).fetchone()[0]
+            == 0
+        )
+    finally:
+        conn.close()
+
+
+def test_multiprocess_claims_each_message_exactly_once(
+    db_path: Path,
+) -> None:
+    total = 20
+    workers = 4
+    with Mailbox(db_path, clock=lambda: 1000) as setup:
+        for index in range(total):
+            setup.enqueue(
+                "alice", f"body-{index}", message_id=f"m{index:02d}"
+            )
+
+    start_marker = db_path.parent / "start-workers.marker"
+    procs = [
+        _spawn_child(
+            _CHILD_CLAIM_LOOP, str(db_path), str(start_marker), f"worker-{i}"
+        )
+        for i in range(workers)
+    ]
+    try:
+        for proc in procs:
+            assert _read_child_line(proc) == "ready"
+        start_marker.write_text("go", encoding="utf-8")
+        outputs: list[str] = []
+        for proc in procs:
+            returncode, stdout, stderr = _wait_and_capture(proc)
+            assert returncode == 0, stderr
+            outputs.append(stdout)
+    finally:
+        for proc in procs:
+            _kill_and_reap(proc)
+
+    claims = [
+        entry
+        for raw in outputs
+        for entry in json.loads(raw.strip())
+    ]
+    assert len(claims) == total
+    ids = [entry["message_id"] for entry in claims]
+    assert len(set(ids)) == total
+    assert set(ids) == {f"m{index:02d}" for index in range(total)}
+    assert all(
+        entry["attempt"] == 1
+        and entry["fence"] == 1
+        and entry["revision"] == 2
+        and entry["status"] == "acked"
+        and entry["acked_fence"] == 1
+        for entry in claims
+    )
+    assert _integrity_check(db_path) == "ok"
+    with Mailbox(db_path, clock=lambda: 1000) as check:
+        messages = check.list_messages()
+        assert len(messages) == total
+        assert all(
+            msg.status == "acked" and msg.attempt == 1 and msg.fence == 1
+            for msg in messages
+        )
+
+
+def test_multiprocess_takeover_has_one_winner_and_fences_stale_claim(
+    db_path: Path,
+) -> None:
+    workers = 4
+    with Mailbox(db_path, clock=lambda: 1000) as setup:
+        setup.enqueue("alice", "hello", message_id="m1")
+        stale = setup.claim("alice", "worker-old", lease_ms=100)
+        assert stale is not None and stale.fence == 1
+
+    start_marker = db_path.parent / "start-takeover.marker"
+    procs = [
+        _spawn_child(
+            _CHILD_CLAIM_ONCE, str(db_path), str(start_marker), f"worker-{i}"
+        )
+        for i in range(workers)
+    ]
+    try:
+        for proc in procs:
+            assert _read_child_line(proc) == "ready"
+        start_marker.write_text("go", encoding="utf-8")
+        outcomes: list[Claim | None] = []
+        for proc in procs:
+            returncode, stdout, stderr = _wait_and_capture(proc)
+            assert returncode == 0, stderr
+            payload = json.loads(stdout.strip())
+            outcomes.append(Claim(**payload) if payload is not None else None)
+    finally:
+        for proc in procs:
+            _kill_and_reap(proc)
+
+    winners = [claim for claim in outcomes if claim is not None]
+    assert len(winners) == 1
+    winner = winners[0]
+    assert (winner.message_id, winner.attempt, winner.fence, winner.revision) == (
+        "m1",
+        2,
+        2,
+        4,
+    )
+    assert _integrity_check(db_path) == "ok"
+    with Mailbox(db_path, clock=lambda: 1200) as box:
+        with pytest.raises(StaleFence) as excinfo:
+            box.ack(stale)
+        assert excinfo.value.reason == "fenced"
+        acked = box.ack(winner, result="winner")
+        assert (
+            acked.status,
+            acked.fence,
+            acked.revision,
+            acked.claim_owner,
+        ) == ("acked", 2, 5, winner.owner)
