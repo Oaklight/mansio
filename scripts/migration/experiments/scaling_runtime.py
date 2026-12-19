@@ -108,7 +108,11 @@ def scalar_aggregate(trials: list[dict], path: str) -> dict[str, Any]:
 
 
 def other_runnable_tasks() -> int:
-    """Count runnable tasks owned by other users without counting our workers."""
+    """Count runnable tasks of other human users and exclude root/kernel tasks.
+
+    Root kernel threads (for example NFS server threads while logs are written)
+    and system daemons are excluded; our own user's workers are also excluded.
+    """
     my_uid = os.getuid()
     count = 0
     try:
@@ -120,7 +124,8 @@ def other_runnable_tasks() -> int:
             continue
         path = f"/proc/{entry}"
         try:
-            if os.stat(path).st_uid == my_uid:
+            uid = os.stat(path).st_uid
+            if uid == my_uid or uid < 1000:
                 continue
             stat = Path(path, "stat").read_text(encoding="utf-8", errors="replace")
             tail = stat.rsplit(")", 1)[1].strip().split()
