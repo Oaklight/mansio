@@ -400,6 +400,41 @@ final models run. `cost_usd` and `cost_per_oracle_success_usd` are `null` with
 `cost_status="unavailable"` in every suite with metrics; H6 confirmed (no
 pricing data exposed; stale is a no-model probe with no metrics).
 
+### Defensible quantitative summary (committed results only, no new model runs)
+
+All intervals are **trial-level** to avoid pseudoreplication; jobs within a
+trial share fate (dependency chain, gateway time, same lease). Success rates
+use Wilson 95% intervals; latency/tokens use Hodges–Lehmann median
+differences and Cliff's delta with bootstrap CIs.
+
+| Measure | Unit | Mansio v1 | sqlite_polling | delta | Uncertainty (95%) |
+| --- | --- | --- | --- | --- | --- |
+| Core trials fully verified | trials | 8/8 (100%) | 8/8 (100%) | 0 | Wilson 8/8: 67.6–100% each; job-level 96/96 Wilson 96.2–100% |
+| Core tokens / verified | tokens/job | 370.0 median | 368.5 median | +0.4% | Predeclared materiality 20% not met; p50/p95 per agent-level in table above |
+| Core wall p50 (trial) | ms | 6772 | 6998 | −226 ms (−3.2%) | HL median diff −101 ms; bootstrap median-diff 95% CI −908 to +692 ms |
+| Core effect size (wall) | Cliff's δ | −0.16 | — | negligible–small | 8 vs 8 trials; inconsistent sign across agent levels (see core table) |
+| Crash recovery (fair) | trials | 4/4 (100%) | 4/4 (100%) | 0 | Wilson 4/4: 51.0–100% each; pooled fair 8/8 Wilson 67.6–100% |
+| Crash recovery (naive) | trials | — | 0/2 (0%) | −100% | Wilson 0/2: 0–65.8%; 2/4 jobs verified, 2 timed out at 25 s |
+| Crash recovery wall p50 | ms | 7493 | 7416 | +77 ms | Includes 6 s lease; see crash table for p50/max |
+| Stale fencing (fair) | trials | 2/2 rejected | 2/2 rejected | 0 | Wilson 2/2: 34.2–100% each; pooled fair 4/4 Wilson 51.0–100% |
+| Stale fencing (naive) | trials | — | 2/2 accepted (stale) | fail | Wrong next-stage input in 2/2 |
+| Fault521 recovery | jobs | 4/4 (100%) | 4/4 (100%) | 0 | 8 synthetic 521 attempts, all retried; 0 observed real 521; 0 HTTP 429 |
+| Models verified | jobs | — | — | 47/48 (97.9%) | Wilson 89.1–99.6%; one `muse` truncation cell 5/6 |
+| Latency p50/p95 (core) | ms | See core table per agent-level | — | — | Attempt p50 ~670 ms, p95 ~1.1–4.0 s by agent level; queue wait p95 grows with contention |
+
+**Reading:** steady-state correctness and fencing strongly favor neither
+protocol over the other on this bounded workload (negative for H1a/H2);
+recovery/fencing strongly separates fair from naive ablation (H1b/H5). Wall
+differences are gateway-noise-dominated (−3% median with CI spanning zero).
+
+**Cost model (explicit):** gateway exposes no pricing; USD fields are `null`
+(`cost_status="unavailable"`). Token proxy for main run is 69,925 tokens over
+489 logical calls (492 real 200 + 8 synthetic 521 attempts, 11 retries).
+No USD cost is imputed. Failure boundary: renew→enqueue→ack remains 3
+transactions; crash between renew/enqueue and ack can leave an idempotent
+next-stage row and, for a differing payload, raise `IdConflict` (not exercised
+outside the stale probe).
+
 ### Hypothesis outcomes summary
 
 | Hypothesis | Outcome |
@@ -422,7 +457,9 @@ pricing data exposed; stale is a no-model probe with no metrics).
   minor items, including truncated-response retry sleep/cancellation.
 - Fix in `2026dd7` addressed that item; final re-review at HEAD `232b1f6`
   (script commit `2026dd7`) returned **PASS** with no blockers or major
-  findings (one cosmetic wording clarification applied after). Reviewer
+  findings. Cosmetic wording clarification in `fcf90d4` (`232b1f6`→`fcf90d4`
+  results/scripts/SHA256SUMS unchanged); current HEAD `fcf90d4` verified
+  `sha256sum -c SHA256SUMS` 20/20 OK and `pytest tests/test_collab.py` 13/13 passed (this worktree). Reviewer
   independently recomputed oracle results (0 mismatches), checksums, script
   hashes, tests (13 passed), stale/crash/fault outcomes, and secret scans; no
   edits or PR state changes were made by the reviewer. The raw review
