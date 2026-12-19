@@ -1,0 +1,175 @@
+{
+  "active_root": "/var/tmp/pding/mansio-v1/active",
+  "cas_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction-f704b56/src",
+  "cases": [
+    {
+      "detail": {
+        "active_fs": "ext4",
+        "active_mode": "0o700",
+        "shared_fs": "nfs4",
+        "shared_mode": "0o700"
+      },
+      "duration_ms": 12.817,
+      "name": "layout_filesystems_and_permissions",
+      "ok": true
+    },
+    {
+      "detail": {
+        "catalog_under_active_root": true,
+        "object_mode": "0o400",
+        "object_under_shared_root": true
+      },
+      "duration_ms": 66.518,
+      "name": "artifact_publish_resolve_and_modes",
+      "ok": true
+    },
+    {
+      "detail": {
+        "forged": "not_found",
+        "outsider": "unauthorized",
+        "reader_unpublish": "unauthorized"
+      },
+      "duration_ms": 34.131,
+      "name": "artifact_access_control",
+      "ok": true
+    },
+    {
+      "detail": {
+        "republish_tampered": "integrity_error",
+        "tamper": "integrity_error"
+      },
+      "duration_ms": 56.958,
+      "name": "artifact_integrity_and_reopen",
+      "ok": true
+    },
+    {
+      "detail": {
+        "first": {
+          "removed_objects": 1,
+          "removed_temp_files": 1,
+          "skipped_leased": 1
+        },
+        "second": {
+          "removed_objects": 1,
+          "removed_temp_files": 1,
+          "skipped_leased": 0
+        }
+      },
+      "duration_ms": 221.757,
+      "name": "artifact_gc_grace_lease_staging",
+      "ok": true
+    },
+    {
+      "detail": {
+        "after_link_orphans_reclaimed": 1,
+        "before_link_left_object": false
+      },
+      "duration_ms": 73.865,
+      "name": "artifact_fsync_failure_modes",
+      "ok": true
+    },
+    {
+      "detail": {
+        "fifo_first": "m1",
+        "idempotent_ack_past_lease": true,
+        "renew_revision": 3
+      },
+      "duration_ms": 8.328,
+      "name": "mailbox_lifecycle_idempotency_fifo",
+      "ok": true
+    },
+    {
+      "detail": {
+        "boundary_ack_reason": "lease_expired",
+        "renew_extends_lease": true,
+        "stale_ack_reason": "fenced",
+        "takeover_attempt_fence": [
+          3,
+          3
+        ]
+      },
+      "duration_ms": 7.706,
+      "name": "mailbox_lease_boundary_and_fencing",
+      "ok": true
+    },
+    {
+      "detail": {
+        "same_owner_takeover_fenced": true,
+        "supersede_revision_fence_attempt_reset": true,
+        "terminal_rejected": true
+      },
+      "duration_ms": 6.271,
+      "name": "mailbox_supersede_and_same_owner_takeover",
+      "ok": true
+    },
+    {
+      "detail": {
+        "max_attempts_1_dead": true,
+        "max_attempts_2_dead": true,
+        "recovery_idempotent": true,
+        "scoped_recovery": true
+      },
+      "duration_ms": 11.551,
+      "name": "mailbox_dead_letter_and_recovery",
+      "ok": true
+    },
+    {
+      "detail": {
+        "orders": [
+          {
+            "mode": "0600",
+            "order": "cas_first",
+            "user_version": 7
+          },
+          {
+            "mode": "0600",
+            "order": "mailbox_first",
+            "user_version": 7
+          }
+        ]
+      },
+      "duration_ms": 72.183,
+      "name": "shared_db_open_order_and_preservation",
+      "ok": true
+    },
+    {
+      "detail": {
+        "artifact_v2_rejected": true,
+        "mailbox_v2_rejected": true,
+        "unversioned_artifact_table_rejected": true,
+        "unversioned_mailbox_table_rejected": true
+      },
+      "duration_ms": 37.684,
+      "name": "schema_version_mismatch_rejection",
+      "ok": true
+    },
+    {
+      "detail": {
+        "loose_file_tightened": true,
+        "parent_mode_preserved": "0755",
+        "umask000_modes": "0600"
+      },
+      "duration_ms": 8.581,
+      "name": "permissions_umask_and_parent",
+      "ok": true
+    },
+    {
+      "detail": {
+        "sqlite_sidecars_under_shared_root": []
+      },
+      "duration_ms": 9.34,
+      "name": "no_sqlite_files_under_shared_root",
+      "ok": true
+    }
+  ],
+  "experiment": "r0_local_correctness",
+  "failed": 0,
+  "finished_at": "2026-12-19T09:58:54Z",
+  "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+  "passed": 14,
+  "publisher_ref_uri": "cas://sha256/221e12a0d59aa99659f390b22ec27f5392dc23d4691a0877036ac8be163012e7",
+  "python": "3.12.16",
+  "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
+  "sqlite": "3.54.1",
+  "started_at": "2026-12-19T09:58:53Z"
+}

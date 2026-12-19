@@ -1,0 +1,44 @@
+{
+  "command": "/homes/pding/ml_lab/envs/pyco/bin/python3.12 -B /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r0_local_correctness.py --shared-root /nfs/ml_lab/projects/ml_lab/pding/mansio-v1 --active-root /var/tmp/pding/mansio-v1/active --cas-src /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction-f704b56/src --mailbox-src /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src --out /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r0.json",
+  "created_at": "2026-12-19T09:58:53Z",
+  "experiment": "R0",
+  "host": "lambda10",
+  "kernel": "5.15.0-177-generic",
+  "paths": {
+    "active_fs": "ext4   /dev/md126p2",
+    "active_root": "/var/tmp/pding/mansio-v1/active",
+    "cas_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction-f704b56/src",
+    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+    "results_dir": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1",
+    "shared_fs": "nfs4   sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab",
+    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
+    "v0_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/mansio-v0-archive"
+  },
+  "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+  "python": "3.12.16",
+  "python_bin": "/homes/pding/ml_lab/envs/pyco/bin/python3.12",
+  "resource_limits": {
+    "concurrency_requests": 0,
+    "cpu_affinity": "0",
+    "nice": "19",
+    "sustained_load_benchmarks": false,
+    "ulimit_cpu_seconds": 120,
+    "ulimit_file_size_kib": 65536,
+    "ulimit_open_files": 256,
+    "ulimit_virtual_memory_kib": 2097152
+  },
+  "safety": {
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_benchmarks_run": false,
+    "site_policy_confirmed": false
+  },
+  "source_commits": {
+    "experiment_script_dir": "34d44fed9664928f2608b78d29f3e31d20d1ee03",
+    "mansio_checkout_shared": "2810140c717ac471228864cb9c7de66f916e0ca0",
+    "pr594_minimal_core_src": "754e348ad930d3c3c79883c7e840e676da014828",
+    "pr595_artifact_reduction_src": "f704b56214595fa4b99ab8e7121f451800f58c5c",
+    "v0_archive_worktree": "4e4b2a19b473301d5c32addda71245da6c2d5377"
+  },
+  "source_script": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r0_local_correctness.py",
+  "sqlite": "3.54.1"
+}
