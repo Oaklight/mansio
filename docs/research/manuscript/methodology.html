@@ -24,6 +24,11 @@ table{width:100%;border-collapse:collapse;font-size:.9rem} th,td{border:1px soli
 <tr><td>Oracle</td><td>recomputed in summary.json; 96/96 jobs verified in core</td></tr>
 <tr><td>Checks</td><td>in_flight_calls_at_timeout=0, threads_alive_after_join=0, no duplicates</td></tr>
 </table>
+<section>
+<h3>Minimal swarm baseline (POSIX file+flock) — planned comparator</h3>
+<p>Source: <a href="https://swesweep.com/multi-agent/">swesweep.com/multi-agent</a> + <a href="https://github.com/Awayfaring/mini-swarm">mini-swarm</a> <a href="https://github.com/Awayfaring/mini-swarm/blob/main/docs/QUEUE.md">docs/QUEUE.md</a> (accessed 2026-12-19). Queue: <code>units.sh</code> POSIX shell over <code>open.txt/claimed.txt/done.txt/events.log</code> under <code>flock</code>; atomic claim, max 2/agent, no expiry (claims released only on agent exit; hard kill leaks), no per-project namespace. Distinct from PR #604 <code>sqlite_polling</code> (fair, leases/fences) and <code>sqlite_polling_naive</code>.</p>
+<p>Baselines: single-agent · sequential N · union (oracle upper bound, not a merged patch) · mini-swarm shared worktree · Mansio shared-project · Mansio overlapping multi-project. Budget matching required before causal claims: same wall-clock, same token/$ budget, same hidden-test suite, reported agent-hours/cost/compaction ablation/stale/crash; 2 h limits, 5 repos, high variance, single broken test zeroes result, no hierarchy/roles.</p>
+</section>
 <p>All numbers must be traced to committed JSONs/SHA256SUMS; no extrapolation.</p>
 </section>
 </main>

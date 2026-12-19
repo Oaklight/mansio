@@ -242,7 +242,19 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 <li>How to schedule an agent across overlapping projects with per-project namespaces, bounded coalescing, and backpressure without a central orchestrator — and what failure modes (crash before commit, stale takeover, hard kill) the POSIX queue leaves open that Mansio’s fencing must close?</li>
 <li>Cost model: with matched time <em>and</em> matched cost, does swarm advantage persist without compaction, and does it generalize beyond the 5 repos / 2 h / 5-agent point?</li>
 </ul>
+<div class="callout"><strong>MINIMAL SWARM BASELINE — distinct from fair SQLite polling.</strong> In Mansio research, <em>mini-swarm (POSIX file+flock shared queue, one worktree)</em> is a separate <strong>minimal swarm baseline</strong>: N agents, shared queue, atomic claim, no mailbox leases/fencing, no per-project isolation, no artifact CAS. This is <em>not</em> conflated with PR #604's <code>sqlite_polling</code> (fair SQLite polling with leases/fences) or <code>sqlite_polling_naive</code> (ablation without fencing). Future comparisons will run all three at matched budgets.</div>
 <p>We will use the minimal queue as an explicit comparator in future Mansio multi-project experiments, keeping the union-oracle vs merged-patch distinction and reporting wall-time, cost, steps, and agent-hours separately.</p>
+
+<h3>9.8 Budget-matched comparison plan (required before causal claims)</h3>
+<p><strong>Do not claim swarm gains are causal until budgets are matched.</strong> The source itself shows budget sensitivity: sequential accumulates N× time/cost; swarm is capped at 2 h; compaction changes the 10-agent result (51 with vs 33 without). Mansio's plan for a minimal-swarm vs Mansio comparison is:</p>
+<table>
+<tr><th>Dimension</th><th>Matched</th><th>Reported separately</th></tr>
+<tr><td>Time</td><td>Same wall-clock limit (e.g. 2 h)</td><td>Agent-hours (N × active time), idle/wait</td></tr>
+<tr><td>Cost</td><td>Same token/$ budget</td><td>Tokens, steps, #calls, cost/agent</td></tr>
+<tr><td>Quality</td><td>Same hidden-test/regression suite</td><td>Bugs fixed, regressions, zeroing single-test rule</td></tr>
+<tr><td>Failure</td><td>Same crash/stale injection</td><td>Compaction on/off, claim/stale behavior</td></tr>
+</table>
+<p>Systems to compare at same N: (i) single-agent, (ii) sequential N, (iii) independent union (oracle upper bound, not deployable), (iv) mini-swarm shared-queue, (v) Mansio shared-project, (vi) Mansio overlapping multi-project. Report high variance explicitly (5 repos, 2 h, single broken test zeroes result, limited reruns, no hierarchy/roles).</p>
 </section>
 
 <section id="threats">
