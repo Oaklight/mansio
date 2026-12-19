@@ -56,6 +56,45 @@ class SafePoint(str, Enum):
     MID_TURN = "mid_turn"
 
 
+DEFAULT_LEASE_MS = 120_000
+"""Default mailbox lease; covers the default Rosetta 90 s call timeout."""
+
+LEASE_SAFETY_MARGIN_MS = 5_000
+"""Extra margin required above an adapter's declared invoke timeout."""
+
+
+def adapter_invoke_timeout_ms(adapter: object) -> int | None:
+    """Return an adapter's declared maximum invoke duration, if any."""
+    value = getattr(adapter, "invoke_timeout_ms", None)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise TypeError(
+            "adapter invoke_timeout_ms must be a positive integer or None"
+        )
+    return value
+
+
+def validate_lease_for_adapter(lease_ms: int, adapter: object) -> None:
+    """Reject a lease shorter than the adapter's declared call timeout.
+
+    The adapter contract is optional: an adapter that knows its per-call
+    timeout exposes ``invoke_timeout_ms``.  The worker's blocking ``invoke``
+    has no heartbeat, so the lease must outlive the call plus a safety margin;
+    otherwise a slow turn could lose its lease and be retried concurrently.
+    """
+    timeout_ms = adapter_invoke_timeout_ms(adapter)
+    if timeout_ms is None:
+        return
+    minimum = timeout_ms + LEASE_SAFETY_MARGIN_MS
+    if lease_ms < minimum:
+        raise ValueError(
+            f"lease_ms={lease_ms} is too short for adapter "
+            f"invoke_timeout_ms={timeout_ms}; require at least {minimum} ms "
+            f"(timeout + {LEASE_SAFETY_MARGIN_MS} ms margin)"
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class RuntimeCapabilities:
     """Capability record in the same shape as agentabi's typed contract.
@@ -232,6 +271,11 @@ class RuntimeAdapter(Protocol):
 
     def capabilities(self) -> RuntimeCapabilities: ...
 
+    @property
+    def invoke_timeout_ms(self) -> int | None:
+        """Maximum expected duration of one invoke, or None when unknown."""
+        ...
+
     def safe_point(self) -> SafePoint: ...
 
     def invoke(self, request: TurnRequest, safe_point: SafePoint) -> TurnResult: ...
@@ -343,6 +387,8 @@ class CircuitBreaker:
 
 __all__ = [
     "CAPABILITY_STATUSES",
+    "DEFAULT_LEASE_MS",
+    "LEASE_SAFETY_MARGIN_MS",
     "ArtifactPayload",
     "BreakerState",
     "CircuitBreaker",
@@ -355,4 +401,6 @@ __all__ = [
     "TurnRequest",
     "TurnResult",
     "WakeBudget",
+    "adapter_invoke_timeout_ms",
+    "validate_lease_for_adapter",
 ]

@@ -38,7 +38,9 @@ New stdlib modules:
 - `src/mansio_v1/worker.py` — `AgentWorker` over `Mailbox` + `LocalCas` with a
   namespaced `runtime_meta`/`runtime_effects` journal.
 - `src/mansio_v1/rosetta.py` — OpenAI-compatible chat adapter using the
-  documented tunnel `connect_to` pattern and stdlib HTTPS only.
+  documented tunnel `connect_to` pattern and stdlib HTTPS only. Its default
+  capabilities mark idle/safe_point `experimental`; `probe()` must perform a
+  successful live request before they are upgraded to `verified`.
 - `src/mansio_v1/agentabi_adapter.py` — optional, lazy-import adapter. No
   module-level `agentabi` import and no declared dependency; default
   capabilities stay `theoretical`, so the worker defers until a live probe
@@ -106,6 +108,14 @@ one SQLite file on local ext4.
   non-empty text; replies carry `revises` and incremented `hop`.
 - **Hop**: messages at `max_hop` are acknowledged as `hop_limit` without
   invoking the runtime and remain readable in the mailbox.
+- **Lease/timeout contract**: adapters that know their maximum call duration
+  expose `invoke_timeout_ms` (Rosetta: `ceil(timeout * 1000)`). The worker
+  rejects `lease_ms < invoke_timeout_ms + 5000 ms` with `ValueError`.
+  `AgentWorker` defaults to 120 000 ms and the Rosetta adapter defaults to a
+  90 000 ms timeout, so the defaults are compatible; a deployment that raises
+  the timeout must also raise the lease or add a heartbeat. An adapter that
+  violates its own declared timeout still loses the lease and is fenced by
+  `renew`/`save_result`, so its stale result is never committed or replied.
 
 ## Comparison of existing source interfaces
 
@@ -147,7 +157,13 @@ New coverage (`tests/test_runtime_contract.py`, `tests/test_worker.py`):
 - lease takeover rejects stale ACK; wake hint without row does nothing;
 - budget exhaustion keeps the message pending and readable; hop suppression;
 - revision/retraction/cycle validation; shared DB schema versioning;
-- optional agentabi adapter and Rosetta adapter configuration/prompt tests.
+- optional agentabi adapter and Rosetta adapter configuration/prompt tests;
+- oversized adapter output ACKed as `invalid_output`; Rosetta response cap
+  (`1 MiB`) and `spawn=unsupported` metadata;
+- lease validation against `invoke_timeout_ms` (including the default
+  120 s / 90 s pair), long inference inside the declared timeout, long
+  inference past the lease fenced stale, and Rosetta `probe()` gating of
+  `verified` idle/safe_point capabilities.
 
 Live opt-in E2E (`tests/test_e2e_rosetta.py`,
 `scripts/e2e_two_agent.py`):
@@ -162,14 +178,17 @@ Observed 2026-12-19 with `inkling-2-small` over `127.0.0.1:18443` (SNI
 `rosetta.service.oaklight.top`): three turns (`alice` → `bob` → `alice`), four
 mailbox rows (three acked, final pending for `user`), final hop 3, final
 artifact `sha256:f0bdd81e...` resolving as `user` with `pass: true`, elapsed
-about 2.5 s. (Re-run values vary by model output.)
+about 2.5 s. (Re-run values vary by model output.) The script now runs one
+initial `probe()` request before those turns; the observation above predates
+that probe addition and was not re-run in this rewrite.
 
 ## Limits and rollback
 
 - Runtime invocation is at-least-once if a crash occurs before the journal
   commit; the journal makes commit/ack/reply idempotent after that point.
-- No background lease heartbeat: set `lease_ms` longer than the adapter timeout
-  or add a heartbeat before long-running adapters.
+- No background lease heartbeat: the explicit contract requires
+  `lease_ms >= invoke_timeout_ms + 5000 ms`; an adapter that overruns its own
+  timeout is fenced but may be retried, so keep `invoke_timeout_ms` truthful.
 - Budget/breaker state is per worker instance in memory; persistence and
   single-flight wake scheduling remain later work.
 - Delivery uses polling (`poll_once`); `wake_hint` is not a transport.

@@ -13,6 +13,8 @@ from mansio_v1.artifacts import ArtifactRef, LocalCas
 from mansio_v1.envelope import Envelope
 from mansio_v1.mailbox import Mailbox, NotFound, StaleFence
 from mansio_v1.runtime import (
+    DEFAULT_LEASE_MS,
+    LEASE_SAFETY_MARGIN_MS,
     ArtifactPayload,
     BreakerState,
     RuntimeCapabilities,
@@ -58,11 +60,20 @@ def _caps(**overrides):
 
 
 class FakeAdapter:
-    def __init__(self, handler=None, *, caps=None, point=SafePoint.IDLE, name="fake"):
+    def __init__(
+        self,
+        handler=None,
+        *,
+        caps=None,
+        point=SafePoint.IDLE,
+        name="fake",
+        invoke_timeout_ms=None,
+    ):
         self._name = name
         self._handler = handler
         self._caps = caps or _caps()
         self._point = point
+        self.invoke_timeout_ms = invoke_timeout_ms
         self.calls = []
 
     @property
@@ -592,7 +603,11 @@ def test_rosetta_adapter_config_and_prompt() -> None:
     adapter = RosettaChatAdapter(api_key="unused")
     assert adapter.connect_to == parse_connect_to(DEFAULT_CONNECT_TO)
     assert adapter.host == "rosetta.service.oaklight.top"
-    assert adapter.capabilities().idle == "verified"
+    # Static construction never claims verified; probe() must succeed first.
+    assert adapter.capabilities().idle == "experimental"
+    assert adapter.capabilities().safe_point == "experimental"
+    assert adapter.capabilities().supported_safe_points() == frozenset()
+    assert adapter.invoke_timeout_ms == 90_000
 
     from mansio_v1.runtime import TurnRequest
 
@@ -881,3 +896,156 @@ def test_rosetta_response_read_is_bounded(monkeypatch) -> None:
     with pytest.raises(rosetta.RosettaError, match="exceeds"):
         adapter._request("prompt")
     assert adapter.capabilities().spawn == "unsupported"
+
+
+def test_lease_contract_validates_adapter_timeout(tmp_path: Path) -> None:
+    from mansio_v1.rosetta import RosettaChatAdapter
+
+    clock = Clock()
+    db, cas, box = _make(tmp_path, clock)
+    rosetta = RosettaChatAdapter(api_key="unused")
+    assert rosetta.invoke_timeout_ms == 90_000
+    assert DEFAULT_LEASE_MS >= 90_000 + LEASE_SAFETY_MARGIN_MS
+    with pytest.raises(ValueError, match="lease_ms"):
+        AgentWorker(
+            "alice", box, rosetta, db_path=db, cas=cas, clock=clock,
+            lease_ms=90_000 + LEASE_SAFETY_MARGIN_MS - 1,
+        )
+    with AgentWorker("alice", box, rosetta, db_path=db, cas=cas, clock=clock):
+        pass
+    with AgentWorker(
+        "alice", box, rosetta, db_path=db, cas=cas, clock=clock,
+        lease_ms=90_000 + LEASE_SAFETY_MARGIN_MS,
+    ):
+        pass
+
+    slow_fake = FakeAdapter(invoke_timeout_ms=120_000)
+    with pytest.raises(ValueError, match="lease_ms"):
+        AgentWorker("alice", box, slow_fake, db_path=db, cas=cas, clock=clock)
+    with AgentWorker(
+        "alice", box, slow_fake, db_path=db, cas=cas, clock=clock, lease_ms=125_000
+    ):
+        pass
+    malformed = FakeAdapter(invoke_timeout_ms=True)
+    with pytest.raises(TypeError, match="invoke_timeout_ms"):
+        AgentWorker("alice", box, malformed, db_path=db, cas=cas, clock=clock)
+
+
+def test_long_inference_within_declared_timeout_survives_default_lease(
+    tmp_path: Path,
+) -> None:
+    clock = Clock(1_000)
+    db, cas, box = _make(tmp_path, clock)
+    calls = []
+
+    def slow_handler(request, safe_point):
+        calls.append(request.message_id)
+        # Near the declared 90 s timeout, still inside the default lease.
+        clock.advance(89_999)
+        return TurnResult(text="slow-ok", reply_to="user")
+
+    adapter = FakeAdapter(slow_handler, invoke_timeout_ms=90_000)
+    with AgentWorker(
+        "alice", box, adapter, db_path=db, cas=cas, clock=clock
+    ) as worker:
+        box.enqueue("alice", _envelope_body("long"), sender="user", message_id="m1")
+        result = worker.poll_once()
+        assert result.status == "acked"
+        assert result.reused_effect is False
+        assert calls == ["m1"]
+        replies = box.list_messages(recipient="user")
+        assert len(replies) == 1
+        assert Envelope.from_body(replies[0].body).text == "slow-ok"
+
+
+def test_long_inference_past_lease_is_stale_fenced_and_retried_fresh(
+    tmp_path: Path,
+) -> None:
+    clock = Clock(1_000)
+    db, cas, box = _make(tmp_path, clock)
+    calls = []
+    lease_ms = 90_000 + LEASE_SAFETY_MARGIN_MS
+
+    def slow_a(request, safe_point):
+        calls.append("A")
+        clock.advance(lease_ms)
+        return TurnResult(text="A-stale", reply_to="user")
+
+    adapter_a = FakeAdapter(slow_a, invoke_timeout_ms=90_000)
+    with AgentWorker(
+        "alice", box, adapter_a, db_path=db, cas=cas, clock=clock,
+        lease_ms=lease_ms,
+    ) as worker_a:
+        box.enqueue("alice", _envelope_body("work"), sender="user", message_id="m1")
+        result_a = worker_a.poll_once()
+        assert result_a.status == "stale"
+        assert calls == ["A"]
+        assert box.list_messages(recipient="user") == []
+        assert box.get("m1").status == "claimed"
+        import sqlite3
+
+        conn = sqlite3.connect(db)
+        try:
+            assert conn.execute("SELECT COUNT(*) FROM runtime_effects").fetchone()[0] == 0
+        finally:
+            conn.close()
+
+    clock.advance(1)
+    adapter_b = FakeAdapter(
+        lambda req, sp: (calls.append("B"), TurnResult(text="B-fresh", reply_to="user"))[1],
+        invoke_timeout_ms=90_000,
+    )
+    with AgentWorker(
+        "alice", box, adapter_b, db_path=db, cas=cas, clock=clock,
+        lease_ms=lease_ms,
+    ) as worker_b:
+        result_b = worker_b.poll_once()
+        assert result_b.status == "acked"
+        assert result_b.reused_effect is False
+        assert calls == ["A", "B"]
+        replies = box.list_messages(recipient="user")
+        assert len(replies) == 1
+        assert Envelope.from_body(replies[0].body).text == "B-fresh"
+
+
+def test_rosetta_probe_gates_verified_capabilities(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from mansio_v1.rosetta import RosettaChatAdapter, RosettaError
+
+    clock = Clock()
+    db, cas, box = _make(tmp_path, clock)
+    adapter = RosettaChatAdapter(api_key="unused")
+    assert adapter.capabilities().idle == "experimental"
+    prompts = []
+    monkeypatch.setattr(
+        adapter,
+        "_request",
+        lambda prompt: (prompts.append(prompt), "OK")[1],
+    )
+    with AgentWorker(
+        "alice", box, adapter, db_path=db, cas=cas, clock=clock
+    ) as worker:
+        box.enqueue("alice", _envelope_body("hello"), sender="user", message_id="m1")
+        deferred = worker.poll_once()
+        assert deferred.status == "deferred_safe_point"
+        assert prompts == []
+        assert box.get("m1").status == "pending"
+
+        caps = adapter.probe()
+        assert caps.idle == "verified"
+        assert caps.safe_point == "verified"
+        assert SafePoint.IDLE in caps.supported_safe_points()
+        assert prompts == ["Reply with exactly: OK"]
+
+        # The worker observes the upgraded capability record and now runs.
+        result = worker.poll_once()
+        assert result.status == "acked"
+        assert len(prompts) == 2
+
+    failed = RosettaChatAdapter(api_key="unused")
+    monkeypatch.setattr(failed, "_request", lambda prompt: "")
+    with pytest.raises(RosettaError, match="empty"):
+        failed.probe()
+    assert failed.capabilities().idle == "experimental"
+    assert failed.capabilities().safe_point == "experimental"

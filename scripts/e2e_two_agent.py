@@ -18,6 +18,7 @@ import os
 import sys
 import tempfile
 import time
+from dataclasses import replace
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -124,6 +125,9 @@ def run_two_agent_e2e(
         prompt_builder=alice_prompt,
         response_builder=alice_response,
     )
+    # Run a live probe before enabling the verified safe point; the static
+    # adapter construction alone never claims verified capabilities.
+    probe_caps = alice_adapter.probe()
     bob_adapter = RosettaChatAdapter(
         name="bob-rosetta",
         model=model,
@@ -133,6 +137,7 @@ def run_two_agent_e2e(
         timeout=timeout,
         prompt_builder=bob_prompt,
         response_builder=bob_response,
+        capabilities=replace(probe_caps, runtime="bob-rosetta"),
     )
     turns = []
     artifacts = []
@@ -241,6 +246,7 @@ def run_two_agent_e2e(
         "ok": ok,
         "model": model,
         "host": host,
+        "probe_ok": True,
         "connect_to": (
             parse_connect_to(connect_to)
             if connect_to

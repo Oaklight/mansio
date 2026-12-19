@@ -54,6 +54,7 @@ from mansio_v1.mailbox import (
     StaleFence,
 )
 from mansio_v1.runtime import (
+    DEFAULT_LEASE_MS,
     ArtifactPayload,
     BreakerState,
     CircuitBreaker,
@@ -62,6 +63,7 @@ from mansio_v1.runtime import (
     TurnRequest,
     TurnResult,
     WakeBudget,
+    validate_lease_for_adapter,
 )
 
 RUNTIME_DB_SCHEMA_VERSION = 1
@@ -414,7 +416,7 @@ class AgentWorker:
         db_path: str | Path | None = None,
         cas: LocalCas | None = None,
         clock: Callable[[], int] | None = None,
-        lease_ms: int = 30_000,
+        lease_ms: int = DEFAULT_LEASE_MS,
         max_hop: int = 4,
         budget: WakeBudget | None = None,
         breaker: CircuitBreaker | None = None,
@@ -424,6 +426,7 @@ class AgentWorker:
             raise ValueError("agent_id must be non-empty")
         if lease_ms <= 0:
             raise ValueError("lease_ms must be positive")
+        validate_lease_for_adapter(lease_ms, adapter)
         if max_hop < 1 or max_hop > MAX_HOP:
             raise ValueError(f"max_hop must be in [1, {MAX_HOP}]")
         self.agent_id = agent_id
@@ -610,6 +613,7 @@ class AgentWorker:
         )
         if not pending:
             return RunResult(status="idle", woke_hint=woke)
+        self._policy = SafePointPolicy(self._adapter.capabilities())
         safe_point = self._policy.resolve(self._adapter.safe_point())
         if safe_point is None:
             return RunResult(status="deferred_safe_point", woke_hint=woke)

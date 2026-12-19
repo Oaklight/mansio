@@ -16,10 +16,12 @@ from __future__ import annotations
 
 import http.client
 import json
+import math
 import os
 import socket
 import ssl
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any
 
 from mansio_v1.runtime import (
@@ -126,16 +128,22 @@ class RosettaChatAdapter:
         self.connect_to = connect_to
         self._api_key = api_key
         self._api_key_env = api_key_env
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)):
+            raise TypeError("timeout must be a positive number of seconds")
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("timeout must be a positive finite number of seconds")
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.timeout = timeout
         self._prompt_builder = prompt_builder or default_prompt
         self._response_builder = response_builder
+        # No static verified claim: callers must run probe() (a live request
+        # that succeeds) before idle/safe_point are upgraded to verified.
         self._capabilities = capabilities or RuntimeCapabilities(
             runtime=self._name,
             transport="https-connect-to",
-            idle="verified",
-            safe_point="verified",
+            idle="experimental",
+            safe_point="experimental",
             queue_next_turn="unsupported",
             cancel="unsupported",
             resume="unsupported",
@@ -149,6 +157,25 @@ class RosettaChatAdapter:
         return self._name
 
     def capabilities(self) -> RuntimeCapabilities:
+        return self._capabilities
+
+    @property
+    def invoke_timeout_ms(self) -> int:
+        return int(math.ceil(self.timeout * 1000))
+
+    def probe(self) -> RuntimeCapabilities:
+        """Run one live request and mark idle/safe_point verified on success.
+
+        The probe is deliberately separate from construction: a static
+        ``verified`` claim is not evidence.  A failed or empty probe raises
+        ``RosettaError`` and leaves capabilities unchanged.
+        """
+        content = self._request("Reply with exactly: OK")
+        if not content:
+            raise RosettaError("Rosetta probe returned empty content")
+        self._capabilities = replace(
+            self._capabilities, idle="verified", safe_point="verified"
+        )
         return self._capabilities
 
     def safe_point(self) -> SafePoint:

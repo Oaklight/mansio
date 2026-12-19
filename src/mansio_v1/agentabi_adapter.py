@@ -127,6 +127,10 @@ class AgentAbiSessionAdapter:
     def capabilities(self) -> RuntimeCapabilities:
         return self._capabilities
 
+    @property
+    def invoke_timeout_ms(self) -> int | None:
+        return None
+
     def safe_point(self) -> SafePoint:
         """Observe the one-shot session as idle between turns.
 
