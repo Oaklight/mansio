@@ -125,6 +125,8 @@ def main() -> int:
                 "timeouts": agg["timeouts"],
                 "empty_responses": agg["empty_responses"],
                 "truncated_responses": agg["truncated_responses"],
+                "failed_stage_counts": agg.get("failed_stage_counts", {}),
+                "advisory_failure_counts": agg.get("advisory_failure_counts", {}),
                 "prompt_tokens": agg["prompt_tokens"],
                 "completion_tokens": agg["completion_tokens"],
                 "reasoning_tokens": agg["reasoning_tokens"],
