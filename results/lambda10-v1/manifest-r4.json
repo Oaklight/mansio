@@ -1,0 +1,94 @@
+{
+  "command": "/homes/pding/ml_lab/envs/pyco/bin/python3.12 -B /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-scaling-ladder/scripts/migration/experiments/r4_scaling_ladder.py --active-root /var/tmp/pding/mansio-v1/active --shared-root /nfs/ml_lab/projects/ml_lab/pding/mansio-v1 --mailbox-src /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src --messages-ladder 24,100,300,1000 --consumers-ladder 1,2,4,8,16,32 --repeats 3 --warmups 1 --work-ms 1 --cell-timeout-s 30 --total-budget-s 300 --max-load1 4.0 --min-avail-mb 32768 --label  --out /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r4.json",
+  "created_at": "2026-12-19T12:09:42Z",
+  "experiment": "R4",
+  "host": "lambda10",
+  "kernel": "5.15.0-177-generic",
+  "label": "",
+  "parameters": {
+    "r1_seq_per_cell": "10",
+    "r3_messages": "24",
+    "r4_cell_timeout_s": "30",
+    "r4_consumers_ladder": "1,2,4,8,16,32",
+    "r4_max_load1": "4.0",
+    "r4_messages_ladder": "24,100,300,1000",
+    "r4_min_avail_mb": "32768",
+    "r4_repeats": "3",
+    "r4_total_budget_s": "300",
+    "r4_warmups": "1",
+    "r4_work_ms": "1"
+  },
+  "paths": {
+    "active_fs": "ext4   /dev/md126p2",
+    "active_root": "/var/tmp/pding/mansio-v1/active",
+    "cas_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction/src",
+    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+    "results_dir": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1",
+    "shared_fs": "nfs4   sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab",
+    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
+    "v0_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/mansio-v0-archive"
+  },
+  "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+  "python": "3.12.16",
+  "python_bin": "/homes/pding/ml_lab/envs/pyco/bin/python3.12",
+  "resource_limits": {
+    "concurrency_requests": 0,
+    "cpu_affinity": "0",
+    "nice": "19",
+    "r4_cell_timeout_s": 30.0,
+    "r4_sqlite_consumers_max": 32,
+    "r4_total_budget_s": 300.0,
+    "r4_worker_rlimit_as_mib": 512,
+    "r4_worker_rlimit_cpu_s": 20,
+    "r4_worker_rlimit_fsize_mib": 64,
+    "r4_worker_rlimit_nofile": 128,
+    "sustained_load_benchmarks": false,
+    "ulimit_cpu_seconds": 120,
+    "ulimit_file_size_kib": 65536,
+    "ulimit_open_files": 256,
+    "ulimit_virtual_memory_kib": 2097152
+  },
+  "safety": {
+    "bounded_fixed_work_only": true,
+    "contention_stop_metric": "other_user_runnable_tasks",
+    "host_classification": "CELS managed compute environment (LAMBDA); compute nodes permit CPU jobs",
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_benchmarks_run": false,
+    "site_owner_specific_approval": "unconfirmed",
+    "site_policy_checked": true,
+    "site_policy_confirmed": false,
+    "site_policy_sources": [
+      "https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/",
+      "https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/",
+      "https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/"
+    ]
+  },
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "compare_r4.py": "ea5b550510807352813fdbd8ab6487a7d98f8a81a3282d41c6a70ae04d94c928",
+    "mailbox_worker.py": "198bd048137dea83bc02e21a8c61ed0743491a11150ed673b8b30f5c9311010f",
+    "r0_local_correctness.py": "fc311e29f9fe49e1cf67348cbfb537c5736ef1e68ebb565de5e53270f9d248d1",
+    "r1_notification_auth.py": "217d365c93d797bbe4b8ead44fd85b08ca1dd6597c59cfe2d10c0d9f723dd5a0",
+    "r2_crash_redelivery.py": "5cac8b0fb10bfd4284a9fcb6702811f313a60ef3b6e935bd0ca5184d28f65944",
+    "r3_coordination_patterns.py": "753448a33a06e37e5aa68d89b6a80aa202e1d212d8fa6ef15d1ccb4baea02b4d",
+    "r4_scaling_ladder.py": "dab7bab3b8f01a881a7e94e1b2c511a2d33e82f3b80c8b04bde0144cce3ebf70",
+    "r5_model_coordination.py": "3924a6b3660e7a969a50b202cd6f2134f0fd454251d936cc69869b875dd1d885",
+    "run_experiments.sh": "12ad8a507aca8646a2e4d831cd6c7948d76d4ac5627124ceab32df9081083945",
+    "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f",
+    "scaling_worker.py": "00dcf63231171fba3960a43a6861d374bf2244163d27d3ceacc5762f4ae48c89"
+  },
+  "source_commits": {
+    "experiment_script_dir": "6cd8719915f6",
+    "mansio_checkout_shared": "2810140c717a",
+    "pr594_minimal_core_src": "754e348ad930",
+    "pr595_artifact_reduction_src": "2d084b8d45fd",
+    "v0_archive_worktree": "4e4b2a19b473"
+  },
+  "source_script": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-scaling-ladder/scripts/migration/experiments/r4_scaling_ladder.py",
+  "sqlite": "3.54.1",
+  "worktree_dirty": {
+    "experiment_script_dir": false,
+    "pr594_minimal_core_src": false,
+    "pr595_artifact_reduction_src": false
+  }
+}
