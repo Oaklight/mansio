@@ -1,0 +1,75 @@
+{
+  "phase": "B",
+  "aborted": null,
+  "cells": [
+    {
+      "mode": "real",
+      "tokens": 5000,
+      "concurrency": 100,
+      "repeat": 1,
+      "requested": 200,
+      "ok": 200,
+      "http_error": 0,
+      "timeout": 0,
+      "other_error": 0,
+      "incomplete": 0,
+      "other": {},
+      "status": "OK",
+      "wall_s": 13.42,
+      "server_cpu_pct": 166.2,
+      "server_rss_mib": 138.2,
+      "rps_ok": 14.9,
+      "lat_ms": {
+        "p50": 5547.42,
+        "p95": 10332.45,
+        "max": 10445.41
+      }
+    },
+    {
+      "mode": "real",
+      "tokens": 5000,
+      "concurrency": 100,
+      "repeat": 2,
+      "requested": 200,
+      "ok": 200,
+      "http_error": 0,
+      "timeout": 0,
+      "other_error": 0,
+      "incomplete": 0,
+      "other": {},
+      "status": "OK",
+      "wall_s": 17.35,
+      "server_cpu_pct": 168.1,
+      "server_rss_mib": 135.7,
+      "rps_ok": 11.5,
+      "lat_ms": {
+        "p50": 7517.2,
+        "p95": 13067.16,
+        "max": 13281.68
+      }
+    },
+    {
+      "mode": "real",
+      "tokens": 5000,
+      "concurrency": 100,
+      "repeat": 3,
+      "requested": 200,
+      "ok": 200,
+      "http_error": 0,
+      "timeout": 0,
+      "other_error": 0,
+      "incomplete": 0,
+      "other": {},
+      "status": "OK",
+      "wall_s": 16.47,
+      "server_cpu_pct": 166.4,
+      "server_rss_mib": 138.9,
+      "rps_ok": 12.1,
+      "lat_ms": {
+        "p50": 7033.64,
+        "p95": 12697.61,
+        "max": 12787.56
+      }
+    }
+  ]
+}

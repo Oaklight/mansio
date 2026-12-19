@@ -1,0 +1,116 @@
+{
+  "phase": "A",
+  "results": [
+    {
+      "tokens": 1000,
+      "components_ms": {
+        "sha256": {
+          "p50": 0.0004,
+          "p95": 0.0005
+        },
+        "select_fetchall": {
+          "p50": 0.5803,
+          "p95": 0.5969
+        },
+        "compare_loop_python": {
+          "p50": 0.0381,
+          "p95": 0.0384
+        },
+        "update_commit": {
+          "p50": 0.0024,
+          "p95": 0.0026
+        },
+        "index_lookup_by_hash": {
+          "p50": 0.0016,
+          "p95": 0.0018
+        },
+        "has_tokens": {
+          "p50": 0.002,
+          "p95": 0.0023
+        },
+        "validate_detailed_total": {
+          "p50": 0.6346,
+          "p95": 0.6519
+        }
+      },
+      "cprofile_top_by_tottime": [
+        "26202 function calls in 0.033 seconds",
+        "",
+        "   Ordered by: internal time",
+        "   List reduced from 20 to 8 due to restriction <8>",
+        "",
+        "   ncalls  tottime  percall  cumtime  percall filename:lineno(function)",
+        "       50    0.028    0.001    0.028    0.001 {method 'fetchall' of 'sqlite3.Cursor' objects}",
+        "       50    0.002    0.000    0.033    0.001 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:625(validate_detailed)",
+        "    25100    0.001    0.000    0.001    0.000 {built-in method _hashlib.compare_digest}",
+        "      150    0.000    0.000    0.000    0.000 {method 'execute' of 'sqlite3.Connection' objects}",
+        "       50    0.000    0.000    0.000    0.000 {method 'commit' of 'sqlite3.Connection' objects}",
+        "       50    0.000    0.000    0.000    0.000 {method 'isoformat' of 'datetime.datetime' objects}",
+        "       50    0.000    0.000    0.000    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:1104(has_tokens)",
+        "       50    0.000    0.000    0.000    0.000 <string>:2(__init__)"
+      ],
+      "threaded_validate_detailed": [
+        {
+          "mode": "validate_detailed",
+          "threads": 1,
+          "calls": 200,
+          "success": 200,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 1192.2,
+          "wall_s": 0.168
+        },
+        {
+          "mode": "validate_detailed",
+          "threads": 32,
+          "calls": 192,
+          "success": 192,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 67.8,
+          "wall_s": 2.834
+        },
+        {
+          "mode": "validate_detailed",
+          "threads": 100,
+          "calls": 500,
+          "success": 500,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 28.5,
+          "wall_s": 17.52
+        },
+        {
+          "mode": "select_only_no_write",
+          "threads": 1,
+          "calls": 200,
+          "success": 200,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 546.4,
+          "wall_s": 0.366
+        },
+        {
+          "mode": "select_only_no_write",
+          "threads": 32,
+          "calls": 192,
+          "success": 192,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 37.5,
+          "wall_s": 5.118
+        },
+        {
+          "mode": "select_only_no_write",
+          "threads": 100,
+          "calls": 500,
+          "success": 500,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 27.0,
+          "wall_s": 18.516
+        }
+      ]
+    }
+  ]
+}

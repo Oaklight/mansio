@@ -1,0 +1,317 @@
+{
+  "phase": "A",
+  "results": [
+    {
+      "tokens": 1,
+      "components_ms": {
+        "sha256": {
+          "p50": 0.0004,
+          "p95": 0.0004
+        },
+        "select_fetchall": {
+          "p50": 0.0026,
+          "p95": 0.0029
+        },
+        "compare_loop_python": {
+          "p50": 0.0002,
+          "p95": 0.0003
+        },
+        "update_commit": {
+          "p50": 0.0023,
+          "p95": 0.0024
+        },
+        "index_lookup_by_hash": {
+          "p50": 0.0015,
+          "p95": 0.0016
+        },
+        "has_tokens": {
+          "p50": 0.0015,
+          "p95": 0.0017
+        },
+        "validate_detailed_total": {
+          "p50": 0.0117,
+          "p95": 0.0131
+        }
+      },
+      "cprofile_top_by_tottime": [
+        "4802 function calls in 0.003 seconds",
+        "",
+        "   Ordered by: internal time",
+        "   List reduced from 20 to 8 due to restriction <8>",
+        "",
+        "   ncalls  tottime  percall  cumtime  percall filename:lineno(function)",
+        "      600    0.001    0.000    0.001    0.000 {method 'execute' of 'sqlite3.Connection' objects}",
+        "      200    0.001    0.000    0.001    0.000 {method 'commit' of 'sqlite3.Connection' objects}",
+        "      200    0.001    0.000    0.003    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:625(validate_detailed)",
+        "      200    0.000    0.000    0.000    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}",
+        "      200    0.000    0.000    0.000    0.000 {method 'isoformat' of 'datetime.datetime' objects}",
+        "      200    0.000    0.000    0.001    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:1104(has_tokens)",
+        "      200    0.000    0.000    0.000    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:94(_hash_token)",
+        "      200    0.000    0.000    0.000    0.000 <string>:2(__init__)"
+      ],
+      "threaded_validate_detailed": [
+        {
+          "threads": 1,
+          "calls": 200,
+          "success": 200,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 28882.9,
+          "wall_s": 0.007
+        },
+        {
+          "threads": 32,
+          "calls": 192,
+          "success": 192,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 5619.0,
+          "wall_s": 0.034
+        },
+        {
+          "threads": 100,
+          "calls": 500,
+          "success": 500,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 2589.2,
+          "wall_s": 0.193
+        }
+      ]
+    },
+    {
+      "tokens": 100,
+      "components_ms": {
+        "sha256": {
+          "p50": 0.0007,
+          "p95": 0.0008
+        },
+        "select_fetchall": {
+          "p50": 0.0671,
+          "p95": 0.0993
+        },
+        "compare_loop_python": {
+          "p50": 0.004,
+          "p95": 0.0041
+        },
+        "update_commit": {
+          "p50": 0.0025,
+          "p95": 0.0026
+        },
+        "index_lookup_by_hash": {
+          "p50": 0.0017,
+          "p95": 0.0018
+        },
+        "has_tokens": {
+          "p50": 0.0017,
+          "p95": 0.0018
+        },
+        "validate_detailed_total": {
+          "p50": 0.0813,
+          "p95": 0.0858
+        }
+      },
+      "cprofile_top_by_tottime": [
+        "14802 function calls in 0.018 seconds",
+        "",
+        "   Ordered by: internal time",
+        "   List reduced from 20 to 8 due to restriction <8>",
+        "",
+        "   ncalls  tottime  percall  cumtime  percall filename:lineno(function)",
+        "      200    0.013    0.000    0.013    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}",
+        "      200    0.001    0.000    0.017    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:625(validate_detailed)",
+        "      600    0.001    0.000    0.001    0.000 {method 'execute' of 'sqlite3.Connection' objects}",
+        "      200    0.001    0.000    0.001    0.000 {method 'commit' of 'sqlite3.Connection' objects}",
+        "    10400    0.001    0.000    0.001    0.000 {built-in method _hashlib.compare_digest}",
+        "      200    0.000    0.000    0.000    0.000 {method 'isoformat' of 'datetime.datetime' objects}",
+        "      200    0.000    0.000    0.001    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:1104(has_tokens)",
+        "      200    0.000    0.000    0.000    0.000 <string>:2(__init__)"
+      ],
+      "threaded_validate_detailed": [
+        {
+          "threads": 1,
+          "calls": 200,
+          "success": 200,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 7268.0,
+          "wall_s": 0.028
+        },
+        {
+          "threads": 32,
+          "calls": 192,
+          "success": 192,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 645.4,
+          "wall_s": 0.297
+        },
+        {
+          "threads": 100,
+          "calls": 500,
+          "success": 500,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 542.5,
+          "wall_s": 0.922
+        }
+      ]
+    },
+    {
+      "tokens": 1000,
+      "components_ms": {
+        "sha256": {
+          "p50": 0.0006,
+          "p95": 0.0007
+        },
+        "select_fetchall": {
+          "p50": 0.7884,
+          "p95": 0.8305
+        },
+        "compare_loop_python": {
+          "p50": 0.0397,
+          "p95": 0.0405
+        },
+        "update_commit": {
+          "p50": 0.0026,
+          "p95": 0.0031
+        },
+        "index_lookup_by_hash": {
+          "p50": 0.0018,
+          "p95": 0.0023
+        },
+        "has_tokens": {
+          "p50": 0.0023,
+          "p95": 0.0033
+        },
+        "validate_detailed_total": {
+          "p50": 0.7677,
+          "p95": 0.8831
+        }
+      },
+      "cprofile_top_by_tottime": [
+        "104802 function calls in 0.159 seconds",
+        "",
+        "   Ordered by: internal time",
+        "   List reduced from 20 to 8 due to restriction <8>",
+        "",
+        "   ncalls  tottime  percall  cumtime  percall filename:lineno(function)",
+        "      200    0.141    0.001    0.141    0.001 {method 'fetchall' of 'sqlite3.Cursor' objects}",
+        "      200    0.009    0.000    0.158    0.001 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:625(validate_detailed)",
+        "   100400    0.006    0.000    0.006    0.000 {built-in method _hashlib.compare_digest}",
+        "      600    0.002    0.000    0.002    0.000 {method 'execute' of 'sqlite3.Connection' objects}",
+        "      200    0.001    0.000    0.001    0.000 {method 'commit' of 'sqlite3.Connection' objects}",
+        "      200    0.000    0.000    0.000    0.000 {method 'isoformat' of 'datetime.datetime' objects}",
+        "      200    0.000    0.000    0.001    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:1104(has_tokens)",
+        "      200    0.000    0.000    0.000    0.000 <string>:2(__init__)"
+      ],
+      "threaded_validate_detailed": [
+        {
+          "threads": 1,
+          "calls": 200,
+          "success": 200,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 1250.2,
+          "wall_s": 0.16
+        },
+        {
+          "threads": 32,
+          "calls": 192,
+          "success": 192,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 67.4,
+          "wall_s": 2.851
+        },
+        {
+          "threads": 100,
+          "calls": 500,
+          "success": 500,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 38.7,
+          "wall_s": 12.915
+        }
+      ]
+    },
+    {
+      "tokens": 5000,
+      "components_ms": {
+        "sha256": {
+          "p50": 0.0007,
+          "p95": 0.0009
+        },
+        "select_fetchall": {
+          "p50": 6.5595,
+          "p95": 10.8467
+        },
+        "compare_loop_python": {
+          "p50": 0.2779,
+          "p95": 0.2824
+        },
+        "update_commit": {
+          "p50": 0.0036,
+          "p95": 0.0038
+        },
+        "index_lookup_by_hash": {
+          "p50": 0.0024,
+          "p95": 0.0026
+        },
+        "has_tokens": {
+          "p50": 0.005,
+          "p95": 0.0058
+        },
+        "validate_detailed_total": {
+          "p50": 5.5019,
+          "p95": 9.5674
+        }
+      },
+      "cprofile_top_by_tottime": [
+        "504802 function calls in 1.081 seconds",
+        "",
+        "   Ordered by: internal time",
+        "   List reduced from 20 to 8 due to restriction <8>",
+        "",
+        "   ncalls  tottime  percall  cumtime  percall filename:lineno(function)",
+        "      200    0.983    0.005    0.983    0.005 {method 'fetchall' of 'sqlite3.Cursor' objects}",
+        "      200    0.053    0.000    1.079    0.005 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:625(validate_detailed)",
+        "   500400    0.036    0.000    0.036    0.000 {built-in method _hashlib.compare_digest}",
+        "      600    0.005    0.000    0.005    0.000 {method 'execute' of 'sqlite3.Connection' objects}",
+        "      200    0.002    0.000    0.002    0.000 {method 'commit' of 'sqlite3.Connection' objects}",
+        "      200    0.001    0.000    0.001    0.000 {method 'isoformat' of 'datetime.datetime' objects}",
+        "      200    0.000    0.000    0.003    0.000 /home/pding/projects/mansio-wt-auth-profile/packages/mansio/src/mansio/token_store.py:1104(has_tokens)",
+        "      200    0.000    0.000    0.000    0.000 {built-in method _hashlib.openssl_sha256}"
+      ],
+      "threaded_validate_detailed": [
+        {
+          "threads": 1,
+          "calls": 200,
+          "success": 200,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 192.8,
+          "wall_s": 1.037
+        },
+        {
+          "threads": 32,
+          "calls": 192,
+          "success": 192,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 7.4,
+          "wall_s": 26.062
+        },
+        {
+          "threads": 100,
+          "calls": 500,
+          "success": 500,
+          "exceptions": 0,
+          "status": "OK",
+          "calls_per_s": 5.7,
+          "wall_s": 88.219
+        }
+      ]
+    }
+  ]
+}
