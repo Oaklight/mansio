@@ -43,7 +43,7 @@ Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and 
 ## Host policy, quota, and safety findings
 
 - CELS Virtual Helpdesk: home nodes are for light shell access and must never be used for computations; compute nodes are for more CPU-heavy compute jobs (`https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/`, `https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/`).
-- The CELS 240 data center notice lists `LAMBDA` under "Managed compute ... (in 240)" (`https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/`); `/etc/hosts` maps `lambda10` to `140.221.79.20` (`research-host`).
+- The CELS 240 data center notice lists `LAMBDA` under "Managed compute ... (in 240)" (`https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/`); `/etc/hosts` maps `lambda10` to `research-host-address` (`research-host`).
 - No local permission/quota file was found; `quota -s` exits 1, the NFS/home mounts show no quota option, `/etc/security/limits.d` is empty, and no scheduler/container runtime was found. `/etc/motd` is the federal system-use notice. `site_owner_specific_approval` is therefore **未确认**; manifests record `site_policy_checked: true` and the source URLs.
 - **Authorization basis (user-level only, not site-owner):** the first user message confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety; the follow-up user message explicitly requested controlled multi-model R6 experiments with muse-spark-open, ergo, nemohonk-flash, nemohonk-nano alongside inkling-2-small, explicit rate limits, and site policy. No site-owner ticket, quota confirmation, or local host policy file exists; these are public CELS policy references and user approval, not site-owner approval. Manifests keep `site_policy_confirmed: false` and `site_owner_specific_approval: "unconfirmed"` and record the user authorization scope and budgets where applicable.
 - **Model ID verification (R6):** Rosetta `/v1/models` lists `inkling-2-small`, `muse-spark-open`, `ergo`, `nemochonk-flash`, and `nemochonk-nano`; the requested IDs `nemohonk-flash` and `nemohonk-nano` are absent. R6 passes explicit aliases `nemohonk-flash=nemochonk-flash` and `nemohonk-nano=nemochonk-nano` and records requested/actual IDs and notes; no model is silently substituted. Rosetta exposes no pricing/cost fields, so dollar cost and cost per verified result are `null`/`unavailable`.
@@ -87,7 +87,7 @@ MANSIO_MAILBOX_SRC=$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core-f3dc915/src \
   MANSIO_RUN_LABEL=fix-f3dc915 \
   bash "$W/scripts/migration/experiments/run_experiments.sh" R4
 # R5 model-assisted trials (key exported only in the process environment; never recorded):
-MANSIO_ROSETTA_API_KEY=... MANSIO_R5_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443 \
+MANSIO_ROSETTA_API_KEY=... MANSIO_R5_CONNECT_TO=rosetta-gateway.invalid:443:local-tunnel \
   MANSIO_RUN_LABEL=fix-f3dc915 \
   MANSIO_MAILBOX_SRC=$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core-f3dc915/src \
   bash "$W/scripts/migration/experiments/run_experiments.sh" R5
@@ -97,7 +97,7 @@ R6 controlled multi-model matrix (separate `run_multi_model.sh`; same
 worktree and NFS/ext4 roots):
 
 ```bash
-MANSIO_R6_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443 \
+MANSIO_R6_CONNECT_TO=rosetta-gateway.invalid:443:local-tunnel \
   MANSIO_R6_MODEL_ALIASES=nemohonk-flash=nemochonk-flash,nemohonk-nano=nemochonk-nano \
   MANSIO_ROSETTA_API_KEY=... \
   bash "$W/scripts/migration/experiments/run_multi_model.sh"
@@ -108,7 +108,7 @@ MANSIO_RUN_LABEL=muse8-t2048-diag \
   MANSIO_R6_MAX_TOKENS=2048 \
   MANSIO_R6_CONFIG_FILTER=homogeneous:muse-spark-open \
   MANSIO_R6_LIMIT_CONFIGS=1 \
-  MANSIO_R6_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443 \
+  MANSIO_R6_CONNECT_TO=rosetta-gateway.invalid:443:local-tunnel \
   MANSIO_ROSETTA_API_KEY=... \
   bash "$W/scripts/migration/experiments/run_multi_model.sh"
 ```
@@ -120,7 +120,7 @@ limit the matrix.
 
 `MANSIO_RUN_LABEL` adds `-<label>` to result, manifest, and log names. On
 lambda10 the Rosetta API is reached through the existing reverse tunnel
-`127.0.0.1:18443` with TLS SNI `rosetta.service.oaklight.top`; the runners
+`local-tunnel` with TLS SNI `rosetta-gateway.invalid`; the runners
 support this with `MANSIO_R5_CONNECT_TO` / `MANSIO_R6_CONNECT_TO`. The API
 key is read from `MANSIO_ROSETTA_API_KEY`, passed over stdin, and never
 written to results, manifests, logs, or repository files.
@@ -343,7 +343,7 @@ Observations, bounded to this 1-CPU fixed-work ladder:
 Script: `scripts/migration/experiments/r5_model_coordination.py`.
 
 Design:
-- Model: `inkling-2-small` via Rosetta `/v1/chat/completions`, sequential calls (concurrency 1), `max_tokens=1024`, temperature 0, 30 s timeout, at most 1 retry. On lambda10 the call uses the existing TLS tunnel (`MANSIO_R5_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443`). The API key is read from `MANSIO_ROSETTA_API_KEY`, never recorded, and `api_key_recorded` is `false`.
+- Model: `inkling-2-small` via Rosetta `/v1/chat/completions`, sequential calls (concurrency 1), `max_tokens=1024`, temperature 0, 30 s timeout, at most 1 retry. On lambda10 the call uses the existing TLS tunnel (`MANSIO_R5_CONNECT_TO=rosetta-gateway.invalid:443:local-tunnel`). The API key is read from `MANSIO_ROSETTA_API_KEY`, never recorded, and `api_key_recorded` is `false`.
 - Trial design: the model assigns `M` fixed tasks to `C` per-recipient consumer queues as a balanced JSON plan. The real mailbox then executes the plan with synchronized workers (1 ms simulated work per message, same ext4-only SQLite rules and worker limits). We verify plan JSON validity/coverage, that execution matches the assigned queues, duplicates, redelivery, and DB state.
 - Cells: `24:{2,4,8,16,32}` and `100:{2,4,8,16,32}` (10 measured trials); warmup `8:2` (excluded from aggregates). Total budget 180 s; same host contention/memory stop conditions as R4.
 - Cost: Rosetta `/v1/models` metadata exposes no pricing fields; each result records `cost_usd: null`, `cost_status: "unavailable"`, and the reason. Token usage and model latency are recorded per call and per trial.

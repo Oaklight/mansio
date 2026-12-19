@@ -1,5 +1,5 @@
 {
-  "command": "$HOME/ml_lab/envs/pyco/bin/python3.12 -B $MANSIO_SHARED_ROOT/checkouts/research-lambda10-scaling-ladder/scripts/migration/experiments/r6_multi_model.py --active-root $MANSIO_LOCAL_ACTIVE --shared-root $MANSIO_SHARED_ROOT --mailbox-src $MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src --out $MANSIO_SHARED_ROOT/results/lambda10-v1/r6-muse8-t2048-diag.json --label muse8-t2048-diag --api-base https://rosetta.service.oaklight.top --connect-to rosetta.service.oaklight.top:443:127.0.0.1:18443 --api-key-env MANSIO_ROSETTA_API_KEY --requested-models muse-spark-open --scales 8 --worker-slots 2 --task-seed 20261219 --model-seed 20261219 --max-tokens 2048 --max-prompt-chars 4000 --max-retries 1 --model-timeout-s 30 --concurrency 1 --max-requests-per-minute 60 --max-tokens-per-minute 30000 --max-total-calls 320 --max-total-tokens 250000 --total-budget-s 900 --max-load1 4.0 --min-avail-mb 32768 --limit-configs 1 --config-filter homogeneous:muse-spark-open",
+  "command": "$HOME/ml_lab/envs/pyco/bin/python3.12 -B $MANSIO_SHARED_ROOT/checkouts/research-lambda10-scaling-ladder/scripts/migration/experiments/r6_multi_model.py --active-root $MANSIO_LOCAL_ACTIVE --shared-root $MANSIO_SHARED_ROOT --mailbox-src $MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src --out $MANSIO_SHARED_ROOT/results/lambda10-v1/r6-muse8-t2048-diag.json --label muse8-t2048-diag --api-base https://rosetta-gateway.invalid --connect-to rosetta-gateway.invalid:443:local-tunnel --api-key-env MANSIO_ROSETTA_API_KEY --requested-models muse-spark-open --scales 8 --worker-slots 2 --task-seed 20261219 --model-seed 20261219 --max-tokens 2048 --max-prompt-chars 4000 --max-retries 1 --model-timeout-s 30 --concurrency 1 --max-requests-per-minute 60 --max-tokens-per-minute 30000 --max-total-calls 320 --max-total-tokens 250000 --total-budget-s 900 --max-load1 4.0 --min-avail-mb 32768 --limit-configs 1 --config-filter homogeneous:muse-spark-open",
   "created_at": "2026-12-19T13:07:50Z",
   "experiment": "r6",
   "host": "lambda10",
@@ -13,10 +13,10 @@
     "cost_status": "unavailable"
   },
   "parameters": {
-    "api_base": "https://rosetta.service.oaklight.top",
+    "api_base": "https://rosetta-gateway.invalid",
     "concurrency_requests": "1",
     "config_filter": "homogeneous:muse-spark-open",
-    "connect_to": "rosetta.service.oaklight.top:443:127.0.0.1:18443",
+    "connect_to": "rosetta-gateway.invalid:443:local-tunnel",
     "limit_configs": "1",
     "max_load1": "4.0",
     "max_prompt_chars": "4000",
@@ -82,8 +82,8 @@
   "script_sha256": {
     "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
     "model_http.py": "491fee4162a7d802dddce8f650bedb9b77bd3fc28590cb3f328453fc18a44219",
-    "r6_multi_model.py": "440dada0325376a51ac71caf649e0151cd502c3d9543418b5150fbbeef823d28",
-    "run_multi_model.sh": "01a5f17b28f4787da03ebe3e403c4e74e9a3ccff198386d7633280e3cf0051af",
+    "r6_multi_model.py": "5575aa5f102a97321da8db3ec6a81902401569924cf3d59f366b8180cd8abea5",
+    "run_multi_model.sh": "92bc47c86b2395d9d059cab3d8655c3f4b2a5458771bba6058fb86f755282604",
     "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f"
   },
   "source_commits": {

@@ -65,7 +65,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--out", required=True)
     parser.add_argument("--label", default="")
     parser.add_argument("--model", default="inkling-2-small")
-    parser.add_argument("--api-base", default="https://rosetta.service.oaklight.top")
+    parser.add_argument("--api-base", default="https://rosetta-gateway.invalid")
     parser.add_argument(
         "--connect-to",
         default=os.environ.get("MANSIO_R5_CONNECT_TO", ""),

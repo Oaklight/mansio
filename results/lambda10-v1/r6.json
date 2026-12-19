@@ -6777,7 +6777,7 @@
     ],
     "api_model_count": 43,
     "checked_at": "2026-12-19T13:29:55Z",
-    "endpoint": "https://rosetta.service.oaklight.top/v1/models",
+    "endpoint": "https://rosetta-gateway.invalid/v1/models",
     "missing_requested": [],
     "probe_calls_accounted_in_model_calls_total": true,
     "probes": [
@@ -6910,14 +6910,14 @@
           "reasoning"
         ],
         "id": "ergo",
-        "owned_by": "alcf-minerva",
+        "owned_by": "upstream-provider-1",
         "providers": [
           {
-            "name": "alcf-minerva",
+            "name": "upstream-provider-1",
             "weight": 1
           },
           {
-            "name": "alcf-tara",
+            "name": "upstream-provider-2",
             "weight": 1
           }
         ],
@@ -6932,14 +6932,14 @@
           "reasoning"
         ],
         "id": "inkling-2-small",
-        "owned_by": "alcf-minerva",
+        "owned_by": "upstream-provider-1",
         "providers": [
           {
-            "name": "alcf-minerva",
+            "name": "upstream-provider-1",
             "weight": 1
           },
           {
-            "name": "alcf-tara",
+            "name": "upstream-provider-2",
             "weight": 1
           }
         ],
@@ -6954,7 +6954,7 @@
           "reasoning"
         ],
         "id": "muse-spark-open",
-        "owned_by": "alcf-tara"
+        "owned_by": "upstream-provider-2"
       },
       "nemochonk-flash": {
         "api_standard": "chat_completions",
@@ -6965,7 +6965,7 @@
           "reasoning"
         ],
         "id": "nemochonk-flash",
-        "owned_by": "alcf-minerva"
+        "owned_by": "upstream-provider-1"
       },
       "nemochonk-nano": {
         "api_standard": "chat_completions",
@@ -6976,7 +6976,7 @@
           "reasoning"
         ],
         "id": "nemochonk-nano",
-        "owned_by": "alcf-minerva"
+        "owned_by": "upstream-provider-1"
       }
     },
     "resolved_models": {
@@ -6991,10 +6991,10 @@
   "model_calls_total": 126,
   "model_timeouts_total": 0,
   "parameters": {
-    "api_base": "https://rosetta.service.oaklight.top",
+    "api_base": "https://rosetta-gateway.invalid",
     "api_key_env": "MANSIO_ROSETTA_API_KEY",
     "concurrency_requests": 1,
-    "connect_to": "rosetta.service.oaklight.top:443:127.0.0.1:18443",
+    "connect_to": "rosetta-gateway.invalid:443:local-tunnel",
     "max_prompt_chars": 4000,
     "max_requests_per_minute": 60.0,
     "max_retries": 1,
@@ -7070,7 +7070,7 @@
   "script_sha256": {
     "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
     "model_http.py": "491fee4162a7d802dddce8f650bedb9b77bd3fc28590cb3f328453fc18a44219",
-    "r6_multi_model.py": "440dada0325376a51ac71caf649e0151cd502c3d9543418b5150fbbeef823d28",
+    "r6_multi_model.py": "5575aa5f102a97321da8db3ec6a81902401569924cf3d59f366b8180cd8abea5",
     "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f"
   },
   "shared_sqlite_artifacts_after": [],

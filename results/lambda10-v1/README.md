@@ -1,4 +1,6 @@
 # Lambda10 bounded experiment results (R0-R6)
+This results set accompanies PR #600, stacked on PR #598 (`research/lambda10-v1-experiments`): R0-R3 come from #598 and R4-R6 are added by #600.
+
 
 Committed results are derived from files written on `lambda10` under
 `$MANSIO_SHARED_ROOT/results/lambda10-v1/` and
@@ -31,7 +33,7 @@ are on NFS.
 - `r5.json` / `manifest-r5.json`: baseline `754e348ad930`; 10/10 trials passed, 10/10 valid model plans, 0 fallbacks, 0 duplicates, 0 redelivery. 11 model calls including warmup; measured tokens total 5797 (prompt 1190, completion 4607, reasoning 2969); warmup tokens total 250 (prompt 119, completion 131, reasoning 96).
 - `r5-fix-f3dc915.json` / `manifest-r5-fix-f3dc915.json`: fairness fix `f3dc915781d4`; 10/10 trials passed with the same token counts per run; model latency and mailbox execution recorded per trial.
 - `logs/r5-20261219T121517Z.log` and `logs/r5-fix-f3dc915-20261219T122119Z.log`: matching logs.
-- Model: `inkling-2-small` via Rosetta `/v1/chat/completions`, accessed on lambda10 through the existing TLS tunnel (`127.0.0.1:18443`, SNI `rosetta.service.oaklight.top`). The API key was supplied through `MANSIO_ROSETTA_API_KEY` in the process environment and is not present in any file. Rosetta `/v1/models` metadata exposes no pricing fields, so `cost_usd` is `null` with `cost_status: "unavailable"`; token usage and latency are recorded.
+- Model: `inkling-2-small` via Rosetta `/v1/chat/completions`, accessed on lambda10 through the existing TLS tunnel (`local-tunnel`, SNI `rosetta-gateway.invalid`). The API key was supplied through `MANSIO_ROSETTA_API_KEY` in the process environment and is not present in any file. Rosetta `/v1/models` metadata exposes no pricing fields, so `cost_usd` is `null` with `cost_status: "unavailable"`; token usage and latency are recorded.
 
 ## R6 controlled multi-model matrix (2026-12-19T13:29:54Z-13:38:04Z, script commit `d343ceb`)
 

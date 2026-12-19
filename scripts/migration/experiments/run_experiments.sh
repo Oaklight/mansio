@@ -36,7 +36,7 @@ Environment overrides:
   MANSIO_R5_CELLS      R5 message:consumer cells (default: 24:2,...,100:32)
   MANSIO_R5_WARMUP_CELL  R5 warmup cell (default: 8:2)
   MANSIO_R5_MODEL      R5 model id (default: inkling-2-small)
-  MANSIO_R5_API_BASE   R5 OpenAI-compatible base URL (default: https://rosetta.service.oaklight.top)
+  MANSIO_R5_API_BASE   R5 OpenAI-compatible base URL (default: https://rosetta-gateway.invalid)
   MANSIO_R5_CONNECT_TO R5 optional curl-style TLS tunnel HOST:PORT:DEST_HOST:DEST_PORT
   MANSIO_R5_API_KEY_ENV  R5 API key env var name (default: MANSIO_ROSETTA_API_KEY)
   MANSIO_R5_MAX_TOKENS  R5 max tokens per model call (default: 1024)
@@ -94,7 +94,7 @@ R4_MIN_AVAIL_MB="${MANSIO_R4_MIN_AVAIL_MB:-32768}"
 R5_CELLS="${MANSIO_R5_CELLS:-24:2,24:4,24:8,24:16,24:32,100:2,100:4,100:8,100:16,100:32}"
 R5_WARMUP_CELL="${MANSIO_R5_WARMUP_CELL:-8:2}"
 R5_MODEL="${MANSIO_R5_MODEL:-inkling-2-small}"
-R5_API_BASE="${MANSIO_R5_API_BASE:-https://rosetta.service.oaklight.top}"
+R5_API_BASE="${MANSIO_R5_API_BASE:-https://rosetta-gateway.invalid}"
 R5_CONNECT_TO="${MANSIO_R5_CONNECT_TO:-}"
 R5_API_KEY_ENV="${MANSIO_R5_API_KEY_ENV:-MANSIO_ROSETTA_API_KEY}"
 R5_MAX_TOKENS="${MANSIO_R5_MAX_TOKENS:-1024}"
@@ -203,7 +203,7 @@ def py_version(py):
 
 py = os.environ.get("MANSIO_PYTHON", os.path.expanduser("~/ml_lab/envs/pyco/bin/python3.12"))
 shared = os.environ.get("MANSIO_SHARED_ROOT", os.path.expanduser("~/ml_lab/mansio-v1"))
-active = os.environ.get("MANSIO_LOCAL_ACTIVE", f"/var/tmp/{os.environ.get('USER','pding')}/mansio-v1/active")
+active = os.environ.get("MANSIO_LOCAL_ACTIVE", f"/var/tmp/{os.environ.get('USER','user')}/mansio-v1/active")
 cas_src = os.environ.get("MANSIO_CAS_SRC", f"{shared}/checkouts/v1-artifact-reduction/src")
 mbox_src = os.environ.get("MANSIO_MAILBOX_SRC", f"{shared}/checkouts/v1-minimal-core/src")
 v0_root = os.environ.get("MANSIO_V0_ROOT", f"{shared}/checkouts/mansio-v0-archive")
@@ -312,7 +312,7 @@ if exp == "R5":
         "r5_cells": os.environ.get("MANSIO_R5_CELLS", "24:2,24:4,24:8,24:16,24:32,100:2,100:4,100:8,100:16,100:32"),
         "r5_warmup_cell": os.environ.get("MANSIO_R5_WARMUP_CELL", "8:2"),
         "r5_model": os.environ.get("MANSIO_R5_MODEL", "inkling-2-small"),
-        "r5_api_base": os.environ.get("MANSIO_R5_API_BASE", "https://rosetta.service.oaklight.top"),
+        "r5_api_base": os.environ.get("MANSIO_R5_API_BASE", "https://rosetta-gateway.invalid"),
         "r5_connect_to": os.environ.get("MANSIO_R5_CONNECT_TO", ""),
         "r5_max_tokens": os.environ.get("MANSIO_R5_MAX_TOKENS", "1024"),
         "r5_cell_timeout_s": os.environ.get("MANSIO_R4_CELL_TIMEOUT_S", "30"),
@@ -322,7 +322,7 @@ if exp == "R5":
     })
     manifest["model"] = {
         "name": os.environ.get("MANSIO_R5_MODEL", "inkling-2-small"),
-        "api_base": os.environ.get("MANSIO_R5_API_BASE", "https://rosetta.service.oaklight.top"),
+        "api_base": os.environ.get("MANSIO_R5_API_BASE", "https://rosetta-gateway.invalid"),
         "connect_to": os.environ.get("MANSIO_R5_CONNECT_TO", ""),
         "api_key_env": key_env,
         "api_key_recorded": False,

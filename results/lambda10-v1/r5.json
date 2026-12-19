@@ -137,7 +137,7 @@
   "label": "",
   "model_calls_total": 11,
   "model_settings": {
-    "api_base": "https://rosetta.service.oaklight.top",
+    "api_base": "https://rosetta-gateway.invalid",
     "api_key_env": "MANSIO_ROSETTA_API_KEY",
     "api_key_present": true,
     "api_key_recorded": false,
@@ -148,7 +148,7 @@
     "pricing_metadata_checked": true
   },
   "parameters": {
-    "api_base": "https://rosetta.service.oaklight.top",
+    "api_base": "https://rosetta-gateway.invalid",
     "busy_timeout_ms": 10000,
     "cell_timeout_s": 30.0,
     "cells": [
@@ -163,7 +163,7 @@
       "100:16",
       "100:32"
     ],
-    "connect_to": "rosetta.service.oaklight.top:443:127.0.0.1:18443",
+    "connect_to": "rosetta-gateway.invalid:443:local-tunnel",
     "lease_ms": 30000,
     "max_retries": 1,
     "max_tokens": 1024,
@@ -223,7 +223,7 @@
   },
   "script_sha256": {
     "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
-    "r5_model_coordination.py": "3924a6b3660e7a969a50b202cd6f2134f0fd454251d936cc69869b875dd1d885",
+    "r5_model_coordination.py": "a7567ce82add5405f561b712ad6a86e93604d7d135a46688430d4090f1c3648f",
     "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f",
     "scaling_worker.py": "00dcf63231171fba3960a43a6861d374bf2244163d27d3ceacc5762f4ae48c89"
   },

@@ -35,7 +35,7 @@ Environment overrides:
   MANSIO_R6_TOTAL_BUDGET_S    total wall budget seconds (default: 900)
   MANSIO_R6_MAX_LOAD1         other-user runnable-tasks stop threshold (default: 4.0)
   MANSIO_R6_MIN_AVAIL_MB      available-memory stop threshold (default: 32768)
-  MANSIO_R6_API_BASE          Rosetta API base (default: https://rosetta.service.oaklight.top)
+  MANSIO_R6_API_BASE          Rosetta API base (default: https://rosetta-gateway.invalid)
   MANSIO_R6_CONNECT_TO        optional TLS tunnel HOST:PORT:DEST_HOST:DEST_PORT
   MANSIO_R6_API_KEY_ENV       API key env var name (default: MANSIO_ROSETTA_API_KEY)
   MANSIO_R6_LIMIT_CONFIGS     optional config count limit for smoke runs (default: 0 = all)
@@ -89,7 +89,7 @@ R6_MAX_TOTAL_TOKENS="${MANSIO_R6_MAX_TOTAL_TOKENS:-250000}"
 R6_TOTAL_BUDGET_S="${MANSIO_R6_TOTAL_BUDGET_S:-900}"
 R6_MAX_LOAD1="${MANSIO_R6_MAX_LOAD1:-4.0}"
 R6_MIN_AVAIL_MB="${MANSIO_R6_MIN_AVAIL_MB:-32768}"
-R6_API_BASE="${MANSIO_R6_API_BASE:-https://rosetta.service.oaklight.top}"
+R6_API_BASE="${MANSIO_R6_API_BASE:-https://rosetta-gateway.invalid}"
 R6_CONNECT_TO="${MANSIO_R6_CONNECT_TO:-}"
 R6_API_KEY_ENV="${MANSIO_R6_API_KEY_ENV:-MANSIO_ROSETTA_API_KEY}"
 R6_LIMIT_CONFIGS="${MANSIO_R6_LIMIT_CONFIGS:-0}"
@@ -225,7 +225,7 @@ def fs(path):
 
 py = os.environ.get("MANSIO_PYTHON", os.path.expanduser("~/ml_lab/envs/pyco/bin/python3.12"))
 shared = os.environ.get("MANSIO_SHARED_ROOT", os.path.expanduser("~/ml_lab/mansio-v1"))
-active = os.environ.get("MANSIO_LOCAL_ACTIVE", f"/var/tmp/{os.environ.get('USER','pding')}/mansio-v1/active")
+active = os.environ.get("MANSIO_LOCAL_ACTIVE", f"/var/tmp/{os.environ.get('USER','user')}/mansio-v1/active")
 mbox_src = os.environ.get("MANSIO_MAILBOX_SRC", f"{shared}/checkouts/v1-minimal-core/src")
 pver, pysqlite = py_version(py)
 label = os.environ.get("MANSIO_RUN_LABEL", "")
@@ -275,7 +275,7 @@ manifest = {
         "total_budget_s": os.environ.get("MANSIO_R6_TOTAL_BUDGET_S", "900"),
         "max_load1": os.environ.get("MANSIO_R6_MAX_LOAD1", "4.0"),
         "min_avail_mb": os.environ.get("MANSIO_R6_MIN_AVAIL_MB", "32768"),
-        "api_base": os.environ.get("MANSIO_R6_API_BASE", "https://rosetta.service.oaklight.top"),
+        "api_base": os.environ.get("MANSIO_R6_API_BASE", "https://rosetta-gateway.invalid"),
         "connect_to": os.environ.get("MANSIO_R6_CONNECT_TO", ""),
         "limit_configs": os.environ.get("MANSIO_R6_LIMIT_CONFIGS", "0"),
         "config_filter": os.environ.get("MANSIO_R6_CONFIG_FILTER", ""),
