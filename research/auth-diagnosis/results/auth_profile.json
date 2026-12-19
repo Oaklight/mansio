@@ -1,0 +1,746 @@
+{
+  "status": "measured",
+  "started_at": "2026-12-19T01:01:16-0600",
+  "host": "pding-x1",
+  "python": "3.10.20",
+  "sqlite": "3.53.0",
+  "v0_root": "/home/pding/projects/mansio-wt-notification-benchmark-20261218",
+  "v0_head": "e475787a9c89a8c05bc4be068af0f69a8fdbf0cc",
+  "config": {
+    "tokens": [
+      1,
+      100,
+      1000
+    ],
+    "sequential_requests": 20,
+    "concurrency": 8,
+    "concurrent_total": 32,
+    "client_timeout_s": 15.0,
+    "write_iterations": 10
+  },
+  "direct": [
+    {
+      "tokens": 1,
+      "token": {
+        "user": "agent-0000",
+        "channel": "mbx:0000"
+      },
+      "metrics": {
+        "hash_sha256": {
+          "count": 50,
+          "min": 0.0008,
+          "p50": 0.0008,
+          "p95": 0.0012,
+          "max": 0.0063,
+          "calls_per_s": 821368.7
+        },
+        "has_tokens_v0_count": {
+          "count": 30,
+          "min": 0.0036,
+          "p50": 0.0039,
+          "p95": 0.0045,
+          "max": 0.0045,
+          "calls_per_s": 240430.9
+        },
+        "has_tokens_exists": {
+          "count": 30,
+          "min": 0.0033,
+          "p50": 0.0035,
+          "p95": 0.0042,
+          "max": 0.0048,
+          "calls_per_s": 254987.1
+        },
+        "lookup_full_scan_compare": {
+          "count": 20,
+          "min": 0.0065,
+          "p50": 0.0069,
+          "p95": 0.0076,
+          "max": 0.0079,
+          "calls_per_s": 137117.8
+        },
+        "lookup_indexed_by_hash": {
+          "count": 30,
+          "min": 0.0088,
+          "p50": 0.0095,
+          "p95": 0.0136,
+          "max": 0.0142,
+          "calls_per_s": 94293.4
+        },
+        "update_last_used_commit": {
+          "count": 10,
+          "min": 0.0057,
+          "p50": 0.0058,
+          "p95": 0.0067,
+          "max": 0.0067,
+          "calls_per_s": 159879.8
+        },
+        "validate_detailed_v0_total": {
+          "count": 10,
+          "min": 0.0269,
+          "p50": 0.0275,
+          "p95": 0.0335,
+          "max": 0.0335,
+          "calls_per_s": 34090.1
+        }
+      },
+      "vm_steps": {
+        "full_scan_select": 48,
+        "indexed_lookup_select": 33,
+        "has_tokens_count": 9,
+        "has_tokens_exists": 15
+      },
+      "indexed_lookup_query_plan": [
+        [
+          6,
+          0,
+          46,
+          "SEARCH t USING INDEX sqlite_autoindex_tokens_2 (token_hash=?)"
+        ],
+        [
+          13,
+          0,
+          46,
+          "SEARCH a USING INDEX sqlite_autoindex_accounts_1 (account_id=?) LEFT-JOIN"
+        ]
+      ]
+    },
+    {
+      "tokens": 100,
+      "token": {
+        "user": "agent-0000",
+        "channel": "mbx:0000"
+      },
+      "metrics": {
+        "hash_sha256": {
+          "count": 50,
+          "min": 0.0008,
+          "p50": 0.0009,
+          "p95": 0.0011,
+          "max": 0.0012,
+          "calls_per_s": 908413.7
+        },
+        "has_tokens_v0_count": {
+          "count": 30,
+          "min": 0.0037,
+          "p50": 0.004,
+          "p95": 0.0047,
+          "max": 0.0047,
+          "calls_per_s": 233923.6
+        },
+        "has_tokens_exists": {
+          "count": 30,
+          "min": 0.0034,
+          "p50": 0.0036,
+          "p95": 0.0042,
+          "max": 0.0043,
+          "calls_per_s": 258919.8
+        },
+        "lookup_full_scan_compare": {
+          "count": 20,
+          "min": 0.1271,
+          "p50": 0.1283,
+          "p95": 0.1362,
+          "max": 0.1419,
+          "calls_per_s": 7686.8
+        },
+        "lookup_indexed_by_hash": {
+          "count": 30,
+          "min": 0.0091,
+          "p50": 0.0098,
+          "p95": 0.0108,
+          "max": 0.0109,
+          "calls_per_s": 97703.3
+        },
+        "update_last_used_commit": {
+          "count": 10,
+          "min": 0.0058,
+          "p50": 0.0061,
+          "p95": 0.0066,
+          "max": 0.0066,
+          "calls_per_s": 153919.6
+        },
+        "validate_detailed_v0_total": {
+          "count": 10,
+          "min": 0.1598,
+          "p50": 0.1646,
+          "p95": 0.1788,
+          "max": 0.1788,
+          "calls_per_s": 5991.1
+        }
+      },
+      "vm_steps": {
+        "full_scan_select": 1830,
+        "indexed_lookup_select": 33,
+        "has_tokens_count": 9,
+        "has_tokens_exists": 15
+      },
+      "indexed_lookup_query_plan": [
+        [
+          6,
+          0,
+          46,
+          "SEARCH t USING INDEX sqlite_autoindex_tokens_2 (token_hash=?)"
+        ],
+        [
+          13,
+          0,
+          46,
+          "SEARCH a USING INDEX sqlite_autoindex_accounts_1 (account_id=?) LEFT-JOIN"
+        ]
+      ]
+    },
+    {
+      "tokens": 1000,
+      "token": {
+        "user": "agent-0000",
+        "channel": "mbx:0000"
+      },
+      "metrics": {
+        "hash_sha256": {
+          "count": 50,
+          "min": 0.0008,
+          "p50": 0.0009,
+          "p95": 0.0011,
+          "max": 0.0014,
+          "calls_per_s": 915348.5
+        },
+        "has_tokens_v0_count": {
+          "count": 30,
+          "min": 0.0042,
+          "p50": 0.0047,
+          "p95": 0.0052,
+          "max": 0.0052,
+          "calls_per_s": 200562.9
+        },
+        "has_tokens_exists": {
+          "count": 30,
+          "min": 0.0032,
+          "p50": 0.0034,
+          "p95": 0.0038,
+          "max": 0.0043,
+          "calls_per_s": 272407.8
+        },
+        "lookup_full_scan_compare": {
+          "count": 20,
+          "min": 1.2125,
+          "p50": 1.2394,
+          "p95": 1.7818,
+          "max": 2.0108,
+          "calls_per_s": 762.7
+        },
+        "lookup_indexed_by_hash": {
+          "count": 30,
+          "min": 0.009,
+          "p50": 0.0096,
+          "p95": 0.0107,
+          "max": 0.011,
+          "calls_per_s": 100610.0
+        },
+        "update_last_used_commit": {
+          "count": 10,
+          "min": 0.0057,
+          "p50": 0.0058,
+          "p95": 0.0071,
+          "max": 0.0071,
+          "calls_per_s": 158770.5
+        },
+        "validate_detailed_v0_total": {
+          "count": 10,
+          "min": 1.4376,
+          "p50": 1.4809,
+          "p95": 1.8042,
+          "max": 1.8042,
+          "calls_per_s": 652.5
+        }
+      },
+      "vm_steps": {
+        "full_scan_select": 18030,
+        "indexed_lookup_select": 33,
+        "has_tokens_count": 9,
+        "has_tokens_exists": 15
+      },
+      "indexed_lookup_query_plan": [
+        [
+          6,
+          0,
+          46,
+          "SEARCH t USING INDEX sqlite_autoindex_tokens_2 (token_hash=?)"
+        ],
+        [
+          13,
+          0,
+          46,
+          "SEARCH a USING INDEX sqlite_autoindex_accounts_1 (account_id=?) LEFT-JOIN"
+        ]
+      ]
+    }
+  ],
+  "http": [
+    {
+      "tokens": 1,
+      "auth_profile": "none",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 74.33,
+      "wall_s": 0.094,
+      "sequential": {
+        "count": 20,
+        "rps": 683.1,
+        "latency_ms": {
+          "count": 20,
+          "min": 1.2591,
+          "p50": 1.4935,
+          "p95": 1.6234,
+          "max": 1.6541
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 833.4,
+        "wall_s": 0.0384,
+        "latency_ms": {
+          "count": 32,
+          "min": 3.0364,
+          "p50": 8.102,
+          "p95": 17.9252,
+          "max": 21.3593
+        }
+      }
+    },
+    {
+      "tokens": 1,
+      "auth_profile": "none",
+      "endpoint": "GET /health",
+      "server_cpu_percent": 84.64,
+      "wall_s": 0.035,
+      "sequential": {
+        "count": 20,
+        "rps": 1227.4,
+        "latency_ms": {
+          "count": 20,
+          "min": 0.7613,
+          "p50": 0.7898,
+          "p95": 0.947,
+          "max": 1.0119
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 2011.0,
+        "wall_s": 0.0159,
+        "latency_ms": {
+          "count": 32,
+          "min": 1.7122,
+          "p50": 3.3232,
+          "p95": 6.3539,
+          "max": 6.5102
+        }
+      }
+    },
+    {
+      "tokens": 1,
+      "auth_profile": "fast",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 96.55,
+      "wall_s": 0.145,
+      "sequential": {
+        "count": 20,
+        "rps": 332.6,
+        "latency_ms": {
+          "count": 20,
+          "min": 2.0487,
+          "p50": 3.075,
+          "p95": 3.8023,
+          "max": 3.9084
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 450.4,
+        "wall_s": 0.071,
+        "latency_ms": {
+          "count": 32,
+          "min": 6.7202,
+          "p50": 16.8658,
+          "p95": 25.2062,
+          "max": 26.6231
+        }
+      }
+    },
+    {
+      "tokens": 1,
+      "auth_profile": "fixed",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 101.42,
+      "wall_s": 0.207,
+      "sequential": {
+        "count": 20,
+        "rps": 260.9,
+        "latency_ms": {
+          "count": 20,
+          "min": 2.7634,
+          "p50": 3.4443,
+          "p95": 5.7343,
+          "max": 5.791
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 286.5,
+        "wall_s": 0.1117,
+        "latency_ms": {
+          "count": 32,
+          "min": 8.0137,
+          "p50": 26.7596,
+          "p95": 38.8832,
+          "max": 41.2163
+        }
+      }
+    },
+    {
+      "tokens": 1,
+      "auth_profile": "real",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 107.73,
+      "wall_s": 0.297,
+      "sequential": {
+        "count": 20,
+        "rps": 178.9,
+        "latency_ms": {
+          "count": 20,
+          "min": 4.0989,
+          "p50": 5.3833,
+          "p95": 6.8396,
+          "max": 6.846
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 199.6,
+        "wall_s": 0.1603,
+        "latency_ms": {
+          "count": 32,
+          "min": 9.9667,
+          "p50": 36.5812,
+          "p95": 56.8994,
+          "max": 69.4213
+        }
+      }
+    },
+    {
+      "tokens": 100,
+      "auth_profile": "none",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 87.7,
+      "wall_s": 0.331,
+      "sequential": {
+        "count": 20,
+        "rps": 150.3,
+        "latency_ms": {
+          "count": 20,
+          "min": 4.9215,
+          "p50": 5.8481,
+          "p95": 10.2511,
+          "max": 10.5516
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 190.8,
+        "wall_s": 0.1677,
+        "latency_ms": {
+          "count": 32,
+          "min": 15.8973,
+          "p50": 38.0209,
+          "p95": 64.3199,
+          "max": 66.9887
+        }
+      }
+    },
+    {
+      "tokens": 100,
+      "auth_profile": "none",
+      "endpoint": "GET /health",
+      "server_cpu_percent": 70.4,
+      "wall_s": 0.17,
+      "sequential": {
+        "count": 20,
+        "rps": 246.1,
+        "latency_ms": {
+          "count": 20,
+          "min": 3.0535,
+          "p50": 3.5367,
+          "p95": 5.3925,
+          "max": 7.3008
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 430.9,
+        "wall_s": 0.0743,
+        "latency_ms": {
+          "count": 32,
+          "min": 6.6601,
+          "p50": 15.947,
+          "p95": 32.1193,
+          "max": 33.0541
+        }
+      }
+    },
+    {
+      "tokens": 100,
+      "auth_profile": "fast",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 91.99,
+      "wall_s": 0.565,
+      "sequential": {
+        "count": 20,
+        "rps": 86.8,
+        "latency_ms": {
+          "count": 20,
+          "min": 9.1119,
+          "p50": 10.9909,
+          "p95": 13.8144,
+          "max": 15.0535
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 110.3,
+        "wall_s": 0.2902,
+        "latency_ms": {
+          "count": 32,
+          "min": 22.0481,
+          "p50": 67.0084,
+          "p95": 104.0384,
+          "max": 125.3268
+        }
+      }
+    },
+    {
+      "tokens": 100,
+      "auth_profile": "fixed",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 102.37,
+      "wall_s": 0.615,
+      "sequential": {
+        "count": 20,
+        "rps": 81.8,
+        "latency_ms": {
+          "count": 20,
+          "min": 10.6886,
+          "p50": 12.1269,
+          "p95": 13.0697,
+          "max": 13.9726
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 101.9,
+        "wall_s": 0.3141,
+        "latency_ms": {
+          "count": 32,
+          "min": 39.4232,
+          "p50": 74.264,
+          "p95": 113.3055,
+          "max": 136.109
+        }
+      }
+    },
+    {
+      "tokens": 100,
+      "auth_profile": "real",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 159.78,
+      "wall_s": 1.02,
+      "sequential": {
+        "count": 20,
+        "rps": 71.3,
+        "latency_ms": {
+          "count": 20,
+          "min": 11.0848,
+          "p50": 13.8827,
+          "p95": 17.3625,
+          "max": 17.4629
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 47.0,
+        "wall_s": 0.6807,
+        "latency_ms": {
+          "count": 32,
+          "min": 42.1765,
+          "p50": 180.2228,
+          "p95": 234.739,
+          "max": 250.1506
+        }
+      }
+    },
+    {
+      "tokens": 1000,
+      "auth_profile": "none",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 87.62,
+      "wall_s": 0.411,
+      "sequential": {
+        "count": 20,
+        "rps": 113.9,
+        "latency_ms": {
+          "count": 20,
+          "min": 6.1109,
+          "p50": 8.7779,
+          "p95": 10.4661,
+          "max": 10.6988
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 159.5,
+        "wall_s": 0.2006,
+        "latency_ms": {
+          "count": 32,
+          "min": 22.6911,
+          "p50": 43.959,
+          "p95": 75.429,
+          "max": 76.6575
+        }
+      }
+    },
+    {
+      "tokens": 1000,
+      "auth_profile": "none",
+      "endpoint": "GET /health",
+      "server_cpu_percent": 64.21,
+      "wall_s": 0.249,
+      "sequential": {
+        "count": 20,
+        "rps": 145.9,
+        "latency_ms": {
+          "count": 20,
+          "min": 4.796,
+          "p50": 6.5857,
+          "p95": 9.1974,
+          "max": 10.037
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 345.4,
+        "wall_s": 0.0926,
+        "latency_ms": {
+          "count": 32,
+          "min": 10.36,
+          "p50": 19.5027,
+          "p95": 35.9252,
+          "max": 36.9814
+        }
+      }
+    },
+    {
+      "tokens": 1000,
+      "auth_profile": "fast",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 87.92,
+      "wall_s": 0.546,
+      "sequential": {
+        "count": 20,
+        "rps": 83.9,
+        "latency_ms": {
+          "count": 20,
+          "min": 9.3439,
+          "p50": 11.8734,
+          "p95": 14.3079,
+          "max": 14.6852
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 120.8,
+        "wall_s": 0.265,
+        "latency_ms": {
+          "count": 32,
+          "min": 30.3772,
+          "p50": 59.5719,
+          "p95": 88.6543,
+          "max": 163.6476
+        }
+      }
+    },
+    {
+      "tokens": 1000,
+      "auth_profile": "fixed",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 103.94,
+      "wall_s": 0.52,
+      "sequential": {
+        "count": 20,
+        "rps": 102.8,
+        "latency_ms": {
+          "count": 20,
+          "min": 7.579,
+          "p50": 9.0982,
+          "p95": 13.2771,
+          "max": 13.4895
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 112.6,
+        "wall_s": 0.2841,
+        "latency_ms": {
+          "count": 32,
+          "min": 38.4711,
+          "p50": 66.952,
+          "p95": 98.9132,
+          "max": 106.4298
+        }
+      }
+    },
+    {
+      "tokens": 1000,
+      "auth_profile": "real",
+      "endpoint": "GET /v1/query",
+      "server_cpu_percent": 255.47,
+      "wall_s": 4.435,
+      "sequential": {
+        "count": 20,
+        "rps": 53.4,
+        "latency_ms": {
+          "count": 20,
+          "min": 15.4303,
+          "p50": 17.4981,
+          "p95": 22.9977,
+          "max": 24.6462
+        }
+      },
+      "concurrent": {
+        "concurrency": 8,
+        "count": 32,
+        "rps": 8.0,
+        "wall_s": 3.9917,
+        "latency_ms": {
+          "count": 32,
+          "min": 761.7183,
+          "p50": 1008.5875,
+          "p95": 1117.8374,
+          "max": 1129.3482
+        }
+      }
+    }
+  ],
+  "finished_at": "2026-12-19T01:01:44-0600"
+}
