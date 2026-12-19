@@ -187,6 +187,8 @@ def main() -> int:
         "cpu_affinity": host["cpu_affinity"],
         "nice": host["nice"],
         "max_load1": args.max_load1,
+        "contention_stop_metric": "other_user_runnable_tasks",
+        "max_other_user_runnable": args.max_load1,
         "min_avail_mb": args.min_avail_mb,
         "total_budget_s": args.total_budget_s,
         "cell_timeout_s": args.cell_timeout_s,
@@ -221,7 +223,6 @@ def main() -> int:
             total_budget_s=args.total_budget_s,
             started_monotonic=started_monotonic,
             where="preflight",
-            initial_load=True,
         )
         if reason:
             raise StopLadder(reason)

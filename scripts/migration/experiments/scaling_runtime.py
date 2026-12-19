@@ -186,17 +186,14 @@ def check_safety(
     total_budget_s: float,
     started_monotonic: float,
     where: str,
-    initial_load: bool = False,
 ) -> str | None:
     """Return a stop reason if a host or budget stop condition is triggered.
 
-    The one-minute load average is checked at preflight only: our own fixed-work
-    workers pinned to one CPU inflate the host load average while a trial runs.
-    Subsequent checks use runnable tasks owned by other users instead.
+    Shared-host contention is measured by runnable tasks owned by other users.
+    The one-minute load average is recorded but not used as a stop signal: our
+    own fixed-work workers pinned to one CPU inflate it while a trial runs and
+    for a while afterward.
     """
-    load1 = os.getloadavg()[0]
-    if initial_load and load1 > max_load1:
-        return f"load_average {load1:.3f} > {max_load1} at {where}"
     other = other_runnable_tasks()
     if other > max_load1:
         return f"other_user_runnable {other} > {max_load1} at {where}"

@@ -31,7 +31,7 @@ Environment overrides:
   MANSIO_R4_WORK_MS    R4 simulated work per message ms (default: 1)
   MANSIO_R4_TOTAL_BUDGET_S  R4 total wall budget seconds (default: 300)
   MANSIO_R4_CELL_TIMEOUT_S  R4 per-trial timeout seconds (default: 30)
-  MANSIO_R4_MAX_LOAD1  R4 host load1 stop threshold (default: 4.0)
+  MANSIO_R4_MAX_LOAD1  R4 other-user runnable-tasks stop threshold (default: 4.0)
   MANSIO_R4_MIN_AVAIL_MB  R4 available-memory stop threshold (default: 32768)
   MANSIO_R5_CELLS      R5 message:consumer cells (default: 24:2,...,100:32)
   MANSIO_R5_WARMUP_CELL  R5 warmup cell (default: 8:2)
@@ -39,7 +39,7 @@ Environment overrides:
   MANSIO_R5_API_BASE   R5 OpenAI-compatible base URL (default: https://rosetta.service.oaklight.top)
   MANSIO_R5_CONNECT_TO R5 optional curl-style TLS tunnel HOST:PORT:DEST_HOST:DEST_PORT
   MANSIO_R5_API_KEY_ENV  R5 API key env var name (default: MANSIO_ROSETTA_API_KEY)
-  MANSIO_R5_MAX_TOKENS  R5 max tokens per model call (default: 512)
+  MANSIO_R5_MAX_TOKENS  R5 max tokens per model call (default: 1024)
   MANSIO_R5_TOTAL_BUDGET_S  R5 total wall budget seconds (default: 180)
   MANSIO_RUN_LABEL     Optional suffix for result/manifest/log names
 
@@ -97,7 +97,7 @@ R5_MODEL="${MANSIO_R5_MODEL:-inkling-2-small}"
 R5_API_BASE="${MANSIO_R5_API_BASE:-https://rosetta.service.oaklight.top}"
 R5_CONNECT_TO="${MANSIO_R5_CONNECT_TO:-}"
 R5_API_KEY_ENV="${MANSIO_R5_API_KEY_ENV:-MANSIO_ROSETTA_API_KEY}"
-R5_MAX_TOKENS="${MANSIO_R5_MAX_TOKENS:-512}"
+R5_MAX_TOKENS="${MANSIO_R5_MAX_TOKENS:-1024}"
 R5_TOTAL_BUDGET_S="${MANSIO_R5_TOTAL_BUDGET_S:-180}"
 R5_MAX_LOAD1="${MANSIO_R5_MAX_LOAD1:-4.0}"
 R5_MIN_AVAIL_MB="${MANSIO_R5_MIN_AVAIL_MB:-32768}"
@@ -303,6 +303,7 @@ if exp == "R4":
         "host_classification": "CELS managed compute environment (LAMBDA); compute nodes permit CPU jobs",
         "site_owner_specific_approval": "unconfirmed",
         "bounded_fixed_work_only": True,
+        "contention_stop_metric": "other_user_runnable_tasks",
     })
 if exp == "R5":
     key_env = os.environ.get("MANSIO_R5_API_KEY_ENV", "MANSIO_ROSETTA_API_KEY")
@@ -312,7 +313,7 @@ if exp == "R5":
         "r5_model": os.environ.get("MANSIO_R5_MODEL", "inkling-2-small"),
         "r5_api_base": os.environ.get("MANSIO_R5_API_BASE", "https://rosetta.service.oaklight.top"),
         "r5_connect_to": os.environ.get("MANSIO_R5_CONNECT_TO", ""),
-        "r5_max_tokens": os.environ.get("MANSIO_R5_MAX_TOKENS", "512"),
+        "r5_max_tokens": os.environ.get("MANSIO_R5_MAX_TOKENS", "1024"),
         "r5_cell_timeout_s": os.environ.get("MANSIO_R4_CELL_TIMEOUT_S", "30"),
         "r5_total_budget_s": os.environ.get("MANSIO_R5_TOTAL_BUDGET_S", "180"),
         "r5_max_load1": os.environ.get("MANSIO_R5_MAX_LOAD1", "4.0"),
@@ -347,6 +348,7 @@ if exp == "R5":
         "host_classification": "CELS managed compute environment (LAMBDA); compute nodes permit CPU jobs",
         "site_owner_specific_approval": "unconfirmed",
         "bounded_fixed_work_only": True,
+        "contention_stop_metric": "other_user_runnable_tasks",
     })
 label = os.environ.get("MANSIO_RUN_LABEL", "")
 suffix = f"-{label}" if label else ""
