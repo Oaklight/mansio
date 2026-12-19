@@ -1,0 +1,648 @@
+{
+  "scenario": {
+    "strategy": "longpoll",
+    "agents": 1
+  },
+  "config": {
+    "fixed_interval_ms": 200.0,
+    "adaptive_base_ms": 200.0,
+    "adaptive_cap_ms": 1000.0,
+    "adaptive_factor": 2,
+    "longpoll_wait_s": 5.0,
+    "work_ms": 5.0,
+    "busy_ms": 300.0,
+    "idle_window_s": 2.5,
+    "idle_window_effective_s": 5.5,
+    "publish_concurrency": 32,
+    "publish_stagger_ms": 150.0,
+    "server_cpus": [
+      20,
+      21
+    ],
+    "client_cpus": [
+      18,
+      19
+    ],
+    "nice": 5,
+    "auth_profile": "fast",
+    "seed_s": 0.217
+  },
+  "errors": [],
+  "rounds": [
+    {
+      "phase": "idle",
+      "round": 0,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 1,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 2,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 3,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 4,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 5,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 6,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 7,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 8,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 9,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 10,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 11,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 12,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 13,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 14,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 15,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 16,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 17,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 18,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "idle",
+      "round": 19,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 0,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 1,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 2,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 3,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 4,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 5,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 6,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 7,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 8,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    },
+    {
+      "phase": "busy",
+      "round": 9,
+      "published": 1,
+      "completed": 1,
+      "missing": 0,
+      "failures": 0,
+      "timed_out": false
+    }
+  ],
+  "idle_window": {
+    "seconds": 5.505,
+    "client_empty_polls": {
+      "polls_total": 0,
+      "polls_empty": 0,
+      "longpoll_requests": 1,
+      "longpoll_empty": 1,
+      "sse_events": 0
+    },
+    "empty_polls_per_sec_total": 0.182,
+    "empty_polls_per_sec_per_agent": 0.1817,
+    "empty_polls_theoretical_per_sec_per_agent": 0.2,
+    "server_requests_per_sec_total": 0.182,
+    "server_requests_per_sec_per_agent": 0.1817,
+    "server_requests": {
+      "GET /v1/query-wait": 1
+    },
+    "server_stats_delta": {
+      "longpoll_timeouts": 1,
+      "longpoll_wakes": 0,
+      "sse_connects": 0
+    }
+  },
+  "latency": {
+    "idle": {
+      "messages": 20,
+      "acked": 20,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 20,
+        "min": 0.003295,
+        "mean": 0.003602,
+        "p50": 0.003639,
+        "p95": 0.0038,
+        "p99": 0.003814,
+        "max": 0.003814
+      },
+      "persist_to_detect": {
+        "count": 20,
+        "min": 0.006065,
+        "mean": 0.006808,
+        "p50": 0.006823,
+        "p95": 0.007236,
+        "p99": 0.007519,
+        "max": 0.007519
+      },
+      "persist_to_safe_point": {
+        "count": 20,
+        "min": 0.006065,
+        "mean": 0.006808,
+        "p50": 0.006823,
+        "p95": 0.007236,
+        "p99": 0.007519,
+        "max": 0.007519
+      },
+      "detect_to_safe_point": {
+        "count": 20,
+        "min": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "safe_point_to_delivery": {
+        "count": 20,
+        "min": 0.000205,
+        "mean": 0.000245,
+        "p50": 0.000244,
+        "p95": 0.000292,
+        "p99": 0.000306,
+        "max": 0.000306
+      },
+      "persist_to_delivery": {
+        "count": 20,
+        "min": 0.006269,
+        "mean": 0.007054,
+        "p50": 0.007034,
+        "p95": 0.007471,
+        "p99": 0.007825,
+        "max": 0.007825
+      },
+      "delivery_to_processed": {
+        "count": 20,
+        "min": 0.008701,
+        "mean": 0.009412,
+        "p50": 0.009448,
+        "p95": 0.009866,
+        "p99": 0.009992,
+        "max": 0.009992
+      },
+      "processed_to_ack": {
+        "count": 20,
+        "min": 0.002494,
+        "mean": 0.002689,
+        "p50": 0.002636,
+        "p95": 0.002982,
+        "p99": 0.003094,
+        "max": 0.003094
+      },
+      "persist_to_processed": {
+        "count": 20,
+        "min": 0.01497,
+        "mean": 0.016466,
+        "p50": 0.01642,
+        "p95": 0.017202,
+        "p99": 0.017311,
+        "max": 0.017311
+      },
+      "persist_to_ack": {
+        "count": 20,
+        "min": 0.017515,
+        "mean": 0.019154,
+        "p50": 0.019207,
+        "p95": 0.019928,
+        "p99": 0.020292,
+        "max": 0.020292
+      }
+    },
+    "busy": {
+      "messages": 10,
+      "acked": 10,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 10,
+        "min": 0.003186,
+        "mean": 0.003627,
+        "p50": 0.00366,
+        "p95": 0.003756,
+        "p99": 0.003756,
+        "max": 0.003756
+      },
+      "persist_to_detect": {
+        "count": 10,
+        "min": 0.005748,
+        "mean": 0.006918,
+        "p50": 0.007026,
+        "p95": 0.007335,
+        "p99": 0.007335,
+        "max": 0.007335
+      },
+      "persist_to_safe_point": {
+        "count": 10,
+        "min": 0.296493,
+        "mean": 0.296664,
+        "p50": 0.296679,
+        "p95": 0.296805,
+        "p99": 0.296805,
+        "max": 0.296805
+      },
+      "detect_to_safe_point": {
+        "count": 10,
+        "min": 0.28916,
+        "mean": 0.289746,
+        "p50": 0.289585,
+        "p95": 0.290975,
+        "p99": 0.290975,
+        "max": 0.290975
+      },
+      "safe_point_to_delivery": {
+        "count": 10,
+        "min": 0.001773,
+        "mean": 0.002172,
+        "p50": 0.002182,
+        "p95": 0.002509,
+        "p99": 0.002509,
+        "max": 0.002509
+      },
+      "persist_to_delivery": {
+        "count": 10,
+        "min": 0.298268,
+        "mean": 0.298836,
+        "p50": 0.298927,
+        "p95": 0.299178,
+        "p99": 0.299178,
+        "max": 0.299178
+      },
+      "delivery_to_processed": {
+        "count": 10,
+        "min": 0.010038,
+        "mean": 0.010339,
+        "p50": 0.010373,
+        "p95": 0.010543,
+        "p99": 0.010543,
+        "max": 0.010543
+      },
+      "processed_to_ack": {
+        "count": 10,
+        "min": 0.003987,
+        "mean": 0.004116,
+        "p50": 0.004082,
+        "p95": 0.004267,
+        "p99": 0.004267,
+        "max": 0.004267
+      },
+      "persist_to_processed": {
+        "count": 10,
+        "min": 0.308599,
+        "mean": 0.309176,
+        "p50": 0.309302,
+        "p95": 0.30947,
+        "p99": 0.30947,
+        "max": 0.30947
+      },
+      "persist_to_ack": {
+        "count": 10,
+        "min": 0.312838,
+        "mean": 0.313292,
+        "p50": 0.313329,
+        "p95": 0.313696,
+        "p99": 0.313696,
+        "max": 0.313696
+      }
+    },
+    "overall": {
+      "messages": 30,
+      "acked": 30,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 30,
+        "min": 0.003186,
+        "mean": 0.00361,
+        "p50": 0.003655,
+        "p95": 0.0038,
+        "p99": 0.003814,
+        "max": 0.003814
+      },
+      "persist_to_detect": {
+        "count": 30,
+        "min": 0.005748,
+        "mean": 0.006845,
+        "p50": 0.006964,
+        "p95": 0.007335,
+        "p99": 0.007519,
+        "max": 0.007519
+      },
+      "detect_to_safe_point": {
+        "count": 30,
+        "min": 0.0,
+        "mean": 0.096582,
+        "p50": 0.0,
+        "p95": 0.290075,
+        "p99": 0.290975,
+        "max": 0.290975
+      },
+      "safe_point_to_delivery": {
+        "count": 30,
+        "min": 0.000205,
+        "mean": 0.000888,
+        "p50": 0.000254,
+        "p95": 0.002491,
+        "p99": 0.002509,
+        "max": 0.002509
+      },
+      "persist_to_delivery": {
+        "count": 30,
+        "min": 0.006269,
+        "mean": 0.104315,
+        "p50": 0.007331,
+        "p95": 0.299096,
+        "p99": 0.299178,
+        "max": 0.299178
+      },
+      "delivery_to_processed": {
+        "count": 30,
+        "min": 0.008701,
+        "mean": 0.009721,
+        "p50": 0.009585,
+        "p95": 0.010487,
+        "p99": 0.010543,
+        "max": 0.010543
+      },
+      "processed_to_ack": {
+        "count": 30,
+        "min": 0.002494,
+        "mean": 0.003164,
+        "p50": 0.002733,
+        "p95": 0.004226,
+        "p99": 0.004267,
+        "max": 0.004267
+      },
+      "persist_to_processed": {
+        "count": 30,
+        "min": 0.01497,
+        "mean": 0.114036,
+        "p50": 0.016768,
+        "p95": 0.309399,
+        "p99": 0.30947,
+        "max": 0.30947
+      },
+      "persist_to_ack": {
+        "count": 30,
+        "min": 0.017515,
+        "mean": 0.1172,
+        "p50": 0.019514,
+        "p95": 0.313528,
+        "p99": 0.313696,
+        "max": 0.313696
+      }
+    }
+  },
+  "reliability": {
+    "sse_connects_total": 0,
+    "published": 30,
+    "completed": 30,
+    "missing": 0,
+    "publish_failures": 0,
+    "samples": 30,
+    "acked": 30,
+    "sse_warnings": [],
+    "cursor_advance_ms": {
+      "count": 30,
+      "min": 2.551794,
+      "mean": 3.221901,
+      "p50": 3.275156,
+      "p95": 3.56555,
+      "p99": 3.831148,
+      "max": 3.831148
+    }
+  },
+  "resources": {
+    "active_wall_s": 15.282,
+    "server_cpu_percent": 3.21,
+    "server_rss_mib": {
+      "VmHWM": 44.773,
+      "VmRSS": 35.117
+    },
+    "client_cpu_percent": 1.42,
+    "client_peak_rss_mib": 27.555,
+    "total_requests": {
+      "GET /v1/query-wait": 31,
+      "POST /v1/publish": 30,
+      "POST /v1/queue/ack": 30,
+      "POST /v1/queue/claim": 30,
+      "POST /v1/subscriptions/<id>/advance": 30
+    },
+    "total_requests_per_sec": 9.88,
+    "sampler_peak_rss_mib": 35.105,
+    "sampler_peak_hwm_mib": 44.773
+  },
+  "error_count": 0,
+  "server_startup_lines": [
+    "LISTENING http://127.0.0.1:39959"
+  ],
+  "run_started_at": "2026-12-18T20:02:14-0600"
+}

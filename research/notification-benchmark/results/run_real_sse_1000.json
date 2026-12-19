@@ -1,0 +1,1187 @@
+{
+  "scenario": {
+    "strategy": "sse",
+    "agents": 1000
+  },
+  "config": {
+    "fixed_interval_ms": 200.0,
+    "adaptive_base_ms": 200.0,
+    "adaptive_cap_ms": 1000.0,
+    "adaptive_factor": 2,
+    "longpoll_wait_s": 5.0,
+    "work_ms": 5.0,
+    "busy_ms": 300.0,
+    "idle_window_s": 2.5,
+    "idle_window_effective_s": 2.5,
+    "publish_concurrency": 32,
+    "publish_stagger_ms": 150.0,
+    "server_cpus": [
+      20,
+      21
+    ],
+    "client_cpus": [
+      18,
+      19
+    ],
+    "nice": 5,
+    "auth_profile": "real",
+    "seed_s": 0.294
+  },
+  "errors": [
+    {
+      "where": "publish",
+      "error": "publish phase timed out with 554 pending"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    },
+    {
+      "where": "publish",
+      "error": "RuntimeError: publish cancelled"
+    }
+  ],
+  "rounds": [
+    {
+      "phase": "idle",
+      "round": 0,
+      "published": 446,
+      "completed": 384,
+      "missing": 62,
+      "failures": 554,
+      "timed_out": true
+    },
+    {
+      "phase": "busy",
+      "round": 0,
+      "published": 390,
+      "completed": 330,
+      "missing": 60,
+      "failures": 610,
+      "timed_out": true
+    }
+  ],
+  "idle_window": {
+    "seconds": 2.51,
+    "client_empty_polls": {
+      "polls_total": 0,
+      "polls_empty": 0,
+      "longpoll_requests": 0,
+      "longpoll_empty": 0,
+      "sse_events": 0
+    },
+    "empty_polls_per_sec_total": 0.0,
+    "empty_polls_per_sec_per_agent": 0.0,
+    "empty_polls_theoretical_per_sec_per_agent": 0.0,
+    "server_requests_per_sec_total": 0.0,
+    "server_requests_per_sec_per_agent": 0.0,
+    "server_requests": {},
+    "server_stats_delta": {
+      "longpoll_timeouts": 0,
+      "longpoll_wakes": 0,
+      "sse_connects": 0
+    }
+  },
+  "latency": {
+    "idle": {
+      "messages": 448,
+      "acked": 448,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 448,
+        "min": 0.003608,
+        "mean": 0.043707,
+        "p50": 0.021305,
+        "p95": 0.172755,
+        "p99": 0.447632,
+        "max": 0.653995
+      },
+      "persist_to_detect": {
+        "count": 448,
+        "min": 0.003608,
+        "mean": 0.043707,
+        "p50": 0.021305,
+        "p95": 0.172755,
+        "p99": 0.447632,
+        "max": 0.653995
+      },
+      "persist_to_safe_point": {
+        "count": 448,
+        "min": 0.003608,
+        "mean": 0.043707,
+        "p50": 0.021305,
+        "p95": 0.172755,
+        "p99": 0.447632,
+        "max": 0.653995
+      },
+      "detect_to_safe_point": {
+        "count": 448,
+        "min": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "safe_point_to_delivery": {
+        "count": 448,
+        "min": 4e-05,
+        "mean": 8.9e-05,
+        "p50": 8.6e-05,
+        "p95": 0.000135,
+        "p99": 0.000195,
+        "max": 0.001015
+      },
+      "persist_to_delivery": {
+        "count": 448,
+        "min": 0.003654,
+        "mean": 0.043796,
+        "p50": 0.021403,
+        "p95": 0.172846,
+        "p99": 0.447749,
+        "max": 0.654054
+      },
+      "delivery_to_processed": {
+        "count": 448,
+        "min": 0.720516,
+        "mean": 2.090375,
+        "p50": 2.072326,
+        "p95": 3.121855,
+        "p99": 3.39835,
+        "max": 3.523711
+      },
+      "processed_to_ack": {
+        "count": 448,
+        "min": 0.768118,
+        "mean": 2.177942,
+        "p50": 2.179089,
+        "p95": 3.120013,
+        "p99": 3.359672,
+        "max": 3.473499
+      },
+      "persist_to_processed": {
+        "count": 448,
+        "min": 0.743849,
+        "mean": 2.13417,
+        "p50": 2.122776,
+        "p95": 3.142024,
+        "p99": 3.458488,
+        "max": 3.59188
+      },
+      "persist_to_ack": {
+        "count": 448,
+        "min": 1.857717,
+        "mean": 4.312113,
+        "p50": 4.390897,
+        "p95": 5.944801,
+        "p99": 6.203763,
+        "max": 6.823651
+      }
+    },
+    "busy": {
+      "messages": 362,
+      "acked": 362,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 362,
+        "min": 0.002474,
+        "mean": 0.041072,
+        "p50": 0.025819,
+        "p95": 0.097122,
+        "p99": 0.405948,
+        "max": 0.631779
+      },
+      "persist_to_detect": {
+        "count": 362,
+        "min": 0.002474,
+        "mean": 0.041072,
+        "p50": 0.025819,
+        "p95": 0.097122,
+        "p99": 0.405948,
+        "max": 0.631779
+      },
+      "persist_to_safe_point": {
+        "count": 362,
+        "min": 0.002474,
+        "mean": 0.041072,
+        "p50": 0.025819,
+        "p95": 0.097122,
+        "p99": 0.405948,
+        "max": 0.631779
+      },
+      "detect_to_safe_point": {
+        "count": 362,
+        "min": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "safe_point_to_delivery": {
+        "count": 362,
+        "min": 5.1e-05,
+        "mean": 9.2e-05,
+        "p50": 8.3e-05,
+        "p95": 0.000138,
+        "p99": 0.000213,
+        "max": 0.001127
+      },
+      "persist_to_delivery": {
+        "count": 362,
+        "min": 0.002558,
+        "mean": 0.041164,
+        "p50": 0.025934,
+        "p95": 0.097268,
+        "p99": 0.406043,
+        "max": 0.631843
+      },
+      "delivery_to_processed": {
+        "count": 362,
+        "min": 1.285487,
+        "mean": 2.266976,
+        "p50": 2.257775,
+        "p95": 2.704665,
+        "p99": 2.945316,
+        "max": 3.352105
+      },
+      "processed_to_ack": {
+        "count": 362,
+        "min": 1.514297,
+        "mean": 2.260696,
+        "p50": 2.247496,
+        "p95": 2.707406,
+        "p99": 2.812222,
+        "max": 2.930528
+      },
+      "persist_to_processed": {
+        "count": 362,
+        "min": 1.308983,
+        "mean": 2.30814,
+        "p50": 2.307238,
+        "p95": 2.744843,
+        "p99": 2.971796,
+        "max": 3.360949
+      },
+      "persist_to_ack": {
+        "count": 362,
+        "min": 3.116802,
+        "mean": 4.568836,
+        "p50": 4.52928,
+        "p95": 5.307309,
+        "p99": 5.507019,
+        "max": 5.531867
+      }
+    },
+    "overall": {
+      "messages": 810,
+      "acked": 810,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 810,
+        "min": 0.002474,
+        "mean": 0.042529,
+        "p50": 0.022521,
+        "p95": 0.121176,
+        "p99": 0.43856,
+        "max": 0.653995
+      },
+      "persist_to_detect": {
+        "count": 810,
+        "min": 0.002474,
+        "mean": 0.042529,
+        "p50": 0.022521,
+        "p95": 0.121176,
+        "p99": 0.43856,
+        "max": 0.653995
+      },
+      "detect_to_safe_point": {
+        "count": 810,
+        "min": 0.0,
+        "mean": 0.0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "max": 0.0
+      },
+      "safe_point_to_delivery": {
+        "count": 810,
+        "min": 4e-05,
+        "mean": 9e-05,
+        "p50": 8.4e-05,
+        "p95": 0.000136,
+        "p99": 0.000195,
+        "max": 0.001127
+      },
+      "persist_to_delivery": {
+        "count": 810,
+        "min": 0.002558,
+        "mean": 0.04262,
+        "p50": 0.022617,
+        "p95": 0.121239,
+        "p99": 0.438603,
+        "max": 0.654054
+      },
+      "delivery_to_processed": {
+        "count": 810,
+        "min": 0.720516,
+        "mean": 2.1693,
+        "p50": 2.186563,
+        "p95": 2.946334,
+        "p99": 3.377771,
+        "max": 3.523711
+      },
+      "processed_to_ack": {
+        "count": 810,
+        "min": 0.768118,
+        "mean": 2.214926,
+        "p50": 2.218878,
+        "p95": 2.952749,
+        "p99": 3.315457,
+        "max": 3.473499
+      },
+      "persist_to_processed": {
+        "count": 810,
+        "min": 0.743849,
+        "mean": 2.21192,
+        "p50": 2.225322,
+        "p95": 2.982488,
+        "p99": 3.403207,
+        "max": 3.59188
+      },
+      "persist_to_ack": {
+        "count": 810,
+        "min": 1.857717,
+        "mean": 4.426846,
+        "p50": 4.482885,
+        "p95": 5.63896,
+        "p99": 6.121577,
+        "max": 6.823651
+      }
+    }
+  },
+  "reliability": {
+    "sse_connects_total": 1000,
+    "published": 836,
+    "completed": 714,
+    "missing": 122,
+    "publish_failures": 1164,
+    "samples": 810,
+    "acked": 810,
+    "sse_warnings": [],
+    "cursor_advance_ms": {
+      "count": 0
+    }
+  },
+  "resources": {
+    "active_wall_s": 62.841,
+    "server_cpu_percent": 155.5,
+    "server_rss_mib": {
+      "VmHWM": 89.645,
+      "VmRSS": 89.645
+    },
+    "client_cpu_percent": 7.41,
+    "client_peak_rss_mib": 62.078,
+    "total_requests": {
+      "POST /v1/publish": 868,
+      "POST /v1/queue/ack": 810,
+      "POST /v1/queue/claim": 840
+    },
+    "total_requests_per_sec": 40.07,
+    "sampler_peak_rss_mib": 89.641,
+    "sampler_peak_hwm_mib": 89.641
+  },
+  "error_count": 1166,
+  "server_startup_lines": [
+    "LISTENING http://127.0.0.1:44411"
+  ],
+  "run_started_at": "2026-12-18T20:17:32-0600"
+}

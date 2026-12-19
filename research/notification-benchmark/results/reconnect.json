@@ -1,0 +1,167 @@
+{
+  "trials_per_case": 3,
+  "cases": [
+    {
+      "strategy": "fixed",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 22.46,
+      "trial": 0,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "fixed",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 161.05,
+      "trial": 1,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "fixed",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 48.38,
+      "trial": 2,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "adaptive",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 73.09,
+      "trial": 0,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "adaptive",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 5.76,
+      "trial": 1,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "adaptive",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 54.74,
+      "trial": 2,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "longpoll",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 1.46,
+      "trial": 0,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "longpoll",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 2.81,
+      "trial": 1,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "longpoll",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 1.34,
+      "trial": 2,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "sse",
+      "mechanism": "clean reconnect with Last-Event-ID",
+      "trial": 0,
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "warnings": [],
+      "restart_to_detect_ms": 0.8
+    },
+    {
+      "strategy": "sse",
+      "mechanism": "clean reconnect with Last-Event-ID",
+      "trial": 1,
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "warnings": [],
+      "restart_to_detect_ms": 1.08
+    },
+    {
+      "strategy": "sse",
+      "mechanism": "clean reconnect with Last-Event-ID",
+      "trial": 2,
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "warnings": [],
+      "restart_to_detect_ms": 0.81
+    },
+    {
+      "strategy": "sse",
+      "mechanism": "reconnect without Last-Event-ID + pull fallback",
+      "trial": 0,
+      "published": 3,
+      "detected": 0,
+      "lost": 3,
+      "lost_by_hint": 3,
+      "recovered_by_pull": 3,
+      "lost_after_fallback": 0,
+      "acked": 3,
+      "warnings": []
+    },
+    {
+      "strategy": "sse",
+      "mechanism": "reconnect with >500 missed (replay truncation)",
+      "trial": 0,
+      "published": 505,
+      "detected": 500,
+      "lost": 5,
+      "warnings": [
+        {
+          "kind": "truncated",
+          "count": 500,
+          "channel": "mbx:0005"
+        }
+      ],
+      "truncated_warning_seen": true,
+      "recovered_by_pull": 505,
+      "lost_after_fallback": 0
+    }
+  ],
+  "server_stats": {
+    "longpoll_timeouts": 0,
+    "longpoll_wakes": 0,
+    "longpoll_active_waiters": 0
+  },
+  "status": "measured",
+  "host": "pding-x1",
+  "finished_at": "2026-12-18T20:18:13-0600"
+}

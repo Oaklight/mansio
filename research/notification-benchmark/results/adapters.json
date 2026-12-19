@@ -1,0 +1,994 @@
+{
+  "mechanisms": {
+    "claude-code/poll": {
+      "meta": {
+        "runtime": "claude-code",
+        "mechanism": "mansio-agent poll --format claude (SessionStart hook)",
+        "safe_point_class": "S0/S1",
+        "status": "adapter code exercised; no LLM turn",
+        "server_resources": {
+          "wall_s": 0.417,
+          "server_cpu_percent": 14.38,
+          "server_rss_mib": 34.039,
+          "server_peak_rss_mib": 44.516
+        }
+      },
+      "pending": {
+        "count": 3,
+        "acked": 3,
+        "wake_text_present": 3,
+        "persist_to_detect_ms": {
+          "count": 3,
+          "min": 101.788759,
+          "mean": 108.871857,
+          "p50": 112.401485,
+          "p95": 112.425327,
+          "p99": 112.425327,
+          "max": 112.425327
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 3,
+          "min": 114.608526,
+          "mean": 119.783004,
+          "p50": 120.864868,
+          "p95": 123.875618,
+          "p99": 123.875618,
+          "max": 123.875618
+        },
+        "persist_to_delivery_ms": {
+          "count": 3,
+          "min": 117.663145,
+          "mean": 123.36874,
+          "p50": 125.318289,
+          "p95": 127.124786,
+          "p99": 127.124786,
+          "max": 127.124786
+        },
+        "delivery_to_processed_ms": {
+          "count": 3,
+          "min": 9.178162,
+          "mean": 9.482225,
+          "p50": 9.25827,
+          "p95": 10.010242,
+          "p99": 10.010242,
+          "max": 10.010242
+        },
+        "processed_to_ack_ms": {
+          "count": 3,
+          "min": 2.098083,
+          "mean": 2.490044,
+          "p50": 2.669334,
+          "p95": 2.702713,
+          "p99": 2.702713,
+          "max": 2.702713
+        },
+        "empty_polls_per_sec": {
+          "count": 0
+        }
+      },
+      "armed_idle": {
+        "count": 0,
+        "acked": 0,
+        "wake_text_present": 0,
+        "persist_to_detect_ms": {
+          "count": 0
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 0
+        },
+        "persist_to_delivery_ms": {
+          "count": 0
+        },
+        "delivery_to_processed_ms": {
+          "count": 0
+        },
+        "processed_to_ack_ms": {
+          "count": 0
+        },
+        "empty_polls_per_sec": {
+          "count": 0
+        }
+      },
+      "samples": [
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 120.86,
+          "persist_ts": 1797646893.71317,
+          "detect_ts": 1797646893.8255715,
+          "safe_point_ts": 1797646893.7176235,
+          "delivery_ts": 1797646893.8384883,
+          "payload_delivered": true,
+          "wake_text_present": true,
+          "rendered_len": 121,
+          "claim_ok": true,
+          "claim_ts": 1797646893.8432925,
+          "processed_ts": 1797646893.8484986,
+          "ack_ts": 1797646893.8505967,
+          "acked": true,
+          "process_spawn_ms": 120.86
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 114.61,
+          "persist_ts": 1797646893.852729,
+          "detect_ts": 1797646893.9545178,
+          "safe_point_ts": 1797646893.8557837,
+          "delivery_ts": 1797646893.9703922,
+          "payload_delivered": true,
+          "wake_text_present": true,
+          "rendered_len": 121,
+          "claim_ok": true,
+          "claim_ts": 1797646893.9745176,
+          "processed_ts": 1797646893.9796505,
+          "ack_ts": 1797646893.9823198,
+          "acked": true,
+          "process_spawn_ms": 114.61
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 123.88,
+          "persist_ts": 1797646893.985664,
+          "detect_ts": 1797646894.0980892,
+          "safe_point_ts": 1797646893.988913,
+          "delivery_ts": 1797646894.1127887,
+          "payload_delivered": true,
+          "wake_text_present": true,
+          "rendered_len": 121,
+          "claim_ok": true,
+          "claim_ts": 1797646894.1168156,
+          "processed_ts": 1797646894.1219668,
+          "ack_ts": 1797646894.1246696,
+          "acked": true,
+          "process_spawn_ms": 123.88
+        }
+      ]
+    },
+    "claude-code/watch": {
+      "meta": {
+        "runtime": "claude-code",
+        "mechanism": "mansio-agent watch --format claude --interval 1.0 (Stop asyncRewake)",
+        "safe_point_class": "S1",
+        "status": "adapter code exercised; watcher wakes by exit 2, no LLM turn",
+        "server_resources": {
+          "wall_s": 6.641,
+          "server_cpu_percent": 1.36,
+          "server_rss_mib": 34.332,
+          "server_peak_rss_mib": 44.516
+        }
+      },
+      "pending": {
+        "count": 3,
+        "acked": 3,
+        "wake_text_present": 3,
+        "persist_to_detect_ms": {
+          "count": 3,
+          "min": 94.403505,
+          "mean": 98.127286,
+          "p50": 96.287012,
+          "p95": 103.691339,
+          "p99": 103.691339,
+          "max": 103.691339
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 3,
+          "min": 103.180408,
+          "mean": 106.723944,
+          "p50": 105.211258,
+          "p95": 111.780167,
+          "p99": 111.780167,
+          "max": 111.780167
+        },
+        "persist_to_delivery_ms": {
+          "count": 3,
+          "min": 104.487181,
+          "mean": 108.467261,
+          "p50": 106.503963,
+          "p95": 114.410639,
+          "p99": 114.410639,
+          "max": 114.410639
+        },
+        "delivery_to_processed_ms": {
+          "count": 3,
+          "min": 7.422447,
+          "mean": 7.921139,
+          "p50": 8.089304,
+          "p95": 8.251667,
+          "p99": 8.251667,
+          "max": 8.251667
+        },
+        "processed_to_ack_ms": {
+          "count": 3,
+          "min": 1.14584,
+          "mean": 1.380841,
+          "p50": 1.326323,
+          "p95": 1.670361,
+          "p99": 1.670361,
+          "max": 1.670361
+        },
+        "empty_polls_per_sec": {
+          "count": 0
+        }
+      },
+      "armed_idle": {
+        "count": 2,
+        "acked": 2,
+        "wake_text_present": 2,
+        "persist_to_detect_ms": {
+          "count": 2,
+          "min": 480.364561,
+          "mean": 482.8583,
+          "p50": 480.364561,
+          "p95": 485.352039,
+          "p99": 485.352039,
+          "max": 485.352039
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 2,
+          "min": 12.177706,
+          "mean": 12.851834,
+          "p50": 12.177706,
+          "p95": 13.525963,
+          "p99": 13.525963,
+          "max": 13.525963
+        },
+        "persist_to_delivery_ms": {
+          "count": 2,
+          "min": 492.542267,
+          "mean": 495.710135,
+          "p50": 492.542267,
+          "p95": 498.878002,
+          "p99": 498.878002,
+          "max": 498.878002
+        },
+        "delivery_to_processed_ms": {
+          "count": 2,
+          "min": 8.212328,
+          "mean": 8.34465,
+          "p50": 8.212328,
+          "p95": 8.476973,
+          "p99": 8.476973,
+          "max": 8.476973
+        },
+        "processed_to_ack_ms": {
+          "count": 2,
+          "min": 1.277685,
+          "mean": 1.438975,
+          "p50": 1.277685,
+          "p95": 1.600266,
+          "p99": 1.600266,
+          "max": 1.600266
+        },
+        "empty_polls_per_sec": {
+          "count": 2,
+          "min": 0.799,
+          "mean": 0.799,
+          "p50": 0.799,
+          "p95": 0.799,
+          "p99": 0.799,
+          "max": 0.799
+        }
+      },
+      "samples": [
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 2,
+          "timed_out": false,
+          "wall_ms": 111.78,
+          "persist_ts": 1797646894.12771,
+          "detect_ts": 1797646894.2314014,
+          "safe_point_ts": 1797646894.1303406,
+          "delivery_ts": 1797646894.2421207,
+          "stderr_len": 257,
+          "stdout_len": 0,
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646894.244457,
+          "processed_ts": 1797646894.2495432,
+          "ack_ts": 1797646894.250689,
+          "acked": true
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 2,
+          "timed_out": false,
+          "wall_ms": 105.21,
+          "persist_ts": 1797646894.251973,
+          "detect_ts": 1797646894.34826,
+          "safe_point_ts": 1797646894.2532656,
+          "delivery_ts": 1797646894.3584769,
+          "stderr_len": 256,
+          "stdout_len": 0,
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646894.361473,
+          "processed_ts": 1797646894.3665662,
+          "ack_ts": 1797646894.3682365,
+          "acked": true
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 2,
+          "timed_out": false,
+          "wall_ms": 103.18,
+          "persist_ts": 1797646894.369561,
+          "detect_ts": 1797646894.4639645,
+          "safe_point_ts": 1797646894.3708677,
+          "delivery_ts": 1797646894.4740481,
+          "stderr_len": 257,
+          "stdout_len": 0,
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646894.4771848,
+          "processed_ts": 1797646894.4822998,
+          "ack_ts": 1797646894.4836261,
+          "acked": true
+        },
+        {
+          "trial_kind": "armed_idle",
+          "rc": 2,
+          "timed_out": false,
+          "armed": true,
+          "empty_polls_per_sec": 0.799,
+          "idle_window_s": 2.5,
+          "persist_ts": 1797646897.118607,
+          "detect_ts": 1797646897.5989716,
+          "safe_point_ts": 1797646897.5989716,
+          "delivery_ts": 1797646897.6111493,
+          "process_exit_ts": 1797646897.6111493,
+          "persist_to_deliver_ms": 492.54,
+          "stderr_len": 255,
+          "stdout_len": 0,
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646897.6145372,
+          "processed_ts": 1797646897.6196263,
+          "ack_ts": 1797646897.620904,
+          "acked": true
+        },
+        {
+          "trial_kind": "armed_idle",
+          "rc": 2,
+          "timed_out": false,
+          "armed": true,
+          "empty_polls_per_sec": 0.799,
+          "idle_window_s": 2.5,
+          "persist_ts": 1797646900.256688,
+          "detect_ts": 1797646900.7420402,
+          "safe_point_ts": 1797646900.7420402,
+          "delivery_ts": 1797646900.7555661,
+          "process_exit_ts": 1797646900.7555661,
+          "persist_to_deliver_ms": 498.88,
+          "stderr_len": 255,
+          "stdout_len": 0,
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646900.758686,
+          "processed_ts": 1797646900.7637784,
+          "ack_ts": 1797646900.7653787,
+          "acked": true
+        }
+      ]
+    },
+    "codex/poll": {
+      "meta": {
+        "runtime": "codex",
+        "mechanism": "mansio-agent poll --format codex (SessionStart hook)",
+        "safe_point_class": "S0/S1",
+        "status": "adapter code exercised; no LLM turn",
+        "server_resources": {
+          "wall_s": 0.356,
+          "server_cpu_percent": 11.25,
+          "server_rss_mib": 34.395,
+          "server_peak_rss_mib": 44.516
+        }
+      },
+      "pending": {
+        "count": 3,
+        "acked": 3,
+        "wake_text_present": 3,
+        "persist_to_detect_ms": {
+          "count": 3,
+          "min": 93.085766,
+          "mean": 94.923655,
+          "p50": 94.297171,
+          "p95": 97.388029,
+          "p99": 97.388029,
+          "max": 97.388029
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 3,
+          "min": 102.64039,
+          "mean": 105.130116,
+          "p50": 105.669737,
+          "p95": 107.080221,
+          "p99": 107.080221,
+          "max": 107.080221
+        },
+        "persist_to_delivery_ms": {
+          "count": 3,
+          "min": 104.107141,
+          "mean": 106.443087,
+          "p50": 106.834173,
+          "p95": 108.387947,
+          "p99": 108.387947,
+          "max": 108.387947
+        },
+        "delivery_to_processed_ms": {
+          "count": 3,
+          "min": 8.372784,
+          "mean": 8.917093,
+          "p50": 9.124279,
+          "p95": 9.254217,
+          "p99": 9.254217,
+          "max": 9.254217
+        },
+        "processed_to_ack_ms": {
+          "count": 3,
+          "min": 1.251936,
+          "mean": 1.472155,
+          "p50": 1.405239,
+          "p95": 1.759291,
+          "p99": 1.759291,
+          "max": 1.759291
+        },
+        "empty_polls_per_sec": {
+          "count": 0
+        }
+      },
+      "armed_idle": {
+        "count": 0,
+        "acked": 0,
+        "wake_text_present": 0,
+        "persist_to_detect_ms": {
+          "count": 0
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 0
+        },
+        "persist_to_delivery_ms": {
+          "count": 0
+        },
+        "delivery_to_processed_ms": {
+          "count": 0
+        },
+        "processed_to_ack_ms": {
+          "count": 0
+        },
+        "empty_polls_per_sec": {
+          "count": 0
+        }
+      },
+      "samples": [
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 107.08,
+          "persist_ts": 1797646900.767273,
+          "detect_ts": 1797646900.864661,
+          "safe_point_ts": 1797646900.7685807,
+          "delivery_ts": 1797646900.875661,
+          "payload_delivered": true,
+          "wake_text_present": true,
+          "rendered_len": 120,
+          "claim_ok": true,
+          "claim_ts": 1797646900.8789372,
+          "processed_ts": 1797646900.8840337,
+          "ack_ts": 1797646900.885439,
+          "acked": true,
+          "process_spawn_ms": 107.08
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 102.64,
+          "persist_ts": 1797646900.887144,
+          "detect_ts": 1797646900.9802299,
+          "safe_point_ts": 1797646900.8886108,
+          "delivery_ts": 1797646900.9912512,
+          "payload_delivered": true,
+          "wake_text_present": true,
+          "rendered_len": 120,
+          "claim_ok": true,
+          "claim_ts": 1797646900.9953623,
+          "processed_ts": 1797646901.0005054,
+          "ack_ts": 1797646901.0017574,
+          "acked": true,
+          "process_spawn_ms": 102.64
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 105.67,
+          "persist_ts": 1797646901.003357,
+          "detect_ts": 1797646901.097654,
+          "safe_point_ts": 1797646901.0045214,
+          "delivery_ts": 1797646901.110191,
+          "payload_delivered": true,
+          "wake_text_present": true,
+          "rendered_len": 120,
+          "claim_ok": true,
+          "claim_ts": 1797646901.114181,
+          "processed_ts": 1797646901.1193154,
+          "ack_ts": 1797646901.1210747,
+          "acked": true,
+          "process_spawn_ms": 105.67
+        }
+      ]
+    },
+    "codex/stop-hook": {
+      "meta": {
+        "runtime": "codex",
+        "mechanism": "mansio-agent codex-stop-hook -> codex queue (stub logs enqueue)",
+        "safe_point_class": "S1",
+        "status": "adapter code exercised; queue stub logs enqueue, not processed turn; audit: verified on interactive TUI only, codex exec S3",
+        "server_resources": {
+          "wall_s": 6.648,
+          "server_cpu_percent": 1.35,
+          "server_rss_mib": 34.473,
+          "server_peak_rss_mib": 44.516
+        }
+      },
+      "pending": {
+        "count": 3,
+        "acked": 3,
+        "wake_text_present": 3,
+        "persist_to_detect_ms": {
+          "count": 3,
+          "min": 94.169378,
+          "mean": 95.41591,
+          "p50": 95.717907,
+          "p95": 96.360445,
+          "p99": 96.360445,
+          "max": 96.360445
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 3,
+          "min": 96.250534,
+          "mean": 97.39097,
+          "p50": 97.322226,
+          "p95": 98.600149,
+          "p99": 98.600149,
+          "max": 98.600149
+        },
+        "persist_to_delivery_ms": {
+          "count": 3,
+          "min": 97.602844,
+          "mean": 98.9995,
+          "p50": 99.083185,
+          "p95": 100.312471,
+          "p99": 100.312471,
+          "max": 100.312471
+        },
+        "delivery_to_processed_ms": {
+          "count": 3,
+          "min": 19.70005,
+          "mean": 20.139217,
+          "p50": 20.015001,
+          "p95": 20.7026,
+          "p99": 20.7026,
+          "max": 20.7026
+        },
+        "processed_to_ack_ms": {
+          "count": 3,
+          "min": 1.290083,
+          "mean": 1.556396,
+          "p50": 1.59955,
+          "p95": 1.779556,
+          "p99": 1.779556,
+          "max": 1.779556
+        },
+        "empty_polls_per_sec": {
+          "count": 0
+        }
+      },
+      "armed_idle": {
+        "count": 2,
+        "acked": 2,
+        "wake_text_present": 2,
+        "persist_to_detect_ms": {
+          "count": 2,
+          "min": 508.455276,
+          "mean": 508.831382,
+          "p50": 508.455276,
+          "p95": 509.207487,
+          "p99": 509.207487,
+          "max": 509.207487
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 2,
+          "min": 3.020048,
+          "mean": 3.416061,
+          "p50": 3.020048,
+          "p95": 3.812075,
+          "p99": 3.812075,
+          "max": 3.812075
+        },
+        "persist_to_delivery_ms": {
+          "count": 2,
+          "min": 511.475325,
+          "mean": 512.247443,
+          "p50": 511.475325,
+          "p95": 513.019562,
+          "p99": 513.019562,
+          "max": 513.019562
+        },
+        "delivery_to_processed_ms": {
+          "count": 2,
+          "min": 20.528078,
+          "mean": 21.374345,
+          "p50": 20.528078,
+          "p95": 22.220612,
+          "p99": 22.220612,
+          "max": 22.220612
+        },
+        "processed_to_ack_ms": {
+          "count": 2,
+          "min": 1.652002,
+          "mean": 1.773834,
+          "p50": 1.652002,
+          "p95": 1.895666,
+          "p99": 1.895666,
+          "max": 1.895666
+        },
+        "empty_polls_per_sec": {
+          "count": 2,
+          "min": 0.799,
+          "mean": 0.799,
+          "p50": 0.799,
+          "p95": 0.799,
+          "p99": 0.799,
+          "max": 0.799
+        }
+      },
+      "samples": [
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 111.07,
+          "persist_ts": 1797646901.123381,
+          "detect_ts": 1797646901.2197413,
+          "safe_point_ts": 1797646901.1250932,
+          "delivery_ts": 1797646901.2236934,
+          "queue_args": "queue --thread codex-agent-0003 --message [mansio] Wakeup: the Stop watcher consumed new message(s) and advanced the cursor. Use mansio_read on your subscribed channels before stopping.",
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646901.2392704,
+          "processed_ts": 1797646901.244396,
+          "ack_ts": 1797646901.245686,
+          "acked": true
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 107.45,
+          "persist_ts": 1797646901.246967,
+          "detect_ts": 1797646901.3411365,
+          "safe_point_ts": 1797646901.2483194,
+          "delivery_ts": 1797646901.34457,
+          "queue_args": "queue --thread codex-agent-0003 --message [mansio] Wakeup: the Stop watcher consumed new message(s) and advanced the cursor. Use mansio_read on your subscribed channels before stopping.",
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646901.359456,
+          "processed_ts": 1797646901.364585,
+          "ack_ts": 1797646901.3663645,
+          "acked": true
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "timed_out": false,
+          "wall_ms": 108.18,
+          "persist_ts": 1797646901.368578,
+          "detect_ts": 1797646901.4642959,
+          "safe_point_ts": 1797646901.370339,
+          "delivery_ts": 1797646901.4676611,
+          "queue_args": "queue --thread codex-agent-0003 --message [mansio] Wakeup: the Stop watcher consumed new message(s) and advanced the cursor. Use mansio_read on your subscribed channels before stopping.",
+          "wake_text_present": true,
+          "claim_ok": true,
+          "claim_ts": 1797646901.482211,
+          "processed_ts": 1797646901.4873612,
+          "ack_ts": 1797646901.4889607,
+          "acked": true
+        },
+        {
+          "trial_kind": "armed_idle",
+          "rc": 0,
+          "timed_out": false,
+          "armed": true,
+          "empty_polls_per_sec": 0.799,
+          "idle_window_s": 2.5,
+          "persist_ts": 1797646904.092875,
+          "detect_ts": 1797646904.6013303,
+          "safe_point_ts": 1797646904.6013303,
+          "delivery_ts": 1797646904.6043503,
+          "process_exit_ts": 1797646904.6163707,
+          "persist_to_deliver_ms": 511.48,
+          "stderr_len": 0,
+          "stdout_len": 0,
+          "wake_text_present": true,
+          "queue_args": "queue --thread codex-agent-0003 --message [mansio] Wakeup: the Stop watcher consumed new message(s) and advanced the cursor. Use mansio_read on your subscribed channels before stopping.",
+          "claim_ok": true,
+          "claim_ts": 1797646904.6197472,
+          "processed_ts": 1797646904.6248784,
+          "ack_ts": 1797646904.626774,
+          "acked": true
+        },
+        {
+          "trial_kind": "armed_idle",
+          "rc": 0,
+          "timed_out": false,
+          "armed": true,
+          "empty_polls_per_sec": 0.799,
+          "idle_window_s": 2.5,
+          "persist_ts": 1797646907.231727,
+          "detect_ts": 1797646907.7409344,
+          "safe_point_ts": 1797646907.7409344,
+          "delivery_ts": 1797646907.7447464,
+          "process_exit_ts": 1797646907.75841,
+          "persist_to_deliver_ms": 513.02,
+          "stderr_len": 0,
+          "stdout_len": 0,
+          "wake_text_present": true,
+          "queue_args": "queue --thread codex-agent-0003 --message [mansio] Wakeup: the Stop watcher consumed new message(s) and advanced the cursor. Use mansio_read on your subscribed channels before stopping.",
+          "claim_ok": true,
+          "claim_ts": 1797646907.7618408,
+          "processed_ts": 1797646907.766967,
+          "ack_ts": 1797646907.768619,
+          "acked": true
+        }
+      ]
+    },
+    "opencode/plugin-idle": {
+      "meta": {
+        "runtime": "opencode",
+        "mechanism": "opencode_wake.js on synthetic session.idle -> mansio-agent watch -> session.prompt stub",
+        "safe_point_class": "S0 (plugin idle event; audit: headless serve only, TUI unverified)",
+        "status": "adapter plugin code exercised with synthetic host event; prompt stub logs call, no LLM turn; audit: opencode 1.19.0 V2 does not emit session.idle",
+        "server_resources": {
+          "wall_s": 6.854,
+          "server_cpu_percent": 1.17,
+          "server_rss_mib": 34.527,
+          "server_peak_rss_mib": 44.516
+        }
+      },
+      "pending": {
+        "count": 3,
+        "acked": 3,
+        "wake_text_present": 3,
+        "persist_to_detect_ms": {
+          "count": 3,
+          "min": 119.570494,
+          "mean": 121.84906,
+          "p50": 122.243881,
+          "p95": 123.732805,
+          "p99": 123.732805,
+          "max": 123.732805
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 3,
+          "min": 107.000113,
+          "mean": 110.333363,
+          "p50": 108.999968,
+          "p95": 115.00001,
+          "p99": 115.00001,
+          "max": 115.00001
+        },
+        "persist_to_delivery_ms": {
+          "count": 3,
+          "min": 129.781008,
+          "mean": 134.167989,
+          "p50": 133.167982,
+          "p95": 139.554977,
+          "p99": 139.554977,
+          "max": 139.554977
+        },
+        "delivery_to_processed_ms": {
+          "count": 3,
+          "min": 21.290779,
+          "mean": 25.210619,
+          "p50": 25.179386,
+          "p95": 29.161692,
+          "p99": 29.161692,
+          "max": 29.161692
+        },
+        "processed_to_ack_ms": {
+          "count": 3,
+          "min": 1.44124,
+          "mean": 1.587311,
+          "p50": 1.568079,
+          "p95": 1.752615,
+          "p99": 1.752615,
+          "max": 1.752615
+        },
+        "empty_polls_per_sec": {
+          "count": 0
+        }
+      },
+      "armed_idle": {
+        "count": 2,
+        "acked": 2,
+        "wake_text_present": 2,
+        "persist_to_detect_ms": {
+          "count": 2,
+          "min": 485.855579,
+          "mean": 486.949682,
+          "p50": 485.855579,
+          "p95": 488.043785,
+          "p99": 488.043785,
+          "max": 488.043785
+        },
+        "safe_point_to_delivery_ms": {
+          "count": 2,
+          "min": 13.429403,
+          "mean": 13.496876,
+          "p50": 13.429403,
+          "p95": 13.564348,
+          "p99": 13.564348,
+          "max": 13.564348
+        },
+        "persist_to_delivery_ms": {
+          "count": 2,
+          "min": 499.284983,
+          "mean": 500.446558,
+          "p50": 499.284983,
+          "p95": 501.608133,
+          "p99": 501.608133,
+          "max": 501.608133
+        },
+        "delivery_to_processed_ms": {
+          "count": 2,
+          "min": 30.044794,
+          "mean": 30.773163,
+          "p50": 30.044794,
+          "p95": 31.501532,
+          "p99": 31.501532,
+          "max": 31.501532
+        },
+        "processed_to_ack_ms": {
+          "count": 2,
+          "min": 1.670837,
+          "mean": 1.744151,
+          "p50": 1.670837,
+          "p95": 1.817465,
+          "p99": 1.817465,
+          "max": 1.817465
+        },
+        "empty_polls_per_sec": {
+          "count": 2,
+          "min": 0.799,
+          "mean": 0.799,
+          "p50": 0.799,
+          "p95": 0.799,
+          "p99": 0.799,
+          "max": 0.799
+        }
+      },
+      "samples": [
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "ready": "READY",
+          "timed_out": false,
+          "wall_ms": 150.24,
+          "emit_ts": 1797646907.795,
+          "persist_ts": 1797646907.770832,
+          "detect_ts": 1797646907.893076,
+          "safe_point_ts": 1797646907.795,
+          "delivery_ts": 1797646907.904,
+          "empty_polls_per_sec": null,
+          "prompt_count": 1,
+          "wake_text_present": true,
+          "stdout_len": 0,
+          "stderr_len": 0,
+          "claim_ok": true,
+          "claim_ts": 1797646907.9240813,
+          "processed_ts": 1797646907.9291794,
+          "ack_ts": 1797646907.9306207,
+          "acked": true
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "ready": "READY",
+          "timed_out": false,
+          "wall_ms": 152.7,
+          "emit_ts": 1797646907.957,
+          "persist_ts": 1797646907.932445,
+          "detect_ts": 1797646908.0561779,
+          "safe_point_ts": 1797646907.957,
+          "delivery_ts": 1797646908.072,
+          "empty_polls_per_sec": null,
+          "prompt_count": 1,
+          "wake_text_present": true,
+          "stdout_len": 0,
+          "stderr_len": 0,
+          "claim_ok": true,
+          "claim_ts": 1797646908.0881586,
+          "processed_ts": 1797646908.0932908,
+          "ack_ts": 1797646908.0950434,
+          "acked": true
+        },
+        {
+          "trial_kind": "safe_point_pending",
+          "rc": 0,
+          "ready": "READY",
+          "timed_out": false,
+          "wall_ms": 151.65,
+          "emit_ts": 1797646908.12,
+          "persist_ts": 1797646908.097219,
+          "detect_ts": 1797646908.2167895,
+          "safe_point_ts": 1797646908.12,
+          "delivery_ts": 1797646908.227,
+          "empty_polls_per_sec": null,
+          "prompt_count": 1,
+          "wake_text_present": true,
+          "stdout_len": 0,
+          "stderr_len": 0,
+          "claim_ok": true,
+          "claim_ts": 1797646908.2510672,
+          "processed_ts": 1797646908.2561617,
+          "ack_ts": 1797646908.2577298,
+          "acked": true
+        },
+        {
+          "trial_kind": "armed_idle",
+          "rc": 0,
+          "ready": "READY",
+          "timed_out": false,
+          "wall_ms": 3173.57,
+          "emit_ts": 1797646908.285,
+          "persist_ts": 1797646910.908392,
+          "detect_ts": 1797646911.3964357,
+          "safe_point_ts": 1797646911.3964357,
+          "delivery_ts": 1797646911.41,
+          "empty_polls_per_sec": 0.799,
+          "prompt_count": 1,
+          "wake_text_present": true,
+          "stdout_len": 0,
+          "stderr_len": 0,
+          "claim_ok": true,
+          "claim_ts": 1797646911.436389,
+          "processed_ts": 1797646911.4415016,
+          "ack_ts": 1797646911.4431725,
+          "acked": true
+        },
+        {
+          "trial_kind": "armed_idle",
+          "rc": 0,
+          "ready": "READY",
+          "timed_out": false,
+          "wall_ms": 3168.07,
+          "emit_ts": 1797646911.468,
+          "persist_ts": 1797646914.091715,
+          "detect_ts": 1797646914.5775707,
+          "safe_point_ts": 1797646914.5775707,
+          "delivery_ts": 1797646914.591,
+          "empty_polls_per_sec": 0.799,
+          "prompt_count": 1,
+          "wake_text_present": true,
+          "stdout_len": 0,
+          "stderr_len": 0,
+          "claim_ok": true,
+          "claim_ts": 1797646914.6159613,
+          "processed_ts": 1797646914.6210449,
+          "ack_ts": 1797646914.6228623,
+          "acked": true
+        }
+      ]
+    }
+  },
+  "status": "measured",
+  "host": "pding-x1",
+  "finished_at": "2026-12-18T20:21:54-0600"
+}

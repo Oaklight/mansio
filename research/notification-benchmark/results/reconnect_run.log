@@ -1,0 +1,61 @@
+{
+  "trials_per_case": 3,
+  "cases": [
+    {
+      "strategy": "fixed",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 22.46,
+      "trial": 0,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "fixed",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 161.05,
+      "trial": 1,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "fixed",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 48.38,
+      "trial": 2,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "adaptive",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 73.09,
+      "trial": 0,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "adaptive",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+      "restart_to_detect_ms": 5.76,
+      "trial": 1,
+      "lost_notification_count": 0
+    },
+    {
+      "strategy": "adaptive",
+      "published": 3,
+      "detected": 3,
+      "lost": 0,
+      "acked": 3,
+ 
+wrote research/notification-benchmark/results/reconnect.json

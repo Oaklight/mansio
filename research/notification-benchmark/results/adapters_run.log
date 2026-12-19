@@ -1,0 +1,14 @@
+=== claude-code/poll: mansio-agent poll --format claude (SessionStart hook)
+  pending    n=3 acked=3 wake=3 persist->detect_ms=112.4/112.4/112.4 safe->deliver_ms=120.9/123.9/123.9 proc->ack_ms=2.7/2.7/2.7 empty/s=-
+=== claude-code/watch: mansio-agent watch --format claude --interval 1.0 (Stop asyncRewake)
+  pending    n=3 acked=3 wake=3 persist->detect_ms=96.3/103.7/103.7 safe->deliver_ms=105.2/111.8/111.8 proc->ack_ms=1.3/1.7/1.7 empty/s=-
+  armed_idle n=2 acked=2 wake=2 persist->detect_ms=480.4/485.4/485.4 safe->deliver_ms=12.2/13.5/13.5 proc->ack_ms=1.3/1.6/1.6 empty/s=0.8/0.8/0.8
+=== codex/poll: mansio-agent poll --format codex (SessionStart hook)
+  pending    n=3 acked=3 wake=3 persist->detect_ms=94.3/97.4/97.4 safe->deliver_ms=105.7/107.1/107.1 proc->ack_ms=1.4/1.8/1.8 empty/s=-
+=== codex/stop-hook: mansio-agent codex-stop-hook -> codex queue (stub logs enqueue)
+  pending    n=3 acked=3 wake=3 persist->detect_ms=95.7/96.4/96.4 safe->deliver_ms=97.3/98.6/98.6 proc->ack_ms=1.6/1.8/1.8 empty/s=-
+  armed_idle n=2 acked=2 wake=2 persist->detect_ms=508.5/509.2/509.2 safe->deliver_ms=3.0/3.8/3.8 proc->ack_ms=1.7/1.9/1.9 empty/s=0.8/0.8/0.8
+=== opencode/plugin-idle: opencode_wake.js on synthetic session.idle -> mansio-agent watch -> session.prompt stub
+  pending    n=3 acked=3 wake=3 persist->detect_ms=122.2/123.7/123.7 safe->deliver_ms=109.0/115.0/115.0 proc->ack_ms=1.6/1.8/1.8 empty/s=-
+  armed_idle n=2 acked=2 wake=2 persist->detect_ms=485.9/488.0/488.0 safe->deliver_ms=13.4/13.6/13.6 proc->ack_ms=1.7/1.8/1.8 empty/s=0.8/0.8/0.8
+wrote research/notification-benchmark/results/adapters.json

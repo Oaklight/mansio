@@ -1,0 +1,1211 @@
+{
+  "scenario": {
+    "strategy": "adaptive",
+    "agents": 1000
+  },
+  "config": {
+    "fixed_interval_ms": 200.0,
+    "adaptive_base_ms": 200.0,
+    "adaptive_cap_ms": 1000.0,
+    "adaptive_factor": 2,
+    "longpoll_wait_s": 5.0,
+    "work_ms": 5.0,
+    "busy_ms": 300.0,
+    "idle_window_s": 2.5,
+    "idle_window_effective_s": 2.5,
+    "publish_concurrency": 32,
+    "publish_stagger_ms": 150.0,
+    "server_cpus": [
+      20,
+      21
+    ],
+    "client_cpus": [
+      18,
+      19
+    ],
+    "nice": 5,
+    "auth_profile": "real",
+    "seed_s": 0.296
+  },
+  "errors": [
+    {
+      "agent": "agent-0072",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0072&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0121",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0121&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0050",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0050&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0225",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0225&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0020",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0020&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0108",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0108&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0179",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0179&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0101",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0101&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0073",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0073&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0035",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0035&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0826",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0826&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0854",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0854&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0085",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0085&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0402",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0402&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0696",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0696&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0027",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0027&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0401",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0401&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0102",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0102&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0256",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0256&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0123",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0123&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0992",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0992&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0680",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0680&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0177",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0177&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0942",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0942&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0839",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0839&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0434",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0434&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0650",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0650&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0580",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0580&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0215",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0215&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0526",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0526&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0244",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0244&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0049",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0049&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0699",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0699&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0691",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0691&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0413",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0413&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0394",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0394&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0252",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0252&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0425",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0425&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0520",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0520&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0390",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0390&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0271",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0271&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0602",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0602&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0720",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0720&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0082",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0082&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0810",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0810&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0052",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0052&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0660",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0660&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0525",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0525&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0848",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0848&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0677",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0677&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0166",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0166&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0034",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0034&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0454",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0454&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0815",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0815&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0308",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0308&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0546",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0546&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0323",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0323&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0671",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0671&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0997",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0997&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0684",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0684&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0460",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0460&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0978",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0978&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0733",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0733&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0655",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0655&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0322",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0322&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0841",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0841&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0472",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0472&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0929",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0929&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0352",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0352&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0357",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0357&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0279",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0279&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0278",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0278&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0872",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0872&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0313",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0313&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0516",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0516&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0782",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0782&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0905",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0905&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0674",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0674&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0356",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0356&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0828",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0828&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0518",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0518&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0326",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0326&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0155",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0155&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0731",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0731&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0396",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0396&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0480",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0480&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0341",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0341&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0770",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0770&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0198",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0198&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0835",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0835&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0771",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0771&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0416",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0416&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0464",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0464&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0135",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0135&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0452",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0452&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0537",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0537&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0481",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0481&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0697",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0697&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0547",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0547&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0283",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0283&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0376",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0376&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0217",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0217&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0572",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0572&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0627",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0627&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0688",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0688&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0150",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0150&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0393",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0393&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0562",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0562&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0908",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0908&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0115",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0115&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0999",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0999&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0916",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0916&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0551",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0551&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0113",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0113&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0021",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0021&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0598",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0598&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0935",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0935&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0288",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0288&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0686",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0686&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0284",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0284&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0004",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0004&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0570",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0570&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0258",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0258&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0823",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0823&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0348",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0348&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0802",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0802&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0819",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0819&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0737",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0737&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0300",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0300&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0083",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0083&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0776",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0776&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0765",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0765&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0419",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0419&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0780",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0780&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0483",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0483&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0538",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0538&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0006",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0006&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0556",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0556&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0235",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0235&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0569",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0569&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0840",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0840&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0741",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0741&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0904",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0904&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0319",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0319&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0870",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0870&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0931",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0931&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0648",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0648&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0617",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0617&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0474",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0474&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0289",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0289&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0927",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0927&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0018",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0018&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0824",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0824&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0541",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0541&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0629",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0629&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0933",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0933&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0046",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0046&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0949",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0949&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0398",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0398&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0610",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0610&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0914",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0914&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0921",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0921&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0022",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0022&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0732",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0732&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0693",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0693&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0586",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0586&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0296",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0296&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0505",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0505&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0486",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0486&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0479",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0479&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0666",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0666&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0952",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0952&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0105",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0105&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0032",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0032&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0969",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0969&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0475",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0475&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0907",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0907&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0535",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0535&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0940",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0940&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0076",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0076&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0534",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0534&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0126",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0126&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0417",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0417&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0482",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0482&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0647",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0647&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0592",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0592&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0902",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0902&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0616",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0616&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0779",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0779&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0885",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0885&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0860",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0860&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0625",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0625&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0380",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0380&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0375",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0375&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0642",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0642&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0320",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0320&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0517",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0517&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0702",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0702&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0391",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0391&limit=100 timed out after 15.0s"
+    },
+    {
+      "agent": "agent-0973",
+      "where": "loop",
+      "error": "HttpTimeoutError: Request to http://127.0.0.1:41369/v1/query?channel=mbx%3A0973&limit=100 timed out after 15.0s"
+    }
+  ],
+  "rounds": [
+    {
+      "phase": "idle",
+      "round": 0,
+      "published": 1000,
+      "completed": 0,
+      "missing": 1000,
+      "failures": 0,
+      "timed_out": true
+    },
+    {
+      "phase": "busy",
+      "round": 0,
+      "published": 1000,
+      "completed": 0,
+      "missing": 1000,
+      "failures": 0,
+      "timed_out": true
+    }
+  ],
+  "idle_window": {
+    "seconds": 2.513,
+    "client_empty_polls": {
+      "polls_total": 0,
+      "polls_empty": 0,
+      "longpoll_requests": 0,
+      "longpoll_empty": 0,
+      "sse_events": 0
+    },
+    "empty_polls_per_sec_total": 0.0,
+    "empty_polls_per_sec_per_agent": 0.0,
+    "empty_polls_theoretical_per_sec_per_agent": 1.0,
+    "server_requests_per_sec_total": 0.0,
+    "server_requests_per_sec_per_agent": 0.0,
+    "server_requests": {},
+    "server_stats_delta": {
+      "longpoll_timeouts": 0,
+      "longpoll_wakes": 0,
+      "sse_connects": 0
+    }
+  },
+  "latency": {
+    "idle": {
+      "messages": 0,
+      "acked": 0,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 0
+      },
+      "persist_to_detect": {
+        "count": 0
+      },
+      "persist_to_safe_point": {
+        "count": 0
+      },
+      "detect_to_safe_point": {
+        "count": 0
+      },
+      "safe_point_to_delivery": {
+        "count": 0
+      },
+      "persist_to_delivery": {
+        "count": 0
+      },
+      "delivery_to_processed": {
+        "count": 0
+      },
+      "processed_to_ack": {
+        "count": 0
+      },
+      "persist_to_processed": {
+        "count": 0
+      },
+      "persist_to_ack": {
+        "count": 0
+      }
+    },
+    "busy": {
+      "messages": 0,
+      "acked": 0,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 0
+      },
+      "persist_to_detect": {
+        "count": 0
+      },
+      "persist_to_safe_point": {
+        "count": 0
+      },
+      "detect_to_safe_point": {
+        "count": 0
+      },
+      "safe_point_to_delivery": {
+        "count": 0
+      },
+      "persist_to_delivery": {
+        "count": 0
+      },
+      "delivery_to_processed": {
+        "count": 0
+      },
+      "processed_to_ack": {
+        "count": 0
+      },
+      "persist_to_processed": {
+        "count": 0
+      },
+      "persist_to_ack": {
+        "count": 0
+      }
+    },
+    "overall": {
+      "messages": 0,
+      "acked": 0,
+      "errors": 0,
+      "persist_to_notify": {
+        "count": 0
+      },
+      "persist_to_detect": {
+        "count": 0
+      },
+      "detect_to_safe_point": {
+        "count": 0
+      },
+      "safe_point_to_delivery": {
+        "count": 0
+      },
+      "persist_to_delivery": {
+        "count": 0
+      },
+      "delivery_to_processed": {
+        "count": 0
+      },
+      "processed_to_ack": {
+        "count": 0
+      },
+      "persist_to_processed": {
+        "count": 0
+      },
+      "persist_to_ack": {
+        "count": 0
+      }
+    }
+  },
+  "reliability": {
+    "sse_connects_total": 0,
+    "published": 2000,
+    "completed": 0,
+    "missing": 2000,
+    "publish_failures": 0,
+    "samples": 0,
+    "acked": 0,
+    "sse_warnings": [],
+    "cursor_advance_ms": {
+      "count": 0
+    }
+  },
+  "resources": {
+    "active_wall_s": 62.825,
+    "server_cpu_percent": 85.78,
+    "server_rss_mib": {
+      "VmHWM": 77.199,
+      "VmRSS": 77.199
+    },
+    "client_cpu_percent": 4.43,
+    "client_peak_rss_mib": 54.484,
+    "total_requests": {
+      "POST /v1/publish": 2000
+    },
+    "total_requests_per_sec": 31.83,
+    "sampler_peak_rss_mib": 77.199,
+    "sampler_peak_hwm_mib": 77.199
+  },
+  "error_count": 1000,
+  "server_startup_lines": [
+    "LISTENING http://127.0.0.1:41369"
+  ],
+  "run_started_at": "2026-12-18T20:13:44-0600"
+}
