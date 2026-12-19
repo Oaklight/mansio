@@ -1,0 +1,6 @@
+TRIAL crash-mansio_v1-s20261220-03 status=complete oracle=2/2 crash_observed=True recovery_wall_ms=7286.671
+TRIAL crash-sqlite_polling_naive-s20261219-02 status=timeout oracle=1/2 crash_observed=True recovery_wall_ms=25038.371
+TRIAL crash-sqlite_polling-s20261219-01 status=complete oracle=2/2 crash_observed=True recovery_wall_ms=8671.804
+TRIAL crash-sqlite_polling_naive-s20261220-05 status=timeout oracle=1/2 crash_observed=True recovery_wall_ms=25038.645
+TRIAL crash-mansio_v1-s20261219-00 status=complete oracle=2/2 crash_observed=True recovery_wall_ms=8395.541
+TRIAL crash-sqlite_polling-s20261220-04 status=complete oracle=2/2 crash_observed=True recovery_wall_ms=7419.869
