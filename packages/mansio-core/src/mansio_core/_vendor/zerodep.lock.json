@@ -1,0 +1,9 @@
+{
+  "generated_by": "zerodep 2026.10.24",
+  "lock_version": 1,
+  "modules": {},
+  "source": {
+    "ref": "v2026.11.20",
+    "repo": "Oaklight/zerodep"
+  }
+}

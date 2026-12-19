@@ -1,0 +1,32 @@
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.pyc
+mansio.db
+piazza.db
+*.db-wal
+*.db-shm
+site/
+_build/
+.pytest_cache/
+.hypothesis/
+
+# Worktree-managed documentation directories
+docs_en/
+docs_zh/
+
+# Generated assets (screenshots, etc.)
+docs_assets/
+
+# Tool / IDE artifacts
+.claude/
+.playwright-mcp/
+
+# Loose screenshots from admin panel testing
+admin-dashboard*.png
+admin-messages*.png
+admin-channels*.png
+admin-subscriptions*.png
+.complexipy_cache/
+.venv/

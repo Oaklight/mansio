@@ -1,0 +1,25 @@
+# Mansio — agent messaging hub
+#
+# Quick start:
+#   docker compose up -d
+#
+# The SQLite database is stored under ./data/ on the host.
+
+services:
+  mansio:
+    image: oaklight/mansio
+    ports:
+      - "8741:8741" # Admin panel
+      - "8742:8742" # HTTP API (REST + SSE)
+    volumes:
+      - ./data:/data # Persistent SQLite storage
+    environment:
+      - PUID=${PUID:-1000} # Match your host user's UID
+      - PGID=${PGID:-1000} # Match your host user's GID
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8742/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped

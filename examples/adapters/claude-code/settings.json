@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mansio-agent poll --format claude",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mansio-agent",
+            "args": [
+              "watch",
+              "--format",
+              "claude",
+              "--channels",
+              "coordination,tasks,reviews",
+              "--timeout",
+              "86390",
+              "--arm-at-head"
+            ],
+            "asyncRewake": true,
+            "timeout": 86400
+          }
+        ]
+      }
+    ]
+  }
+}

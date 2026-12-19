@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "mansio": {
+      "type": "local",
+      "command": ["mansio-mcp"],
+      "environment": {
+        "MANSIO_URL": "http://localhost:8742",
+        "MANSIO_USER_ID": "opencode-mansio-1"
+      }
+    }
+  },
+  "command": {
+    "mansio-check": {
+      "template": "Check mansio for new messages using mansio_poll. Summarize anything important and reply to urgent items.",
+      "description": "Poll mansio inbox"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "MANSIO_WAKE_TIMEOUT=590 bash \"${CODEX_HOME:-$HOME/.codex}/stop-queue-wake.sh\"",
+            "timeout": 600,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
