@@ -20,6 +20,7 @@ import os
 import resource
 import sys
 import time
+import traceback
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -84,8 +85,12 @@ def _install_tx_timing(mailbox_mod, state: dict, tx_events: list[dict]) -> None:
     def timed_tx(self):
         conn = self._conn
         op = state["op"]
+        begin = getattr(self, "_begin_immediate", None)
         t0 = time.perf_counter_ns()
-        conn.execute("BEGIN IMMEDIATE")
+        if begin is not None:
+            begin(conn)
+        else:
+            conn.execute("BEGIN IMMEDIATE")
         t1 = time.perf_counter_ns()
         try:
             yield conn
@@ -219,6 +224,7 @@ def main(argv: list[str] | None = None) -> int:
                         "type": type(exc).__name__,
                         "message": str(exc)[:300],
                         "message_id": claim.message_id,
+                        "traceback": traceback.format_exc()[-1200:],
                     }
                 )
                 events.append(
@@ -262,7 +268,12 @@ def main(argv: list[str] | None = None) -> int:
         finished_wall_ns = time.time_ns()
     except Exception as exc:  # noqa: BLE001
         errors.append(
-            {"stage": "open", "type": type(exc).__name__, "message": str(exc)[:300]}
+            {
+                "stage": "open",
+                "type": type(exc).__name__,
+                "message": str(exc)[:300],
+                "traceback": traceback.format_exc()[-1200:],
+            }
         )
     finally:
         if box is not None:
