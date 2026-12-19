@@ -108,12 +108,14 @@ class GatewayClient:
             headers["Content-Type"] = "application/json"
             headers["Content-Length"] = str(len(body))
         started = time.perf_counter_ns()
+        retry_after_header = None
         try:
             conn = self._connection(timeout)
             try:
                 conn.request(method, self.base_path + path, body=body, headers=headers)
                 response = conn.getresponse()
                 status = int(response.status)
+                retry_after_header = response.getheader("Retry-After")
                 raw = response.read()
             finally:
                 conn.close()
@@ -137,6 +139,12 @@ class GatewayClient:
         except json.JSONDecodeError as exc:
             parse_error = _redact(f"invalid JSON response: {exc}")
         ok = 200 <= status < 300 and parse_error is None and isinstance(parsed, (dict, list))
+        retry_after_s = None
+        if retry_after_header is not None:
+            try:
+                retry_after_s = float(retry_after_header)
+            except ValueError:
+                retry_after_s = None
         return {
             "ok": ok,
             "http_status": status,
@@ -145,6 +153,7 @@ class GatewayClient:
             "error": None if ok else (parse_error or _redact(text)),
             "parsed": parsed,
             "raw_head": _redact(text[:300]),
+            "retry_after_s": retry_after_s,
         }
 
     def health(self) -> dict[str, Any]:
@@ -301,6 +310,7 @@ class ModelCaller:
         total_budget_s: float = 900.0,
         started_monotonic: float | None = None,
         inject_521_calls: frozenset[int] = frozenset(),
+        max_retry_after_s: float = 25.0,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("max_attempts must be >= 1")
@@ -313,6 +323,7 @@ class ModelCaller:
         self.total_budget_s = total_budget_s
         self.started_monotonic = time.monotonic() if started_monotonic is None else started_monotonic
         self.inject_521_calls = set(inject_521_calls)
+        self.max_retry_after_s = max(0.0, max_retry_after_s)
         self._lock = threading.Lock()
         self._logical_calls = 0
         self.attempt_count = 0
@@ -330,6 +341,24 @@ class ModelCaller:
             raise BudgetExceeded(f"max_total_calls {self.max_total_calls}")
         if self.total_tokens >= self.max_total_tokens:
             raise BudgetExceeded(f"max_total_tokens {self.max_total_tokens}")
+
+    @staticmethod
+    def _suggested_retry_after(error_text: str | None, response: dict[str, Any] | None) -> float | None:
+        if response and response.get("retry_after_s") is not None:
+            try:
+                return float(response["retry_after_s"])
+            except (TypeError, ValueError):
+                pass
+        if error_text:
+            import re
+
+            match = re.search(r"retry in (\d+(?:\.\d+)?) seconds", error_text, re.IGNORECASE)
+            if match:
+                try:
+                    return float(match.group(1))
+                except ValueError:
+                    return None
+        return None
 
     def generate(
         self,
@@ -379,14 +408,18 @@ class ModelCaller:
                     "usage": dict(usage_total_zero := {"prompt_tokens": 0, "completion_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0}),
                 }
                 del usage_total_zero
-                attempts.append(attempt)
                 last_error = "SyntheticHTTP521: synthetic gateway HTTP 521"
                 last_status = 521
                 if attempt_no < self.max_attempts:
+                    wait_s = self.retry_backoff_s * attempt_no
+                    attempt["retry_sleep_s"] = round(wait_s, 3)
+                    attempts.append(attempt)
                     with self._lock:
                         self.retries += 1
-                    if self.retry_backoff_s:
-                        time.sleep(self.retry_backoff_s * attempt_no)
+                    if wait_s:
+                        time.sleep(wait_s)
+                else:
+                    attempts.append(attempt)
                 continue
             with self.limiter.slot(model) as admission:
                 response = self.client.chat_completion(payload, timeout_s=timeout_s)
@@ -485,7 +518,7 @@ class ModelCaller:
             retryable = (
                 status is None
                 or status in RETRYABLE_HTTP
-                or response.get("error_type") in ("JSONError", "ResponseShapeError")
+                or response.get("error_type") in ("JSONError", "ResponseShapeError", "TruncatedResponse", "EmptyContent")
                 or ("timeout" in last_error.lower())
             )
             if attempt_no < self.max_attempts and retryable:
@@ -494,8 +527,13 @@ class ModelCaller:
                 if response.get("error_type") == "TimeoutError" or "timed out" in last_error.lower():
                     with self._lock:
                         self.timeouts += 1
-                if self.retry_backoff_s:
-                    time.sleep(self.retry_backoff_s * attempt_no)
+                wait_s = self.retry_backoff_s * attempt_no
+                suggested = self._suggested_retry_after(last_error, response)
+                if suggested is not None:
+                    wait_s = max(wait_s, min(suggested, self.max_retry_after_s))
+                attempt["retry_sleep_s"] = round(wait_s, 3)
+                if wait_s:
+                    time.sleep(wait_s)
                 continue
             break
         return {

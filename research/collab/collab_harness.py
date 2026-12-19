@@ -322,6 +322,7 @@ def base_parameters(args: argparse.Namespace) -> dict[str, Any]:
         "call_timeout_s": args.call_timeout_s,
         "max_model_attempts": args.max_model_attempts,
         "retry_backoff_s": args.retry_backoff_s,
+        "max_retry_after_s": args.max_retry_after_s,
         "global_concurrency": args.global_concurrency,
         "per_model_concurrency": args.per_model_concurrency,
         "min_start_interval_s": args.min_start_interval_s,
@@ -655,6 +656,7 @@ class InProcessTrial:
                     min(self.args.trial_timeout_s + 60.0, max(10.0, self.args.suite_budget_s)),
                 ),
                 inject_521_calls=self.inject_521_calls,
+                max_retry_after_s=getattr(self.args, "max_retry_after_s", 25.0),
             )
             barrier = threading.Barrier(self.agent_count + 1)
             threads = []
@@ -1021,6 +1023,7 @@ def run_worker(args: argparse.Namespace) -> int:
         max_total_calls=200,
         max_total_tokens=200_000,
         total_budget_s=args.max_child_seconds,
+        max_retry_after_s=getattr(args, "max_retry_after_s", 25.0),
     )
     proto = proto_mod.make_protocol(
         args.protocol,
@@ -1219,6 +1222,7 @@ def _spawn_worker(
         "--call-timeout-s", str(args.call_timeout_s),
         "--max-model-attempts", str(args.max_model_attempts),
         "--retry-backoff-s", str(args.retry_backoff_s),
+        "--max-retry-after-s", str(args.max_retry_after_s),
         "--metrics-out", str(metrics_path),
         "--max-child-seconds", str(args.crash_timeout_s + args.call_timeout_s),
         "--slot-dir", str(trial_dir / "slots"),
@@ -2219,6 +2223,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--call-timeout-s", type=float, default=30.0)
         p.add_argument("--max-model-attempts", type=int, default=3)
         p.add_argument("--retry-backoff-s", type=float, default=1.0)
+        p.add_argument("--max-retry-after-s", type=float, default=25.0)
         p.add_argument("--global-concurrency", type=int, default=4)
         p.add_argument("--per-model-concurrency", type=int, default=2)
         p.add_argument("--min-start-interval-s", type=float, default=0.05)
