@@ -1,0 +1,297 @@
+{
+  "active_root": "$MANSIO_LOCAL_ACTIVE",
+  "bounded_functional_only": true,
+  "cases": [
+    {
+      "detail": {
+        "auth_check": [
+          200,
+          "{\"auth_mode\": \"required\", \"has_tokens\": true}"
+        ],
+        "bad_scheme": 401,
+        "disabled_account": 403,
+        "health_no_auth": 200,
+        "invalid_token": 401,
+        "legacy_pzt": 200,
+        "no_header": 401,
+        "rotated_new": 200,
+        "rotated_old": 401,
+        "valid_user": 200
+      },
+      "duration_ms": 410.17,
+      "name": "auth_decision_semantics_real_profile",
+      "ok": true
+    },
+    {
+      "detail": {
+        "auth_mode": "disabled",
+        "health": 200,
+        "query_no_auth": 200
+      },
+      "duration_ms": 358.17,
+      "name": "none_profile_open_api_semantics",
+      "ok": true
+    },
+    {
+      "detail": {
+        "concurrency_requests": 0,
+        "health_status": 200,
+        "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+        "latency_ms": {
+          "count": 10,
+          "max": 0.877,
+          "min": 0.804,
+          "p50": 0.855,
+          "p95": 0.877
+        },
+        "profile": "none",
+        "seeded_agents": 1,
+        "sequential_requests": 10,
+        "tokens": 1
+      },
+      "duration_ms": 362.771,
+      "name": "sequential_latency_tokens1_none",
+      "ok": true
+    },
+    {
+      "detail": {
+        "concurrency_requests": 0,
+        "health_status": 200,
+        "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+        "latency_ms": {
+          "count": 10,
+          "max": 2.8366,
+          "min": 1.6362,
+          "p50": 1.7253,
+          "p95": 2.8366
+        },
+        "profile": "real",
+        "seeded_agents": 1,
+        "sequential_requests": 10,
+        "tokens": 1
+      },
+      "duration_ms": 377.911,
+      "name": "sequential_latency_tokens1_real",
+      "ok": true
+    },
+    {
+      "detail": {
+        "concurrency_requests": 0,
+        "health_status": 200,
+        "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+        "latency_ms": {
+          "count": 10,
+          "max": 1.164,
+          "min": 1.1072,
+          "p50": 1.1122,
+          "p95": 1.164
+        },
+        "profile": "fixed",
+        "seeded_agents": 1,
+        "sequential_requests": 10,
+        "tokens": 1
+      },
+      "duration_ms": 379.808,
+      "name": "sequential_latency_tokens1_fixed",
+      "ok": true
+    },
+    {
+      "detail": {
+        "concurrency_requests": 0,
+        "health_status": 200,
+        "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+        "latency_ms": {
+          "count": 10,
+          "max": 0.9147,
+          "min": 0.8276,
+          "p50": 0.8821,
+          "p95": 0.9147
+        },
+        "profile": "none",
+        "seeded_agents": 100,
+        "sequential_requests": 10,
+        "tokens": 100
+      },
+      "duration_ms": 380.579,
+      "name": "sequential_latency_tokens100_none",
+      "ok": true
+    },
+    {
+      "detail": {
+        "concurrency_requests": 0,
+        "health_status": 200,
+        "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+        "latency_ms": {
+          "count": 10,
+          "max": 1.988,
+          "min": 1.8783,
+          "p50": 1.9331,
+          "p95": 1.988
+        },
+        "profile": "real",
+        "seeded_agents": 100,
+        "sequential_requests": 10,
+        "tokens": 100
+      },
+      "duration_ms": 373.518,
+      "name": "sequential_latency_tokens100_real",
+      "ok": true
+    },
+    {
+      "detail": {
+        "concurrency_requests": 0,
+        "health_status": 200,
+        "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+        "latency_ms": {
+          "count": 10,
+          "max": 1.1469,
+          "min": 1.0831,
+          "p50": 1.118,
+          "p95": 1.1469
+        },
+        "profile": "fixed",
+        "seeded_agents": 100,
+        "sequential_requests": 10,
+        "tokens": 100
+      },
+      "duration_ms": 370.202,
+      "name": "sequential_latency_tokens100_fixed",
+      "ok": true
+    }
+  ],
+  "concurrency_requests": 0,
+  "diag_dir": "$MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/research/auth-diagnosis",
+  "experiment": "r1_notification_auth",
+  "failed": 0,
+  "finished_at": "2026-12-19T10:06:57Z",
+  "latency_cells": [
+    {
+      "concurrency_requests": 0,
+      "health_status": 200,
+      "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+      "latency_ms": {
+        "count": 10,
+        "max": 0.877,
+        "min": 0.804,
+        "p50": 0.855,
+        "p95": 0.877
+      },
+      "profile": "none",
+      "seeded_agents": 1,
+      "sequential_requests": 10,
+      "tokens": 1
+    },
+    {
+      "concurrency_requests": 0,
+      "health_status": 200,
+      "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+      "latency_ms": {
+        "count": 10,
+        "max": 2.8366,
+        "min": 1.6362,
+        "p50": 1.7253,
+        "p95": 2.8366
+      },
+      "profile": "real",
+      "seeded_agents": 1,
+      "sequential_requests": 10,
+      "tokens": 1
+    },
+    {
+      "concurrency_requests": 0,
+      "health_status": 200,
+      "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+      "latency_ms": {
+        "count": 10,
+        "max": 1.164,
+        "min": 1.1072,
+        "p50": 1.1122,
+        "p95": 1.164
+      },
+      "profile": "fixed",
+      "seeded_agents": 1,
+      "sequential_requests": 10,
+      "tokens": 1
+    },
+    {
+      "concurrency_requests": 0,
+      "health_status": 200,
+      "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+      "latency_ms": {
+        "count": 10,
+        "max": 0.9147,
+        "min": 0.8276,
+        "p50": 0.8821,
+        "p95": 0.9147
+      },
+      "profile": "none",
+      "seeded_agents": 100,
+      "sequential_requests": 10,
+      "tokens": 100
+    },
+    {
+      "concurrency_requests": 0,
+      "health_status": 200,
+      "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+      "latency_ms": {
+        "count": 10,
+        "max": 1.988,
+        "min": 1.8783,
+        "p50": 1.9331,
+        "p95": 1.988
+      },
+      "profile": "real",
+      "seeded_agents": 100,
+      "sequential_requests": 10,
+      "tokens": 100
+    },
+    {
+      "concurrency_requests": 0,
+      "health_status": 200,
+      "interpretation": "sequential single-connection requests on a shared host; bounded functional timing, not a capacity measurement",
+      "latency_ms": {
+        "count": 10,
+        "max": 1.1469,
+        "min": 1.0831,
+        "p50": 1.118,
+        "p95": 1.1469
+      },
+      "profile": "fixed",
+      "seeded_agents": 100,
+      "sequential_requests": 10,
+      "tokens": 100
+    }
+  ],
+  "min_semantics_tokens": 4,
+  "passed": 8,
+  "python": "3.12.16",
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "r1_notification_auth.py": "217d365c93d797bbe4b8ead44fd85b08ca1dd6597c59cfe2d10c0d9f723dd5a0"
+  },
+  "semantics": {
+    "auth_check": [
+      200,
+      "{\"auth_mode\": \"required\", \"has_tokens\": true}"
+    ],
+    "bad_scheme": 401,
+    "disabled_account": 403,
+    "health_no_auth": 200,
+    "invalid_token": 401,
+    "legacy_pzt": 200,
+    "no_header": 401,
+    "rotated_new": 200,
+    "rotated_old": 401,
+    "valid_user": 200
+  },
+  "seq_per_cell": 10,
+  "shared_root": "$MANSIO_SHARED_ROOT",
+  "source_commits": {
+    "diagnosis_dir": "4215fd96d80e",
+    "experiment_script_dir": "4215fd96d80e",
+    "v0_archive_worktree": "4e4b2a19b473"
+  },
+  "sqlite": "3.54.1",
+  "started_at": "2026-12-19T10:06:53Z",
+  "v0_root": "$MANSIO_SHARED_ROOT/checkouts/mansio-v0-archive"
+}

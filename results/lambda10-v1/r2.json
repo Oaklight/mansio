@@ -1,0 +1,106 @@
+{
+  "active_root": "$MANSIO_LOCAL_ACTIVE",
+  "cases": [
+    {
+      "detail": {
+        "committed_preserved": true,
+        "integrity_check": "ok",
+        "killed_rc": -9,
+        "uncommitted_absent": true
+      },
+      "duration_ms": 92.518,
+      "name": "sigkill_mid_transaction_rolls_back",
+      "ok": true
+    },
+    {
+      "detail": {
+        "idempotent_ack_replay": true,
+        "killed_rc": -9,
+        "late_ack": {
+          "outcome": "StaleFence",
+          "reason": "fenced"
+        },
+        "pre_crash_state": "claimed",
+        "takeover_attempt_fence": [
+          2,
+          2
+        ],
+        "takeover_revision_delta": 2
+      },
+      "duration_ms": 640.01,
+      "name": "sigkill_after_claim_redelivery_and_stale_ack",
+      "ok": true
+    },
+    {
+      "detail": {
+        "attempt": 1,
+        "fence": 1,
+        "first_status": "acked",
+        "replay_status": "acked",
+        "revision": 2
+      },
+      "duration_ms": 400.294,
+      "name": "idempotent_ack_replay_after_lease_expiry",
+      "ok": true
+    },
+    {
+      "detail": {
+        "messages": 6,
+        "meta_rows": 1,
+        "mode": "0o600",
+        "processes": 6,
+        "umask": "000",
+        "user_version": 0
+      },
+      "duration_ms": 515.634,
+      "name": "concurrent_process_fresh_open_umask000",
+      "ok": true
+    },
+    {
+      "detail": {
+        "acked_total": 12,
+        "attempt_all_one": true,
+        "messages": 12,
+        "per_worker": [
+          0,
+          12,
+          0,
+          0,
+          0,
+          0
+        ],
+        "processes": 6
+      },
+      "duration_ms": 521.915,
+      "name": "concurrent_process_claim_ack_single_flight",
+      "ok": true
+    },
+    {
+      "detail": {
+        "sqlite_sidecars_under_shared_root": []
+      },
+      "duration_ms": 530.064,
+      "name": "no_sqlite_files_under_shared_root",
+      "ok": true
+    }
+  ],
+  "experiment": "r2_crash_redelivery",
+  "failed": 0,
+  "finished_at": "2026-12-19T10:07:00Z",
+  "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
+  "passed": 6,
+  "python": "3.12.16",
+  "real_sigkill": true,
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "mailbox_worker.py": "198bd048137dea83bc02e21a8c61ed0743491a11150ed673b8b30f5c9311010f",
+    "r2_crash_redelivery.py": "5cac8b0fb10bfd4284a9fcb6702811f313a60ef3b6e935bd0ca5184d28f65944"
+  },
+  "shared_root": "$MANSIO_SHARED_ROOT",
+  "source_commits": {
+    "experiment_script_dir": "4215fd96d80e",
+    "pr594_minimal_core_src": "754e348ad930"
+  },
+  "sqlite": "3.54.1",
+  "started_at": "2026-12-19T10:06:57Z"
+}
