@@ -37,6 +37,7 @@ Environment overrides:
   MANSIO_R5_WARMUP_CELL  R5 warmup cell (default: 8:2)
   MANSIO_R5_MODEL      R5 model id (default: inkling-2-small)
   MANSIO_R5_API_BASE   R5 OpenAI-compatible base URL (default: https://rosetta.service.oaklight.top)
+  MANSIO_R5_CONNECT_TO R5 optional curl-style TLS tunnel HOST:PORT:DEST_HOST:DEST_PORT
   MANSIO_R5_API_KEY_ENV  R5 API key env var name (default: MANSIO_ROSETTA_API_KEY)
   MANSIO_R5_MAX_TOKENS  R5 max tokens per model call (default: 512)
   MANSIO_R5_TOTAL_BUDGET_S  R5 total wall budget seconds (default: 180)
@@ -94,6 +95,7 @@ R5_CELLS="${MANSIO_R5_CELLS:-24:2,24:4,24:8,24:16,24:32,100:2,100:4,100:8,100:16
 R5_WARMUP_CELL="${MANSIO_R5_WARMUP_CELL:-8:2}"
 R5_MODEL="${MANSIO_R5_MODEL:-inkling-2-small}"
 R5_API_BASE="${MANSIO_R5_API_BASE:-https://rosetta.service.oaklight.top}"
+R5_CONNECT_TO="${MANSIO_R5_CONNECT_TO:-}"
 R5_API_KEY_ENV="${MANSIO_R5_API_KEY_ENV:-MANSIO_ROSETTA_API_KEY}"
 R5_MAX_TOKENS="${MANSIO_R5_MAX_TOKENS:-512}"
 R5_TOTAL_BUDGET_S="${MANSIO_R5_TOTAL_BUDGET_S:-180}"
@@ -309,6 +311,7 @@ if exp == "R5":
         "r5_warmup_cell": os.environ.get("MANSIO_R5_WARMUP_CELL", "8:2"),
         "r5_model": os.environ.get("MANSIO_R5_MODEL", "inkling-2-small"),
         "r5_api_base": os.environ.get("MANSIO_R5_API_BASE", "https://rosetta.service.oaklight.top"),
+        "r5_connect_to": os.environ.get("MANSIO_R5_CONNECT_TO", ""),
         "r5_max_tokens": os.environ.get("MANSIO_R5_MAX_TOKENS", "512"),
         "r5_cell_timeout_s": os.environ.get("MANSIO_R4_CELL_TIMEOUT_S", "30"),
         "r5_total_budget_s": os.environ.get("MANSIO_R5_TOTAL_BUDGET_S", "180"),
@@ -318,6 +321,7 @@ if exp == "R5":
     manifest["model"] = {
         "name": os.environ.get("MANSIO_R5_MODEL", "inkling-2-small"),
         "api_base": os.environ.get("MANSIO_R5_API_BASE", "https://rosetta.service.oaklight.top"),
+        "connect_to": os.environ.get("MANSIO_R5_CONNECT_TO", ""),
         "api_key_env": key_env,
         "api_key_recorded": False,
         "api_key_present": bool(os.environ.get(key_env)),
@@ -409,13 +413,14 @@ for exp in "$@"; do
 			--out "$out_json" || rc=$?
 		;;
 	R5)
-		cmd="$PYTHON_BIN -B $SELF_DIR/r5_model_coordination.py --active-root $active_resolved --shared-root $shared_resolved --mailbox-src $MAILBOX_SRC --model $R5_MODEL --api-base $R5_API_BASE --api-key-env $R5_API_KEY_ENV --cells $R5_CELLS --warmup-cell $R5_WARMUP_CELL --max-tokens $R5_MAX_TOKENS --cell-timeout-s $R4_CELL_TIMEOUT_S --total-budget-s $R5_TOTAL_BUDGET_S --max-load1 $R5_MAX_LOAD1 --min-avail-mb $R5_MIN_AVAIL_MB --label $RUN_LABEL --out $out_json"
-		export MANSIO_PYTHON="$PYTHON_BIN" MANSIO_SHARED_ROOT="$shared_resolved" MANSIO_LOCAL_ACTIVE="$active_resolved" MANSIO_CAS_SRC="$CAS_SRC" MANSIO_MAILBOX_SRC="$MAILBOX_SRC" MANSIO_V0_ROOT="$V0_ROOT" MANSIO_RUN_LABEL="$RUN_LABEL" MANSIO_R5_CELLS="$R5_CELLS" MANSIO_R5_WARMUP_CELL="$R5_WARMUP_CELL" MANSIO_R5_MODEL="$R5_MODEL" MANSIO_R5_API_BASE="$R5_API_BASE" MANSIO_R5_API_KEY_ENV="$R5_API_KEY_ENV" MANSIO_R5_MAX_TOKENS="$R5_MAX_TOKENS" MANSIO_R5_TOTAL_BUDGET_S="$R5_TOTAL_BUDGET_S" MANSIO_R5_MAX_LOAD1="$R5_MAX_LOAD1" MANSIO_R5_MIN_AVAIL_MB="$R5_MIN_AVAIL_MB" MANSIO_R4_CELL_TIMEOUT_S="$R4_CELL_TIMEOUT_S"
+		cmd="$PYTHON_BIN -B $SELF_DIR/r5_model_coordination.py --active-root $active_resolved --shared-root $shared_resolved --mailbox-src $MAILBOX_SRC --model $R5_MODEL --api-base $R5_API_BASE --connect-to $R5_CONNECT_TO --api-key-env $R5_API_KEY_ENV --cells $R5_CELLS --warmup-cell $R5_WARMUP_CELL --max-tokens $R5_MAX_TOKENS --cell-timeout-s $R4_CELL_TIMEOUT_S --total-budget-s $R5_TOTAL_BUDGET_S --max-load1 $R5_MAX_LOAD1 --min-avail-mb $R5_MIN_AVAIL_MB --label $RUN_LABEL --out $out_json"
+		export MANSIO_PYTHON="$PYTHON_BIN" MANSIO_SHARED_ROOT="$shared_resolved" MANSIO_LOCAL_ACTIVE="$active_resolved" MANSIO_CAS_SRC="$CAS_SRC" MANSIO_MAILBOX_SRC="$MAILBOX_SRC" MANSIO_V0_ROOT="$V0_ROOT" MANSIO_RUN_LABEL="$RUN_LABEL" MANSIO_R5_CELLS="$R5_CELLS" MANSIO_R5_WARMUP_CELL="$R5_WARMUP_CELL" MANSIO_R5_MODEL="$R5_MODEL" MANSIO_R5_API_BASE="$R5_API_BASE" MANSIO_R5_CONNECT_TO="$R5_CONNECT_TO" MANSIO_R5_API_KEY_ENV="$R5_API_KEY_ENV" MANSIO_R5_MAX_TOKENS="$R5_MAX_TOKENS" MANSIO_R5_TOTAL_BUDGET_S="$R5_TOTAL_BUDGET_S" MANSIO_R5_MAX_LOAD1="$R5_MAX_LOAD1" MANSIO_R5_MIN_AVAIL_MB="$R5_MIN_AVAIL_MB" MANSIO_R4_CELL_TIMEOUT_S="$R4_CELL_TIMEOUT_S"
 		run_manifest "$exp" "$cmd"
 		run_limited "$log_path" "$PYTHON_BIN" -B "$SELF_DIR/r5_model_coordination.py" \
 			--active-root "$active_resolved" --shared-root "$shared_resolved" \
 			--mailbox-src "$MAILBOX_SRC" --model "$R5_MODEL" \
-			--api-base "$R5_API_BASE" --api-key-env "$R5_API_KEY_ENV" \
+			--api-base "$R5_API_BASE" --connect-to "$R5_CONNECT_TO" \
+			--api-key-env "$R5_API_KEY_ENV" \
 			--cells "$R5_CELLS" --warmup-cell "$R5_WARMUP_CELL" \
 			--max-tokens "$R5_MAX_TOKENS" --cell-timeout-s "$R4_CELL_TIMEOUT_S" \
 			--total-budget-s "$R5_TOTAL_BUDGET_S" --max-load1 "$R5_MAX_LOAD1" \

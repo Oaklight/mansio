@@ -13,16 +13,18 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
 import shutil
+import socket
+import ssl
 import sys
 import tempfile
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
@@ -64,6 +66,11 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--label", default="")
     parser.add_argument("--model", default="inkling-2-small")
     parser.add_argument("--api-base", default="https://rosetta.service.oaklight.top")
+    parser.add_argument(
+        "--connect-to",
+        default=os.environ.get("MANSIO_R5_CONNECT_TO", ""),
+        help="curl-style HOST:PORT:DEST_HOST:DEST_PORT TLS tunnel override",
+    )
     parser.add_argument("--api-key-env", default="MANSIO_ROSETTA_API_KEY")
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--max-tokens", type=int, default=512)
@@ -110,9 +117,48 @@ def _model_prompt(messages: int, consumers: int) -> str:
     )
 
 
+class _TunnelHTTPSConnection(http.client.HTTPSConnection):
+    """HTTPSConnection that dials a local tunnel while keeping target SNI."""
+
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        dest_host: str,
+        dest_port: int,
+        timeout_s: float,
+    ) -> None:
+        super().__init__(
+            host, port, timeout=timeout_s, context=ssl.create_default_context()
+        )
+        self._dest = (dest_host, dest_port)
+
+    def connect(self) -> None:
+        raw = socket.create_connection(self._dest, self.timeout)
+        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+
+
+def _resolve_connect_to(
+    api_base: str, connect_to: str
+) -> tuple[str, int, int, int] | None:
+    parsed = urlsplit(api_base)
+    host = parsed.hostname or ""
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    if not connect_to:
+        return None
+    parts = connect_to.split(":")
+    if len(parts) != 4:
+        raise ValueError(f"invalid connect_to {connect_to!r}")
+    target_host, target_port, dest_host, dest_port = parts
+    if target_host != host or int(target_port) != port:
+        return None
+    return dest_host, int(dest_port), port, port
+
+
 def _call_model(
     *,
     api_base: str,
+    connect_to: str,
     api_key: str,
     model: str,
     prompt: str,
@@ -120,7 +166,18 @@ def _call_model(
     temperature: float,
     timeout_s: float,
 ) -> dict:
-    endpoint = api_base.rstrip("/") + "/v1/chat/completions"
+    parsed = urlsplit(api_base.rstrip("/"))
+    if parsed.scheme != "https" or not parsed.hostname:
+        return {
+            "ok": False,
+            "http_status": None,
+            "latency_ms": 0.0,
+            "error_type": "ValueError",
+            "error": f"unsupported api base: {api_base!r}",
+        }
+    host = parsed.hostname
+    port = parsed.port or 443
+    path = parsed.path.rstrip("/") + "/v1/chat/completions"
     payload = {
         "model": model,
         "messages": [
@@ -136,34 +193,30 @@ def _call_model(
         "max_tokens": max_tokens,
         "temperature": temperature,
     }
-    request = urllib.request.Request(
-        endpoint,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
+    body_bytes = json.dumps(payload).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Content-Length": str(len(body_bytes)),
+    }
     started = time.perf_counter_ns()
     try:
-        with urllib.request.urlopen(request, timeout=timeout_s) as response:
-            body = response.read().decode("utf-8", errors="replace")
-            http_status = getattr(response, "status", 200)
-    except urllib.error.HTTPError as exc:
-        elapsed_ms = round((time.perf_counter_ns() - started) / 1_000_000.0, 4)
-        detail = ""
+        tunnel = _resolve_connect_to(api_base, connect_to)
+        if tunnel is None:
+            conn: http.client.HTTPSConnection = http.client.HTTPSConnection(
+                host, port, timeout=timeout_s, context=ssl.create_default_context()
+            )
+        else:
+            dest_host, dest_port, _t_port, _dummy = tunnel
+            conn = _TunnelHTTPSConnection(host, port, dest_host, dest_port, timeout_s)
         try:
-            detail = exc.read().decode("utf-8", errors="replace")[:300]
-        except Exception:  # noqa: BLE001
-            pass
-        return {
-            "ok": False,
-            "http_status": exc.code,
-            "latency_ms": elapsed_ms,
-            "error_type": "HTTPError",
-            "error": detail,
-        }
+            conn.request("POST", path, body=body_bytes, headers=headers)
+            resp = conn.getresponse()
+            http_status = int(resp.status)
+            body = resp.read().decode("utf-8", errors="replace")
+        finally:
+            conn.close()
     except Exception as exc:  # noqa: BLE001
         elapsed_ms = round((time.perf_counter_ns() - started) / 1_000_000.0, 4)
         return {
@@ -174,6 +227,14 @@ def _call_model(
             "error": str(exc)[:300],
         }
     elapsed_ms = round((time.perf_counter_ns() - started) / 1_000_000.0, 4)
+    if http_status < 200 or http_status >= 300:
+        return {
+            "ok": False,
+            "http_status": http_status,
+            "latency_ms": elapsed_ms,
+            "error_type": "HTTPStatus",
+            "error": body[:300],
+        }
     try:
         data = json.loads(body)
     except json.JSONDecodeError as exc:
@@ -297,6 +358,7 @@ def _ids_sha256(ids: list[str]) -> str:
 def _model_plan_call(
     *,
     api_base: str,
+    connect_to: str,
     api_key: str,
     model: str,
     messages: int,
@@ -315,6 +377,7 @@ def _model_plan_call(
     for attempt_index in range(max_retries + 1):
         response = _call_model(
             api_base=api_base,
+            connect_to=connect_to,
             api_key=api_key,
             model=model,
             prompt=prompt,
@@ -387,6 +450,7 @@ def _run_model_trial(
 ) -> dict:
     plan_call = _model_plan_call(
         api_base=args.api_base,
+        connect_to=args.connect_to,
         api_key=api_key,
         model=args.model,
         messages=messages,
@@ -802,6 +866,7 @@ def main() -> int:
             "total_budget_s": args.total_budget_s,
             "model": args.model,
             "api_base": args.api_base,
+            "connect_to": args.connect_to,
             "temperature": args.temperature,
             "max_tokens": args.max_tokens,
             "max_retries": args.max_retries,
