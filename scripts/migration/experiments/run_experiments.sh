@@ -292,6 +292,7 @@ if exp == "R4":
         "r4_worker_rlimit_as_mib": 512,
         "r4_worker_rlimit_cpu_s": 20,
         "r4_worker_rlimit_nofile": 128,
+        "r4_worker_rlimit_fsize_mib": 64,
     })
     manifest["safety"].update({
         "site_policy_checked": True,
@@ -337,6 +338,7 @@ if exp == "R5":
         "r5_worker_rlimit_as_mib": 512,
         "r5_worker_rlimit_cpu_s": 20,
         "r5_worker_rlimit_nofile": 128,
+        "r5_worker_rlimit_fsize_mib": 64,
     })
     manifest["safety"].update({
         "site_policy_checked": True,

@@ -692,7 +692,7 @@ def main() -> int:
             "RLIMIT_AS_mib": 512,
             "RLIMIT_CPU_s": 20,
             "RLIMIT_NOFILE": 128,
-            "RLIMIT_FSIZE_mib": 16,
+            "RLIMIT_FSIZE_mib": 64,
         },
         "outer_runner_ulimits": {
             "cpu_s": 120,

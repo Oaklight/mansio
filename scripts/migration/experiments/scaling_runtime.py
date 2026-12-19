@@ -514,6 +514,7 @@ def execute_trial(
                         "stage": f"worker-{index}:{worker_error.get('stage')}",
                         "type": worker_error.get("type", "WorkerError"),
                         "message": str(worker_error.get("message", ""))[:300],
+                        "traceback": str(worker_error.get("traceback", ""))[:1200],
                     }
                 )
             if detail["rc"] != 0:
