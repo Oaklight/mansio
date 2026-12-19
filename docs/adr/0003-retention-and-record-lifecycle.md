@@ -1,4 +1,4 @@
-# ADR-0001: Retention and lifecycle for typed records and coordination stores
+# ADR-0003: Retention and lifecycle for typed records and coordination stores
 
 - Status: Proposed (design only; no code in this change)
 - Date: 2026-12-19
@@ -76,7 +76,7 @@ for v1 records; wire encoding is a separate contract.
 | `record_id` | Immutable, unique within a stream; idempotency key on write | Deterministic or caller-supplied; replay with the same id and same digest is idempotent; same id with different digest is a conflict. |
 | `ns` / `stream` | Canonical address, immutable | Satisfies the v1 namespace rule: one namespace per stream, no move. |
 | `record_type` | Typed name, e.g. `task`, `verified_result`, `claim`, `escalation` | Role names are profile-defined; the envelope is common. |
-| `content_digest` | Hash of canonical content bytes, e.g. `sha256:...` | Content addressing enables de-duplication. Digest is of content, not envelope; the pointer is immutable. |
+| `content_digest` | Hash of the record content, e.g. `sha256:...` | **Structured records** use the canonical serialization digest. **Artifacts** referenced by a record use the stored-byte digest from the artifact contract (see `design/ARTIFACT_CONTRACT.md`); the record carries the artifact digest, size, and media type. Digest is of content, not envelope; the pointer is immutable. |
 | `provenance` | Producer identity, producer version/tool, parent/input digests, run/campaign, timestamp source | Required, bounded. Includes the tool or runtime that produced the record and the inputs it consumed. |
 | `verification` | Status and verifier: `unverified`, `verified`, `rejected`, `disputed`; grade from profile; verifier and method digests | Set by a verifier record, not editable by the producer or a consumer. |
 | `refs` | Digests and record ids this record depends on or supersedes | Includes `supersedes` for corrections; superseded records stay readable until retention retires them. |
@@ -201,8 +201,10 @@ violate I1 to meet a bound.
 
 ### 5. Content-addressed storage and garbage collection
 
-- Bodies live in a content-addressed store keyed by `content_digest`
-  (integration with the artifact reference contract). The database stores the
+- Record content and referenced artifact bodies live in content-addressed
+  storage. Structured record bytes are addressed by the canonical
+  serialization digest; artifact bodies are addressed by the stored-byte
+  digest from the artifact reference contract. The database stores the
   envelope and digests/references; bytes never travel in control messages.
 - Deduplication is within a trust boundary. Two tenants submitting identical
   bytes may share physical storage only through a tenant-aware layer that
