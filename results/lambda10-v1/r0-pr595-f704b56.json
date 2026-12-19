@@ -1,6 +1,6 @@
 {
-  "active_root": "/var/tmp/pding/mansio-v1/active",
-  "cas_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction-f704b56/src",
+  "active_root": "$MANSIO_LOCAL_ACTIVE",
+  "cas_src": "$MANSIO_SHARED_ROOT/checkouts/v1-artifact-reduction-f704b56/src",
   "cases": [
     {
       "detail": {
@@ -165,11 +165,11 @@
   "experiment": "r0_local_correctness",
   "failed": 0,
   "finished_at": "2026-12-19T09:58:54Z",
-  "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+  "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
   "passed": 14,
   "publisher_ref_uri": "cas://sha256/221e12a0d59aa99659f390b22ec27f5392dc23d4691a0877036ac8be163012e7",
   "python": "3.12.16",
-  "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
+  "shared_root": "$MANSIO_SHARED_ROOT",
   "sqlite": "3.54.1",
   "started_at": "2026-12-19T09:58:53Z"
 }

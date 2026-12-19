@@ -12,4 +12,4 @@ PASS r0_local_correctness/shared_db_open_order_and_preservation (71.351 ms)
 PASS r0_local_correctness/schema_version_mismatch_rejection (34.193 ms)
 PASS r0_local_correctness/permissions_umask_and_parent (8.409 ms)
 PASS r0_local_correctness/no_sqlite_files_under_shared_root (8.295 ms)
-RESULT r0_local_correctness: 14 passed, 0 failed -> /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r0.json
+RESULT r0_local_correctness: 14 passed, 0 failed -> $MANSIO_SHARED_ROOT/results/lambda10-v1/r0.json

@@ -1,5 +1,5 @@
 {
-  "command": "/homes/pding/ml_lab/envs/pyco/bin/python3.12 -B /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r1_notification_auth.py --v0-root /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/mansio-v0-archive --diag-dir /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments/research/auth-diagnosis --active-root /var/tmp/pding/mansio-v1/active --shared-root /nfs/ml_lab/projects/ml_lab/pding/mansio-v1 --seq 10 --out /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r1.json",
+  "command": "$HOME/ml_lab/envs/pyco/bin/python3.12 -B $MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r1_notification_auth.py --v0-root $MANSIO_SHARED_ROOT/checkouts/mansio-v0-archive --diag-dir $MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/research/auth-diagnosis --active-root $MANSIO_LOCAL_ACTIVE --shared-root $MANSIO_SHARED_ROOT --seq 10 --out $MANSIO_SHARED_ROOT/results/lambda10-v1/r1.json",
   "created_at": "2026-12-19T10:06:53Z",
   "experiment": "R1",
   "host": "lambda10",
@@ -9,18 +9,18 @@
     "r3_messages": "24"
   },
   "paths": {
-    "active_fs": "ext4   /dev/md126p2",
-    "active_root": "/var/tmp/pding/mansio-v1/active",
-    "cas_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction-f704b56/src",
-    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
-    "results_dir": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1",
-    "shared_fs": "nfs4   sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab",
-    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
-    "v0_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/mansio-v0-archive"
+    "active_fs": "ext4   local-root-ext4",
+    "active_root": "$MANSIO_LOCAL_ACTIVE",
+    "cas_src": "$MANSIO_SHARED_ROOT/checkouts/v1-artifact-reduction-f704b56/src",
+    "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
+    "results_dir": "$MANSIO_SHARED_ROOT/results/lambda10-v1",
+    "shared_fs": "nfs4   nfs-server:/exports/shared",
+    "shared_root": "$MANSIO_SHARED_ROOT",
+    "v0_root": "$MANSIO_SHARED_ROOT/checkouts/mansio-v0-archive"
   },
   "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
   "python": "3.12.16",
-  "python_bin": "/homes/pding/ml_lab/envs/pyco/bin/python3.12",
+  "python_bin": "$HOME/ml_lab/envs/pyco/bin/python3.12",
   "resource_limits": {
     "concurrency_requests": 0,
     "cpu_affinity": "0",
@@ -52,7 +52,7 @@
     "pr595_artifact_reduction_src": "f704b5621459",
     "v0_archive_worktree": "4e4b2a19b473"
   },
-  "source_script": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r1_notification_auth.py",
+  "source_script": "$MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r1_notification_auth.py",
   "sqlite": "3.54.1",
   "worktree_dirty": {
     "experiment_script_dir": false,

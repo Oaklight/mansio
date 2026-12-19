@@ -1,5 +1,5 @@
 {
-  "active_root": "/var/tmp/pding/mansio-v1/active",
+  "active_root": "$MANSIO_LOCAL_ACTIVE",
   "bounded_fixed_work_only": true,
   "cases": [
     {
@@ -240,7 +240,7 @@
   "experiment": "r3_coordination_patterns",
   "failed": 0,
   "finished_at": "2026-12-19T10:07:05Z",
-  "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+  "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
   "messages_per_cell": 24,
   "passed": 6,
   "python": "3.12.16",
@@ -385,7 +385,7 @@
     "mailbox_worker.py": "198bd048137dea83bc02e21a8c61ed0743491a11150ed673b8b30f5c9311010f",
     "r3_coordination_patterns.py": "753448a33a06e37e5aa68d89b6a80aa202e1d212d8fa6ef15d1ccb4baea02b4d"
   },
-  "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
+  "shared_root": "$MANSIO_SHARED_ROOT",
   "source_commits": {
     "experiment_script_dir": "4215fd96d80e",
     "pr594_minimal_core_src": "754e348ad930"

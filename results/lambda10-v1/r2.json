@@ -1,5 +1,5 @@
 {
-  "active_root": "/var/tmp/pding/mansio-v1/active",
+  "active_root": "$MANSIO_LOCAL_ACTIVE",
   "cases": [
     {
       "detail": {
@@ -87,7 +87,7 @@
   "experiment": "r2_crash_redelivery",
   "failed": 0,
   "finished_at": "2026-12-19T10:07:00Z",
-  "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core/src",
+  "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
   "passed": 6,
   "python": "3.12.16",
   "real_sigkill": true,
@@ -96,7 +96,7 @@
     "mailbox_worker.py": "198bd048137dea83bc02e21a8c61ed0743491a11150ed673b8b30f5c9311010f",
     "r2_crash_redelivery.py": "5cac8b0fb10bfd4284a9fcb6702811f313a60ef3b6e935bd0ca5184d28f65944"
   },
-  "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1",
+  "shared_root": "$MANSIO_SHARED_ROOT",
   "source_commits": {
     "experiment_script_dir": "4215fd96d80e",
     "pr594_minimal_core_src": "754e348ad930"

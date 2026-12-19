@@ -4,4 +4,4 @@ PASS r3_coordination_patterns/crash_takeover_single_winner (1058.056 ms)
 PASS r3_coordination_patterns/supersede_vs_ack_cross_process (354.4 ms)
 PASS r3_coordination_patterns/duplicate_enqueue_cross_process (995.618 ms)
 PASS r3_coordination_patterns/no_sqlite_files_under_shared_root (239.117 ms)
-RESULT r3_coordination_patterns: 6 passed, 0 failed -> /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/lambda10-v1/r3.json
+RESULT r3_coordination_patterns: 6 passed, 0 failed -> $MANSIO_SHARED_ROOT/results/lambda10-v1/r3.json

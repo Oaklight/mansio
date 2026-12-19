@@ -8,10 +8,10 @@ tiny functional scope set by PR #597. No production change was made.
 ## Scope and safety constraints
 
 - Every live SQLite database, `-wal`/`-shm` sidecar, and temporary directory
-  is under `/var/tmp/pding/mansio-v1/active` on node-local ext4
-  (`/dev/md126p2`, 1.5T free, mode `0700`).
+  is under `$MANSIO_LOCAL_ACTIVE` on node-local ext4
+  (`local-root-ext4`, 1.5T free, mode `0700`).
 - Artifact object bytes and all durable results/logs are under
-  `/nfs/ml_lab/projects/ml_lab/pding/mansio-v1` on NFSv4.2 (mode `0700`).
+  `$MANSIO_SHARED_ROOT` on NFSv4.2 (mode `0700`).
   No live SQLite WAL database or multi-node writer is placed on NFS. The
   harness only ever constructs catalog/mailbox database paths under the
   active root; additional post-hoc checks list the shared `artifacts/`
@@ -32,17 +32,19 @@ tiny functional scope set by PR #597. No production change was made.
 - The runner writes durable output to
   `$MANSIO_SHARED_ROOT/logs/lambda10-v1/` and
   `$MANSIO_SHARED_ROOT/results/lambda10-v1/` on NFS. The committed
-  `results/lambda10-v1/` in this branch is a byte copy of those files taken
-  from lambda10 in this session (logs are copied into
-  `results/lambda10-v1/logs/`). `results/lambda10-v1/SHA256SUMS` records
-  SHA-256 for every committed result, manifest, and log so a reader can
-  verify them.
+  `results/lambda10-v1/` in this branch is derived from those files taken from
+  lambda10 in this session (logs are copied into
+  `results/lambda10-v1/logs/`); hostnames and absolute home paths were then
+  normalized to `$MANSIO_SHARED_ROOT` / `$MANSIO_LOCAL_ACTIVE` / `$HOME`
+  placeholders for the public repository, with measurements unchanged.
+  `results/lambda10-v1/SHA256SUMS` records SHA-256 for every committed result,
+  manifest, and log in this normalized form so a reader can verify them.
 
 ## Host policy and quota findings (read-only probes)
 
 - `/etc/motd` contains only the federal system-use notice.
 - No local usage-policy or job-limit file was found in `/etc`, `/opt/cels`,
-  `/nfs/ml_lab/projects/ml_lab`, or `~/ml_lab`. `/etc/quotagrpadmins`,
+  `$HOME/ml_lab`, or `~/ml_lab`. `/etc/quotagrpadmins`,
   `/etc/quotatab`, and `/etc/warnquota.conf` are stock package examples.
 - `quota -s` exits 1 with no output; the NFS and home mounts show no `quota`
   option (`findmnt`), so hard/soft quotas remain **unconfirmed**.
@@ -58,9 +60,9 @@ tiny functional scope set by PR #597. No production change was made.
 From the checkout on `lambda10`:
 
 ```bash
-W=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-v1-experiments
+W=$MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments
 # Main R0-R3 across PR #594 754e348 and PR #595 f704b56:
-MANSIO_CAS_SRC=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-artifact-reduction-f704b56/src \
+MANSIO_CAS_SRC=$MANSIO_SHARED_ROOT/checkouts/v1-artifact-reduction-f704b56/src \
   bash "$W/scripts/migration/experiments/run_experiments.sh" R0 R1 R2 R3
 ```
 
@@ -232,8 +234,11 @@ approved load phase.
 Every matrix cell has a manifest with commit pins, script SHA-256 values,
 worktree dirty flags, parameters, filesystem types, Python and SQLite
 versions, commands, and resource limits. The committed result, manifest, and
-log files are listed in `results/lambda10-v1/SHA256SUMS`; the JSON hashes were
-verified against the lambda10 copies during the copy step.
+log files are listed in `results/lambda10-v1/SHA256SUMS` after path
+normalization. The manifest `experiment_script_dir` pin `4215fd9` became
+unreachable after the branch history rewrite to clear a GitGuardian false
+positive; the per-script `script_sha256` values matching the committed script
+bytes are the provenance of record for this run.
 
 ## Blockers and follow-ups
 
