@@ -37,6 +37,29 @@ def load_suites(results_dir: Path) -> tuple[dict[str, dict[str, Any]], dict[str,
     return suites, hashes
 
 
+def _attempt_counts(trials: list[dict[str, Any]]) -> dict[str, Any]:
+    status_counts: dict[str, int] = {}
+    error_counts: dict[str, int] = {}
+    for trial in trials:
+        for call in trial.get("call_records", []):
+            for attempt in call.get("attempts", []):
+                if attempt.get("synthetic_fault"):
+                    key = "synthetic_521"
+                else:
+                    key = str(attempt.get("http_status")) if attempt.get("http_status") is not None else "network_error"
+                    if attempt.get("error_type"):
+                        ekey = str(attempt["error_type"])
+                        error_counts[ekey] = error_counts.get(ekey, 0) + 1
+                status_counts[key] = status_counts.get(key, 0) + 1
+    return {
+        "http_status_counts": dict(sorted(status_counts.items())),
+        "error_type_counts": dict(sorted(error_counts.items())),
+        "http_429_attempts": int(status_counts.get("429", 0)),
+        "truncated_response_attempts": int(error_counts.get("TruncatedResponse", 0)),
+        "empty_content_attempts": int(error_counts.get("EmptyContent", 0)),
+    }
+
+
 def row_core(suite: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     groups = suite.get("aggregates", {}).get("groups", {})
@@ -69,6 +92,9 @@ def row_core(suite: dict[str, Any]) -> list[dict[str, Any]]:
                 "attempt_latency_ms_p95": g["attempt_latency_ms_stats"].get("p95"),
                 "queue_wait_ms_p50": g["queue_wait_ms_stats"].get("p50"),
                 "queue_wait_ms_p95": g["queue_wait_ms_stats"].get("p95"),
+                "http_429_attempts": g.get("http_429_attempts", 0),
+                "truncated_response_attempts": g.get("truncated_response_attempts", 0),
+                "http_status_counts": g.get("http_status_counts", {}),
             }
         )
     rows.sort(key=lambda r: (r["protocol"], r["agents"]))
@@ -95,6 +121,7 @@ def row_models(suite: dict[str, Any]) -> list[dict[str, Any]]:
             if not a.get("synthetic_fault") and a.get("latency_ms") is not None
         ]
         retries = sum(t["metrics"]["retries"] for t in ts)
+        counts = _attempt_counts(ts)
         rows.append(
             {
                 "config": name,
@@ -114,6 +141,9 @@ def row_models(suite: dict[str, Any]) -> list[dict[str, Any]]:
                 "attempt_p50_ms": sorted(lat)[len(lat) // 2] if lat else None,
                 "attempt_p95_ms": sorted(lat)[max(0, int(0.95 * len(lat)) - 1)] if lat else None,
                 "observed_http_521": sum(t["metrics"]["observed_http_521"] for t in ts),
+                "http_429_attempts": counts["http_429_attempts"],
+                "truncated_response_attempts": counts["truncated_response_attempts"],
+                "http_status_counts": counts["http_status_counts"],
             }
         )
     return rows
@@ -122,6 +152,9 @@ def row_models(suite: dict[str, Any]) -> list[dict[str, Any]]:
 def row_crash(suite: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     groups = suite.get("aggregates", {}).get("groups", {})
+    trials_by_proto: dict[str, list[dict[str, Any]]] = {}
+    for trial in suite.get("trials", []):
+        trials_by_proto.setdefault(trial["protocol"], []).append(trial)
     for label in sorted(groups):
         if not label.startswith("protocol=") or "|crash=" in label:
             continue
@@ -141,6 +174,11 @@ def row_crash(suite: dict[str, Any]) -> list[dict[str, Any]]:
                 "recovery_wall_ms_max": g["recovery_wall_ms_stats"].get("max"),
                 "tokens_total": g["tokens_total"],
                 "protocol_errors": g["protocol_errors"],
+                "http_429_attempts": _attempt_counts(trials_by_proto.get(protocol, []))["http_429_attempts"],
+                "wasted_calls_before_crash": sum(
+                    int(t["metrics"].get("wasted_model_calls_before_crash") or 0)
+                    for t in trials_by_proto.get(protocol, [])
+                ),
             }
         )
     return rows
@@ -260,7 +298,15 @@ def build_summary(results_dir: Path) -> dict[str, Any]:
 
     totals = {"logical_calls": 0, "tokens_total": 0, "observed_http_521": 0, "synthetic_521": 0, "cost_status": "unavailable"}
     for suite_name, suite in suites.items():
-        for trial in suite.get("trials", []):
+        all_trials = suite.get("trials", [])
+        counts = _attempt_counts(all_trials)
+        totals.setdefault("http_status_counts", {})
+        for k, v in counts["http_status_counts"].items():
+            totals["http_status_counts"][k] = totals["http_status_counts"].get(k, 0) + v
+        totals["http_429_attempts"] = totals.get("http_429_attempts", 0) + counts["http_429_attempts"]
+        totals["truncated_response_attempts"] = totals.get("truncated_response_attempts", 0) + counts["truncated_response_attempts"]
+        totals["empty_content_attempts"] = totals.get("empty_content_attempts", 0) + counts["empty_content_attempts"]
+        for trial in all_trials:
             m = trial.get("metrics")
             if not isinstance(m, dict):
                 continue

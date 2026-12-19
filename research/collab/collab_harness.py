@@ -1431,6 +1431,14 @@ def run_crash_trial(
         real_attempts = [
             a for c in call_records for a in c.get("attempts", []) if not a.get("synthetic_fault")
         ]
+        crash_status_counts: dict[str, int] = {}
+        crash_error_counts: dict[str, int] = {}
+        for attempt_item in real_attempts:
+            skey = str(attempt_item.get("http_status"))
+            crash_status_counts[skey] = crash_status_counts.get(skey, 0) + 1
+            if attempt_item.get("error_type"):
+                ekey = str(attempt_item["error_type"])
+                crash_error_counts[ekey] = crash_error_counts.get(ekey, 0) + 1
         metrics = {
             "jobs": len(jobs),
             "completed_jobs": completed_jobs,
@@ -1452,6 +1460,8 @@ def run_crash_trial(
             ),
             "model_failures": sum(int(a.get("model_failures", 0)) for a in agent_summaries),
             "tokens_total": usage_total,
+            "http_status_counts": crash_status_counts,
+            "error_type_counts": crash_error_counts,
             "attempt_latency_ms_stats": wl.ms_stats(
                 [float(a["latency_ms"]) for a in real_attempts if a.get("latency_ms") is not None]
             ),
@@ -1616,6 +1626,19 @@ def _aggregate_group(trials: list[dict[str, Any]]) -> dict[str, Any]:
     success = sum(int(m["oracle_success"]) for m in metrics)
     completed = sum(int(m["completed_jobs"]) for m in metrics)
     tokens = sum(int(m["tokens_total"]["total_tokens"]) for m in metrics)
+    status_counts: dict[str, int] = {}
+    error_counts: dict[str, int] = {}
+    for trial in trials:
+        for call in trial.get("call_records", []):
+            for attempt in call.get("attempts", []):
+                if attempt.get("synthetic_fault"):
+                    key = "synthetic_521"
+                else:
+                    key = str(attempt.get("http_status")) if attempt.get("http_status") is not None else "network_error"
+                    if attempt.get("error_type"):
+                        ekey = str(attempt["error_type"])
+                        error_counts[ekey] = error_counts.get(ekey, 0) + 1
+                status_counts[key] = status_counts.get(key, 0) + 1
     return {
         "trials": len(trials),
         "jobs_total": jobs,
@@ -1627,6 +1650,11 @@ def _aggregate_group(trials: list[dict[str, Any]]) -> dict[str, Any]:
         "tokens_per_oracle_success_pooled": round(tokens / success, 4) if success else None,
         "logical_calls": sum(int(m["logical_calls"]) for m in metrics),
         "real_attempts": sum(int(m["real_attempts"]) for m in metrics),
+        "http_status_counts": dict(sorted(status_counts.items())),
+        "error_type_counts": dict(sorted(error_counts.items())),
+        "http_429_attempts": int(status_counts.get("429", 0)),
+        "truncated_response_attempts": int(error_counts.get("TruncatedResponse", 0)),
+        "empty_content_attempts": int(error_counts.get("EmptyContent", 0)),
         "retries": sum(int(m["retries"]) for m in metrics),
         "timeouts": sum(int(m.get("timeouts", 0)) for m in metrics),
         "observed_http_521": sum(int(m["observed_http_521"]) for m in metrics),

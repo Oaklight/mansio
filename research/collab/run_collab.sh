@@ -21,7 +21,7 @@ Environment overrides (defaults in parentheses):
   MANSIO_COLLAB_CRASH_PROTOCOLS (mansio_v1,sqlite_polling,sqlite_polling_naive)
   MANSIO_COLLAB_AGENT_COUNTS (2,4,8,16)
   MANSIO_COLLAB_MODELS_AGENTS (4)
-  MANSIO_COLLAB_MAX_TOKENS (256)
+  MANSIO_COLLAB_MAX_TOKENS (1024)
   MANSIO_COLLAB_MAX_MODEL_ATTEMPTS (4)
   MANSIO_COLLAB_MAX_RETRY_AFTER_S (25)
   MANSIO_COLLAB_CALL_TIMEOUT_S (30)
@@ -89,11 +89,6 @@ fi
 for path in "$PYTHON_BIN" "$MAILBOX_SRC/mansio_v1/mailbox.py" "$SELF_DIR/collab_harness.py"; do
 	if [ ! -e "$path" ]; then printf 'ERROR: required path missing: %s\n' "$path" >&2; exit 1; fi
 done
-if [ -n "${MANSIO_COLLAB_API_KEY_FILE:-}" ]; then
-	if [ ! -s "$MANSIO_COLLAB_API_KEY_FILE" ]; then printf 'ERROR: key file missing or empty\n' >&2; exit 1; fi
-else
-	if [ -z "${MANSIO_ROSETTA_API_KEY:-}" ]; then printf 'ERROR: missing API key env or file\n' >&2; exit 1; fi
-fi
 mkdir -p "$RESULTS_DIR" "$LOGS_DIR" "$active_resolved"
 chmod 700 "$RESULTS_DIR" "$LOGS_DIR" "$active_resolved"
 
@@ -106,6 +101,15 @@ for item in "$@"; do
 	*) printf 'ERROR: unknown suite %s\n' "$item" >&2; exit 2 ;;
 	esac
 done
+NEEDS_KEY=0
+for s in "${SUITES[@]}"; do [ "$s" != "stale" ] && NEEDS_KEY=1; done
+if [ "$NEEDS_KEY" -eq 1 ]; then
+	if [ -n "${MANSIO_COLLAB_API_KEY_FILE:-}" ]; then
+		if [ ! -s "$MANSIO_COLLAB_API_KEY_FILE" ]; then printf 'ERROR: key file missing or empty\n' >&2; exit 1; fi
+	else
+		if [ -z "${MANSIO_ROSETTA_API_KEY:-}" ]; then printf 'ERROR: missing API key env or file\n' >&2; exit 1; fi
+	fi
+fi
 
 KEY_ARGS=()
 if [ -n "${MANSIO_COLLAB_API_KEY_FILE:-}" ]; then
@@ -211,7 +215,10 @@ manifest = {
         "sustained_load_benchmarks": False,
     },
     "model": {
-        "api_key_env_or_file": os.environ.get("MANSIO_COLLAB_API_KEY_FILE") and "key_file" or "MANSIO_ROSETTA_API_KEY",
+        "api_key_env_or_file": (
+            "not_required_for_stale" if suite == "stale"
+            else ("key_file" if os.environ.get("MANSIO_COLLAB_API_KEY_FILE") else "MANSIO_ROSETTA_API_KEY")
+        ),
         "api_key_recorded": False,
         "cost_status": "unavailable",
         "cost_note": "Rosetta /v1/models exposes no pricing fields",

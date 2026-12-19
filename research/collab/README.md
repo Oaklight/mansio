@@ -65,7 +65,8 @@ independent Python oracle.
     and labeled; the absent `nemohonk-*` spelling is not silently substituted.
 - **RQ4 (gateway failure and retries).** How do agents behave when the gateway
   returns HTTP 521 or transport/5xx errors? The client bounds retries on
-  408/429/5xx (including 521), timeouts, and malformed responses; it does not
+  408/429/5xx (including 521), timeouts, malformed responses, empty/truncated
+  HTTP 200 generation responses, and bounded Retry-After hints; it does not
   semantically retry a wrong answer.
   - **H4.** Synthetically injected HTTP 521 on selected logical calls is
     retried and recovered with 100% oracle success and 0 duplicates; any
@@ -85,6 +86,17 @@ independent Python oracle.
     with `cost_status="unavailable"`; token counts are reported as the cost
     proxy and no USD value is invented. **Negative outcome:** if pricing data
     is found, report it; otherwise keep null.
+
+### Pre-run revision note
+
+Smoke runs before the final bounded run exposed shared-gateway contention
+(HTTP 429 `quota:user_concurrency` with a "Retry in 18 seconds" hint) and empty
+truncated `muse` responses at the 1024-token cap. The harness was updated
+before the final runs to use 4 logical attempts, parse/cap Retry-After waits at
+25 s, retry empty/truncated HTTP 200 responses, and add a cross-process `flock`
+slot limiter for crash worker processes. The predeclared questions,
+hypotheses, negative-outcome criteria, and task design are unchanged. Smoke
+results are not part of the committed results.
 
 ## Protocols under test
 
@@ -130,13 +142,18 @@ node-local ext4 SQLite files.
 - Jobs and coefficients depend deterministically on the seed (`20261219`,
   `20261220` by default). Condition order is shuffled deterministically and
   recorded. Generation parameters: `temperature=0`, `seed=<trial seed>`,
-  `reasoning_effort="low"`, `max_tokens=1024`, 3 logical attempts max on
-  retryable transport/5xx errors, 0.5 s linear backoff, per-call timeout 30 s.
+  `reasoning_effort="low"`, `max_tokens=1024`, 4 logical attempts max on
+  retryable transport/5xx errors, empty/truncated HTTP 200 responses, and
+  HTTP 429 honoring a bounded parsed `Retry-After` hint (capped at 25 s), with
+  linear backoff (1 s x attempt), per-call timeout 30 s. Wrong integer answers
+  are never retried semantically.
 - Fair FIFO admission limiter: global concurrency 4, per-model concurrency 2,
   minimum start interval 0.05 s, 60 requests/min and 30,000 tokens/min caps;
   queue/interval/concurrency wait times are recorded per attempt. Model work is
   sequential per agent; agents are threads in one pinned process for
-  steady-state suites and separate OS subprocesses for the crash suite.
+  steady-state suites and separate OS subprocesses for the crash suite. The
+  crash suite caps cross-process model concurrency at 2 with `flock` slot files
+  (released automatically when a crashed worker dies).
 
 ## Suites
 
