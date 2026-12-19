@@ -1,0 +1,4 @@
+TRIAL fault521-mansio_v1-s20261219-00 status=complete oracle=2/2 calls=6 tokens=760 wall_ms=3591.85
+TRIAL fault521-sqlite_polling-s20261219-01 status=complete oracle=2/2 calls=6 tokens=756 wall_ms=3364.021
+TRIAL fault521-sqlite_polling-s20261220-03 status=complete oracle=2/2 calls=6 tokens=747 wall_ms=3152.027
+TRIAL fault521-mansio_v1-s20261220-02 status=complete oracle=2/2 calls=6 tokens=750 wall_ms=4073.813

@@ -183,8 +183,8 @@ node-local ext4 SQLite files.
   `site_policy_confirmed=false`, `site_owner_specific_approval="unconfirmed"`,
   and `live_sqlite_on_nfs=false`.
 - Every result JSON embeds script SHA-256 hashes, repository commit, mailbox
-  source file SHA-256 (the commit field is null due the path bug documented
-  below; file bytes match the PR #594/main blob), Python/SQLite versions, host snapshot, filesystem
+  source file SHA-256 (the `mailbox_git` field is `{"commit":"unknown","dirty":null}`
+  due the path bug documented below; file bytes match the PR #594/main blob), Python/SQLite versions, host snapshot, filesystem
   types, condition order, parameters, gateway health and `/v1/models` presence
   before/after, and per-call/per-agent/per-job records. The API key is read from
   an env var (or key file) in memory only; it is never written to JSON, logs,
@@ -214,16 +214,18 @@ An independent review of the first results commit identified an in-process
 timeout accounting/thread-join defect, a stale-completion side effect in the
 Mansio convenience wrapper (`enqueue` before `ack` without first re-validating
 the claim), and documentation inaccuracies. The harness was corrected before
-this final run: timed-out trials cancel retries, join all agent threads, and
+this final run (and a follow-up minor fix recorded at script commit
+`2026dd7ccc70` for truncated-retry sleep recording/cancellation): timed-out
+trials cancel retries, join all agent threads, and
 account for in-flight calls/tokens; `MansioProtocol.complete` calls
 `Mailbox.renew` to validate owner/fence/revision/lease before enqueuing the next
 stage; the stale probe uses a *differing* stale payload and asserts no premature
 next-stage enqueue and correct next-stage input; `analyze_collab.py`
 independently recomputes every job chain from `workload.py`; manifests record
-full parameters (mailbox commit fields remain unknown/null and are documented
+full parameters (mailbox commit fields remain `unknown` and are documented
 below); and the tests cover Retry-After,
 timeout accounting, and stale side effects. All suites and the `t=2048`
-diagnostic were rerun at commit `ae000126a3a9`. Predeclared questions,
+diagnostic were rerun at commit `2026dd7ccc70`. Predeclared questions,
 hypotheses, and negative-outcome criteria are unchanged. A residual narrow
 non-atomicity remains in `MansioProtocol.complete` between the renew, enqueue,
 and ack transactions (the Mailbox API has no multi-message transaction); this
@@ -231,8 +233,8 @@ is a limitation of the convenience wrapper, not a Mailbox invariant change.
 
 ## Results (final bounded run)
 
-Final run: **2026-12-19T16:35:20Z to 16:42:27Z on `lambda10`**, research
-scripts at commit `ae000126a3a9` (clean worktree), Python 3.12.16, SQLite
+Final run: **2026-12-19T16:55:12Z to 17:02:30Z on `lambda10`**, research
+scripts at commit `2026dd7ccc70` (clean worktree), Python 3.12.16, SQLite
 3.54.1, node-local active root ext4 `/dev/md126p2`, durable results root NFSv4
 `sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab`, mailbox source
 `src/mansio_v1/mailbox.py` SHA-256
@@ -241,12 +243,11 @@ scripts at commit `ae000126a3a9` (clean worktree), Python 3.12.16, SQLite
 `6484414fb494c0ba3c2f42b3e56dcfc26942092d`). No safety stop fired; no SQLite
 file appeared under committed shared results/logs/artifacts. Gateway/core were
 `0.14.1`, `/health` reported `degraded` with `ready=true` at every snapshot
-(`errors_last_hour=0` in core/models snapshots, `2` in fault521/crash
-snapshots); `/v1/models` returned 200 with 43 model IDs including all five run
-IDs and neither `nemohonk-flash` nor `nemohonk-nano`
-(`legacy_alias_presence=false`). Tooling status: main suites **已完成**,
-**已验证** by committed JSONs, manifests, `SHA256SUMS`, local tests, and
-independent reviewer recomputation; t2048 diagnostic **已完成**, labeled
+(`errors_last_hour` 0-2 in main-suite snapshots); `/v1/models` returned 200
+with 43 model IDs including all five run IDs and neither `nemohonk-flash` nor
+`nemohonk-nano` (`legacy_alias_presence=false`). Tooling status: main suites
+**已完成**, **已验证** by committed JSONs, manifests, `SHA256SUMS`, local tests,
+and independent reviewer recomputation; t2048 diagnostic **已完成**, labeled
 separately.
 
 ### Core: protocol comparison and agent scaling (`core.json`)
@@ -260,29 +261,31 @@ timeout, 0 live threads after join.
 
 | protocol | agents | jobs verified | wall p50 ms | wall p95 ms | tokens/verified | Gini (mean) | zero-completion agents (of 2xN) | queue wait p50/p95 ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `mansio_v1` | 2 | 12/12 | 6966.9 | 8083.7 | 370.6 | 0.000 | 0/4 | 0.02 / 48.3 |
-| `sqlite_polling` | 2 | 12/12 | 6618.7 | 6689.4 | 370.1 | 0.000 | 0/4 | 0.02 / 48.5 |
-| `mansio_v1` | 4 | 12/12 | 5975.1 | 6947.6 | 369.0 | 0.056 | 0/8 | 644.7 / 1492.5 |
-| `sqlite_polling` | 4 | 12/12 | 6504.5 | 7356.1 | 369.3 | 0.056 | 0/8 | 685.4 / 1136.7 |
-| `mansio_v1` | 8 | 12/12 | 6863.8 | 7420.0 | 369.1 | 0.250 | 4/16 | 1505.9 / 1943.1 |
-| `sqlite_polling` | 8 | 12/12 | 6603.9 | 6801.5 | 371.1 | 0.250 | 4/16 | 1348.5 / 1896.6 |
-| `mansio_v1` | 16 | 12/12 | 6153.1 | 6626.1 | 368.8 | 0.625 | 20/32 | 1328.6 / 1735.2 |
-| `sqlite_polling` | 16 | 12/12 | 6401.1 | 6819.1 | 369.8 | 0.625 | 20/32 | 1383.0 / 1519.7 |
+| `mansio_v1` | 2 | 12/12 | 6499.4 | 7385.5 | 370.6 | 0.000 | 0/4 | 0.01 / 48.1 |
+| `sqlite_polling` | 2 | 12/12 | 7168.3 | 7466.7 | 368.1 | 0.000 | 0/4 | 0.03 / 48.3 |
+| `mansio_v1` | 4 | 12/12 | 5983.9 | 7035.2 | 370.8 | 0.056 | 0/8 | 660.4 / 1058.6 |
+| `sqlite_polling` | 4 | 12/12 | 6827.1 | 7486.1 | 369.8 | 0.056 | 0/8 | 659.2 / 1335.7 |
+| `mansio_v1` | 8 | 12/12 | 6230.0 | 6744.7 | 371.3 | 0.250 | 4/16 | 1317.6 / 1809.0 |
+| `sqlite_polling` | 8 | 12/12 | 6313.8 | 7347.9 | 368.3 | 0.250 | 4/16 | 1381.8 / 1958.6 |
+| `mansio_v1` | 16 | 12/12 | 6799.0 | 10264.0 | 368.5 | 0.625 | 20/32 | 1346.9 / 2125.9 |
+| `sqlite_polling` | 16 | 12/12 | 6342.8 | 6397.9 | 371.3 | 0.625 | 20/32 | 1289.0 / 1541.7 |
 
 - **H1a outcome (negative for protocol benefit):** both protocols reached
   100% oracle success with 0 duplicates/stale completions. Tokens per verified
-  job differed by at most 0.54%, and wall p50 differed by at most 8.9% with
-  inconsistent sign (Mansio faster at 4 agents, polling faster at 2/8/16); no
-  consistent Mansio advantage. On this bounded steady-state workload Mansio v1
-  did not provide a measurable benefit over a careful shared-SQLite polling
+  job differed by at most 0.79%; wall p50 differed by at most 14.1% with
+  inconsistent sign (polling slower at 2/4/8 agents, Mansio slower at 16;
+  within the predeclared 20% materiality threshold and dominated by
+  shared-gateway latency noise). On this bounded steady-state workload Mansio
+  v1 did not provide a measurable benefit over a careful shared-SQLite polling
   baseline.
 - **H2 outcome:** oracle success stayed 100% and duplicates stayed 0 at all
-  agent counts; wall p50 stayed 6.0-7.0 s because the fixed 18-stage workload
-  and explicit 60 RPM/per-model-2 caps dominate. Queue wait grew with agents
-  (p50 ~1.33-1.51 s at 16 agents). With only 18 stages, 8 agents left 2/8
-  zero-completion per trial and 16 agents left 10/16 zero-completion per trial
-  on both protocols; the Gini numbers reflect fixed-work granularity, not
-  protocol starvation. No protocol-dependent fairness difference appeared.
+  agent counts; wall p50 stayed ~6.0-7.2 s because the fixed 18-stage workload
+  and explicit 60 RPM/per-model-2 caps dominate. Queue wait p50 grew with
+  agents (~1.29-1.35 s at 16 agents, p95 1.54-2.13 s). With only 18 stages, 8
+  agents left 2/8 zero-completion per trial and 16 agents left 10/16
+  zero-completion per trial on both protocols; the Gini numbers reflect
+  fixed-work granularity, not protocol starvation. No protocol-dependent
+  fairness difference appeared.
 
 ### Model and mixed-role comparison (`models.json`)
 
@@ -295,24 +298,26 @@ downstream `flash` stage received sentinel `ERROR` and failed the job.
 
 | config | stage models (0->1->2) | verified | tokens/verified | wall p50 / max ms | retries | truncated attempts |
 | --- | --- | ---: | ---: | --- | ---: | ---: |
-| `homogeneous_flash` | flash, flash, flash | 6/6 | 258.8 | 4022.9 / 4768.1 | 0 | 0 |
-| `homogeneous_nano` | nano, nano, nano | 6/6 | 283.2 | 4269.9 / 4470.9 | 0 | 0 |
-| `mixed_nano_inkling_flash` | nano, inkling, flash | 6/6 | 310.3 | 2995.7 / 3500.0 | 0 | 0 |
-| `mixed_flash_inkling_ergo` | flash, inkling, ergo | 6/6 | 374.2 | 3926.0 / 7883.9 | 0 | 0 |
-| `homogeneous_inkling` | inkling, inkling, inkling | 6/6 | 380.2 | 3885.4 / 4470.9 | 0 | 0 |
-| `homogeneous_ergo` | ergo, ergo, ergo | 6/6 | 474.5 | 8950.8 / 12417.9 | 0 | 0 |
-| `mixed_inkling_muse_flash` | inkling, muse, flash | 5/6 | 1602.8 | 7885.9 / 81835.3 | 3 | 4 |
-| `homogeneous_muse` | muse, muse, muse | 6/6 | 1053.2 | 13934.0 / 15521.7 | 0 | 0 |
+| `homogeneous_flash` | flash, flash, flash | 6/6 | 262.0 | 3735.4 / 4508.5 | 0 | 0 |
+| `homogeneous_nano` | nano, nano, nano | 6/6 | 284.8 | 4394.9 / 4413.4 | 0 | 0 |
+| `mixed_nano_inkling_flash` | nano, inkling, flash | 6/6 | 310.2 | 2930.6 / 2996.3 | 0 | 0 |
+| `mixed_flash_inkling_ergo` | flash, inkling, ergo | 6/6 | 366.7 | 4505.9 / 9428.7 | 0 | 0 |
+| `homogeneous_inkling` | inkling, inkling, inkling | 6/6 | 380.7 | 3314.7 / 4021.4 | 0 | 0 |
+| `homogeneous_ergo` | ergo, ergo, ergo | 6/6 | 471.8 | 9035.6 / 12458.6 | 0 | 0 |
+| `mixed_inkling_muse_flash` | inkling, muse, flash | 5/6 | 1591.8 | 9381.6 / 70648.1 | 3 | 4 |
+| `homogeneous_muse` | muse, muse, muse | 6/6 | 1138.3 | 15904.6 / 29425.6 | 0 | 0 |
 
 - **H3 outcome (partially negative):** all cheap-model and mixed-cheap
   configurations verified 100%; token cost ordering matches expectation
   (`flash < nano < mixed nano < mixed flash < inkling < ergo < mixed muse`),
-  and `muse` had the highest tokens/verified (1053.2) and wall time (p50
-  13.9 s). However `mixed_inkling_muse_flash` seed `20261220` failed one job on
-  deterministic 1024-cap truncation of `muse` (5/6), so a `muse`-in-chain cell
-  did not reach 100% in this run. `homogeneous_muse` verified 6/6 in this run
-  (earlier pre-review runs showed cap sensitivity on the same seed, illustrating
-  provider/output variance at the same budget).
+  and `mixed_inkling_muse_flash` had the highest tokens/verified (1591.8) and
+  largest wall time, while homogeneous `muse` also had the highest wall p50
+  (15.9 s) and high tokens/verified (1138.3). However
+  `mixed_inkling_muse_flash` seed `20261220` failed one job on deterministic
+  1024-cap truncation of `muse` (seed trial 2/3; config total 5/6), so this
+  mixed cell did not reach 100%. Homogeneous `muse` verified 6/6 in this run
+  (earlier pre-review runs showed the same seed hitting the 1024 cap,
+  illustrating provider/output variance at the same budget).
 - Model-ID check: `/v1/models` was recorded with 43 IDs; all five configured
   IDs are present; `nemohonk-flash` and `nemohonk-nano` are absent
   (`legacy_alias_presence=false`); `nemochonk-flash`/`nemochonk-nano` are the
@@ -322,14 +327,16 @@ downstream `flash` stage received sentinel `ERROR` and failed the job.
 
 Separate full models-suite rerun at `max_tokens=2048` with the same script,
 seeds, controls, and randomized order (16 trials, 48 jobs, 143 logical calls,
-23,048 tokens): **47/48 verified**. `homogeneous_muse` verified 6/6 (1189.5
-tokens/verified, wall p50 21.2 s / max 25.2 s, 0 retries). `mixed_inkling_muse_flash`
-seed `20261220` stayed 5/6: its `j02` stage-1 `muse` call timed out after 30 s
-on all 4 attempts (call wall 129.9 s total, 0 tokens returned), consuming the
-120 s trial timeout; the trial joined threads cleanly (`join_wait_ms=11568`,
-`threads_alive_after_join=0`, in-flight call accounted, total trial tokens
-1333). Thus raising the completion cap moved the failure to long-latency
-timeouts; this cell remains sensitive to token/timeout budgets.
+24,147 tokens): **47/48 verified**. `homogeneous_muse` verified 6/6 (1098.3
+tokens/verified, wall p50 18.0 s / max 26.0 s, 0 retries). `mixed_inkling_muse_flash`
+seed `20261220` stayed 5/6 (seed trial 2/3): its `j02` stage-1 `muse` call
+returned one truncated response (2223 tokens, `retry_sleep_s=1.0`), then timed
+out after 30 s on three further attempts (retry sleeps 2 s and 3 s; call wall
+129.1 s, captured tokens 2223, cancelled at the 4th attempt); the 120 s trial
+timeout joined threads cleanly (`join_wait_ms=10401`, `threads_alive_after_join=0`,
+in-flight call accounted, total trial tokens 3525). Thus raising the completion
+cap moved the failure to long-latency timeouts; this cell remains sensitive to
+token/timeout budgets.
 
 ### Gateway HTTP 521 and retry recovery (`fault521.json`)
 
@@ -337,9 +344,10 @@ Synthetic HTTP 521 injected on logical calls 0 and 3 of each trial; both
 protocols, 4 agents, 2 jobs, 2 seeds (4 trials). All 4/4 jobs per protocol
 verified (8/8 total); exactly 8 synthetic 521 attempts (2 per trial), each
 retried successfully; 0 duplicates, 0 protocol errors, 0 observed real HTTP
-521, 0 HTTP 429, tokens 1501 (`mansio_v1`) / 1506 (`sqlite_polling`).
-`retry_sleep_s` is recorded on retried attempts. H4 confirmed for the injected
-fault; observed real gateway 521 incidence was zero in the final run.
+521, 0 HTTP 429, tokens 1510 (`mansio_v1`) / 1503 (`sqlite_polling`).
+`retry_sleep_s` is recorded on retried attempts (synthetic 521 and truncated
+response retries). H4 confirmed for the injected fault; observed real gateway
+521 incidence was zero in the final run.
 
 ### Crash recovery and stale fencing (`crash.json`, `stale.json`)
 
@@ -353,9 +361,9 @@ input.
 
 | protocol | crash trials | oracle verified | crashed stalled / timed out | duplicate stage completions | wasted model calls before crash | recovery wall p50 / max ms |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `mansio_v1` | 2 | 4/4 | 0/2 | 0 | 1 | 7286.7 / 8395.5 |
-| `sqlite_polling` | 2 | 4/4 | 0/2 | 0 | 1 | 7419.9 / 8671.8 |
-| `sqlite_polling_naive` | 2 | 2/4 | 2/2 | 0 | 1 | 25038.4 / 25038.6 (timeout) |
+| `mansio_v1` | 2 | 4/4 | 0/2 | 0 | 1 | 7493.2 / 8231.9 |
+| `sqlite_polling` | 2 | 4/4 | 0/2 | 0 | 1 | 7415.7 / 7985.0 |
+| `sqlite_polling_naive` | 2 | 2/4 | 2/2 | 0 | 1 | 25034.3 / 25034.9 (timeout) |
 
 | protocol | stale trials | takeover observed | stale completion rejected | stale side effect prevented | second completion ok | next-stage input correct | naive stale accepted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -364,28 +372,29 @@ input.
 | `sqlite_polling_naive` | 2 | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 | 2/2 |
 
 - **H1b and H5 confirmed:** both lease/fence protocols recovered every
-  crashed job after lease expiry (6 s lease + ~1.3-2.6 s work), zero duplicate
+  crashed job after lease expiry (6 s lease + ~1.4-2.2 s work), zero duplicate
   acked stage completions, zero stale completions; crash jobs' recorded
   dependency checks are consistent for all verified jobs. The after-model crash
   lost one already-spent model call per protocol (wasted=1 over its two seeds)
   and left one unacked stage record, correctly not counted as a completion.
-  The naive ablation stalled after the crash (2/4 jobs verified; timed out at
-  25 s) and accepted the stale completion with the wrong next-stage input in
-  both stale trials. With the `renew`-before-enqueue validation, both fair
-  protocols rejected the stale completion without enqueuing the next stage and
-  preserved the correct next-stage input in 4/4 runs.
+  The naive ablation stalled after the crash (2/4 jobs verified plus 2
+  incomplete jobs of 12 total; timed out at 25 s) and accepted the stale
+  completion with the wrong next-stage input in both stale trials. With the
+  `renew`-before-enqueue validation, both fair protocols rejected the stale
+  completion without enqueuing the next stage and preserved the correct
+  next-stage input in 4/4 runs.
 
 ### Global totals and cost
 
 Final main suites: 489 logical model calls and 500 total attempts (492 real
 HTTP 200 attempts, including 4 empty/truncated generation attempts, plus 8
 synthetic 521 attempts; 11 retries = 8 synthetic-521 retries + 3 truncated
-response retries), 69,475 tokens total; **0 observed real HTTP 521**, 0 HTTP
+response retries), 69,925 tokens total; **0 observed real HTTP 521**, 0 HTTP
 429, 0 duplicate stage completions, 0 fair stale acceptances, oracle recompute
 mismatches 0 across 164 checked jobs in core/models/fault521/crash (96 + 48 + 8
 + 12). `summary.json` reports `inconsistent_completed_dependency_chains=1` in
 `models`: exactly the one completed failed job (`mixed_inkling_muse_flash` j02)
-whose stage-2 prompt received sentinel `ERROR`; all 46 verified models jobs in
+whose stage-2 prompt received sentinel `ERROR`; all 47 verified models jobs in
 that suite passed every dependency check, and no incomplete jobs remain in the
 final models run. `cost_usd` and `cost_per_oracle_success_usd` are `null` with
 `cost_status="unavailable"` in every suite with metrics; H6 confirmed (no
@@ -395,10 +404,10 @@ pricing data exposed; stale is a no-model probe with no metrics).
 
 | Hypothesis | Outcome |
 | --- | --- |
-| H1a steady-state protocol benefit | **Negative for Mansio benefit**: 100% both, 0 duplicates/stale both, tokens within 0.54%, wall p50 within 8.9% with inconsistent sign. |
+| H1a steady-state protocol benefit | **Negative for Mansio benefit**: 100% both, 0 duplicates/stale both, tokens within 0.79%, wall p50 within 14.1% with inconsistent sign (below 20% materiality). |
 | H1b crash recovery | **Confirmed for both fair protocols**; naive ablation fails/stalls. |
 | H2 agent scaling | **Confirmed** for correctness/no duplicates; wall dominated by rate limits and fixed work; zero-completion counts are workload granularity, identical across protocols. |
-| H3 models/mixed roles | **Partially negative**: cheap/mixed-cheap 100%; `mixed_inkling_muse_flash` seed `20261220` 5/6 due deterministic 1024-cap truncation of `muse`; t2048 diagnostic shifted that cell to 30 s read timeout (still 5/6). |
+| H3 models/mixed roles | **Partially negative**: cheap/mixed-cheap 100%; `mixed_inkling_muse_flash` seed `20261220` seed trial 2/3 (config 5/6) due deterministic 1024-cap truncation of `muse`; t2048 diagnostic shifted that cell to one truncation then 30 s read timeouts (still 5/6). |
 | H4 HTTP 521 retry | **Confirmed for synthetic 521** (8/8 recovered, 0 duplicates); no observed real 521 in final run. |
 | H5 stale lease/fencing | **Confirmed** for both fair protocols including no next-stage side effect; naive accepts stale and poisons next input/stalls. |
 | H6 USD cost | **Confirmed unavailable** (`null`); no fabricated cost. |
@@ -407,8 +416,8 @@ pricing data exposed; stale is a no-model probe with no metrics).
 
 - Two seeds, one trial per cell, 3-6 tiny deterministic arithmetic jobs;
   oracle-verified job counts differ by suite: core 96, models 47/48, fault521
-  8, crash 10 (including 2 naive abandonments), stale no-model probes.
-  Results are bounded functional/recovery evidence, **not** capacity,
+  8, crash 10 verified plus 2 incomplete naive jobs (12 total), stale no-model
+  probes. Results are bounded functional/recovery evidence, **not** capacity,
   sustained-load, or statistical ranking.
 - All task prompts are easy for the tested models (100% core/fault success,
   47/48 models); this workload does not measure model reasoning accuracy
@@ -419,17 +428,18 @@ pricing data exposed; stale is a no-model probe with no metrics).
   processes. Steady-state SQLite concurrency therefore exercises thread-level
   connections, while PR #594/#599 tests cover cross-process mailbox behavior.
 - Shared Rosetta gateway was `degraded`/ready with changing external traffic
-  (`errors_last_hour` 0-2 across snapshots); pre-run smoke encountered HTTP 429
-  `quota:user_concurrency` ("Retry in 18 seconds") and retry/backoff/cancel
-  logic was finalized before the final run. The final run saw 0 HTTP 429 and 0
-  observed real 521, but latency comparisons across trials remain subject to
-  shared-gateway noise and provider-output variance (e.g., `homogeneous_muse`
-  verified 6/6 here but showed 1024-cap sensitivity in pre-review runs).
+  (`errors_last_hour` 0-2 in main-suite snapshots); pre-run smoke encountered
+  HTTP 429 `quota:user_concurrency` ("Retry in 18 seconds") and
+  retry/backoff/cancel logic was finalized before the final run. The final run
+  saw 0 HTTP 429 and 0 observed real 521, but latency comparisons across trials
+  remain subject to shared-gateway noise and provider-output variance (e.g.,
+  `homogeneous_muse` verified 6/6 here but showed 1024-cap sensitivity in
+  pre-review runs).
 - `mixed_inkling_muse_flash` failures are explained by repeated empty truncated
-  HTTP 200 responses (1021 reasoning tokens each) at 1024 tokens and by 30 s
-  read timeouts at 2048 tokens; this is evidence of model/gateway budget
-  sensitivity, not a protocol defect. No semantic retry of wrong answers was
-  performed.
+  HTTP 200 responses (1021 reasoning tokens each) at 1024 tokens and by one
+  truncated response followed by 30 s read timeouts at 2048 tokens; this is
+  evidence of model/gateway budget sensitivity, not a protocol defect. No
+  semantic retry of wrong answers was performed.
 - `MansioProtocol.complete` is a convenience wrapper over the unchanged PR
   #594 Mailbox API: validate via `renew`, idempotent enqueue of the
   deterministic next stage, then `ack`. This is still three transactions (not
@@ -451,15 +461,17 @@ pricing data exposed; stale is a no-model probe with no metrics).
   protocols, analyzer, runner, and local tests.
 - `results/core.json`, `models.json`, `fault521.json`, `crash.json`,
   `stale.json`, `models-t2048-diagnostic.json`: raw per-trial data, calls,
-  attempts (including `retry_sleep_s` where retried and usage), stage events,
-  jobs/dependency checks (crash included), agents, protocol snapshots,
-  parameters, provenance, gateway snapshots, safety metadata. `stale.json` is
-  a deterministic no-model probe: it has no gateway/per-call/job metrics and
-  only its probe outcome fields (documented here).
+  attempts (including `retry_sleep_s` on every retried attempt and usage),
+  stage events, jobs/dependency checks (crash included), agents, protocol
+  snapshots, parameters, provenance, gateway snapshots, safety metadata.
+  `stale.json` is a deterministic no-model probe: it has no gateway/per-call/job
+  metrics and only its probe outcome fields (documented here).
 - `results/manifest-*.json` (including `manifest-models-t2048-diagnostic.json`
-  for the diagnostic): command, commit pins, script SHA-256, full parameters,
-  resource limits, worktree cleanliness, and run timestamps. Result
-  `provenance.mailbox_git` is `null` and manifest `mailbox_src_repo` is
+  for the diagnostic): command, commit pins, script SHA-256, parameter subset
+  (14 keys; the full parameter set is in the result JSON `parameters` and
+  manifest `command`), resource limits, worktree cleanliness, and run
+  timestamps. Result `provenance.mailbox_git` is
+  `{"commit":"unknown","dirty":null}` and manifest `mailbox_src_repo` is
   `unknown` because the path field pointed at the checkouts directory rather
   than the repo root; the mailbox file SHA-256 (`5270c108...`) and the main /
   PR #594 blob match (`6484414f...`) are recorded and verify the source bytes.
@@ -472,7 +484,7 @@ pricing data exposed; stale is a no-model probe with no metrics).
   its result JSON is authoritative), `diag-t2048-models-*.log`, and
   `runner-all.out`.
 - Local verification: `python3 -m pytest research/collab/tests/test_collab.py
-  -q` (12 passed) and `python3 -m py_compile research/collab/*.py`; script
+  -q` (13 passed) and `python3 -m py_compile research/collab/*.py`; script
   SHA-256 values in every result/manifest match the committed scripts; all
   committed result jobs were independently re-checked against the Python
   oracle by `analyze_collab.py` (`summary.json` checks) and by the reviewer

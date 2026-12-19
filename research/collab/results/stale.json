@@ -52,7 +52,7 @@
     "active_fs": "ext4   /dev/md126p2",
     "shared_fs": "nfs4   sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab"
   },
-  "finished_at": "2026-12-19T16:42:27Z",
+  "finished_at": "2026-12-19T17:02:30Z",
   "gateway": {
     "end": null,
     "start": null
@@ -112,13 +112,13 @@
     "mailbox_py_sha256": "5270c108c799fde32b919f681a1f1c0824b9aa075806e641fdeff3acaa9392f1",
     "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-v1-dependent-collab/src",
     "repo": {
-      "commit": "ae000126a3a9",
+      "commit": "2026dd7ccc70",
       "dirty": false
     },
     "scripts": {
       "analyze_collab.py": "f4cba53eb03d58bb1d7fc10954cde37403a6729b6716f2d480e413fc124e5f7b",
       "collab_harness.py": "86440d85246bb08fcfb3dff372c0fcb6ee1ebc5d2016a641632540d8b06b3fa4",
-      "model_client.py": "3195f12a306058f7d406bf6090e42e776879bb3246eae54e33844903bce42bf6",
+      "model_client.py": "0d9101dfdc8cf102a637bf5b9b429abf52c19fd61df2823e54613a1f18f9ff86",
       "protocols.py": "c4cc915b4d98a6be2d170ead98e8e4250468bcb2f35533b433c8cb02579c5614",
       "run_collab.sh": "4b7601a947394cf6593a93bf24a9f818e854858941fe8ea9cd8f2bad0ed9b55a",
       "workload.py": "34076e0c6d1e30802009e2250dd308f005a90c129f757c3ab9fcb78c2adf71a7"
@@ -142,11 +142,11 @@
   },
   "shared_sqlite_artifacts_after": [],
   "skipped_conditions": [],
-  "started_at": "2026-12-19T16:42:25Z",
+  "started_at": "2026-12-19T17:02:28Z",
   "status": "complete",
   "suite": "stale",
   "system_end": {
-    "captured_at": "2026-12-19T16:42:27Z",
+    "captured_at": "2026-12-19T17:02:30Z",
     "cpu_affinity": [
       0
     ],
@@ -154,11 +154,11 @@
     "hostname": "lambda10",
     "kernel": "5.15.0-177-generic",
     "loadavg": [
-      0.963,
-      0.775,
-      0.921
+      0.69,
+      0.556,
+      0.592
     ],
-    "mem_available_kb": 218880900,
+    "mem_available_kb": 218753020,
     "nice": 19,
     "other_user_runnable": 0,
     "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
@@ -188,7 +188,7 @@
     "sqlite": "3.54.1"
   },
   "system_start": {
-    "captured_at": "2026-12-19T16:42:25Z",
+    "captured_at": "2026-12-19T17:02:28Z",
     "cpu_affinity": [
       0
     ],
@@ -196,11 +196,11 @@
     "hostname": "lambda10",
     "kernel": "5.15.0-177-generic",
     "loadavg": [
-      0.963,
-      0.775,
-      0.921
+      0.69,
+      0.556,
+      0.592
     ],
-    "mem_available_kb": 218891488,
+    "mem_available_kb": 218750980,
     "nice": 19,
     "other_user_runnable": 0,
     "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
@@ -234,7 +234,7 @@
       "condition_order": 0,
       "error": "StaleCompletion: stale completion on j00-s0: owner_mismatch",
       "expected_result": "33",
-      "finished_at": "2026-12-19T16:42:26Z",
+      "finished_at": "2026-12-19T17:02:28Z",
       "first_claim": {
         "attempt": 1,
         "fence": 1,
@@ -259,7 +259,7 @@
       "stale_completion_rejected": true,
       "stale_result_used": "34",
       "stale_side_effect_prevented": true,
-      "started_at": "2026-12-19T16:42:25Z",
+      "started_at": "2026-12-19T17:02:28Z",
       "status": "complete",
       "takeover_observed": true,
       "trial_id": "stale-sqlite_polling-s20261219-01"
@@ -268,7 +268,7 @@
       "condition_order": 1,
       "error": "StaleCompletion: stale completion on j00-s0: owner_mismatch",
       "expected_result": "85",
-      "finished_at": "2026-12-19T16:42:26Z",
+      "finished_at": "2026-12-19T17:02:29Z",
       "first_claim": {
         "attempt": 1,
         "fence": 1,
@@ -293,7 +293,7 @@
       "stale_completion_rejected": true,
       "stale_result_used": "86",
       "stale_side_effect_prevented": true,
-      "started_at": "2026-12-19T16:42:26Z",
+      "started_at": "2026-12-19T17:02:28Z",
       "status": "complete",
       "takeover_observed": true,
       "trial_id": "stale-sqlite_polling-s20261220-04"
@@ -302,7 +302,7 @@
       "condition_order": 2,
       "error": null,
       "expected_result": "33",
-      "finished_at": "2026-12-19T16:42:26Z",
+      "finished_at": "2026-12-19T17:02:29Z",
       "first_claim": {
         "attempt": 1,
         "fence": 1,
@@ -322,7 +322,7 @@
       "stale_completion_rejected": null,
       "stale_result_used": "34",
       "stale_side_effect_prevented": null,
-      "started_at": "2026-12-19T16:42:26Z",
+      "started_at": "2026-12-19T17:02:29Z",
       "status": "complete",
       "takeover_observed": false,
       "trial_id": "stale-sqlite_polling_naive-s20261219-02"
@@ -331,7 +331,7 @@
       "condition_order": 3,
       "error": "StaleCompletion: stale completion on j00-s0: stale claim on 'j00-s0': fenced",
       "expected_result": "85",
-      "finished_at": "2026-12-19T16:42:27Z",
+      "finished_at": "2026-12-19T17:02:29Z",
       "first_claim": {
         "attempt": 1,
         "fence": 1,
@@ -356,7 +356,7 @@
       "stale_completion_rejected": true,
       "stale_result_used": "86",
       "stale_side_effect_prevented": true,
-      "started_at": "2026-12-19T16:42:26Z",
+      "started_at": "2026-12-19T17:02:29Z",
       "status": "complete",
       "takeover_observed": true,
       "trial_id": "stale-mansio_v1-s20261220-03"
@@ -365,7 +365,7 @@
       "condition_order": 4,
       "error": null,
       "expected_result": "85",
-      "finished_at": "2026-12-19T16:42:27Z",
+      "finished_at": "2026-12-19T17:02:30Z",
       "first_claim": {
         "attempt": 1,
         "fence": 1,
@@ -385,7 +385,7 @@
       "stale_completion_rejected": null,
       "stale_result_used": "86",
       "stale_side_effect_prevented": null,
-      "started_at": "2026-12-19T16:42:27Z",
+      "started_at": "2026-12-19T17:02:29Z",
       "status": "complete",
       "takeover_observed": false,
       "trial_id": "stale-sqlite_polling_naive-s20261220-05"
@@ -394,7 +394,7 @@
       "condition_order": 5,
       "error": "StaleCompletion: stale completion on j00-s0: stale claim on 'j00-s0': fenced",
       "expected_result": "33",
-      "finished_at": "2026-12-19T16:42:27Z",
+      "finished_at": "2026-12-19T17:02:30Z",
       "first_claim": {
         "attempt": 1,
         "fence": 1,
@@ -419,7 +419,7 @@
       "stale_completion_rejected": true,
       "stale_result_used": "34",
       "stale_side_effect_prevented": true,
-      "started_at": "2026-12-19T16:42:27Z",
+      "started_at": "2026-12-19T17:02:30Z",
       "status": "complete",
       "takeover_observed": true,
       "trial_id": "stale-mansio_v1-s20261219-00"
