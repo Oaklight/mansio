@@ -16,9 +16,11 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import importlib.util
 import json
 import os
+import re
 import resource
 import shutil
 import socket
@@ -85,6 +87,38 @@ def _stats(values: list[float]) -> dict:
         "max": round(max(values), 4),
         "sum": round(sum(values), 4),
     }
+
+
+def _git_head(src: str) -> str:
+    root = Path(src).resolve().parent
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(root), "rev-parse", "--short=12", "HEAD"],
+            text=True,
+            timeout=10,
+            stderr=subprocess.DEVNULL,
+        )
+        return out.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _git_source_dirty(src: str) -> bool | None:
+    root = Path(src).resolve().parent
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(root), "status", "--porcelain", "--", "src/mansio_v1/mailbox.py"],
+            text=True,
+            timeout=10,
+            stderr=subprocess.DEVNULL,
+        )
+        return bool(out.strip())
+    except Exception:
+        return None
+
+
+def _self_sha256() -> str:
+    return hashlib.sha256(Path(__file__).resolve().read_bytes()).hexdigest()
 
 
 def _model_request(key: str, prompt: str, *, max_tokens: int, use_tunnel: bool, timeout: float) -> dict:
@@ -161,6 +195,13 @@ def _do_work(args, message_id: str, body: str) -> dict:
     if args.work_mode == "model":
         raise RuntimeError("model work is handled by caller")
     raise ValueError(f"unknown work mode {args.work_mode}")
+
+
+def _expected_answer(body: str) -> str | None:
+    match = re.search(r"Compute (\d+)\+(\d+)\.", body)
+    if match is None:
+        return None
+    return str(int(match.group(1)) + int(match.group(2)))
 
 
 def _worker_main(args) -> int:
@@ -617,8 +658,39 @@ def _run_trial(args, mailbox_mod, consumers: int, count: int, repeat: int) -> di
             "latency_ms": _stats([m["latency_ms"] for m in model_ok]),
             "http_statuses": sorted({m.get("http_status") for m in model_calls}),
             "finish_reasons": sorted({str(m.get("finish_reason")) for m in model_ok}),
-            "answered_12": sum(
-                1 for m in model_ok if str(m.get("content_head", "")).strip().startswith("12")
+            "answer_checked": sum(
+                1
+                for w in workers
+                for m in w.get("model_results", [])
+                if not m.get("error")
+                and _expected_answer(
+                    next(
+                        (
+                            e["body"]
+                            for e in w.get("claimed_events", [])
+                            if e["message_id"] == m.get("message_id")
+                        ),
+                        "",
+                    )
+                )
+                is not None
+            ),
+            "answer_matches_expected": sum(
+                1
+                for w in workers
+                for m in w.get("model_results", [])
+                if not m.get("error")
+                and _expected_answer(
+                    next(
+                        (
+                            e["body"]
+                            for e in w.get("claimed_events", [])
+                            if e["message_id"] == m.get("message_id")
+                        ),
+                        "",
+                    )
+                )
+                == str(m.get("content_head", "")).strip()
             ),
             "cost": {
                 "usd": None,
@@ -634,7 +706,11 @@ def _run_trial(args, mailbox_mod, consumers: int, count: int, repeat: int) -> di
         "repeat": repeat,
         "duplicates": duplicates,
         "acked_total": len(acked_flat),
-        "acked_all_messages_once": sorted(acked_flat) == expected_ids and duplicates == 0,
+        "acked_all_messages_once": (
+            duplicates == 0
+            and len(acked_flat) == len(expected_ids)
+            and set(acked_flat) == set(expected_ids)
+        ),
         "claimed_total": len(claimed_flat),
         "redelivered_claims": redispatched,
         "fifo_claim_order_ok": claim_order_ids == expected_ids,
@@ -663,6 +739,7 @@ def _run_trial(args, mailbox_mod, consumers: int, count: int, repeat: int) -> di
 
 
 def _parent_main(args) -> int:
+    started_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     mailbox_mod = _load_mailbox(args.src)
     workdir = Path(args.workdir).resolve()
     workdir.mkdir(parents=True, exist_ok=True)
@@ -709,6 +786,12 @@ def _parent_main(args) -> int:
         "active_root": str(active_root),
         "workdir": str(workdir),
         "python": sys.version.split()[0],
+        "sqlite": __import__("sqlite3").sqlite_version,
+        "source_commit": _git_head(args.src),
+        "source_dirty": _git_source_dirty(args.src),
+        "script_sha256": {"fairness_probe.py": _self_sha256()},
+        "started_at": started_at,
+        "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "messages": args.messages,
         "consumer_counts": args.consumers,
         "work_ms": args.work_ms,
