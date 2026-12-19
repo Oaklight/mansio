@@ -1,9 +1,9 @@
-# Lambda10 Mansio v1 bounded experiments (R0-R3)
+# Lambda10 Mansio v1 bounded experiments (R0-R5)
 
-Status: **bounded functional experiments done and verified on lambda10**.
-**Load/stress/large-scale benchmarks not started (blocked)**: no local site
-policy or quota was found on the shared host, so this work stays within the
-tiny functional scope set by PR #597. No production change was made.
+Status: **bounded functional checks and the bounded fixed-work scaling ladder are completed and verified on lambda10**.
+R0-R3 passed 34/34. R4 completed 24/24 cells and 72/72 measured trials each for the PR #594 baseline `754e348` and fairness fix `f3dc915` (plus 24 warmups each), with 0 duplicates and 0 redelivery. R5 completed 10/10 model-assisted trials each for baseline and fix with valid plans and 0 duplicates/redelivery. No production change was made. Results are bounded fixed-work observations, not sustained-load or capacity claims.
+
+Policy decision: CELS documentation directs CPU-heavy jobs to compute nodes and prohibits them on home/login nodes; lambda10 is listed in the LAMBDA managed compute environment. No site-owner ticket was found and manifests keep `site_owner_specific_approval: unconfirmed`; the user explicitly confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety. Runs used 1-CPU affinity, nice 19, ulimits, per-trial and total timeouts, and load/memory stop conditions.
 
 ## Scope and safety constraints
 
@@ -38,20 +38,15 @@ tiny functional scope set by PR #597. No production change was made.
   SHA-256 for every committed result, manifest, and log so a reader can
   verify them.
 
-## Host policy and quota findings (read-only probes)
+## Host policy, quota, and safety findings
 
-- `/etc/motd` contains only the federal system-use notice.
-- No local usage-policy or job-limit file was found in `/etc`, `/opt/cels`,
-  `/nfs/ml_lab/projects/ml_lab`, or `~/ml_lab`. `/etc/quotagrpadmins`,
-  `/etc/quotatab`, and `/etc/warnquota.conf` are stock package examples.
-- `quota -s` exits 1 with no output; the NFS and home mounts show no `quota`
-  option (`findmnt`), so hard/soft quotas remain **unconfirmed**.
-- No scheduler binaries or container runtime were found; `/etc/security/limits.d`
-  is empty. Interactive `ulimit` overrides work (`taskset`, `nice`, `timeout`,
-  `ulimit -t/-v/-n/-f` all available).
-- The host is shared (`who` shows another user's tmux sessions; load average
-  ~0.24 at run time). **未确认**: permission for benchmark/load work on
-  shared `lambda10`. Ask site owners before running it.
+- CELS Virtual Helpdesk: home nodes are for light shell access and must never be used for computations; compute nodes are for more CPU-heavy compute jobs (`https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/`, `https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/`).
+- The CELS 240 data center notice lists `LAMBDA` under "Managed compute ... (in 240)" (`https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/`); `/etc/hosts` maps `lambda10` to `140.221.79.20` (`lambda10.cels.anl.gov`).
+- No local permission/quota file was found; `quota -s` exits 1, the NFS/home mounts show no quota option, `/etc/security/limits.d` is empty, and no scheduler/container runtime was found. `/etc/motd` is the federal system-use notice. `site_owner_specific_approval` is therefore **未确认**; manifests record `site_policy_checked: true` and the source URLs.
+- User confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety. Manifests record the bounded scope: no sustained load, stress, disk IO, or unrelated network benchmark.
+- Outer runner limits: `taskset -c 0`, `nice -n 19`, `ulimit -t 120`, `-v 2097152` KiB, `-n 256`, `-f 65536` KiB.
+- R4/R5 worker limits: `RLIMIT_AS` 512 MiB, `RLIMIT_CPU` 20 s, `RLIMIT_NOFILE` 128, `RLIMIT_FSIZE` 64 MiB. R4: 30 s per-trial timeout, 300 s total budget, stop if other-user runnable tasks > 4, available memory < 32 GiB, or summed worker max RSS > 2 GiB. R5: 30 s cell timeout, 180 s total budget, 30 s model-call timeout, 1 retry.
+- The host contention stop counts runnable tasks owned by other human users (uid not current and uid >= 1000), excluding root/kernel tasks and our own workers. The one-minute load average is recorded but not used as a stop signal because our own fixed-work workers pinned to one CPU inflate it during and shortly after a run.
 
 ## Commands
 
@@ -71,9 +66,34 @@ in the separate `checkouts/v1-artifact-reduction-f704b56` worktree, so pass
 `MANSIO_CAS_SRC` as above to exercise the current implementation. The
 `2d084b8` tree fails the owner-only object-mode assertion by design.
 
-Only R0-R3 are implemented; any other argument exits with status 2. The
+Only R0-R5 are implemented; any other argument exits with status 2. The
 runner exits non-zero and prints the failed experiment names if any
 experiment subprocess returns non-zero.
+
+Additional bounded runs on lambda10 (new isolated worktree
+`checkouts/research-lambda10-scaling-ladder`):
+
+```bash
+W=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-lambda10-scaling-ladder
+# R4 baseline (PR #594 754e348):
+bash "$W/scripts/migration/experiments/run_experiments.sh" R4
+# R4 fairness fix (PR #594 f3dc915, separate read-only checkout):
+MANSIO_MAILBOX_SRC=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core-f3dc915/src \
+  MANSIO_RUN_LABEL=fix-f3dc915 \
+  bash "$W/scripts/migration/experiments/run_experiments.sh" R4
+# R5 model-assisted trials (key exported only in the process environment; never recorded):
+MANSIO_ROSETTA_API_KEY=... MANSIO_R5_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443 \
+  MANSIO_RUN_LABEL=fix-f3dc915 \
+  MANSIO_MAILBOX_SRC=/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/v1-minimal-core-f3dc915/src \
+  bash "$W/scripts/migration/experiments/run_experiments.sh" R5
+```
+
+`MANSIO_RUN_LABEL` adds `-<label>` to result, manifest, and log names. On
+lambda10 the Rosetta API is reached through the existing reverse tunnel
+`127.0.0.1:18443` with TLS SNI `rosetta.service.oaklight.top`; the runner
+supports this with `MANSIO_R5_CONNECT_TO`. The API key is read from
+`MANSIO_ROSETTA_API_KEY`, passed over stdin, and never written to results,
+manifests, logs, or repository files.
 
 Each experiment writes `$MANSIO_SHARED_ROOT/results/lambda10-v1/<exp>.json`, a
 matching `manifest-<exp>.json`, and a timestamped log under
@@ -90,13 +110,16 @@ self-describing.
 
 ### Provenance and reproduction note
 
-The final run's `experiment_script_dir` pin `4215fd9` was the working branch
-head at run time. After the PR branch history was rewritten to 2 commits (to
-drop an old blob flagged by GitGuardian), that SHA is no longer on the
-branch, but the script bytes are identical: every manifest `script_sha256`
-value matches the committed `scripts/migration/experiments/*` files, and the
-same holds for the `script_sha256` fields inside `r0.json`..`r3.json`. The
-full source commits are also listed in the report and README.
+The final R0-R3 run used `experiment_script_dir` pin `4215fd9`. After the PR
+branch history was rewritten to 2 commits (to drop an old blob flagged by
+GitGuardian), that SHA is no longer on the branch. The R0-R3 script bytes are
+unchanged and match every manifest `script_sha256` value and every
+`script_sha256` field inside `r0.json`..`r3.json` except `run_experiments.sh`:
+that manifest hash refers to the historical R0-R3 runner at `4215fd9`. The
+current runner adds R4/R5 support and label/manifest fields. R4/R5 manifests
+and result JSONs at script commit `6cd8719915f6` match all current committed
+`scripts/migration/experiments/*` files. The full source commits are also
+listed in the report and README.
 
 ## Baseline unit tests re-verified (PR #597 smoke script)
 
@@ -219,15 +242,100 @@ FIFO/single-flight behavior for a tiny preloaded queue, not a starvation
 result for a live stream; a fair-share measurement is deferred to the
 approved load phase.
 
+## R4 bounded scaling ladder (PR #594 baseline vs fairness fix)
+
+Scripts: `scripts/migration/experiments/r4_scaling_ladder.py`,
+`scaling_runtime.py`, `scaling_worker.py`, and `compare_r4.py`.
+
+Design:
+- Cells: messages `24,100,300,1000` x consumers `1,2,4,8,16,32`; 1 warmup plus 3 measured repeats per cell. Warmups are recorded and excluded from aggregates.
+- Each trial creates a fresh SQLite WAL database under `/var/tmp/pding/mansio-v1/active/` (node-local ext4) and removes it after extracting metrics. No SQLite file is created under NFS.
+- Workers start from a shared start-file barrier. `work_ms=1` simulates 1 ms of per-message work between claim and ack; lease is 30 s; busy timeout is 10 s.
+- Metrics: per-worker acked/claimed/empty polls, Gini over all consumer counts (including zero-work workers), per-message queue latency (enqueue complete to ack; includes pre-barrier worker spawn), barrier-to-ack latency, claim-to-ack service latency, p50/p95/p99, throughput, lock wait from a test-side timed `_tx` wrapper around lock acquisition (including SQLite busy waits or `_begin_immediate` retries), worker CPU/max RSS, duplicates, redelivery (attempt > 1), dead/not-acked DB state, and WAL locality.
+- Final runs used script commit `6cd8719915f6`; baseline source `754e348ad930`, fix source `f3dc915781d4` (PR #594, fairness research script/results in PR #599). All three worktree dirty flags are `false` in the final manifests.
+
+### R4 iteration and diagnosis record
+
+- The first instrumentation wrapper replaced `_tx` with a raw `BEGIN IMMEDIATE`. In fix `f3dc915` the constructor sets `PRAGMA busy_timeout = 0` and `_begin_immediate` performs the bounded jittered Python retry, so the raw wrapper bypassed the fix and produced a false `database is locked` at `m24-c2`. The worker now calls `_begin_immediate(conn)` when present; this preserves both baseline and fix lock-acquisition semantics and measures the full lock wait in both.
+- The first full fix run failed at `m1000-c32` warmup with SQLite `disk I/O error` because the worker `RLIMIT_FSIZE` of 16 MiB was reached while the WAL grew during 1000 messages and 32 consumers. Raising the worker file-size limit to 64 MiB (matching the outer runner limit) made the cell pass; this was a test-limit issue, not a product defect.
+- An initial stop condition based on one-minute load average tripped on our own 32-worker trials and on root NFS kernel threads while logs were written. The final condition counts runnable tasks of other human users and excludes root/kernel tasks.
+
+### R4 results (lambda10, 2026-12-19T12:09:42Z-12:14:51Z, 2m34s per run)
+
+Baseline `r4.json`: 24/24 cells, 72/72 measured trials, 24 warmups, all passed. Fix `r4-fix-f3dc915.json`: 24/24 cells, 72/72 trials, 24 warmups, all passed. Every trial had duplicates 0, redelivery 0, all rows `acked`, WAL on local ext4, and no SQLite files under the shared root. Medians across 3 repeats; `b -> f` means baseline `754e348` -> fix `f3dc915`. Queue latency includes pre-barrier spawn wait; full barrier-to-ack and service percentiles plus all per-trial rows are in the JSON files.
+
+| messages | consumers | Gini acked b -> f | wall ms b -> f | msg/s b -> f | queue p50 ms b -> f | queue p95 ms b -> f | queue p99 ms b -> f | lock wait total ms b -> f | active workers b -> f | dup/redel b -> f |
+|---:|---:|---|---:|---:|---|---|---|---:|---|---|
+| 24 | 1 | 0.0000 -> 0.0000 | 54.0 -> 52.6 | 444.5 -> 456.6 | 114.3 -> 113.1 | 133.7 -> 131.4 | 135.7 -> 133.0 | 0.4 -> 0.4 | 1 -> 1 | 0/0 -> 0/0 |
+| 24 | 2 | 0.0833 -> 0.0000 | 39.1 -> 47.7 | 613.7 -> 503.5 | 169.5 -> 174.9 | 178.3 -> 186.1 | 186.0 -> 195.7 | 17.3 -> 22.0 | 2 -> 2 | 0/0 -> 0/0 |
+| 24 | 4 | 0.4375 -> 0.2292 | 55.8 -> 62.9 | 429.7 -> 381.6 | 318.5 -> 323.8 | 336.4 -> 344.8 | 352.7 -> 357.8 | 142.7 -> 96.2 | 3 -> 4 | 0/0 -> 0/0 |
+| 24 | 8 | 0.7396 -> 0.3750 | 69.8 -> 93.8 | 343.8 -> 255.9 | 629.3 -> 662.3 | 636.4 -> 714.9 | 682.0 -> 728.1 | 258.3 -> 351.5 | 3 -> 7 | 0/0 -> 0/0 |
+| 24 | 16 | 0.8490 -> 0.4635 | 168.7 -> 173.9 | 142.3 -> 138.0 | 1286.9 -> 1367.3 | 1363.4 -> 1473.7 | 1419.8 -> 1503.0 | 742.4 -> 1256.2 | 4 -> 12 | 0/0 -> 0/0 |
+| 24 | 32 | 0.9219 -> 0.5755 | 73.7 -> 330.6 | 325.7 -> 72.6 | 2766.6 -> 2941.6 | 2777.5 -> 3142.7 | 2787.4 -> 3158.9 | 2561.3 -> 5395.6 | 3 -> 17 | 0/0 -> 0/0 |
+| 100 | 1 | 0.0000 -> 0.0000 | 215.4 -> 213.7 | 464.4 -> 468.1 | 213.0 -> 213.1 | 291.3 -> 290.0 | 297.6 -> 296.8 | 1.5 -> 1.6 | 1 -> 1 | 0/0 -> 0/0 |
+| 100 | 2 | 0.0000 -> 0.0200 | 150.5 -> 174.6 | 664.6 -> 572.7 | 245.0 -> 271.9 | 293.7 -> 319.4 | 298.5 -> 321.9 | 94.5 -> 122.5 | 2 -> 2 | 0/0 -> 0/0 |
+| 100 | 4 | 0.2650 -> 0.0850 | 162.8 -> 143.6 | 614.2 -> 696.1 | 387.0 -> 390.6 | 427.3 -> 420.6 | 444.2 -> 441.4 | 331.1 -> 302.8 | 4 -> 4 | 0/0 -> 0/0 |
+| 100 | 8 | 0.5600 -> 0.1375 | 180.8 -> 175.7 | 553.2 -> 569.2 | 731.5 -> 728.8 | 768.3 -> 764.6 | 793.2 -> 803.0 | 1132.1 -> 824.2 | 4 -> 8 | 0/0 -> 0/0 |
+| 100 | 16 | 0.8313 -> 0.2437 | 236.0 -> 275.1 | 423.6 -> 363.5 | 1411.8 -> 1439.9 | 1451.1 -> 1561.0 | 1514.7 -> 1608.9 | 2681.4 -> 2633.8 | 4 -> 16 | 0/0 -> 0/0 |
+| 100 | 32 | 0.9050 -> 0.2888 | 193.3 -> 541.3 | 517.3 -> 184.7 | 2899.3 -> 2993.8 | 2928.7 -> 3307.5 | 2984.4 -> 3357.8 | 6074.1 -> 10648.3 | 5 -> 31 | 0/0 -> 0/0 |
+| 300 | 1 | 0.0000 -> 0.0000 | 594.3 -> 607.6 | 504.8 -> 493.7 | 453.6 -> 467.1 | 658.6 -> 676.8 | 673.3 -> 689.4 | 4.7 -> 4.9 | 1 -> 1 | 0/0 -> 0/0 |
+| 300 | 2 | 0.0100 -> 0.0000 | 418.9 -> 504.5 | 716.2 -> 594.7 | 411.1 -> 491.0 | 546.0 -> 642.6 | 556.3 -> 647.3 | 235.3 -> 377.1 | 2 -> 2 | 0/0 -> 0/0 |
+| 300 | 4 | 0.2467 -> 0.0617 | 365.3 -> 362.6 | 821.2 -> 827.3 | 519.5 -> 548.1 | 615.8 -> 626.1 | 625.0 -> 630.5 | 799.5 -> 786.3 | 4 -> 4 | 0/0 -> 0/0 |
+| 300 | 8 | 0.5225 -> 0.1058 | 437.5 -> 386.9 | 685.7 -> 775.4 | 852.9 -> 856.6 | 970.2 -> 929.3 | 987.4 -> 964.5 | 2598.9 -> 2115.3 | 6 -> 8 | 0/0 -> 0/0 |
+| 300 | 16 | 0.7392 -> 0.1196 | 597.8 -> 525.7 | 501.8 -> 570.7 | 1594.5 -> 1596.1 | 1688.9 -> 1694.5 | 1750.5 -> 1771.9 | 7399.2 -> 6031.2 | 6 -> 16 | 0/0 -> 0/0 |
+| 300 | 32 | 0.8825 -> 0.1804 | 428.2 -> 843.4 | 700.7 -> 355.7 | 3097.8 -> 3182.1 | 3168.0 -> 3452.7 | 3204.4 -> 3617.6 | 13396.9 -> 20647.1 | 5 -> 32 | 0/0 -> 0/0 |
+| 1000 | 1 | 0.0000 -> 0.0000 | 1845.9 -> 1782.3 | 541.7 -> 561.1 | 1165.7 -> 1138.4 | 1852.6 -> 1789.5 | 1912.9 -> 1850.7 | 19.5 -> 20.3 | 1 -> 1 | 0/0 -> 0/0 |
+| 1000 | 2 | 0.0110 -> 0.0110 | 1303.7 -> 1331.1 | 767.0 -> 751.3 | 910.2 -> 945.0 | 1387.3 -> 1414.9 | 1426.9 -> 1452.1 | 768.9 -> 851.7 | 2 -> 2 | 0/0 -> 0/0 |
+| 1000 | 4 | 0.2395 -> 0.0200 | 1215.7 -> 970.6 | 822.5 -> 1030.2 | 1042.7 -> 900.9 | 1427.2 -> 1194.0 | 1460.1 -> 1220.5 | 2926.0 -> 2041.7 | 4 -> 4 | 0/0 -> 0/0 |
+| 1000 | 8 | 0.3728 -> 0.0410 | 1179.5 -> 947.7 | 847.8 -> 1055.2 | 1320.9 -> 1224.1 | 1647.1 -> 1470.3 | 1670.7 -> 1491.5 | 7088.7 -> 5385.7 | 7 -> 8 | 0/0 -> 0/0 |
+| 1000 | 16 | 0.6379 -> 0.0596 | 1115.4 -> 1115.8 | 896.5 -> 896.2 | 1948.1 -> 1924.1 | 2273.7 -> 2233.1 | 2299.3 -> 2272.6 | 15994.1 -> 13877.2 | 9 -> 16 | 0/0 -> 0/0 |
+| 1000 | 32 | 0.8061 -> 0.1037 | 1272.8 -> 2031.0 | 785.6 -> 492.4 | 3402.3 -> 3814.7 | 3706.5 -> 4478.7 | 3734.7 -> 4727.3 | 32652.9 -> 56063.0 | 10 -> 32 | 0/0 -> 0/0 |
+
+Observations, bounded to this 1-CPU fixed-work ladder:
+- The fix sharply reduces Gini and raises active worker count in multi-consumer cells (for example `1000/8` Gini 0.3728 -> 0.0410, active 7 -> 8; `300/32` 0.8825 -> 0.1804, active 5 -> 32; `1000/32` 0.8061 -> 0.1037, active 10 -> 32). All 72 measured trials per run had zero duplicates and zero redelivery.
+- Median throughput improves in several mid-concurrency cells (for example `100/4` 614.2 -> 696.1 msg/s, `300/8` 685.7 -> 775.4, `1000/4` 822.5 -> 1030.2, `1000/8` 847.8 -> 1055.2). At 32 consumers pinned to one CPU, wall time and total lock wait rise (for example `1000/32` wall 1272.8 -> 2031.0 ms, lock wait 32652.9 -> 56063.0 ms) as all workers become active and contend on one core. This is an oversubscription/fairness tradeoff in this harness, not a capacity conclusion.
+- Three measured repeats per cell and one pinned CPU cannot establish capacity or statistical significance; a fair-share conclusion for live streams or multi-CPU placement needs a separate approved campaign.
+
+## R5 model-assisted coordination trials (inkling-2-small)
+
+Script: `scripts/migration/experiments/r5_model_coordination.py`.
+
+Design:
+- Model: `inkling-2-small` via Rosetta `/v1/chat/completions`, sequential calls (concurrency 1), `max_tokens=1024`, temperature 0, 30 s timeout, at most 1 retry. On lambda10 the call uses the existing TLS tunnel (`MANSIO_R5_CONNECT_TO=rosetta.service.oaklight.top:443:127.0.0.1:18443`). The API key is read from `MANSIO_ROSETTA_API_KEY`, never recorded, and `api_key_recorded` is `false`.
+- Trial design: the model assigns `M` fixed tasks to `C` per-recipient consumer queues as a balanced JSON plan. The real mailbox then executes the plan with synchronized workers (1 ms simulated work per message, same ext4-only SQLite rules and worker limits). We verify plan JSON validity/coverage, that execution matches the assigned queues, duplicates, redelivery, and DB state.
+- Cells: `24:{2,4,8,16,32}` and `100:{2,4,8,16,32}` (10 measured trials); warmup `8:2` (excluded from aggregates). Total budget 180 s; same host contention/memory stop conditions as R4.
+- Cost: Rosetta `/v1/models` metadata exposes no pricing fields; each result records `cost_usd: null`, `cost_status: "unavailable"`, and the reason. Token usage and model latency are recorded per call and per trial.
+
+### R5 results (lambda10, baseline 12:15:18Z-12:16:07Z; fix 12:21:19Z-12:22:04Z)
+
+Baseline `r5.json` (`754e348`) and fix `r5-fix-f3dc915.json` (`f3dc915`): 10/10 measured trials passed, 10/10 plans valid, 0 fallbacks, 0 duplicates, 0 redelivery. Model calls: 11 per run including warmup (10 measured + 1 warmup); all calls succeeded. Measured-call tokens per run: prompt 1190, completion 4607, reasoning 2969, total 5797. Warmup tokens: prompt 119, completion 131, reasoning 96, total 250. Total including warmup per run: prompt 1309, completion 4738, reasoning 3065, total 6047. Model latency per measured call: baseline p50 2644 ms, p95 4232 ms, min 1728 ms, max 4232 ms; fix p50 2612 ms, p95 4212 ms, min 1680 ms, max 4212 ms; total model-call time 27.9 s baseline and 27.4 s fix. Cost: unavailable/null for both.
+
+| messages | consumers | model latency ms | total tokens | prompt/completion/reasoning | plan valid | plan Gini | mailbox wall ms baseline | mailbox wall ms fix | acked Gini baseline -> fix | dup/redel |
+|---:|---:|---:|---:|---|---:|---:|---:|---:|---|---|
+| 24 | 2 | 1897 | 355 | 119/236/169 | True | 0.0000 | 64.4 | 51.1 | 0.0000 -> 0.0000 | 0/0 |
+| 24 | 4 | 1728 | 354 | 119/235/164 | True | 0.0000 | 83.4 | 68.9 | 0.0000 -> 0.0000 | 0/0 |
+| 24 | 8 | 1854 | 379 | 119/260/181 | True | 0.0000 | 150.6 | 106.6 | 0.0000 -> 0.0000 | 0/0 |
+| 24 | 16 | 2551 | 510 | 119/391/296 | True | 0.1667 | 867.6 | 206.4 | 0.1667 -> 0.1667 | 0/0 |
+| 24 | 32 | 3021 | 526 | 119/407/280 | True | 0.2500 | 1772.1 | 411.9 | 0.2500 -> 0.2500 | 0/0 |
+| 100 | 2 | 3651 | 762 | 119/643/424 | True | 0.0000 | 150.1 | 211.3 | 0.0000 -> 0.0000 | 0/0 |
+| 100 | 4 | 3284 | 738 | 119/619/396 | True | 0.0000 | 197.5 | 191.8 | 0.0000 -> 0.0000 | 0/0 |
+| 100 | 8 | 2644 | 569 | 119/450/219 | True | 0.0200 | 249.3 | 207.7 | 0.0200 -> 0.0200 | 0/0 |
+| 100 | 16 | 3069 | 690 | 119/571/324 | True | 0.0300 | 981.6 | 340.8 | 0.0300 -> 0.0300 | 0/0 |
+| 100 | 32 | 4232 | 914 | 119/795/516 | True | 0.0350 | 2595.1 | 578.9 | 0.0350 -> 0.0350 | 0/0 |
+
+Aggregate mailbox medians (baseline -> fix): wall 223.4 -> 207.1 ms; throughput 223.5 -> 321.0 msg/s; lock wait total median 703.9 -> 663.6 ms; max lock wait 34584 -> 10377 ms; queue p50 755.6 -> 700.0 ms; queue p95 841.9 -> 783.0 ms; queue p99 846.7 -> 801.7 ms. All model calls succeeded and every plan covered tasks 0..M-1 exactly once; the model plan Gini matched the executed per-worker distribution in these trials. Sample count is 10 trials per run plus one warmup; this is a repeated bounded workflow check, not a capacity or cost/pricing claim.
+
 ## Reproducible experiment matrix
 
 | ID | Scope | Status on lambda10 | Bounded settings |
 | --- | --- | --- | --- |
 | R0 | Local correctness: artifact contract/CAS + mailbox + shared DB + permissions + layout | **已完成, 已验证** (14/14 on PR #595 `f704b56`) | 1 CPU, nice 19, ulimits above |
-| R1 | Notification latency and auth: functional semantics + tiny sequential cells | **已完成, 已验证** (8/8); load part **未开始 (阻塞)** | 10 sequential requests/cell, 0 concurrent |
+| R1 | Notification latency and auth: functional semantics + tiny sequential cells | **已完成, 已验证** (8/8); load part **未开始** | 10 sequential requests/cell, 0 concurrent |
 | R2 | Crash redelivery and lease fencing: real `SIGKILL` workers + file-open races | **已完成, 已验证** (6/6) | 6 processes, 12 messages max |
 | R3 | Coordination patterns and scaling: single-flight, isolation, takeover, supersede, duplicate enqueue | **已完成, 已验证** (6/6) | 1/2/4/8 consumers, 24 messages |
-| R4+ | Throughput/load, sustained concurrency, multi-host/fanout, large artifact transfer | **未开始 (阻塞)** | requires site-owner confirmation first |
+| R4 | Fixed-work scaling ladder: 4 message levels x 6 consumer levels, warmup + 3 repeats, fairness/lock/CPU/memory, baseline vs fix | **已完成, 已验证** (24/24 cells, 72/72 trials each for `754e348` and `f3dc915`) | 1 CPU, nice 19, 1 ms work/message, 30 s timeout, 300 s budget, stop thresholds above |
+| R5 | Model-assisted coordination trials with `inkling-2-small`: plan allocation + SQLite execution, tokens/latency/cost | **已完成, 已验证** (10/10 trials each for baseline and fix) | sequential model calls, 1 retry, 1024 max tokens, 180 s budget, same worker limits |
+| R6+ | Sustained load, multi-host/fanout, large artifact transfer, capacity campaign | **未开始** | requires site-owner confirmation and allocated compute resources; not started |
 
 Every matrix cell has a manifest with commit pins, script SHA-256 values,
 worktree dirty flags, parameters, filesystem types, Python and SQLite
@@ -237,13 +345,9 @@ verified against the lambda10 copies during the copy step.
 
 ## Blockers and follow-ups
 
-- Site-owner confirmation of shared-host benchmark policy and quota status:
-  **未确认**, not found by read-only probes.
-- PR #594 and PR #595 still carry pre-rebase doc citations `#585`/`#587`;
-  left untouched per the PR #597 coordination note.
-- R1's v0 server ran from the archive ref worktree
-  (`checkouts/mansio-v0-archive`, `4e4b2a1`) using the
-  `research/auth-diagnosis` harness from the prepared checkout; no v0 source
-  was modified.
-- No production changes, no host configuration, DNS, SSH, tunnel, or egress
-  changes were made.
+- Site-owner ticket/confirmation for shared-host benchmark policy and quotas: **未确认**. CELS public policy was checked and lambda10 is classified as a LAMBDA managed compute environment; the bounded R4/R5 runs stayed within 1 CPU/nice 19/ulimits and stop conditions, with no site-owner ticket on file. Sustained load or multi-host capacity work remains **未开始** until site-owner confirmation and an allocated host are available.
+- R4 fairness comparison reports a single-CPU 32-consumer oversubscription tradeoff for fix `f3dc915`: fairness improves and mid-concurrency median throughput improves, while wall and lock wait rise at 32 consumers on one pinned CPU. A follow-up can evaluate the fix with multiple allowed CPUs or tuned retry backoff before drawing capacity conclusions.
+- R0-R3 provenance: the final R0-R3 run used script commit `4215fd9`, whose branch history was rewritten to drop a GitGuardian-flagged blob. R0-R3 `script_sha256` values match the committed scripts except `run_experiments.sh`, whose manifest hash is the historical R0-R3 runner before R4/R5 support was added. R4/R5 final runs used script commit `6cd8719915f6`; every manifest and result `script_sha256` matches the committed scripts.
+- PR #594 and PR #595 still carry pre-rebase doc citations `#585`/`#587`; left untouched per the PR #597 coordination note.
+- R1's v0 server ran from the archive ref worktree (`checkouts/mansio-v0-archive`, `4e4b2a1`) using the `research/auth-diagnosis` harness from the prepared checkout; no v0 source was modified.
+- No production changes, no host configuration, DNS, SSH, tunnel, or egress changes were made; R5 reused the existing lambda10-to-Rosetta TLS tunnel.

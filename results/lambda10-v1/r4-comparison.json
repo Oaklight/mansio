@@ -1,0 +1,911 @@
+{
+  "all_fix_cells_correct": true,
+  "baseline_experiment": "r4_scaling_ladder",
+  "baseline_label": "baseline-754e348",
+  "baseline_only_cells": [],
+  "baseline_source_commits": {
+    "experiment_script_dir": "6cd8719915f6",
+    "pr594_minimal_core_src": "754e348ad930"
+  },
+  "baseline_status": "complete",
+  "caveat": "Bounded fixed-work scaling ladder with 1-CPU affinity and repeated trials; small repeat counts are not a capacity or statistical significance claim.",
+  "common_cells": 24,
+  "fix_experiment": "r4_scaling_ladder",
+  "fix_label": "fix-f3dc915",
+  "fix_only_cells": [],
+  "fix_source_commits": {
+    "experiment_script_dir": "6cd8719915f6",
+    "pr594_minimal_core_src": "f3dc915781d4"
+  },
+  "fix_status": "complete",
+  "rows": [
+    {
+      "baseline": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 0.4164,
+        "queue_p95_ms": 133.7429,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 444.4782,
+        "wall_ms": 53.9959
+      },
+      "consumers": 1,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 0.0079,
+        "queue_p95_ms": -2.3737,
+        "throughput_ratio": 1.0272,
+        "wall_ms": -1.43
+      },
+      "fix": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 0.4243,
+        "queue_p95_ms": 131.3692,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 456.5698,
+        "wall_ms": 52.5659
+      },
+      "messages": 24
+    },
+    {
+      "baseline": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0833,
+        "lock_wait_total_ms": 17.2602,
+        "queue_p95_ms": 178.3031,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 613.6648,
+        "wall_ms": 39.1093
+      },
+      "consumers": 2,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": -0.0833,
+        "lock_wait_total_ms": 4.7675,
+        "queue_p95_ms": 7.762,
+        "throughput_ratio": 0.8205,
+        "wall_ms": 8.5575
+      },
+      "fix": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 22.0277,
+        "queue_p95_ms": 186.0651,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 503.4951,
+        "wall_ms": 47.6668
+      },
+      "messages": 24
+    },
+    {
+      "baseline": {
+        "active_workers": 3.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.4375,
+        "lock_wait_total_ms": 142.7189,
+        "queue_p95_ms": 336.4159,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 429.7379,
+        "wall_ms": 55.848
+      },
+      "consumers": 4,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 1.0,
+        "gini_acked": -0.2083,
+        "lock_wait_total_ms": -46.5323,
+        "queue_p95_ms": 8.4129,
+        "throughput_ratio": 0.888,
+        "wall_ms": 7.0433
+      },
+      "fix": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.2292,
+        "lock_wait_total_ms": 96.1866,
+        "queue_p95_ms": 344.8288,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 381.6108,
+        "wall_ms": 62.8913
+      },
+      "messages": 24
+    },
+    {
+      "baseline": {
+        "active_workers": 3.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.7396,
+        "lock_wait_total_ms": 258.2533,
+        "queue_p95_ms": 636.3932,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 343.7859,
+        "wall_ms": 69.8109
+      },
+      "consumers": 8,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 4.0,
+        "gini_acked": -0.3646,
+        "lock_wait_total_ms": 93.263,
+        "queue_p95_ms": 78.4641,
+        "throughput_ratio": 0.7444,
+        "wall_ms": 23.9657
+      },
+      "fix": {
+        "active_workers": 7.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.375,
+        "lock_wait_total_ms": 351.5163,
+        "queue_p95_ms": 714.8573,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 255.9274,
+        "wall_ms": 93.7766
+      },
+      "messages": 24
+    },
+    {
+      "baseline": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.849,
+        "lock_wait_total_ms": 742.3824,
+        "queue_p95_ms": 1363.3793,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 142.3029,
+        "wall_ms": 168.6543
+      },
+      "consumers": 16,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 8.0,
+        "gini_acked": -0.3855,
+        "lock_wait_total_ms": 513.7854,
+        "queue_p95_ms": 110.2869,
+        "throughput_ratio": 0.9696,
+        "wall_ms": 5.2951
+      },
+      "fix": {
+        "active_workers": 12.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.4635,
+        "lock_wait_total_ms": 1256.1678,
+        "queue_p95_ms": 1473.6662,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 137.9712,
+        "wall_ms": 173.9494
+      },
+      "messages": 24
+    },
+    {
+      "baseline": {
+        "active_workers": 3.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.9219,
+        "lock_wait_total_ms": 2561.3263,
+        "queue_p95_ms": 2777.524,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 325.683,
+        "wall_ms": 73.6913
+      },
+      "consumers": 32,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 14.0,
+        "gini_acked": -0.3464,
+        "lock_wait_total_ms": 2834.2341,
+        "queue_p95_ms": 365.15,
+        "throughput_ratio": 0.2229,
+        "wall_ms": 256.8909
+      },
+      "fix": {
+        "active_workers": 17.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.5755,
+        "lock_wait_total_ms": 5395.5604,
+        "queue_p95_ms": 3142.674,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 72.5992,
+        "wall_ms": 330.5822
+      },
+      "messages": 24
+    },
+    {
+      "baseline": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 1.4566,
+        "queue_p95_ms": 291.2655,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 464.3599,
+        "wall_ms": 215.3502
+      },
+      "consumers": 1,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 0.1472,
+        "queue_p95_ms": -1.2935,
+        "throughput_ratio": 1.008,
+        "wall_ms": -1.6996
+      },
+      "fix": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 1.6038,
+        "queue_p95_ms": 289.972,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 468.0539,
+        "wall_ms": 213.6506
+      },
+      "messages": 100
+    },
+    {
+      "baseline": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 94.4925,
+        "queue_p95_ms": 293.7119,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 664.6046,
+        "wall_ms": 150.4654
+      },
+      "consumers": 2,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": 0.02,
+        "lock_wait_total_ms": 27.9898,
+        "queue_p95_ms": 25.7114,
+        "throughput_ratio": 0.8617,
+        "wall_ms": 24.1513
+      },
+      "fix": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.02,
+        "lock_wait_total_ms": 122.4823,
+        "queue_p95_ms": 319.4233,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 572.6829,
+        "wall_ms": 174.6167
+      },
+      "messages": 100
+    },
+    {
+      "baseline": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.265,
+        "lock_wait_total_ms": 331.0959,
+        "queue_p95_ms": 427.2689,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 614.1974,
+        "wall_ms": 162.8141
+      },
+      "consumers": 4,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": -0.18,
+        "lock_wait_total_ms": -28.2483,
+        "queue_p95_ms": -6.7047,
+        "throughput_ratio": 1.1334,
+        "wall_ms": -19.1648
+      },
+      "fix": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.085,
+        "lock_wait_total_ms": 302.8476,
+        "queue_p95_ms": 420.5642,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 696.1398,
+        "wall_ms": 143.6493
+      },
+      "messages": 100
+    },
+    {
+      "baseline": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.56,
+        "lock_wait_total_ms": 1132.0563,
+        "queue_p95_ms": 768.3132,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 553.2072,
+        "wall_ms": 180.7641
+      },
+      "consumers": 8,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 4.0,
+        "gini_acked": -0.4225,
+        "lock_wait_total_ms": -307.851,
+        "queue_p95_ms": -3.6751,
+        "throughput_ratio": 1.029,
+        "wall_ms": -5.0891
+      },
+      "fix": {
+        "active_workers": 8.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.1375,
+        "lock_wait_total_ms": 824.2053,
+        "queue_p95_ms": 764.6381,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 569.233,
+        "wall_ms": 175.675
+      },
+      "messages": 100
+    },
+    {
+      "baseline": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.8313,
+        "lock_wait_total_ms": 2681.4009,
+        "queue_p95_ms": 1451.1129,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 423.648,
+        "wall_ms": 236.045
+      },
+      "consumers": 16,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 12.0,
+        "gini_acked": -0.5876,
+        "lock_wait_total_ms": -47.5898,
+        "queue_p95_ms": 109.9008,
+        "throughput_ratio": 0.8581,
+        "wall_ms": 39.033
+      },
+      "fix": {
+        "active_workers": 16.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.2437,
+        "lock_wait_total_ms": 2633.8111,
+        "queue_p95_ms": 1561.0137,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 363.5333,
+        "wall_ms": 275.078
+      },
+      "messages": 100
+    },
+    {
+      "baseline": {
+        "active_workers": 5.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.905,
+        "lock_wait_total_ms": 6074.1261,
+        "queue_p95_ms": 2928.6771,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 517.2701,
+        "wall_ms": 193.3226
+      },
+      "consumers": 32,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 26.0,
+        "gini_acked": -0.6162,
+        "lock_wait_total_ms": 4574.1449,
+        "queue_p95_ms": 378.782,
+        "throughput_ratio": 0.3572,
+        "wall_ms": 347.9677
+      },
+      "fix": {
+        "active_workers": 31.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.2888,
+        "lock_wait_total_ms": 10648.271,
+        "queue_p95_ms": 3307.4591,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 184.7438,
+        "wall_ms": 541.2903
+      },
+      "messages": 100
+    },
+    {
+      "baseline": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 4.7317,
+        "queue_p95_ms": 658.6275,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 504.8244,
+        "wall_ms": 594.266
+      },
+      "consumers": 1,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 0.2056,
+        "queue_p95_ms": 18.1586,
+        "throughput_ratio": 0.978,
+        "wall_ms": 13.3578
+      },
+      "fix": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 4.9373,
+        "queue_p95_ms": 676.7861,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 493.7265,
+        "wall_ms": 607.6238
+      },
+      "messages": 300
+    },
+    {
+      "baseline": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.01,
+        "lock_wait_total_ms": 235.3428,
+        "queue_p95_ms": 545.9808,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 716.2016,
+        "wall_ms": 418.8765
+      },
+      "consumers": 2,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": -0.01,
+        "lock_wait_total_ms": 141.7483,
+        "queue_p95_ms": 96.6342,
+        "throughput_ratio": 0.8303,
+        "wall_ms": 85.6099
+      },
+      "fix": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 377.0911,
+        "queue_p95_ms": 642.615,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 594.6642,
+        "wall_ms": 504.4864
+      },
+      "messages": 300
+    },
+    {
+      "baseline": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.2467,
+        "lock_wait_total_ms": 799.5424,
+        "queue_p95_ms": 615.843,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 821.1671,
+        "wall_ms": 365.3337
+      },
+      "consumers": 4,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": -0.185,
+        "lock_wait_total_ms": -13.2158,
+        "queue_p95_ms": 10.2307,
+        "throughput_ratio": 1.0074,
+        "wall_ms": -2.6915
+      },
+      "fix": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0617,
+        "lock_wait_total_ms": 786.3266,
+        "queue_p95_ms": 626.0737,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 827.2617,
+        "wall_ms": 362.6422
+      },
+      "messages": 300
+    },
+    {
+      "baseline": {
+        "active_workers": 6.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.5225,
+        "lock_wait_total_ms": 2598.8875,
+        "queue_p95_ms": 970.1932,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 685.6831,
+        "wall_ms": 437.5199
+      },
+      "consumers": 8,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 2.0,
+        "gini_acked": -0.4167,
+        "lock_wait_total_ms": -483.5994,
+        "queue_p95_ms": -40.8687,
+        "throughput_ratio": 1.1308,
+        "wall_ms": -50.6187
+      },
+      "fix": {
+        "active_workers": 8.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.1058,
+        "lock_wait_total_ms": 2115.2881,
+        "queue_p95_ms": 929.3245,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 775.3918,
+        "wall_ms": 386.9012
+      },
+      "messages": 300
+    },
+    {
+      "baseline": {
+        "active_workers": 6.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.7392,
+        "lock_wait_total_ms": 7399.2342,
+        "queue_p95_ms": 1688.8948,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 501.8074,
+        "wall_ms": 597.8389
+      },
+      "consumers": 16,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 10.0,
+        "gini_acked": -0.6196,
+        "lock_wait_total_ms": -1367.9978,
+        "queue_p95_ms": 5.5717,
+        "throughput_ratio": 1.1372,
+        "wall_ms": -72.1312
+      },
+      "fix": {
+        "active_workers": 16.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.1196,
+        "lock_wait_total_ms": 6031.2364,
+        "queue_p95_ms": 1694.4665,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 570.6593,
+        "wall_ms": 525.7077
+      },
+      "messages": 300
+    },
+    {
+      "baseline": {
+        "active_workers": 5.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.8825,
+        "lock_wait_total_ms": 13396.8734,
+        "queue_p95_ms": 3168.0236,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 700.6846,
+        "wall_ms": 428.1527
+      },
+      "consumers": 32,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 27.0,
+        "gini_acked": -0.7021,
+        "lock_wait_total_ms": 7250.1971,
+        "queue_p95_ms": 284.6394,
+        "throughput_ratio": 0.5077,
+        "wall_ms": 415.2327
+      },
+      "fix": {
+        "active_workers": 32.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.1804,
+        "lock_wait_total_ms": 20647.0705,
+        "queue_p95_ms": 3452.663,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 355.7093,
+        "wall_ms": 843.3854
+      },
+      "messages": 300
+    },
+    {
+      "baseline": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 19.4857,
+        "queue_p95_ms": 1852.5626,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 541.7316,
+        "wall_ms": 1845.9324
+      },
+      "consumers": 1,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 0.8052,
+        "queue_p95_ms": -63.1121,
+        "throughput_ratio": 1.0357,
+        "wall_ms": -63.5941
+      },
+      "fix": {
+        "active_workers": 1.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 20.2909,
+        "queue_p95_ms": 1789.4505,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 561.0607,
+        "wall_ms": 1782.3383
+      },
+      "messages": 1000
+    },
+    {
+      "baseline": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.011,
+        "lock_wait_total_ms": 768.9411,
+        "queue_p95_ms": 1387.3238,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 767.022,
+        "wall_ms": 1303.7435
+      },
+      "consumers": 2,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": 0.0,
+        "lock_wait_total_ms": 82.7277,
+        "queue_p95_ms": 27.6162,
+        "throughput_ratio": 0.9795,
+        "wall_ms": 27.3364
+      },
+      "fix": {
+        "active_workers": 2.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.011,
+        "lock_wait_total_ms": 851.6688,
+        "queue_p95_ms": 1414.94,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 751.2697,
+        "wall_ms": 1331.0799
+      },
+      "messages": 1000
+    },
+    {
+      "baseline": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.2395,
+        "lock_wait_total_ms": 2925.9772,
+        "queue_p95_ms": 1427.1793,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 822.5478,
+        "wall_ms": 1215.7348
+      },
+      "consumers": 4,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 0.0,
+        "gini_acked": -0.2195,
+        "lock_wait_total_ms": -884.305,
+        "queue_p95_ms": -233.1522,
+        "throughput_ratio": 1.2525,
+        "wall_ms": -245.0952
+      },
+      "fix": {
+        "active_workers": 4.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.02,
+        "lock_wait_total_ms": 2041.6722,
+        "queue_p95_ms": 1194.0271,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 1030.2485,
+        "wall_ms": 970.6396
+      },
+      "messages": 1000
+    },
+    {
+      "baseline": {
+        "active_workers": 7.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.3728,
+        "lock_wait_total_ms": 7088.6549,
+        "queue_p95_ms": 1647.0609,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 847.8356,
+        "wall_ms": 1179.4739
+      },
+      "consumers": 8,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 1.0,
+        "gini_acked": -0.3318,
+        "lock_wait_total_ms": -1702.9832,
+        "queue_p95_ms": -176.7405,
+        "throughput_ratio": 1.2446,
+        "wall_ms": -231.805
+      },
+      "fix": {
+        "active_workers": 8.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.041,
+        "lock_wait_total_ms": 5385.6717,
+        "queue_p95_ms": 1470.3204,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 1055.2209,
+        "wall_ms": 947.6689
+      },
+      "messages": 1000
+    },
+    {
+      "baseline": {
+        "active_workers": 9.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.6379,
+        "lock_wait_total_ms": 15994.0693,
+        "queue_p95_ms": 2273.6647,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 896.5338,
+        "wall_ms": 1115.4069
+      },
+      "consumers": 16,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 7.0,
+        "gini_acked": -0.5783,
+        "lock_wait_total_ms": -2116.8603,
+        "queue_p95_ms": -40.602,
+        "throughput_ratio": 0.9996,
+        "wall_ms": 0.3942
+      },
+      "fix": {
+        "active_workers": 16.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.0596,
+        "lock_wait_total_ms": 13877.209,
+        "queue_p95_ms": 2233.0627,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 896.2171,
+        "wall_ms": 1115.8011
+      },
+      "messages": 1000
+    },
+    {
+      "baseline": {
+        "active_workers": 10.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.8061,
+        "lock_wait_total_ms": 32652.9324,
+        "queue_p95_ms": 3706.4801,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 785.6403,
+        "wall_ms": 1272.8471
+      },
+      "consumers": 32,
+      "correctness_ok": true,
+      "delta": {
+        "active_workers": 22.0,
+        "gini_acked": -0.7024,
+        "lock_wait_total_ms": 23410.0987,
+        "queue_p95_ms": 772.2153,
+        "throughput_ratio": 0.6267,
+        "wall_ms": 758.1695
+      },
+      "fix": {
+        "active_workers": 32.0,
+        "all_ok": true,
+        "duplicates": 0.0,
+        "gini_acked": 0.1037,
+        "lock_wait_total_ms": 56063.0311,
+        "queue_p95_ms": 4478.6954,
+        "redelivered": 0.0,
+        "status": "complete",
+        "throughput_msg_s": 492.3643,
+        "wall_ms": 2031.0166
+      },
+      "messages": 1000
+    }
+  ]
+}
