@@ -492,28 +492,83 @@ class RosettaClient:
         return self._request("POST", CHAT_PATH, body)
 
     def probe_model(self, model: str) -> dict:
+        """Direct availability probe; accounted separately from matrix calls.
+
+        Probes run before matrix arms and limiter/budget setup, so they are
+        recorded explicitly in direct_probe_accounting and never folded into
+        totals.calls/total_tokens.
+        """
         body = {
             "model": model,
             "messages": [{"role": "user", "content": "Reply with exactly: OK"}],
             "max_tokens": 8,
             "temperature": 0,
         }
+        result = {
+            "model": model,
+            "accounting_scope": "direct_probe_outside_matrix_totals",
+            "request_params": {
+                "max_tokens": 8,
+                "temperature": 0,
+                "tools": [],
+                "max_attempts": 1,
+            },
+            "attempts": [],
+            "success": False,
+            "http_status": None,
+            "error": None,
+            "latency_ms": None,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0,
+            "usage_present": False,
+        }
+        t0 = time.perf_counter()
         try:
             status, raw = self.chat(body)
+            latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
             head = raw[:200].decode("utf-8", "replace")
-            result = {"model": model, "http_status": status}
+            result["http_status"] = status
+            result["attempts"].append(
+                {"attempt": 1, "http_status": status, "latency_ms": latency_ms}
+            )
+            result["latency_ms"] = latency_ms
             if status == 200:
                 try:
                     data = json.loads(raw)
-                    result["response_model"] = data.get("model")
                 except json.JSONDecodeError:
-                    result["body_head"] = head[:160]
+                    result["error"] = "invalid_json:" + head[:160]
+                    return result
+                usage = data.get("usage") or {}
+                details = usage.get("completion_tokens_details") or {}
+                result.update(
+                    {
+                        "success": True,
+                        "response_model": data.get("model"),
+                        "usage_present": bool(usage),
+                        "usage": usage,
+                        "prompt_tokens": int(usage.get("prompt_tokens") or 0),
+                        "completion_tokens": int(usage.get("completion_tokens") or 0),
+                        "reasoning_tokens": int(details.get("reasoning_tokens") or 0),
+                        "total_tokens": int(usage.get("total_tokens") or 0),
+                    }
+                )
+                choices = data.get("choices") or []
+                if choices:
+                    result["finish_reason"] = choices[0].get("finish_reason")
             else:
                 result["body_head"] = head[:160]
+                result["error"] = f"http_{status}:{head[:160]}"
             return result
         except Exception as exc:  # noqa: BLE001
-            return {"model": model, "error": type(exc).__name__ + ": " + str(exc)[:160]}
-
+            latency_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+            result["latency_ms"] = latency_ms
+            result["error"] = type(exc).__name__ + ": " + str(exc)[:160]
+            result["attempts"].append(
+                {"attempt": 1, "http_status": None, "latency_ms": latency_ms, "error": result["error"]}
+            )
+            return result
 
 def _extract_content(message: dict) -> str:
     content = message.get("content")
@@ -1290,9 +1345,29 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(
             f"run models missing from /v1/models: {models_audit['missing_run_models']}"
         )
-    models_audit["direct_probes"] = [
-        client.probe_model(model) for model in REQUESTED_MODELS
-    ]
+    direct_probes = [client.probe_model(model) for model in REQUESTED_MODELS]
+    models_audit["direct_probes"] = direct_probes
+    direct_probe_accounting = {
+        "scope": "outside_matrix_totals",
+        "note": (
+            "Direct /v1/chat/completions availability probes run once per "
+            "requested model before matrix arms; their calls and tokens are "
+            "listed here and are NOT included in totals.calls or totals token sums."
+        ),
+        "calls": len(direct_probes),
+        "attempts": sum(len(p.get("attempts", [])) for p in direct_probes),
+        "successful_calls": sum(1 for p in direct_probes if p.get("success")),
+        "failed_calls": sum(1 for p in direct_probes if not p.get("success")),
+        "retries": 0,
+        "prompt_tokens": sum(int(p.get("prompt_tokens") or 0) for p in direct_probes),
+        "completion_tokens": sum(
+            int(p.get("completion_tokens") or 0) for p in direct_probes
+        ),
+        "reasoning_tokens": sum(
+            int(p.get("reasoning_tokens") or 0) for p in direct_probes
+        ),
+        "total_tokens": sum(int(p.get("total_tokens") or 0) for p in direct_probes),
+    }
 
     all_calls: list[dict] = []
     arm_outputs: list[dict] = []
@@ -1447,6 +1522,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "gateway_health": {"start": health_start, "end": health_end},
         "models_api": models_audit,
+        "direct_probe_accounting": direct_probe_accounting,
         "config": {
             "tasks": args.tasks,
             "seed": args.seed,
