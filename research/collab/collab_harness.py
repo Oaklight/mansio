@@ -1391,11 +1391,13 @@ def run_crash_trial(
                 )
                 stage_events.extend(data.get("stage_events", []))
                 call_records.extend(data.get("call_records", []))
-        # Merge stage events preferring acked entries per (job, stage).
+        # Merge acked stage events per (job, stage); unacked entries written
+        # just before an injected crash are not completed stages.
+        acked_events = [ev for ev in stage_events if ev.get("acked")]
         merged: dict[tuple[str, int], dict[str, Any]] = {}
-        for ev in stage_events:
+        for ev in acked_events:
             key_t = (str(ev.get("job")), int(ev.get("stage", -1)))
-            if key_t not in merged or (ev.get("acked") and not merged[key_t].get("acked")):
+            if key_t not in merged:
                 merged[key_t] = ev
         jobs_detail = []
         oracle_success = 0
@@ -1453,7 +1455,9 @@ def run_crash_trial(
             "attempt_latency_ms_stats": wl.ms_stats(
                 [float(a["latency_ms"]) for a in real_attempts if a.get("latency_ms") is not None]
             ),
-            "duplicate_stage_completions": max(0, len(stage_events) - len(merged)) if stage_events else 0,
+            "duplicate_stage_completions": max(0, len(acked_events) - len(merged)),
+            "pre_crash_unacked_stage_records": max(0, len(stage_events) - len(acked_events)),
+            "wasted_model_calls_before_crash": (crash_marker_data or {}).get("model_calls_before_crash"),
             "stale_completions": sum(int(a.get("stale_completions", 0)) for a in agent_summaries),
             "protocol_errors": sum(int(a.get("protocol_errors", 0)) for a in agent_summaries),
             "fairness": {
