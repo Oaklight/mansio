@@ -74,10 +74,25 @@ def main() -> int:
         "direct_probe_failed_calls": 0,
         "direct_probe_total_tokens": 0,
     }
+    matrix_calls_total = 0
     for name in FILES:
         path = res_dir / name
         data = json.loads(path.read_text(encoding="utf-8"))
         script_hashes.add(data["script_sha256"])
+        calls_by_arm: dict[str, int] = {}
+        for call in data["calls"]:
+            calls_by_arm[call["arm"]] = calls_by_arm.get(call["arm"], 0) + 1
+        if int(data["totals"].get("calls", 0)) != sum(calls_by_arm.values()):
+            raise SystemExit(
+                f"{name}: totals.calls={data['totals'].get('calls')} != matrix calls={sum(calls_by_arm.values())}"
+            )
+        for arm in data["arms"]:
+            expected = calls_by_arm.get(arm["arm"], 0)
+            if int(arm["aggregate"].get("calls", 0)) != expected:
+                raise SystemExit(
+                    f"{name} arm {arm['arm']}: aggregate.calls={arm['aggregate'].get('calls')} != recorded calls={expected}"
+                )
+        matrix_calls_total += sum(calls_by_arm.values())
         key = name.removeprefix("multimodel-").removesuffix(".json")
         summary["files"][key] = {
             "path": name,
@@ -160,6 +175,10 @@ def main() -> int:
     if len(script_hashes) != 1:
         raise SystemExit(f"mismatched script_sha256 across result files: {script_hashes}")
     summary["script_sha256"] = next(iter(script_hashes))
+    if grand["calls"] != matrix_calls_total:
+        raise SystemExit(
+            f"grand_totals.calls={grand['calls']} != recomputed matrix calls={matrix_calls_total}"
+        )
     summary["grand_totals"] = grand
     out.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"WROTE {out}")

@@ -113,7 +113,7 @@ and `direct_probe_total_tokens` separately.
 All four files were produced by the same script SHA-256
 `132377f17e0e56f56372eea8cbf8e1a62bcb4de0d9a0c1cf451c6d433c79cf60` from repo
 commit `ea210cda11b69fb69fd406eb0047fa5de7577e0c` (`summarize_results.py`
-SHA-256 `5f26809340584215de154f95a6b3b4e3a751904672d638fd93dc998e364b5921`).
+SHA-256 `55d6a545ae7c32b486fd893a15afb1d8dd703c1a0340556413edb89022901a89`).
 Gateway version: `0.14.1` (gateway and core). Gateway `/health` reported
 `status=degraded`, `ready=true` at start and end of every suite because the
 gateway reported one critical provider in its global pool (`/health/ready`
@@ -334,7 +334,7 @@ than provider latency alone would explain.
   `132377f17e0e56f56372eea8cbf8e1a62bcb4de0d9a0c1cf451c6d433c79cf60`, repo
   commit `ea210cda11b69fb69fd406eb0047fa5de7577e0c`).
 - `summarize_results.py`: summary generator (SHA-256
-  `5f26809340584215de154f95a6b3b4e3a751904672d638fd93dc998e364b5921`).
+  `55d6a545ae7c32b486fd893a15afb1d8dd703c1a0340556413edb89022901a89`).
 - `results/multimodel-worker-only.json`: 5 homogeneous worker baselines (90 matrix calls + 5 direct probes).
 - `results/multimodel-team4.json`: 5 homogeneous 4-role team baselines (360 matrix calls + 5 direct probes).
 - `results/multimodel-ablation.json`: 7 role-ablation/mixed arms (288 matrix calls + 5 direct probes).
@@ -349,4 +349,4 @@ than provider latency alone would explain.
 
 ## Publication normalization
 
-Upstream provider identifiers were normalized to `upstream-provider-1`/`upstream-provider-2`; tunnel constants in `multimodel_probe.py` now use `MANSIO_ROSETTA_TUNNEL_*` env vars with placeholder defaults; result `script_sha256` values updated to the normalized probe; `results/SHA256SUMS` regenerated. Measurements unchanged.
+Upstream provider identifiers were normalized to `upstream-provider-1`/`upstream-provider-2`; tunnel constants in `multimodel_probe.py` now use `MANSIO_ROSETTA_TUNNEL_*` env vars with placeholder defaults; result `script_sha256` values updated to the normalized probe; `results/SHA256SUMS` regenerated. Measurements unchanged. `summarize_results.py` now asserts that each suite's `totals.calls` and per-arm `aggregate.calls` equal the recorded call list and that `grand_totals.calls` equals the recomputed matrix total, so direct-probe calls remain separate from matrix totals.
