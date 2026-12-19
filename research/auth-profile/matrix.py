@@ -171,6 +171,7 @@ def main() -> int:
                             str(cdir / "db.sqlite"), mode, str(cdir / "s.log")
                         )
                         try:
+                            load_before = Path("/proc/loadavg").read_text().split()[:3]
                             cpu0, t0 = proc_cpu(proc.pid), time.time()
                             res = asyncio.run(
                                 run_cell(
@@ -186,6 +187,7 @@ def main() -> int:
                             wall = time.time() - t0
                             cpu = round(100 * (proc_cpu(proc.pid) - cpu0) / max(wall, 0.001), 1)
                             rss = round(proc_rss_mib(proc.pid), 1)
+                            load_after = Path("/proc/loadavg").read_text().split()[:3]
                         finally:
                             stop_process(proc, fh)
                             shutil.rmtree(cdir, ignore_errors=True)
@@ -203,6 +205,9 @@ def main() -> int:
                             "wall_s": round(res["wall_s"], 2),
                             "server_cpu_pct": cpu,
                             "server_rss_mib": rss,
+                            "loadavg_before": load_before,
+                            "loadavg_after": load_after,
+                            "server_pid": proc.pid,
                         }
                         if status != "FAILED":
                             lat = res["lat_ms"]
