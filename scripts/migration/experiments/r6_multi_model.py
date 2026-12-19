@@ -37,8 +37,8 @@ ROUTER_SYSTEM = (
     "Use no tools. Reply with JSON only."
 )
 ROUTER_USER_TEMPLATE = (
-    "Route every task to one worker slot in 0..__MAX_SLOT__ to balance load.\n"
-    "Tasks:\n__TASK_LINES__\n"
+    "Route every task id to one worker slot in 0..__MAX_SLOT__ to balance load.\n"
+    "Task ids: __TASK_IDS__\n"
     "Return only a JSON object of the form "
     '{"routes": {"t-000": 0, "t-001": 1}} '
     "covering every task id exactly once."
@@ -220,8 +220,9 @@ def _task_lines(tasks: list[dict[str, Any]]) -> str:
 
 
 def router_messages(tasks: list[dict[str, Any]], slots: int) -> tuple[str, str]:
+    task_ids = ", ".join(task["id"] for task in tasks)
     user = ROUTER_USER_TEMPLATE.replace("__MAX_SLOT__", str(slots - 1)).replace(
-        "__TASK_LINES__", _task_lines(tasks)
+        "__TASK_IDS__", task_ids
     )
     return ROUTER_SYSTEM, user
 
@@ -486,6 +487,7 @@ class ModelRunner:
         config_id: str,
         scale: int,
         slot: int | None = None,
+        max_tokens: int | None = None,
     ) -> dict[str, Any]:
         prompt_chars = len(system) + len(user)
         if prompt_chars > self.args.max_prompt_chars:
@@ -531,7 +533,7 @@ class ModelRunner:
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            "max_tokens": self.args.max_tokens,
+            "max_tokens": self.args.max_tokens if max_tokens is None else max_tokens,
             "temperature": self.args.temperature,
             "seed": self.args.model_seed,
         }
@@ -1195,9 +1197,7 @@ def _build_configs(resolved: dict[str, str]) -> list[dict[str, Any]]:
             }
         )
     base = resolved.get("inkling-2-small", models[0])
-    swap_alt = resolved.get(
-        "muse-spark-open", models[1] if len(models) > 1 else models[0]
-    )
+    swap_alt = resolved.get("ergo", models[1] if len(models) > 1 else models[0])
     for role in ROLE_NAMES:
         roles = {name: base for name in ROLE_NAMES}
         roles[role] = swap_alt
@@ -1309,6 +1309,27 @@ def _base_context(
             "model_role": "roles router/planner/worker/verifier recorded per call and config",
             "team_type": "homogeneous, role_swap, mixed; single_model flag recorded",
             "cost": "unavailable: Rosetta /v1/models exposes no pricing metadata",
+        },
+        "user_authorization": {
+            "basis": (
+                "user requested this controlled multi-model R6 experiment "
+                "(muse-spark-open, ergo, nemohonk-flash, nemohonk-nano alongside "
+                "inkling-2-small) with explicit rate limits and site policy; "
+                "earlier user message confirmed lambda10 + inkling-2-small for "
+                "Mansio research within actual site policy and bounded resource safety"
+            ),
+            "scope": (
+                "user-level approval only; not a site-owner ticket, quota "
+                "confirmation, or local policy file"
+            ),
+            "models_requested": args.requested_models,
+            "budgets": {
+                "max_requests_per_minute": args.max_requests_per_minute,
+                "max_tokens_per_minute": args.max_tokens_per_minute,
+                "max_total_calls": args.max_total_calls,
+                "max_total_tokens": args.max_total_tokens,
+                "total_budget_s": args.total_budget_s,
+            },
         },
         "policy": {
             "checked": True,
@@ -1515,49 +1536,37 @@ def main() -> int:
 
     runner = ModelRunner(client, args, started_monotonic)
     availability["probes"] = []
+    availability["probe_calls_accounted_in_model_calls_total"] = True
     if not args.skip_availability_probes:
         try:
             for requested in args.requested_models:
                 model = resolved[requested]
-                payload = {
-                    "model": model,
-                    "messages": [
-                        {"role": "user", "content": "Reply with exactly: PONG"}
-                    ],
-                    "max_tokens": 256,
-                    "temperature": 0,
-                    "seed": args.model_seed,
-                }
-                response = client.chat_completion(
-                    payload, timeout_s=args.model_timeout_s
+                probe_call = runner.call(
+                    role="availability_probe",
+                    model=model,
+                    system="",
+                    user="Reply with exactly: PONG",
+                    parser=lambda content: (content, None),
+                    config_id="availability_probe",
+                    scale=0,
+                    max_tokens=256,
                 )
+                last_attempt = (
+                    probe_call["attempts"][-1] if probe_call["attempts"] else {}
+                )
+                content = probe_call["parsed"] or ""
                 probe = {
                     "requested": requested,
                     "model": model,
-                    "http_status": response.get("http_status"),
-                    "latency_ms": response.get("latency_ms"),
-                    "ok": False,
-                    "error": response.get("error") or response.get("parse_error"),
-                    "usage": None,
+                    "http_status": last_attempt.get("http_status"),
+                    "latency_ms": last_attempt.get("latency_ms"),
+                    "ok": bool(probe_call["ok"] and "PONG" in str(content)),
+                    "error": probe_call.get("error"),
+                    "usage": probe_call.get("tokens"),
+                    "finish_reason": last_attempt.get("finish_reason"),
+                    "content_preview": str(content)[:80],
+                    "attempts": len(probe_call["attempts"]),
                 }
-                if response.get("ok") and isinstance(response.get("parsed"), dict):
-                    data = response["parsed"]
-                    choices = data.get("choices") or []
-                    content = ""
-                    if choices:
-                        message = choices[0].get("message") or {}
-                        raw_content = message.get("content")
-                        content = (
-                            raw_content
-                            if isinstance(raw_content, str)
-                            else str(raw_content or "")
-                        )
-                    probe["content_preview"] = content[:80]
-                    probe["ok"] = "PONG" in content
-                    probe["usage"] = data.get("usage")
-                    probe["finish_reason"] = (
-                        choices[0].get("finish_reason") if choices else None
-                    )
                 availability["probes"].append(probe)
                 print(
                     f"AVAIL {requested}->{model}: ok={probe['ok']} "
@@ -1565,6 +1574,8 @@ def main() -> int:
                     flush=True,
                 )
         except Exception as exc:  # noqa: BLE001
+            if isinstance(exc, BudgetExceeded):
+                raise
             availability["probe_error"] = f"{type(exc).__name__}: {exc}"
 
     common.configure_sources(cas_src=None, mailbox_src=mailbox_src)
@@ -1706,6 +1717,8 @@ def main() -> int:
             "trials_requested": len(configs) * len(args.scales),
             "trials_completed": len(trials),
             "model_calls_total": runner.request_count,
+            "model_calls_definition": "includes availability probes and all task-role attempts",
+            "availability_probe_calls": len(availability.get("probes", [])),
             "total_tokens_all_calls": runner.total_tokens,
             "model_timeouts_total": runner.timeouts,
             "rate_limit_wait_total_ms": round(runner.rate_limit_wait_total_ms, 3),

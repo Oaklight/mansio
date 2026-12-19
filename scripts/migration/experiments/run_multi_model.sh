@@ -128,6 +128,10 @@ chmod 700 "$RESULTS_DIR" "$LOGS_DIR"
 LOG_PATH="$LOGS_DIR/r6${LABEL_SUFFIX}-$(date -u +%Y%m%dT%H%M%SZ).log"
 OUT_JSON="$RESULTS_DIR/r6${LABEL_SUFFIX}.json"
 
+quote_shell() {
+	printf '%q' "$1"
+}
+
 ALIAS_ARGS=()
 ALIAS_DISPLAY=""
 if [ -n "$R6_MODEL_ALIASES" ]; then
@@ -136,7 +140,7 @@ if [ -n "$R6_MODEL_ALIASES" ]; then
 		pair="$(printf '%s' "$pair" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 		if [ -n "$pair" ]; then
 			ALIAS_ARGS+=(--model-alias "$pair")
-			ALIAS_DISPLAY+=" --model-alias $pair"
+			ALIAS_DISPLAY+=" --model-alias $(quote_shell "$pair")"
 		fi
 	done
 fi
@@ -146,7 +150,7 @@ if [ "$R6_SKIP_AVAIL_PROBES" = "1" ]; then
 	SKIP_PROBE_ARGS+=(--skip-availability-probes)
 fi
 
-CMD="$PYTHON_BIN -B $SELF_DIR/r6_multi_model.py --active-root $active_resolved --shared-root $shared_resolved --mailbox-src $MAILBOX_SRC --out $OUT_JSON --label $RUN_LABEL --api-base $R6_API_BASE --connect-to $R6_CONNECT_TO --api-key-env $R6_API_KEY_ENV --requested-models $R6_REQUESTED_MODELS$ALIAS_DISPLAY --scales $R6_SCALES --worker-slots $R6_WORKER_SLOTS --task-seed $R6_TASK_SEED --model-seed $R6_MODEL_SEED --max-tokens $R6_MAX_TOKENS --max-prompt-chars $R6_MAX_PROMPT_CHARS --max-retries $R6_MAX_RETRIES --model-timeout-s $R6_MODEL_TIMEOUT_S --concurrency $R6_CONCURRENCY --max-requests-per-minute $R6_MAX_RPM --max-tokens-per-minute $R6_MAX_TPM --max-total-calls $R6_MAX_TOTAL_CALLS --max-total-tokens $R6_MAX_TOTAL_TOKENS --total-budget-s $R6_TOTAL_BUDGET_S --max-load1 $R6_MAX_LOAD1 --min-avail-mb $R6_MIN_AVAIL_MB --limit-configs $R6_LIMIT_CONFIGS --config-filter $R6_CONFIG_FILTER"
+CMD="$(quote_shell "$PYTHON_BIN") -B $(quote_shell "$SELF_DIR/r6_multi_model.py") --active-root $(quote_shell "$active_resolved") --shared-root $(quote_shell "$shared_resolved") --mailbox-src $(quote_shell "$MAILBOX_SRC") --out $(quote_shell "$OUT_JSON") --label $(quote_shell "$RUN_LABEL") --api-base $(quote_shell "$R6_API_BASE") --connect-to $(quote_shell "$R6_CONNECT_TO") --api-key-env $(quote_shell "$R6_API_KEY_ENV") --requested-models $(quote_shell "$R6_REQUESTED_MODELS")$ALIAS_DISPLAY --scales $(quote_shell "$R6_SCALES") --worker-slots $(quote_shell "$R6_WORKER_SLOTS") --task-seed $(quote_shell "$R6_TASK_SEED") --model-seed $(quote_shell "$R6_MODEL_SEED") --max-tokens $(quote_shell "$R6_MAX_TOKENS") --max-prompt-chars $(quote_shell "$R6_MAX_PROMPT_CHARS") --max-retries $(quote_shell "$R6_MAX_RETRIES") --model-timeout-s $(quote_shell "$R6_MODEL_TIMEOUT_S") --concurrency $(quote_shell "$R6_CONCURRENCY") --max-requests-per-minute $(quote_shell "$R6_MAX_RPM") --max-tokens-per-minute $(quote_shell "$R6_MAX_TPM") --max-total-calls $(quote_shell "$R6_MAX_TOTAL_CALLS") --max-total-tokens $(quote_shell "$R6_MAX_TOTAL_TOKENS") --total-budget-s $(quote_shell "$R6_TOTAL_BUDGET_S") --max-load1 $(quote_shell "$R6_MAX_LOAD1") --min-avail-mb $(quote_shell "$R6_MIN_AVAIL_MB") --limit-configs $(quote_shell "$R6_LIMIT_CONFIGS") --config-filter $(quote_shell "$R6_CONFIG_FILTER")"
 
 export MANSIO_PYTHON="$PYTHON_BIN" MANSIO_SHARED_ROOT="$shared_resolved" \
 	MANSIO_LOCAL_ACTIVE="$active_resolved" MANSIO_MAILBOX_SRC="$MAILBOX_SRC" \
@@ -276,6 +280,20 @@ manifest = {
         "limit_configs": os.environ.get("MANSIO_R6_LIMIT_CONFIGS", "0"),
         "config_filter": os.environ.get("MANSIO_R6_CONFIG_FILTER", ""),
         "skip_availability_probes": os.environ.get("MANSIO_R6_SKIP_AVAIL_PROBES", "0"),
+    },
+    "user_authorization": {
+        "basis": (
+            "user requested controlled multi-model R6 experiments (muse-spark-open, "
+            "ergo, nemohonk-flash, nemohonk-nano alongside inkling-2-small) with "
+            "explicit rate limits and site policy; earlier user message confirmed "
+            "lambda10 + inkling-2-small for Mansio research within actual site "
+            "policy and bounded resource safety"
+        ),
+        "scope": (
+            "user-level approval only; not a site-owner ticket, quota "
+            "confirmation, or local policy file"
+        ),
+        "models_requested": os.environ.get("MANSIO_R6_REQUESTED_MODELS", ""),
     },
     "model": {
         "api_key_env": os.environ.get("MANSIO_R6_API_KEY_ENV", "MANSIO_ROSETTA_API_KEY"),
