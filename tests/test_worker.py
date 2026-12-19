@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import sqlite3
 from pathlib import Path
 
@@ -1049,3 +1050,57 @@ def test_rosetta_probe_gates_verified_capabilities(
         failed.probe()
     assert failed.capabilities().idle == "experimental"
     assert failed.capabilities().safe_point == "experimental"
+
+
+def test_rosetta_records_sanitized_model_and_usage_metadata(monkeypatch) -> None:
+    import mansio_v1.rosetta as rosetta
+
+    body = json.dumps(
+        {
+            "model": "inkling-2-small",
+            "choices": [
+                {"message": {"content": " OK "}, "finish_reason": "stop"}
+            ],
+            "usage": {
+                "prompt_tokens": 12,
+                "completion_tokens": 34,
+                "total_tokens": 46,
+                "completion_tokens_details": {"reasoning_tokens": 5},
+            },
+        }
+    ).encode("utf-8")
+
+    class GoodResponse:
+        status = 200
+
+        def read(self, amt=None):
+            assert amt == rosetta.MAX_RESPONSE_BYTES + 1 or amt is None
+            return body
+
+    class FakeConn:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def request(self, *args, **kwargs):
+            pass
+
+        def getresponse(self):
+            return GoodResponse()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(rosetta, "_TunnelHTTPSConnection", FakeConn)
+    adapter = rosetta.RosettaChatAdapter(api_key="test-key", model="inkling-2-small")
+    assert adapter._request("prompt") == "OK"
+    assert adapter.last_response_metadata == {
+        "http_status": 200,
+        "model": "inkling-2-small",
+        "finish_reason": "stop",
+        "usage": {
+            "prompt_tokens": 12,
+            "completion_tokens": 34,
+            "total_tokens": 46,
+            "reasoning_tokens": 5,
+        },
+    }

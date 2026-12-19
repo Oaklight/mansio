@@ -163,7 +163,10 @@ New coverage (`tests/test_runtime_contract.py`, `tests/test_worker.py`):
 - lease validation against `invoke_timeout_ms` (including the default
   120 s / 90 s pair), long inference inside the declared timeout, long
   inference past the lease fenced stale, and Rosetta `probe()` gating of
-  `verified` idle/safe_point capabilities.
+  `verified` idle/safe_point capabilities;
+- sanitized Rosetta response metadata (`model`, `finish_reason`, token usage
+  counts) without key or content logging; the live smoke script asserts the
+  returned model id matches the requested model and `total_tokens > 0`.
 
 Live opt-in E2E (`tests/test_e2e_rosetta.py`,
 `scripts/e2e_two_agent.py`):

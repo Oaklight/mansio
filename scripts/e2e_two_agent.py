@@ -128,6 +128,7 @@ def run_two_agent_e2e(
     # Run a live probe before enabling the verified safe point; the static
     # adapter construction alone never claims verified capabilities.
     probe_caps = alice_adapter.probe()
+    probe_meta = alice_adapter.last_response_metadata
     bob_adapter = RosettaChatAdapter(
         name="bob-rosetta",
         model=model,
@@ -158,16 +159,24 @@ def run_two_agent_e2e(
         deadline = time.time() + timeout * 3
         while time.time() < deadline:
             progressed = False
-            for name, worker in (("alice", alice), ("bob", bob)):
+            for name, worker, adapter in (
+                ("alice", alice, alice_adapter),
+                ("bob", bob, bob_adapter),
+            ):
                 result = worker.poll_once()
                 if result.status == "acked":
+                    meta = adapter.last_response_metadata or {}
                     turns.append(
                         {
                             "agent": name,
                             "message_id": result.message_id,
                             "fence": result.fence,
+                            "reused_effect": result.reused_effect,
                             "reply_to": result.reply_to,
                             "reply_message_id": result.reply_message_id,
+                            "response_model": meta.get("model"),
+                            "finish_reason": meta.get("finish_reason"),
+                            "usage": meta.get("usage"),
                         }
                     )
                     progressed = True
@@ -231,6 +240,22 @@ def run_two_agent_e2e(
                     }
                 )
 
+    def _usage_ok(meta: dict | None) -> bool:
+        if not isinstance(meta, dict):
+            return False
+        usage = meta.get("usage")
+        if not isinstance(usage, dict):
+            return False
+        total = usage.get("total_tokens")
+        return isinstance(total, int) and total > 0
+
+    probe_view = {
+        "ok": probe_meta is not None,
+        "response_model": probe_meta.get("model") if probe_meta else None,
+        "finish_reason": probe_meta.get("finish_reason") if probe_meta else None,
+        "usage": probe_meta.get("usage") if probe_meta else None,
+        "http_status": probe_meta.get("http_status") if probe_meta else None,
+    }
     ok = bool(
         final_env is not None
         and final_env.text.upper().startswith("OK")
@@ -241,12 +266,19 @@ def run_two_agent_e2e(
         and len(turns) == 3
         and all(m["status"] in ("acked", "pending") for m in message_view)
         and len([m for m in message_view if m["status"] == "acked"]) == 3
+        and probe_view["response_model"] == model
+        and _usage_ok(probe_view)
+        and all(
+            t["response_model"] == model and _usage_ok(t)
+            for t in turns
+        )
     )
     return {
         "ok": ok,
         "model": model,
         "host": host,
-        "probe_ok": True,
+        "probe": probe_view,
+        "api_key_recorded": False,
         "connect_to": (
             parse_connect_to(connect_to)
             if connect_to
@@ -259,6 +291,7 @@ def run_two_agent_e2e(
         "turns": turns,
         "messages": message_view,
         "artifacts": artifacts,
+        "gateway_errors": [],
         "final": {
             "text": final_env.text if final_env else None,
             "hop": final_env.hop if final_env else None,

@@ -44,6 +44,12 @@ class RosettaError(RuntimeError):
     """The Rosetta adapter could not complete one chat request."""
 
 
+def _int_or_none(value: object) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return None
+
+
 def parse_connect_to(value: str) -> tuple[str, int]:
     if not isinstance(value, str) or not value:
         raise ValueError("connect_to must be 'host:port'")
@@ -137,6 +143,7 @@ class RosettaChatAdapter:
         self.timeout = timeout
         self._prompt_builder = prompt_builder or default_prompt
         self._response_builder = response_builder
+        self.last_response_metadata: dict[str, Any] | None = None
         # No static verified claim: callers must run probe() (a live request
         # that succeeds) before idle/safe_point are upgraded to verified.
         self._capabilities = capabilities or RuntimeCapabilities(
@@ -191,6 +198,7 @@ class RosettaChatAdapter:
         raise RosettaError("Rosetta API key is not available in the environment")
 
     def _request(self, prompt: str) -> str:
+        self.last_response_metadata = None
         payload = json.dumps(
             {
                 "model": self.model,
@@ -225,6 +233,10 @@ class RosettaChatAdapter:
                 f"Rosetta response exceeds {MAX_RESPONSE_BYTES} bytes"
             )
         if status != 200:
+            self.last_response_metadata = {
+                "http_status": status,
+                "error": f"http_{status}",
+            }
             snippet = raw[:200].decode("utf-8", errors="replace")
             raise RosettaError(f"Rosetta returned HTTP {status}: {snippet}")
         try:
@@ -242,6 +254,29 @@ class RosettaChatAdapter:
                 content = ""
             if not isinstance(content, str):
                 raise TypeError("content is not a string")
+            usage = data.get("usage")
+            usage_meta: dict[str, int | None] | None = None
+            if isinstance(usage, Mapping):
+                usage_meta = {
+                    "prompt_tokens": _int_or_none(usage.get("prompt_tokens")),
+                    "completion_tokens": _int_or_none(usage.get("completion_tokens")),
+                    "total_tokens": _int_or_none(usage.get("total_tokens")),
+                }
+                details = usage.get("completion_tokens_details")
+                if isinstance(details, Mapping):
+                    usage_meta["reasoning_tokens"] = _int_or_none(
+                        details.get("reasoning_tokens")
+                    )
+            response_model = data.get("model")
+            finish_reason = choice.get("finish_reason")
+            self.last_response_metadata = {
+                "http_status": status,
+                "model": response_model if isinstance(response_model, str) else None,
+                "finish_reason": (
+                    finish_reason if isinstance(finish_reason, str) else None
+                ),
+                "usage": usage_meta,
+            }
             return content.strip()
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise RosettaError(f"Rosetta response was malformed: {exc}") from exc
