@@ -81,6 +81,7 @@ def test_tampered_object_is_detected_and_not_silently_repaired(tmp_path: Path) -
         _publish(cas)
     assert path.read_bytes() == same_size_tamper
 
+    path.chmod(0o600)
     path.write_bytes(CONTENT[:-1])
     with pytest.raises(ArtifactIntegrityError) as exc_info:
         cas.resolve(ref, OWNER)

@@ -61,6 +61,10 @@ Access semantics:
 - Republishing the same reference with the same readers is idempotent.
   Republishing it with different readers raises `ArtifactContractError`.
 - Readers are stored only in the catalog, not in the reference contract.
+- `caller` is a trusted-caller-layer identity (for example an authenticated
+  server/adapter-supplied id), not an in-process authentication token. The OS
+  permission boundary below is what prevents another local user from reading
+  object bytes directly.
 
 Lifecycle semantics:
 
@@ -75,12 +79,19 @@ Lifecycle semantics:
   any catalog record or protected by any active lease are kept (leased objects
   reported in `skipped_leased`). Directory entries are fsynced after removal.
 
-Crash fsync durability:
+Least-privilege filesystem permissions and crash fsync durability:
 
-- Staging writes a temp file under `<root>/tmp/`, sets mode `0444`, and fsyncs
-  the file descriptor before hard-linking into the object path. The object
-  directory is fsynced after the link; the temp file is then removed and the
-  temp directory fsynced.
+- CAS-owned directories (`<root>`, `<root>/objects`, `<root>/objects/sha256`,
+  each shard directory, and `<root>/tmp`) are created and tightened to `0700`.
+  SQLite catalog files and WAL/SHM sidecars are `0600`.
+- Staging files are created owner-only (`0600`) under `<root>/tmp/` and set
+  to `0400` before fsync and hard-linking; final objects are `0400`.
+  Existing permissive CAS directories, shard directories, and object files
+  are tightened on open/access. Thus group/other users cannot read object
+  bytes directly on the local filesystem to bypass the catalog ACL.
+- Staging fsyncs the file descriptor before hard-linking into the object path.
+  The object directory is fsynced after the link; the temp file is then
+  removed and the temp directory fsynced.
 - Newly created directories are created one at a time with each parent
   fsynced. `_fsync_directory` failures propagate; they are not swallowed.
 - Catalog commits use the shared `synchronous=FULL` WAL connection. To avoid
@@ -90,9 +101,9 @@ Crash fsync durability:
 - Missing or tampered existing objects are detected on publish (never silently
   overwritten) and on resolve.
 
-## Database init/schema coordination with PR #587
+## Database init/schema coordination with PR #594
 
-PR #587 (mailbox core) owns namespaced tables (`mailbox_meta`,
+PR #594 (mailbox core, originally #587) owns namespaced tables (`mailbox_meta`,
 `mailbox_messages`), stores its schema version in `mailbox_meta`, never
 reads or writes `PRAGMA user_version`, keeps file-backed databases and WAL
 sidecars owner-only (`0600`), and leaves the shared package scaffold
@@ -118,8 +129,14 @@ This branch follows the same rules:
   overwritten or adopted.
 - `LocalCas(root, db_path=...)` can share one database file with the mailbox;
   each component creates only its own tables and preserves the other's data.
-  The shared `src/mansio_v1/__init__.py` exports the artifact API; mailbox
-  symbols remain importable from `mansio_v1.mailbox` after PR #587 merges.
+  The shared `src/mansio_v1/__init__.py` exports the artifact API and
+  re-exports `Mailbox` at package top level whenever `mansio_v1.mailbox` is
+  present (PR #594 owns that submodule; this branch does not copy or edit it).
+  Combined tree: `from mansio_v1 import Mailbox, ArtifactRef, LocalCas`
+  works; submodule import `from mansio_v1.mailbox import Mailbox` always
+  works. Artifact-only trees omit `Mailbox` and raise `ImportError` for it.
+  Tests in `tests/test_public_imports.py` pin both the simulated combined
+  contract and the real combined submodule when present.
 
 ## Tests
 
@@ -137,7 +154,12 @@ pytest
   reference rejection, access-conflict publish, unpublish authorization,
   republish, GC reachability/grace/shared digest, active and expired lease
   protection, stale staging cleanup, fsync failure before/after link (no
-  catalog entry, no partial object, GC reclaims orphan), and reopen durability.
+  catalog entry, no partial object, GC reclaims orphan), reopen durability,
+  owner-only directory/object/database permission assertions under umask 0,
+  and tightening of existing permissive CAS permissions.
+- `tests/test_public_imports.py`: top-level artifact exports, top-level
+  `Mailbox` re-export contract (simulated submodule and real `mansio_v1.mailbox`
+  when present), absence contract in an artifact-only tree.
 - `tests/test_db_schema.py`: connection pragmas and `0600` permissions,
   shared mailbox+artifacts database coexistence with preserved foreign tables
   and `PRAGMA user_version`, future artifact schema rejection without

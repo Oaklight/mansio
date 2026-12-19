@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import stat
 import threading
 from pathlib import Path
 
@@ -313,3 +314,71 @@ def test_catalog_and_object_survive_reopen(tmp_path: Path) -> None:
     assert reopened.resolve(ref, READER) == CONTENT
     assert _rowsep_count(reopened.db_path, "artifact_refs") == 1
     assert _rowsep_count(reopened.db_path, "artifact_leases") == 0
+
+
+def test_cas_directories_and_objects_are_owner_only(tmp_path: Path, monkeypatch) -> None:
+    old_umask = os.umask(0)
+    link_modes: list[int] = []
+    real_link = os.link
+
+    def capture_link(src, dst):
+        link_modes.append(stat.S_IMODE(Path(src).stat().st_mode))
+        return real_link(src, dst)
+
+    monkeypatch.setattr(artifacts.os, "link", capture_link)
+    try:
+        cas = LocalCas(tmp_path / "cas", clock=Clock())
+        ref = _publish(cas)
+    finally:
+        os.umask(old_umask)
+
+    object_path = cas.object_path(ref.digest)
+    directories = (
+        cas.root,
+        cas.root / "objects",
+        cas.objects_dir,
+        object_path.parent,
+        cas.tmp_dir,
+    )
+    for directory in directories:
+        mode = stat.S_IMODE(directory.stat().st_mode)
+        assert mode == 0o700, (directory, oct(mode))
+        assert mode & 0o077 == 0
+    object_mode = stat.S_IMODE(object_path.stat().st_mode)
+    assert object_mode == 0o400
+    assert object_mode & 0o077 == 0
+    for db_file in (
+        cas.db_path,
+        Path(str(cas.db_path) + "-wal"),
+        Path(str(cas.db_path) + "-shm"),
+    ):
+        if db_file.exists():
+            db_mode = stat.S_IMODE(db_file.stat().st_mode)
+            assert db_mode & 0o077 == 0, (db_file, oct(db_mode))
+    assert link_modes
+    assert all(mode in (0o400, 0o600) for mode in link_modes)
+    assert all(mode & 0o077 == 0 for mode in link_modes)
+
+
+def test_existing_permissive_cas_permissions_are_tightened(tmp_path: Path) -> None:
+    root = tmp_path / "cas"
+    cas = LocalCas(root, clock=Clock())
+    ref = _publish(cas)
+    object_path = cas.object_path(ref.digest)
+    directories = (
+        root,
+        root / "objects",
+        cas.objects_dir,
+        object_path.parent,
+        cas.tmp_dir,
+    )
+    for directory in directories:
+        os.chmod(directory, 0o755)
+    os.chmod(object_path, 0o444)
+
+    reopened = LocalCas(root, clock=Clock())
+    for directory in directories:
+        mode = stat.S_IMODE(directory.stat().st_mode)
+        assert mode == 0o700, (directory, oct(mode))
+    assert reopened.resolve(ref, OWNER) == CONTENT
+    assert stat.S_IMODE(object_path.stat().st_mode) == 0o400

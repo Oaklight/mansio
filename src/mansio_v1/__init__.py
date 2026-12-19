@@ -40,3 +40,14 @@ __all__ = [
     "secure_database_files",
     "verify_content",
 ]
+
+# PR #594 owns mansio_v1.mailbox. Re-export Mailbox at the package top level
+# whenever that submodule is present so the combined tree supports
+# ``from mansio_v1 import Mailbox, ArtifactRef, LocalCas``.
+try:
+    from mansio_v1.mailbox import Mailbox as Mailbox
+except ModuleNotFoundError as exc:
+    if exc.name != "mansio_v1.mailbox":
+        raise
+else:
+    __all__.append("Mailbox")

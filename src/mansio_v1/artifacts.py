@@ -27,6 +27,7 @@ import json
 import os
 import re
 import sqlite3
+import stat
 import tempfile
 import time
 import uuid
@@ -48,6 +49,9 @@ _DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}\Z")
 _MEDIA_TYPE_RE = re.compile(r"^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+\Z")
 _URI_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s\x00-\x1f\x7f]+\Z")
 _CAS_URI_PREFIX = "cas://sha256/"
+_CAS_DIRECTORY_MODE = 0o700
+_OBJECT_FILE_MODE = 0o400
+_STAGING_FILE_MODE = 0o600
 
 _MAX_MEDIA_TYPE_CHARS = 127
 _MAX_URI_CHARS = 2048
@@ -392,8 +396,15 @@ def _fsync_directory(path: Path) -> None:
         os.close(fd)
 
 
-def _ensure_directory(path: Path) -> None:
-    """Create *path* and any missing parents, fsyncing each created entry."""
+def _ensure_directory(
+    path: Path, *, mode: int = _CAS_DIRECTORY_MODE, tighten: bool = False
+) -> None:
+    """Create *path* and missing parents privately, fsyncing created entries.
+
+    Newly created directories are forced to *mode* regardless of umask. When
+    *tighten* is true, an already existing *path* is also chmod-ed to *mode*
+    (used for CAS-owned directories only, never arbitrary parent directories).
+    """
     missing: list[Path] = []
     current = path
     while not current.exists():
@@ -404,10 +415,20 @@ def _ensure_directory(path: Path) -> None:
         current = parent
     for directory in reversed(missing):
         try:
-            directory.mkdir()
+            os.mkdir(directory, mode)
+            created = True
         except FileExistsError:
-            continue
-        _fsync_directory(directory.parent)
+            created = False
+        os.chmod(directory, mode)
+        if created:
+            _fsync_directory(directory.parent)
+    if tighten and path.exists():
+        os.chmod(path, mode)
+
+
+def _tighten_file_mode(path: Path, mode: int) -> None:
+    if stat.S_IMODE(path.stat().st_mode) != mode:
+        os.chmod(path, mode)
 
 
 def _normalize_readers(readers: Iterable[str]) -> tuple[str, ...]:
@@ -524,8 +545,16 @@ class LocalCas:
             conn.close()
         secure_database_files(self.db_path)
         _fsync_directory(self.db_path.parent)
-        _ensure_directory(self.objects_dir)
-        _ensure_directory(self.tmp_dir)
+        _ensure_directory(self.root, tighten=True)
+        _ensure_directory(self.root / "objects", tighten=True)
+        _ensure_directory(self.objects_dir, tighten=True)
+        for directory in (self.root, self.root / "objects", self.objects_dir):
+            os.chmod(directory, _CAS_DIRECTORY_MODE)
+        _ensure_directory(self.tmp_dir, tighten=True)
+        if self.objects_dir.is_dir():
+            for shard in self.objects_dir.iterdir():
+                if shard.is_dir() and not shard.is_symlink():
+                    os.chmod(shard, _CAS_DIRECTORY_MODE)
 
     @staticmethod
     def uri_for(digest: str) -> str:
@@ -610,12 +639,13 @@ class LocalCas:
             raise ArtifactNotFoundError(
                 f"artifact object not found: {ref.digest}"
             ) from exc
+        _tighten_file_mode(path, _OBJECT_FILE_MODE)
         verify_content(ref, raw)
 
     def _store_object(self, ref: ArtifactRef, raw: bytes) -> None:
         path = self.object_path(ref.digest)
         parent = path.parent
-        _ensure_directory(parent)
+        _ensure_directory(parent, tighten=True)
         try:
             self._verify_object(ref)
             return
@@ -628,9 +658,10 @@ class LocalCas:
         try:
             try:
                 with os.fdopen(fd, "wb") as handle:
+                    os.fchmod(handle.fileno(), _STAGING_FILE_MODE)
                     handle.write(raw)
                     handle.flush()
-                    os.fchmod(handle.fileno(), 0o444)
+                    os.fchmod(handle.fileno(), _OBJECT_FILE_MODE)
                     os.fsync(handle.fileno())
             except BaseException as exc:
                 primary_error = exc
@@ -774,6 +805,7 @@ class LocalCas:
                 raise ArtifactNotFoundError(
                     f"artifact object not found: {ref.digest}"
                 ) from exc
+            _tighten_file_mode(path, _OBJECT_FILE_MODE)
             verify_content(ref, raw)
             return raw
         finally:
