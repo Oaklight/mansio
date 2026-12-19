@@ -36,10 +36,12 @@ from contextlib import contextmanager
 from pathlib import Path
 
 MODEL = "inkling-2-small"
-DEFAULT_MODEL_ENDPOINT = "https://rosetta.service.oaklight.top/v1/chat/completions"
-TUNNEL_HOST = "127.0.0.1"
-TUNNEL_PORT = 18443
-TUNNEL_SNI = "rosetta.service.oaklight.top"
+DEFAULT_MODEL_ENDPOINT = os.environ.get(
+    "MANSIO_ROSETTA_ENDPOINT", "https://rosetta-gateway.invalid/v1/chat/completions"
+)
+TUNNEL_HOST = os.environ.get("MANSIO_ROSETTA_TUNNEL_HOST", "127.0.0.1")
+TUNNEL_PORT = int(os.environ.get("MANSIO_ROSETTA_TUNNEL_PORT", "0"))
+TUNNEL_SNI = os.environ.get("MANSIO_ROSETTA_TUNNEL_SNI", "rosetta-gateway.invalid")
 DEFAULT_PROMPT_TOKENS = 64
 
 
@@ -645,7 +647,7 @@ def _run_trial(args, mailbox_mod, consumers: int, count: int, repeat: int) -> di
             "request_params": {
                 "max_tokens": args.model_max_tokens,
                 "temperature": 0,
-                "transport": "lambda10 tunnel 127.0.0.1:18443 -> rosetta.service.oaklight.top"
+                "transport": "local tunnel to Rosetta gateway"
                 if args.model_tunnel
                 else DEFAULT_MODEL_ENDPOINT,
             },
@@ -695,7 +697,7 @@ def _run_trial(args, mailbox_mod, consumers: int, count: int, repeat: int) -> di
             "cost": {
                 "usd": None,
                 "status": "not_available",
-                "note": "rosetta gateway /v1/models publishes no price and reports no cost field; token usage is recorded instead. model owned_by alcf-minerva/alcf-tara (local providers).",
+                "note": "rosetta gateway /v1/models publishes no price and reports no cost field; token usage is recorded instead. upstream provider ids omitted.",
             },
         }
 

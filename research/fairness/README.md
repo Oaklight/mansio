@@ -134,7 +134,7 @@ repeats; the fix's participation result held across all 8 repeats.
 ## Model-assisted coordination trials (`inkling-2-small`)
 
 Model: `inkling-2-small` via the existing lambda10 user tunnel to
-`rosetta.service.oaklight.top` (`POST /v1/chat/completions`, `max_tokens=64`,
+`rosetta-gateway.invalid` (`POST /v1/chat/completions`, `max_tokens=64`,
 `temperature=0`). Each message body is a tiny arithmetic prompt; the worker
 calls the model after claiming and before acking.
 
@@ -159,8 +159,12 @@ per consumer count, 48 calls, 48/48 expected answers, 0 errors):
   exact expected answers, prompt 4536, completion 5388, total 9924, reasoning
   4044 tokens.
 - Cost: `usd = null`; the rosetta gateway `/v1/models` publishes no price and
-  no cost field, and the model is served by local `alcf-minerva`/`alcf-tara`
+  no cost field, and the model is served by local upstream provider ids (omitted)
   providers. Token usage and latency are recorded; no USD cost is invented.
+
+## Publication normalization
+
+After the runs, internal gateway hostnames, tunnel endpoints, and upstream provider identifiers in `research/fairness/` were replaced with placeholders (`rosetta-gateway.invalid`, `local-tunnel`, `upstream-provider-*`) for the public repository. The committed `fairness_probe.py` now reads those values from `MANSIO_ROSETTA_*` environment variables; every result JSON's `script_sha256` was updated to the normalized committed script. Measurements are unchanged.
 
 ## Files
 
