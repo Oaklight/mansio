@@ -4,7 +4,8 @@ Status: minimal implementation for MIGRATION.md gate 4. No server routes, no
 remote object store, no CLI/MCP integration.
 
 This is a reduction of the research prototype at `c9dd1f1` (3414 lines) to one
-small stdlib module plus an optional local CAS.
+small stdlib module plus an optional local CAS backed by a minimal SQLite
+catalog.
 
 ## Reference schema
 
@@ -37,24 +38,88 @@ and `base_revision` are non-empty bounded strings without control characters.
 - **Publication** (`publish_reference`, `LocalCas.publish`) hashes actual
   content and derives `digest` and `size`; callers cannot supply trusted
   claims.
-- **Consumption** (`verify_content`, `LocalCas.resolve`, `ArtifactRef.from_dict`)
-  parses a reference and checks content against it. Tampered or truncated
-  content raises `ArtifactIntegrityError`; absent content raises
-  `ArtifactNotFoundError`; malformed or edited reference shapes raise
-  `ArtifactContractError`.
+- **Consumption** (`verify_content`, `ArtifactRef.from_dict`) parses a
+  reference and checks content against it. Tampered or truncated content raises
+  `ArtifactIntegrityError`; absent content raises `ArtifactNotFoundError`;
+  malformed or edited reference shapes raise `ArtifactContractError`.
 
-## Optional local CAS
+## Optional local CAS: access and lifecycle
 
 `LocalCas` stores objects at `<root>/objects/sha256/<aa>/<64hex>` for
-`cas://sha256/<64hex>` URIs. Publication stages to a temp file in the object
-directory, fsyncs, sets mode `0444`, and hard-links into place. Concurrent
-publishers of the same content converge on one object; an existing object is
-verified and never overwritten, so a tampered object raises instead of being
-silently repaired. `resolve()` requires the reference URI to equal the CAS URI
-for its digest, reads the object, and verifies digest and size.
+`cas://sha256/<64hex>` URIs and reference/lease records in a SQLite catalog
+(`<root>/artifacts.db` by default, or an explicit `db_path`).
 
-No catalog, access control, garbage collection, remote fetch, or locking
-beyond atomic filesystem operations is included.
+Access semantics:
+
+- A published reference is bound to its canonical `ref_key`. `resolve(ref,
+  caller)` looks up that key and authorizes against the stored record, so
+  editing `producer`, `task`, `uri`, or other fields produces a different key
+  and is rejected as not published.
+- The producer always may resolve; optional `readers` passed at publish may
+  resolve. Any other caller raises `ArtifactUnauthorizedError`.
+- Only the producer may `unpublish`; readers and outsiders are denied.
+- Republishing the same reference with the same readers is idempotent.
+  Republishing it with different readers raises `ArtifactContractError`.
+- Readers are stored only in the catalog, not in the reference contract.
+
+Lifecycle semantics:
+
+- `publish` stores the object first, durably, then inserts the catalog record
+  in the same SQLite write transaction used to serialize with GC.
+- `unpublish` removes only the catalog record. Object bytes remain for `gc`.
+- `resolve` inserts a short-lived lease before reading and removes it in
+  `finally`. A lease protects the object from GC while being read; leases left
+  by a crashed process expire (`lease_ms`, default 60 s) and are cleared by GC.
+- `gc(grace_ms=...)` deletes expired leases, then removes unreferenced objects
+  and stale staging files older than the grace window. Objects referenced by
+  any catalog record or protected by any active lease are kept (leased objects
+  reported in `skipped_leased`). Directory entries are fsynced after removal.
+
+Crash fsync durability:
+
+- Staging writes a temp file under `<root>/tmp/`, sets mode `0444`, and fsyncs
+  the file descriptor before hard-linking into the object path. The object
+  directory is fsynced after the link; the temp file is then removed and the
+  temp directory fsynced.
+- Newly created directories are created one at a time with each parent
+  fsynced. `_fsync_directory` failures propagate; they are not swallowed.
+- Catalog commits use the shared `synchronous=FULL` WAL connection. To avoid
+  catalog records pointing at missing bytes, object link/fsync completes before
+  the catalog row is committed. A crash after link but before catalog commit
+  leaves an orphan object that GC can reclaim.
+- Missing or tampered existing objects are detected on publish (never silently
+  overwritten) and on resolve.
+
+## Database init/schema coordination with PR #587
+
+PR #587 (mailbox core) owns namespaced tables (`mailbox_meta`,
+`mailbox_messages`), stores its schema version in `mailbox_meta`, never
+reads or writes `PRAGMA user_version`, keeps file-backed databases and WAL
+sidecars owner-only (`0600`), and leaves the shared package scaffold
+(`pyproject.toml`, `src/mansio_v1/__init__.py`, `.gitignore`) to this PR.
+
+This branch follows the same rules:
+
+- `mansio_v1.db` provides the shared connection helper matching the mailbox
+  contract (WAL switch retry on concurrent first opens, `synchronous=FULL`,
+  `foreign_keys=ON`, busy timeout) and owner-only `0600` database/WAL/SHM
+  permissions, tightening existing loose files on open.
+- The artifact catalog owns only namespaced tables (`artifact_meta`,
+  `artifact_refs`, `artifact_leases` and their indexes). Its schema version is
+  stored in `artifact_meta` under key `schema_version`
+  (`ARTIFACT_DB_SCHEMA_VERSION = 1`).
+- It never reads or writes `PRAGMA user_version`, so a shared database owned
+  by another v1 component keeps its global value and foreign tables.
+- Initialization runs in one `BEGIN IMMEDIATE` transaction. A fresh file
+  creates the artifact tables and metadata. An existing artifact schema is
+  validated (version and required columns). A different version raises
+  `ArtifactSchemaVersionError`; artifact tables without `artifact_meta`, or
+  malformed metadata, raise `ArtifactSchemaMismatchError` without being
+  overwritten or adopted.
+- `LocalCas(root, db_path=...)` can share one database file with the mailbox;
+  each component creates only its own tables and preserves the other's data.
+  The shared `src/mansio_v1/__init__.py` exports the artifact API; mailbox
+  symbols remain importable from `mansio_v1.mailbox` after PR #587 merges.
 
 ## Tests
 
@@ -68,9 +133,19 @@ pytest
 - `tests/test_local_cas.py`: roundtrip, missing object, same-size and truncated
   tamper, URI/digest mismatch, concurrent same-content publication, concurrent
   publish/resolve, concurrent distinct-content publication.
+- `tests/test_artifact_lifecycle.py`: owner/reader/outsider access, forged
+  reference rejection, access-conflict publish, unpublish authorization,
+  republish, GC reachability/grace/shared digest, active and expired lease
+  protection, stale staging cleanup, fsync failure before/after link (no
+  catalog entry, no partial object, GC reclaims orphan), and reopen durability.
+- `tests/test_db_schema.py`: connection pragmas and `0600` permissions,
+  shared mailbox+artifacts database coexistence with preserved foreign tables
+  and `PRAGMA user_version`, future artifact schema rejection without
+  clobbering, malformed/unmeta'd table rejection, concurrent first
+  open/publish.
 
 ## Non-goals
 
-Server-side metadata validation, message integration, access policy,
-workspace/Git locators, streaming leases, GC, signatures, and remote stores are
-deferred until this contract is reviewed and needed by integration/E2E work.
+Server-side metadata validation, message integration, remote stores,
+cryptographic auth/signatures, encryption, streaming leases/renewal, and
+multi-part manifests remain deferred until integration/E2E work.
