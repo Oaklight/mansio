@@ -518,3 +518,34 @@ def test_timeout_records_in_flight_call_and_joins_threads(tmp_path):
     # the timeout deadline.
     metric_tokens = metrics["tokens_total"]["total_tokens"]
     assert metric_tokens == 15
+
+
+def test_truncated_retry_records_sleep_and_cancels_during_backoff():
+    truncated = _response("")
+    truncated["parsed"]["choices"][0]["finish_reason"] = "length"
+    fake = FakeGateway([truncated, _response("9")])
+    caller = mc.ModelCaller(client=fake, limiter=_limiter(), max_attempts=2, retry_backoff_s=0.0)
+    res = caller.generate(model="muse-spark-open", prompt="x", seed=1)
+    assert res["ok"] and res["attempts"][0]["retry_sleep_s"] == 0.0
+
+    cancel = threading.Event()
+
+    class CancelDuringCall(FakeGateway):
+        def chat_completion(self, payload, *, timeout_s=None):
+            cancel.set()
+            return super().chat_completion(payload, timeout_s=timeout_s)
+
+    slow = CancelDuringCall([truncated, _response("9")])
+    caller2 = mc.ModelCaller(
+        client=slow,
+        limiter=_limiter(),
+        max_attempts=3,
+        retry_backoff_s=5.0,
+        cancel_event=cancel,
+    )
+    started = time.monotonic()
+    res2 = caller2.generate(model="muse-spark-open", prompt="x", seed=1)
+    assert time.monotonic() - started < 1.0
+    assert not res2["ok"]
+    assert len(res2["attempts"]) == 1
+    assert res2["attempts"][0]["error_type"] == "TruncatedResponse"

@@ -519,15 +519,18 @@ class ModelCaller:
                         attempt["error"] = (
                             f"finish_reason={finish_reason!r}, content_len={len(content_text)}"
                         )
-                        attempts.append(attempt)
                         last_error = f"{attempt['error_type']}: {attempt['error']}"
                         last_status = status
                         if attempt_no < self.max_attempts:
+                            wait_s = self.retry_backoff_s * attempt_no
+                            attempt["retry_sleep_s"] = round(wait_s, 3)
+                            attempts.append(attempt)
                             with self._lock:
                                 self.retries += 1
-                            if self.retry_backoff_s:
-                                time.sleep(self.retry_backoff_s * attempt_no)
+                            if not self._sleep_or_cancel(wait_s):
+                                break
                             continue
+                        attempts.append(attempt)
                         break
                     attempts.append(attempt)
                     return {
