@@ -20,7 +20,7 @@ Environment overrides:
   MANSIO_RUN_LABEL     Optional suffix for result/manifest/log names
   MANSIO_R6_REQUESTED_MODELS  comma list (default: inkling-2-small,muse-spark-open,ergo,nemohonk-flash,nemohonk-nano)
   MANSIO_R6_MODEL_ALIASES     comma list of explicit requested=actual aliases (default: empty)
-  MANSIO_R6_SCALES            comma list of task counts (default: 4,8,16)
+  MANSIO_R6_SCALES            comma list of task counts (default: 4,8)
   MANSIO_R6_WORKER_SLOTS      worker slots per trial (default: 2)
   MANSIO_R6_TASK_SEED         deterministic task seed (default: 20261219)
   MANSIO_R6_MODEL_SEED        model request seed (default: 20261219)
@@ -30,9 +30,9 @@ Environment overrides:
   MANSIO_R6_MODEL_TIMEOUT_S   per-call timeout seconds (default: 30)
   MANSIO_R6_MAX_RPM           max requests per minute (default: 60)
   MANSIO_R6_MAX_TPM           max tokens per minute (default: 30000)
-  MANSIO_R6_MAX_TOTAL_CALLS   run call cap (default: 260)
-  MANSIO_R6_MAX_TOTAL_TOKENS  run token cap (default: 140000)
-  MANSIO_R6_TOTAL_BUDGET_S    total wall budget seconds (default: 600)
+  MANSIO_R6_MAX_TOTAL_CALLS   run call cap (default: 320)
+  MANSIO_R6_MAX_TOTAL_TOKENS  run token cap (default: 250000)
+  MANSIO_R6_TOTAL_BUDGET_S    total wall budget seconds (default: 900)
   MANSIO_R6_MAX_LOAD1         other-user runnable-tasks stop threshold (default: 4.0)
   MANSIO_R6_MIN_AVAIL_MB      available-memory stop threshold (default: 32768)
   MANSIO_R6_API_BASE          Rosetta API base (default: https://rosetta.service.oaklight.top)
@@ -73,7 +73,7 @@ NICE_LEVEL="${MANSIO_NICE:-19}"
 RUN_LABEL="${MANSIO_RUN_LABEL:-}"
 R6_REQUESTED_MODELS="${MANSIO_R6_REQUESTED_MODELS:-inkling-2-small,muse-spark-open,ergo,nemohonk-flash,nemohonk-nano}"
 R6_MODEL_ALIASES="${MANSIO_R6_MODEL_ALIASES:-}"
-R6_SCALES="${MANSIO_R6_SCALES:-4,8,16}"
+R6_SCALES="${MANSIO_R6_SCALES:-4,8}"
 R6_WORKER_SLOTS="${MANSIO_R6_WORKER_SLOTS:-2}"
 R6_TASK_SEED="${MANSIO_R6_TASK_SEED:-20261219}"
 R6_MODEL_SEED="${MANSIO_R6_MODEL_SEED:-20261219}"
@@ -84,9 +84,9 @@ R6_MODEL_TIMEOUT_S="${MANSIO_R6_MODEL_TIMEOUT_S:-30}"
 R6_CONCURRENCY="${MANSIO_R6_CONCURRENCY:-1}"
 R6_MAX_RPM="${MANSIO_R6_MAX_RPM:-60}"
 R6_MAX_TPM="${MANSIO_R6_MAX_TPM:-30000}"
-R6_MAX_TOTAL_CALLS="${MANSIO_R6_MAX_TOTAL_CALLS:-260}"
-R6_MAX_TOTAL_TOKENS="${MANSIO_R6_MAX_TOTAL_TOKENS:-140000}"
-R6_TOTAL_BUDGET_S="${MANSIO_R6_TOTAL_BUDGET_S:-600}"
+R6_MAX_TOTAL_CALLS="${MANSIO_R6_MAX_TOTAL_CALLS:-320}"
+R6_MAX_TOTAL_TOKENS="${MANSIO_R6_MAX_TOTAL_TOKENS:-250000}"
+R6_TOTAL_BUDGET_S="${MANSIO_R6_TOTAL_BUDGET_S:-900}"
 R6_MAX_LOAD1="${MANSIO_R6_MAX_LOAD1:-4.0}"
 R6_MIN_AVAIL_MB="${MANSIO_R6_MIN_AVAIL_MB:-32768}"
 R6_API_BASE="${MANSIO_R6_API_BASE:-https://rosetta.service.oaklight.top}"
@@ -255,7 +255,7 @@ manifest = {
     "parameters": {
         "requested_models": os.environ.get("MANSIO_R6_REQUESTED_MODELS", ""),
         "model_aliases": os.environ.get("MANSIO_R6_MODEL_ALIASES", ""),
-        "scales": os.environ.get("MANSIO_R6_SCALES", "4,8,16"),
+        "scales": os.environ.get("MANSIO_R6_SCALES", "4,8"),
         "worker_slots": os.environ.get("MANSIO_R6_WORKER_SLOTS", "2"),
         "task_seed": os.environ.get("MANSIO_R6_TASK_SEED", "20261219"),
         "model_seed": os.environ.get("MANSIO_R6_MODEL_SEED", "20261219"),
@@ -266,9 +266,9 @@ manifest = {
         "concurrency_requests": os.environ.get("MANSIO_R6_CONCURRENCY", "1"),
         "max_requests_per_minute": os.environ.get("MANSIO_R6_MAX_RPM", "60"),
         "max_tokens_per_minute": os.environ.get("MANSIO_R6_MAX_TPM", "30000"),
-        "max_total_calls": os.environ.get("MANSIO_R6_MAX_TOTAL_CALLS", "260"),
-        "max_total_tokens": os.environ.get("MANSIO_R6_MAX_TOTAL_TOKENS", "140000"),
-        "total_budget_s": os.environ.get("MANSIO_R6_TOTAL_BUDGET_S", "600"),
+        "max_total_calls": os.environ.get("MANSIO_R6_MAX_TOTAL_CALLS", "320"),
+        "max_total_tokens": os.environ.get("MANSIO_R6_MAX_TOTAL_TOKENS", "250000"),
+        "total_budget_s": os.environ.get("MANSIO_R6_TOTAL_BUDGET_S", "900"),
         "max_load1": os.environ.get("MANSIO_R6_MAX_LOAD1", "4.0"),
         "min_avail_mb": os.environ.get("MANSIO_R6_MIN_AVAIL_MB", "32768"),
         "api_base": os.environ.get("MANSIO_R6_API_BASE", "https://rosetta.service.oaklight.top"),
@@ -303,9 +303,9 @@ manifest = {
         "concurrency_requests": 1,
         "max_requests_per_minute": float(os.environ.get("MANSIO_R6_MAX_RPM", "60")),
         "max_tokens_per_minute": float(os.environ.get("MANSIO_R6_MAX_TPM", "30000")),
-        "max_total_calls": int(os.environ.get("MANSIO_R6_MAX_TOTAL_CALLS", "260")),
-        "max_total_tokens": int(os.environ.get("MANSIO_R6_MAX_TOTAL_TOKENS", "140000")),
-        "total_budget_s": float(os.environ.get("MANSIO_R6_TOTAL_BUDGET_S", "600")),
+        "max_total_calls": int(os.environ.get("MANSIO_R6_MAX_TOTAL_CALLS", "320")),
+        "max_total_tokens": int(os.environ.get("MANSIO_R6_MAX_TOTAL_TOKENS", "250000")),
+        "total_budget_s": float(os.environ.get("MANSIO_R6_TOTAL_BUDGET_S", "900")),
         "sustained_load_benchmarks": False,
     },
     "safety": {
