@@ -108,7 +108,9 @@ if git -C "$checkout" rev-parse --verify --quiet \
 	"refs/remotes/origin/$MAIN_REF^{commit}" >/dev/null; then
 	target_commit="$(git -C "$checkout" rev-parse "refs/remotes/origin/$MAIN_REF^{commit}")"
 else
-	target_commit="$(git -C "$checkout" rev-parse --verify "${MAIN_REF}^{commit}")"
+	printf 'ERROR: remote ref not found: refs/remotes/origin/%s in %s\n' \
+		"$MAIN_REF" "$checkout" >&2
+	exit 1
 fi
 if [ -n "$(git -C "$checkout" status --porcelain)" ]; then
 	printf 'ERROR: checkout became dirty before checkout: %s\n' "$checkout" >&2
@@ -139,6 +141,8 @@ for ref in $PR_REFS; do
 	chmod 700 "$worktree"
 	chmod g-s "$worktree" 2>/dev/null || true
 done
+# git worktree list is the source of truth for registered worktrees.
+git -C "$checkout" worktree prune
 
 printf 'shared_root=%s\n' "$shared_resolved"
 printf 'active_root=%s\n' "$active_resolved"

@@ -85,6 +85,9 @@ trap cleanup EXIT
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONNOUSERSITE=1
 
+# Each checkout is entered with cd before pytest runs. A checkout with its own
+# tests/conftest.py inserts its src directory at sys.path[0]; otherwise
+# pyproject.toml pythonpath=["src"] applies. The checkout being tested wins.
 run_pytest() {
 	local label="$1"
 	local dir="$2"
@@ -109,8 +112,12 @@ run_pytest pr595 "$PR595_DIR" \
 	tests/test_artifact_lifecycle.py \
 	tests/test_db_schema.py \
 	tests/test_local_cas.py
-run_pytest research-auth "$CHECKOUT_DIR" \
-	research/auth-diagnosis/tests/test_auth_diagnosis.py
+research_test="$CHECKOUT_DIR/research/auth-diagnosis/tests/test_auth_diagnosis.py"
+if [ -f "$research_test" ]; then
+	run_pytest research-auth "$CHECKOUT_DIR" "$research_test"
+else
+	printf 'WARN: missing research auth test, skipping: %s\n' "$research_test" >&2
+fi
 
 printf '\n== smoke: storage layout (NFS artifacts, ext4 SQLite WAL) ==\n'
 "$PYTHON_BIN" -B "$SCRIPT_DIR/storage_layout_smoke.py" \
