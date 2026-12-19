@@ -1,0 +1,690 @@
+"""Minimal database-first mailbox core for Mansio v1.
+
+The SQLite database is the only source of truth and the only coordination
+point. Every state transition runs in one ``BEGIN IMMEDIATE`` transaction on
+the caller's own connection; there is no in-process writer queue, no server,
+and no background worker. Multiple threads or processes that open the same
+database file serialize through SQLite WAL.
+
+Message state machine::
+
+    pending --claim--> claimed --ack--> acked
+              ^          |
+              +--expiry--+  (attempt < max_attempts)
+                         |
+                         +--expiry--> dead  (attempt >= max_attempts)
+
+``revision`` increases on every mutation. ``fence`` increases on every claim
+and on ``supersede``. ``ack`` and ``renew`` require the exact owner, fence,
+revision, and an unexpired lease, so a stale worker cannot commit after its
+lease expired, was reclaimed, or was superseded.
+Schema coordination: all mailbox tables are namespaced ``mailbox_*`` and the
+mailbox schema version lives in its own ``mailbox_meta`` table. The module
+never reads or writes the database-global ``PRAGMA user_version``, so a
+shared SQLite file owned by another v1 component is not clobbered.
+
+Permissions: a file-backed database and its ``-wal`` / ``-shm`` sidecars are
+created and kept owner-only (mode ``0600``).
+"""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+import time
+import uuid
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Callable, Iterator
+
+MAILBOX_SCHEMA_VERSION = 1
+
+_SCHEMA = (
+    """
+    CREATE TABLE mailbox_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE mailbox_messages (
+        id TEXT PRIMARY KEY,
+        recipient TEXT NOT NULL,
+        sender TEXT NOT NULL DEFAULT '',
+        body TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending'
+            CHECK (status IN ('pending', 'claimed', 'acked', 'dead')),
+        revision INTEGER NOT NULL DEFAULT 1,
+        attempt INTEGER NOT NULL DEFAULT 0,
+        fence INTEGER NOT NULL DEFAULT 0,
+        claim_owner TEXT,
+        claimed_at_ms INTEGER,
+        lease_until_ms INTEGER,
+        acked_at_ms INTEGER,
+        result TEXT,
+        created_at_ms INTEGER NOT NULL,
+        updated_at_ms INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX idx_mailbox_messages_inbox ON mailbox_messages(recipient, status)",
+)
+
+_REQUIRED_MESSAGE_COLUMNS = frozenset(
+    {
+        "id",
+        "recipient",
+        "sender",
+        "body",
+        "status",
+        "revision",
+        "attempt",
+        "fence",
+        "claim_owner",
+        "claimed_at_ms",
+        "lease_until_ms",
+        "acked_at_ms",
+        "result",
+        "created_at_ms",
+        "updated_at_ms",
+    }
+)
+
+
+def _default_clock_ms() -> int:
+    return time.time_ns() // 1_000_000
+
+
+class MailboxError(Exception):
+    """Base class for mailbox errors."""
+
+
+class NotFound(MailboxError):
+    """The message id does not exist."""
+
+    def __init__(self, message_id: str) -> None:
+        self.message_id = message_id
+        super().__init__(f"message {message_id!r} not found")
+
+
+class InvalidTransition(MailboxError):
+    """The operation is not legal in the message's current status."""
+
+    def __init__(self, message_id: str, status: str, operation: str) -> None:
+        self.message_id = message_id
+        self.status = status
+        self.operation = operation
+        super().__init__(f"cannot {operation} message {message_id!r} in status {status!r}")
+
+
+class RevisionConflict(MailboxError):
+    """The caller acted on an outdated message revision."""
+
+    def __init__(self, message_id: str, expected: int, actual: int) -> None:
+        self.message_id = message_id
+        self.expected = expected
+        self.actual = actual
+        super().__init__(
+            f"revision conflict on {message_id!r}: expected {expected}, actual {actual}"
+        )
+
+
+class StaleFence(MailboxError):
+    """The claim was fenced out by expiry, takeover, or supersession."""
+
+    def __init__(self, message_id: str, reason: str) -> None:
+        self.message_id = message_id
+        self.reason = reason
+        super().__init__(f"stale claim on {message_id!r}: {reason}")
+
+
+class IdConflict(MailboxError):
+    """A message id already exists with different content."""
+
+    def __init__(self, message_id: str) -> None:
+        self.message_id = message_id
+        super().__init__(f"message id {message_id!r} already exists with different content")
+
+
+class SchemaError(MailboxError):
+    """The SQLite file's mailbox schema cannot be used safely."""
+
+
+class SchemaVersionError(SchemaError):
+    """The mailbox schema version is not the version this module supports."""
+
+    def __init__(self, expected: int, actual: int) -> None:
+        self.expected = expected
+        self.actual = actual
+        super().__init__(
+            f"unsupported mailbox schema version: expected {expected}, actual {actual}"
+        )
+
+
+class SchemaMismatch(SchemaError):
+    """The mailbox tables or metadata are missing or structurally invalid."""
+
+    def __init__(self, reason: str) -> None:
+        self.reason = reason
+        super().__init__(f"mailbox schema mismatch: {reason}")
+
+
+@dataclass(frozen=True, slots=True)
+class Message:
+    id: str
+    recipient: str
+    sender: str
+    body: str
+    status: str
+    revision: int
+    attempt: int
+    fence: int
+    claim_owner: str | None
+    claimed_at_ms: int | None
+    lease_until_ms: int | None
+    acked_at_ms: int | None
+    result: str | None
+    created_at_ms: int
+    updated_at_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class Claim:
+    """Durable lease receipt returned by :meth:`Mailbox.claim`."""
+
+    message_id: str
+    recipient: str
+    sender: str
+    body: str
+    owner: str
+    fence: int
+    revision: int
+    attempt: int
+    claimed_at_ms: int
+    lease_until_ms: int
+
+
+@dataclass(frozen=True, slots=True)
+class RecoveryReport:
+    requeued: int = 0
+    dead: int = 0
+
+
+def _require_text(name: str, value: object, *, allow_empty: bool = False) -> None:
+    if not isinstance(value, str):
+        raise TypeError(f"{name} must be str")
+    if not allow_empty and not value:
+        raise ValueError(f"{name} must be non-empty")
+
+
+def _message_from_row(row: sqlite3.Row) -> Message:
+    return Message(
+        id=row["id"],
+        recipient=row["recipient"],
+        sender=row["sender"],
+        body=row["body"],
+        status=row["status"],
+        revision=row["revision"],
+        attempt=row["attempt"],
+        fence=row["fence"],
+        claim_owner=row["claim_owner"],
+        claimed_at_ms=row["claimed_at_ms"],
+        lease_until_ms=row["lease_until_ms"],
+        acked_at_ms=row["acked_at_ms"],
+        result=row["result"],
+        created_at_ms=row["created_at_ms"],
+        updated_at_ms=row["updated_at_ms"],
+    )
+
+
+def _claim_from_row(row: sqlite3.Row) -> Claim:
+    return Claim(
+        message_id=row["id"],
+        recipient=row["recipient"],
+        sender=row["sender"],
+        body=row["body"],
+        owner=row["claim_owner"],
+        fence=row["fence"],
+        revision=row["revision"],
+        attempt=row["attempt"],
+        claimed_at_ms=row["claimed_at_ms"],
+        lease_until_ms=row["lease_until_ms"],
+    )
+
+
+def _table_exists(conn: sqlite3.Connection, name: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)
+    ).fetchone()
+    return row is not None
+
+
+def _read_schema_version(conn: sqlite3.Connection) -> int:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(mailbox_meta)")}
+    if not {"key", "value"} <= columns:
+        raise SchemaMismatch("mailbox_meta has unexpected columns")
+    row = conn.execute(
+        "SELECT value FROM mailbox_meta WHERE key = 'schema_version'"
+    ).fetchone()
+    if row is None:
+        raise SchemaMismatch("mailbox_meta is missing schema_version")
+    try:
+        return int(row["value"])
+    except (TypeError, ValueError):
+        raise SchemaMismatch(f"invalid mailbox schema_version {row['value']!r}") from None
+
+
+def _validate_messages_table(conn: sqlite3.Connection) -> None:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(mailbox_messages)")}
+    missing = _REQUIRED_MESSAGE_COLUMNS - columns
+    if missing:
+        raise SchemaMismatch(
+            "mailbox_messages is missing columns: " + ", ".join(sorted(missing))
+        )
+
+
+def _recover_in_tx(
+    conn: sqlite3.Connection, now_ms: int, *, recipient: str | None, max_attempts: int
+) -> RecoveryReport:
+    """Requeue or dead-letter expired claims. Caller holds the write transaction."""
+    sql = (
+        "SELECT id, attempt FROM mailbox_messages "
+        "WHERE status = 'claimed' AND lease_until_ms IS NOT NULL AND lease_until_ms <= ?"
+    )
+    params: list[object] = [now_ms]
+    if recipient is not None:
+        sql += " AND recipient = ?"
+        params.append(recipient)
+    rows = conn.execute(sql + " ORDER BY rowid", params).fetchall()
+    requeued = 0
+    dead = 0
+    for row in rows:
+        next_status = "dead" if row["attempt"] >= max_attempts else "pending"
+        conn.execute(
+            "UPDATE mailbox_messages SET status = ?, revision = revision + 1, "
+            "claim_owner = NULL, claimed_at_ms = NULL, lease_until_ms = NULL, "
+            "updated_at_ms = ? WHERE id = ?",
+            (next_status, now_ms, row["id"]),
+        )
+        if next_status == "dead":
+            dead += 1
+        else:
+            requeued += 1
+    return RecoveryReport(requeued=requeued, dead=dead)
+
+
+class Mailbox:
+    """One connection to a SQLite WAL mailbox. Use one instance per thread.
+
+    ``clock`` returns integer milliseconds and is injectable for deterministic
+    tests. ``max_attempts`` bounds redelivery after lease expiry; a claim whose
+    lease expires on its final attempt moves to ``dead``.
+    """
+
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        clock: Callable[[], int] | None = None,
+        max_attempts: int = 3,
+        busy_timeout_ms: int = 10_000,
+    ) -> None:
+        if max_attempts < 1:
+            raise ValueError("max_attempts must be at least 1")
+        if busy_timeout_ms < 0:
+            raise ValueError("busy_timeout_ms must be non-negative")
+        self._path = str(path)
+        self._clock = clock or _default_clock_ms
+        self._max_attempts = max_attempts
+        self._is_memory = self._path == ":memory:"
+        if not self._is_memory:
+            Path(self._path).parent.mkdir(parents=True, exist_ok=True)
+            self._secure_db_files(create=True)
+        self._conn = self._connect(busy_timeout_ms)
+        try:
+            self._init_schema()
+        except BaseException:
+            self._conn.close()
+            raise
+        if not self._is_memory:
+            self._secure_db_files(create=False)
+
+    def _secure_db_files(self, *, create: bool) -> None:
+        if self._is_memory:
+            return
+        if create:
+            try:
+                fd = os.open(
+                    self._path, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600
+                )
+            except FileExistsError:
+                pass
+            else:
+                os.close(fd)
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.chmod(self._path + suffix, 0o600)
+            except FileNotFoundError:
+                pass
+
+    def _connect(self, busy_timeout_ms: int) -> sqlite3.Connection:
+        # Concurrent first opens can race on the WAL mode switch. Read the mode
+        # first and retry the switch with a short wait; later opens are no-ops.
+        deadline = time.monotonic() + max(busy_timeout_ms, 1_000) / 1_000
+        while True:
+            conn = sqlite3.connect(
+                self._path, timeout=busy_timeout_ms / 1000, isolation_level=None
+            )
+            conn.row_factory = sqlite3.Row
+            try:
+                conn.execute(f"PRAGMA busy_timeout = {int(busy_timeout_ms)}")
+                mode = conn.execute("PRAGMA journal_mode").fetchone()
+                if mode is not None and str(mode[0]).lower() != "wal":
+                    conn.execute("PRAGMA busy_timeout = 50")
+                    conn.execute("PRAGMA journal_mode = WAL").fetchone()
+                    conn.execute(f"PRAGMA busy_timeout = {int(busy_timeout_ms)}")
+                conn.execute("PRAGMA synchronous = FULL")
+                conn.execute("PRAGMA foreign_keys = ON")
+                return conn
+            except sqlite3.OperationalError as exc:
+                conn.close()
+                message = str(exc).lower()
+                if "locked" not in message and "busy" not in message:
+                    raise
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.01)
+
+    def _init_schema(self) -> None:
+        """Create or validate the namespaced mailbox schema atomically.
+
+        Never writes ``PRAGMA user_version``: that value belongs to the whole
+        database file and may be owned by another v1 component. An existing
+        mailbox schema at another version, or an unversioned mailbox table, is
+        rejected instead of being adopted, downgraded, or overwritten.
+        """
+        with self._tx() as conn:
+            has_meta = _table_exists(conn, "mailbox_meta")
+            has_messages = _table_exists(conn, "mailbox_messages")
+            if has_meta:
+                version = _read_schema_version(conn)
+                if version != MAILBOX_SCHEMA_VERSION:
+                    raise SchemaVersionError(MAILBOX_SCHEMA_VERSION, version)
+                if not has_messages:
+                    raise SchemaMismatch(
+                        "mailbox_meta exists but mailbox_messages is missing"
+                    )
+                _validate_messages_table(conn)
+                return
+            if has_messages:
+                raise SchemaMismatch(
+                    "mailbox_messages exists without mailbox_meta; "
+                    "refusing to adopt an unversioned schema"
+                )
+            for statement in _SCHEMA:
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO mailbox_meta (key, value) VALUES ('schema_version', ?)",
+                (str(MAILBOX_SCHEMA_VERSION),),
+            )
+
+    def _now(self) -> int:
+        now = self._clock()
+        if not isinstance(now, int) or isinstance(now, bool):
+            raise TypeError("clock must return int milliseconds")
+        return now
+
+    @contextmanager
+    def _tx(self) -> Iterator[sqlite3.Connection]:
+        conn = self._conn
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield conn
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self) -> Mailbox:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    # -- ingress ---------------------------------------------------------
+
+    def enqueue(
+        self,
+        recipient: str,
+        body: str,
+        *,
+        sender: str = "",
+        message_id: str | None = None,
+    ) -> Message:
+        """Insert a pending message atomically.
+
+        Replaying the same ``(message_id, recipient, sender, body)`` is
+        idempotent and returns the stored message unchanged (same revision).
+        Reusing an id with different content raises :class:`IdConflict`.
+        """
+        _require_text("recipient", recipient)
+        _require_text("body", body, allow_empty=True)
+        _require_text("sender", sender, allow_empty=True)
+        if message_id is None:
+            message_id = uuid.uuid4().hex
+        else:
+            _require_text("message_id", message_id)
+        with self._tx() as conn:
+            existing = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
+            ).fetchone()
+            if existing is not None:
+                if (
+                    existing["recipient"] == recipient
+                    and existing["sender"] == sender
+                    and existing["body"] == body
+                ):
+                    return _message_from_row(existing)
+                raise IdConflict(message_id)
+            now = self._now()
+            conn.execute(
+                "INSERT INTO mailbox_messages ("
+                "id, recipient, sender, body, status, revision, attempt, fence, "
+                "created_at_ms, updated_at_ms"
+                ") VALUES (?, ?, ?, ?, 'pending', 1, 0, 0, ?, ?)",
+                (message_id, recipient, sender, body, now, now),
+            )
+            row = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
+            ).fetchone()
+            return _message_from_row(row)
+
+    # -- claim / lease ---------------------------------------------------
+
+    def claim(self, recipient: str, owner: str, *, lease_ms: int) -> Claim | None:
+        """Claim the oldest pending message for ``recipient``, or return None.
+
+        Expired claims for the recipient are recovered in the same transaction
+        before selection: requeued while below ``max_attempts``, else dead.
+        """
+        _require_text("recipient", recipient)
+        _require_text("owner", owner)
+        if lease_ms <= 0:
+            raise ValueError("lease_ms must be positive")
+        with self._tx() as conn:
+            now = self._now()
+            _recover_in_tx(
+                conn, now, recipient=recipient, max_attempts=self._max_attempts
+            )
+            row = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE recipient = ? AND status = 'pending' "
+                "ORDER BY rowid LIMIT 1",
+                (recipient,),
+            ).fetchone()
+            if row is None:
+                return None
+            lease_until = now + lease_ms
+            conn.execute(
+                "UPDATE mailbox_messages SET status = 'claimed', attempt = attempt + 1, "
+                "fence = fence + 1, revision = revision + 1, claim_owner = ?, "
+                "claimed_at_ms = ?, lease_until_ms = ?, updated_at_ms = ? "
+                "WHERE id = ?",
+                (owner, now, lease_until, now, row["id"]),
+            )
+            claimed = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE id = ?", (row["id"],)
+            ).fetchone()
+            return _claim_from_row(claimed)
+
+    def renew(self, claim: Claim, *, lease_ms: int) -> Claim:
+        """Extend a live claim's lease. Advances revision and returns a new Claim."""
+        if lease_ms <= 0:
+            raise ValueError("lease_ms must be positive")
+        with self._tx() as conn:
+            now = self._now()
+            row = self._fetch_claim_row(conn, claim.message_id)
+            if row["status"] == "claimed" and now >= row["lease_until_ms"]:
+                raise StaleFence(claim.message_id, "lease_expired")
+            if row["fence"] != claim.fence or row["claim_owner"] != claim.owner:
+                raise StaleFence(claim.message_id, "fenced")
+            if row["status"] != "claimed":
+                raise InvalidTransition(claim.message_id, row["status"], "renew")
+            if row["revision"] != claim.revision:
+                raise RevisionConflict(claim.message_id, claim.revision, row["revision"])
+            new_revision = row["revision"] + 1
+            new_lease_until = now + lease_ms
+            conn.execute(
+                "UPDATE mailbox_messages SET revision = ?, lease_until_ms = ?, updated_at_ms = ? "
+                "WHERE id = ?",
+                (new_revision, new_lease_until, now, claim.message_id),
+            )
+            return replace(claim, revision=new_revision, lease_until_ms=new_lease_until)
+
+    # -- ack / supersede -------------------------------------------------
+
+    def ack(self, claim: Claim, *, result: str | None = None) -> Message:
+        """Terminally acknowledge a claimed message.
+
+        Requires matching owner, fence, revision, and an unexpired lease.
+        Replaying the ack for the claim that committed it is idempotent.
+        """
+        if result is not None:
+            _require_text("result", result, allow_empty=True)
+        with self._tx() as conn:
+            now = self._now()
+            row = self._fetch_claim_row(conn, claim.message_id)
+            if (
+                row["status"] == "acked"
+                and row["fence"] == claim.fence
+                and row["claim_owner"] == claim.owner
+            ):
+                return _message_from_row(row)
+            if row["status"] == "claimed" and now >= row["lease_until_ms"]:
+                raise StaleFence(claim.message_id, "lease_expired")
+            if row["fence"] != claim.fence or row["claim_owner"] != claim.owner:
+                raise StaleFence(claim.message_id, "fenced")
+            if row["status"] != "claimed":
+                raise InvalidTransition(claim.message_id, row["status"], "ack")
+            if row["revision"] != claim.revision:
+                raise RevisionConflict(claim.message_id, claim.revision, row["revision"])
+            conn.execute(
+                "UPDATE mailbox_messages SET status = 'acked', revision = revision + 1, "
+                "acked_at_ms = ?, updated_at_ms = ?, result = ? WHERE id = ?",
+                (now, now, result, claim.message_id),
+            )
+            updated = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE id = ?", (claim.message_id,)
+            ).fetchone()
+            return _message_from_row(updated)
+
+    def supersede(
+        self, message_id: str, body: str, *, expected_revision: int
+    ) -> Message:
+        """Replace a pending or claimed message's body and reopen it.
+
+        Requires ``expected_revision``. Advances both revision and fence and
+        clears any claim, so the previous worker's claim is fenced out.
+        """
+        _require_text("message_id", message_id)
+        _require_text("body", body, allow_empty=True)
+        with self._tx() as conn:
+            now = self._now()
+            row = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
+            ).fetchone()
+            if row is None:
+                raise NotFound(message_id)
+            if row["revision"] != expected_revision:
+                raise RevisionConflict(message_id, expected_revision, row["revision"])
+            if row["status"] in ("acked", "dead"):
+                raise InvalidTransition(message_id, row["status"], "supersede")
+            conn.execute(
+                "UPDATE mailbox_messages SET body = ?, status = 'pending', "
+                "revision = revision + 1, fence = fence + 1, attempt = 0, "
+                "claim_owner = NULL, claimed_at_ms = NULL, lease_until_ms = NULL, "
+                "updated_at_ms = ? WHERE id = ?",
+                (body, now, message_id),
+            )
+            updated = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
+            ).fetchone()
+            return _message_from_row(updated)
+
+    # -- recovery and reads ----------------------------------------------
+
+    def recover_expired(self, *, recipient: str | None = None) -> RecoveryReport:
+        """Recover all expired claims, optionally limited to one recipient.
+
+        :meth:`claim` performs the same recovery lazily for its recipient, so
+        this method is only needed for explicit scans or tests.
+        """
+        if recipient is not None:
+            _require_text("recipient", recipient)
+        with self._tx() as conn:
+            return _recover_in_tx(
+                conn,
+                self._now(),
+                recipient=recipient,
+                max_attempts=self._max_attempts,
+            )
+
+    def get(self, message_id: str) -> Message | None:
+        _require_text("message_id", message_id)
+        row = self._conn.execute(
+            "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
+        ).fetchone()
+        return _message_from_row(row) if row is not None else None
+
+    def list_messages(
+        self, *, recipient: str | None = None, status: str | None = None
+    ) -> list[Message]:
+        clauses: list[str] = []
+        params: list[object] = []
+        if recipient is not None:
+            _require_text("recipient", recipient)
+            clauses.append("recipient = ?")
+            params.append(recipient)
+        if status is not None:
+            _require_text("status", status)
+            clauses.append("status = ?")
+            params.append(status)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self._conn.execute(
+            f"SELECT * FROM mailbox_messages{where} ORDER BY rowid", params
+        ).fetchall()
+        return [_message_from_row(row) for row in rows]
+
+    @staticmethod
+    def _fetch_claim_row(
+        conn: sqlite3.Connection, message_id: str
+    ) -> sqlite3.Row:
+        row = conn.execute(
+            "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
+        ).fetchone()
+        if row is None:
+            raise NotFound(message_id)
+        return row

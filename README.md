@@ -13,3 +13,5 @@ This is the new independent development line. The previous server-centric Mansio
 - No mandatory central application write queue or always-on orchestration server; use SQLite locally and validate other backends empirically.
 
 See [MIGRATION.md](MIGRATION.md) for the phased integration gates. No existing v0 implementation has been merged into this branch.
+
+Minimal SQLite WAL mailbox core: `src/mansio_v1/mailbox.py` (Python stdlib only; owner-only files, namespaced schema version); see [docs/mailbox.md](docs/mailbox.md).
