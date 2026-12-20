@@ -1,7 +1,6 @@
 {
   "count": 9,
-  "events": "{\"ts\": 1797796541.5953274, \"op\": \"add\", \"id\": \"P1-stage0\", \"project\": \"P1\"}\n{\"ts\": 1797796541.5954106, \"op\": \"add\", \"id\": \"P1-stage1\", \"project\": \"P1\"}\n{\"ts\": 1797796541.5954814, \"op\": \"add\", \"id\": \"P1-stage2\", \"project\": \"P1\"}\n{\"ts\": 1797796541.5955408, \"op\": \"add\", \"id\": \"P2-stage0\", \"project\": \"P2\"}\n{\"ts\": 1797796541.5955975, \"op\": \"add\", \"id\": \"P2-stage1\", \"project\": \"P2\"}\n{\"ts\": 1797796541.5956547, \"op\": \"add\", \"id\": \"P2-stage2\", \"project\": \"P2\"}\n{\"ts\": 1797796541.595711, \"op\": \"add\", \"id\": \"P3-stage0\", \"project\": \"P3\"}\n{\"ts\": 1797796541.5957692, \"op\": \"add\", \"id\": \"P3-stage1\", \"project\": \"P3\"}\n{\"ts\": 1797796541.5958283, \"op\": \"add\", \"id\": \"P3-stage2\", \"project\": \"P3\"}\n{\"ts\": 1797796541.596676, \"op\": \"claim\", \"id\": \"P1-stage0\", \"agent\": \"A\", \"project\": \"P1\"}\n{\"ts\": 1797796541.596872, \"op\": \"done\", \"id\": \"P1-stage0\", \"agent\": \"A\"}\n{\"ts\": 1797796541.5970948, \"op\": \"claim\", \"id\": \"P1-stage1\", \"agent\": \"A\", \"project\": \"P1\"}\n{\"ts\": 1797796541.5972137, \"op\": \"done\", \"id\": \"P1-stage1\", \"agent\": \"A\"}\n{\"ts\": 1797796541.5976667, \"op\": \"claim\", \"id\": \"P1-stage2\", \"agent\": \"B\", \"project\": \"P1\"}\n{\"ts\": 1797796541.5978594, \"op\": \"done\", \"id\": \"P1-stage2\", \"agent\": \"B\"}\n{\"ts\": 1797796541.598212, \"op\": \"claim\", \"id\": \"P2-stage0\", \"agent\": \"F\", \"project\": \"P2\"}\n{\"ts\": 1797796541.5992186, \"op\": \"claim\", \"id\": \"P3-stage0\", \"agent\": \"H\", \"project\": \"P3\"}\n{\"ts\": 1797796541.599751, \"op\": \"done\", \"id\": \"P2-stage0\", \"agent\": \"F\"}\n{\"ts\": 1797796541.6001465, \"op\": \"done\", \"id\": \"P3-stage0\", \"agent\": \"H\"}\n{\"ts\": 1797796541.600383, \"op\": \"claim\", \"id\": \"P3-stage1\", \"agent\": \"H\", \"project\": \"P3\"}\n{\"ts\": 1797796541.6005516, \"op\": \"done\", \"id\": \"P3-stage1\", \"agent\": \"H\"}\n{\"ts\": 1797796541.6008024, \"op\": \"claim\", \"id\": \"P3-stage2\", \"agent\": \"H\", \"project\": \"P3\"}\n{\"ts\": 1797796541.6009736, \"op\": \"claim\", \"id\": \"P2-stage1\", \"agent\": \"A\", \"project\": \"P2\"}\n{\"ts\": 1797796541.6014948, \"op\": \"done\", \"id\": \"P3-stage2\", \"agent\": \"H\"}\n{\"ts\": 1797796541.6017241, \"op\": \"done\", \"id\": \"P2-stage1\", \"agent\": \"A\"}\n{\"ts\": 1797796541.6018593, \"op\": \"claim\", \"id\": \"P2-stage2\", \"agent\": \"A\", \"project\": \"P2\"}\n{\"ts\": 1797796541.6019187, \"op\": \"done\", \"id\": \"P2-stage2\", \"agent\": \"A\"}\n",
-  "events_sha256": "03e78ad3dc185b5e9b6c029be29287a68fa9635d51a2a84ded0406bb688ca425",
+  "events_stable_sha256": "655ea8184693968ad4b25d222df5c70516e10f743f31aff51636faa7aa098608",
   "generator": "scripts/gen_manifest.py",
   "results": [
     {
@@ -17,13 +16,13 @@
       "task_id": "P1-stage1"
     },
     {
-      "agent_id": "B",
+      "agent_id": "C",
       "outcome": "done-P1-stage2",
       "project_id": "P1",
       "task_id": "P1-stage2"
     },
     {
-      "agent_id": "F",
+      "agent_id": "E",
       "outcome": "done-P2-stage0",
       "project_id": "P2",
       "task_id": "P2-stage0"
@@ -47,17 +46,180 @@
       "task_id": "P3-stage0"
     },
     {
-      "agent_id": "H",
+      "agent_id": "B",
       "outcome": "done-P3-stage1",
       "project_id": "P3",
       "task_id": "P3-stage1"
     },
     {
-      "agent_id": "H",
+      "agent_id": "B",
       "outcome": "done-P3-stage2",
       "project_id": "P3",
       "task_id": "P3-stage2"
     }
   ],
-  "seed": 42
+  "stable_events": [
+    {
+      "agent": "",
+      "id": "P1-stage0",
+      "op": "add",
+      "project": "P1"
+    },
+    {
+      "agent": "",
+      "id": "P1-stage1",
+      "op": "add",
+      "project": "P1"
+    },
+    {
+      "agent": "",
+      "id": "P1-stage2",
+      "op": "add",
+      "project": "P1"
+    },
+    {
+      "agent": "",
+      "id": "P2-stage0",
+      "op": "add",
+      "project": "P2"
+    },
+    {
+      "agent": "",
+      "id": "P2-stage1",
+      "op": "add",
+      "project": "P2"
+    },
+    {
+      "agent": "",
+      "id": "P2-stage2",
+      "op": "add",
+      "project": "P2"
+    },
+    {
+      "agent": "",
+      "id": "P3-stage0",
+      "op": "add",
+      "project": "P3"
+    },
+    {
+      "agent": "",
+      "id": "P3-stage1",
+      "op": "add",
+      "project": "P3"
+    },
+    {
+      "agent": "",
+      "id": "P3-stage2",
+      "op": "add",
+      "project": "P3"
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage0",
+      "op": "claim",
+      "project": "P1"
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage0",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage1",
+      "op": "claim",
+      "project": "P1"
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage1",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "E",
+      "id": "P2-stage0",
+      "op": "claim",
+      "project": "P2"
+    },
+    {
+      "agent": "H",
+      "id": "P3-stage0",
+      "op": "claim",
+      "project": "P3"
+    },
+    {
+      "agent": "C",
+      "id": "P1-stage2",
+      "op": "claim",
+      "project": "P1"
+    },
+    {
+      "agent": "E",
+      "id": "P2-stage0",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "H",
+      "id": "P3-stage0",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "C",
+      "id": "P1-stage2",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage1",
+      "op": "claim",
+      "project": "P3"
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage1",
+      "op": "claim",
+      "project": "P2"
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage1",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage2",
+      "op": "claim",
+      "project": "P3"
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage1",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage2",
+      "op": "claim",
+      "project": "P2"
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage2",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage2",
+      "op": "done",
+      "project": ""
+    }
+  ]
 }

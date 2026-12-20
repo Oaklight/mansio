@@ -98,7 +98,7 @@ class FlockQueue:
 
         return self._atomic(_do)
 
-    def done(self, agent_id: str, task_id: str, outcome: str) -> None:
+    def done(self, agent_id: str, task_id: str, outcome: str, fence: int | None = None) -> None:
         def _do() -> None:
             lines = list(open(self.path / "claimed.jsonl"))
             for ln in lines:
@@ -125,7 +125,7 @@ class FlockQueue:
 
         return self._atomic(_do)
 
-    def release(self, agent_id: str, task_id: str) -> None:
+    def release(self, agent_id: str, task_id: str, fence: int | None = None) -> None:
         def _do() -> None:
             lines = list(open(self.path / "claimed.jsonl"))
             for ln in lines:
@@ -250,6 +250,42 @@ class MailboxQueue:
                     con.commit()
                 finally:
                     con.close()
+                # retry same pid: attempt to claim the satisfiable target again
+                import sqlite3 as _sq3
+                # Instead, loop again - set up retry by trying targeted claim
+                # targeted claim via direct SQL for tid
+                try:
+                    _con2 = _sq3.connect(str(self.db_path))
+                    _con2.execute("BEGIN IMMEDIATE")
+                    _r = _con2.execute("SELECT * FROM mailbox_messages WHERE id=? AND status='pending'", (target_id,)).fetchone()
+                    if _r:
+                        import time as _t2
+                        _now = int(_t2.time()*1000)
+                        _con2.execute("UPDATE mailbox_messages SET status='claimed', attempt=attempt+1, fence=fence+1, revision=revision+1, claim_owner=?, claimed_at_ms=?, lease_until_ms=?, updated_at_ms=? WHERE id=? AND status='pending'", (agent_id, _now, _now+self.lease_ms, _now, target_id))
+                        if _con2.total_changes:
+                            _con2.execute("COMMIT")
+                            _con2b = _sq3.connect(str(self.db_path))
+                            _con2b.row_factory = __import__("sqlite3").Row
+                            _r2 = _con2b.execute("SELECT * FROM mailbox_messages WHERE id=?", (target_id,)).fetchone()
+                            _con2b.close()
+                            from mansio_v1.mailbox import Claim as _Cl2
+                            c2 = _Cl2(message_id=_r2["id"], recipient=_r2["recipient"], sender=_r2["sender"], body=_r2["body"], owner=_r2["claim_owner"], fence=_r2["fence"], revision=_r2["revision"], attempt=_r2["attempt"], claimed_at_ms=_r2["claimed_at_ms"], lease_until_ms=_r2["lease_until_ms"])
+                            body = json.loads(c2.body)
+                            with self._leases_lock:
+                                self._leases[c2.message_id] = c2
+                            _con2.close()
+                            return Task(id=c2.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"])
+                    _con2.execute("ROLLBACK")
+                except Exception:
+                    try:
+                        _con2.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                finally:
+                    try:
+                        _con2.close()
+                    except Exception:
+                        pass
                 continue
             body = json.loads(c.body)
             with self._leases_lock:
@@ -257,22 +293,26 @@ class MailboxQueue:
             return Task(id=c.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"])
         return None
 
-    def done(self, agent_id: str, task_id: str, outcome: str) -> None:
+    def done(self, agent_id: str, task_id: str, outcome: str, fence: int | None = None) -> None:
         with self._leases_lock:
             c = self._leases.get(task_id)
             if not c:
                 raise KeyError(task_id)
             # verify owner matches acking agent (fence via claim_owner check in mailbox)
-            if c.owner != agent_id or c.message_id != task_id:
+            check_fence = fence if fence is not None else c.fence
+            if c.owner != agent_id or c.message_id != task_id or c.fence != check_fence:
                 raise PermissionError(f"stale fence: {task_id} owned by {c.owner!r} not {agent_id!r}")
             self._leases.pop(task_id, None)
         mbox = self._mbox()
         mbox.ack(c, result=outcome)
 
-    def release(self, agent_id: str, task_id: str) -> None:
+    def release(self, agent_id: str, task_id: str, fence: int | None = None) -> None:
         with self._leases_lock:
             c = self._leases.get(task_id)
             if not c or c.owner != agent_id:
+                return
+            check_fence = fence if fence is not None else c.fence
+            if c.fence != check_fence:
                 return
             self._leases.pop(task_id, None)
         # only release if DB still holds our fence

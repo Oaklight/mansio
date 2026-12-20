@@ -148,3 +148,46 @@ def test_cross_thread_add() -> None:
     th.start()
     th.join()
     assert not errs, errs
+
+def test_same_agent_stale_done_fenced() -> None:
+    from mansio_v1.scheduler import MailboxQueue
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db", lease_ms=1000)
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T3", project_id="P1", title="t3"))
+    c1 = q.claim("A", "P1")
+    assert c1 is not None
+    fence1 = q._leases["T3"].fence  # type: ignore[attr-defined]
+    import time
+    time.sleep(1.3)
+    c2 = q.claim("A", "P1")
+    assert c2 is not None
+    fence2 = q._leases["T3"].fence  # type: ignore[attr-defined]
+    assert fence2 != fence1
+    # stale fence should be rejected
+    try:
+        q.done("A", "T3", "stale-A-outcome", fence=fence1)
+        raise AssertionError("stale fence should be rejected")
+    except PermissionError:
+        pass
+    # current fence succeeds
+    q.done("A", "T3", "new-A-outcome", fence=fence2)
+
+
+def test_dependency_head_of_line_no_livelock() -> None:
+    from mansio_v1.scheduler import MailboxQueue
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db")
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="blocked", project_id="P1", title="blocked", requires=["never-done"]))
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="ready", project_id="P1", title="ready"))
+    c = q.claim("A", "P1")
+    assert c is not None and c.id == "ready"
+    q.done("A", "ready", "ok")
+    # blocked still pending, not dead
+    import sqlite3
+    con = sqlite3.connect(str(tmp / "mbox.db"))
+    row = con.execute("SELECT status, attempt FROM mailbox_messages WHERE id='blocked'").fetchone()
+    assert row[0] == "pending"
+    assert row[1] == 0
+
