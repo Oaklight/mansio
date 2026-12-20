@@ -1,6 +1,10 @@
 {
+  "api_key_handling": {
+    "scan_note": "A one-off in-session scan of output/log files against the process environment value reported no match. The key and a reproducible scan procedure are not present in git; treat the scan as an unverified session observation.",
+    "scan_status": "not_reproducible_from_archive",
+    "script_literal_api_key_recorded": false
+  },
   "api_key_recorded": false,
-  "api_key_scanned_clean": true,
   "artifacts": [
     {
       "digest": "sha256:9d13dafc5fb0bdb7ba41b0d5ad98cb5b85bdaf90056c4669799b9bb9fead76e2",
@@ -19,11 +23,64 @@
       "size": 122
     }
   ],
-  "captured_at_utc": "2026-12-19T23:59:20Z",
-  "command": "timeout 300 python3 scripts/e2e_two_agent.py --workdir <tmp_local_ext4>",
+  "command": "timeout 300 python3 /home/pding/projects/mansio-v1-runtime-e2e/scripts/e2e_two_agent.py --workdir /tmp/mansio-v1-smoke-b4d5bc0-3117Ks",
+  "connect_to": [
+    "127.0.0.1",
+    18443
+  ],
+  "curation_added_fields": [
+    "api_key_handling",
+    "command",
+    "curation_added_fields",
+    "cwd",
+    "exit_code",
+    "fields_from_script_stdout",
+    "filesystem_post_hoc_check",
+    "kind",
+    "manifest_assembled_at_utc",
+    "manifest_origin",
+    "model_requested",
+    "model_returned",
+    "policy",
+    "raw_stdout_post_hoc_observation",
+    "script",
+    "script_sha256",
+    "session_observations_not_raw_archived",
+    "source_commit",
+    "sqlite_location",
+    "tunnel",
+    "verification_limitations"
+  ],
+  "cwd": "/home/pding/projects/mansio-v1-runtime-e2e",
+  "db": "/tmp/mansio-v1-smoke-b4d5bc0-3117Ks/mansio.db",
   "elapsed_s": 3.533,
-  "errors": [],
   "exit_code": 0,
+  "fields_from_script_stdout": [
+    "api_key_recorded",
+    "artifacts",
+    "connect_to",
+    "db",
+    "elapsed_s",
+    "final",
+    "gateway_errors",
+    "host",
+    "messages",
+    "model",
+    "ok",
+    "probe",
+    "turns"
+  ],
+  "filesystem_post_hoc_check": {
+    "commands": [
+      "findmnt -T /tmp/mansio-v1-smoke-b4d5bc0-3117Ks/mansio.db -o target,fstype,source -n",
+      "df -T /tmp/mansio-v1-smoke-b4d5bc0-3117Ks/mansio.db"
+    ],
+    "correction": "The earlier archive said 'local tmp ext4 workdir'. That was unsupported and wrong; the observed filesystem is tmpfs (not ext4, not NFS). Capture-time filesystem was not recorded.",
+    "df_row": "tmpfs tmpfs 16173476 6378676 9794800 40% /tmp",
+    "findmnt_output": "/tmp tmpfs tmpfs",
+    "observed_at_utc": "2026-12-20T01:51:36Z",
+    "timing": "post-hoc after the run; not captured during the smoke"
+  },
   "final": {
     "artifact": {
       "content": {
@@ -40,9 +97,10 @@
     "text": "OK"
   },
   "gateway_errors": [],
-  "http_status": 200,
-  "http_status_evidence": "probe recorded HTTP 200; each turn reaches acked only after a 200 response (non-200 raises RosettaError)",
+  "host": "rosetta.service.oaklight.top",
   "kind": "single low-call sequential smoke (1 probe + 3 turns, concurrency 1)",
+  "manifest_assembled_at_utc": "2026-12-19T23:59:20Z",
+  "manifest_origin": "hand-curated summary assembled from script stdout and session observations after the run; not raw captured stdout/stderr; no generator script is committed",
   "messages": [
     {
       "attempt": 1,
@@ -81,16 +139,17 @@
       "status": "pending"
     }
   ],
+  "model": "inkling-2-small",
   "model_requested": "inkling-2-small",
   "model_returned": "inkling-2-small",
   "ok": true,
   "policy": {
-    "authorization_basis": "user-level bounded research authorization; no site-owner ticket",
-    "live_sqlite_on_nfs": false,
+    "authorization_basis": "user-level only; no site-owner ticket or quota confirmation is recorded in this archive",
+    "load_note": "The smoke script performs 1 probe plus 3 sequential turns (4 model requests); no stress/load harness was run. This is a script property and session observation, not a raw transcript in this archive.",
     "load_or_stress_run": false,
     "site_owner_specific_approval": "unconfirmed",
-    "site_policy_checked": true,
-    "sqlite_location": "local tmp ext4 workdir"
+    "site_policy_checked_in_archive": false,
+    "site_policy_note": "Policy references were read during the session from external peer docs (docs/migration/lambda10-v1-experiments.md in another worktree and server-management/docs/rosetta-access-anl.md); they are not archived here and no node-policy or quota evidence was captured."
   },
   "probe": {
     "finish_reason": "stop",
@@ -104,27 +163,51 @@
       "total_tokens": 60
     }
   },
+  "raw_stdout_post_hoc_observation": {
+    "exists_at_observation": true,
+    "mtime_observed": "2026-12-19T23:59:05Z (stat: 2026-12-19 17:59:05 -0600)",
+    "note": "Session tmp file observed post-hoc; not archived in git and its capture-time provenance cannot be proven from this archive.",
+    "observed_at_utc": "2026-12-20T01:51:36Z",
+    "path": "/tmp/mansio-v1-smoke-b4d5bc0-result.json",
+    "raw_stderr_path": "/tmp/mansio-v1-smoke-b4d5bc0-stderr.log",
+    "raw_stderr_size_bytes": 0,
+    "sha256_observed": "6f443d71667877105a54c0665f110ab952ff48b878c1fa63b36482a0137f0f07",
+    "size_bytes": 2866
+  },
   "record": "mansio-v1-runtime-e2e-live-smoke",
   "script": "scripts/e2e_two_agent.py",
   "script_sha256": "28d62c4fc38fff97d3a68e361616fa82db6516696439e204739b4db15dc53b6b",
+  "session_observations_not_raw_archived": {
+    "exit_code": 0,
+    "exit_code_note": "Observed by session shell; raw shell transcript not archived",
+    "filesystem": "See filesystem_post_hoc_check (post-hoc only)",
+    "stderr_bytes": 0,
+    "stderr_note": "Empty session stderr file observed post-hoc; raw stderr not archived in git",
+    "tunnel": "See tunnel (session command outputs, not archived raw)"
+  },
   "source_commit": "b4d5bc0d40234a9040369f0ff26da197183055a6",
-  "stderr_bytes": 0,
+  "sqlite_location": "/tmp/mansio-v1-smoke-b4d5bc0-3117Ks/mansio.db",
   "tunnel": {
     "connect_to": [
       "127.0.0.1",
       18443
     ],
-    "documented": true,
+    "documented_source": "server-management/docs/rosetta-access-anl.md (external doc read in session; not archived in PR)",
+    "exact_local_forward_command": "ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -N -L 127.0.0.1:18443:127.0.0.1:18443 lambda10",
     "host": "rosetta.service.oaklight.top",
-    "lambda10_health": {
-      "http_status": 200,
-      "remote_ip": "127.0.0.1",
-      "ssl_verify_result": 0
-    },
-    "lambda10_listener": "127.0.0.1:18443",
+    "public_dns_basis": "Adapter connects a socket directly to connect_to 127.0.0.1:18443; no capture-time DNS/packet log is archived.",
     "public_dns_used": false,
-    "transport": "temporary ssh local forward 127.0.0.1:18443 -> lambda10 127.0.0.1:18443, closed after run",
-    "workstation_unit": "lambda10-rosetta-tunnel.service active"
+    "session_observations_not_raw_archived": {
+      "lambda10_health": {
+        "http_status": 200,
+        "remote_ip": "127.0.0.1",
+        "ssl_verify_result": 0
+      },
+      "lambda10_listener": "127.0.0.1:18443",
+      "local_forward_after_run": "closed",
+      "workstation_unit": "lambda10-rosetta-tunnel.service active"
+    },
+    "transport_note": "Temporary SSH local forward was started for the smoke and killed afterwards; session observation, not raw transcript"
   },
   "turns": [
     {
@@ -175,5 +258,16 @@
         "total_tokens": 227
       }
     }
+  ],
+  "verification_limitations": [
+    "This manifest and companion log are hand-curated summaries, not raw stdout/stderr transcripts; no generator script is committed.",
+    "Only the normal happy path is shown: attempt=1/fence=1 for all acked rows; stale-lease rejection, takeover fencing, crash replay and contention are covered only by offline tests.",
+    "Per-turn HTTP status is not directly recorded by the script at b4d5bc0; only the probe has an explicit http_status=200. A 200 per acked turn is an inference from the success path (non-200 raises RosettaError), not a recorded per-turn value.",
+    "Filesystem type was checked only post-hoc (tmpfs), not captured during the run; the earlier unsupported 'ext4' claim is retracted.",
+    "Site-policy check, node-policy and quota evidence were not captured in this archive; site_owner_specific_approval remains unconfirmed and authorization was user-level only.",
+    "api_key_recorded=false is a script literal; the one-off key scan is not reproducible from committed files.",
+    "gateway_errors=[] is the script success-path literal; raw stdout has no error field on success.",
+    "Live model output, token counts and elapsed time are not independently reproducible without the tunnel, key and lambda10 access; deterministic IDs, digests and metadata structure are reproducible offline.",
+    "Raw stdout/stderr and raw HTTP transcripts were not committed; the raw stdout file remained under /tmp and was only observed post-hoc as recorded above."
   ]
 }

@@ -91,7 +91,8 @@ New stdlib modules:
 Schema ownership stays namespaced: `runtime_meta` stores schema version 1 and
 `runtime_effects` holds results. The module never reads or writes
 `PRAGMA user_version`, so mailbox, artifact catalog, and runtime journal share
-one SQLite file on local ext4.
+one SQLite file on a local non-NFS filesystem (ext4 is the intended active
+storage; the live smoke below used `/tmp` tmpfs, checked post-hoc).
 
 ### Safe points, budget, revision (selective RFC #584)
 
@@ -183,9 +184,16 @@ mailbox rows (three acked, final pending for `user`), final hop 3, final
 artifact `sha256:f0bdd81e...` resolving as `user` with `pass: true`, elapsed
 about 2.5 s. (Re-run values vary by model output.) The script now runs one
 initial `probe()` request before those turns; the observation above predates
-that probe addition. A sanitized smoke manifest and log captured at exact HEAD
-`b4d5bc0` are archived under
-`results/runtime-e2e/2026-12-19-smoke-b4d5bc0.manifest.json` and `.log`.
+that probe addition. A hand-curated, sanitized summary manifest and summary
+log from a smoke at exact HEAD `b4d5bc0` are archived under
+`results/runtime-e2e/2026-12-19-smoke-b4d5bc0.manifest.json` and `.log`; they
+are not raw stdout/stderr transcripts and have no committed generator. The
+manifest records its own provenance limits: the earlier unsupported ext4
+claim is corrected by a post-hoc tmpfs check, per-turn HTTP status was not
+directly recorded, site policy is not verified in the archive, and the key
+scan is not reproducible from committed files. Live model outputs and token
+counts are not independently reproducible without tunnel/key access;
+deterministic IDs, digests and metadata structure are reproducible offline.
 
 ## Limits and rollback
 
