@@ -1,0 +1,60 @@
+{
+  "count": 9,
+  "events_sha256": "0dca0a10ee8da995be9742867b8b41ac6a1754a34bb1a3907cc1e77f6055a160",
+  "results": [
+    {
+      "agent_id": "A",
+      "outcome": "done-P1-stage0",
+      "project_id": "P1",
+      "task_id": "P1-stage0"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P1-stage1",
+      "project_id": "P1",
+      "task_id": "P1-stage1"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P1-stage2",
+      "project_id": "P1",
+      "task_id": "P1-stage2"
+    },
+    {
+      "agent_id": "E",
+      "outcome": "done-P2-stage0",
+      "project_id": "P2",
+      "task_id": "P2-stage0"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P2-stage1",
+      "project_id": "P2",
+      "task_id": "P2-stage1"
+    },
+    {
+      "agent_id": "G",
+      "outcome": "done-P2-stage2",
+      "project_id": "P2",
+      "task_id": "P2-stage2"
+    },
+    {
+      "agent_id": "B",
+      "outcome": "done-P3-stage0",
+      "project_id": "P3",
+      "task_id": "P3-stage0"
+    },
+    {
+      "agent_id": "G",
+      "outcome": "done-P3-stage1",
+      "project_id": "P3",
+      "task_id": "P3-stage1"
+    },
+    {
+      "agent_id": "G",
+      "outcome": "done-P3-stage2",
+      "project_id": "P3",
+      "task_id": "P3-stage2"
+    }
+  ]
+}

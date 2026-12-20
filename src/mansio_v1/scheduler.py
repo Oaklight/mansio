@@ -162,7 +162,7 @@ class MailboxQueue:
         self.db_path = Path(db_path)
         self.lease_ms = lease_ms
         self._local = threading.local()
-        self._main_mbox: Any = None
+        self._local_main: Any = None
         self._leases: dict[str, Any] = {}
         self._leases_lock = threading.Lock()
 
@@ -174,11 +174,11 @@ class MailboxQueue:
         return self._local.mbox
 
     def _main(self) -> Any:
-        if self._main_mbox is None:
+        # thread-local to avoid cross-thread ProgrammingError
+        if not hasattr(self._local, 'main_mbox'):
             from mansio_v1.mailbox import Mailbox
-
-            self._main_mbox = Mailbox(str(self.db_path))
-        return self._main_mbox
+            self._local.main_mbox = Mailbox(str(self.db_path))
+        return self._local.main_mbox
 
     def add(self, task: Task) -> str:
         self._main().enqueue(task.project_id, json.dumps({"title": task.title, "payload": task.payload, "requires": task.requires}), sender=task.project_id, message_id=task.id)
@@ -189,7 +189,7 @@ class MailboxQueue:
 
         con = sqlite3.connect(str(self.db_path))
         try:
-            return {r[0] for r in con.execute("SELECT message_id FROM mailbox_messages WHERE status='acked'")}
+            return {r[0] for r in con.execute("SELECT id FROM mailbox_messages WHERE status='acked'")}
         except sqlite3.OperationalError:
             return set()
         finally:
@@ -205,19 +205,15 @@ class MailboxQueue:
             body = json.loads(c.body)
             done = self._done_ids(mbox)
             if any(d not in done for d in body.get("requires", [])):
-                # dependency not satisfied: release without ack by letting lease expire via recover pattern
-                # Re-enqueue semantics: ack with result then re-add? Instead just ack and re-add is wrong.
-                # Correct: do not ack; let caller handle. For now, release via ack+re-enqueue atomically
-                # We use ack to clear claim then re-enqueue same message
+                import sqlite3 as _sql
+                con = _sql.connect(str(self.db_path))
                 try:
-                    mbox.ack(c, result="deferred:requires")
-                except Exception:
-                    pass
-                # re-enqueue same task id
-                try:
-                    mbox.enqueue(pid, c.body, sender=pid, message_id=c.message_id + "-retry")
-                except Exception:
-                    pass
+                    con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL, fence=fence WHERE id=?", (c.message_id,))
+                    con.commit()
+                finally:
+                    con.close()
+                with self._leases_lock:
+                    self._leases.pop(c.message_id, None)
                 continue
             with self._leases_lock:
                 self._leases[c.message_id] = c
@@ -226,15 +222,27 @@ class MailboxQueue:
 
     def done(self, agent_id: str, task_id: str, outcome: str) -> None:
         with self._leases_lock:
-            c = self._leases.pop(task_id, None)
-        if not c:
-            raise KeyError(task_id)
+            c = self._leases.get(task_id)
+            if not c:
+                raise KeyError(task_id)
+            # verify owner matches acking agent (fence via claim_owner check in mailbox)
+            if c.owner != agent_id:
+                raise PermissionError(f"stale fence: {task_id} owned by {c.owner!r} not {agent_id!r}")
+            self._leases.pop(task_id, None)
         mbox = self._mbox()
         mbox.ack(c, result=outcome)
 
     def release(self, agent_id: str, task_id: str) -> None:
         with self._leases_lock:
-            self._leases.pop(task_id, None)
+            c = self._leases.pop(task_id, None)
+        if c:
+            import sqlite3 as _sql2
+            con = _sql2.connect(str(self.db_path))
+            try:
+                con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL WHERE id=?", (c.message_id,))
+                con.commit()
+            finally:
+                con.close()
 
 
 @dataclass

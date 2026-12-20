@@ -81,3 +81,70 @@ def test_provenance_manifest_exists() -> None:
     assert any(e["op"] == "add" for e in events)
     assert any(e["op"] == "claim" for e in events)
     assert any(e["op"] == "done" for e in events)
+
+def test_mailbox_dependency_order() -> None:
+    from mansio_v1.scheduler import MailboxQueue
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db")
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="P1-s0", project_id="P1", title="s0"))
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="P1-s1", project_id="P1", title="s1", requires=["P1-s0"]))
+    c1 = q.claim("A", "P1")
+    assert c1 is not None and c1.id == "P1-s0"
+    # s1 blocked until s0 done
+    c2 = q.claim("B", "P1")
+    assert c2 is None
+    q.done("A", "P1-s0", "ok")
+    c3 = q.claim("B", "P1")
+    assert c3 is not None and c3.id == "P1-s1"
+
+
+def test_stale_fence_rejected() -> None:
+    from mansio_v1.scheduler import MailboxQueue
+    import time
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db", lease_ms=5000)
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T1", project_id="P1", title="t1"))
+    q.claim("A", "P1")
+    time.sleep(5.2)
+    c2 = q.claim("B", "P1")
+    assert c2 is not None
+    try:
+        q.done("A", "T1", "stale")
+        raise AssertionError("stale should be rejected")
+    except (PermissionError, KeyError):
+        pass
+
+
+def test_release_requeues() -> None:
+    from mansio_v1.scheduler import MailboxQueue
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db")
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T1", project_id="P1", title="t1"))
+    q.claim("A", "P1")
+    q.release("A", "T1")
+    c = q.claim("B", "P1")
+    assert c is not None and c.id == "T1"
+
+
+def test_cross_thread_add() -> None:
+    from mansio_v1.scheduler import MailboxQueue
+    import threading
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db")
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T0", project_id="P1", title="t0"))
+    errs: list[str] = []
+
+    def add_in_thread() -> None:
+        try:
+            q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T1", project_id="P1", title="t1"))
+        except Exception as e:
+            errs.append(str(e))
+
+    th = threading.Thread(target=add_in_thread)
+    th.start()
+    th.join()
+    assert not errs, errs
