@@ -94,7 +94,8 @@ def test_mailbox_dependency_order() -> None:
     # s1 blocked until s0 done
     c2 = q.claim("B", "P1")
     assert c2 is None
-    q.done("A", "P1-s0", "ok")
+    fence = q._leases["P1-s0"].fence
+    q.done("A", "P1-s0", "ok", fence=fence)
     c3 = q.claim("B", "P1")
     assert c3 is not None and c3.id == "P1-s1"
 
@@ -111,7 +112,8 @@ def test_stale_fence_rejected() -> None:
     c2 = q.claim("B", "P1")
     assert c2 is not None
     try:
-        q.done("A", "T1", "stale")
+        fence = q._leases["T1"].fence
+        q.done("A", "T1", "stale", fence=fence)
         raise AssertionError("stale should be rejected")
     except (PermissionError, KeyError):
         pass
@@ -124,7 +126,8 @@ def test_release_requeues() -> None:
     q = MailboxQueue(tmp / "mbox.db")
     q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T1", project_id="P1", title="t1"))
     q.claim("A", "P1")
-    q.release("A", "T1")
+    fence = q._leases["T1"].fence
+    q.release("A", "T1", fence=fence)
     c = q.claim("B", "P1")
     assert c is not None and c.id == "T1"
 
@@ -183,11 +186,11 @@ def test_dependency_head_of_line_no_livelock() -> None:
     q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="ready", project_id="P1", title="ready"))
     c = q.claim("A", "P1")
     assert c is not None and c.id == "ready"
-    q.done("A", "ready", "ok")
+    fence = q._leases["ready"].fence
+    q.done("A", "ready", "ok", fence=fence)
     # blocked still pending, not dead
     import sqlite3
     con = sqlite3.connect(str(tmp / "mbox.db"))
     row = con.execute("SELECT status, attempt FROM mailbox_messages WHERE id='blocked'").fetchone()
     assert row[0] == "pending"
     assert row[1] == 0
-

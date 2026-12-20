@@ -21,6 +21,7 @@ class Task:
     id: str
     project_id: str
     title: str
+    fence: int = 0
     payload: dict[str, Any] = field(default_factory=dict)
     requires: list[str] = field(default_factory=list)
 
@@ -93,7 +94,7 @@ class FlockQueue:
                 open(self.path / "events.log", "a").write(
                     json.dumps({"ts": time.time(), "op": "claim", "id": r["id"], "agent": agent_id, "project": r["project_id"]}) + "\n"
                 )
-                return Task(id=r["id"], project_id=r["project_id"], title=r["title"], payload=r["payload"], requires=r["requires"])
+                return Task(id=r["id"], project_id=r["project_id"], title=r["title"], payload=r["payload"], requires=r["requires"], fence=0)
             return None
 
         return self._atomic(_do)
@@ -237,7 +238,7 @@ class MailboxQueue:
                 body = body2
                 with self._leases_lock:
                     self._leases[c.message_id] = c
-                return __import__('mansio_v1.scheduler', fromlist=['Task']).Task(id=c.message_id, project_id=pid, title=body['title'], payload=body['payload'], requires=body['requires'])
+                return __import__('mansio_v1.scheduler', fromlist=['Task']).Task(id=c.message_id, project_id=pid, title=body['title'], payload=body['payload'], requires=body['requires'], fence=c.fence)
             c = mbox.claim(pid, agent_id, lease_ms=self.lease_ms)
             if not c:
                 continue
@@ -274,7 +275,7 @@ class MailboxQueue:
                             with self._leases_lock:
                                 self._leases[c2.message_id] = c2
                             _con2.close()
-                            return Task(id=c2.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"])
+                            return Task(id=c2.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"], fence=c2.fence)
                     _con2.execute("ROLLBACK")
                 except Exception:
                     try:
@@ -290,29 +291,27 @@ class MailboxQueue:
             body = json.loads(c.body)
             with self._leases_lock:
                 self._leases[c.message_id] = c
-            return Task(id=c.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"])
+            return Task(id=c.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"], fence=c.fence)
         return None
 
-    def done(self, agent_id: str, task_id: str, outcome: str, fence: int | None = None) -> None:
+    def done(self, agent_id: str, task_id: str, outcome: str, fence: int) -> None:
         with self._leases_lock:
             c = self._leases.get(task_id)
             if not c:
                 raise KeyError(task_id)
             # verify owner matches acking agent (fence via claim_owner check in mailbox)
-            check_fence = fence if fence is not None else c.fence
-            if c.owner != agent_id or c.message_id != task_id or c.fence != check_fence:
-                raise PermissionError(f"stale fence: {task_id} owned by {c.owner!r} not {agent_id!r}")
+            if c.owner != agent_id or c.message_id != task_id or c.fence != fence:
+                raise PermissionError(f"stale fence: {task_id} owned by {c.owner!r} not {agent_id!r} fence {c.fence}!={fence}")
             self._leases.pop(task_id, None)
         mbox = self._mbox()
         mbox.ack(c, result=outcome)
 
-    def release(self, agent_id: str, task_id: str, fence: int | None = None) -> None:
+    def release(self, agent_id: str, task_id: str, fence: int) -> None:
         with self._leases_lock:
             c = self._leases.get(task_id)
             if not c or c.owner != agent_id:
                 return
-            check_fence = fence if fence is not None else c.fence
-            if c.fence != check_fence:
+            if c.fence != fence:
                 return
             self._leases.pop(task_id, None)
         # only release if DB still holds our fence
@@ -367,7 +366,7 @@ class BipartiteScheduler:
                         except Exception as e:
                             out = f"error:{e}"
                         wall = int((time.monotonic() - start) * 1000)
-                        self.q.done(spec.id, t.id, out)
+                        self.q.done(spec.id, t.id, out, fence=t.fence)
                         with self._lock:
                             self.results.append(RunResult(t.project_id, t.id, spec.id, out, wall, time.time()))
                         break
