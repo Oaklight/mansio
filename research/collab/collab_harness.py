@@ -23,7 +23,6 @@ import json
 import os
 import platform
 import random
-import re
 import resource
 import shutil
 import signal
@@ -1302,7 +1301,6 @@ def run_crash_trial(
 ) -> dict[str, Any]:
     started_at = now_iso()
     jobs = wl.build_jobs(args.jobs, seed)
-    job_by_id = {j["job_id"]: j for j in jobs}
     model = "inkling-2-small"
     crash_point = "before_model" if seed_index % 2 == 0 else "after_model"
     parent = proto_mod.make_protocol(
@@ -1321,7 +1319,6 @@ def run_crash_trial(
     try:
         for job in jobs:
             parent.enqueue_initial(job["job_id"], wl.initial_payload(job))
-        marker_path = trial_dir / "agent-0.crash.json"
         crash_started = time.monotonic()
         crash_proc, metrics0, marker0, log0 = _spawn_worker(
             args=args,

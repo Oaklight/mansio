@@ -7,7 +7,6 @@ lambda10 is checked by the same blob in the run manifest).
 
 from __future__ import annotations
 
-import json
 import sys
 import threading
 import time

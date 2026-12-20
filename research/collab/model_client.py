@@ -17,7 +17,6 @@ import socket
 import ssl
 import threading
 import time
-from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import urlsplit
 

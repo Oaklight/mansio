@@ -27,7 +27,6 @@ def build_jobs(count: int, seed: int) -> list[dict[str, Any]]:
         base = rng.randint(10, 99)
         params = []
         mods = (97, 89, 97)
-        add_final = 0
         templates: list[str] = []
         prompts: list[str] = []
         values: list[int] = []
