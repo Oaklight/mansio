@@ -231,6 +231,37 @@ non-atomicity remains in `MansioProtocol.complete` between the renew, enqueue,
 and ack transactions (the Mailbox API has no multi-message transaction); this
 is a limitation of the convenience wrapper, not a Mailbox invariant change.
 
+## Post-run Ruff-only cleanup (no rerun)
+
+After the final bounded run and review, commit
+`9e018d5ba5e2027f0952df445c631865adbb995c` (parent
+`fcf90d491f92358fd90074ca2dda06f833d809e4`) removed only six unused
+imports/variables flagged by Ruff: `re`, `job_by_id`, and `marker_path` from
+`collab_harness.py`; `Path` from `model_client.py`; `json` from
+`tests/test_collab.py`; and `add_final` from `workload.py`. This cleanup was
+behavior-neutral and **no experiment was rerun**. The committed results,
+manifests, logs, `summary.json`, and `SHA256SUMS` were not edited or
+regenerated, and no fresh experiment evidence is claimed. Historical
+manifests and result provenance intentionally retain the pre-cleanup script
+SHA-256 values from the 2026-12-19 lambda10 run (the scripts were identical at
+run commit `2026dd7ccc70` and pre-cleanup `fcf90d4`):
+
+| Script | Recorded in run manifests and result provenance | Current post-cleanup SHA-256 | Status |
+| --- | --- | --- | --- |
+| `collab_harness.py` | `86440d85246bb08fcfb3dff372c0fcb6ee1ebc5d2016a641632540d8b06b3fa4` | `5722f0a18981c4531ecd8d4ea5e4dd0cc283172b882b287c9c9265a5fb9df55c` | changed (3 unused names removed) |
+| `model_client.py` | `0d9101dfdc8cf102a637bf5b9b429abf52c19fd61df2823e54613a1f18f9ff86` | `6e31ec57724af5ea3224dc5d381b613a227c343118eb98a8897c5d0404038062` | changed (1 unused import removed) |
+| `protocols.py` | `c4cc915b4d98a6be2d170ead98e8e4250468bcb2f35533b433c8cb02579c5614` | `c4cc915b4d98a6be2d170ead98e8e4250468bcb2f35533b433c8cb02579c5614` | unchanged |
+| `workload.py` | `34076e0c6d1e30802009e2250dd308f005a90c129f757c3ab9fcb78c2adf71a7` | `8aa52a11adc450dcfec16c2eb432363ebb8adb5c64f126f040803684a433a141` | changed (1 unused local removed) |
+| `analyze_collab.py` | `f4cba53eb03d58bb1d7fc10954cde37403a6729b6716f2d480e413fc124e5f7b` | `f4cba53eb03d58bb1d7fc10954cde37403a6729b6716f2d480e413fc124e5f7b` | unchanged |
+| `run_collab.sh` | `4b7601a947394cf6593a93bf24a9f818e854858941fe8ea9cd8f2bad0ed9b55a` | `4b7601a947394cf6593a93bf24a9f818e854858941fe8ea9cd8f2bad0ed9b55a` | unchanged |
+| `tests/test_collab.py` | not included in manifest `script_sha256`; pre-cleanup `4c446dc6db4114596cd1aebfd74ca5e9d748f72d007107bbeea244869ddb648a` | `c9cbeb80c355d3b3a8ab3ca3afc1e21da578f95b48132d5ee01041318cecf834` | changed (1 unused import removed) |
+
+The recorded run hashes describe the scripts that produced the committed
+2026-12-19 results; three of the six manifest-tracked scripts have different
+bytes at the post-cleanup HEAD only because of the deletions above. The
+committed `results/` manifests and result provenance are preserved unchanged
+as historical run records, not updated to the current tree.
+
 ## Results (final bounded run)
 
 Final run: **2026-12-19T16:55:12Z to 17:02:30Z on `lambda10`**, research
@@ -501,8 +532,11 @@ pricing data exposed; stale is a no-model probe with no metrics).
   `runner-all.out`.
 - Local verification: `python3 -m pytest research/collab/tests/test_collab.py
   -q` (13 passed) and `python3 -m py_compile research/collab/*.py`; script
-  SHA-256 values in every result/manifest match the committed scripts; all
-  committed result jobs were independently re-checked against the Python
-  oracle by `analyze_collab.py` (`summary.json` checks) and by the reviewer
-  with 0 mismatches. No API key or Bearer credential is present in committed
+  SHA-256 values in every result/manifest match the scripts used for the
+  2026-12-19 run (the pre-cleanup run hashes in the post-run cleanup table),
+  while the post-cleanup HEAD differs for the three manifest-tracked scripts
+  changed by the Ruff-only deletions and was not rerun; all committed result
+  jobs were independently re-checked against the Python oracle by
+  `analyze_collab.py` (`summary.json` checks) and by the reviewer with 0
+  mismatches. No API key or Bearer credential is present in committed
   results, manifests, or logs.
