@@ -157,8 +157,8 @@ class MailboxQueue:
     """Mailbox-backed queue: per-thread connections, configurable lease, proper dependency handling."""
 
     def __init__(self, db_path: Path, lease_ms: int = 120000) -> None:
-        if lease_ms < 5000:
-            raise ValueError("lease_ms must be >= 5000")
+        if lease_ms < 1000:
+            raise ValueError("lease_ms must be >= 1000")
         self.db_path = Path(db_path)
         self.lease_ms = lease_ms
         self._local = threading.local()
@@ -184,6 +184,15 @@ class MailboxQueue:
         self._main().enqueue(task.project_id, json.dumps({"title": task.title, "payload": task.payload, "requires": task.requires}), sender=task.project_id, message_id=task.id)
         return task.id
 
+    def _peek_pending(self, recipient: str) -> list[Any]:
+        import sqlite3 as _sql3
+        con = _sql3.connect(str(self.db_path))
+        try:
+            con.row_factory=__import__("sqlite3").Row
+            return list(con.execute("SELECT id, body FROM mailbox_messages WHERE recipient=? AND status='pending' ORDER BY rowid", (recipient,)).fetchall())
+        finally:
+            con.close()
+
     def _done_ids(self, mbox: Any) -> set[str]:
         import sqlite3
 
@@ -196,25 +205,53 @@ class MailboxQueue:
             con.close()
 
     def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
-        mbox = self._mbox()
+        import sqlite3 as _sql
         projects = [project_id] if project_id else ["P1", "P2", "P3"]
         for pid in projects:
+            # peek: find first pending task whose requires are satisfied, without claiming
+            done = self._done_ids(self._mbox())
+            pending = self._peek_pending(pid)
+            target_id = None
+            for row in pending:
+                body = json.loads(row["body"])
+                if all(d in done for d in body.get("requires", [])):
+                    target_id = row["id"]
+                    break
+            mbox = self._mbox()
+            if target_id is None:
+                c = mbox.claim(pid, agent_id, lease_ms=self.lease_ms)
+                if not c:
+                    continue
+                # reclaimed expired task: check if now satisfiable
+                body2 = __import__('json').loads(c.body)
+                done2 = self._done_ids(mbox)
+                if any(d not in done2 for d in body2.get('requires', [])):
+                    import sqlite3 as _sqx
+                    _con = _sqx.connect(str(self.db_path))
+                    try:
+                        _con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL WHERE id=? AND claim_owner=? AND fence=?", (c.message_id, agent_id, c.fence))
+                        _con.commit()
+                    finally:
+                        _con.close()
+                    continue
+                body = body2
+                with self._leases_lock:
+                    self._leases[c.message_id] = c
+                return __import__('mansio_v1.scheduler', fromlist=['Task']).Task(id=c.message_id, project_id=pid, title=body['title'], payload=body['payload'], requires=body['requires'])
             c = mbox.claim(pid, agent_id, lease_ms=self.lease_ms)
             if not c:
                 continue
-            body = json.loads(c.body)
-            done = self._done_ids(mbox)
-            if any(d not in done for d in body.get("requires", [])):
-                import sqlite3 as _sql
+            # if claimed task is not the satisfiable one, release it and retry
+            if c.message_id != target_id:
+                # release without attempt inflation via direct reset (only if we hold it)
                 con = _sql.connect(str(self.db_path))
                 try:
-                    con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL, fence=fence WHERE id=?", (c.message_id,))
+                    con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL, fence=fence, attempt=attempt-1 WHERE id=? AND claim_owner=?", (c.message_id, agent_id))
                     con.commit()
                 finally:
                     con.close()
-                with self._leases_lock:
-                    self._leases.pop(c.message_id, None)
                 continue
+            body = json.loads(c.body)
             with self._leases_lock:
                 self._leases[c.message_id] = c
             return Task(id=c.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"])
@@ -226,7 +263,7 @@ class MailboxQueue:
             if not c:
                 raise KeyError(task_id)
             # verify owner matches acking agent (fence via claim_owner check in mailbox)
-            if c.owner != agent_id:
+            if c.owner != agent_id or c.message_id != task_id:
                 raise PermissionError(f"stale fence: {task_id} owned by {c.owner!r} not {agent_id!r}")
             self._leases.pop(task_id, None)
         mbox = self._mbox()
@@ -234,15 +271,18 @@ class MailboxQueue:
 
     def release(self, agent_id: str, task_id: str) -> None:
         with self._leases_lock:
-            c = self._leases.pop(task_id, None)
-        if c:
-            import sqlite3 as _sql2
-            con = _sql2.connect(str(self.db_path))
-            try:
-                con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL WHERE id=?", (c.message_id,))
-                con.commit()
-            finally:
-                con.close()
+            c = self._leases.get(task_id)
+            if not c or c.owner != agent_id:
+                return
+            self._leases.pop(task_id, None)
+        # only release if DB still holds our fence
+        import sqlite3 as _sql2
+        con = _sql2.connect(str(self.db_path))
+        try:
+            con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL WHERE id=? AND claim_owner=? AND fence=?", (c.message_id, agent_id, c.fence))
+            con.commit()
+        finally:
+            con.close()
 
 
 @dataclass
