@@ -135,7 +135,7 @@ class MailboxQueue:
         self.mbox=Mailbox(str(db_path))
         self._leases: dict[str, Any] = {}  # task_id -> claim
     def add(self, task: Task) -> str:
-        self.mbox.enqueue(task.project_id, task.id, json.dumps({"title":task.title,"payload":task.payload,"requires":task.requires}), sender=task.project_id)
+        self.mbox.enqueue(task.project_id, json.dumps({"title":task.title,"payload":task.payload,"requires":task.requires}), sender=task.project_id, message_id=task.id)
         return task.id
     def claim(self, agent_id: str, project_id: str | None = None):
         # poll pending for project
