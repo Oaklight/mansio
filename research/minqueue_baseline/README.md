@@ -1,6 +1,6 @@
 # Minimal reliable SQLite queue baseline vs Mansio mailbox (isolated)
 
-Status: **已完成 (bounded deterministic experiment); independent review pending.** Results are filled from committed raw JSONs only; no invented evidence.
+Status: **已完成 (bounded deterministic experiment; independent review round 1 returned PASS with minor issues; fixes applied and re-review pending).** All results below are filled from committed raw JSONs only; no invented evidence.
 
 This is an independent research track (branch `research/minimal-reliable-queue`, worktree from `main@8c1635c`). It does not modify PR #603, PR #604, PR #605, or the manuscript branch, and it runs no ANL model traffic, network calls, or sustained load.
 
@@ -10,101 +10,106 @@ Can a genuinely minimal reliable SQLite queue — baseline **A** (single `tasks_
 
 Predeclared expectations (committed before the final run; negative outcomes accepted):
 
-- **H1 correctness equivalence:** all three protocols verify every task in the deterministic DAG, with 0 wrong results, 0 duplicate effects, and 0 live threads after join.
-- **H2 performance equivalence / no assumed Mansio benefit:** task latency and wall time are measured with matched trials; if intervals span zero or signs are inconsistent, report equivalence/negative rather than a benefit. Baselines are not intentionally handicapped: same WAL, `synchronous=FULL`, busy timeout, polling, lease, work, and worker count.
+- **H1 correctness:** all three protocols verify every task in the deterministic DAG, with 0 wrong results, 0 duplicate effects, and 0 live threads after join.
+- **H2 performance:** task latency and wall time are measured with matched trials. If intervals span zero or signs are inconsistent, report **no evidence of a material difference / inconclusive**, not proof of equivalence, and not a Mansio benefit. Baselines are not intentionally handicapped: same WAL, `synchronous=FULL`, bounded short-jitter write-lock retry, polling, lease, work, and worker count; per-thread connections.
 - **H3 faults:** all three protocols reject stale same-agent fencing on ack/release and recover after a SIGKILLed lease holder; recovered tasks count only after oracle verification.
 - **H4 complexity:** class/line/import counts are reported as measured; A should be smaller than B and Mansio.
-- **Negative-outcome rule:** no causal claim about model quality, token cost, or real-world long-horizon performance is made from this deterministic harness. Overlap/noise is reported as equivalence; any baseline lead is reported as negative for a Mansio advantage.
+- **Negative-outcome rule:** no causal claim about model quality, token cost, or real-world long-horizon performance is made from this deterministic harness. Any baseline lead is reported as negative for a Mansio advantage, not as a general performance law.
 
 ## What is implemented
 
-- `baseline_queue.py`: `MinimalQueueA` (96 LOC, 5 methods) and `MinimalQueueB` (129 LOC, 5 methods) only; no message/envelope abstractions. SQLite WAL, `synchronous=FULL`, `busy_timeout=10s`, owner-only `0600` files. Claim is one `BEGIN IMMEDIATE` transaction; ack/release require exact owner, fence, and unexpired lease; idempotency-key replay is a no-op and conflicting payload raises `IdempotencyConflict`; expired leases are recovered on claim (`attempt >= max_attempts` → dead). B adds a project column, dependency check in the claim transaction, and project filtering; A is intentionally flat/global (no dependency column, no project isolation).
-- `protocols.py`: thin adapters for A, B, and the real `src/mansio_v1/mailbox.py` `Mailbox`. A and Mansio use the same application-level successor-release dispatcher after ack (neither has a dependency column); B enforces dependencies inside its claim transaction. Mansio uses one recipient per project (`proj:<project>`) and `supersede` as its release primitive. Same `WorkerHandle` logic, lease, poll, and work for all protocols.
-- `workload.py`: identical deterministic 3-stage chains (`p{project}-c{chain}-s{stage}`); `projects=3` = 3 projects × 3 chains × 3 stages = 27 tasks, `projects=1` = 9 tasks. Work is a fixed 2 ms sleep plus a tiny CPU loop and deterministic hash oracle (no model calls; no hidden test suite in this bounded pass).
-- `run_matrix.py`, `crash_worker.py`: bounded deterministic matrix (DAG, crash, stale suites) writing raw per-trial JSON with provenance and script SHA-256. Live SQLite files are created in a local `/var/tmp` temp directory and removed.
-- `analyze.py`: per-config aggregates, matched comparisons (median, bootstrap 95% CI, Cliff's δ), complexity metrics, and `results/summary.json`.
-- `tests/test_minqueue.py`: 13 tests (all pass locally): atomic claim single winner, idempotency/conflict, stale same-agent fencing on ack and release, release-after-ack rejection, blocked dependency, cross-project leakage, all-protocol DAG end-to-end, Mansio cross-project isolation, and 8-worker/3-project assignment balance.
+- `baseline_queue.py`: `MinimalQueueA` (96 class-body LOC, 5 methods) and `MinimalQueueB` (128 class-body LOC, 5 methods) only; no message/envelope abstractions. Shared `BaseQueue` helpers (56 LOC, 8 methods). SQLite WAL, `synchronous=FULL`, owner-only `0600` files; claim is one `BEGIN IMMEDIATE` transaction with bounded short-jitter retry (same lock-contention pattern as the mailbox, not SQLite's default 1–100 ms busy backoff); ack/release require exact owner, fence, and unexpired lease; idempotency-key replay is a no-op and conflicting payload raises `IdempotencyConflict`; expired leases recovered on claim (`attempt >= max_attempts` → dead). B adds a project column, dependency check in the claim SQL (`json_each` LEFT JOIN; missing deps block), and project filtering; A is intentionally flat/global (no dependency column, no project isolation).
+- `protocols.py`: thin adapters for A, B, and the real `src/mansio_v1/mailbox.py` `Mailbox`. A and Mansio use the same application-level successor-release dispatcher after ack (neither has a dependency column); B enforces dependencies inside its claim transaction. Mansio uses one recipient per project (`proj:<project>`). Mailbox has no atomic release primitive: the adapter pre-validates owner/fence/revision/unexpired lease and then calls `supersede` (which itself checks only revision); this pre-check is **not atomic** with `supersede` (documented limitation). A/B validate release atomically inside their own transaction.
+- `workload.py`: identical deterministic 3-stage chains (`p{project}-c{chain}-s{stage}`); `projects=3` = 3 projects × 3 chains × 3 stages = 27 tasks, `projects=1` = 9 tasks. Work is a fixed 2 ms sleep plus a tiny CPU loop and deterministic hash oracle (no model calls; no hidden-test suite in this deterministic pass). Assignment validation requires `workers >= projects`.
+- `run_matrix.py`, `crash_worker.py`: bounded deterministic matrix (DAG, crash, stale) writing raw per-trial JSON with provenance and script SHA-256. DAG workers construct handles and reach a readiness barrier **before** wall/CPU/IO timing starts; `workers_ready`, `workers_active`, and `setup_ms` are recorded. Live SQLite files are created in a local `/var/tmp` temp directory and removed.
+- `analyze.py`: per-config aggregates, matched comparisons (median, bootstrap 95% CI, paired and pooled Cliff's delta), complexity metrics, embedded/current script hashes, and `results/summary.json`.
+- `tests/test_minqueue.py`: **18 tests** (all pass locally): atomic claim single winner; idempotency/conflict (A/B/Mansio); stale same-agent fencing on ack/release; expired release before reclaim; release-after-ack rejection all protocols; successful release/reclaim; blocked dependency including missing dep; cross-project leakage; all-protocol DAG end-to-end; Mansio isolation; B/Mansio idempotency; 8/3 assignment balance and invalid `workers < projects`.
 
 ## Matrix and budgets
 
-- Seeds `20261220,20261221,20261222`; configs `(workers,projects)` = `(1,1),(2,1),(4,1),(8,1),(8,3)`; protocols A, B, Mansio; **45 DAG trials** total (each trial has 9 or 27 tasks).
-- Crash suite: 3 seeds × 3 protocols = 9 trials; one task; child process claims then parent `SIGKILL`s it; crash lease 2000 ms, poll 5 ms; parent waits past lease expiry, reclaims with the **same owner id**, checks no premature claim, stale ack/release rejection, fence advance, and verified completion.
-- Stale suite: 3 seeds × 3 protocols = 9 deterministic no-crash trials; 1000 ms lease; same-agent expiry/reclaim; stale ack/release rejection; duplicate-ack replay.
-- Normal lease 5000 ms, poll 5 ms, work 2 ms, timeout 30 s. Final run pinned to one CPU (`taskset -c 0`, `nice -n 19`, ulimits), local node filesystem **btrfs** (not lambda10 ext4). No model calls, tokens, gateway traffic, or network.
-- Optional C (POSIX file+flock) was not implemented in this bounded pass; A/B/Mansio were the required comparison.
+- Seeds `20261220,20261221,20261222`; configs `(workers,projects)` = `(1,1),(2,1),(4,1),(8,1),(8,3)`; protocols A, B, Mansio; **45 DAG trials** (9 or 27 tasks each; 567 task executions total).
+- Crash: 3 seeds × 3 protocols = 9 trials; **2-stage DAG (root + successor)**, one task claimed by a child process, parent `SIGKILL`s it; crash lease 2000 ms, poll 5 ms; parent waits past lease expiry, reclaims with the **same owner id**, checks no premature claim, stale ack/release rejection, fence advance, idempotent replay, root completion, successor release/completion, and oracle verification.
+- Stale: 3 seeds × 3 protocols = 9 deterministic no-crash trials; 1000 ms lease; checks lease-expired release **before any reclaim**, same-agent expiry/reclaim, stale ack/release after reclaim, idempotent replay.
+- Normal lease 5000 ms, poll 5 ms, work 2 ms, timeout 30 s. Final run pinned to one CPU (`taskset -c 0`, `nice -n 19`, ulimits; recorded in JSON `process_constraints`: affinity `[0]`, nice `19`, RLIMIT_CPU 120 s, RLIMIT_AS 2 GiB, RLIMIT_NOFILE 256, RLIMIT_FSIZE 64 MiB), node-local filesystem **btrfs** (not lambda10 ext4). No model calls, tokens, gateway traffic, or network.
+- Optional C (POSIX file+flock) was not implemented in this bounded pass; A/B/Mansio are the required comparison.
 
-## Results (final run at code commit `8b95fb0`, `source_dirty=false`, 2026-12-20)
+## Results (final rerun at code commit `d06b70e`, `source_dirty=false`, 2026-12-20)
 
-Provenance/toolchain: Python 3.14.10, SQLite 3.55.0, Linux 6.18.68 x86_64, DB root filesystem btrfs; script SHA-256 values are recorded in every suite JSON and in `results/summary.json`; `source_dirty=false`. **No model-backed trials were run** (deterministic full matrix first; no gateway health check or unapproved ANL/network load).
+Provenance/toolchain: Python 3.14.10, SQLite 3.55.0, Linux 6.18.68 x86_64; DB root filesystem btrfs; process constraints above. Script SHA-256 values are recorded in every suite JSON (`provenance.script_sha256`), and `results/summary.json` contains the embedded at-run hashes plus current script hashes. **No model-backed trials were run** (deterministic full matrix first; no gateway health check or unapproved ANL/network load).
 
-### Correctness and aggregate metrics
+### Correctness and faults
 
-- **DAG:** 45/45 trials pass all checks; **567/567 tasks verified**, 0 wrong results, 0 duplicate effects, 0 incomplete tasks, 0 live threads after join. All three protocols 100% verified in every config/seed.
-- **Crash:** 9/9 trials pass; all 9 recovered tasks verified; same-owner reclaim 9/9; no premature claim 9/9; stale ack rejected 9/9; stale release rejected 9/9; fence advanced 9/9. Recovery claim p50 **2039.1 ms** (p95 2051.4), recovery done p50 **2049.7 ms** (p95 2056.4) — dominated by the 2000 ms lease wait, not protocol speed.
-- **Stale:** 9/9 trials pass; stale ack rejected 9/9; stale release rejected 9/9; fence advanced 9/9; duplicate-ack replay 9/9; final acked 9/9; duplicate effects 0.
+- **DAG:** 45/45 trials pass all checks; **567/567 tasks verified**, 0 wrong results, 0 duplicate effects, 0 incomplete tasks, 0 errors, 0 live threads after join. All three protocols 100% verified in every config/seed.
+- **Crash (2-stage DAG):** 9/9 trials pass; **18/18 recovered tasks verified** (root + successor); same-owner reclaim 9/9; no premature claim 9/9; stale ack rejected 9/9; stale release rejected 9/9; fence advanced 9/9; replay no duplicate 9/9; successor released and verified 9/9. Recovery claim p50 **2289.3 ms** (p95 2994.2), recovery done p50 **2308.4 ms** (p95 3012.1) — includes the 2000 ms lease wait plus local fsync/scheduling delay; this is not a protocol-speed comparison.
+- **Stale:** 9/9 trials pass; expired release before reclaim rejected 9/9; stale ack rejected 9/9; stale release after reclaim rejected 9/9; fence advanced 9/9; idempotent replay 9/9; final acked 9/9; duplicate effects 0. Note: for Mansio this relies on the adapter's non-atomic pre-check because `Mailbox` has no atomic release; A/B enforce atomically in their own transaction.
 
-Per-config medians across 3 seeds (table cells are p50 / p95 where two numbers; CPU and IO are p50 per trial; IO is `/proc/self/io` write_bytes delta during the worker phase; DB bytes include db+wal+shm after run):
+### Per-config medians across 3 seeds
 
-| protocol | workers | projects | verified/total tasks | trials | wall ms p50 / p95 | task latency p50 ms | task latency p95 ms | CPU s | IO write bytes | DB bytes | completion Gini |
+Task latency is claim→ack wall time; latency p50/p95 are medians of per-trial p50/p95s across seeds. CPU/IO are per-trial medians; process IO is `/proc/self/io` `write_bytes` delta during the timed worker phase (setup/connection creation excluded); DB bytes include db+wal+shm at end. `active` is median active workers (completed ≥1 task).
+
+| protocol | workers | projects | verified/total (3 seeds) | wall ms p50 / p95 | task p50 ms | task p95 ms | CPU s | IO write bytes | DB bytes | Gini | active |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `A_min_queue` | 1 | 1 | 27/27 | 3 | 36.419 / 37.054 | 3.356 | 3.482 | 0.005 | 1,314,816 | 20,480 | 0.0 |
-| `A_min_queue` | 2 | 1 | 27/27 | 3 | 26.733 / 27.250 | 3.338 | 4.471 | 0.006 | 1,806,336 | 20,480 | 0.056 |
-| `A_min_queue` | 4 | 1 | 27/27 | 3 | 26.288 / 40.717 | 3.410 | 4.453 | 0.006 | 1,806,336 | 20,480 | 0.528 |
-| `A_min_queue` | 8 | 1 | 27/27 | 3 | 41.588 / 41.684 | 3.329 | 3.578 | 0.008 | 1,806,336 | 20,480 | 0.764 |
-| `A_min_queue` | 8 | 3 | 81/81 | 3 | 87.169 / 87.402 | 3.443 | 4.806 | 0.018 | 6,053,888 | 20,480 | 0.699 |
-| `B_min_dep_project_queue` | 1 | 1 | 27/27 | 3 | 33.465 / 35.093 | 2.831 | 3.020 | 0.005 | 1,642,496 | 20,480 | 0.0 |
-| `B_min_dep_project_queue` | 2 | 1 | 27/27 | 3 | 26.284 / 26.728 | 2.834 | 2.977 | 0.005 | 1,658,880 | 20,480 | 0.167 |
-| `B_min_dep_project_queue` | 4 | 1 | 27/27 | 3 | 40.983 / 41.015 | 2.844 | 2.927 | 0.006 | 1,675,264 | 20,480 | 0.583 |
-| `B_min_dep_project_queue` | 8 | 1 | 27/27 | 3 | 41.545 / 41.828 | 2.873 | 2.990 | 0.007 | 1,675,264 | 20,480 | 0.792 |
-| `B_min_dep_project_queue` | 8 | 3 | 81/81 | 3 | 87.351 / 87.366 | 2.826 | 3.775 | 0.016 | 4,263,936 | 20,480 | 0.625 |
-| `mansio_mailbox` | 1 | 1 | 27/27 | 3 | 39.501 / 41.826 | 3.481 | 4.476 | 0.007 | 2,154,496 | 24,576 | 0.0 |
-| `mansio_mailbox` | 2 | 1 | 27/27 | 3 | 28.834 / 30.699 | 4.330 | 5.872 | 0.007 | 2,203,648 | 24,576 | 0.056 |
-| `mansio_mailbox` | 4 | 1 | 27/27 | 3 | 30.159 / 31.570 | 4.632 | 9.174 | 0.008 | 2,187,264 | 24,576 | 0.250 |
-| `mansio_mailbox` | 8 | 1 | 27/27 | 3 | 31.504 / 35.914 | 4.368 | 11.054 | 0.010 | 2,187,264 | 24,576 | 0.625 |
-| `mansio_mailbox` | 8 | 3 | 81/81 | 3 | 62.648 / 67.391 | 7.521 | 28.184 | 0.020 | 5,988,352 | 24,576 | 0.190 |
+| `A_min_queue` | 1 | 1 | 27/27 | 37.678 / 38.879 | 3.477 | 3.668 | 0.006 | 2,134,016 | 20,480 | 0.000 | 1 |
+| `A_min_queue` | 2 | 1 | 27/27 | 29.841 / 30.217 | 4.866 | 5.382 | 0.007 | 2,150,400 | 20,480 | 0.056 | 2 |
+| `A_min_queue` | 4 | 1 | 27/27 | 30.034 / 30.311 | 4.971 | 11.497 | 0.007 | 2,134,016 | 20,480 | 0.250 | 3 |
+| `A_min_queue` | 8 | 1 | 27/27 | 30.321 / 32.404 | 4.327 | 11.952 | 0.008 | 2,183,168 | 20,480 | 0.625 | 3 |
+| `A_min_queue` | 8 | 3 | 81/81 | 66.512 / 67.037 | 6.903 | 29.630 | 0.022 | 6,004,736 | 20,480 | 0.282 | 7 |
+| `B_min_dep_project_queue` | 1 | 1 | 27/27 | 34.912 / 35.719 | 2.908 | 2.980 | 0.006 | 1,609,728 | 20,480 | 0.000 | 1 |
+| `B_min_dep_project_queue` | 2 | 1 | 27/27 | 31.276 / 35.093 | 3.610 | 4.835 | 0.006 | 1,658,880 | 20,480 | 0.167 | 2 |
+| `B_min_dep_project_queue` | 4 | 1 | 27/27 | 27.256 / 28.084 | 3.050 | 9.815 | 0.008 | 1,642,496 | 20,480 | 0.250 | 3 |
+| `B_min_dep_project_queue` | 8 | 1 | 27/27 | 27.516 / 29.719 | 3.232 | 9.167 | 0.009 | 1,675,264 | 20,480 | 0.625 | 3 |
+| `B_min_dep_project_queue` | 8 | 3 | 81/81 | 59.683 / 61.956 | 6.128 | 21.204 | 0.022 | 4,460,544 | 20,480 | 0.097 | 8 |
+| `mansio_mailbox` | 1 | 1 | 27/27 | 39.609 / 40.122 | 3.610 | 3.723 | 0.008 | 2,105,344 | 24,576 | 0.000 | 1 |
+| `mansio_mailbox` | 2 | 1 | 27/27 | 31.749 / 33.977 | 5.202 | 6.540 | 0.008 | 2,105,344 | 24,576 | 0.056 | 2 |
+| `mansio_mailbox` | 4 | 1 | 27/27 | 30.239 / 31.343 | 5.163 | 8.328 | 0.009 | 2,138,112 | 24,576 | 0.250 | 3 |
+| `mansio_mailbox` | 8 | 1 | 27/27 | 30.075 / 32.704 | 4.844 | 10.128 | 0.011 | 2,105,344 | 24,576 | 0.625 | 3 |
+| `mansio_mailbox` | 8 | 3 | 81/81 | 71.730 / 78.121 | 9.939 | 33.616 | 0.027 | 5,955,584 | 24,576 | 0.208 | 8 |
 
-### Matched effect sizes (15 seed/config pairs each; negative = baseline smaller)
+Per-trial setup to ready barrier was 0.36–2.90 ms (p50 by row: A 0.36/0.54/0.91/1.75/1.79; B 0.41/0.62/1.14/2.23/2.25; Mansio 0.54/0.87/1.59/2.86/2.90 ms), excluded from wall/CPU/IO. Effective concurrency at 8 workers/1 project remained 3 active workers for every protocol on this 1-CPU host (2 ms tasks finish before all 8 threads claim); at 8 workers/3 projects 7–8 were active. Worker counts in the table are nominal; active counts and raw per-worker completions are in `results/dag.json`.
 
-- **A − Mansio wall:** median **−2.1 ms**, bootstrap 95% CI **−5.4 to +11.9 ms** (CI spans 0); Cliff's δ **−0.058**; signs 8 negative / 7 positive. Equivalence/no evidence of a wall benefit either way.
-- **B − Mansio wall:** median **+5.6 ms**, bootstrap 95% CI **−3.1 to +12.1 ms** (CI spans 0); Cliff's δ **+0.111**; signs 7 negative / 8 positive. Equivalence/no evidence of a wall benefit.
-- **Task latency p50 (A − Mansio):** median **−1.04 ms**, 14/15 pairs negative. **B − Mansio:** median **−1.56 ms**, 14/15 pairs negative. Mansio's extra revision/meta bookkeeping shows up in per-task p50 at this tiny task size; the absolute difference is sub-2 ms and does not translate into a consistent wall-time gain in this bounded run.
-- **CPU delta:** A − Mansio median **−0.00153 s**; B − Mansio median **−0.00172 s** per trial; both tiny and not a strong claim.
-- **IO/storage:** DB bytes are consistently 20,480 for A/B vs 24,576 for Mansio (extra meta/message schema). Process write bytes are mixed/noisy (e.g. 8w/3p B 4.26 MB vs Mansio 5.99 MB vs A 6.05 MB; 1w B 1.64 MB vs Mansio 2.15 MB vs A 1.31 MB); not a clean IO ranking.
-- **Fairness:** completion Gini is highly variable across configs/seeds (e.g. 8w/3p: A 0.699, B 0.625, Mansio 0.190; 8w/1p: A 0.764, B 0.792, Mansio 0.625). The 8/3 assignment is structurally unbalanced (`p0` 3 workers, `p1` 3, `p2` 2) and only 3 seeds were run; **no fairness superiority is claimed**; raw per-worker/per-project counts are in `results/dag.json`.
+### Matched effect sizes (15 seed/config pairs each; delta = baseline − Mansio, negative = baseline smaller)
 
-### Complexity (measured by `analyze.py`)
+- **A − Mansio wall:** median **−1.93 ms**, bootstrap 95% CI **−4.14 to −0.20 ms** (excludes 0 narrowly); signs 11 negative / 4 positive; paired Cliff's δ **−0.467**, pooled δ **−0.182**.
+- **B − Mansio wall:** median **−4.09 ms**, bootstrap 95% CI **−5.11 to −2.56 ms**; signs 14 negative / 1 positive; paired Cliff's δ **−0.867**, pooled δ **−0.316**.
+- **Task latency p50 (A − Mansio):** median **−0.25 ms**, 13/15 pairs negative. **B − Mansio:** median **−1.65 ms**, 15/15 pairs negative.
+- **CPU delta:** A − Mansio median **−0.00178 s**; B − Mansio median **−0.00194 s** per trial; tiny absolute differences.
+- **IO/storage:** DB bytes are 20,480 for A/B vs 24,576 for Mansio consistently. Process write bytes are mixed/noisy (e.g. 8w/3p B 4.46 MB vs Mansio 5.96 MB vs A 6.00 MB; 1w B 1.61 MB vs Mansio 2.11 MB vs A 2.13 MB; 8w/1p A 2.18 vs B 1.68 vs Mansio 2.11); only DB file size and tiny per-task p50 favor baselines consistently, IO write ranking is not clean.
+- **Fairness:** completion Gini is highly variable (8w/3p: A 0.282, B 0.097, Mansio 0.208; 8w/1p all 0.625; 2w/1p A 0.056, B 0.167, Mansio 0.056); the 8/3 assignment is structurally unbalanced (p0 3 workers, p1 3, p2 2), only 3 seeds ran, and active concurrency varied; **no fairness superiority is claimed**. Raw per-worker/project counts are in `results/dag.json`.
 
-| implementation | code lines | class LOC | methods | top-level imports |
+### Complexity (measured by `analyze.py`; docstrings excluded from code-line count)
+
+| implementation | code lines (excl. docstrings) | class-body LOC | class methods | top-level imports |
 | --- | ---: | ---: | ---: | ---: |
-| `MinimalQueueA` (in `baseline_queue.py`) | 311 (file, A+B shared) | 96 | 5 | 8 (file) |
-| `MinimalQueueB` (in `baseline_queue.py`) | 311 (file, A+B shared) | 129 | 5 | 8 (file) |
-| Mansio `Mailbox` (`src/mansio_v1/mailbox.py`) | 620 | 403 | 19 | 10 |
+| `baseline_queue.py` (A+B+shared helpers) | 315 | `MinimalQueueA` 96; `MinimalQueueB` 128; shared `BaseQueue` 56 | A 5; B 5; BaseQueue 8 | 10 |
+| Mansio `Mailbox` (`src/mansio_v1/mailbox.py`) | 546 | 403 | 19 | 10 |
 
-B adds dependency gating, project isolation, and project-filtered claim for +33 LOC over A. Mansio's larger class also includes schema validation, permissions, supersede, and report/dataclass support; this is not a like-for-like feature count.
+B adds dependency gating, project isolation, single-query dependency claim, and project filter for +32 class-body LOC over A. Mansio's larger class includes schema validation, permissions, supersede, renew, and report/dataclass support; not a like-for-like feature count.
 
 ### Conclusions / negative findings
 
-- **H1 supported:** minimal queues and Mansio mailbox are equivalent on deterministic DAG correctness in this matrix (567/567 verified, 0 duplicates, 0 wrong, 0 leaked threads).
-- **H2 equivalence/negative for Mansio advantage:** wall-time intervals span zero and signs are inconsistent. Minimal A/B match Mansio; no Mansio performance benefit is demonstrated. A/B show lower per-task p50 latency and smaller DB files, but this bounded workload does not establish a general latency/IO advantage and does not test model reasoning or prompt costs.
-- **H3 supported:** all three protocols fence stale same-agent ack/release and recover after SIGKILL; recovery timing is dominated by lease expiry.
-- **H4 supported:** A is smallest; B adds dependencies/projects minimally; Mansio is substantially larger and offers more surface (e.g., supersede/renew/schema validation) not exercised here.
-- **No model/token cost claim:** zero model calls/tokens were spent or measured; model-backed trials remain gated on a healthy gateway and bounded/site-approved budgets (not run here, no unapproved ANL load).
+- **H1 supported:** all three protocols verified 567/567 deterministic DAG tasks, 0 duplicates, 0 wrong, 0 leaked threads.
+- **H2: no Mansio benefit demonstrated; baselines match or are modestly faster in this bounded run.** After giving A/B the same bounded short-jitter lock-retry pattern, matched wall-time and task-p50 differences favor the minimal queues by ~2–4 ms wall and ~0.3–1.6 ms task p50, with paired Cliff's δ favoring baselines. Absolute differences are tiny (relative to 27–72 ms walls), on one CPU/btrfs with simulated 2 ms work and only 3 seeds; do not generalize to real models, ANL, network, or storage. No claim of universal equivalence is made; intervals exclude zero only narrowly for A and more clearly for B.
+- **H3 supported with caveat:** all protocols pass expired-release-before-reclaim, same-agent stale ack/release after reclaim, idempotent replay, 2-stage DAG SIGKILL recovery (18/18 verified), and successor release. Caveat: Mansio's release is an adapter pre-check + `supersede` and is not atomic; A/B's release is atomic. A/Mansio ack → successor enqueue is also two steps in the dispatcher; crash between ack and successor enqueue is not injected (crash is before ack; B pre-enqueues with deps), and this remains an untested failure window.
+- **H4 supported:** A is smallest; B adds dependencies/projects with +32 LOC; Mansio is ~2x code lines and more methods/surface.
+- **Model/token cost:** zero model calls/tokens/network; no claim about model quality, tokens, or USD cost. Model-backed trials remain gated on healthy gateway + bounded/site-approved budgets and were not run.
 
 ## Limitations and threats to validity
 
-- Deterministic simulated work (2 ms sleep + tiny CPU loop), not real LLM calls or hidden-test SWE quality; no token/agent-hour/cost data; no model prompt variability.
-- One process with threads for steady-state DAG trials; only crash suite uses subprocess SIGKILL. No cross-machine/network, no production workload, no sustained load.
-- Local filesystem is btrfs, not lambda10 ext4; synchronous fsync/commit latency affects short leases and IO counters. Crash lease 2000 ms and stale lease 1000 ms were chosen after observing single-CPU scheduling/fync noise; crash recovery p50 mostly measures the lease wait.
-- Only 3 seeds and 5 worker/project configs, 9 or 27 tasks per trial; small sample, high variance; fairness assignment is unbalanced and not a clean fairness test.
-- A has no dependency column or project isolation (global queue); A and Mansio rely on the same application-level successor release, while B pre-enqueues all tasks with deps. This is a real feature difference, not an intentionally weakened baseline; A was not constrained on projects and could work-steal globally.
-- Optional file+flock baseline C was not implemented; no POSIX queue measurement.
-- No independent review outcome yet; this report is self-verified against committed raw JSONs and local tests only.
+- Deterministic simulated work (2 ms sleep + tiny CPU loop), not real LLM calls, prompts, token budgets, or hidden-test SWE quality; no agent-hours/token cost measurements.
+- One process with threads for DAG trials; only crash suite uses subprocess SIGKILL. Local filesystem btrfs (not lambda10 ext4), 1 CPU nice 19, 3 seeds, 9/27-task DAGs, no network, no sustained load.
+- Effective active workers are lower than nominal at 8 workers/1 project (3 active across protocols) because 2 ms tasks finish before all threads claim; at 8w/3p active was 7–8. This limits concurrency/fairness conclusions; worker start is now barrier-aligned.
+- A is a global flat queue without project isolation; at 8w/3p it can claim any project, while B and Mansio honor p0=3/p1=3/p2=2 assignments. B−Mansio is assignment-matched; A−Mansio is not fully assignment-matched at 8w/3p.
+- Mailbox has no atomic release; the adapter's pre-check narrows but cannot eliminate a concurrent-reclaim race before `supersede`. The mailbox uses `supersede` revision checks; A/B check owner/fence/lease atomically.
+- A/Mansio successor enqueue happens after ack outside the ack transaction; crash between ack and enqueue can lose the successor enqueue (not injected in this harness). B stores deps and pre-enqueues, so it has no such gap.
+- Local fsync/scheduling noise affects recovery timing (recovery claim p95 ~2.99 s vs 2 s lease) and IO counters; process IO deltas include SQLite WAL writes only within the timed phase, setup excluded.
+- Optional file+flock C was not implemented; no POSIX queue measurement.
+- Independent review round 1 on commit `56f333f` returned PASS with minor issues; this revision fixes the reported issues (barrier, config validation, stale-release check, 2-stage crash, paired stats, complexity/provenance, matched contention retry). Re-review of this revision is pending; self-verification only otherwise.
 
 ## Provenance and reproduction
 
-- Code commit at run: `8b95fb0575d66f2d4936a159f8be376e786e95e9` (`source_dirty=false` in all suite JSONs).
-- Raw results: `results/dag.json`, `results/crash.json`, `results/stale.json`; derived: `results/summary.json` (generated by committed `analyze.py`); manifest/checksums: `SHA256SUMS` at this directory (scripts, tests, and results JSONs).
-- Local tests: `PYTHONPATH=src:. python3 -m pytest research/minqueue_baseline/tests/test_minqueue.py -q` → 13 passed.
+- Code commit at final run: `d06b70ef7022fc12c822283e676a7f7d1422e3d5`; `source_dirty=false` in every suite JSON; process constraints recorded (affinity `[0]`, nice 19, rlimits).
+- Raw results: `results/dag.json`, `results/crash.json`, `results/stale.json`; derived `results/summary.json` (analyze.py); checksums in `SHA256SUMS` (scripts, tests, raw results, summary).
+- Local tests: `PYTHONPATH=src:. python3 -m pytest research/minqueue_baseline/tests/test_minqueue.py -q` → 18 passed.
 - Deterministic rerun (bounded; `/var/tmp` DB root; no network):
   `PYTHONPATH=src:. python3 research/minqueue_baseline/run_matrix.py --out research/minqueue_baseline/results --seeds 20261220,20261221,20261222 --workers 1,2,4,8 --projects-multi 3 --work-ms 2 --poll-ms 5 --lease-ms 5000 --crash-lease-ms 2000 --stale-lease-ms 1000 --timeout-s 30`
   then `PYTHONPATH=src:. python3 research/minqueue_baseline/analyze.py --results research/minqueue_baseline/results`.

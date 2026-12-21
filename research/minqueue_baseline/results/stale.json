@@ -1,5 +1,5 @@
 {
-  "finished_at": "2026-12-21T01:19:36Z",
+  "finished_at": "2026-12-21T01:20:50Z",
   "parameters": {
     "crash_lease_ms": 2000,
     "db_root": null,
@@ -16,7 +16,7 @@
   },
   "provenance": {
     "db_root_fs": "btrfs",
-    "git_head": "80d515ce575cc9c90587a43ee3e73282c93333cd",
+    "git_head": "d06b70ef7022fc12c822283e676a7f7d1422e3d5",
     "parameters": {
       "crash_lease_ms": 2000,
       "db_root": null,
@@ -61,7 +61,7 @@
     "python": "3.14.10",
     "script_sha256": {
       "analyze.py": "8ae24d6b30506f11dfaa245107e91b9c1821d69e7cec7f43b4673e40189b38d1",
-      "baseline_queue.py": "82c2c98e9c8280520fb58f7207c14e89d0a8450556bce70c8155ae3db5a492f4",
+      "baseline_queue.py": "f8611c289df669194ef37eac1053793b996ca1625bd378cbf7c0f1af08095f0c",
       "crash_worker.py": "75f98f56c3ae67ff838c862b28d5b13561fd14e8f99c67cd89fac6e0176bfbbe",
       "protocols.py": "8317ac1387cca8d6973417a23ecf40f7f8f1d438d5d21cef0ae0037ac7648399",
       "run_matrix.py": "6795f591d51b488fc6892d53290f3adeca3f7e7fbae8f4d3268ecd4d05f208a4",
@@ -70,11 +70,11 @@
     "source_dirty": false,
     "sqlite": "3.55.0"
   },
-  "started_at": "2026-12-21T01:19:01Z",
+  "started_at": "2026-12-21T01:20:15Z",
   "suite": "stale",
   "trials": [
     {
-      "finished_at": "2026-12-21T01:19:27Z",
+      "finished_at": "2026-12-21T01:20:41Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -98,12 +98,12 @@
       },
       "protocol": "A_min_queue",
       "seed": 20261220,
-      "started_at": "2026-12-21T01:19:26Z",
+      "started_at": "2026-12-21T01:20:39Z",
       "suite": "stale",
       "trial_id": "stale-A_min_queue-s20261220"
     },
     {
-      "finished_at": "2026-12-21T01:19:28Z",
+      "finished_at": "2026-12-21T01:20:42Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -127,12 +127,12 @@
       },
       "protocol": "A_min_queue",
       "seed": 20261221,
-      "started_at": "2026-12-21T01:19:27Z",
+      "started_at": "2026-12-21T01:20:41Z",
       "suite": "stale",
       "trial_id": "stale-A_min_queue-s20261221"
     },
     {
-      "finished_at": "2026-12-21T01:19:29Z",
+      "finished_at": "2026-12-21T01:20:43Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -156,12 +156,12 @@
       },
       "protocol": "A_min_queue",
       "seed": 20261222,
-      "started_at": "2026-12-21T01:19:28Z",
+      "started_at": "2026-12-21T01:20:42Z",
       "suite": "stale",
       "trial_id": "stale-A_min_queue-s20261222"
     },
     {
-      "finished_at": "2026-12-21T01:19:30Z",
+      "finished_at": "2026-12-21T01:20:45Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -185,12 +185,12 @@
       },
       "protocol": "B_min_dep_project_queue",
       "seed": 20261220,
-      "started_at": "2026-12-21T01:19:29Z",
+      "started_at": "2026-12-21T01:20:43Z",
       "suite": "stale",
       "trial_id": "stale-B_min_dep_project_queue-s20261220"
     },
     {
-      "finished_at": "2026-12-21T01:19:31Z",
+      "finished_at": "2026-12-21T01:20:46Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -214,12 +214,12 @@
       },
       "protocol": "B_min_dep_project_queue",
       "seed": 20261221,
-      "started_at": "2026-12-21T01:19:30Z",
+      "started_at": "2026-12-21T01:20:45Z",
       "suite": "stale",
       "trial_id": "stale-B_min_dep_project_queue-s20261221"
     },
     {
-      "finished_at": "2026-12-21T01:19:33Z",
+      "finished_at": "2026-12-21T01:20:47Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -243,12 +243,12 @@
       },
       "protocol": "B_min_dep_project_queue",
       "seed": 20261222,
-      "started_at": "2026-12-21T01:19:31Z",
+      "started_at": "2026-12-21T01:20:46Z",
       "suite": "stale",
       "trial_id": "stale-B_min_dep_project_queue-s20261222"
     },
     {
-      "finished_at": "2026-12-21T01:19:34Z",
+      "finished_at": "2026-12-21T01:20:48Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -272,12 +272,12 @@
       },
       "protocol": "mansio_mailbox",
       "seed": 20261220,
-      "started_at": "2026-12-21T01:19:33Z",
+      "started_at": "2026-12-21T01:20:47Z",
       "suite": "stale",
       "trial_id": "stale-mansio_mailbox-s20261220"
     },
     {
-      "finished_at": "2026-12-21T01:19:35Z",
+      "finished_at": "2026-12-21T01:20:49Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -301,12 +301,12 @@
       },
       "protocol": "mansio_mailbox",
       "seed": 20261221,
-      "started_at": "2026-12-21T01:19:34Z",
+      "started_at": "2026-12-21T01:20:48Z",
       "suite": "stale",
       "trial_id": "stale-mansio_mailbox-s20261221"
     },
     {
-      "finished_at": "2026-12-21T01:19:36Z",
+      "finished_at": "2026-12-21T01:20:50Z",
       "metrics": {
         "checks": {
           "expired_release_rejected": true,
@@ -330,7 +330,7 @@
       },
       "protocol": "mansio_mailbox",
       "seed": 20261222,
-      "started_at": "2026-12-21T01:19:35Z",
+      "started_at": "2026-12-21T01:20:49Z",
       "suite": "stale",
       "trial_id": "stale-mansio_mailbox-s20261222"
     }
