@@ -419,6 +419,8 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 ## Change log for this file
 
+- 2026-12-21: added bounded real-model RQ2 H2.1-H2.3 overlap run entry (buttercup 18 trials + monolith seed subset 12 trials, all exact-oracle verified; fairness tie and Mansio overhead negative result; raw/summary hashes and superseded diagnostics recorded).
+
 - 2026-12-21: initial canonical log created after #606 merge; records #606
   merged evidence and integration milestones #607/#608; paper RQ rewrite and
   bounded buttercup/monolith smoke entry added in paper branch. Added merged
@@ -495,3 +497,105 @@ Every experiment entry must record, or explicitly mark unavailable:
   `docs/architecture/storage-contract.md`; additive L1 API parity, clock
   authority, network failure/failover/partition tests, shared CAS/journal,
   and deadlock/retry tests remain before any remote/multi-host claim.
+
+### 2026-12-21 — RQ2 bounded real-model overlap competition (H2.1–H2.3; branch `research/model-overlap-fairness`)
+
+- **Status:** bounded live model-backed experiment completed and committed;
+  isolated machine worktree `/home/pding/projects/mansio-v1-model-overlap`,
+  branch `research/model-overlap-fairness`; no multi-host topology claim; no
+  Lambda10 load; no API key recorded. Final raw artifacts use code commit
+  `b164388856beef452607c5d31ccad95d85fb2696` (`source_dirty=false`).
+- **Question/hypotheses:** RQ2 fairness/overlap under real model-backed agents.
+  H2.1 exact correctness and project/dependency isolation; H2.2 completion
+  fairness (Jain/Gini/zero-work), starvation, task wait p95 across varying
+  overlap ratios; H2.3 tokens/latency/CPU trade-off. Predeclared in
+  `research/model_overlap/README.md`; negative/no-benefit result preserved.
+- **Design:** 8 agents x 3 projects; 3 projects x 2 chains x 2 dependent stages
+  = 12 tasks/trial; stage 0 asks exact modular arithmetic, stage 1 uses the
+  actual stage-0 integer in the next prompt; strict bare-integer parse and
+  independent exact oracle; invalid output fails with no semantic retry.
+  Overlap ratios 0.25/0.5/1.0 request 2/4/8 multi-project agents via
+  `membership_for_overlap`. Matched protocols on the same `BipartiteScheduler`:
+  `minimal_queue_app` (#606 `MinimalQueueB` + application protocol) and
+  `mansio` (real `MailboxQueue` + public L1 Mailbox). Same tasks, prompts,
+  membership, warmup barrier, lease 120000 ms, timeouts, and rate limits.
+- **Model/bounds:** public Rosetta gateway `https://rosetta.service.oaklight.top`,
+  `inkling-2-small`, temperature 0, reasoning effort low, max_tokens 512;
+  global concurrency 4, per-model 2, minimum start interval 0.2 s, max 240
+  RPM / 40,000 TPM; max 2 model attempts per logical call; per-trial max 16
+  calls / 6,000 tokens; suite max 900 s; host hard bounds 320 calls / 125,000
+  tokens; `cost_usd=null` (no gateway price).
+- **Hosts/process:** `oaklight.buttercup` Linux 7.3.4+deb13-amd64 x86_64,
+  Python 3.13.5, SQLite 3.46.1, 16 CPU; `oaklight.monolith` Linux
+  7.2.15-arch1-1 x86_64, Python 3.14.10, SQLite 3.54.1, 12 CPU; both
+  `cpu_affinity=[0]`, `process_nice=19`, `taskset -c 0 nice -n 19`, `/tmp`
+  tmpfs, fresh temp state per trial. Live provider check before trials passed
+  on both hosts: `/health` HTTP 200 `ready=true`, `/v1/models` 200 with 45
+  models including `inkling-2-small`, preflight chat returned `0` (61 tokens).
+  Remote key files were mode 0600, removed after run, absence checked; raw
+  artifacts have `api_key_recorded=false` and no key content.
+- **Commands (run from fresh checkout of `b164388`; `PYTHONDONTWRITEBYTECODE=1
+  PYTHONPATH=src:.`):**
+  - Buttercup: `taskset -c 0 nice -n 19 python3 research/model_overlap/run_overlap_model.py --out /tmp/mansio-model-overlap-fuKdLE/model_overlap.json --seeds 20261221,20261222,20261223 --overlap-ratios 0.25,0.5,1.0 --protocols minimal_queue_app,mansio --agents 8 --projects 3 --chains 2 --stages 2 --api-key-file /tmp/mansio-model-overlap-fuKdLE/key --model inkling-2-small` (rc=0; 63.681 s suite; 18 trials; 216 attempts; 26,798 trial tokens).
+  - Monolith replication seed subset: same command with
+    `--out /tmp/mansio-model-overlap-3c4MX1/model_overlap.json --seeds
+    20261221,20261222 --api-key-file /tmp/mansio-model-overlap-3c4MX1/key`
+    (rc=0; 38.565 s suite; 12 trials; 144 attempts; 18,175 trial tokens).
+  - Analysis: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python3
+    research/model_overlap/analyze.py --in <raw.json> --out <summary.json>`;
+    local artifacts copied back and remote temp dirs removed.
+- **Artifacts (under `research/model_overlap/results/`):**
+  `buttercup-model_overlap.json` sha256
+  `aa68f7f50c5cc36120ce509932ed2e835d1ab544e413045f12236afd27392874`,
+  summary `00219b537e4f4cd9466fba1e8540cbd56cb058bfa64a7f450004fd470e200b53`;
+  `monolith-model_overlap.json` sha256
+  `e247d8af656f0c4b293862f0199d9e06eeeeb6b6e4b02f1e11fd732d4c21031f`,
+  summary `882ce9fc8673989bc4a7de6fb4afe314e2f560252b7adcc601bd38892465d3a4`;
+  `SHA256SUMS` sha256
+  `dd16f15f379b09cbd70375653803ca23524d68feb297ea3f6e30b9dfa8b59624`.
+  Raw artifacts embed command argv, script/dependency SHA-256 map, host and
+  gateway/preflight metadata, and per-task prompts/expected/outcome/usage.
+- **Correctness:** buttercup 216/216 tasks and 108/108 chains verified; monolith
+  144/144 tasks and 72/72 chains; zero model failures/retries, invalid/missing/
+  unknown outputs, missing-parent tasks, cross-project membership claims,
+  requested-project mismatches, duplicate ACKs, definite dependency violations,
+  or dead letters; no lease expiry.
+- **Findings (medians; `minimal_queue_app` vs `mansio`):**
+  - Buttercup: Jain 0.75/0.75, Gini 0.25/0.25, zero-work 2/2; wait95
+    6.8311/9.5334 ms; starvation max 3468.573/3495.2686 ms and mean
+    1923.5918/2087.5859 ms; throughput 3.4596/3.4332 tasks/s; API p50
+    445.2663/442.2846 ms, p95 610.8991/711.9089 ms; call-wall p95
+    1635.4337/1828.2212 ms; tokens/verified 124.1667/124.1667; CPU
+    372.6018/546.9783 ms.
+  - Monolith: Jain 0.75/0.75, Gini 0.25/0.25, zero-work 2/2; wait95
+    1.4895/2.1059 ms; starvation max 3186.692/3218.0733 ms and mean
+    1825.5975/1846.0217 ms; throughput 3.7657/3.7294 tasks/s; API p50
+    430.9186/432.6327 ms, p95 528.1752/528.5435 ms; call-wall p95
+    1597.197/1611.8905 ms; tokens/verified 124.5/125.0833; CPU
+    86.954/132.5615 ms.
+  - Paired `(seed, ratio)` cells (`mansio - baseline`; 9 buttercup, 6
+    monolith; descriptive 5,000-resample bootstrap median CIs): Jain/Gini/
+    zero-work tied in all 15. Buttercup wait95 +2.3999 ms [1.0154, 3.4574]
+    (baseline 8/9), CPU +196.0564 ms [90.0895, 264.8173] (baseline 8/9);
+    starvation/throughput/API-latency CIs mostly span zero or favor baseline.
+    Monolith wait95 +0.53815 ms [0.34255, 0.82245] (baseline 6/6),
+    starvation mean +19.11885 ms [1.74285, 152.60185] (baseline 6/6), CPU
+    +45.8008 ms [31.18035, 68.1614] (baseline 6/6). One provider-tail outlier
+    retained on buttercup `minimal_queue_app` seed 20261223 ratio 0.25
+    (API p95 2765.5 ms, starvation max 5281.8 ms).
+  - **Negative/no-benefit result:** both protocols achieve exact correctness
+    and identical completion fairness indices; Mansio shows no fairness
+    advantage, higher CPU and task-wait p95, and modestly higher median
+    starvation on monolith. Small seed counts, shared gateway variance, and
+    arithmetic tasks limit generalization.
+- **Superseded diagnostics:** `852cc06` (lease 5000 ms, max_tokens 128) failed
+  closed on 18 truncated responses/stale claims; `793b4fc` (lease 120000 ms,
+  max_tokens 512, max_rpm 120) had a ~28 s rolling-window admission stall;
+  final `b164388` raised default max_rpm to 240 and produced the artifacts
+  above. Earlier outputs are not reported as evidence.
+- **Limitations:** local SQLite WAL reference only; no PostgreSQL/multi-host/
+  failover claim; no dollar cost (`cost_usd=null`); two-stage arithmetic not SWE
+  agent quality; 3 seeds (2 on monolith) x 3 overlap ratios descriptive.
+- **Tests:** targeted model-overlap tests and full repo suite/Ruff/checksum
+  verification recorded in the branch PR; no additional model calls planned
+  unless review requires them.
