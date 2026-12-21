@@ -1,0 +1,1928 @@
+{
+  "aggregates": [
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 3,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "cpu_seconds": {
+        "max": 0.005,
+        "mean": 0.005,
+        "min": 0.005,
+        "n": 3,
+        "p50": 0.005,
+        "p95": 0.005
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 263616,
+        "mean": 263616.0,
+        "min": 263616,
+        "n": 3,
+        "p50": 263616,
+        "p95": 263616
+      },
+      "io_write_bytes": {
+        "max": 1282048,
+        "mean": 1271125.333,
+        "min": 1249280,
+        "n": 3,
+        "p50": 1282048,
+        "p95": 1282048
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "setup_ms": {
+        "max": 0.369,
+        "mean": 0.309,
+        "min": 0.275,
+        "n": 3,
+        "p50": 0.283,
+        "p95": 0.369
+      },
+      "task_latency_p50_ms": {
+        "max": 3.446,
+        "mean": 3.389,
+        "min": 3.307,
+        "n": 3,
+        "p50": 3.414,
+        "p95": 3.446
+      },
+      "task_latency_p95_ms": {
+        "max": 3.675,
+        "mean": 3.567,
+        "min": 3.473,
+        "n": 3,
+        "p50": 3.554,
+        "p95": 3.675
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 37.581,
+        "mean": 36.498,
+        "min": 35.768,
+        "n": 3,
+        "p50": 36.144,
+        "p95": 37.581
+      },
+      "workers": 1,
+      "workers_active": {
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "n": 3,
+        "p50": 1,
+        "p95": 1
+      },
+      "workers_ready": {
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "n": 3,
+        "p50": 1,
+        "p95": 1
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.056,
+        "mean": 0.056,
+        "min": 0.056,
+        "n": 3,
+        "p50": 0.056,
+        "p95": 0.056
+      },
+      "cpu_seconds": {
+        "max": 0.006,
+        "mean": 0.005,
+        "min": 0.005,
+        "n": 3,
+        "p50": 0.005,
+        "p95": 0.006
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 263616,
+        "mean": 263616.0,
+        "min": 263616,
+        "n": 3,
+        "p50": 263616,
+        "p95": 263616
+      },
+      "io_write_bytes": {
+        "max": 1740800,
+        "mean": 1729877.333,
+        "min": 1724416,
+        "n": 3,
+        "p50": 1724416,
+        "p95": 1740800
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "setup_ms": {
+        "max": 0.481,
+        "mean": 0.442,
+        "min": 0.404,
+        "n": 3,
+        "p50": 0.441,
+        "p95": 0.481
+      },
+      "task_latency_p50_ms": {
+        "max": 5.015,
+        "mean": 3.918,
+        "min": 3.318,
+        "n": 3,
+        "p50": 3.422,
+        "p95": 5.015
+      },
+      "task_latency_p95_ms": {
+        "max": 5.499,
+        "mean": 5.053,
+        "min": 4.261,
+        "n": 3,
+        "p50": 5.4,
+        "p95": 5.499
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 30.588,
+        "mean": 27.398,
+        "min": 25.763,
+        "n": 3,
+        "p50": 25.842,
+        "p95": 30.588
+      },
+      "workers": 2,
+      "workers_active": {
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "n": 3,
+        "p50": 2,
+        "p95": 2
+      },
+      "workers_ready": {
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "n": 3,
+        "p50": 2,
+        "p95": 2
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.25,
+        "mean": 0.25,
+        "min": 0.25,
+        "n": 3,
+        "p50": 0.25,
+        "p95": 0.25
+      },
+      "cpu_seconds": {
+        "max": 0.006,
+        "mean": 0.006,
+        "min": 0.006,
+        "n": 3,
+        "p50": 0.006,
+        "p95": 0.006
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 263616,
+        "mean": 263616.0,
+        "min": 263616,
+        "n": 3,
+        "p50": 263616,
+        "p95": 263616
+      },
+      "io_write_bytes": {
+        "max": 1724416,
+        "mean": 1724416.0,
+        "min": 1724416,
+        "n": 3,
+        "p50": 1724416,
+        "p95": 1724416
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "setup_ms": {
+        "max": 0.884,
+        "mean": 0.795,
+        "min": 0.722,
+        "n": 3,
+        "p50": 0.78,
+        "p95": 0.884
+      },
+      "task_latency_p50_ms": {
+        "max": 4.513,
+        "mean": 3.751,
+        "min": 3.345,
+        "n": 3,
+        "p50": 3.395,
+        "p95": 4.513
+      },
+      "task_latency_p95_ms": {
+        "max": 13.873,
+        "mean": 10.823,
+        "min": 9.046,
+        "n": 3,
+        "p50": 9.549,
+        "p95": 13.873
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 29.261,
+        "mean": 27.505,
+        "min": 25.559,
+        "n": 3,
+        "p50": 27.696,
+        "p95": 29.261
+      },
+      "workers": 4,
+      "workers_active": {
+        "max": 3,
+        "mean": 3.0,
+        "min": 3,
+        "n": 3,
+        "p50": 3,
+        "p95": 3
+      },
+      "workers_ready": {
+        "max": 4,
+        "mean": 4.0,
+        "min": 4,
+        "n": 3,
+        "p50": 4,
+        "p95": 4
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.625,
+        "mean": 0.625,
+        "min": 0.625,
+        "n": 3,
+        "p50": 0.625,
+        "p95": 0.625
+      },
+      "cpu_seconds": {
+        "max": 0.007,
+        "mean": 0.007,
+        "min": 0.006,
+        "n": 3,
+        "p50": 0.007,
+        "p95": 0.007
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 263616,
+        "mean": 263616.0,
+        "min": 263616,
+        "n": 3,
+        "p50": 263616,
+        "p95": 263616
+      },
+      "io_write_bytes": {
+        "max": 2134016,
+        "mean": 2013866.667,
+        "min": 1773568,
+        "n": 3,
+        "p50": 2134016,
+        "p95": 2134016
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "setup_ms": {
+        "max": 1.56,
+        "mean": 1.423,
+        "min": 1.312,
+        "n": 3,
+        "p50": 1.398,
+        "p95": 1.56
+      },
+      "task_latency_p50_ms": {
+        "max": 4.472,
+        "mean": 4.013,
+        "min": 3.423,
+        "n": 3,
+        "p50": 4.145,
+        "p95": 4.472
+      },
+      "task_latency_p95_ms": {
+        "max": 11.891,
+        "mean": 11.107,
+        "min": 10.308,
+        "n": 3,
+        "p50": 11.123,
+        "p95": 11.891
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 29.676,
+        "mean": 29.031,
+        "min": 28.306,
+        "n": 3,
+        "p50": 29.112,
+        "p95": 29.676
+      },
+      "workers": 8,
+      "workers_active": {
+        "max": 3,
+        "mean": 3.0,
+        "min": 3,
+        "n": 3,
+        "p50": 3,
+        "p95": 3
+      },
+      "workers_ready": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.181,
+        "mean": 0.14,
+        "min": 0.088,
+        "n": 3,
+        "p50": 0.153,
+        "p95": 0.181
+      },
+      "cpu_seconds": {
+        "max": 0.017,
+        "mean": 0.017,
+        "min": 0.016,
+        "n": 3,
+        "p50": 0.017,
+        "p95": 0.017
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 758016,
+        "mean": 758016.0,
+        "min": 758016,
+        "n": 3,
+        "p50": 758016,
+        "p95": 758016
+      },
+      "io_write_bytes": {
+        "max": 5988352,
+        "mean": 5529600.0,
+        "min": 4857856,
+        "n": 3,
+        "p50": 5742592,
+        "p95": 5988352
+      },
+      "projects": 3,
+      "protocol": "A_min_queue",
+      "setup_ms": {
+        "max": 1.486,
+        "mean": 1.396,
+        "min": 1.316,
+        "n": 3,
+        "p50": 1.385,
+        "p95": 1.486
+      },
+      "task_latency_p50_ms": {
+        "max": 8.64,
+        "mean": 7.413,
+        "min": 5.618,
+        "n": 3,
+        "p50": 7.98,
+        "p95": 8.64
+      },
+      "task_latency_p95_ms": {
+        "max": 28.942,
+        "mean": 26.473,
+        "min": 22.778,
+        "n": 3,
+        "p50": 27.699,
+        "p95": 28.942
+      },
+      "tasks_expected": 81,
+      "tasks_verified": 81,
+      "trials": 3,
+      "wall_ms": {
+        "max": 66.007,
+        "mean": 61.337,
+        "min": 57.334,
+        "n": 3,
+        "p50": 60.671,
+        "p95": 66.007
+      },
+      "workers": 8,
+      "workers_active": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "workers_ready": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 3,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "cpu_seconds": {
+        "max": 0.005,
+        "mean": 0.005,
+        "min": 0.004,
+        "n": 3,
+        "p50": 0.005,
+        "p95": 0.005
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 156544,
+        "mean": 156544.0,
+        "min": 156544,
+        "n": 3,
+        "p50": 156544,
+        "p95": 156544
+      },
+      "io_write_bytes": {
+        "max": 1609728,
+        "mean": 1522346.667,
+        "min": 1347584,
+        "n": 3,
+        "p50": 1609728,
+        "p95": 1609728
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "setup_ms": {
+        "max": 0.312,
+        "mean": 0.301,
+        "min": 0.295,
+        "n": 3,
+        "p50": 0.296,
+        "p95": 0.312
+      },
+      "task_latency_p50_ms": {
+        "max": 2.856,
+        "mean": 2.84,
+        "min": 2.811,
+        "n": 3,
+        "p50": 2.852,
+        "p95": 2.856
+      },
+      "task_latency_p95_ms": {
+        "max": 2.912,
+        "mean": 2.883,
+        "min": 2.862,
+        "n": 3,
+        "p50": 2.876,
+        "p95": 2.912
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 33.313,
+        "mean": 32.996,
+        "min": 32.524,
+        "n": 3,
+        "p50": 33.15,
+        "p95": 33.313
+      },
+      "workers": 1,
+      "workers_active": {
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "n": 3,
+        "p50": 1,
+        "p95": 1
+      },
+      "workers_ready": {
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "n": 3,
+        "p50": 1,
+        "p95": 1
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.167,
+        "mean": 0.167,
+        "min": 0.167,
+        "n": 3,
+        "p50": 0.167,
+        "p95": 0.167
+      },
+      "cpu_seconds": {
+        "max": 0.005,
+        "mean": 0.005,
+        "min": 0.005,
+        "n": 3,
+        "p50": 0.005,
+        "p95": 0.005
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 156544,
+        "mean": 156544.0,
+        "min": 156544,
+        "n": 3,
+        "p50": 156544,
+        "p95": 156544
+      },
+      "io_write_bytes": {
+        "max": 1609728,
+        "mean": 1604266.667,
+        "min": 1593344,
+        "n": 3,
+        "p50": 1609728,
+        "p95": 1609728
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "setup_ms": {
+        "max": 0.585,
+        "mean": 0.515,
+        "min": 0.455,
+        "n": 3,
+        "p50": 0.505,
+        "p95": 0.585
+      },
+      "task_latency_p50_ms": {
+        "max": 2.875,
+        "mean": 2.854,
+        "min": 2.832,
+        "n": 3,
+        "p50": 2.854,
+        "p95": 2.875
+      },
+      "task_latency_p95_ms": {
+        "max": 8.409,
+        "mean": 5.701,
+        "min": 3.892,
+        "n": 3,
+        "p50": 4.803,
+        "p95": 8.409
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 31.605,
+        "mean": 28.739,
+        "min": 26.428,
+        "n": 3,
+        "p50": 28.183,
+        "p95": 31.605
+      },
+      "workers": 2,
+      "workers_active": {
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "n": 3,
+        "p50": 2,
+        "p95": 2
+      },
+      "workers_ready": {
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "n": 3,
+        "p50": 2,
+        "p95": 2
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.25,
+        "mean": 0.25,
+        "min": 0.25,
+        "n": 3,
+        "p50": 0.25,
+        "p95": 0.25
+      },
+      "cpu_seconds": {
+        "max": 0.006,
+        "mean": 0.005,
+        "min": 0.005,
+        "n": 3,
+        "p50": 0.005,
+        "p95": 0.006
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 156544,
+        "mean": 156544.0,
+        "min": 156544,
+        "n": 3,
+        "p50": 156544,
+        "p95": 156544
+      },
+      "io_write_bytes": {
+        "max": 1609728,
+        "mean": 1533269.333,
+        "min": 1380352,
+        "n": 3,
+        "p50": 1609728,
+        "p95": 1609728
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "setup_ms": {
+        "max": 0.784,
+        "mean": 0.765,
+        "min": 0.736,
+        "n": 3,
+        "p50": 0.776,
+        "p95": 0.784
+      },
+      "task_latency_p50_ms": {
+        "max": 3.995,
+        "mean": 3.28,
+        "min": 2.896,
+        "n": 3,
+        "p50": 2.948,
+        "p95": 3.995
+      },
+      "task_latency_p95_ms": {
+        "max": 10.314,
+        "mean": 7.559,
+        "min": 5.838,
+        "n": 3,
+        "p50": 6.526,
+        "p95": 10.314
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 23.579,
+        "mean": 22.469,
+        "min": 21.575,
+        "n": 3,
+        "p50": 22.254,
+        "p95": 23.579
+      },
+      "workers": 4,
+      "workers_active": {
+        "max": 3,
+        "mean": 3.0,
+        "min": 3,
+        "n": 3,
+        "p50": 3,
+        "p95": 3
+      },
+      "workers_ready": {
+        "max": 4,
+        "mean": 4.0,
+        "min": 4,
+        "n": 3,
+        "p50": 4,
+        "p95": 4
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.625,
+        "mean": 0.625,
+        "min": 0.625,
+        "n": 3,
+        "p50": 0.625,
+        "p95": 0.625
+      },
+      "cpu_seconds": {
+        "max": 0.007,
+        "mean": 0.007,
+        "min": 0.007,
+        "n": 3,
+        "p50": 0.007,
+        "p95": 0.007
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 156544,
+        "mean": 156544.0,
+        "min": 156544,
+        "n": 3,
+        "p50": 156544,
+        "p95": 156544
+      },
+      "io_write_bytes": {
+        "max": 1642496,
+        "mean": 1620650.667,
+        "min": 1609728,
+        "n": 3,
+        "p50": 1609728,
+        "p95": 1642496
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "setup_ms": {
+        "max": 1.458,
+        "mean": 1.387,
+        "min": 1.324,
+        "n": 3,
+        "p50": 1.379,
+        "p95": 1.458
+      },
+      "task_latency_p50_ms": {
+        "max": 3.575,
+        "mean": 3.104,
+        "min": 2.835,
+        "n": 3,
+        "p50": 2.901,
+        "p95": 3.575
+      },
+      "task_latency_p95_ms": {
+        "max": 12.744,
+        "mean": 9.687,
+        "min": 6.061,
+        "n": 3,
+        "p50": 10.255,
+        "p95": 12.744
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 29.397,
+        "mean": 27.097,
+        "min": 25.295,
+        "n": 3,
+        "p50": 26.598,
+        "p95": 29.397
+      },
+      "workers": 8,
+      "workers_active": {
+        "max": 3,
+        "mean": 3.0,
+        "min": 3,
+        "n": 3,
+        "p50": 3,
+        "p95": 3
+      },
+      "workers_ready": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.153,
+        "mean": 0.116,
+        "min": 0.097,
+        "n": 3,
+        "p50": 0.097,
+        "p95": 0.153
+      },
+      "cpu_seconds": {
+        "max": 0.016,
+        "mean": 0.015,
+        "min": 0.015,
+        "n": 3,
+        "p50": 0.015,
+        "p95": 0.016
+      },
+      "db_bytes_total": {
+        "max": 20480,
+        "mean": 20480.0,
+        "min": 20480,
+        "n": 3,
+        "p50": 20480,
+        "p95": 20480
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 453184,
+        "mean": 453184.0,
+        "min": 453184,
+        "n": 3,
+        "p50": 453184,
+        "p95": 453184
+      },
+      "io_write_bytes": {
+        "max": 4640768,
+        "mean": 4395008.0,
+        "min": 4067328,
+        "n": 3,
+        "p50": 4476928,
+        "p95": 4640768
+      },
+      "projects": 3,
+      "protocol": "B_min_dep_project_queue",
+      "setup_ms": {
+        "max": 1.435,
+        "mean": 1.414,
+        "min": 1.402,
+        "n": 3,
+        "p50": 1.406,
+        "p95": 1.435
+      },
+      "task_latency_p50_ms": {
+        "max": 6.226,
+        "mean": 5.642,
+        "min": 4.982,
+        "n": 3,
+        "p50": 5.718,
+        "p95": 6.226
+      },
+      "task_latency_p95_ms": {
+        "max": 26.704,
+        "mean": 21.118,
+        "min": 16.906,
+        "n": 3,
+        "p50": 19.744,
+        "p95": 26.704
+      },
+      "tasks_expected": 81,
+      "tasks_verified": 81,
+      "trials": 3,
+      "wall_ms": {
+        "max": 58.549,
+        "mean": 55.295,
+        "min": 51.723,
+        "n": 3,
+        "p50": 55.612,
+        "p95": 58.549
+      },
+      "workers": 8,
+      "workers_active": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "workers_ready": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 3,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "cpu_seconds": {
+        "max": 0.006,
+        "mean": 0.006,
+        "min": 0.006,
+        "n": 3,
+        "p50": 0.006,
+        "p95": 0.006
+      },
+      "db_bytes_total": {
+        "max": 24576,
+        "mean": 24576.0,
+        "min": 24576,
+        "n": 3,
+        "p50": 24576,
+        "p95": 24576
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 234800,
+        "mean": 234800.0,
+        "min": 234800,
+        "n": 3,
+        "p50": 234800,
+        "p95": 234800
+      },
+      "io_write_bytes": {
+        "max": 2187264,
+        "mean": 2138112.0,
+        "min": 2105344,
+        "n": 3,
+        "p50": 2121728,
+        "p95": 2187264
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "setup_ms": {
+        "max": 0.358,
+        "mean": 0.349,
+        "min": 0.341,
+        "n": 3,
+        "p50": 0.349,
+        "p95": 0.358
+      },
+      "task_latency_p50_ms": {
+        "max": 3.475,
+        "mean": 3.458,
+        "min": 3.449,
+        "n": 3,
+        "p50": 3.449,
+        "p95": 3.475
+      },
+      "task_latency_p95_ms": {
+        "max": 3.621,
+        "mean": 3.57,
+        "min": 3.53,
+        "n": 3,
+        "p50": 3.56,
+        "p95": 3.621
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 37.547,
+        "mean": 37.286,
+        "min": 37.135,
+        "n": 3,
+        "p50": 37.176,
+        "p95": 37.547
+      },
+      "workers": 1,
+      "workers_active": {
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "n": 3,
+        "p50": 1,
+        "p95": 1
+      },
+      "workers_ready": {
+        "max": 1,
+        "mean": 1.0,
+        "min": 1,
+        "n": 3,
+        "p50": 1,
+        "p95": 1
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.056,
+        "mean": 0.056,
+        "min": 0.056,
+        "n": 3,
+        "p50": 0.056,
+        "p95": 0.056
+      },
+      "cpu_seconds": {
+        "max": 0.007,
+        "mean": 0.006,
+        "min": 0.006,
+        "n": 3,
+        "p50": 0.006,
+        "p95": 0.007
+      },
+      "db_bytes_total": {
+        "max": 24576,
+        "mean": 24576.0,
+        "min": 24576,
+        "n": 3,
+        "p50": 24576,
+        "p95": 24576
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 234800,
+        "mean": 234800.0,
+        "min": 234800,
+        "n": 3,
+        "p50": 234800,
+        "p95": 234800
+      },
+      "io_write_bytes": {
+        "max": 2285568,
+        "mean": 2187264.0,
+        "min": 2121728,
+        "n": 3,
+        "p50": 2154496,
+        "p95": 2285568
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "setup_ms": {
+        "max": 0.562,
+        "mean": 0.551,
+        "min": 0.537,
+        "n": 3,
+        "p50": 0.553,
+        "p95": 0.562
+      },
+      "task_latency_p50_ms": {
+        "max": 4.927,
+        "mean": 4.003,
+        "min": 3.509,
+        "n": 3,
+        "p50": 3.572,
+        "p95": 4.927
+      },
+      "task_latency_p95_ms": {
+        "max": 5.56,
+        "mean": 5.547,
+        "min": 5.522,
+        "n": 3,
+        "p50": 5.559,
+        "p95": 5.56
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 32.139,
+        "mean": 28.59,
+        "min": 26.056,
+        "n": 3,
+        "p50": 27.576,
+        "p95": 32.139
+      },
+      "workers": 2,
+      "workers_active": {
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "n": 3,
+        "p50": 2,
+        "p95": 2
+      },
+      "workers_ready": {
+        "max": 2,
+        "mean": 2.0,
+        "min": 2,
+        "n": 3,
+        "p50": 2,
+        "p95": 2
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.361,
+        "mean": 0.269,
+        "min": 0.194,
+        "n": 3,
+        "p50": 0.25,
+        "p95": 0.361
+      },
+      "cpu_seconds": {
+        "max": 0.007,
+        "mean": 0.007,
+        "min": 0.007,
+        "n": 3,
+        "p50": 0.007,
+        "p95": 0.007
+      },
+      "db_bytes_total": {
+        "max": 24576,
+        "mean": 24576.0,
+        "min": 24576,
+        "n": 3,
+        "p50": 24576,
+        "p95": 24576
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 234800,
+        "mean": 234800.0,
+        "min": 234800,
+        "n": 3,
+        "p50": 234800,
+        "p95": 234800
+      },
+      "io_write_bytes": {
+        "max": 2170880,
+        "mean": 2132650.667,
+        "min": 2105344,
+        "n": 3,
+        "p50": 2121728,
+        "p95": 2170880
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "setup_ms": {
+        "max": 1.027,
+        "mean": 0.981,
+        "min": 0.951,
+        "n": 3,
+        "p50": 0.964,
+        "p95": 1.027
+      },
+      "task_latency_p50_ms": {
+        "max": 4.79,
+        "mean": 4.191,
+        "min": 3.526,
+        "n": 3,
+        "p50": 4.256,
+        "p95": 4.79
+      },
+      "task_latency_p95_ms": {
+        "max": 11.496,
+        "mean": 10.009,
+        "min": 8.986,
+        "n": 3,
+        "p50": 9.546,
+        "p95": 11.496
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 27.357,
+        "mean": 26.793,
+        "min": 26.48,
+        "n": 3,
+        "p50": 26.542,
+        "p95": 27.357
+      },
+      "workers": 4,
+      "workers_active": {
+        "max": 4,
+        "mean": 3.333,
+        "min": 3,
+        "n": 3,
+        "p50": 3,
+        "p95": 4
+      },
+      "workers_ready": {
+        "max": 4,
+        "mean": 4.0,
+        "min": 4,
+        "n": 3,
+        "p50": 4,
+        "p95": 4
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.625,
+        "mean": 0.616,
+        "min": 0.597,
+        "n": 3,
+        "p50": 0.625,
+        "p95": 0.625
+      },
+      "cpu_seconds": {
+        "max": 0.008,
+        "mean": 0.008,
+        "min": 0.007,
+        "n": 3,
+        "p50": 0.007,
+        "p95": 0.008
+      },
+      "db_bytes_total": {
+        "max": 24576,
+        "mean": 24576.0,
+        "min": 24576,
+        "n": 3,
+        "p50": 24576,
+        "p95": 24576
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 234800,
+        "mean": 234800.0,
+        "min": 234800,
+        "n": 3,
+        "p50": 234800,
+        "p95": 234800
+      },
+      "io_write_bytes": {
+        "max": 2154496,
+        "mean": 2132650.667,
+        "min": 2121728,
+        "n": 3,
+        "p50": 2121728,
+        "p95": 2154496
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "setup_ms": {
+        "max": 1.896,
+        "mean": 1.84,
+        "min": 1.8,
+        "n": 3,
+        "p50": 1.824,
+        "p95": 1.896
+      },
+      "task_latency_p50_ms": {
+        "max": 4.665,
+        "mean": 4.192,
+        "min": 3.602,
+        "n": 3,
+        "p50": 4.308,
+        "p95": 4.665
+      },
+      "task_latency_p95_ms": {
+        "max": 12.738,
+        "mean": 10.997,
+        "min": 9.073,
+        "n": 3,
+        "p50": 11.181,
+        "p95": 12.738
+      },
+      "tasks_expected": 27,
+      "tasks_verified": 27,
+      "trials": 3,
+      "wall_ms": {
+        "max": 31.536,
+        "mean": 30.712,
+        "min": 29.808,
+        "n": 3,
+        "p50": 30.792,
+        "p95": 31.536
+      },
+      "workers": 8,
+      "workers_active": {
+        "max": 4,
+        "mean": 3.333,
+        "min": 3,
+        "n": 3,
+        "p50": 3,
+        "p95": 4
+      },
+      "workers_ready": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "wrong_results": 0
+    },
+    {
+      "all_checks_pass": true,
+      "completion_gini": {
+        "max": 0.301,
+        "mean": 0.159,
+        "min": 0.088,
+        "n": 3,
+        "p50": 0.088,
+        "p95": 0.301
+      },
+      "cpu_seconds": {
+        "max": 0.02,
+        "mean": 0.019,
+        "min": 0.018,
+        "n": 3,
+        "p50": 0.019,
+        "p95": 0.02
+      },
+      "db_bytes_total": {
+        "max": 24576,
+        "mean": 24576.0,
+        "min": 24576,
+        "n": 3,
+        "p50": 24576,
+        "p95": 24576
+      },
+      "duplicate_effects": 0,
+      "io_wchar_bytes": {
+        "max": 679760,
+        "mean": 679760.0,
+        "min": 679760,
+        "n": 3,
+        "p50": 679760,
+        "p95": 679760
+      },
+      "io_write_bytes": {
+        "max": 6529024,
+        "mean": 6135808.0,
+        "min": 5906432,
+        "n": 3,
+        "p50": 5971968,
+        "p95": 6529024
+      },
+      "projects": 3,
+      "protocol": "mansio_mailbox",
+      "setup_ms": {
+        "max": 1.943,
+        "mean": 1.892,
+        "min": 1.79,
+        "n": 3,
+        "p50": 1.943,
+        "p95": 1.943
+      },
+      "task_latency_p50_ms": {
+        "max": 10.482,
+        "mean": 8.255,
+        "min": 5.751,
+        "n": 3,
+        "p50": 8.531,
+        "p95": 10.482
+      },
+      "task_latency_p95_ms": {
+        "max": 35.505,
+        "mean": 31.307,
+        "min": 27.006,
+        "n": 3,
+        "p50": 31.409,
+        "p95": 35.505
+      },
+      "tasks_expected": 81,
+      "tasks_verified": 81,
+      "trials": 3,
+      "wall_ms": {
+        "max": 69.765,
+        "mean": 65.412,
+        "min": 61.104,
+        "n": 3,
+        "p50": 65.367,
+        "p95": 69.765
+      },
+      "workers": 8,
+      "workers_active": {
+        "max": 8,
+        "mean": 7.667,
+        "min": 7,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "workers_ready": {
+        "max": 8,
+        "mean": 8.0,
+        "min": 8,
+        "n": 3,
+        "p50": 8,
+        "p95": 8
+      },
+      "wrong_results": 0
+    }
+  ],
+  "checks": {
+    "dag_duplicate_effects_total": 0,
+    "dag_tasks_expected_total": 567,
+    "dag_tasks_verified_total": 567,
+    "dag_threads_alive_after_join_total": 0,
+    "dag_trials_all_checks_pass": 45,
+    "dag_trials_total": 45,
+    "dag_wrong_results_total": 0
+  },
+  "comparisons": {
+    "A_min_queue_minus_mansio": {
+      "cpu_seconds_delta": {
+        "median": -0.001163
+      },
+      "n_pairs": 15,
+      "task_latency_p50_ms_delta": {
+        "median": -0.061,
+        "sign": {
+          "negative": 9,
+          "positive": 6,
+          "zero": 0
+        }
+      },
+      "wall_ms_delta": {
+        "bootstrap": {
+          "ci95_high": -0.214,
+          "ci95_low": -1.813,
+          "median": -1.367
+        },
+        "median": -1.367,
+        "paired_cliffs_delta": -0.6,
+        "pooled_cliffs_delta": -0.12,
+        "sign": {
+          "negative": 12,
+          "positive": 3,
+          "zero": 0
+        }
+      }
+    },
+    "B_min_dep_project_queue_minus_mansio": {
+      "cpu_seconds_delta": {
+        "median": -0.001143
+      },
+      "n_pairs": 15,
+      "task_latency_p50_ms_delta": {
+        "median": -0.701,
+        "sign": {
+          "negative": 15,
+          "positive": 0,
+          "zero": 0
+        }
+      },
+      "wall_ms_delta": {
+        "bootstrap": {
+          "ci95_high": -2.555,
+          "ci95_low": -4.905,
+          "median": -4.234
+        },
+        "median": -4.234,
+        "paired_cliffs_delta": -0.8667,
+        "pooled_cliffs_delta": -0.2444,
+        "sign": {
+          "negative": 14,
+          "positive": 1,
+          "zero": 0
+        }
+      }
+    }
+  },
+  "complexity": {
+    "baseline_queue": {
+      "classes": {
+        "BaseQueue": {
+          "loc": 74,
+          "methods": 8
+        },
+        "Claim": {
+          "loc": 6,
+          "methods": 0
+        },
+        "IdempotencyConflict": {
+          "loc": 2,
+          "methods": 0
+        },
+        "MinimalQueueA": {
+          "loc": 96,
+          "methods": 5
+        },
+        "MinimalQueueB": {
+          "loc": 128,
+          "methods": 5
+        },
+        "QueueError": {
+          "loc": 2,
+          "methods": 0
+        },
+        "StaleClaim": {
+          "loc": 2,
+          "methods": 0
+        }
+      },
+      "code_lines_excluding_docstrings": 315,
+      "file": "research/minqueue_baseline/baseline_queue.py",
+      "import_count_top_level": 10,
+      "imports_all": [
+        "__future__",
+        "contextlib",
+        "dataclasses",
+        "json",
+        "os",
+        "pathlib",
+        "random",
+        "sqlite3",
+        "time",
+        "typing"
+      ],
+      "imports_top_level": [
+        "__future__",
+        "contextlib",
+        "dataclasses",
+        "json",
+        "os",
+        "pathlib",
+        "random",
+        "sqlite3",
+        "time",
+        "typing"
+      ],
+      "sha256": "ff0bc3b9c8192886b36f22296a4ad482f7f6deebf03a6b84da440cd57aec1a35",
+      "total_lines": 372
+    },
+    "baseline_queue_combined_classes": {
+      "MinimalQueueA": {
+        "loc": 96,
+        "methods": 5
+      },
+      "MinimalQueueB": {
+        "loc": 128,
+        "methods": 5
+      }
+    },
+    "mansio_mailbox": {
+      "classes": {
+        "Claim": {
+          "loc": 13,
+          "methods": 0
+        },
+        "IdConflict": {
+          "loc": 6,
+          "methods": 1
+        },
+        "InvalidTransition": {
+          "loc": 8,
+          "methods": 1
+        },
+        "Mailbox": {
+          "loc": 403,
+          "methods": 19
+        },
+        "MailboxError": {
+          "loc": 2,
+          "methods": 0
+        },
+        "Message": {
+          "loc": 16,
+          "methods": 0
+        },
+        "NotFound": {
+          "loc": 6,
+          "methods": 1
+        },
+        "RecoveryReport": {
+          "loc": 3,
+          "methods": 0
+        },
+        "RevisionConflict": {
+          "loc": 10,
+          "methods": 1
+        },
+        "SchemaError": {
+          "loc": 2,
+          "methods": 0
+        },
+        "SchemaMismatch": {
+          "loc": 6,
+          "methods": 1
+        },
+        "SchemaVersionError": {
+          "loc": 9,
+          "methods": 1
+        },
+        "StaleFence": {
+          "loc": 7,
+          "methods": 1
+        }
+      },
+      "code_lines_excluding_docstrings": 546,
+      "file": "src/mansio_v1/mailbox.py",
+      "import_count_top_level": 10,
+      "imports_all": [
+        "__future__",
+        "contextlib",
+        "dataclasses",
+        "os",
+        "pathlib",
+        "random",
+        "sqlite3",
+        "time",
+        "typing",
+        "uuid"
+      ],
+      "imports_top_level": [
+        "__future__",
+        "contextlib",
+        "dataclasses",
+        "os",
+        "pathlib",
+        "random",
+        "sqlite3",
+        "time",
+        "typing",
+        "uuid"
+      ],
+      "sha256": "5270c108c799fde32b919f681a1f1c0824b9aa075806e641fdeff3acaa9392f1",
+      "total_lines": 719
+    },
+    "mansio_mailbox_class": {
+      "loc": 403,
+      "methods": 19
+    },
+    "minimal_queue_a_class": {
+      "loc": 96,
+      "methods": 5
+    },
+    "minimal_queue_b_class": {
+      "loc": 128,
+      "methods": 5
+    },
+    "protocols_adapter": {
+      "classes": {
+        "ClaimHandle": {
+          "loc": 6,
+          "methods": 0
+        },
+        "ProtocolError": {
+          "loc": 2,
+          "methods": 0
+        },
+        "WorkerHandle": {
+          "loc": 137,
+          "methods": 8
+        }
+      },
+      "code_lines_excluding_docstrings": 181,
+      "file": "research/minqueue_baseline/protocols.py",
+      "import_count_top_level": 8,
+      "imports_all": [
+        "__future__",
+        "dataclasses",
+        "mansio_v1",
+        "pathlib",
+        "research",
+        "sys",
+        "time",
+        "typing"
+      ],
+      "imports_top_level": [
+        "__future__",
+        "dataclasses",
+        "mansio_v1",
+        "pathlib",
+        "research",
+        "sys",
+        "time",
+        "typing"
+      ],
+      "sha256": "09e6162da69cbf2294017b48f1d91c34465f54f2ce279c15146b128957d8a78a",
+      "total_lines": 227
+    },
+    "run_matrix": {
+      "classes": {},
+      "code_lines_excluding_docstrings": 653,
+      "file": "research/minqueue_baseline/run_matrix.py",
+      "import_count_top_level": 19,
+      "imports_all": [
+        "__future__",
+        "argparse",
+        "datetime",
+        "hashlib",
+        "json",
+        "mansio_v1",
+        "os",
+        "pathlib",
+        "platform",
+        "research",
+        "resource",
+        "shutil",
+        "signal",
+        "sqlite3",
+        "statistics",
+        "subprocess",
+        "sys",
+        "tempfile",
+        "threading",
+        "time"
+      ],
+      "imports_top_level": [
+        "__future__",
+        "argparse",
+        "datetime",
+        "hashlib",
+        "json",
+        "os",
+        "pathlib",
+        "platform",
+        "research",
+        "resource",
+        "shutil",
+        "signal",
+        "sqlite3",
+        "statistics",
+        "subprocess",
+        "sys",
+        "tempfile",
+        "threading",
+        "time"
+      ],
+      "sha256": "cb5dae40d477de8ae6c7bf936b6fb3507ef6cebefb96e6dd450a90a38825af4c",
+      "total_lines": 719
+    },
+    "workload": {
+      "classes": {
+        "Task": {
+          "loc": 6,
+          "methods": 0
+        }
+      },
+      "code_lines_excluding_docstrings": 66,
+      "file": "research/minqueue_baseline/workload.py",
+      "import_count_top_level": 5,
+      "imports_all": [
+        "__future__",
+        "dataclasses",
+        "hashlib",
+        "json",
+        "time"
+      ],
+      "imports_top_level": [
+        "__future__",
+        "dataclasses",
+        "hashlib",
+        "json",
+        "time"
+      ],
+      "sha256": "e97a060f7da34dc2420541b1f28f3a38348c0e9b98a975135d8f63e8bc886e1d",
+      "total_lines": 94
+    }
+  },
+  "current_script_sha256": {
+    "analyze.py": "8ae24d6b30506f11dfaa245107e91b9c1821d69e7cec7f43b4673e40189b38d1",
+    "baseline_queue.py": "ff0bc3b9c8192886b36f22296a4ad482f7f6deebf03a6b84da440cd57aec1a35",
+    "crash_worker.py": "75f98f56c3ae67ff838c862b28d5b13561fd14e8f99c67cd89fac6e0176bfbbe",
+    "protocols.py": "09e6162da69cbf2294017b48f1d91c34465f54f2ce279c15146b128957d8a78a",
+    "run_matrix.py": "cb5dae40d477de8ae6c7bf936b6fb3507ef6cebefb96e6dd450a90a38825af4c",
+    "workload.py": "e97a060f7da34dc2420541b1f28f3a38348c0e9b98a975135d8f63e8bc886e1d"
+  },
+  "embedded_script_sha256_at_run": {
+    "analyze.py": "8ae24d6b30506f11dfaa245107e91b9c1821d69e7cec7f43b4673e40189b38d1",
+    "baseline_queue.py": "ff0bc3b9c8192886b36f22296a4ad482f7f6deebf03a6b84da440cd57aec1a35",
+    "crash_worker.py": "75f98f56c3ae67ff838c862b28d5b13561fd14e8f99c67cd89fac6e0176bfbbe",
+    "protocols.py": "09e6162da69cbf2294017b48f1d91c34465f54f2ce279c15146b128957d8a78a",
+    "run_matrix.py": "cb5dae40d477de8ae6c7bf936b6fb3507ef6cebefb96e6dd450a90a38825af4c",
+    "workload.py": "e97a060f7da34dc2420541b1f28f3a38348c0e9b98a975135d8f63e8bc886e1d"
+  },
+  "extras": {
+    "crash": {
+      "all_checks_pass": 9,
+      "by_protocol": {
+        "A_min_queue": {
+          "checks_pass": 3,
+          "trials": 3
+        },
+        "B_min_dep_project_queue": {
+          "checks_pass": 3,
+          "trials": 3
+        },
+        "mansio_mailbox": {
+          "checks_pass": 3,
+          "trials": 3
+        }
+      },
+      "recovered_tasks_verified_total": 18,
+      "recovery_claim_ms": {
+        "max": 3022.962,
+        "mean": 2339.098,
+        "min": 2036.875,
+        "n": 9,
+        "p50": 2054.246,
+        "p95": 3022.962
+      },
+      "recovery_done_ms": {
+        "max": 3032.193,
+        "mean": 2349.291,
+        "min": 2044.34,
+        "n": 9,
+        "p50": 2067.991,
+        "p95": 3032.193
+      },
+      "replay_no_duplicate_trials": 9,
+      "successor_verified_trials": 9,
+      "tasks_expected_total": 18,
+      "trials": 9
+    },
+    "stale": {
+      "all_checks_pass": 9,
+      "by_protocol": {
+        "A_min_queue": {
+          "checks_pass": 3,
+          "trials": 3
+        },
+        "B_min_dep_project_queue": {
+          "checks_pass": 3,
+          "trials": 3
+        },
+        "mansio_mailbox": {
+          "checks_pass": 3,
+          "trials": 3
+        }
+      },
+      "duplicate_effects_total": 0,
+      "trials": 9
+    }
+  },
+  "generated_at": "2026-12-21T05:52:16Z",
+  "generated_from_sha256": {
+    "crash.json": "684b6c7102df6e819dc7c59a1ef1e1d9603e81b61a0b6c5e2fd558dafb810b17",
+    "dag.json": "a72255e6f85f33fac821c7f8d69524055dcbf6c600715e2a2b9f87699acd91cb",
+    "stale.json": "2915bd34c6e7c6b9610cf934f4c860f7e109aa94f9ec3e4b11a194bf3fdab581"
+  }
+}
