@@ -1,0 +1,3673 @@
+{
+  "aggregates": {
+    "groups": {
+      "protocol=mansio_v1": {
+        "attempt_latency_ms_stats": {
+          "count": 12,
+          "max": 1104.8346,
+          "min": 626.3973,
+          "p50": 769.1738,
+          "p95": 1104.8346,
+          "p99": 1104.8346,
+          "sum": 9714.1539
+        },
+        "completed_jobs_total": 4,
+        "completion_gini_mean": 0.5,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 0,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 12,
+          "synthetic_521": 4
+        },
+        "jobs_total": 4,
+        "logical_calls": 12,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 4,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 12,
+          "max": 19.314,
+          "min": 0.011,
+          "p50": 0.02,
+          "p95": 19.314,
+          "p99": 19.314,
+          "sum": 19.524
+        },
+        "real_attempts": 12,
+        "recovery_wall_ms_stats": {
+          "count": 0
+        },
+        "redelivered_claims": 0,
+        "retries": 4,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 4,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 377.5,
+        "tokens_total": 1510,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 2,
+          "max": 4073.813,
+          "min": 3591.85,
+          "p50": 3591.85,
+          "p95": 4073.813,
+          "p99": 4073.813,
+          "sum": 7665.663
+        },
+        "zero_completion_agent_total": 4
+      },
+      "protocol=sqlite_polling": {
+        "attempt_latency_ms_stats": {
+          "count": 12,
+          "max": 918.9922,
+          "min": 643.5665,
+          "p50": 681.4337,
+          "p95": 918.9922,
+          "p99": 918.9922,
+          "sum": 8627.5231
+        },
+        "completed_jobs_total": 4,
+        "completion_gini_mean": 0.5,
+        "completion_rate_pooled": 1.0,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "crash_observed_trials": 0,
+        "duplicate_stage_completions": 0,
+        "empty_content_attempts": 0,
+        "error_type_counts": {},
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 12,
+          "synthetic_521": 4
+        },
+        "jobs_total": 4,
+        "logical_calls": 12,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success_rate_pooled": 1.0,
+        "oracle_success_total": 4,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 12,
+          "max": 0.033,
+          "min": 0.013,
+          "p50": 0.022,
+          "p95": 0.033,
+          "p99": 0.033,
+          "sum": 0.26
+        },
+        "real_attempts": 12,
+        "recovery_wall_ms_stats": {
+          "count": 0
+        },
+        "redelivered_claims": 0,
+        "retries": 4,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 4,
+        "timeouts": 0,
+        "tokens_per_oracle_success_pooled": 375.75,
+        "tokens_total": 1503,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_stats": {
+          "count": 2,
+          "max": 3364.021,
+          "min": 3152.027,
+          "p50": 3152.027,
+          "p95": 3364.021,
+          "p99": 3364.021,
+          "sum": 6516.048
+        },
+        "zero_completion_agent_total": 4
+      }
+    },
+    "trials_total": 4
+  },
+  "condition_order": [
+    {
+      "agent_count": 4,
+      "model_config": "homogeneous_inkling",
+      "order_index": 0,
+      "protocol": "mansio_v1",
+      "seed": 20261219,
+      "trial_id": "fault521-mansio_v1-s20261219-00"
+    },
+    {
+      "agent_count": 4,
+      "model_config": "homogeneous_inkling",
+      "order_index": 1,
+      "protocol": "sqlite_polling",
+      "seed": 20261219,
+      "trial_id": "fault521-sqlite_polling-s20261219-01"
+    },
+    {
+      "agent_count": 4,
+      "model_config": "homogeneous_inkling",
+      "order_index": 2,
+      "protocol": "sqlite_polling",
+      "seed": 20261220,
+      "trial_id": "fault521-sqlite_polling-s20261220-03"
+    },
+    {
+      "agent_count": 4,
+      "model_config": "homogeneous_inkling",
+      "order_index": 3,
+      "protocol": "mansio_v1",
+      "seed": 20261220,
+      "trial_id": "fault521-mansio_v1-s20261220-02"
+    }
+  ],
+  "filesystems": {
+    "active_fs": "ext4   /dev/md126p2",
+    "shared_fs": "nfs4   sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab"
+  },
+  "finished_at": "2026-12-19T17:00:56Z",
+  "gateway": {
+    "end": {
+      "api_base": "rosetta.service.oaklight.top",
+      "api_key_recorded": false,
+      "captured_at": "2026-12-19T17:00:56Z",
+      "health": {
+        "body": {
+          "detail_url": "/admin/api/metrics",
+          "errors_last_hour": 2,
+          "ready": true,
+          "requests_total": 133812,
+          "server_time": 1797699653693,
+          "server_tz_name": "UTC",
+          "server_tz_offset_minutes": 0,
+          "status": "degraded",
+          "uptime_seconds": 10279.7,
+          "versions": {
+            "core": "0.14.1",
+            "gateway": "0.14.1"
+          }
+        },
+        "elapsed_ms": 413.1545,
+        "http_status": 200,
+        "ok": true
+      },
+      "models_api": {
+        "count": 43,
+        "http_status": 200,
+        "id_mapping_note": "User-facing requested IDs nemohonk-flash/nano are not configured by Rosetta; exact API IDs nemochonk-flash/nano are used and labeled.",
+        "legacy_alias_presence": {
+          "nemohonk-flash": false,
+          "nemohonk-nano": false
+        },
+        "missing_requested": [],
+        "model_ids": [
+          "anthropic/claude-haiku-4.5",
+          "beam-1.0-fp8",
+          "bge-m3",
+          "bge-reranker-v2-m3",
+          "claude-haiku-5.5",
+          "claude-opus-5.5",
+          "claude-sonnet-5.5",
+          "deepseek-v4.1-flash",
+          "doubao-seed-2.0-lite",
+          "doubao-seed-2.0-pro",
+          "doubao-seed-2.1-pro",
+          "doubao-seed-2.1-turbo",
+          "doubao-seed-evolving",
+          "drex-v2.0",
+          "drex-v2.0-free",
+          "ergo",
+          "gemini-3.1-flash-lite",
+          "gemini-3.5-flash",
+          "gemini-3.7-flash",
+          "gemini-3.8-flash",
+          "gemini-4-argon",
+          "glm-5.3-flash",
+          "glm-5.4",
+          "gpt-5.6-luna",
+          "gpt-5.6-sol",
+          "gpt-6-luna",
+          "gpt-6.1-terra",
+          "gpt-6.2-astra",
+          "gpt-6.2-sol",
+          "gpt-6.3-astra",
+          "gpt-oss-120b",
+          "gpt-oss-20b",
+          "hy4-flash",
+          "inkling",
+          "inkling-2-small",
+          "jev-preview",
+          "mimo-v2.6-flash",
+          "mimo-v2.6-pro",
+          "minimax-m4",
+          "mistral-large-4",
+          "muse-spark-open",
+          "nemochonk-flash",
+          "nemochonk-nano"
+        ],
+        "ok": true,
+        "requested_presence": {
+          "ergo": true,
+          "inkling-2-small": true,
+          "muse-spark-open": true,
+          "nemochonk-flash": true,
+          "nemochonk-nano": true
+        }
+      },
+      "tunnel": "127.0.0.1:18443"
+    },
+    "start": {
+      "api_base": "rosetta.service.oaklight.top",
+      "api_key_recorded": false,
+      "captured_at": "2026-12-19T17:00:38Z",
+      "health": {
+        "body": {
+          "detail_url": "/admin/api/metrics",
+          "errors_last_hour": 2,
+          "ready": true,
+          "requests_total": 133781,
+          "server_time": 1797699636686,
+          "server_tz_name": "UTC",
+          "server_tz_offset_minutes": 0,
+          "status": "degraded",
+          "uptime_seconds": 10262.7,
+          "versions": {
+            "core": "0.14.1",
+            "gateway": "0.14.1"
+          }
+        },
+        "elapsed_ms": 429.7122,
+        "http_status": 200,
+        "ok": true
+      },
+      "models_api": {
+        "count": 43,
+        "http_status": 200,
+        "id_mapping_note": "User-facing requested IDs nemohonk-flash/nano are not configured by Rosetta; exact API IDs nemochonk-flash/nano are used and labeled.",
+        "legacy_alias_presence": {
+          "nemohonk-flash": false,
+          "nemohonk-nano": false
+        },
+        "missing_requested": [],
+        "model_ids": [
+          "anthropic/claude-haiku-4.5",
+          "beam-1.0-fp8",
+          "bge-m3",
+          "bge-reranker-v2-m3",
+          "claude-haiku-5.5",
+          "claude-opus-5.5",
+          "claude-sonnet-5.5",
+          "deepseek-v4.1-flash",
+          "doubao-seed-2.0-lite",
+          "doubao-seed-2.0-pro",
+          "doubao-seed-2.1-pro",
+          "doubao-seed-2.1-turbo",
+          "doubao-seed-evolving",
+          "drex-v2.0",
+          "drex-v2.0-free",
+          "ergo",
+          "gemini-3.1-flash-lite",
+          "gemini-3.5-flash",
+          "gemini-3.7-flash",
+          "gemini-3.8-flash",
+          "gemini-4-argon",
+          "glm-5.3-flash",
+          "glm-5.4",
+          "gpt-5.6-luna",
+          "gpt-5.6-sol",
+          "gpt-6-luna",
+          "gpt-6.1-terra",
+          "gpt-6.2-astra",
+          "gpt-6.2-sol",
+          "gpt-6.3-astra",
+          "gpt-oss-120b",
+          "gpt-oss-20b",
+          "hy4-flash",
+          "inkling",
+          "inkling-2-small",
+          "jev-preview",
+          "mimo-v2.6-flash",
+          "mimo-v2.6-pro",
+          "minimax-m4",
+          "mistral-large-4",
+          "muse-spark-open",
+          "nemochonk-flash",
+          "nemochonk-nano"
+        ],
+        "ok": true,
+        "requested_presence": {
+          "ergo": true,
+          "inkling-2-small": true,
+          "muse-spark-open": true,
+          "nemochonk-flash": true,
+          "nemochonk-nano": true
+        }
+      },
+      "tunnel": "127.0.0.1:18443"
+    }
+  },
+  "host": "lambda10",
+  "parameters": {
+    "agent_counts": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "call_timeout_s": 30.0,
+    "crash_agent": "agent-0",
+    "crash_timeout_s": 25.0,
+    "global_concurrency": 4,
+    "jobs": 2,
+    "lease_ms": 120000,
+    "max_model_attempts": 4,
+    "max_retry_after_s": 25.0,
+    "max_rpm": 60,
+    "max_tokens": 1024,
+    "max_tpm": 30000,
+    "min_start_interval_s": 0.05,
+    "model_configs": null,
+    "per_model_concurrency": 2,
+    "poll_sleep_ms": 5.0,
+    "protocols": [
+      "mansio_v1",
+      "sqlite_polling"
+    ],
+    "reasoning_effort": "low",
+    "retry_backoff_s": 1.0,
+    "seeds": [
+      20261219,
+      20261220
+    ],
+    "stages": 3,
+    "suite": "fault521",
+    "suite_budget_s": 900.0,
+    "temperature": 0.0,
+    "trial_max_calls": 200,
+    "trial_max_tokens": 100000,
+    "trial_timeout_s": 120.0
+  },
+  "paths": {
+    "active_root": "/var/tmp/pding/mansio-v1/active",
+    "result_out": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/results/collab-v1/fault521.json",
+    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1"
+  },
+  "provenance": {
+    "mailbox_git": {
+      "commit": "unknown",
+      "dirty": null
+    },
+    "mailbox_py_sha256": "5270c108c799fde32b919f681a1f1c0824b9aa075806e641fdeff3acaa9392f1",
+    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-v1-dependent-collab/src",
+    "repo": {
+      "commit": "2026dd7ccc70",
+      "dirty": false
+    },
+    "scripts": {
+      "analyze_collab.py": "f4cba53eb03d58bb1d7fc10954cde37403a6729b6716f2d480e413fc124e5f7b",
+      "collab_harness.py": "86440d85246bb08fcfb3dff372c0fcb6ee1ebc5d2016a641632540d8b06b3fa4",
+      "model_client.py": "0d9101dfdc8cf102a637bf5b9b429abf52c19fd61df2823e54613a1f18f9ff86",
+      "protocols.py": "c4cc915b4d98a6be2d170ead98e8e4250468bcb2f35533b433c8cb02579c5614",
+      "run_collab.sh": "4b7601a947394cf6593a93bf24a9f818e854858941fe8ea9cd8f2bad0ed9b55a",
+      "workload.py": "34076e0c6d1e30802009e2250dd308f005a90c129f757c3ab9fcb78c2adf71a7"
+    }
+  },
+  "safety": {
+    "bounded_fixed_work_only": true,
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_benchmarks_run": false,
+    "safety_stop_events": [],
+    "site_owner_specific_approval": "unconfirmed",
+    "site_policy_checked": true,
+    "site_policy_confirmed": false,
+    "stop_conditions": {
+      "call_timeout_s": 30.0,
+      "max_load1_other_user_runnable": 4.0,
+      "min_available_mb": 32768.0,
+      "suite_budget_s": 900.0,
+      "trial_timeout_s": 120.0
+    }
+  },
+  "shared_sqlite_artifacts_after": [],
+  "skipped_conditions": [],
+  "started_at": "2026-12-19T17:00:36Z",
+  "status": "complete",
+  "suite": "fault521",
+  "system_end": {
+    "captured_at": "2026-12-19T17:00:56Z",
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_count": 48,
+    "hostname": "lambda10",
+    "kernel": "5.15.0-177-generic",
+    "loadavg": [
+      0.643,
+      0.473,
+      0.571
+    ],
+    "mem_available_kb": 218738612,
+    "nice": 19,
+    "other_user_runnable": 0,
+    "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+    "python": "3.12.16",
+    "rlimits": {
+      "RLIMIT_AS": [
+        2147483648,
+        2147483648
+      ],
+      "RLIMIT_CPU": [
+        300,
+        300
+      ],
+      "RLIMIT_FSIZE": [
+        67108864,
+        67108864
+      ],
+      "RLIMIT_NOFILE": [
+        256,
+        256
+      ],
+      "RLIMIT_NPROC": [
+        1029821,
+        1029821
+      ]
+    },
+    "sqlite": "3.54.1"
+  },
+  "system_start": {
+    "captured_at": "2026-12-19T17:00:38Z",
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_count": 48,
+    "hostname": "lambda10",
+    "kernel": "5.15.0-177-generic",
+    "loadavg": [
+      0.811,
+      0.489,
+      0.579
+    ],
+    "mem_available_kb": 218737572,
+    "nice": 19,
+    "other_user_runnable": 0,
+    "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+    "python": "3.12.16",
+    "rlimits": {
+      "RLIMIT_AS": [
+        2147483648,
+        2147483648
+      ],
+      "RLIMIT_CPU": [
+        300,
+        300
+      ],
+      "RLIMIT_FSIZE": [
+        67108864,
+        67108864
+      ],
+      "RLIMIT_NOFILE": [
+        256,
+        256
+      ],
+      "RLIMIT_NPROC": [
+        1029821,
+        1029821
+      ]
+    },
+    "sqlite": "3.54.1"
+  },
+  "trials": [
+    {
+      "abort_reason": null,
+      "agent_count": 4,
+      "agents": [
+        {
+          "agent_id": "agent-0",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 1,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 246,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 222,
+            "total_tokens": 388
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 668,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 669,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 2,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 230,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 206,
+            "total_tokens": 372
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.021,
+              "content": "75",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 822.9882,
+              "ok": true,
+              "queue_wait_ms": 0.021,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 59,
+                "total_tokens": 113
+              }
+            }
+          ],
+          "call_wall_ms": 823.2638,
+          "content_head": "75",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 32,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 75,
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 67,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 59,
+            "total_tokens": 113
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.02,
+              "content": "58",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 769.1738,
+              "ok": true,
+              "queue_wait_ms": 0.02,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 73,
+                "total_tokens": 127
+              }
+            }
+          ],
+          "call_wall_ms": 769.4738,
+          "content_head": "58",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 75,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 58,
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 73,
+            "total_tokens": 127
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.022,
+              "content": "33",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 884.2954,
+              "ok": true,
+              "queue_wait_ms": 0.022,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 1884.6696,
+          "content_head": "33",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 33,
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 678.3174,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 87,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 79,
+                "total_tokens": 133
+              }
+            }
+          ],
+          "call_wall_ms": 678.5648,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 33,
+          "job": "j00",
+          "logical_index": 4,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 87,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 79,
+            "total_tokens": 133
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.027,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 19.287,
+              "latency_ms": 958.1269,
+              "ok": true,
+              "queue_wait_ms": 19.314,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 82,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 74,
+                "total_tokens": 132
+              }
+            }
+          ],
+          "call_wall_ms": 1977.9294,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 58,
+          "job": "j01",
+          "logical_index": 3,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 82,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 74,
+            "total_tokens": 132
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.024,
+              "content": "35",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 1017.4796,
+              "ok": true,
+              "queue_wait_ms": 0.024,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 73,
+                "total_tokens": 131
+              }
+            }
+          ],
+          "call_wall_ms": 1017.7806,
+          "content_head": "35",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 71,
+          "job": "j00",
+          "logical_index": 5,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 35,
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 73,
+            "total_tokens": 131
+          }
+        }
+      ],
+      "claim_events": [
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1.104,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-3",
+          "at_ms": 2.411,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-3",
+          "at_ms": 829.562,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-3",
+          "at_ms": 1603.433,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1889.958,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 2572.797,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 2
+        }
+      ],
+      "condition": {
+        "agents": 4,
+        "inject_521_calls": [
+          0,
+          3
+        ],
+        "jobs": 2,
+        "model_config_name": "homogeneous_inkling",
+        "protocol": "mansio_v1",
+        "seed": 20261219,
+        "stage_models": [
+          "inkling-2-small",
+          "inkling-2-small",
+          "inkling-2-small"
+        ]
+      },
+      "condition_order": 0,
+      "finished_at": "2026-12-19T17:00:42Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "35",
+          "all_dependencies_consistent": true,
+          "base": 85,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 85,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 33,
+              "previous_stage_result": "33",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 71,
+              "previous_stage_result": "71",
+              "stage": 2
+            }
+          ],
+          "expected_final": "35",
+          "job_id": "j00",
+          "job_wall_ms": 3591.813,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-0",
+            "agent-0",
+            "agent-0"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "33",
+            "71",
+            "35"
+          ]
+        },
+        {
+          "actual_final": "71",
+          "all_dependencies_consistent": true,
+          "base": 32,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 32,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 75,
+              "previous_stage_result": "75",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 58,
+              "previous_stage_result": "58",
+              "stage": 2
+            }
+          ],
+          "expected_final": "71",
+          "job_id": "j01",
+          "job_wall_ms": 3583.067,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-3",
+            "agent-3",
+            "agent-3"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "75",
+            "58",
+            "71"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 1017.4796,
+          "min": 678.3174,
+          "p50": 822.9882,
+          "p95": 1017.4796,
+          "p99": 1017.4796,
+          "sum": 5130.3813
+        },
+        "by_model": {
+          "inkling-2-small": {
+            "attempt_latency_stats": {
+              "count": 6,
+              "max": 1017.4796,
+              "min": 678.3174,
+              "p50": 822.9882,
+              "p95": 1017.4796,
+              "p99": 1017.4796,
+              "sum": 5130.3813
+            },
+            "failed_calls": 0,
+            "logical_calls": 6,
+            "ok_calls": 6,
+            "retries": 2,
+            "tokens": {
+              "completion_tokens": 476,
+              "prompt_tokens": 284,
+              "reasoning_tokens": 428,
+              "total_tokens": 760
+            }
+          }
+        },
+        "call_wall_ms_stats": {
+          "count": 6,
+          "max": 1977.9294,
+          "min": 678.5648,
+          "p50": 823.2638,
+          "p95": 1977.9294,
+          "p99": 1977.9294,
+          "sum": 7151.682
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "concurrency_wait_ms_stats": {
+          "count": 6,
+          "max": 0.027,
+          "min": 0.013,
+          "p50": 0.021,
+          "p95": 0.027,
+          "p99": 0.027,
+          "sum": 0.127
+        },
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.5,
+          "claims_per_agent": {
+            "agent-0": 3,
+            "agent-1": 0,
+            "agent-2": 0,
+            "agent-3": 3
+          },
+          "completion_gini": 0.5,
+          "completions_per_agent": {
+            "agent-0": 3,
+            "agent-1": 0,
+            "agent-2": 0,
+            "agent-3": 3
+          },
+          "max_completions": 3,
+          "min_completions": 0,
+          "zero_claim_agents": [
+            "agent-1",
+            "agent-2"
+          ],
+          "zero_completion_agents": [
+            "agent-1",
+            "agent-2"
+          ]
+        },
+        "http_status_counts": {
+          "200": 6
+        },
+        "in_flight_calls_at_timeout": 0,
+        "interval_wait_ms_stats": {
+          "count": 6,
+          "max": 19.287,
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 19.287,
+          "p99": 19.287,
+          "sum": 19.287
+        },
+        "jobs": 2,
+        "join_wait_ms": 0.868,
+        "logical_calls": 6,
+        "max_claim_attempt": 1,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 6,
+          "max": 19.314,
+          "min": 0.013,
+          "p50": 0.021,
+          "p95": 19.314,
+          "p99": 19.314,
+          "sum": 19.414
+        },
+        "real_attempts": 6,
+        "redelivered_claims": 0,
+        "retries": 2,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 2,
+        "task_wall_ms_stats": {
+          "count": 2,
+          "max": 3591.813,
+          "min": 3583.067,
+          "p50": 3583.067,
+          "p95": 3591.813,
+          "p99": 3591.813,
+          "sum": 7174.88
+        },
+        "threads_alive_after_join": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 380.0,
+        "tokens_total": {
+          "completion_tokens": 476,
+          "prompt_tokens": 284,
+          "reasoning_tokens": 428,
+          "total_tokens": 760
+        },
+        "wall_ms": 3591.85
+      },
+      "model_config_name": "homogeneous_inkling",
+      "model_config_type": "homogeneous",
+      "protocol": "mansio_v1",
+      "protocol_error_events": [],
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 6
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "max_attempt": 1,
+        "message_count": 6,
+        "protocol": "mansio_v1",
+        "redelivered_items": 0,
+        "stale_completions": 0,
+        "status_counts": {
+          "acked": 6
+        }
+      },
+      "seed": 20261219,
+      "stage_events": [
+        {
+          "agent_id": "agent-3",
+          "at_ms": 828.872,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 32,
+          "job": "j01",
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "result": "75",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-3",
+          "at_ms": 1602.574,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 75,
+          "job": "j01",
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "result": "58",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1889.211,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "result": "33",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 2571.827,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 33,
+          "job": "j00",
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "result": "71",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-3",
+          "at_ms": 3583.067,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 58,
+          "job": "j01",
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "result": "71",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 3591.813,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 71,
+          "job": "j00",
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "result": "35",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T17:00:38Z",
+      "status": "complete",
+      "trial_id": "fault521-mansio_v1-s20261219-00"
+    },
+    {
+      "abort_reason": null,
+      "agent_count": 4,
+      "agents": [
+        {
+          "agent_id": "agent-0",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 1,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 240,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 216,
+            "total_tokens": 382
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 34,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 232,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 208,
+            "total_tokens": 374
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 633,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 633,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.015,
+              "content": "75",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 681.4337,
+              "ok": true,
+              "queue_wait_ms": 0.015,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 67,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 59,
+                "total_tokens": 113
+              }
+            }
+          ],
+          "call_wall_ms": 681.7018,
+          "content_head": "75",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 32,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 75,
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 67,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 59,
+            "total_tokens": 113
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.024,
+              "content": "58",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 678.1673,
+              "ok": true,
+              "queue_wait_ms": 0.024,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 73,
+                "total_tokens": 127
+              }
+            }
+          ],
+          "call_wall_ms": 678.4695,
+          "content_head": "58",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 75,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 58,
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 73,
+            "total_tokens": 127
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.022,
+              "content": "33",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 697.4477,
+              "ok": true,
+              "queue_wait_ms": 0.022,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 63,
+                "total_tokens": 117
+              }
+            }
+          ],
+          "call_wall_ms": 1697.8367,
+          "content_head": "33",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 33,
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 71,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 63,
+            "total_tokens": 117
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 739.1155,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 739.3696,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 33,
+          "job": "j00",
+          "logical_index": 4,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.029,
+              "content": "71",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 816.039,
+              "ok": true,
+              "queue_wait_ms": 0.029,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 84,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 76,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 1816.5902,
+          "content_head": "71",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 58,
+          "job": "j01",
+          "logical_index": 3,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 71,
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 84,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 76,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.023,
+              "content": "35",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 918.9922,
+              "ok": true,
+              "queue_wait_ms": 0.023,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 81,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 73,
+                "total_tokens": 131
+              }
+            }
+          ],
+          "call_wall_ms": 919.333,
+          "content_head": "35",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 71,
+          "job": "j00",
+          "logical_index": 5,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 35,
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 81,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 73,
+            "total_tokens": 131
+          }
+        }
+      ],
+      "claim_events": [
+        {
+          "agent_id": "agent-0",
+          "at_ms": 0.995,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 2.417,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 687.366,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1368.191,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1701.376,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 2442.949,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 2
+        }
+      ],
+      "condition": {
+        "agents": 4,
+        "inject_521_calls": [
+          0,
+          3
+        ],
+        "jobs": 2,
+        "model_config_name": "homogeneous_inkling",
+        "protocol": "sqlite_polling",
+        "seed": 20261219,
+        "stage_models": [
+          "inkling-2-small",
+          "inkling-2-small",
+          "inkling-2-small"
+        ]
+      },
+      "condition_order": 1,
+      "finished_at": "2026-12-19T17:00:45Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "35",
+          "all_dependencies_consistent": true,
+          "base": 85,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 85,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 33,
+              "previous_stage_result": "33",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 71,
+              "previous_stage_result": "71",
+              "stage": 2
+            }
+          ],
+          "expected_final": "35",
+          "job_id": "j00",
+          "job_wall_ms": 3363.973,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-0",
+            "agent-0",
+            "agent-0"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "33",
+            "71",
+            "35"
+          ]
+        },
+        {
+          "actual_final": "71",
+          "all_dependencies_consistent": true,
+          "base": 32,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 32,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 75,
+              "previous_stage_result": "75",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 58,
+              "previous_stage_result": "58",
+              "stage": 2
+            }
+          ],
+          "expected_final": "71",
+          "job_id": "j01",
+          "job_wall_ms": 3186.324,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-1",
+            "agent-1",
+            "agent-1"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "75",
+            "58",
+            "71"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 918.9922,
+          "min": 678.1673,
+          "p50": 697.4477,
+          "p95": 918.9922,
+          "p99": 918.9922,
+          "sum": 4531.1954
+        },
+        "by_model": {
+          "inkling-2-small": {
+            "attempt_latency_stats": {
+              "count": 6,
+              "max": 918.9922,
+              "min": 678.1673,
+              "p50": 697.4477,
+              "p95": 918.9922,
+              "p99": 918.9922,
+              "sum": 4531.1954
+            },
+            "failed_calls": 0,
+            "logical_calls": 6,
+            "ok_calls": 6,
+            "retries": 2,
+            "tokens": {
+              "completion_tokens": 472,
+              "prompt_tokens": 284,
+              "reasoning_tokens": 424,
+              "total_tokens": 756
+            }
+          }
+        },
+        "call_wall_ms_stats": {
+          "count": 6,
+          "max": 1816.5902,
+          "min": 678.4695,
+          "p50": 739.3696,
+          "p95": 1816.5902,
+          "p99": 1816.5902,
+          "sum": 6533.3008
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "concurrency_wait_ms_stats": {
+          "count": 6,
+          "max": 0.029,
+          "min": 0.013,
+          "p50": 0.022,
+          "p95": 0.029,
+          "p99": 0.029,
+          "sum": 0.126
+        },
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.5,
+          "claims_per_agent": {
+            "agent-0": 3,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 0
+          },
+          "completion_gini": 0.5,
+          "completions_per_agent": {
+            "agent-0": 3,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 0
+          },
+          "max_completions": 3,
+          "min_completions": 0,
+          "zero_claim_agents": [
+            "agent-2",
+            "agent-3"
+          ],
+          "zero_completion_agents": [
+            "agent-2",
+            "agent-3"
+          ]
+        },
+        "http_status_counts": {
+          "200": 6
+        },
+        "in_flight_calls_at_timeout": 0,
+        "interval_wait_ms_stats": {
+          "count": 6,
+          "max": 0.0,
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "sum": 0.0
+        },
+        "jobs": 2,
+        "join_wait_ms": 0.938,
+        "logical_calls": 6,
+        "max_claim_attempt": 1,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 6,
+          "max": 0.029,
+          "min": 0.013,
+          "p50": 0.022,
+          "p95": 0.029,
+          "p99": 0.029,
+          "sum": 0.126
+        },
+        "real_attempts": 6,
+        "redelivered_claims": 0,
+        "retries": 2,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 2,
+        "task_wall_ms_stats": {
+          "count": 2,
+          "max": 3363.973,
+          "min": 3186.324,
+          "p50": 3186.324,
+          "p95": 3363.973,
+          "p99": 3363.973,
+          "sum": 6550.297
+        },
+        "threads_alive_after_join": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 378.0,
+        "tokens_total": {
+          "completion_tokens": 472,
+          "prompt_tokens": 284,
+          "reasoning_tokens": 424,
+          "total_tokens": 756
+        },
+        "wall_ms": 3364.021
+      },
+      "model_config_name": "homogeneous_inkling",
+      "model_config_type": "homogeneous",
+      "protocol": "sqlite_polling",
+      "protocol_error_events": [],
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 6
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "lease_recoveries": 0,
+        "max_attempt": 1,
+        "message_count": 6,
+        "protocol": "sqlite_polling",
+        "redelivered_items": 0,
+        "stale_completions": 0,
+        "status_counts": {
+          "done": 6
+        }
+      },
+      "seed": 20261219,
+      "stage_events": [
+        {
+          "agent_id": "agent-1",
+          "at_ms": 686.113,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 32,
+          "job": "j01",
+          "prompt_sha256": "7253853528ab0f115ce2464ab2ea1dfa25ef28c9bee850c11a3382a070f9423c",
+          "result": "75",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1367.213,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 75,
+          "job": "j01",
+          "prompt_sha256": "a1c98a9884a9c4135569886f6aca693a8d1e21655027d902fe717646533ee517",
+          "result": "58",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1700.398,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "25a726336f610e68ab229adec07db52e4e0cd40c12c4e2aeb942fadfad2f1d3e",
+          "result": "33",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 2442.038,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 33,
+          "job": "j00",
+          "prompt_sha256": "538a1e79a952e0a1c3ac47033682f6f0a71d198d768027875fc43cc3bb5baf5e",
+          "result": "71",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 3186.324,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 58,
+          "job": "j01",
+          "prompt_sha256": "9a03a0d2eaa32a0ce503a7f0110145ad67ef6d0a39515e976341352f841ea15a",
+          "result": "71",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 3363.973,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 71,
+          "job": "j00",
+          "prompt_sha256": "d6f3b8f38745ed1ae20d4fa6e3292885f1f946731cfa8cac9137faec5372c4f3",
+          "result": "35",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T17:00:42Z",
+      "status": "complete",
+      "trial_id": "fault521-sqlite_polling-s20261219-01"
+    },
+    {
+      "abort_reason": null,
+      "agent_count": 4,
+      "agents": [
+        {
+          "agent_id": "agent-0",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 1,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 252,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 228,
+            "total_tokens": 394
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 36,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 211,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 187,
+            "total_tokens": 353
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 592,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 592,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.015,
+              "content": "92",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 643.5665,
+              "ok": true,
+              "queue_wait_ms": 0.015,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 643.8197,
+          "content_head": "92",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 38,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 92,
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.033,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 656.275,
+              "ok": true,
+              "queue_wait_ms": 0.033,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 63,
+                "total_tokens": 117
+              }
+            }
+          ],
+          "call_wall_ms": 656.5778,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 92,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 71,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 63,
+            "total_tokens": 117
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.017,
+              "content": "85",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 653.3913,
+              "ok": true,
+              "queue_wait_ms": 0.017,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 1653.7978,
+          "content_head": "85",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 85,
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.023,
+              "content": "87",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 766.8948,
+              "ok": true,
+              "queue_wait_ms": 0.023,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 767.2138,
+          "content_head": "87",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 4,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 87,
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.026,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 653.7889,
+              "ok": true,
+              "queue_wait_ms": 0.026,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 62,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 54,
+                "total_tokens": 112
+              }
+            }
+          ],
+          "call_wall_ms": 1654.283,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 26,
+          "job": "j01",
+          "logical_index": 3,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 62,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 54,
+            "total_tokens": 112
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.02,
+              "content": "45",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 722.4112,
+              "ok": true,
+              "queue_wait_ms": 0.02,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 86,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 78,
+                "total_tokens": 136
+              }
+            }
+          ],
+          "call_wall_ms": 722.7214,
+          "content_head": "45",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 5,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 45,
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 86,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 78,
+            "total_tokens": 136
+          }
+        }
+      ],
+      "claim_events": [
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1.163,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 2.318,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 649.011,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1307.714,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1658.009,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 2427.457,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 2
+        }
+      ],
+      "condition": {
+        "agents": 4,
+        "inject_521_calls": [
+          0,
+          3
+        ],
+        "jobs": 2,
+        "model_config_name": "homogeneous_inkling",
+        "protocol": "sqlite_polling",
+        "seed": 20261220,
+        "stage_models": [
+          "inkling-2-small",
+          "inkling-2-small",
+          "inkling-2-small"
+        ]
+      },
+      "condition_order": 2,
+      "finished_at": "2026-12-19T17:00:49Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "45",
+          "all_dependencies_consistent": true,
+          "base": 87,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 87,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 85,
+              "previous_stage_result": "85",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 87,
+              "previous_stage_result": "87",
+              "stage": 2
+            }
+          ],
+          "expected_final": "45",
+          "job_id": "j00",
+          "job_wall_ms": 3151.987,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-0",
+            "agent-0",
+            "agent-0"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "85",
+            "87",
+            "45"
+          ]
+        },
+        {
+          "actual_final": "26",
+          "all_dependencies_consistent": true,
+          "base": 38,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 38,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 92,
+              "previous_stage_result": "92",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 26,
+              "previous_stage_result": "26",
+              "stage": 2
+            }
+          ],
+          "expected_final": "26",
+          "job_id": "j01",
+          "job_wall_ms": 2963.619,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-1",
+            "agent-1",
+            "agent-1"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "92",
+            "26",
+            "26"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 766.8948,
+          "min": 643.5665,
+          "p50": 653.7889,
+          "p95": 766.8948,
+          "p99": 766.8948,
+          "sum": 4096.3277
+        },
+        "by_model": {
+          "inkling-2-small": {
+            "attempt_latency_stats": {
+              "count": 6,
+              "max": 766.8948,
+              "min": 643.5665,
+              "p50": 653.7889,
+              "p95": 766.8948,
+              "p99": 766.8948,
+              "sum": 4096.3277
+            },
+            "failed_calls": 0,
+            "logical_calls": 6,
+            "ok_calls": 6,
+            "retries": 2,
+            "tokens": {
+              "completion_tokens": 463,
+              "prompt_tokens": 284,
+              "reasoning_tokens": 415,
+              "total_tokens": 747
+            }
+          }
+        },
+        "call_wall_ms_stats": {
+          "count": 6,
+          "max": 1654.283,
+          "min": 643.8197,
+          "p50": 722.7214,
+          "p95": 1654.283,
+          "p99": 1654.283,
+          "sum": 6098.4135
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "concurrency_wait_ms_stats": {
+          "count": 6,
+          "max": 0.033,
+          "min": 0.015,
+          "p50": 0.02,
+          "p95": 0.033,
+          "p99": 0.033,
+          "sum": 0.134
+        },
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.5,
+          "claims_per_agent": {
+            "agent-0": 3,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 0
+          },
+          "completion_gini": 0.5,
+          "completions_per_agent": {
+            "agent-0": 3,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 0
+          },
+          "max_completions": 3,
+          "min_completions": 0,
+          "zero_claim_agents": [
+            "agent-2",
+            "agent-3"
+          ],
+          "zero_completion_agents": [
+            "agent-2",
+            "agent-3"
+          ]
+        },
+        "http_status_counts": {
+          "200": 6
+        },
+        "in_flight_calls_at_timeout": 0,
+        "interval_wait_ms_stats": {
+          "count": 6,
+          "max": 0.0,
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "sum": 0.0
+        },
+        "jobs": 2,
+        "join_wait_ms": 0.97,
+        "logical_calls": 6,
+        "max_claim_attempt": 1,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 6,
+          "max": 0.033,
+          "min": 0.015,
+          "p50": 0.02,
+          "p95": 0.033,
+          "p99": 0.033,
+          "sum": 0.134
+        },
+        "real_attempts": 6,
+        "redelivered_claims": 0,
+        "retries": 2,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 2,
+        "task_wall_ms_stats": {
+          "count": 2,
+          "max": 3151.987,
+          "min": 2963.619,
+          "p50": 2963.619,
+          "p95": 3151.987,
+          "p99": 3151.987,
+          "sum": 6115.606
+        },
+        "threads_alive_after_join": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 373.5,
+        "tokens_total": {
+          "completion_tokens": 463,
+          "prompt_tokens": 284,
+          "reasoning_tokens": 415,
+          "total_tokens": 747
+        },
+        "wall_ms": 3152.027
+      },
+      "model_config_name": "homogeneous_inkling",
+      "model_config_type": "homogeneous",
+      "protocol": "sqlite_polling",
+      "protocol_error_events": [],
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 6
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "lease_recoveries": 0,
+        "max_attempt": 1,
+        "message_count": 6,
+        "protocol": "sqlite_polling",
+        "redelivered_items": 0,
+        "stale_completions": 0,
+        "status_counts": {
+          "done": 6
+        }
+      },
+      "seed": 20261220,
+      "stage_events": [
+        {
+          "agent_id": "agent-1",
+          "at_ms": 647.889,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 38,
+          "job": "j01",
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "result": "92",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1306.871,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 92,
+          "job": "j01",
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "result": "26",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1656.785,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "result": "85",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 2426.518,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "result": "87",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 2963.619,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 26,
+          "job": "j01",
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "result": "26",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 3151.987,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "result": "45",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T17:00:45Z",
+      "status": "complete",
+      "trial_id": "fault521-sqlite_polling-s20261220-03"
+    },
+    {
+      "abort_reason": null,
+      "agent_count": 4,
+      "agents": [
+        {
+          "agent_id": "agent-0",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 1,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 253,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 229,
+            "total_tokens": 395
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "claims": 3,
+          "completions": 3,
+          "empty_polls": 287,
+          "in_flight_calls": 0,
+          "model_calls": 3,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 213,
+            "prompt_tokens": 142,
+            "reasoning_tokens": 189,
+            "total_tokens": 355
+          }
+        },
+        {
+          "agent_id": "agent-2",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 760,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        },
+        {
+          "agent_id": "agent-3",
+          "claims": 0,
+          "completions": 0,
+          "empty_polls": 759,
+          "in_flight_calls": 0,
+          "model_calls": 0,
+          "model_failures": 0,
+          "protocol_errors": 0,
+          "stale_completions": 0,
+          "thread_errors": [],
+          "tokens": {
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0
+          }
+        }
+      ],
+      "call_records": [
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "92",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 1104.8346,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 1105.0845,
+          "content_head": "92",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 38,
+          "job": "j01",
+          "logical_index": 1,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 92,
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.028,
+              "content": "85",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 703.4865,
+              "ok": true,
+              "queue_wait_ms": 0.028,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 88,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 80,
+                "total_tokens": 134
+              }
+            }
+          ],
+          "call_wall_ms": 1703.9892,
+          "content_head": "85",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 0,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 85,
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 0,
+          "usage": {
+            "completion_tokens": 88,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 80,
+            "total_tokens": 134
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.02,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 790.7246,
+              "ok": true,
+              "queue_wait_ms": 0.02,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 71,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 63,
+                "total_tokens": 117
+              }
+            }
+          ],
+          "call_wall_ms": 791.0095,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 92,
+          "job": "j01",
+          "logical_index": 2,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 71,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 63,
+            "total_tokens": 117
+          }
+        },
+        {
+          "agent_id": "agent-1",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.011,
+              "content": "26",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 626.3973,
+              "ok": true,
+              "queue_wait_ms": 0.011,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 64,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 56,
+                "total_tokens": 114
+              }
+            }
+          ],
+          "call_wall_ms": 626.6282,
+          "content_head": "26",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 26,
+          "job": "j01",
+          "logical_index": 4,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 26,
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 64,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 56,
+            "total_tokens": 114
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.0,
+              "error": "synthetic gateway HTTP 521 injected for fault-recovery test",
+              "error_type": "SyntheticHTTP521",
+              "http_status": 521,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 0.0,
+              "ok": false,
+              "queue_wait_ms": 0.0,
+              "retry_sleep_s": 1.0,
+              "synthetic_fault": true,
+              "usage": {
+                "completion_tokens": 0,
+                "prompt_tokens": 0,
+                "reasoning_tokens": 0,
+                "total_tokens": 0
+              }
+            },
+            {
+              "attempt": 2,
+              "concurrency_wait_ms": 0.025,
+              "content": "87",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 637.7687,
+              "ok": true,
+              "queue_wait_ms": 0.025,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 78,
+                "prompt_tokens": 46,
+                "reasoning_tokens": 70,
+                "total_tokens": 124
+              }
+            }
+          ],
+          "call_wall_ms": 1638.232,
+          "content_head": "87",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 85,
+          "job": "j00",
+          "logical_index": 3,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 87,
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "response_model": "inkling-2-small",
+          "retries": 1,
+          "stage": 1,
+          "usage": {
+            "completion_tokens": 78,
+            "prompt_tokens": 46,
+            "reasoning_tokens": 70,
+            "total_tokens": 124
+          }
+        },
+        {
+          "agent_id": "agent-0",
+          "attempts": [
+            {
+              "attempt": 1,
+              "concurrency_wait_ms": 0.013,
+              "content": "45",
+              "finish_reason": "stop",
+              "http_status": 200,
+              "interval_wait_ms": 0.0,
+              "latency_ms": 720.5609,
+              "ok": true,
+              "queue_wait_ms": 0.013,
+              "response_model": "inkling-2-small",
+              "synthetic_fault": false,
+              "usage": {
+                "completion_tokens": 87,
+                "prompt_tokens": 50,
+                "reasoning_tokens": 79,
+                "total_tokens": 137
+              }
+            }
+          ],
+          "call_wall_ms": 720.7918,
+          "content_head": "45",
+          "error": null,
+          "finish_reason": "stop",
+          "input_value": 87,
+          "job": "j00",
+          "logical_index": 5,
+          "model": "inkling-2-small",
+          "ok": true,
+          "parse_error": null,
+          "parsed_value": 45,
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "response_model": "inkling-2-small",
+          "retries": 0,
+          "stage": 2,
+          "usage": {
+            "completion_tokens": 87,
+            "prompt_tokens": 50,
+            "reasoning_tokens": 79,
+            "total_tokens": 137
+          }
+        }
+      ],
+      "claim_events": [
+        {
+          "agent_id": "agent-0",
+          "at_ms": 0.959,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 2.424,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1112.332,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1709.163,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1907.324,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j01",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 3351.805,
+          "attempt": 1,
+          "fence": 1,
+          "job": "j00",
+          "stage": 2
+        }
+      ],
+      "condition": {
+        "agents": 4,
+        "inject_521_calls": [
+          0,
+          3
+        ],
+        "jobs": 2,
+        "model_config_name": "homogeneous_inkling",
+        "protocol": "mansio_v1",
+        "seed": 20261220,
+        "stage_models": [
+          "inkling-2-small",
+          "inkling-2-small",
+          "inkling-2-small"
+        ]
+      },
+      "condition_order": 3,
+      "finished_at": "2026-12-19T17:00:53Z",
+      "jobs": 2,
+      "jobs_detail": [
+        {
+          "actual_final": "45",
+          "all_dependencies_consistent": true,
+          "base": 87,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 87,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 85,
+              "previous_stage_result": "85",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 87,
+              "previous_stage_result": "87",
+              "stage": 2
+            }
+          ],
+          "expected_final": "45",
+          "job_id": "j00",
+          "job_wall_ms": 4073.782,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-0",
+            "agent-0",
+            "agent-0"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "85",
+            "87",
+            "45"
+          ]
+        },
+        {
+          "actual_final": "26",
+          "all_dependencies_consistent": true,
+          "base": 38,
+          "completed": true,
+          "dependency_checks": [
+            {
+              "consistent": true,
+              "input_value": 38,
+              "previous_stage_result": null,
+              "stage": 0
+            },
+            {
+              "consistent": true,
+              "input_value": 92,
+              "previous_stage_result": "92",
+              "stage": 1
+            },
+            {
+              "consistent": true,
+              "input_value": 26,
+              "previous_stage_result": "26",
+              "stage": 2
+            }
+          ],
+          "expected_final": "26",
+          "job_id": "j01",
+          "job_wall_ms": 2535.198,
+          "oracle_ok": true,
+          "stage_agents": [
+            "agent-1",
+            "agent-1",
+            "agent-1"
+          ],
+          "stage_attempts": [
+            1,
+            1,
+            1
+          ],
+          "stage_results": [
+            "92",
+            "26",
+            "26"
+          ]
+        }
+      ],
+      "metrics": {
+        "attempt_latency_ms_stats": {
+          "count": 6,
+          "max": 1104.8346,
+          "min": 626.3973,
+          "p50": 703.4865,
+          "p95": 1104.8346,
+          "p99": 1104.8346,
+          "sum": 4583.7726
+        },
+        "by_model": {
+          "inkling-2-small": {
+            "attempt_latency_stats": {
+              "count": 6,
+              "max": 1104.8346,
+              "min": 626.3973,
+              "p50": 703.4865,
+              "p95": 1104.8346,
+              "p99": 1104.8346,
+              "sum": 4583.7726
+            },
+            "failed_calls": 0,
+            "logical_calls": 6,
+            "ok_calls": 6,
+            "retries": 2,
+            "tokens": {
+              "completion_tokens": 466,
+              "prompt_tokens": 284,
+              "reasoning_tokens": 418,
+              "total_tokens": 750
+            }
+          }
+        },
+        "call_wall_ms_stats": {
+          "count": 6,
+          "max": 1703.9892,
+          "min": 626.6282,
+          "p50": 791.0095,
+          "p95": 1703.9892,
+          "p99": 1703.9892,
+          "sum": 6585.7352
+        },
+        "completed_jobs": 2,
+        "completion_rate": 1.0,
+        "concurrency_wait_ms_stats": {
+          "count": 6,
+          "max": 0.028,
+          "min": 0.011,
+          "p50": 0.013,
+          "p95": 0.028,
+          "p99": 0.028,
+          "sum": 0.11
+        },
+        "cost_note": "Rosetta /v1/models exposes no pricing fields; tokens are the cost proxy.",
+        "cost_per_oracle_success_usd": null,
+        "cost_status": "unavailable",
+        "cost_usd": null,
+        "duplicate_stage_completions": 0,
+        "error_type_counts": {},
+        "fairness": {
+          "claim_gini": 0.5,
+          "claims_per_agent": {
+            "agent-0": 3,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 0
+          },
+          "completion_gini": 0.5,
+          "completions_per_agent": {
+            "agent-0": 3,
+            "agent-1": 3,
+            "agent-2": 0,
+            "agent-3": 0
+          },
+          "max_completions": 3,
+          "min_completions": 0,
+          "zero_claim_agents": [
+            "agent-2",
+            "agent-3"
+          ],
+          "zero_completion_agents": [
+            "agent-2",
+            "agent-3"
+          ]
+        },
+        "http_status_counts": {
+          "200": 6
+        },
+        "in_flight_calls_at_timeout": 0,
+        "interval_wait_ms_stats": {
+          "count": 6,
+          "max": 0.0,
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "sum": 0.0
+        },
+        "jobs": 2,
+        "join_wait_ms": 0.809,
+        "logical_calls": 6,
+        "max_claim_attempt": 1,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 2,
+        "oracle_success_rate": 1.0,
+        "protocol_errors": 0,
+        "queue_wait_ms_stats": {
+          "count": 6,
+          "max": 0.028,
+          "min": 0.011,
+          "p50": 0.013,
+          "p95": 0.028,
+          "p99": 0.028,
+          "sum": 0.11
+        },
+        "real_attempts": 6,
+        "redelivered_claims": 0,
+        "retries": 2,
+        "stale_completions": 0,
+        "synthetic_521_attempts": 2,
+        "task_wall_ms_stats": {
+          "count": 2,
+          "max": 4073.782,
+          "min": 2535.198,
+          "p50": 2535.198,
+          "p95": 4073.782,
+          "p99": 4073.782,
+          "sum": 6608.98
+        },
+        "threads_alive_after_join": 0,
+        "timeouts": 0,
+        "tokens_per_oracle_success": 375.0,
+        "tokens_total": {
+          "completion_tokens": 466,
+          "prompt_tokens": 284,
+          "reasoning_tokens": 418,
+          "total_tokens": 750
+        },
+        "wall_ms": 4073.813
+      },
+      "model_config_name": "homogeneous_inkling",
+      "model_config_type": "homogeneous",
+      "protocol": "mansio_v1",
+      "protocol_error_events": [],
+      "protocol_snapshot": {
+        "attempt_counts": {
+          "1": 6
+        },
+        "conflicts": 0,
+        "duplicate_final_results": [],
+        "max_attempt": 1,
+        "message_count": 6,
+        "protocol": "mansio_v1",
+        "redelivered_items": 0,
+        "stale_completions": 0,
+        "status_counts": {
+          "acked": 6
+        }
+      },
+      "seed": 20261220,
+      "stage_events": [
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1111.363,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 38,
+          "job": "j01",
+          "prompt_sha256": "0bd638adf4495ae380a23ee28de515affb9f7dd250a57349326686f98b6c13ef",
+          "result": "92",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 1708.428,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "669367eb1c749f3702fb88d762ec3c5e08bc5537ef0b0508b7936b5a64e0c70e",
+          "result": "85",
+          "stage": 0
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 1906.561,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 92,
+          "job": "j01",
+          "prompt_sha256": "87cf6ddbf778e99a484951399b0c26239ada886b7cdff3aa5bd76339e066c242",
+          "result": "26",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-1",
+          "at_ms": 2535.198,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 26,
+          "job": "j01",
+          "prompt_sha256": "06407104b1186d70cc521d639e86aa72230786c9e826c89928a999c0d2ea7232",
+          "result": "26",
+          "stage": 2
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 3350.87,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 85,
+          "job": "j00",
+          "prompt_sha256": "f4bd86628949efb3df5c7d3f77ef001da13352a91364ec7dff87fd8a863a6816",
+          "result": "87",
+          "stage": 1
+        },
+        {
+          "agent_id": "agent-0",
+          "at_ms": 4073.782,
+          "attempt": 1,
+          "fence": 1,
+          "input_value": 87,
+          "job": "j00",
+          "prompt_sha256": "d520592e9ca2c3fd210a1c6d4bc91f4ad38793b11a78f860b59214ec24b24819",
+          "result": "45",
+          "stage": 2
+        }
+      ],
+      "stage_models": [
+        "inkling-2-small",
+        "inkling-2-small",
+        "inkling-2-small"
+      ],
+      "started_at": "2026-12-19T17:00:49Z",
+      "status": "complete",
+      "trial_id": "fault521-mansio_v1-s20261220-02"
+    }
+  ]
+}
