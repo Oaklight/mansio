@@ -22,7 +22,17 @@ from research.claude_native_compare.native_session import (
     cleanup_session,
     run_native_arm_once,
 )
-from research.claude_native_compare.redact import redact_tree
+from research.claude_native_compare.redact import redact_tree, sanitize_text
+
+
+def _sanitize_metadata(value: Any) -> Any:
+    if isinstance(value, str):
+        return sanitize_text(value)
+    if isinstance(value, list):
+        return [_sanitize_metadata(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _sanitize_metadata(item) for key, item in value.items()}
+    return value
 
 
 def _source_state() -> dict[str, Any]:
@@ -218,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
         "redaction_counts": manifest.get("counts"),
         "raw_local_root": str(raw_root),
     }
-    save_json(out_dir / "preflight_result.json", result)
+    save_json(out_dir / "preflight_result.json", _sanitize_metadata(result))
     shutil.rmtree(base, ignore_errors=True)
     print(
         json.dumps(

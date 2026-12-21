@@ -183,6 +183,22 @@ def cmd_next(args: argparse.Namespace) -> int:
                 )
             )
             if not stale:
+                requested_task = getattr(args, "task", None)
+                if requested_task and existing_claim.message_id != requested_task:
+                    print(
+                        json.dumps(
+                            {
+                                "status": "error",
+                                "error": (
+                                    f"agent {args.agent} already holds claim "
+                                    f"{existing_claim.message_id}, not {requested_task}"
+                                ),
+                            },
+                            sort_keys=True,
+                        )
+                    )
+                    mailbox.close()
+                    return 1
                 print(
                     json.dumps(
                         {
@@ -218,7 +234,10 @@ def cmd_next(args: argparse.Namespace) -> int:
             },
         )
     chosen = None
+    requested_task = getattr(args, "task", None)
     for message in mailbox.list_messages(recipient=BOARD, status="pending"):
+        if requested_task and message.id != requested_task:
+            continue
         try:
             spec = parse_task_message(message.body)
         except Exception:  # noqa: BLE001
@@ -369,7 +388,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
         print(json.dumps({"status": "stale_fence", "error": str(exc)}))
         mailbox.close()
         return 1
-    readers = [COORDINATOR, AUDITOR, *AGENTS, "alpha", "beta", "gamma"]
+    readers = [COORDINATOR, AUDITOR, *AGENTS, "alpha", "beta", "gamma", "lead"]
     artifact = cas.publish(
         payload,
         media_type=media_type,
@@ -505,6 +524,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("status")
     nxt = sub.add_parser("next")
     nxt.add_argument("--agent", required=True)
+    nxt.add_argument("--task", default=None)
     pub = sub.add_parser("publish")
     pub.add_argument("--agent", required=True)
     pub.add_argument("--task", required=True)

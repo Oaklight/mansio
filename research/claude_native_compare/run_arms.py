@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -184,6 +186,14 @@ def _b_config(
         "recovery_probe": recovery,
         "scripted_workload": True,
         "matched_constraints_sha256": sha256_text(b_constraints(recovery=recovery)),
+        "unknown_cost": bool(recovery),
+        "unknown_tokens": bool(recovery),
+        "unknown_cost_reason": (
+            "SIGKILL during recovery probe may interrupt an in-flight model call; "
+            "killed attempt usage/cost is unknown"
+            if recovery
+            else None
+        ),
     }
 
 
@@ -255,6 +265,58 @@ def _spawn_worker(
         },
     )
     return proc
+
+
+def _file_manifest(root: Path) -> list[dict[str, Any]]:
+    if not root.is_dir():
+        return []
+    entries: list[dict[str, Any]] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        digest = hashlib.sha256()
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(chunk)
+        entries.append(
+            {
+                "path": str(path.relative_to(root)),
+                "size": path.stat().st_size,
+                "sha256": digest.hexdigest(),
+            }
+        )
+    return entries
+
+
+def _partial_b_transcripts(run_dir: Path) -> list[dict[str, Any]]:
+    """Capture any persisted in-flight claude -p transcript for killed worker-1."""
+    calls_dir = (run_dir / "calls").resolve()
+    dest = run_dir / "partial_transcripts"
+    found: list[dict[str, Any]] = []
+    for attempt in (1, 2, 3):
+        work_dir = calls_dir / f"worker-1-{RECOVERY_TASK['task_id']}-{attempt}"
+        slug = re.sub(r"[^A-Za-z0-9]", "-", str(work_dir))
+        project_dir = Path.home() / ".claude" / "projects" / slug
+        if not project_dir.is_dir():
+            continue
+        for path in sorted(project_dir.glob("*.jsonl")):
+            dest.mkdir(parents=True, exist_ok=True)
+            target = dest / path.name
+            shutil.copy2(path, target)
+            digest = hashlib.sha256()
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1 << 20), b""):
+                    digest.update(chunk)
+            found.append(
+                {
+                    "file": path.name,
+                    "sha256": digest.hexdigest(),
+                    "size": path.stat().st_size,
+                    "home_relative_path": str(path.relative_to(Path.home())),
+                    "export_path": str(target.relative_to(run_dir)),
+                }
+            )
+    return found
 
 
 def _kill_procs(procs: list[subprocess.Popen[str]]) -> None:
@@ -594,6 +656,8 @@ def run_arm_b(
     )
     started = time.monotonic()
     budget_exceeded = False
+    partial_calls: list[dict[str, Any]] = []
+    partial_transcripts: list[dict[str, Any]] = []
     if recovery:
         proc = _spawn_worker(
             agent="worker-1",
@@ -625,6 +689,8 @@ def run_arm_b(
             except ProcessLookupError:
                 pass
             proc.wait(timeout=10)
+        partial_calls = _file_manifest(run_dir / "calls")
+        partial_transcripts = _partial_b_transcripts(run_dir)
         log_event(
             events,
             {
@@ -633,6 +699,14 @@ def run_arm_b(
                 "killed_at_claim": claimed,
                 "signal": "SIGKILL",
                 "pid": proc.pid,
+                "unknown_cost": True,
+                "unknown_tokens": True,
+                "unknown_cost_reason": (
+                    "SIGKILL during recovery probe may interrupt an in-flight "
+                    "model call; killed attempt usage/cost is unknown"
+                ),
+                "partial_call_files": partial_calls,
+                "partial_transcript_files": partial_transcripts,
             },
         )
         time.sleep(lease_ms / 1000.0 + 2.0)
@@ -713,6 +787,20 @@ def run_arm_b(
     config["budget_exceeded"] = budget_exceeded
     config["lead_result"] = lead_result
     summary["config"] = config
+    if recovery:
+        summary["unknown_cost"] = True
+        summary["unknown_tokens"] = True
+        summary["unknown_cost_reason"] = (
+            "SIGKILL during recovery probe may interrupt an in-flight model "
+            "call; killed attempt usage/cost is unknown"
+        )
+        summary["partial_call_files"] = partial_calls
+        summary["partial_transcript_files"] = partial_transcripts
+        partial_src = run_dir / "partial_transcripts"
+        if partial_src.is_dir():
+            shutil.copytree(
+                partial_src, out_dir / "partial_transcripts", dirs_exist_ok=True
+            )
     save_json(out_dir / "run_summary.json", summary)
     if not recovery:
         synth = out_dir / "artifacts" / "T8_synthesis.md"
@@ -722,7 +810,11 @@ def run_arm_b(
 
 
 def _collect_hybrid(
-    run_dir: Path, out_dir: Path, source: dict[str, Any], config: dict[str, Any]
+    run_dir: Path,
+    out_dir: Path,
+    source: dict[str, Any],
+    config: dict[str, Any],
+    native_result: dict[str, Any] | None = None,
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     db = run_dir / "hybrid.db"
@@ -797,8 +889,32 @@ def _collect_hybrid(
             1 for t in tasks if t.get("artifact") and "export_path" in t["artifact"]
         ),
         "all_tasks_acked": bool(tasks) and all(t["status"] == "acked" for t in tasks),
-        "model_calls": sum(1 for e in events if e.get("op") == "model_call"),
+        "hybrid_model_calls": sum(1 for e in events if e.get("op") == "model_call"),
     }
+    if native_result is not None:
+        native_metrics = (
+            native_result.get("final_metrics")
+            or native_result.get("metrics")
+            or {}
+        )
+        summary.update(
+            {
+                "native_metrics_pre_cleanup": native_result.get("metrics"),
+                "final_metrics": native_metrics,
+                "api_turns": native_metrics.get("assistant_turns"),
+                "tokens_total": native_metrics.get("tokens_total"),
+                "gateway_cost_usd": native_metrics.get("gateway_cost_usd"),
+                "models": native_metrics.get("models"),
+                "tool_calls": native_metrics.get("tool_calls"),
+                "send_messages": native_metrics.get("send_messages"),
+                "task_ops": native_metrics.get("task_ops"),
+                "wait": native_result.get("wait"),
+                "final_transcript_sha256": native_result.get(
+                    "final_transcript_sha256"
+                ),
+                "result": native_result,
+            }
+        )
     save_json(out_dir / "run_summary.json", summary)
     if (artifact_dir / "T8_synthesis.md").is_file():
         shutil.copy2(artifact_dir / "T8_synthesis.md", out_dir / "report.md")
@@ -893,27 +1009,39 @@ def run_native_arm(
         "prompt_sha256": prompt_sha256,
     }
     save_json(out_dir / "arm_result.json", {"source": source, "config": config, "result": result})
+    raw_dest = out_dir / "native_raw"
+    if raw_dest.exists():
+        shutil.rmtree(raw_dest)
+    if (run_dir / "native_raw").is_dir():
+        shutil.copytree(run_dir / "native_raw", raw_dest)
+    ev_src = run_dir / "evidence"
+    if ev_src.is_dir():
+        shutil.copytree(ev_src, out_dir / "evidence", dirs_exist_ok=True)
     if hybrid:
-        _collect_hybrid(run_dir, out_dir, source, config)
+        _collect_hybrid(run_dir, out_dir, source, config, native_result=result)
     else:
-        raw_dest = out_dir / "native_raw"
-        if raw_dest.exists():
-            shutil.rmtree(raw_dest)
-        if (run_dir / "native_raw").is_dir():
-            shutil.copytree(run_dir / "native_raw", raw_dest)
         for name in ("report.md",):
             src = run_dir / name
             if src.is_file():
                 shutil.copy2(src, out_dir / name)
-        ev_src = run_dir / "evidence"
-        if ev_src.is_dir():
-            shutil.copytree(ev_src, out_dir / "evidence", dirs_exist_ok=True)
+        final_metrics = result.get("final_metrics") or result.get("metrics") or {}
         save_json(
             out_dir / "run_summary.json",
             {
                 "arm": config["arm"],
                 "source": source,
                 "config": config,
+                "metrics_pre_cleanup": result.get("metrics"),
+                "final_metrics": final_metrics,
+                "api_turns": final_metrics.get("assistant_turns"),
+                "tokens_total": final_metrics.get("tokens_total"),
+                "gateway_cost_usd": final_metrics.get("gateway_cost_usd"),
+                "models": final_metrics.get("models"),
+                "tool_calls": final_metrics.get("tool_calls"),
+                "send_messages": final_metrics.get("send_messages"),
+                "task_ops": final_metrics.get("task_ops"),
+                "wait": result.get("wait"),
+                "final_transcript_sha256": result.get("final_transcript_sha256"),
                 "result": result,
             },
         )

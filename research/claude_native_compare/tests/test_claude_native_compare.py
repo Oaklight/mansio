@@ -239,3 +239,106 @@ def test_hybrid_cli_claim_publish_ack(tmp_path: Path) -> None:
         "T7_agent_protocols",
         "T8_synthesis",
     }
+
+
+def test_hybrid_cli_lead_claims_and_publishes_t8_after_dependencies(
+    tmp_path: Path,
+) -> None:
+    db = tmp_path / "hybrid.db"
+    cas = tmp_path / "cas"
+    events = tmp_path / "events.jsonl"
+    claims = tmp_path / "claims"
+    base = [
+        "--db",
+        str(db),
+        "--cas",
+        str(cas),
+        "--events",
+        str(events),
+        "--claims-dir",
+        str(claims),
+        "--lease-ms",
+        "5000",
+    ]
+
+    def call(args: list[str]) -> tuple[int, str]:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = hybrid_main(base + args)
+        return rc, buf.getvalue()
+
+    rc, _ = call(["init"])
+    assert rc == 0
+    # Dependency gating: T8 is not claimable before T1..T7 are ACKed.
+    rc, out = call(["next", "--agent", "lead", "--task", "T8_synthesis"])
+    assert rc == 2
+    assert json.loads(out)["status"] == "no_ready_task"
+    for index, task_id in enumerate(tid for tid in TASKS if tid != "T8_synthesis"):
+        agent = ["alpha", "beta", "gamma"][index % 3]
+        rc, out = call(["next", "--agent", agent])
+        assert rc == 0
+        claimed = json.loads(out)
+        assert claimed["status"] == "claimed"
+        assert claimed["task"]["task_id"] == task_id
+        evidence = {
+            "task_id": task_id,
+            "kind": "literature",
+            "project": claimed["task"].get("project", "P1"),
+            "summary": "probe",
+            "findings": [
+                {
+                    "source_title": "repo",
+                    "url": "https://github.com/example/repo/blob/abc/README.md",
+                    "date_text": "unverified",
+                    "claim": "claim",
+                    "relevance": "relevance",
+                    "accessed": "2026-12-21",
+                }
+            ],
+            "repositories": [{"repo": "example/repo"}],
+            "notes_markdown": "notes",
+            "messages": [],
+        }
+        content = tmp_path / f"{task_id}.json"
+        content.write_text(json.dumps(evidence), encoding="utf-8")
+        rc, out = call(
+            [
+                "publish",
+                "--agent",
+                agent,
+                "--task",
+                task_id,
+                "--content-file",
+                str(content),
+            ]
+        )
+        assert rc == 0
+        assert json.loads(out)["status"] == "acked"
+    rc, out = call(["next", "--agent", "lead", "--task", "T8_synthesis"])
+    assert rc == 0
+    claimed_t8 = json.loads(out)
+    assert claimed_t8["status"] == "claimed"
+    assert claimed_t8["task"]["task_id"] == "T8_synthesis"
+    synthesis = {
+        "task_id": "T8_synthesis",
+        "kind": "synthesis",
+        "report_markdown": "# Synthesis\n\n" + ("Verified evidence summary. " * 20),
+    }
+    synth_path = tmp_path / "synthesis.json"
+    synth_path.write_text(json.dumps(synthesis), encoding="utf-8")
+    rc, out = call(
+        [
+            "publish",
+            "--agent",
+            "lead",
+            "--task",
+            "T8_synthesis",
+            "--content-file",
+            str(synth_path),
+        ]
+    )
+    assert rc == 0
+    published = json.loads(out)
+    assert published["status"] == "acked"
+    assert json.loads(published["artifact"])["producer"] == "lead"
+    assert (tmp_path / "hybrid_claims" / "lead.json").is_file() is False

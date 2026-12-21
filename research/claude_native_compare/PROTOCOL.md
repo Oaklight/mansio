@@ -48,6 +48,17 @@ limitations as observed.
    `--max-turns 18 --max-budget-usd 1.2` as per-invocation settings in B; A/C
    receive the same prompt-level budget and watchdog; per-invocation vs
    interactive enforcement asymmetry is recorded as a finding.
+   **Cap-calibration disclosure:** the preflight tiny probe consumed 8 API
+   turns / 73,875 tokens for one short task, so the 80-turn / 750k-token caps
+   for T1..T8 across four contexts are tight; a live arm may hit
+   `budget_exceeded`, which is reported honestly as a result and never
+   suppressed. **Cost-cap enforcement asymmetry:** native A/C transcript
+   `cost-state.totalCostUSD` is appended at CLI shutdown (after the live
+   snapshot), so A/C gateway cost may be null/unknown during and after the
+   run; the $8.00 cost cap is enforceable mid-run for B via print JSON
+   `total_cost_usd`, while for A/C it is a prompt-level target checked only if
+   cost-state is captured. Cost comparison is reported only when usable
+   reported costs exist; otherwise compare tokens only.
 4. **Permission/trust preflight:** exact A/C flags are preflighted before live
    runs with a tiny native-team probe: interactive tmux, env
    `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, `--teammate-mode in-process`,
@@ -162,8 +173,10 @@ evidence requirements.
   the Bash-callable `hybrid_cli.py` (`init/status/next/publish/release`).
   Teammates claim ready tasks with CLI leases, research with Bash curl/git,
   write evidence JSON files, and publish/ACK through CLI; synthesis T8 is
-  claimed/ACKed through Mansio by the lead/agent using the required JSON
-  `report_markdown` schema. Native Task list is advisory/intra-team; Mansio is
+  claimed/ACKed through Mansio by the lead using `next --agent lead --task
+  T8_synthesis` and `publish --agent lead --task T8_synthesis --content-file
+  <synthesis.json>` with the required JSON `report_markdown` schema (lead must
+  not claim T1..T7). Native Task list is advisory/intra-team; Mansio is
   authoritative. Cross-team (multiple native teams) not tested.
 
 ## 3. Workload/projects and context

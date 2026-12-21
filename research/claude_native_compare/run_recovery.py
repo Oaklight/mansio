@@ -17,7 +17,7 @@ from typing import Any
 from mansio_v1.artifacts import LocalCas
 from mansio_v1.mailbox import Mailbox
 
-from research.background.swarm import sha256_text
+from research.background.swarm import log_event, sha256_text
 from research.claude_native_compare.common import (
     collect_native_metrics,
     recovery_prompt,
@@ -32,6 +32,7 @@ from research.claude_native_compare.native_session import (
 )
 from research.claude_native_compare.run_arms import (
     _collect_hybrid,
+    _file_manifest,
     _publish_task,
     git_info,
     run_arm_b,
@@ -242,6 +243,24 @@ def run_native_recovery(
                         pass
     except Exception:  # noqa: BLE001
         pass
+    partial_raw_files = _file_manifest(run_dir / "pre_kill_raw")
+    log_event(
+        run_dir / "events.jsonl",
+        {
+            "op": "recovery_kill",
+            "arm": arm.upper(),
+            "task_id": RECOVERY_TASK["task_id"],
+            "claimed_before_kill": claimed,
+            "signal": "SIGKILL",
+            "unknown_cost": True,
+            "unknown_tokens": True,
+            "unknown_cost_reason": (
+                "SIGKILL interrupted an in-flight native model turn; usage/cost "
+                "after the last transcript snapshot is unknown"
+            ),
+            "partial_raw_files": partial_raw_files,
+        },
+    )
     wait_s = 12.0 if hybrid else 2.0
     time.sleep(wait_s)
     after_kill_tasks = _task_files_snapshot(session_id)
@@ -274,6 +293,12 @@ def run_native_recovery(
         "prompt_sha256": sha256_text(prompt),
         "resume_prompt_sha256": sha256_text(resume_prompt),
         "budget_exceeded": budget_exceeded,
+        "unknown_cost": True,
+        "unknown_tokens": True,
+        "unknown_cost_reason": (
+            "SIGKILL interrupted an in-flight native model turn; usage/cost after "
+            "the last transcript snapshot is unknown"
+        ),
     }
     summary: dict[str, Any] = {
         "arm": config["arm"],
@@ -281,6 +306,10 @@ def run_native_recovery(
         "config": config,
         "claimed_before_kill": claimed,
         "budget_exceeded": budget_exceeded,
+        "unknown_cost": True,
+        "unknown_tokens": True,
+        "unknown_cost_reason": config["unknown_cost_reason"],
+        "partial_raw_files": partial_raw_files,
         "kill": kill_info,
         "wait_after_kill_s": wait_s,
         "task_files_before_kill": before_tasks,
@@ -297,10 +326,22 @@ def run_native_recovery(
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     if hybrid:
-        _collect_hybrid(run_dir, out_dir, source, config)
+        native_result = (
+            {
+                "metrics": resumed.get("metrics"),
+                "final_metrics": resumed.get("final_metrics"),
+                "wait": resumed.get("wait"),
+            }
+            if resumed
+            else None
+        )
+        _collect_hybrid(run_dir, out_dir, source, config, native_result=native_result)
         # merge hybrid summary with recovery metadata
         hybrid_summary = json.loads((out_dir / "run_summary.json").read_text(encoding="utf-8"))
         hybrid_summary["recovery"] = summary
+        hybrid_summary["unknown_cost"] = True
+        hybrid_summary["unknown_tokens"] = True
+        hybrid_summary["unknown_cost_reason"] = config["unknown_cost_reason"]
         save_json(out_dir / "run_summary.json", hybrid_summary)
     else:
         save_json(out_dir / "recovery_summary.json", summary)
@@ -325,6 +366,8 @@ def run_native_recovery(
         shutil.rmtree(pre_dest)
     if (run_dir / "pre_kill_raw").is_dir():
         shutil.copytree(run_dir / "pre_kill_raw", pre_dest)
+    if (run_dir / "events.jsonl").is_file():
+        shutil.copy2(run_dir / "events.jsonl", out_dir / "recovery_events.jsonl")
     return 0
 
 

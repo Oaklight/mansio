@@ -145,14 +145,20 @@ def native_team_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> str:
                 f"  {cli} next --agent <alpha|beta|gamma>",
                 f"  {cli} publish --agent <name> --task <task_id> --content-file <file>",
                 f"  {cli} release --agent <name> --task <task_id>",
-                "For T8 synthesis, save a JSON object with the synthesis schema "
-                "(`report_markdown` field) to a file and publish it with "
-                "`publish --task T8_synthesis --content-file <synthesis.json>` "
-                "(the CLI validates the schema and publishes the markdown "
-                "report_markdown). Claim/ACK failures are logged; retry "
-                "`next`/publish or tell the lead. After T1..T8 are ACKed in "
-                "Mansio, write `<run_dir>/report.md` as well and return the "
-                "final summary.",
+                f"  {cli} next --agent lead --task T8_synthesis",
+                f"  {cli} publish --agent lead --task T8_synthesis "
+                "--content-file <synthesis.json>",
+                "T1..T7 are claimed only by alpha/beta/gamma; the lead must "
+                "not claim T1..T7. For T8 synthesis, the lead must use "
+                "`next --agent lead --task T8_synthesis` (dependencies T1..T7 "
+                "must already be ACKed) and then `publish --agent lead --task "
+                "T8_synthesis --content-file <synthesis.json>`; save a JSON "
+                "object with the synthesis schema (`report_markdown` field) "
+                "to that file. The CLI validates the schema and publishes the "
+                "markdown report_markdown. Claim/ACK failures are logged; "
+                "retry `next`/publish or tell the lead. After T1..T8 are ACKed "
+                "in Mansio, write `<run_dir>/report.md` as well and return "
+                "the final summary.",
             ]
         )
     return "\n".join(lines) + "\n"
@@ -195,7 +201,7 @@ def recovery_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> str:
         base.extend(
             [
                 "Hybrid CLI:",
-                f"  {cli} next --agent alpha",
+                f"  {cli} next --agent alpha --task R1_recovery_probe",
                 f"  {cli} publish --agent alpha --task R1_recovery_probe --content-file <file>",
                 f"  {cli} status",
             ]
@@ -221,16 +227,18 @@ def recovery_resume_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> 
             "research.claude_native_compare.hybrid_cli "
             f"--db {run_dir / 'hybrid.db'} --cas {run_dir / 'hybrid_cas'} "
             f"--events {run_dir / 'hybrid_events.jsonl'} "
-            f"--claims-dir {run_dir / 'hybrid_claims'}"
+            f"--claims-dir {run_dir / 'hybrid_claims'} --lease-ms 10000"
         )
         lines.extend(
             [
                 "Arm C hybrid durable state: inspect Mansio with "
                 f"`{cli} status`. If R1_recovery_probe is still claimed by a "
-                "dead owner, wait/reclaim via `next --agent <alpha|beta|gamma>` "
-                "after lease expiry (or have another agent claim); publish "
-                "evidence JSON via `publish --task R1_recovery_probe "
-                "--content-file <file>` and confirm status acked.",
+                "dead owner, wait/reclaim via `next --agent <alpha|beta|gamma> "
+                "--task R1_recovery_probe` after lease expiry (or have another "
+                "agent claim); have the claiming agent publish evidence JSON "
+                "via `publish --agent <alpha|beta|gamma> --task "
+                "R1_recovery_probe --content-file <file>` and confirm status "
+                "acked.",
             ]
         )
     return "\n".join(lines) + "\n"

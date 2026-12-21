@@ -143,6 +143,20 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _display_path(path: Path) -> str:
+    """Return a repository-relative or $HOME-relative display path."""
+    resolved = path.resolve()
+    try:
+        return str(resolved.relative_to(Path.cwd().resolve()))
+    except ValueError:
+        pass
+    home = Path.home().resolve()
+    try:
+        return "$HOME/" + str(resolved.relative_to(home))
+    except ValueError:
+        return str(resolved)
+
+
 def redact_tree(raw_dir: Path, out_dir: Path, manifest_path: Path) -> dict[str, Any]:
     raw_dir = raw_dir.resolve()
     out_dir = out_dir.resolve()
@@ -173,8 +187,8 @@ def redact_tree(raw_dir: Path, out_dir: Path, manifest_path: Path) -> dict[str, 
             "redact env secret assignments and scan_secrets patterns",
             "replace ListAgents tool results with placeholder",
         ],
-        "raw_dir": str(raw_dir),
-        "sanitized_dir": str(out_dir),
+        "raw_dir": _display_path(raw_dir),
+        "sanitized_dir": _display_path(out_dir),
         "counts": total_counts,
         "files": entries,
     }

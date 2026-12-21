@@ -52,5 +52,5 @@
     "redact env secret assignments and scan_secrets patterns",
     "replace ListAgents tool results with placeholder"
   ],
-  "sanitized_dir": "/home/pding/projects/mansio-v1-claude-native-three-arm/research/claude_native_compare/results/preflight_failed_attempt_04016f47/sanitized"
+  "sanitized_dir": "research/claude_native_compare/results/preflight_failed_attempt_04016f47/sanitized"
 }
