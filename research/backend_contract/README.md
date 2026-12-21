@@ -103,5 +103,43 @@ PYTHONPATH=src:. python -m research.backend_contract.run_multihost_study \
   --pg-port 55433 --rounds 3 --claimers-per-host 8
 ```
 
-Live results, failure/negative findings, and SHA-256 hashes follow after the
-clean-commit run.
+### Live results (clean commit `33297e67204d013383a491e32fb03fd40e72cd58`)
+
+Raw result: `results/multihost_study.json` sha256
+`b2f745b25344b567ad5c37952e906e2b34cf2a5f3129e0b0e3ed18bb70a7f6bb`;
+`SHA256SUMS` includes all scripts, tests, and result files and verifies
+10/10. Controller ran from `pding-x1`; remote checkouts at the same commit on
+both hosts reported `remote_dirty=false`; resource-limited PostgreSQL 16
+container on `oaklight.monolith` bound to `192.168.99.1:55433` was queried by
+both hosts over LAN TCP. Container and remote temp roots were verified removed
+after the run (`no_mansio_container`, `no_workdirs` on both hosts). Password
+was not recorded (`password_recorded=false`, scan clean).
+
+| Scenario | Result | Observed |
+| --- | --- | --- |
+| SQLite reference on monolith | PASS | 6/6 tests passed independently (local file only) |
+| SQLite reference on buttercup | PASS | 6/6 tests passed independently (local file only) |
+| PostgreSQL contract from monolith | PASS | 6/6 tests passed against shared remote DB |
+| PostgreSQL contract from buttercup | PASS | 6/6 tests passed against shared remote DB |
+| Cross-host claim race (3 rounds) | PASS | 8 claimers/host x 2 hosts = 16/round (48 claims); exactly 1 winner and ACK per round (fence=1, attempt=1); after both host clients finished, both hosts observed `acked` and matching result |
+| Cross-host SIGKILL holder reclaim (3 rounds) | PASS | holder claim on monolith (fence=1, attempt=1) killed with signal (`process_gone=true`); buttercup reclaimed after lease expiry (fence=2, attempt=2; wait 411.6–415.5 ms after kill-to-reclaim call); stale receipt ACK/release rejected `ContractStale` before ACK and `ContractInvalid` after ACK; ACK result preserved under replay; final result matched |
+| Cross-host session termination reclaim (3 rounds) | PASS | buttercup terminated monolith holder backend session via `pg_terminate_backend` (`terminated=true`; holder observed `connection_lost`); buttercup reclaimed (fence=2, attempt=2; wait 420.8–470.6 ms); same stale/replay/final assertions passed |
+
+All 7/7 scenarios passed; summary records 3 SIGKILL injections and 3
+`pg_terminate_backend` injections, no secret in JSON, and no failed assertion
+preserved in the final run. During harness validation, an earlier attempt with
+unsynchronized final-state reads exposed a harness race (the loser host could
+read the transient `claimed` state before the winner's cross-host ACK commit);
+the harness now reads final status from both hosts after both clients finish
+and includes a unit test for that case. That was a harness timing bug, not a
+contract failure.
+
+**What this does and does not establish:** it adds bounded evidence that the
+existing PostgreSQL core-contract backend works when two separate hosts share
+one external PostgreSQL 16 server over real LAN TCP, including cross-host
+atomic claim, fencing, lease-expiry reclaim after SIGKILL/session termination,
+and idempotent replay. It does **not** extend `PgBackend` to full additive L1
+APIs or to L2/L3/CAS/effect-journal multi-host support, does not test network
+partitions, failover, replication, split-brain, clock-skew injection, sustained
+load, or production operations, and does not replace SQLite local reference
+evidence or imply network-filesystem SQLite WAL.

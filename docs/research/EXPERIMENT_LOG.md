@@ -564,3 +564,50 @@ Every experiment entry must record, or explicitly mark unavailable:
   multi-host plan remain as documented in
   `research/rq3_longhorizon/README.md` and
   `docs/architecture/storage-contract.md`.
+
+### 2026-12-21 — RQ3 H3.5 bounded two-host shared-PostgreSQL contract study (monolith + buttercup)
+
+- **Status:** bounded live experiment completed at clean commit
+  `33297e67204d013383a491e32fb03fd40e72cd58`; results/checksums committed; no
+  Lambda10/high-load; no API key recorded; no network-filesystem SQLite WAL
+  and no full distributed guarantee claimed. Coordinated with RQ2 reviewer
+  session (no conflict; remote dirs clean) and paper agent before running.
+- **Raw artifact:** `research/backend_contract/results/multihost_study.json`
+  sha256 `b2f745b25344b567ad5c37952e906e2b34cf2a5f3129e0b0e3ed18bb70a7f6bb`;
+  `research/backend_contract/SHA256SUMS` verifies all 10 files.
+- **Topology:** one temporary PostgreSQL 16.16 container
+  (`postgres:16-alpine`, `--cpus 1 --memory 256m`) on `oaklight.monolith`
+  bound only to `192.168.99.1:55433`, queried over LAN TCP by clients on
+  monolith (192.168.99.1) and buttercup (192.168.99.2). Both hosts checked out
+  the same commit with `remote_dirty=false`; password generated per run,
+  supplied only via process stdin/env (`password_recorded=false`; JSON scan
+  clean); container and remote temp roots verified removed afterward. SQLite
+  WAL remained a local single-host reference file on each host; no shared
+  network-filesystem SQLite was attempted.
+- **Method:** audit of `PgBackend` confirmed it implements only the core
+  contract subset (enqueue/claim/server-clock lease/fence/ack/release/replay/
+  recovery) and not additive L1 APIs or L2/L3/CAS/journal integration. Ran
+  existing 6-test contract suite locally with SQLite from both hosts (6+6
+  passed) and remotely against shared PostgreSQL from both hosts (6+6
+  passed); 3 rounds of 16-claimer cross-host race (8/host, 48 claims total);
+  3 rounds of real SIGKILL of a monolith holder after claim; 3 rounds of
+  `pg_terminate_backend` of a monolith holder session initiated from
+  buttercup; all followed by buttercup lease-expiry reclaim, stale receipt
+  ACK/release checks (`ContractStale` while fenced/claimed, `ContractInvalid`
+  after ACK), idempotent ACK replay, and final cross-host status check.
+- **Results:** 7/7 scenarios passed. Claim race: exactly one winner/ACK per
+  round (fence=1, attempt=1), both hosts observed `acked` and matching result
+  after clients finished. SIGKILL: holder gone, buttercup reclaimed
+  fence=2/attempt=2, stale ACK/release rejected, replay preserved result.
+  Session termination: `terminated=true`, holder observed `connection_lost`,
+  buttercup reclaimed fence=2/attempt=2 with same stale/replay assertions.
+  Total injections: 3 SIGKILL + 3 `pg_terminate_backend`. An earlier
+  development run exposed and fixed a harness race where a loser host read
+  transient inline state before cross-host ACK commit; final run uses
+  post-client final status from both hosts and has a unit test for it.
+- **Limits/negative findings:** core contract subset only; no additive L1
+  parity (`ack_with_messages`, `fenced_transaction`), no L2/L3/CAS/effect
+  journal multi-host support, no network partition, failover, replication,
+  split-brain, clock-skew injection, or sustained load. PostgreSQL server
+  clock is lease authority; client clock skew was not injected. Production /
+  full distributed guarantees remain unverified.

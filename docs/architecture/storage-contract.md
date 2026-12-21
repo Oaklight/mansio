@@ -74,8 +74,14 @@ Both passed all six contract tests in the bounded study (12 passed combined;
 that the storage contract is portable to a shared-database backend; it is
 **not** evidence of production multi-host deployment, network partition
 tolerance, cross-datacenter latency, clock-skew behavior, or sustained load.
-The PostgreSQL test ran on loopback against a local container, not across
-hosts.
+The original PostgreSQL test ran on loopback against a local container. A
+later bounded two-host LAN study (`research/backend_contract/README.md`, RQ3
+H3.5) ran the same core contract tests from both monolith and buttercup
+against one shared PostgreSQL 16 container on monolith, plus cross-host
+claim/fencing/SIGKILL/session-termination scenarios. It remains a core-contract
+subset only: no additive L1 API parity, no shared CAS/effect journal, no
+failover/partition/replication/clock-skew/sustained-load evidence, and no
+production claim.
 
 ## Deployment topology matrix
 
@@ -83,7 +89,8 @@ hosts.
 | --- | --- | --- | --- |
 | One process / threads | SQLite WAL file | #606 deterministic DAG, crash/stale, fair baseline | model-scale loads, long horizon |
 | Multiple local processes | SQLite WAL file | #604 crash subprocess, #608/#605 tests | multi-host, network partitions |
-| Remote/shared DB (several clients, loopback) | PostgreSQL 16 experiment | core contract conformance (6 tests; 12 combined) | multi-host deployment, latency, failover, sustained load |
+| Remote/shared DB (several clients, loopback) | PostgreSQL 16 experiment | core contract conformance (6 tests; 12 combined) | multi-host deployment, failover, sustained load |
+| Two-host LAN shared DB (monolith + buttercup) | PostgreSQL 16 temporary container on monolith over TCP | core contract from both hosts (6+6 tests), cross-host claim race (48 claims, 1 winner/round), SIGKILL + session-termination lease reclaim, cross-host fencing, idempotent replay (`research/backend_contract/results/multihost_study.json`) | additive L1 parity, L2/L3/CAS/journal multi-host support, network partition, failover/replication/split-brain, clock-skew injection, sustained load |
 | Multi-host production topology | not provided by local SQLite | design requirements only | all production claims remain unverified |
 
 ## Requirements for a multi-host backend
@@ -105,7 +112,8 @@ study in `research/rq3_longhorizon/README.md`:
 
 - **Backend parity:** additive L1 APIs (`ack_with_messages`,
   `fenced_transaction`), query/iteration APIs used by L2/L3, and schema
-  migration behavior are not yet implemented or tested on PostgreSQL.
+  migration behavior are not yet implemented or tested on PostgreSQL. The
+  two-host study covers only the core contract subset over LAN TCP.
 - **Clock authority and lease semantics:** lease expiry currently uses the
   caller's clock; multi-host requires a defined time source or bounded-skew
   lease protocol with clock-skew tests.
@@ -120,12 +128,11 @@ study in `research/rq3_longhorizon/README.md`:
   under real latency, auth/TLS, pooling, backup/restore, and sustained load
   are not covered.
 
-Next bounded experiment (after the loopback subset): complete the additive L1
-contract on `PgBackend` and rerun the contract suite with injected connection
-loss and retry faults; then move PostgreSQL and CAS stand-ins to separate
-hosts over real TCP, run 2+ worker hosts through crash/restart, stale-claim
-reclaim, clock skew, and network partition with pre-registered stop conditions
-and no Lambda10/production load; measure duplicate effects, correctness,
-latency, and lease anomalies. Until that evidence exists, claims remain
-scoped to single-host SQLite WAL and loopback PostgreSQL semantics; no
-distributed guarantee is claimed.
+Next bounded experiment after the two-host core-contract study: complete the
+additive L1 contract on `PgBackend` and rerun the suite with injected
+connection loss/retry faults; then test shared-ish CAS/effect-journal
+boundaries, clock-skew injection, network partition, failover/replication,
+and sustained load with pre-registered stop conditions and no
+Lambda10/production load. Until that evidence exists, claims remain scoped to
+single-host SQLite WAL, loopback PostgreSQL, and the bounded two-host LAN
+core-contract study; no full distributed guarantee is claimed.

@@ -1,0 +1,2336 @@
+{
+  "cleanup": {
+    "container_removed_rc": 0,
+    "host_a_work_root_removed": true,
+    "host_b_work_root_removed": true
+  },
+  "controller": {
+    "host": "pding-x1",
+    "machine": "x86_64",
+    "platform": "Linux",
+    "python": "3.14.10",
+    "release": "6.18.68-2-lts"
+  },
+  "experiment": "rq3_multihost_contract_study",
+  "generated_at": "2026-12-21T13:40:07Z",
+  "git_head": "33297e67204d013383a491e32fb03fd40e72cd58",
+  "scenarios": {
+    "connection_termination_reclaim": {
+      "errors": [],
+      "name": "connection_termination_reclaim",
+      "ok": true,
+      "rounds": [
+        {
+          "ack": {
+            "duration_ms": 549.34,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "result": "term-result-r0",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r0",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "result": "term-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860484401,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"result\":\"term-result-r0\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"result\":\"term-result-r0\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860484401,\"status\":\"acked\"}"
+          },
+          "holder_action": {
+            "connection_lost_event": true,
+            "holder_events": [
+              {
+                "error": "AdminShutdown: terminating connection due to administrator command",
+                "event": "connection_lost",
+                "host": "monolith",
+                "ok": true
+              }
+            ],
+            "holder_exit": {
+              "exit_code": 0,
+              "stderr": "",
+              "stdout": "{\"error\":\"AdminShutdown: terminating connection due to administrator command\",\"event\":\"connection_lost\",\"host\":\"monolith\",\"ok\":true}",
+              "timeout": false
+            },
+            "kind": "pg_terminate_backend",
+            "terminate": {
+              "duration_ms": 608.159,
+              "json": {
+                "host": "buttercup",
+                "ok": true,
+                "terminated": true,
+                "terminated_pid": 187
+              },
+              "ok": true,
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"terminated\":true,\"terminated_pid\":187}"
+            },
+            "terminate_ok": true
+          },
+          "holder_marker": {
+            "backend_pid": 187,
+            "event": "claimed",
+            "host": "monolith",
+            "ok": true,
+            "pid": 1717461,
+            "receipt": {
+              "attempt": 1,
+              "backend_pid": 187,
+              "fence": 1,
+              "lease_until_ms": 1797860483229,
+              "message_id": "mh-term-20261221t134007z-78f47c-r0",
+              "owner": "holder-A",
+              "recipient": "worker-term-20261221t134007z-78f47c-r0",
+              "revision": 2
+            },
+            "server_now_ms": 1797860481755
+          },
+          "message_id": "mh-term-20261221t134007z-78f47c-r0",
+          "ok": true,
+          "post_stale": {
+            "duration_ms": 470.469,
+            "json": {
+              "ack_error": "ContractInvalid: acked",
+              "ack_error_type": "ContractInvalid",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 187,
+                "fence": 1,
+                "lease_until_ms": 1797860483229,
+                "message_id": "mh-term-20261221t134007z-78f47c-r0",
+                "owner": "holder-A",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "revision": 2
+              },
+              "release_error": "ContractInvalid: acked",
+              "release_error_type": "ContractInvalid",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r0",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "result": "term-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractInvalid: acked\",\"ack_error_type\":\"ContractInvalid\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":187,\"fence\":1,\"lease_until_ms\":1797860483229,\"message_id\":\"mh-term-20261221t134007z-78f47c-r0\",\"owner\":\"holder-A\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"revision\":2},\"release_error\":\"ContractInvalid: acked\",\"release_error_type\":\"ContractInvalid\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"result\":\"term-result-r0\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "pre_stale": {
+            "duration_ms": 564.11,
+            "json": {
+              "ack_error": "ContractStale: fenced",
+              "ack_error_type": "ContractStale",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 187,
+                "fence": 1,
+                "lease_until_ms": 1797860483229,
+                "message_id": "mh-term-20261221t134007z-78f47c-r0",
+                "owner": "holder-A",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "revision": 2
+              },
+              "release_error": "ContractStale: fenced",
+              "release_error_type": "ContractStale",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r0",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "status": "claimed"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractStale: fenced\",\"ack_error_type\":\"ContractStale\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":187,\"fence\":1,\"lease_until_ms\":1797860483229,\"message_id\":\"mh-term-20261221t134007z-78f47c-r0\",\"owner\":\"holder-A\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"revision\":2},\"release_error\":\"ContractStale: fenced\",\"release_error_type\":\"ContractStale\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"status\":\"claimed\"}"
+          },
+          "recipient": "worker-term-20261221t134007z-78f47c-r0",
+          "reclaim": {
+            "duration_ms": 957.776,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "receipt": {
+                "attempt": 2,
+                "backend_pid": 189,
+                "fence": 2,
+                "lease_until_ms": 1797860488234,
+                "message_id": "mh-term-20261221t134007z-78f47c-r0",
+                "owner": "reclaim-B",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "revision": 3
+              },
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r0",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "server_now_ms": 1797860483271,
+              "status": "claimed",
+              "wait_ms": 420.764
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"receipt\":{\"attempt\":2,\"backend_pid\":189,\"fence\":2,\"lease_until_ms\":1797860488234,\"message_id\":\"mh-term-20261221t134007z-78f47c-r0\",\"owner\":\"reclaim-B\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"revision\":3},\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"server_now_ms\":1797860483271,\"status\":\"claimed\",\"wait_ms\":420.764}"
+          },
+          "replay": {
+            "duration_ms": 545.919,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "replay_result": "replay-tampered",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r0",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "result": "term-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"replay_result\":\"replay-tampered\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"result\":\"term-result-r0\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "round": 0,
+          "status": {
+            "duration_ms": 469.407,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-term-20261221t134007z-78f47c-r0",
+              "ok": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r0",
+                "recipient": "worker-term-20261221t134007z-78f47c-r0",
+                "result": "term-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860485893,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-term-20261221t134007z-78f47c-r0\",\"ok\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r0\",\"result\":\"term-result-r0\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860485893,\"status\":\"acked\"}"
+          },
+          "validation": {
+            "errors": [],
+            "ok": true
+          }
+        },
+        {
+          "ack": {
+            "duration_ms": 551.348,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "result": "term-result-r1",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r1",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "result": "term-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860489461,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"result\":\"term-result-r1\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"result\":\"term-result-r1\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860489461,\"status\":\"acked\"}"
+          },
+          "holder_action": {
+            "connection_lost_event": true,
+            "holder_events": [
+              {
+                "error": "AdminShutdown: terminating connection due to administrator command",
+                "event": "connection_lost",
+                "host": "monolith",
+                "ok": true
+              }
+            ],
+            "holder_exit": {
+              "exit_code": 0,
+              "stderr": "",
+              "stdout": "{\"error\":\"AdminShutdown: terminating connection due to administrator command\",\"event\":\"connection_lost\",\"host\":\"monolith\",\"ok\":true}",
+              "timeout": false
+            },
+            "kind": "pg_terminate_backend",
+            "terminate": {
+              "duration_ms": 627.081,
+              "json": {
+                "host": "buttercup",
+                "ok": true,
+                "terminated": true,
+                "terminated_pid": 196
+              },
+              "ok": true,
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"terminated\":true,\"terminated_pid\":196}"
+            },
+            "terminate_ok": true
+          },
+          "holder_marker": {
+            "backend_pid": 196,
+            "event": "claimed",
+            "host": "monolith",
+            "ok": true,
+            "pid": 1717496,
+            "receipt": {
+              "attempt": 1,
+              "backend_pid": 196,
+              "fence": 1,
+              "lease_until_ms": 1797860488382,
+              "message_id": "mh-term-20261221t134007z-78f47c-r1",
+              "owner": "holder-A",
+              "recipient": "worker-term-20261221t134007z-78f47c-r1",
+              "revision": 2
+            },
+            "server_now_ms": 1797860486912
+          },
+          "message_id": "mh-term-20261221t134007z-78f47c-r1",
+          "ok": true,
+          "post_stale": {
+            "duration_ms": 461.683,
+            "json": {
+              "ack_error": "ContractInvalid: acked",
+              "ack_error_type": "ContractInvalid",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 196,
+                "fence": 1,
+                "lease_until_ms": 1797860488382,
+                "message_id": "mh-term-20261221t134007z-78f47c-r1",
+                "owner": "holder-A",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "revision": 2
+              },
+              "release_error": "ContractInvalid: acked",
+              "release_error_type": "ContractInvalid",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r1",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "result": "term-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractInvalid: acked\",\"ack_error_type\":\"ContractInvalid\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":196,\"fence\":1,\"lease_until_ms\":1797860488382,\"message_id\":\"mh-term-20261221t134007z-78f47c-r1\",\"owner\":\"holder-A\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"revision\":2},\"release_error\":\"ContractInvalid: acked\",\"release_error_type\":\"ContractInvalid\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"result\":\"term-result-r1\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "pre_stale": {
+            "duration_ms": 474.058,
+            "json": {
+              "ack_error": "ContractStale: fenced",
+              "ack_error_type": "ContractStale",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 196,
+                "fence": 1,
+                "lease_until_ms": 1797860488382,
+                "message_id": "mh-term-20261221t134007z-78f47c-r1",
+                "owner": "holder-A",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "revision": 2
+              },
+              "release_error": "ContractStale: fenced",
+              "release_error_type": "ContractStale",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r1",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "status": "claimed"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractStale: fenced\",\"ack_error_type\":\"ContractStale\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":196,\"fence\":1,\"lease_until_ms\":1797860488382,\"message_id\":\"mh-term-20261221t134007z-78f47c-r1\",\"owner\":\"holder-A\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"revision\":2},\"release_error\":\"ContractStale: fenced\",\"release_error_type\":\"ContractStale\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"status\":\"claimed\"}"
+          },
+          "recipient": "worker-term-20261221t134007z-78f47c-r1",
+          "reclaim": {
+            "duration_ms": 938.08,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "receipt": {
+                "attempt": 2,
+                "backend_pid": 198,
+                "fence": 2,
+                "lease_until_ms": 1797860493399,
+                "message_id": "mh-term-20261221t134007z-78f47c-r1",
+                "owner": "reclaim-B",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "revision": 3
+              },
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r1",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "server_now_ms": 1797860488432,
+              "status": "claimed",
+              "wait_ms": 423.45
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"receipt\":{\"attempt\":2,\"backend_pid\":198,\"fence\":2,\"lease_until_ms\":1797860493399,\"message_id\":\"mh-term-20261221t134007z-78f47c-r1\",\"owner\":\"reclaim-B\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"revision\":3},\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"server_now_ms\":1797860488432,\"status\":\"claimed\",\"wait_ms\":423.45}"
+          },
+          "replay": {
+            "duration_ms": 550.133,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "replay_result": "replay-tampered",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r1",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "result": "term-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"replay_result\":\"replay-tampered\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"result\":\"term-result-r1\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "round": 1,
+          "status": {
+            "duration_ms": 468.767,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-term-20261221t134007z-78f47c-r1",
+              "ok": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r1",
+                "recipient": "worker-term-20261221t134007z-78f47c-r1",
+                "result": "term-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860490966,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-term-20261221t134007z-78f47c-r1\",\"ok\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r1\",\"result\":\"term-result-r1\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860490966,\"status\":\"acked\"}"
+          },
+          "validation": {
+            "errors": [],
+            "ok": true
+          }
+        },
+        {
+          "ack": {
+            "duration_ms": 544.643,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "result": "term-result-r2",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r2",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "result": "term-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860494462,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"result\":\"term-result-r2\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"result\":\"term-result-r2\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860494462,\"status\":\"acked\"}"
+          },
+          "holder_action": {
+            "connection_lost_event": true,
+            "holder_events": [
+              {
+                "error": "AdminShutdown: terminating connection due to administrator command",
+                "event": "connection_lost",
+                "host": "monolith",
+                "ok": true
+              }
+            ],
+            "holder_exit": {
+              "exit_code": 0,
+              "stderr": "",
+              "stdout": "{\"error\":\"AdminShutdown: terminating connection due to administrator command\",\"event\":\"connection_lost\",\"host\":\"monolith\",\"ok\":true}",
+              "timeout": false
+            },
+            "kind": "pg_terminate_backend",
+            "terminate": {
+              "duration_ms": 608.663,
+              "json": {
+                "host": "buttercup",
+                "ok": true,
+                "terminated": true,
+                "terminated_pid": 206
+              },
+              "ok": true,
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"terminated\":true,\"terminated_pid\":206}"
+            },
+            "terminate_ok": true
+          },
+          "holder_marker": {
+            "backend_pid": 206,
+            "event": "claimed",
+            "host": "monolith",
+            "ok": true,
+            "pid": 1717535,
+            "receipt": {
+              "attempt": 1,
+              "backend_pid": 206,
+              "fence": 1,
+              "lease_until_ms": 1797860493428,
+              "message_id": "mh-term-20261221t134007z-78f47c-r2",
+              "owner": "holder-A",
+              "recipient": "worker-term-20261221t134007z-78f47c-r2",
+              "revision": 2
+            },
+            "server_now_ms": 1797860491958
+          },
+          "message_id": "mh-term-20261221t134007z-78f47c-r2",
+          "ok": true,
+          "post_stale": {
+            "duration_ms": 465.79,
+            "json": {
+              "ack_error": "ContractInvalid: acked",
+              "ack_error_type": "ContractInvalid",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 206,
+                "fence": 1,
+                "lease_until_ms": 1797860493428,
+                "message_id": "mh-term-20261221t134007z-78f47c-r2",
+                "owner": "holder-A",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "revision": 2
+              },
+              "release_error": "ContractInvalid: acked",
+              "release_error_type": "ContractInvalid",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r2",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "result": "term-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractInvalid: acked\",\"ack_error_type\":\"ContractInvalid\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":206,\"fence\":1,\"lease_until_ms\":1797860493428,\"message_id\":\"mh-term-20261221t134007z-78f47c-r2\",\"owner\":\"holder-A\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"revision\":2},\"release_error\":\"ContractInvalid: acked\",\"release_error_type\":\"ContractInvalid\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"result\":\"term-result-r2\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "pre_stale": {
+            "duration_ms": 460.955,
+            "json": {
+              "ack_error": "ContractStale: fenced",
+              "ack_error_type": "ContractStale",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 206,
+                "fence": 1,
+                "lease_until_ms": 1797860493428,
+                "message_id": "mh-term-20261221t134007z-78f47c-r2",
+                "owner": "holder-A",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "revision": 2
+              },
+              "release_error": "ContractStale: fenced",
+              "release_error_type": "ContractStale",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r2",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "status": "claimed"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractStale: fenced\",\"ack_error_type\":\"ContractStale\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":206,\"fence\":1,\"lease_until_ms\":1797860493428,\"message_id\":\"mh-term-20261221t134007z-78f47c-r2\",\"owner\":\"holder-A\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"revision\":2},\"release_error\":\"ContractStale: fenced\",\"release_error_type\":\"ContractStale\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"status\":\"claimed\"}"
+          },
+          "recipient": "worker-term-20261221t134007z-78f47c-r2",
+          "reclaim": {
+            "duration_ms": 935.381,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "receipt": {
+                "attempt": 2,
+                "backend_pid": 208,
+                "fence": 2,
+                "lease_until_ms": 1797860498449,
+                "message_id": "mh-term-20261221t134007z-78f47c-r2",
+                "owner": "reclaim-B",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "revision": 3
+              },
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r2",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "server_now_ms": 1797860493478,
+              "status": "claimed",
+              "wait_ms": 470.629
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"receipt\":{\"attempt\":2,\"backend_pid\":208,\"fence\":2,\"lease_until_ms\":1797860498449,\"message_id\":\"mh-term-20261221t134007z-78f47c-r2\",\"owner\":\"reclaim-B\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"revision\":3},\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"server_now_ms\":1797860493478,\"status\":\"claimed\",\"wait_ms\":470.629}"
+          },
+          "replay": {
+            "duration_ms": 524.562,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "replay_result": "replay-tampered",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r2",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "result": "term-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"replay_result\":\"replay-tampered\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"result\":\"term-result-r2\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "round": 2,
+          "status": {
+            "duration_ms": 448.385,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-term-20261221t134007z-78f47c-r2",
+              "ok": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-term-20261221t134007z-78f47c-r2",
+                "recipient": "worker-term-20261221t134007z-78f47c-r2",
+                "result": "term-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860495931,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-term-20261221t134007z-78f47c-r2\",\"ok\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-term-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-term-20261221t134007z-78f47c-r2\",\"result\":\"term-result-r2\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860495931,\"status\":\"acked\"}"
+          },
+          "validation": {
+            "errors": [],
+            "ok": true
+          }
+        }
+      ]
+    },
+    "cross_host_claim_race": {
+      "errors": [],
+      "name": "cross_host_claim_race",
+      "ok": true,
+      "rounds": [
+        {
+          "duration_ms": 6037.763,
+          "final_status_a": {
+            "duration_ms": 483.383,
+            "json": {
+              "host": "monolith",
+              "message_id": "mh-race-20261221t134007z-78f47c-r0",
+              "ok": true,
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r0",
+                "recipient": "worker-race-20261221t134007z-78f47c-r0",
+                "result": "winner:A-2",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860452143,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"monolith\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r0\",\"ok\":true,\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r0\",\"result\":\"winner:A-2\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860452143,\"status\":\"acked\"}"
+          },
+          "final_status_b": {
+            "duration_ms": 475.113,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-race-20261221t134007z-78f47c-r0",
+              "ok": true,
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r0",
+                "recipient": "worker-race-20261221t134007z-78f47c-r0",
+                "result": "winner:A-2",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860452640,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r0\",\"ok\":true,\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r0\",\"result\":\"winner:A-2\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860452640,\"status\":\"acked\"}"
+          },
+          "host_a": {
+            "duration_ms": 5074.145,
+            "json": {
+              "claimers": 8,
+              "errors": [],
+              "host": "monolith",
+              "message_id": "mh-race-20261221t134007z-78f47c-r0",
+              "ok": true,
+              "recipient": "worker-race-20261221t134007z-78f47c-r0",
+              "results": [
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-0"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-1"
+                },
+                {
+                  "ack_ok": true,
+                  "claim": {
+                    "attempt": 1,
+                    "backend_pid": 103,
+                    "fence": 1,
+                    "lease_until_ms": 1797860456608,
+                    "message_id": "mh-race-20261221t134007z-78f47c-r0",
+                    "owner": "A-2",
+                    "recipient": "worker-race-20261221t134007z-78f47c-r0",
+                    "revision": 2
+                  },
+                  "claimed": true,
+                  "owner": "A-2"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-3"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-4"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-5"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-6"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-7"
+                }
+              ],
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r0",
+                "recipient": "worker-race-20261221t134007z-78f47c-r0",
+                "result": "winner:A-2",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860451680,
+              "start_at_ms": 1797860451607,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"claimers\":8,\"errors\":[],\"host\":\"monolith\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r0\",\"ok\":true,\"recipient\":\"worker-race-20261221t134007z-78f47c-r0\",\"results\":[{\"claim\":null,\"claimed\":false,\"owner\":\"A-0\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-1\"},{\"ack_ok\":true,\"claim\":{\"attempt\":1,\"backend_pid\":103,\"fence\":1,\"lease_until_ms\":1797860456608,\"message_id\":\"mh-race-20261221t134007z-78f47c-r0\",\"owner\":\"A-2\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r0\",\"revision\":2},\"claimed\":true,\"owner\":\"A-2\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-3\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-4\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-5\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-6\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-7\"}],\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r0\",\"result\":\"winner:A-2\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860451680,\"start_at_ms\":1797860451607,\"status\":\"acked\"}"
+          },
+          "host_b": {
+            "duration_ms": 5075.855,
+            "json": {
+              "claimers": 8,
+              "errors": [],
+              "host": "buttercup",
+              "message_id": "mh-race-20261221t134007z-78f47c-r0",
+              "ok": true,
+              "recipient": "worker-race-20261221t134007z-78f47c-r0",
+              "results": [
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-0"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-1"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-2"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-3"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-4"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-5"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-6"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-7"
+                }
+              ],
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r0",
+                "recipient": "worker-race-20261221t134007z-78f47c-r0",
+                "result": "winner:A-2",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860451678,
+              "start_at_ms": 1797860451607,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"claimers\":8,\"errors\":[],\"host\":\"buttercup\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r0\",\"ok\":true,\"recipient\":\"worker-race-20261221t134007z-78f47c-r0\",\"results\":[{\"claim\":null,\"claimed\":false,\"owner\":\"B-0\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-1\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-2\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-3\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-4\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-5\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-6\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-7\"}],\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r0\",\"result\":\"winner:A-2\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860451678,\"start_at_ms\":1797860451607,\"status\":\"acked\"}"
+          },
+          "message_id": "mh-race-20261221t134007z-78f47c-r0",
+          "ok": true,
+          "recipient": "worker-race-20261221t134007z-78f47c-r0",
+          "round": 0,
+          "start_at_ms": 1797860451607,
+          "validation": {
+            "errors": [],
+            "ok": true,
+            "total_claimers": 16,
+            "winners": [
+              {
+                "ack_ok": true,
+                "claim": {
+                  "attempt": 1,
+                  "backend_pid": 103,
+                  "fence": 1,
+                  "lease_until_ms": 1797860456608,
+                  "message_id": "mh-race-20261221t134007z-78f47c-r0",
+                  "owner": "A-2",
+                  "recipient": "worker-race-20261221t134007z-78f47c-r0",
+                  "revision": 2
+                },
+                "claimed": true,
+                "owner": "A-2"
+              }
+            ]
+          }
+        },
+        {
+          "duration_ms": 6126.067,
+          "final_status_a": {
+            "duration_ms": 498.397,
+            "json": {
+              "host": "monolith",
+              "message_id": "mh-race-20261221t134007z-78f47c-r1",
+              "ok": true,
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r1",
+                "recipient": "worker-race-20261221t134007z-78f47c-r1",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860458681,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"monolith\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r1\",\"ok\":true,\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r1\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860458681,\"status\":\"acked\"}"
+          },
+          "final_status_b": {
+            "duration_ms": 551.9,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-race-20261221t134007z-78f47c-r1",
+              "ok": true,
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r1",
+                "recipient": "worker-race-20261221t134007z-78f47c-r1",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860459184,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r1\",\"ok\":true,\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r1\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860459184,\"status\":\"acked\"}"
+          },
+          "host_a": {
+            "duration_ms": 5074.785,
+            "json": {
+              "claimers": 8,
+              "errors": [],
+              "host": "monolith",
+              "message_id": "mh-race-20261221t134007z-78f47c-r1",
+              "ok": true,
+              "recipient": "worker-race-20261221t134007z-78f47c-r1",
+              "results": [
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-0"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-1"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-2"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-3"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-4"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-5"
+                },
+                {
+                  "ack_ok": true,
+                  "claim": {
+                    "attempt": 1,
+                    "backend_pid": 134,
+                    "fence": 1,
+                    "lease_until_ms": 1797860463108,
+                    "message_id": "mh-race-20261221t134007z-78f47c-r1",
+                    "owner": "A-6",
+                    "recipient": "worker-race-20261221t134007z-78f47c-r1",
+                    "revision": 2
+                  },
+                  "claimed": true,
+                  "owner": "A-6"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-7"
+                }
+              ],
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r1",
+                "recipient": "worker-race-20261221t134007z-78f47c-r1",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860458180,
+              "start_at_ms": 1797860458107,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"claimers\":8,\"errors\":[],\"host\":\"monolith\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r1\",\"ok\":true,\"recipient\":\"worker-race-20261221t134007z-78f47c-r1\",\"results\":[{\"claim\":null,\"claimed\":false,\"owner\":\"A-0\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-1\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-2\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-3\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-4\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-5\"},{\"ack_ok\":true,\"claim\":{\"attempt\":1,\"backend_pid\":134,\"fence\":1,\"lease_until_ms\":1797860463108,\"message_id\":\"mh-race-20261221t134007z-78f47c-r1\",\"owner\":\"A-6\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r1\",\"revision\":2},\"claimed\":true,\"owner\":\"A-6\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-7\"}],\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r1\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860458180,\"start_at_ms\":1797860458107,\"status\":\"acked\"}"
+          },
+          "host_b": {
+            "duration_ms": 5068.871,
+            "json": {
+              "claimers": 8,
+              "errors": [],
+              "host": "buttercup",
+              "message_id": "mh-race-20261221t134007z-78f47c-r1",
+              "ok": true,
+              "recipient": "worker-race-20261221t134007z-78f47c-r1",
+              "results": [
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-0"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-1"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-2"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-3"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-4"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-5"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-6"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-7"
+                }
+              ],
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r1",
+                "recipient": "worker-race-20261221t134007z-78f47c-r1",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860458169,
+              "start_at_ms": 1797860458107,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"claimers\":8,\"errors\":[],\"host\":\"buttercup\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r1\",\"ok\":true,\"recipient\":\"worker-race-20261221t134007z-78f47c-r1\",\"results\":[{\"claim\":null,\"claimed\":false,\"owner\":\"B-0\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-1\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-2\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-3\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-4\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-5\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-6\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-7\"}],\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r1\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860458169,\"start_at_ms\":1797860458107,\"status\":\"acked\"}"
+          },
+          "message_id": "mh-race-20261221t134007z-78f47c-r1",
+          "ok": true,
+          "recipient": "worker-race-20261221t134007z-78f47c-r1",
+          "round": 1,
+          "start_at_ms": 1797860458107,
+          "validation": {
+            "errors": [],
+            "ok": true,
+            "total_claimers": 16,
+            "winners": [
+              {
+                "ack_ok": true,
+                "claim": {
+                  "attempt": 1,
+                  "backend_pid": 134,
+                  "fence": 1,
+                  "lease_until_ms": 1797860463108,
+                  "message_id": "mh-race-20261221t134007z-78f47c-r1",
+                  "owner": "A-6",
+                  "recipient": "worker-race-20261221t134007z-78f47c-r1",
+                  "revision": 2
+                },
+                "claimed": true,
+                "owner": "A-6"
+              }
+            ]
+          }
+        },
+        {
+          "duration_ms": 6050.155,
+          "final_status_a": {
+            "duration_ms": 454.214,
+            "json": {
+              "host": "monolith",
+              "message_id": "mh-race-20261221t134007z-78f47c-r2",
+              "ok": true,
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r2",
+                "recipient": "worker-race-20261221t134007z-78f47c-r2",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860465225,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"monolith\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r2\",\"ok\":true,\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r2\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860465225,\"status\":\"acked\"}"
+          },
+          "final_status_b": {
+            "duration_ms": 517.103,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-race-20261221t134007z-78f47c-r2",
+              "ok": true,
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r2",
+                "recipient": "worker-race-20261221t134007z-78f47c-r2",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860465730,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r2\",\"ok\":true,\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r2\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860465730,\"status\":\"acked\"}"
+          },
+          "host_a": {
+            "duration_ms": 5077.941,
+            "json": {
+              "claimers": 8,
+              "errors": [],
+              "host": "monolith",
+              "message_id": "mh-race-20261221t134007z-78f47c-r2",
+              "ok": true,
+              "recipient": "worker-race-20261221t134007z-78f47c-r2",
+              "results": [
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-0"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-1"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-2"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-3"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-4"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-5"
+                },
+                {
+                  "ack_ok": true,
+                  "claim": {
+                    "attempt": 1,
+                    "backend_pid": 149,
+                    "fence": 1,
+                    "lease_until_ms": 1797860469695,
+                    "message_id": "mh-race-20261221t134007z-78f47c-r2",
+                    "owner": "A-6",
+                    "recipient": "worker-race-20261221t134007z-78f47c-r2",
+                    "revision": 2
+                  },
+                  "claimed": true,
+                  "owner": "A-6"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "A-7"
+                }
+              ],
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r2",
+                "recipient": "worker-race-20261221t134007z-78f47c-r2",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860464766,
+              "start_at_ms": 1797860464694,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"claimers\":8,\"errors\":[],\"host\":\"monolith\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r2\",\"ok\":true,\"recipient\":\"worker-race-20261221t134007z-78f47c-r2\",\"results\":[{\"claim\":null,\"claimed\":false,\"owner\":\"A-0\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-1\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-2\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-3\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-4\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-5\"},{\"ack_ok\":true,\"claim\":{\"attempt\":1,\"backend_pid\":149,\"fence\":1,\"lease_until_ms\":1797860469695,\"message_id\":\"mh-race-20261221t134007z-78f47c-r2\",\"owner\":\"A-6\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r2\",\"revision\":2},\"claimed\":true,\"owner\":\"A-6\"},{\"claim\":null,\"claimed\":false,\"owner\":\"A-7\"}],\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r2\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860464766,\"start_at_ms\":1797860464694,\"status\":\"acked\"}"
+          },
+          "host_b": {
+            "duration_ms": 5073.978,
+            "json": {
+              "claimers": 8,
+              "errors": [],
+              "host": "buttercup",
+              "message_id": "mh-race-20261221t134007z-78f47c-r2",
+              "ok": true,
+              "recipient": "worker-race-20261221t134007z-78f47c-r2",
+              "results": [
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-0"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-1"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-2"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-3"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-4"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-5"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-6"
+                },
+                {
+                  "claim": null,
+                  "claimed": false,
+                  "owner": "B-7"
+                }
+              ],
+              "row": {
+                "attempt": 1,
+                "fence": 1,
+                "id": "mh-race-20261221t134007z-78f47c-r2",
+                "recipient": "worker-race-20261221t134007z-78f47c-r2",
+                "result": "winner:A-6",
+                "revision": 3,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860464760,
+              "start_at_ms": 1797860464694,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"claimers\":8,\"errors\":[],\"host\":\"buttercup\",\"message_id\":\"mh-race-20261221t134007z-78f47c-r2\",\"ok\":true,\"recipient\":\"worker-race-20261221t134007z-78f47c-r2\",\"results\":[{\"claim\":null,\"claimed\":false,\"owner\":\"B-0\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-1\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-2\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-3\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-4\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-5\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-6\"},{\"claim\":null,\"claimed\":false,\"owner\":\"B-7\"}],\"row\":{\"attempt\":1,\"fence\":1,\"id\":\"mh-race-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-race-20261221t134007z-78f47c-r2\",\"result\":\"winner:A-6\",\"revision\":3,\"status\":\"acked\"},\"server_now_ms\":1797860464760,\"start_at_ms\":1797860464694,\"status\":\"acked\"}"
+          },
+          "message_id": "mh-race-20261221t134007z-78f47c-r2",
+          "ok": true,
+          "recipient": "worker-race-20261221t134007z-78f47c-r2",
+          "round": 2,
+          "start_at_ms": 1797860464694,
+          "validation": {
+            "errors": [],
+            "ok": true,
+            "total_claimers": 16,
+            "winners": [
+              {
+                "ack_ok": true,
+                "claim": {
+                  "attempt": 1,
+                  "backend_pid": 149,
+                  "fence": 1,
+                  "lease_until_ms": 1797860469695,
+                  "message_id": "mh-race-20261221t134007z-78f47c-r2",
+                  "owner": "A-6",
+                  "recipient": "worker-race-20261221t134007z-78f47c-r2",
+                  "revision": 2
+                },
+                "claimed": true,
+                "owner": "A-6"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "postgres_contract_buttercup": {
+      "duration_ms": 1658.549,
+      "host": "oaklight.buttercup",
+      "kind": "postgres",
+      "ok": true,
+      "result": {
+        "host": "buttercup",
+        "kind": "postgres",
+        "ok": true,
+        "returncode": 0,
+        "stderr": "",
+        "stdout": "......                                                                   [100%]\n6 passed, 6 deselected in 1.00s"
+      },
+      "ssh_returncode": 0,
+      "stderr": "",
+      "validation": {
+        "errors": [],
+        "ok": true,
+        "passed": 6
+      }
+    },
+    "postgres_contract_monolith": {
+      "duration_ms": 1654.849,
+      "host": "oaklight.monolith",
+      "kind": "postgres",
+      "ok": true,
+      "result": {
+        "host": "monolith",
+        "kind": "postgres",
+        "ok": true,
+        "returncode": 0,
+        "stderr": "",
+        "stdout": "......                                                                   [100%]\n6 passed, 6 deselected in 1.04s"
+      },
+      "ssh_returncode": 0,
+      "stderr": "",
+      "validation": {
+        "errors": [],
+        "ok": true,
+        "passed": 6
+      }
+    },
+    "sigkill_holder_reclaim": {
+      "errors": [],
+      "name": "sigkill_holder_reclaim",
+      "ok": true,
+      "rounds": [
+        {
+          "ack": {
+            "duration_ms": 531.153,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "result": "sigkill-result-r0",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "result": "sigkill-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860469249,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"result\":\"sigkill-result-r0\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"result\":\"sigkill-result-r0\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860469249,\"status\":\"acked\"}"
+          },
+          "holder_action": {
+            "check": {
+              "duration_ms": 319.843,
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "gone"
+            },
+            "holder_exit": {
+              "exit_code": 255,
+              "stderr": "",
+              "stdout": "",
+              "timeout": false
+            },
+            "kill_ok": true,
+            "kill_returncode": 0,
+            "kind": "sigkill",
+            "process_gone": true
+          },
+          "holder_marker": {
+            "backend_pid": 162,
+            "event": "claimed",
+            "host": "monolith",
+            "ok": true,
+            "pid": 1717223,
+            "receipt": {
+              "attempt": 1,
+              "backend_pid": 162,
+              "fence": 1,
+              "lease_until_ms": 1797860468198,
+              "message_id": "mh-sigkill-20261221t134007z-78f47c-r0",
+              "owner": "holder-A",
+              "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+              "revision": 2
+            },
+            "server_now_ms": 1797860466726
+          },
+          "message_id": "mh-sigkill-20261221t134007z-78f47c-r0",
+          "ok": true,
+          "post_stale": {
+            "duration_ms": 469.026,
+            "json": {
+              "ack_error": "ContractInvalid: acked",
+              "ack_error_type": "ContractInvalid",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 162,
+                "fence": 1,
+                "lease_until_ms": 1797860468198,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "owner": "holder-A",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "revision": 2
+              },
+              "release_error": "ContractInvalid: acked",
+              "release_error_type": "ContractInvalid",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "result": "sigkill-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractInvalid: acked\",\"ack_error_type\":\"ContractInvalid\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":162,\"fence\":1,\"lease_until_ms\":1797860468198,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"owner\":\"holder-A\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"revision\":2},\"release_error\":\"ContractInvalid: acked\",\"release_error_type\":\"ContractInvalid\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"result\":\"sigkill-result-r0\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "pre_stale": {
+            "duration_ms": 476.79,
+            "json": {
+              "ack_error": "ContractStale: fenced",
+              "ack_error_type": "ContractStale",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 162,
+                "fence": 1,
+                "lease_until_ms": 1797860468198,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "owner": "holder-A",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "revision": 2
+              },
+              "release_error": "ContractStale: fenced",
+              "release_error_type": "ContractStale",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "status": "claimed"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractStale: fenced\",\"ack_error_type\":\"ContractStale\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":162,\"fence\":1,\"lease_until_ms\":1797860468198,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"owner\":\"holder-A\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"revision\":2},\"release_error\":\"ContractStale: fenced\",\"release_error_type\":\"ContractStale\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"status\":\"claimed\"}"
+          },
+          "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+          "reclaim": {
+            "duration_ms": 930.44,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "receipt": {
+                "attempt": 2,
+                "backend_pid": 163,
+                "fence": 2,
+                "lease_until_ms": 1797860473202,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "owner": "reclaim-B",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "revision": 3
+              },
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "server_now_ms": 1797860468234,
+              "status": "claimed",
+              "wait_ms": 411.625
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"receipt\":{\"attempt\":2,\"backend_pid\":163,\"fence\":2,\"lease_until_ms\":1797860473202,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"owner\":\"reclaim-B\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"revision\":3},\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"server_now_ms\":1797860468234,\"status\":\"claimed\",\"wait_ms\":411.625}"
+          },
+          "replay": {
+            "duration_ms": 492.983,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "replay_result": "replay-tampered",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "result": "sigkill-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"replay_result\":\"replay-tampered\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"result\":\"sigkill-result-r0\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "round": 0,
+          "status": {
+            "duration_ms": 456.469,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-sigkill-20261221t134007z-78f47c-r0",
+              "ok": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r0",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r0",
+                "result": "sigkill-result-r0",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860470682,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"ok\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r0\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r0\",\"result\":\"sigkill-result-r0\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860470682,\"status\":\"acked\"}"
+          },
+          "validation": {
+            "errors": [],
+            "ok": true
+          }
+        },
+        {
+          "ack": {
+            "duration_ms": 593.308,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "result": "sigkill-result-r1",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "result": "sigkill-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860474224,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"result\":\"sigkill-result-r1\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"result\":\"sigkill-result-r1\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860474224,\"status\":\"acked\"}"
+          },
+          "holder_action": {
+            "check": {
+              "duration_ms": 325.857,
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "gone"
+            },
+            "holder_exit": {
+              "exit_code": 255,
+              "stderr": "",
+              "stdout": "",
+              "timeout": false
+            },
+            "kill_ok": true,
+            "kill_returncode": 0,
+            "kind": "sigkill",
+            "process_gone": true
+          },
+          "holder_marker": {
+            "backend_pid": 171,
+            "event": "claimed",
+            "host": "monolith",
+            "ok": true,
+            "pid": 1717284,
+            "receipt": {
+              "attempt": 1,
+              "backend_pid": 171,
+              "fence": 1,
+              "lease_until_ms": 1797860473151,
+              "message_id": "mh-sigkill-20261221t134007z-78f47c-r1",
+              "owner": "holder-A",
+              "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+              "revision": 2
+            },
+            "server_now_ms": 1797860471670
+          },
+          "message_id": "mh-sigkill-20261221t134007z-78f47c-r1",
+          "ok": true,
+          "post_stale": {
+            "duration_ms": 462.511,
+            "json": {
+              "ack_error": "ContractInvalid: acked",
+              "ack_error_type": "ContractInvalid",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 171,
+                "fence": 1,
+                "lease_until_ms": 1797860473151,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "owner": "holder-A",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "revision": 2
+              },
+              "release_error": "ContractInvalid: acked",
+              "release_error_type": "ContractInvalid",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "result": "sigkill-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractInvalid: acked\",\"ack_error_type\":\"ContractInvalid\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":171,\"fence\":1,\"lease_until_ms\":1797860473151,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"owner\":\"holder-A\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"revision\":2},\"release_error\":\"ContractInvalid: acked\",\"release_error_type\":\"ContractInvalid\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"result\":\"sigkill-result-r1\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "pre_stale": {
+            "duration_ms": 469.933,
+            "json": {
+              "ack_error": "ContractStale: fenced",
+              "ack_error_type": "ContractStale",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 171,
+                "fence": 1,
+                "lease_until_ms": 1797860473151,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "owner": "holder-A",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "revision": 2
+              },
+              "release_error": "ContractStale: fenced",
+              "release_error_type": "ContractStale",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "status": "claimed"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractStale: fenced\",\"ack_error_type\":\"ContractStale\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":171,\"fence\":1,\"lease_until_ms\":1797860473151,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"owner\":\"holder-A\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"revision\":2},\"release_error\":\"ContractStale: fenced\",\"release_error_type\":\"ContractStale\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"status\":\"claimed\"}"
+          },
+          "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+          "reclaim": {
+            "duration_ms": 927.027,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "receipt": {
+                "attempt": 2,
+                "backend_pid": 172,
+                "fence": 2,
+                "lease_until_ms": 1797860478166,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "owner": "reclaim-B",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "revision": 3
+              },
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "server_now_ms": 1797860473195,
+              "status": "claimed",
+              "wait_ms": 415.5
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"receipt\":{\"attempt\":2,\"backend_pid\":172,\"fence\":2,\"lease_until_ms\":1797860478166,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"owner\":\"reclaim-B\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"revision\":3},\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"server_now_ms\":1797860473195,\"status\":\"claimed\",\"wait_ms\":415.5}"
+          },
+          "replay": {
+            "duration_ms": 521.122,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "replay_result": "replay-tampered",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "result": "sigkill-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"replay_result\":\"replay-tampered\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"result\":\"sigkill-result-r1\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "round": 1,
+          "status": {
+            "duration_ms": 493.124,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-sigkill-20261221t134007z-78f47c-r1",
+              "ok": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r1",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r1",
+                "result": "sigkill-result-r1",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860475748,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"ok\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r1\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r1\",\"result\":\"sigkill-result-r1\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860475748,\"status\":\"acked\"}"
+          },
+          "validation": {
+            "errors": [],
+            "ok": true
+          }
+        },
+        {
+          "ack": {
+            "duration_ms": 508.573,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "result": "sigkill-result-r2",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "result": "sigkill-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860479309,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"result\":\"sigkill-result-r2\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"result\":\"sigkill-result-r2\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860479309,\"status\":\"acked\"}"
+          },
+          "holder_action": {
+            "check": {
+              "duration_ms": 346.264,
+              "returncode": 0,
+              "stderr": "",
+              "stdout": "gone"
+            },
+            "holder_exit": {
+              "exit_code": 255,
+              "stderr": "",
+              "stdout": "",
+              "timeout": false
+            },
+            "kill_ok": true,
+            "kill_returncode": 0,
+            "kind": "sigkill",
+            "process_gone": true
+          },
+          "holder_marker": {
+            "backend_pid": 179,
+            "event": "claimed",
+            "host": "monolith",
+            "ok": true,
+            "pid": 1717415,
+            "receipt": {
+              "attempt": 1,
+              "backend_pid": 179,
+              "fence": 1,
+              "lease_until_ms": 1797860478231,
+              "message_id": "mh-sigkill-20261221t134007z-78f47c-r2",
+              "owner": "holder-A",
+              "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+              "revision": 2
+            },
+            "server_now_ms": 1797860476759
+          },
+          "message_id": "mh-sigkill-20261221t134007z-78f47c-r2",
+          "ok": true,
+          "post_stale": {
+            "duration_ms": 453.009,
+            "json": {
+              "ack_error": "ContractInvalid: acked",
+              "ack_error_type": "ContractInvalid",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 179,
+                "fence": 1,
+                "lease_until_ms": 1797860478231,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "owner": "holder-A",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "revision": 2
+              },
+              "release_error": "ContractInvalid: acked",
+              "release_error_type": "ContractInvalid",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "result": "sigkill-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractInvalid: acked\",\"ack_error_type\":\"ContractInvalid\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":179,\"fence\":1,\"lease_until_ms\":1797860478231,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"owner\":\"holder-A\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"revision\":2},\"release_error\":\"ContractInvalid: acked\",\"release_error_type\":\"ContractInvalid\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"result\":\"sigkill-result-r2\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "pre_stale": {
+            "duration_ms": 502.202,
+            "json": {
+              "ack_error": "ContractStale: fenced",
+              "ack_error_type": "ContractStale",
+              "ack_rejected": true,
+              "host": "monolith",
+              "ok": true,
+              "receipt": {
+                "attempt": 1,
+                "backend_pid": 179,
+                "fence": 1,
+                "lease_until_ms": 1797860478231,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "owner": "holder-A",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "revision": 2
+              },
+              "release_error": "ContractStale: fenced",
+              "release_error_type": "ContractStale",
+              "release_rejected": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "status": "claimed"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"ack_error\":\"ContractStale: fenced\",\"ack_error_type\":\"ContractStale\",\"ack_rejected\":true,\"host\":\"monolith\",\"ok\":true,\"receipt\":{\"attempt\":1,\"backend_pid\":179,\"fence\":1,\"lease_until_ms\":1797860478231,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"owner\":\"holder-A\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"revision\":2},\"release_error\":\"ContractStale: fenced\",\"release_error_type\":\"ContractStale\",\"release_rejected\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"status\":\"claimed\"}"
+          },
+          "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+          "reclaim": {
+            "duration_ms": 915.014,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "receipt": {
+                "attempt": 2,
+                "backend_pid": 180,
+                "fence": 2,
+                "lease_until_ms": 1797860483253,
+                "message_id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "owner": "reclaim-B",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "revision": 3
+              },
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "result": null,
+                "revision": 3,
+                "status": "claimed"
+              },
+              "server_now_ms": 1797860478285,
+              "status": "claimed",
+              "wait_ms": 412.691
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"receipt\":{\"attempt\":2,\"backend_pid\":180,\"fence\":2,\"lease_until_ms\":1797860483253,\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"owner\":\"reclaim-B\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"revision\":3},\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"result\":null,\"revision\":3,\"status\":\"claimed\"},\"server_now_ms\":1797860478285,\"status\":\"claimed\",\"wait_ms\":412.691}"
+          },
+          "replay": {
+            "duration_ms": 516.341,
+            "json": {
+              "host": "buttercup",
+              "ok": true,
+              "replay_result": "replay-tampered",
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "result": "sigkill-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"ok\":true,\"replay_result\":\"replay-tampered\",\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"result\":\"sigkill-result-r2\",\"revision\":4,\"status\":\"acked\"},\"status\":\"acked\"}"
+          },
+          "round": 2,
+          "status": {
+            "duration_ms": 488.527,
+            "json": {
+              "host": "buttercup",
+              "message_id": "mh-sigkill-20261221t134007z-78f47c-r2",
+              "ok": true,
+              "row": {
+                "attempt": 2,
+                "fence": 2,
+                "id": "mh-sigkill-20261221t134007z-78f47c-r2",
+                "recipient": "worker-sigkill-20261221t134007z-78f47c-r2",
+                "result": "sigkill-result-r2",
+                "revision": 4,
+                "status": "acked"
+              },
+              "server_now_ms": 1797860480779,
+              "status": "acked"
+            },
+            "ok": true,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "{\"host\":\"buttercup\",\"message_id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"ok\":true,\"row\":{\"attempt\":2,\"fence\":2,\"id\":\"mh-sigkill-20261221t134007z-78f47c-r2\",\"recipient\":\"worker-sigkill-20261221t134007z-78f47c-r2\",\"result\":\"sigkill-result-r2\",\"revision\":4,\"status\":\"acked\"},\"server_now_ms\":1797860480779,\"status\":\"acked\"}"
+          },
+          "validation": {
+            "errors": [],
+            "ok": true
+          }
+        }
+      ]
+    },
+    "sqlite_reference_buttercup": {
+      "duration_ms": 1007.467,
+      "host": "oaklight.buttercup",
+      "kind": "sqlite",
+      "ok": true,
+      "result": {
+        "host": "buttercup",
+        "kind": "sqlite",
+        "ok": true,
+        "returncode": 0,
+        "stderr": "",
+        "stdout": "......                                                                   [100%]\n6 passed, 6 deselected in 0.46s"
+      },
+      "ssh_returncode": 0,
+      "stderr": "",
+      "validation": {
+        "errors": [],
+        "ok": true,
+        "passed": 6
+      }
+    },
+    "sqlite_reference_monolith": {
+      "duration_ms": 958.428,
+      "host": "oaklight.monolith",
+      "kind": "sqlite",
+      "ok": true,
+      "result": {
+        "host": "monolith",
+        "kind": "sqlite",
+        "ok": true,
+        "returncode": 0,
+        "stderr": "",
+        "stdout": "......                                                                   [100%]\n6 passed, 6 deselected in 0.43s"
+      },
+      "ssh_returncode": 0,
+      "stderr": "",
+      "validation": {
+        "errors": [],
+        "ok": true,
+        "passed": 6
+      }
+    }
+  },
+  "schema_version": 1,
+  "scope": {
+    "clock_authority": "PgBackend uses PostgreSQL server clock_timestamp() for lease expiry; client host clocks are not used for lease decisions. Clock-skew injection/failover were not tested.",
+    "contract_subset": "Core claim/lease/fence/ack/release/replay/recovery contract only (existing test_backend_contract.py 6 tests, exercised from each host, plus cross-host race/fencing/SIGKILL/session-termination scenarios).",
+    "failure_injection": "SIGKILL of holder process on host A; pg_terminate_backend of holder session from host B; lease expiry and stale receipt ack/release attempts across hosts; idempotent ACK replay.",
+    "not_claimed": [
+      "NFS or network-filesystem SQLite WAL sharing",
+      "full additive L1 API parity on PostgreSQL",
+      "L2 scheduler/L3 worker/CAS/effect-journal multi-host migration",
+      "network partition, failover, replication, split-brain, or sustained load",
+      "production readiness or full distributed-systems guarantees"
+    ]
+  },
+  "script_sha256": {
+    "contract_core.py": "a14401654f1759258b3f4167d5ae9e5af863e516608dc1d9ec1bdb03a091caf4",
+    "multihost_client.py": "ddb879544a740a5cc16ee039a37347e4f158f0e30144cbe6b10eab8896011171",
+    "pg_backend.py": "cb5ae8ff99d56ea54d6b46015eb892300f209b6ec6c41d4f7732b7ebf20a743d",
+    "run_multihost_study.py": "fffd3bbce472a50d29827632370110d2b8afa9ef59bd17e6ff88d219c528eea2",
+    "run_study.py": "bca24241b05cffbbdd9910a2b0252b2f4ca0d0fa0355be37a3c9bfd43a6501c8",
+    "sqlite_backend.py": "93e966bfd586c120a5aea53e9ba08410685f0b9a882115d4e13f4ca5ded6eb96",
+    "test_backend_contract.py": "c0876dda0bc3169c5c5499cf1a8f30169873325d1da73fb18871ac4bba9b16ba"
+  },
+  "setup": {
+    "container_start": {
+      "duration_ms": 1562.643,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "88b369ab9b232adb986255e1c2bb408bea12e5391b191e91c99a244adadb09ae"
+    },
+    "image": {
+      "duration_ms": 342.704,
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "sha256:ae2a7dcb18efc7ded7681b8d94e1e6a55794ebe5667c4512f4565b665265f9ed 625639305"
+    },
+    "pg_ready": {
+      "attempts": 15,
+      "last": {
+        "host_a_error": null,
+        "host_a_server_now": {
+          "client_time_ns": 1797860439831050231,
+          "host": "monolith",
+          "ok": true,
+          "server_now_ms": 1797860439830,
+          "server_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+        },
+        "host_b_error": null,
+        "host_b_server_now": {
+          "client_time_ns": 1797860440339453994,
+          "host": "buttercup",
+          "ok": true,
+          "server_now_ms": 1797860440338,
+          "server_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+        }
+      },
+      "ok": true,
+      "wait_ms": 21698.009
+    },
+    "postgres_version": {
+      "client_time_ns": 1797860440857271778,
+      "host": "monolith",
+      "ok": true,
+      "server_now_ms": 1797860440857,
+      "server_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+    },
+    "prepare_host_a": {
+      "duration_ms": 4493.169,
+      "ok": true,
+      "remote_commit": "33297e67204d013383a491e32fb03fd40e72cd58",
+      "remote_dirty": false,
+      "remote_meta": {
+        "hostname": "monolith",
+        "machine": "x86_64",
+        "psycopg": "3.3.10",
+        "python": "3.14.10",
+        "release": "7.2.15-arch1-1",
+        "system": "Linux"
+      },
+      "returncode": 0,
+      "stderr": "[notice] A new release of pip is available: 26.2.2 -> 26.3.1\n[notice] To update, run: /tmp/mansio-rq3-multihost-20261221t134007z-78f47c-a/venv/bin/python3 -m pip install --upgrade pip",
+      "stdout": "META:{\"hostname\": \"monolith\", \"python\": \"3.14.10\", \"psycopg\": \"3.3.10\", \"system\": \"Linux\", \"release\": \"7.2.15-arch1-1\", \"machine\": \"x86_64\"}\nCOMMIT:33297e67204d013383a491e32fb03fd40e72cd58\nDIRTY_COUNT:0"
+    },
+    "prepare_host_b": {
+      "duration_ms": 4961.827,
+      "ok": true,
+      "remote_commit": "33297e67204d013383a491e32fb03fd40e72cd58",
+      "remote_dirty": false,
+      "remote_meta": {
+        "hostname": "buttercup",
+        "machine": "x86_64",
+        "psycopg": "3.3.10",
+        "python": "3.13.5",
+        "release": "7.3.4+deb13-amd64",
+        "system": "Linux"
+      },
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "META:{\"hostname\": \"buttercup\", \"python\": \"3.13.5\", \"psycopg\": \"3.3.10\", \"system\": \"Linux\", \"release\": \"7.3.4+deb13-amd64\", \"machine\": \"x86_64\"}\nCOMMIT:33297e67204d013383a491e32fb03fd40e72cd58\nDIRTY_COUNT:0"
+    }
+  },
+  "source_dirty_for_study": false,
+  "summary": {
+    "all_ok": true,
+    "claim_race_rounds": 3,
+    "errors": [],
+    "pg_terminate_backend_injections": 3,
+    "scenario_ok": {
+      "connection_termination_reclaim": true,
+      "cross_host_claim_race": true,
+      "postgres_contract_buttercup": true,
+      "postgres_contract_monolith": true,
+      "sigkill_holder_reclaim": true,
+      "sqlite_reference_buttercup": true,
+      "sqlite_reference_monolith": true
+    },
+    "scenarios_passed": 7,
+    "scenarios_total": 7,
+    "sigkill_injections": 3
+  },
+  "topology": {
+    "backend": "PostgreSQL 16 shared container on host A over LAN TCP",
+    "host_a": {
+      "ip": "192.168.99.1",
+      "meta": {
+        "hostname": "monolith",
+        "machine": "x86_64",
+        "psycopg": "3.3.10",
+        "python": "3.14.10",
+        "release": "7.2.15-arch1-1",
+        "system": "Linux"
+      },
+      "remote_commit": "33297e67204d013383a491e32fb03fd40e72cd58",
+      "remote_dirty": false,
+      "role": "PostgreSQL server + contract client",
+      "ssh": "oaklight.monolith"
+    },
+    "host_b": {
+      "ip": "192.168.99.2",
+      "meta": {
+        "hostname": "buttercup",
+        "machine": "x86_64",
+        "psycopg": "3.3.10",
+        "python": "3.13.5",
+        "release": "7.3.4+deb13-amd64",
+        "system": "Linux"
+      },
+      "remote_commit": "33297e67204d013383a491e32fb03fd40e72cd58",
+      "remote_dirty": false,
+      "role": "contract client only",
+      "ssh": "oaklight.buttercup"
+    },
+    "postgres": {
+      "bind_ip": "192.168.99.1",
+      "container": "mansio-mh-pg-20261221t134007z-78f47c",
+      "cpus": 1,
+      "db": "mansio_mh",
+      "image": "postgres:16-alpine",
+      "image_id_and_size": "sha256:ae2a7dcb18efc7ded7681b8d94e1e6a55794ebe5667c4512f4565b665265f9ed 625639305",
+      "memory": "256m",
+      "password_recorded": false,
+      "port": 55433,
+      "server_version_handshake": {
+        "client_time_ns": 1797860440857271778,
+        "host": "monolith",
+        "ok": true,
+        "server_now_ms": 1797860440857,
+        "server_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+      },
+      "user": "mansio"
+    },
+    "storage_scope": "One shared PostgreSQL 16 container on host A accessed over real LAN TCP by host A and host B. SQLite WAL remains a local single-host reference file; no network-filesystem SQLite WAL sharing was attempted or implied."
+  }
+}
