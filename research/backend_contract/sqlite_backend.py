@@ -10,18 +10,39 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from contextlib import contextmanager  # noqa: E402
+from typing import Any, Iterable, Iterator  # noqa: E402
+
 from mansio_v1.mailbox import (  # noqa: E402
     IdConflict,
     InvalidTransition,
     Mailbox,
+    MailboxError,
+    NotFound,
+    OutgoingMessage as MailboxOutgoingMessage,
+    RevisionConflict,
     StaleFence,
 )
 from research.backend_contract.contract_core import (  # noqa: E402
     ContractConflict,
     ContractInvalid,
+    ContractNotFound,
     ContractStale,
     LeaseClaim,
+    OutgoingMessage,
 )
+
+
+def _raise_contract(exc: MailboxError) -> None:
+    if isinstance(exc, (StaleFence, RevisionConflict)):
+        raise ContractStale(str(exc)) from exc
+    if isinstance(exc, IdConflict):
+        raise ContractConflict(str(exc)) from exc
+    if isinstance(exc, NotFound):
+        raise ContractNotFound(str(exc)) from exc
+    if isinstance(exc, InvalidTransition):
+        raise ContractInvalid(str(exc)) from exc
+    raise ContractInvalid(str(exc)) from exc
 
 
 class SqliteReferenceBackend:
@@ -55,18 +76,53 @@ class SqliteReferenceBackend:
     def ack(self, claim: LeaseClaim, *, result: str = "") -> None:
         try:
             self.mb.ack(claim.raw, result=result)
-        except StaleFence as exc:
-            raise ContractStale(str(exc)) from exc
-        except InvalidTransition as exc:
-            raise ContractInvalid(str(exc)) from exc
+        except MailboxError as exc:
+            _raise_contract(exc)
 
     def release(self, claim: LeaseClaim) -> None:
         try:
             self.mb.release(claim.raw)
-        except StaleFence as exc:
-            raise ContractStale(str(exc)) from exc
-        except InvalidTransition as exc:
-            raise ContractInvalid(str(exc)) from exc
+        except MailboxError as exc:
+            _raise_contract(exc)
+
+    def ack_with_messages(
+        self,
+        claim: LeaseClaim,
+        *,
+        result: str = "",
+        next_messages: Iterable[OutgoingMessage] = (),
+    ) -> None:
+        if not isinstance(claim, LeaseClaim):
+            raise TypeError("claim must be a LeaseClaim")
+        drafts = tuple(next_messages)
+        for draft in drafts:
+            if not isinstance(draft, OutgoingMessage):
+                raise TypeError("next_messages entries must be OutgoingMessage")
+        converted = [
+            MailboxOutgoingMessage(
+                recipient=draft.recipient,
+                body=draft.body,
+                message_id=draft.message_id,
+                sender=draft.sender,
+            )
+            for draft in drafts
+        ]
+        try:
+            self.mb.ack_with_messages(
+                claim.raw, result=result, next_messages=converted
+            )
+        except MailboxError as exc:
+            _raise_contract(exc)
+
+    @contextmanager
+    def fenced_transaction(self, claim: LeaseClaim) -> Iterator[Any]:
+        if not isinstance(claim, LeaseClaim):
+            raise TypeError("claim must be a LeaseClaim")
+        try:
+            with self.mb.fenced_transaction(claim.raw) as conn:
+                yield conn
+        except MailboxError as exc:
+            _raise_contract(exc)
 
     def get(self, message_id: str) -> dict | None:
         m = self.mb.get(message_id)
