@@ -60,8 +60,9 @@ Every experiment entry must record, or explicitly mark unavailable:
   `summary.json` (`69d76b2e3a53801296259420e31d4f096c02c8ad9aa2bdbab45da286deb14b7a`);
   checksum file `research/minqueue_baseline/SHA256SUMS` (SHA-256 of the checksum
   file: `85985a27a61410126257ced3896998f0170e2a25404abd326d7355d6ad94e189`,
-  11/11 OK). Host recorded in provenance: `pding-x1`, Linux 6.18.68-2-lts
-  x86_64, btrfs `/var/tmp`; review PASS comment:
+  11/11 OK). Hostname observed at the run shell: `pding-x1`; raw JSON
+  provenance records platform/kernel/arch (Linux 6.18.68-2-lts x86_64) and
+  btrfs `/var/tmp`, not hostname; review PASS comment:
   `https://github.com/Oaklight/mansio/pull/606#issuecomment-7909057303`.
 - **Results (exact from committed JSON/README):**
   - DAG: 45/45 trials pass; **567/567 tasks verified**; 0 wrong, 0 duplicate
@@ -104,7 +105,7 @@ Every experiment entry must record, or explicitly mark unavailable:
   `release`, `ack_with_messages`, `fenced_transaction`, `OutgoingMessage`;
   schema v1 unchanged. No new model experiments in this change.
 
-### Pending / not yet run (do not cite as results)
+### 2026-12-21 — Dependent collaboration evidence (#604, merged)
 
 - **#604 dependent collaboration** (`research/v1-dependent-collab` head
   `16d2aa8`; merged main `16f951697c4c8b21a31943784828bafe2f95e025`):
@@ -116,24 +117,35 @@ Every experiment entry must record, or explicitly mark unavailable:
   fair-baseline finding: both protocols 100%, tokens within 0.79%, wall p50
   within 14.1% (inconsistent sign, <20% materiality) → no Mansio benefit on
   this bounded workload. Independent review PASS; merged to main.
+
+### Pending / not yet run (do not cite as results)
+
+
+
 - **#605 bipartite scheduler** (`research/v1-overlap-baseline`): open draft.
   Historical head `02d2e3b` had independent PASS (120 tests, 16 targeted,
   Ruff clean, `results/manifest.json` sha256
   `71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`,
   embedded `events_stable_sha256`
   `81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68`).
-  L1-adapted head **`9d601b499440ec53eb8e141626380d461505c587`** has
+  L1-adapted head **`9d601b499440ec53eb8e141626380d461505c587`** has a
   head-specific independent **BLOCK**: `BipartiteScheduler.run` drain
   heuristic can stop with eligible successors still queued when a previously
   idle worker runs a task longer than `drain_idle_s` (reproduced 3-task
   P1-t0→P2-t1 slow .45s→P2-t2 chain, `drain_idle_s=.2` returns only 2 results;
-  `src/mansio_v1/scheduler.py:196-227`). At that head: 139 tests pass,
-  targeted 29 pass, Ruff clean, manifest sha256 unchanged `71b924ba...`,
-  diff check clean. Model-backed run was blocked at PR time and remains not
-  claimed. Do not merge until drain fix + re-review.
-- **#603 runtime E2E** (`v1/runtime-e2e` at `9e2560d`): open draft; sanitized
-  smoke evidence under `results/runtime-e2e/` in the branch; L3 adaptation to
-  `fenced_transaction` required before merge. Live Rosetta tests remain
+  `src/mansio_v1/scheduler.py:196-227`). Current PR head
+  **`b96a209673a6e9a7e7453f79369c9e35f6a93892`** merges main `8dad557` and
+  docs-only changes; `git diff 9d601b4..b96a209 -- src/mansio_v1/scheduler.py`
+  is empty, so the drain BLOCK is inherited unchanged (reviewer reproduced at
+  b96a209: 139 tests pass, Ruff clean, manifest sha256 unchanged `71b924ba...`,
+  reproduction still returns only `['P1-t0','P2-t1']`). Model-backed run was
+  blocked at PR time and remains not claimed. Do not merge until drain fix +
+  re-review.
+- **#603 runtime E2E** (`v1/runtime-e2e` current head
+  `b48cd1baeab56105e1511c6252d9f8e9f2df5945`, merged main+`8dad557`): open
+  draft; adapted worker journal uses `fenced_transaction` (prior adaptation
+  head `a2b4e57`); independent review at b48cd1b pending; sanitized smoke
+  evidence preserved under `results/runtime-e2e/`. Live Rosetta tests remain
   opt-in and are not a CI gate.
 - **New model E2E experiments:** planned on **buttercup** with an independent
   repeat on **monolith**; no new model trials run on Lambda10; existing
@@ -190,8 +202,9 @@ Every experiment entry must record, or explicitly mark unavailable:
   existing evidence status, fair baselines, metrics, missing experiments,
   falsification criteria, and validity threats.
 - **Evidence status preserved:** #606 merged evidence and negative no-benefit
-  finding; #604 open branch negative steady-state result; #603/#605/#608 open;
-  #607 merged architecture guards; long-horizon/self-hosting marked PLANNED.
+  finding; #604 merged main `16f9516` (negative steady-state result preserved);
+  #608 merged `8dad557`; #603/#605 open; #607 merged architecture guards;
+  long-horizon/self-hosting marked PLANNED.
 - **Key wording constraints added:** no exactly-once side effects (at-least-once
   before journal commit, idempotent after commit); no universal central-free
   claim (scoped local SQLite design); union oracle upper bound distinct from
