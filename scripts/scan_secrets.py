@@ -31,12 +31,14 @@ PATTERNS = {
     ),
     "credential-assignment": re.compile(
         r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_-])*"
-        r"(?:api[_-]?key|secret|password|token|access[_-]?key)(?![A-Za-z0-9_])"
+        r"(?:api[_-]?key|secret[_-]?key|secret|password|token|access[_-]?key)"
+        r"(?![A-Za-z0-9_])"
         r"\s*[:=]\s*['\"][A-Za-z0-9._/+=-]{10,}['\"]"
     ),
     "unquoted-credential-assignment": re.compile(
         r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_-])*"
-        r"(?:api[_-]?key|secret|token|access[_-]?key)(?![A-Za-z0-9_])"
+        r"(?:api[_-]?key|secret[_-]?key|secret|token|access[_-]?key)"
+        r"(?![A-Za-z0-9_])"
         r"\s*[:=]\s*"
         r"(?!(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|"
         r"stored_hash|stored_token|none|null|true|false)\s*(?:$|[,;}\]]))"

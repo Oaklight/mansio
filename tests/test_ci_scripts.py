@@ -27,6 +27,9 @@ def test_secret_scanner_flags_common_tokens_but_not_boolean_metadata() -> None:
     assert scan_text("token: " + "abcdefghijklmnopqrst")
     assert scan_text("password=" + "abcdef")
     assert scan_text("api_key = " + chr(34) + "abcdefghij" + chr(34))
+    assert scan_text("SECRET_KEY=" + "abcdefgh12345678")
+    assert scan_text("SECRET_KEY=" + chr(34) + "abcdefgh12345678" + chr(34))
+    assert scan_text("JWT_SECRET_KEY=" + "abcdefgh12345678")
     assert scan_text("token = store.create_token(user)") == []
     assert scan_text("password = _secret()") == []
     assert scan_text("token = response.get(" + chr(34) + "id" + chr(34) + ")") == []
