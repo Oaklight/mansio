@@ -786,13 +786,28 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 - **Status:** predeclared before implementation/live run (commit `b5da15e`);
   bounded live experiment completed at clean commit
-  `e584761ba05629421e2893e9cd5843cdcc793d33`; results/checksums committed; no
+  `70020e8e2792a08d25025900d1c5959a542d604d`; results/checksums committed; no
   Lambda10/high-load; no API key/password recorded; no partition/failover or
   NFS SQLite WAL claim. Coordinated heads-up with RQ2 reviewer and paper agent;
   dirty paper worktrees untouched.
 - **Raw artifact:** `research/backend_contract/results/lease_study.json`
-  sha256 `77636ab728da1a8dcc04b8ac742d007fee9116a3a740a879f3a09fbbaec65451`;
-  `research/backend_contract/SHA256SUMS` verifies 20/20 files.
+  sha256 `e1d5c4575f8fc2876aafc78fa5ac6833aaa96ee7f00c817703dcfa7f13398a21`;
+  `research/backend_contract/SHA256SUMS` verifies 20/20 files;
+  `src/mansio_v1/mailbox.py` reference hash recorded as
+  `358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd`.
+- **Review finding and fix before final run:** an earlier clean run at
+  `e584761` (result `77636ab7...`) passed 10/10, but independent review found
+  that `PgBackend.renew` (and pre-existing `ack`/`release`/
+  `ack_with_messages`/`fenced_transaction`) read server time before waiting
+  on row locks; a lease expiring while another transaction held the row could
+  then be renewed/ACKed after the wait. SQLite reads its clock after acquiring
+  the write lock. Commit `70020e8` reads PostgreSQL `clock_timestamp()` after
+  row locks and revalidates `ack_with_messages` after successor advisory
+  locks; tests add a blocked-row expiry regression for renew and ACK, align
+  suite timeout budget, add reference-source provenance, enforce 8
+  claimers/host, add dead-status/validation coverage, and test reconstructed
+  field-only receipts on the SQLite adapter. Final clean rerun at `70020e8`
+  passed 10/10; earlier run preserved in git history.
 - **Gap chosen:** #619/#621 covered core + `release`/`ack_with_messages`/
   `fenced_transaction`; remaining mutating L1 APIs were `claim_specific`,
   `renew`, `supersede`. Smallest extension: implement those three on
@@ -811,21 +826,22 @@ Every experiment entry must record, or explicitly mark unavailable:
   stdin/env; cleanup checks `container_absent=true`,
   `host_a_work_root_absent=true`, `host_b_work_root_absent=true`; secret scan
   clean.
-- **Results:** 10/10 scenarios passed. SQLite lease suite 6/6 each host;
-  PostgreSQL lease suite 6/6 each host. `claim_specific` race (3 seeds):
-  exactly one winner and ACK per round (fence=1/attempt=1/revision=2 then
-  acked revision=3), decoy pending untouched on both hosts; all 3 winners
-  were on host A (co-located with PG; caveat). Cross-host `renew` (3 seeds):
-  claim rev2/lease+4000 -> renew from other host rev3/lease extended by
-  observed 4489–4513 ms; both hosts observe same lease/revision; pre-renew
-  receipt rejected `ContractStale` for renew/ack/release/ack_with_messages
-  with no successor; renewed receipt ACK -> rev4 + successor pending.
-  Expiry/takeover `renew` (3 seeds): same-owner `claim_specific` reclaim
-  fence2/attempt2/rev4 after 1200 ms lease; old receipt all four operations
-  rejected `ContractStale`; renew -> rev5, both hosts observe lease; ACK ->
-  rev6 + successor pending. Ambiguous-commit `renew` (3 seeds): 3/3 SIGKILL
-  markers after commit before kill; both hosts observe claimed rev3 and
-  extended lease; old-receipt retry rejected `ContractStale` without advancing
+- **Results:** 10/10 scenarios passed. SQLite lease suite 6/6 each host
+  (3.89/4.14 s); PostgreSQL lease suite 6/6 each host (4.83/5.35 s).
+  `claim_specific` race (3 seeds): exactly one winner and ACK per round
+  (fence=1/attempt=1/revision=2 then acked revision=3), decoy pending
+  untouched on both hosts; all 3 winners were on host A (`A-7`,`A-0`,`A-5`;
+  co-located with PG caveat). Cross-host `renew` (3 seeds): claim rev2/
+  lease+4000 -> renew from other host rev3/lease extended by observed
+  4472–4520 ms; both hosts observe same lease/revision; pre-renew receipt
+  rejected `ContractStale` for renew/ack/release/ack_with_messages with no
+  successor; renewed receipt ACK -> rev4 + successor pending. Expiry/takeover
+  `renew` (3 seeds): same-owner `claim_specific` reclaim fence2/attempt2/rev4
+  after 1200 ms lease; old receipt all four operations rejected
+  `ContractStale`; renew -> rev5, both hosts observe lease; ACK -> rev6 +
+  successor pending. Ambiguous-commit `renew` (3 seeds): 3/3 SIGKILL markers
+  after commit before kill; both hosts observe claimed rev3 and extended
+  lease; old-receipt retry rejected `ContractStale` without advancing
   revision; observed-state receipt ACKs rev4 + successor pending. Cross-host
   `supersede` (3 seeds): wrong expected_revision rejected `ContractStale`
   with no mutation; supersede from other host -> body v2/pending/fence2/
@@ -838,9 +854,11 @@ Every experiment entry must record, or explicitly mark unavailable:
   pending. Total 6 SIGKILL injections with 6 verified markers.
 - **Limits/negative-equivalence result:** bounded parity/equivalence only, no
   performance/availability superiority. All race winners host A; no
-  cross-host latency fairness claim. `lease_wait_ms` includes SSH/command
-  startup (687.9–797.1 ms observed for a 1200 ms lease); no latency claim.
-  Not tested/claimed: network partitions, failover, replication, split-brain,
-  clock-skew injection, sustained load, remaining list/scan/recover/schema
-  APIs, or L2/L3/CAS/effect-journal multi-host integration. No failed
-  invariant in final clean run.
+  cross-host latency fairness claim. `lease_wait_ms` is measured inside the
+  reclaim client after `connect_backend()`, excluding SSH/Python/DB connect
+  setup and starting after the claim command returned (591.9–782.8 ms
+  observed for a 1200 ms lease); no latency claim. Not tested/claimed:
+  network partitions, failover, replication, split-brain, clock-skew
+  injection, sustained load, remaining list/scan/recover/schema APIs, or
+  L2/L3/CAS/effect-journal multi-host integration. No failed invariant in
+  final clean run.
