@@ -1,79 +1,98 @@
-# Mansio v1 storage contract, backends, and deployment topology
+# Mansio storage contract, backend implementations, and deployment topology
 
-Status: **normative design separation; SQLite WAL is the simplest reference
-implementation, not a single-host architectural limit.**
+Status: **design clarification + bounded backend-portability experiment
+(2026-12-21)**. This document separates three things that earlier drafts
+sometimes conflated:
 
-Mansio's reliability claims are about coordination semantics — atomic claim,
-lease, monotonic fencing, fenced ACK/release, recovery, and idempotency — not
-about SQLite WAL as a product boundary. Any production design must keep three
-concerns separate:
+1. **Storage contract** — the backend-independent coordination semantics:
+   atomic claim, expiring lease, monotonic fencing, idempotent ACK/replay,
+   recovery of expired claims, and (for the additive L1 API) atomic
+   release and ACK+successor. These are Mansio's requirements.
+2. **Backend implementation** — how a store implements that contract. SQLite
+   WAL is the simplest reference implementation used to validate semantics on
+   one host. PostgreSQL, MySQL/InnoDB, or another transactional shared store
+   can implement the same contract; the contract is not "SQLite-only".
+3. **Deployment topology** — where clients and storage run: one process;
+   multiple processes sharing a local file; several hosts using a remote or
+   shared transactional database; replicated/leader-backed stores. Different
+   topologies provide different latency, availability, clock assumptions, and
+   failure behavior. A local SQLite file is a valid single-host topology, not
+   a claim that Mansio cannot run multi-host.
 
-## 1. Normative storage contract (semantics)
+## Storage contract (backend-neutral)
 
-A storage backend MUST provide, per message/task row, a linearizable state
-machine with states `pending -> claimed -> acked | pending | dead` and:
+A conforming backend provides, for named messages with `(id, recipient,
+sender, body)`:
 
-1. **Atomic claim** (`claim`, `claim_specific`): at most one live claimant per
-   row; a successful claim increments `attempt`, `fence`, and `revision` and
-   installs `(owner, claimed_at_ms, lease_until_ms)` in one atomic operation.
-   Non-claims (missing/wrong recipient/non-pending)` MUST NOT mutate
-   `attempt`/`fence`/`revision`.
-2. **Lease and recovery**: a claim is live only while `now < lease_until_ms`.
-   Expired claims are recovered lazily on claim or by `recover_expired`:
-   requeue to `pending` while `attempt < max_attempts`, else `dead`; recovery
-   clears claim fields and advances `revision` without changing `fence`
-   (stale claimant remains fenced by the previous fence/owner mismatch).
-3. **Monotonic generation fencing**: `fence` increases on each claim, release,
-   and supersede and never decreases. `ack`/`release`/`renew` require exact
-   `owner`, `fence`, `revision`, and a live lease; otherwise they fail with a
-   stable stale/revision/transition error. A released or reclaimed receipt can
-   never later ACK.
-4. **Atomic release / ACK with successors**: `release(claim)` returns a live
-   claim to `pending`, clears claim fields, advances `revision` and `fence`,
-   and preserves `attempt`. `ack_with_messages(claim, next_messages)` commits
-   the ACK and deterministic successor enqueues in one atomic operation;
-   conflicting ids/bodies roll back the whole operation and replay is
-   idempotent.
-5. **Fenced transaction seam**: a caller-owned namespaced journal may write
-   only inside a transaction that validates the live claim before the callback
-   and again before commit; callback failure or lease expiry rolls back all
-   writes.
-6. **Visibility/durability tiers**: durable ACK means committed to stable
-   storage before acknowledgement. Weaker/ephemeral implementations may be used
-   for semantics study but MUST be labelled non-durable and MUST NOT back
-   reliability claims.
+- **Idempotent enqueue:** replaying the same id with identical
+  recipient/sender/body is a no-op; reusing an id with different content is a
+  conflict.
+- **Atomic claim:** concurrent claimants for a recipient have at most one
+  winner; losers do not consume an attempt or advance a fence.
+- **Expiring lease:** a claim carries `owner`, `fence`, `revision`, and
+  `lease_until_ms`; expiry makes the claim stale and recoverable.
+- **Fencing:** ACK and release require the exact owner, fence, revision, and
+  an unexpired lease. A stale same-agent claim cannot ACK/release after
+  expiry, reclaim, or release. Replaying a committed ACK is idempotent and
+  does not duplicate effects.
+- **Recovery:** an expired claim is requeued while below `max_attempts`, then
+  moves to `dead`; recovery is lazy on claim in both tested backends.
+- **Additive L1 API (SQLite reference and Postgres contract scope):**
+  atomic `release` and atomic ACK+successor (`ack_with_messages`), plus a
+  fenced transaction seam, are part of the target contract; the bounded
+  backend-portability study covers the core claim/lease/fence/ack/release/
+  replay/recovery subset. Remote/shared support for the remaining additive
+  APIs is future work and is not claimed here.
 
-## 2. Backend implementations (measured vs planned)
+The contract requires linearizable/transactional conditional updates for the
+same message/recipient key. How that is achieved is backend-specific (for
+example SQLite `BEGIN IMMEDIATE` serialization, or PostgreSQL transactions
+with row/advisory locks or compare-and-swap).
 
-| Backend | Status | Semantics evidence | Durability / topology |
+## Reference backend: SQLite WAL (single-host)
+
+The current `src/mansio_v1/mailbox.py` uses one SQLite file in WAL mode,
+`synchronous=FULL`, owner-only permissions, and `BEGIN IMMEDIATE` per state
+transition. It validates the contract semantics locally. Its limitation is
+topological: a local SQLite WAL file is not a remote/shared multi-host
+database. That limitation must be stated as **the scope of this backend and
+its evidence**, not as a Mansio architectural limit.
+
+## Alternative backend experiment: PostgreSQL (shared database)
+
+`research/backend_contract/pg_backend.py` implements the same core contract
+against PostgreSQL 16 using per-recipient transaction-scoped advisory locks,
+row locks (`SELECT ... FOR UPDATE`), and ordinary SQL transactions. The same
+pytest contract suite (`test_backend_contract.py`) runs against:
+
+- `SqliteReferenceBackend` (the real `Mailbox` from `src/mansio_v1/`), and
+- `PgBackend` (PostgreSQL 16.16 in a local loopback container with minimal
+  resources).
+
+Both passed all six contract tests in the bounded study (12 passed combined;
+`results/contract_study.json` records the exact run). This is honest evidence
+that the storage contract is portable to a shared-database backend; it is
+**not** evidence of production multi-host deployment, network partition
+tolerance, cross-datacenter latency, clock-skew behavior, or sustained load.
+The PostgreSQL test ran on loopback against a local container, not across
+hosts.
+
+## Deployment topology matrix
+
+| Topology | Reference backend | What is validated | What remains untested |
 | --- | --- | --- | --- |
-| SQLite WAL `Mailbox` (`src/mansio_v1/mailbox.py`) | **Reference implementation** | 16 portable contract checks + 16 L1 extension tests; core/labs suites green | Local durable file, single host; WAL file must stay on local non-NFS storage; not a distributed backend |
-| In-process `MemoryMailbox` (`research/storage_contract/memory_backend.py`) | **Study-only alternative** | Same portable contract suite (16 passed total across both backends) | Non-durable and process-local; proves semantics are not inherently SQLite-specific; no crash/durability/multi-host claim |
-| Remote/shared SQL database (e.g. PostgreSQL, CockroachDB) | **Unverified / planned** | No server/client library available in this environment; no test run | Requires transactional conditional updates (`UPDATE ... WHERE fence=? AND owner=? AND revision=? AND lease_until_ms > now`) and unique message-id constraints; single primary vs Consensus/replicated options are backend choices |
-| Shared filesystem SQLite (NFS/SMB) | **Rejected for WAL** | Known lock/WAL semantics hazards; not tested/used | Not supported for active WAL per storage policy; would need a different safe contract implementation |
+| One process / threads | SQLite WAL file | #606 deterministic DAG, crash/stale, fair baseline | model-scale loads, long horizon |
+| Multiple local processes | SQLite WAL file | #604 crash subprocess, #608/#605 tests | multi-host, network partitions |
+| Remote/shared DB (several clients, loopback) | PostgreSQL 16 experiment | core contract conformance (6 tests; 12 combined) | multi-host deployment, latency, failover, sustained load |
+| Multi-host production topology | not provided by local SQLite | design requirements only | all production claims remain unverified |
 
-The portable contract tests live in
-`research/storage_contract/test_contract.py` and run the same 8 checks against
-both the reference SQLite `Mailbox` and `MemoryMailbox`:
-`enqueue` idempotency/conflict, FIFO claim + fenced ACK replay, lease expiry
-fencing/recovery, release requeue + stale receipt rejection, `claim_specific`
-no-attempt-inflation, dead-letter threshold, wrong-owner rejection, and
-concurrent single-winner claim. See `research/storage_contract/README.md`.
+## Requirements for a multi-host backend
 
-## 3. Deployment topologies (separate from backend)
-
-| Topology | Status | Requirements / limits |
-| --- | --- | --- |
-| Single-host local SQLite WAL | **Tested reference** | Simplest validation of coordination semantics; one host/process group; local filesystem; no NFS WAL |
-| Single-host client/process fan-out via shared backend server | Semantics plausible; not yet benchmarked | Any backend exposing the contract over a serialized service; server is a single failure domain unless backend is durable/replicated |
-| Multi-host via shared/remote SQL service | **Planned / unverified** | Network partition semantics, retry timeouts, lease-clock assumptions, and server failover must be tested; contract tests are backend-portable but topology E2E is missing |
-| Multi-host via replicated/consensus store | **Planned / unverified** | Requires linearizable compare-and-swap/fencing; clock authority for leases must be server-side or monotonic; no evidence yet |
-
-**Honest non-claims:** SQLite WAL's local-file limitation is a property of the
-reference backend/topology, not an architectural limit of Mansio's contract.
-Conversely, the in-memory backend study does not demonstrate multi-host or
-crash-durable behavior. Neither remote/shared-DB nor multi-host deployment is
-claimed as validated until an end-to-end topology test is committed with raw
-provenance. The three-layer boundary in
-`docs/architecture/v1-layer-convergence.md` still applies: L2/L3 call the
-contract API, never backend SQL directly.
+Any multi-host backend must provide atomic conditional transitions for a
+recipient/message key, durable commit before ACK visibility, monotonic
+per-message fencing, lease time from a defined clock source (DB server clock
+or bounded-skew leases), and idempotent replay handling. Deployment must
+choose consistency/availability tradeoffs and test clock skew, failover,
+network partitions, and contention explicitly. Until such a topology is
+tested, claims stay scoped to the single-host reference results and the
+bounded loopback backend-portability experiment.

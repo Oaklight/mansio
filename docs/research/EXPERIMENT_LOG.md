@@ -4,6 +4,11 @@
 - Status: living document; append/update entries with real provenance only.
 - Scope: bounded research experiments on Mansio v1; this is not a
   production-readiness claim.
+- **Storage contract vs backend vs topology:** the storage contract is
+  backend-independent. SQLite WAL is the simplest reference implementation;
+  single-host SQLite evidence is not an architectural limit of Mansio. Backend
+  implementation and deployment topology are separated below (see
+  `docs/architecture/storage-contract.md`).
 - Related: `docs/architecture/v1-layer-convergence.md`, `MIGRATION.md`,
   `research/`, `results/`, `docs/research/manuscript/` (manuscript branch).
 
@@ -100,6 +105,48 @@ Every experiment entry must record, or explicitly mark unavailable:
   #608 adds atomic `release` / `ack_with_messages` to address these API gaps.
 - **Blockers:** model-backed trials not run (no gateway/network load; no
   site approval needed/requested for deterministic-only run).
+
+### 2026-12-21 — Storage contract vs backend vs topology; PostgreSQL backend contract study
+
+- **Design correction (mandatory framing):** SQLite WAL is the simplest reference
+  implementation used to validate coordination semantics, **not** a
+  single-host-only Mansio architectural requirement. Separate:
+  (1) storage contract (atomic claim/lease/fencing/ACK/replay/recovery/release),
+  (2) backend implementation (SQLite reference; PostgreSQL/other shared DB
+  alternatives), and (3) deployment topology (single process, local multiprocess,
+  remote/shared DB, multi-host). Local SQLite WAL limitations are evidence scope
+  limits of that backend, not Mansio architectural limits.
+- **Docs:** `docs/architecture/storage-contract.md` (contract/topology matrix and
+  multi-host requirements); study in `research/backend_contract/`.
+- **Date (UTC) / host / process:** 2026-12-21; host `pding-x1`; Linux
+  6.18.68-2-lts x86_64; no sustained load; default local Python 3.14.10 with
+  temporary test venv for psycopg/pytest; PostgreSQL 16.16 in an ephemeral local
+  loopback Docker container (`--cpus 1 --memory 256m`, 127.0.0.1:55432, removed
+  after run). No model/gateway/ANL/network calls; local loopback DB only.
+- **Code commit at run:** `9ec4f6f4aa04d1ae04941163f89f25e43aa08d32`
+  (`source_dirty_for_study=false`).
+- **Command:**
+  `MANSIO_PG_DSN='postgresql://postgres:<test-only>@127.0.0.1:55432/mansio_contract' PYTHONPATH=src:. /tmp/mansio-pg-venv/bin/python research/backend_contract/run_study.py --out research/backend_contract/results/contract_study.json`
+- **Contract tests (same 6 tests parameterized over both backends):**
+  idempotent enqueue/conflict; concurrent claim single winner with 8 independent
+  connections; stale same-agent ACK/release fencing; live release/reclaim/fence;
+  recipient isolation; max-attempt dead recovery.
+- **Results:** `sqlite_only` 6 passed; `postgres_only` 6 passed; combined **12
+  passed** (rc 0). PostgreSQL backend uses ordinary transactions, per-recipient
+  transaction-scoped advisory locks, and `SELECT ... FOR UPDATE`; SQLite adapter
+  runs real `src/mansio_v1/mailbox.py` `Mailbox`.
+- **Raw artifacts:** `research/backend_contract/results/contract_study.json`
+  (sha256 `a3110be064004521d378a4511944cf72731d42438e42001e5e7016c93f072e1b`);
+  `research/backend_contract/SHA256SUMS` (sha256
+  `fa57d752b745142b1035fcd985ba84c988d2d735869b811cb754307a69bc08ac`;
+  6/6 OK). Script hashes are inside `contract_study.json`.
+- **Honest limitations:** loopback container only (no multi-host deployment,
+  network partition/failover/latency/clock-skew tests); contract subset
+  (claim/lease/fence/ack/release/replay/recovery; PostgreSQL adapter does not
+  yet implement full additive L1 APIs such as `ack_with_messages` /
+  `fenced_transaction`); 6 tests; no sustained load and no production-readiness
+  claim. Evidence demonstrates backend portability of the core storage contract,
+  not that SQLite is the architecture or that multi-host is validated.
 
 ### 2026-12-21 — Architecture convergence and L1 core (integration milestones)
 
@@ -227,12 +274,14 @@ Every experiment entry must record, or explicitly mark unavailable:
   (not committed); no Lambda10 load. The bounded buttercup + monolith smokes
   remain the earlier n=1/host records above.
 
-### 2026-12-21 — Storage contract / backend / topology separation + portability study
+### 2026-12-21 — Supplementary non-durable memory-backend contract check
 
-- **Design correction:** see `docs/architecture/storage-contract.md` and
+- **Context:** supplemental to PR #611 / `research/backend_contract/` PostgreSQL
+  study above; see `docs/architecture/storage-contract.md` and
   `docs/research/EVIDENCE_MATRIX.md`; SQLite WAL is reference implementation,
   storage contract is backend-neutral, remote/shared DB and multi-host
-  topology are separate deployment choices (currently PLANNED/unverified).
+  topology are separate deployment choices (multi-host deployment remains
+  PLANNED/unverified; the #611 PostgreSQL run is loopback only).
 - **Code SHA:** study commit
   `59558ce0d6fb9fb1a3fb847f41d4f09a2275250e` on branch
   `research/storage-contract` (based on main `8ef791e`).
@@ -256,9 +305,10 @@ Every experiment entry must record, or explicitly mark unavailable:
   file `research/storage_contract/SHA256SUMS`.
 - **Honest limits / blockers:** `MemoryMailbox` is non-durable and
   process-local; it proves semantic portability only, not durability or
-  multi-host deployment. No PostgreSQL/remote/shared DB server or client
-  driver was available on the host, so remote/shared-DB and multi-host
-  topologies remain **PLANNED/unverified**; no Lambda10 or network load.
+  multi-host deployment. The PostgreSQL 16.16 loopback contract subset is
+  recorded in the PR #611 entry above; remote/shared multi-host deployment,
+  failover, and cross-host network/clock behavior remain **PLANNED/unverified**;
+  no Lambda10 or network load.
 
 ## Change log for this file
 
