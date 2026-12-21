@@ -4,8 +4,14 @@
 - Status: living document; append/update entries with real provenance only.
 - Scope: bounded research experiments on Mansio v1; this is not a
   production-readiness claim.
-- Related: `docs/architecture/v1-layer-convergence.md`, `MIGRATION.md`,
-  `research/`, `results/`, `docs/research/manuscript/` (manuscript branch).
+- **Storage contract vs backend vs topology:** the storage contract is
+  backend-independent. SQLite WAL is the simplest reference implementation;
+  single-host SQLite evidence is not an architectural limit of Mansio. Backend
+  implementation and deployment topology are separated below (see
+  `docs/architecture/storage-contract.md`).
+- Related: `docs/architecture/v1-layer-convergence.md`,
+  `docs/architecture/storage-contract.md`, `docs/research/EVIDENCE_MATRIX.md`,
+  `MIGRATION.md`, `research/`, `results/`, `docs/research/manuscript/` (manuscript branch).
 
 ## Required fields for every entry
 
@@ -92,6 +98,51 @@ Every experiment entry must record, or explicitly mark unavailable:
   #608 adds atomic `release` / `ack_with_messages` to address these API gaps.
 - **Blockers:** model-backed trials not run (no gateway/network load; no
   site approval needed/requested for deterministic-only run).
+
+### 2026-12-21 — Storage contract vs backend vs topology; PostgreSQL backend contract study
+
+- **Design correction (mandatory framing):** SQLite WAL is the simplest reference
+  implementation used to validate coordination semantics, **not** a
+  single-host-only Mansio architectural requirement. Separate:
+  (1) storage contract (atomic claim/lease/fencing/ACK/replay/recovery/release),
+  (2) backend implementation (SQLite reference; PostgreSQL/other shared DB
+  alternatives), and (3) deployment topology (single process, local multiprocess,
+  remote/shared DB, multi-host). Local SQLite WAL limitations are evidence scope
+  limits of that backend, not Mansio architectural limits.
+- **Docs:** `docs/architecture/storage-contract.md` (contract/topology matrix and
+  multi-host requirements); study in `research/backend_contract/`.
+- **Date (UTC) / host / process:** 2026-12-21; host `pding-x1`; Linux
+  6.18.68-2-lts x86_64; no sustained load; default local Python 3.14.10 with
+  temporary test venv for psycopg/pytest; PostgreSQL 16.16 in an ephemeral local
+  loopback Docker container (`--cpus 1 --memory 256m`, 127.0.0.1:55432, removed
+  after run). No model/gateway/ANL/network calls; local loopback DB only.
+- **Code commit at run:** `9ec4f6f4aa04d1ae04941163f89f25e43aa08d32`
+  (`source_dirty_for_study=false`).
+- **Command:**
+  `MANSIO_PG_DSN='postgresql://postgres:<test-only>@127.0.0.1:55432/mansio_contract' PYTHONPATH=src:. /tmp/mansio-pg-venv/bin/python research/backend_contract/run_study.py --out research/backend_contract/results/contract_study.json`
+- **Contract tests (same 6 tests parameterized over both backends):**
+  idempotent enqueue/conflict; concurrent claim single winner with 8 independent
+  connections; stale same-agent ACK/release fencing; live release/reclaim/fence;
+  recipient isolation; max-attempt dead recovery.
+- **Results:** `sqlite_only` 6 passed; `postgres_only` 6 passed; combined **12
+  passed** (rc 0). PostgreSQL backend uses ordinary transactions, per-recipient
+  transaction-scoped advisory locks, and `SELECT ... FOR UPDATE`; SQLite adapter
+  runs real `src/mansio_v1/mailbox.py` `Mailbox`.
+- **Raw artifacts (final rerun after lint fix at commit
+  `102c5ef1389098421576f1d6562b9e2766c535b6`, `source_dirty_for_study=false`,
+  same 12/6/6 passed):** `research/backend_contract/results/contract_study.json`
+  (sha256 `0095946a5e0c13dc15f8d2af07a89019ce4372eadc2f5cf9aa66b0acd367305d`);
+  `research/backend_contract/SHA256SUMS` (sha256
+  `ddaf4430293680ce4ef9e17886ea9265f5c0853614d729f076151040bbb252ae`;
+  6/6 OK). Script hashes are inside `contract_study.json`; earlier run at
+  `9ec4f6f` produced `a3110be0...` and was superseded by this clean rerun.
+- **Honest limitations:** loopback container only (no multi-host deployment,
+  network partition/failover/latency/clock-skew tests); contract subset
+  (claim/lease/fence/ack/release/replay/recovery; PostgreSQL adapter does not
+  yet implement full additive L1 APIs such as `ack_with_messages` /
+  `fenced_transaction`); 6 tests; no sustained load and no production-readiness
+  claim. Evidence demonstrates backend portability of the core storage contract,
+  not that SQLite is the architecture or that multi-host is validated.
 
 ### 2026-12-21 — Architecture convergence and L1 core (integration milestones)
 
@@ -187,11 +238,41 @@ Every experiment entry must record, or explicitly mark unavailable:
   PR #604 committed matrix; one job/seed/2 agents/2 protocols; no model/token
   ranking or full-matrix claim; local artifacts only (not yet committed).
 
+### 2026-12-21 — L2 scheduler and L3 runtime adapted to L1 APIs (#603, #605 merged)
+
+- **Status:** both merged to main with independent review **PASS** at exact
+  heads. #605 merge `8ef791e58bf4a8e16bd48301beba98cb0bd0eabf` (PR head
+  `6b4fc9ade5456d68d0e45f285b7ea3e742c817c5`); #603 merge
+  `2f5597331de6d42a9e7436f70df25dc1b1464b35` (PR head
+  `bb7c49755e4902156b21fdd659017ad73154afac`).
+- **L2 (#605):** `src/mansio_v1/scheduler.py` uses only public L1 APIs
+  (`recover_expired`, `list_messages`, `claim_specific`, `ack`, `release`);
+  `Task.claim` holds the immutable Claim receipt; `done`/`release` require the
+  receipt; `FlockQueue` moved to `research/flock_comparator.py`; dependency
+  blocking leaves rows untouched; round-robin fairness and busy-aware drain
+  stop verified. Tests: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m
+  pytest tests -o addopts="" -q` -> **140 passed**; literal `pytest tests` rc 0;
+  `ruff` clean; boundary tests 6 passed; deterministic manifest
+  `sha256=71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`.
+  No model-backed scheduler E2E run.
+- **L3 (#603):** `src/mansio_v1/worker.py` commits the effect journal through
+  `Mailbox.fenced_transaction(claim)` (no direct `mailbox_*` SQL in L3;
+  `NotFound` treated as stale); `docs/runtime.md` updated. Tests: **150 passed,
+  1 skipped** (skip = opt-in live); `ruff` clean; boundary tests 6 passed.
+  Bounded live two-agent E2E on healthy public Rosetta endpoint
+  (`MANSIO_ROSETTA_CONNECT_TO=rosetta.service.oaklight.top:443`, model
+  `inkling-2-small`, max_tokens 512): `ok: true`, 3 turns / 4 responses,
+  2.648 s, artifacts `sha256:9d13dafc...` and `sha256:f0bdd81e...`, final hop 3
+  `OK`, no API key recorded; workdir `/tmp/mansio-l3-live-1` session-only (not
+  committed); no Lambda10 load.
+
 ## Change log for this file
 
 - 2026-12-21: initial canonical log created after #606 merge; records #606
   merged evidence and integration milestones #607/#608; paper RQ rewrite and
-  bounded buttercup/monolith smoke entry added in paper branch.
+  bounded buttercup/monolith smoke entry added in paper branch. Added merged
+  #603/#605 L2/L3 adaptation evidence and `docs/research/EVIDENCE_MATRIX.md`
+  canonical matrix.
 
 ### 2026-12-21 — Paper RQ rewrite / manuscript planning (no new experiments)
 
