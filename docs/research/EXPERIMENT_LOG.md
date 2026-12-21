@@ -419,6 +419,8 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 ## Change log for this file
 
+- 2026-12-21: added bounded RQ2 arrival/skew/overlap discrimination entry (branch `research/rq2-arrival-skew`, run commit `5fde11a`: 2x2x2 factors x 3 seeds x 2 protocols x 2 hosts, 96 trials, 2304 tasks/1152 chains verified; H1 verified, H2 not supported, robust CPU overhead; provider-stall caveat and post-hoc sensitivity preserved; raw/summary hashes recorded).
+
 - 2026-12-21: added bounded real-model RQ2 H2.1-H2.3 overlap entry (corrected 4-chain design after independent-review block: buttercup 18 trials/432 calls + monolith seed subset 12 trials/288 calls, all 720 tasks exact-oracle verified; mixed/inconclusive fairness, clear Mansio CPU overhead, raw/summary hashes and superseded diagnostics recorded).
 
 - 2026-12-21: initial canonical log created after #606 merge; records #606
@@ -781,3 +783,109 @@ Every experiment entry must record, or explicitly mark unavailable:
   An earlier run exposed a shared-PostgreSQL test-isolation bug in the new
   test's journal assertions; fixed with unique per-run prefixes and final clean
   run passed.
+
+### 2026-12-21 — RQ2 arrival/skew/overlap discrimination experiment (branch `research/rq2-arrival-skew`)
+
+- **Status:** bounded live experiment completed on Buttercup and Monolith with
+  provider-stall caveat; isolated worktree
+  `/home/pding/projects/mansio-v1-rq2-arrival-skew`, branch
+  `research/rq2-arrival-skew` from main `33f22ca`; results committed, PR not
+  yet opened pending tests/independent review. Run code commit
+  `5fde11a5210aa31b17a415d10a1c3c31a51ed6bb` (`source_dirty=false` both hosts).
+  No Lambda10 load; local SQLite WAL reference only; no multi-host claim.
+- **Question/hypotheses:** target #617's null/mixed overlap result with a
+  discriminating workload. H1 exact correctness/isolation across all factors;
+  H2 Mansio fairness/tail/starvation advantage more favorable under skewed
+  service, staggered arrival, or overlap=1.0 (predeclared interaction contrasts
+  `skewed-uniform`, `staggered-burst`, `overlap1-0.25`); H3 matched budgets/
+  overhead. Positive-control manipulation required nonzero arrivals/holds/
+  overlap realization.
+- **Design/factors:** fixed 8 agents x 3 projects x 4 chains x 2 stages = 12
+  roots/24 tasks per trial, exact two-stage arithmetic oracle. 2x2x2 factorial:
+  arrival `burst` (all at 0) vs `staggered` (per project 2 roots at 0, 1 at
+  ~2000 ms, 1 at ~4000 ms, deterministic +/-300 ms jitter); service `uniform`
+  (0 hold) vs `skewed` (deterministic per-task hold 0/750/2500 ms at 70/20/10%;
+  sleep while holding claim before model call, recorded separately from model
+  time); overlap `0.25` vs `1.0`; seeds `20261221,20261222,20261223`; protocols
+  matched under common custom single-flight round-robin app worker loop:
+  `minimal_queue_app` (#606 single-table MinimalQueueB + app protocol) vs
+  `mansio` (real MailboxQueue + public L1). 24 paired cells/host = 48 trials;
+  protocol order 12/12 first-position cells.
+- **Model/bounds:** `inkling-2-small`, temperature 0, reasoning effort low,
+  max_tokens 512; concurrency 4 global/2 per-model, min start 0.2 s, 240 RPM /
+  40k TPM, max 2 attempts/call, call timeout 30 s, trial timeout/lease 120 s;
+  per-trial caps 48 attempts / 4,800 tokens; host caps 2400/240,000; suite
+  1800 s. Preflight both passed (`/health` 200, 45 models, chat `0`; 61/59
+  tokens); key mode 0600 removed and temp dirs cleaned; `cost_usd=null`.
+- **Hosts/process:** Buttercup Linux 7.3.4+deb13-amd64/Python 3.13.5/SQLite
+  3.46.1/16 CPU; Monolith Linux 7.2.15-arch1-1/Python 3.14.10/SQLite 3.54.1/12
+  CPU; both CPU0/nice19/tmpfs.
+- **Commands:** Buttercup dir `/tmp/mansio-rq2-arrival-dOdlVY`: `PYTHONDONTWRITEBYTECODE=1
+  PYTHONPATH=src:. taskset -c 0 nice -n 19 python3
+  research/overlap_arrival_skew/run_arrival.py --out
+  /tmp/mansio-rq2-arrival-dOdlVY/arrival_skew.json --seeds
+  20261221,20261222,20261223 --arrival-modes burst,staggered --service-modes
+  uniform,skewed --overlap-ratios 0.25,1.0 --protocols minimal_queue_app,mansio
+  --api-key-file /tmp/mansio-rq2-arrival-dOdlVY/key --global-max-calls 2400
+  --global-max-tokens 240000 --suite-budget-s 1800` (rc=0; 48 trials; 432.066
+  s; 1153 attempts; 143,931 tokens). Monolith same command in
+  `/tmp/mansio-rq2-arrival-Hdj6kQ` (rc=0; 48 trials; 672.362 s; 1153 attempts;
+  145,385 tokens). Analysis: `python3 research/overlap_arrival_skew/analyze_arrival.py
+  --in <raw> --out <summary>`.
+- **Artifacts:** `research/overlap_arrival_skew/results/buttercup-arrival_skew.json`
+  sha256 `b69e8b66...` (full `b69e8b662df2549772acfae554d31e016c94357bc918a1c9d6edf6a147167a34`),
+  summary `2e721bfe...` (`2e721bfe0a54ea14b682c848ee84ca397f04170f52282f471fd6a6dae4d46cd6`);
+  `monolith-arrival_skew.json` sha256 `889a2617...` (`889a2617f77ebb86800f316edb560c8b3fb1c44f055ec5060dd4ddb94fedd8ac`),
+  summary `8069bacb...` (`8069bacb3c8fb3bff6489bb3a47040eba7922f007c3abd862f1aa0857604702d`);
+  post-hoc `outlier_sensitivity.json` sha256 `2be8e14a...`; `SHA256SUMS`
+  `8db3067c...` (5/5 verified; 13 dependency hashes match tree). `analyze_arrival.py`
+  and runner unchanged since run commit; sensitivity script added post-hoc.
+- **Correctness/manipulation:** both hosts 48/48 trials all-verified and within
+  budget; 1152/1152 tasks, 576/576 chains each; 0 failures/invalid/wrong/
+  missing/unknown/leaks/mismatches/duplicates/dependency violations/overlap/
+  dead letters. 1 model retry/host (both succeeded). Staggered actual added
+  max ~4233 ms, arrival span 4068-4232 ms; skewed hold totals 9000-10250 ms
+  across 24 tasks (5-9 nonzero); burst/uniform 0; overlap 0.25/1.0 realized.
+  Zero-work agents 0 in 46/48 Buttercup and 45/48 Monolith trials (remaining
+  staggered trials had one idle agent due arrival gaps).
+- **Provider degradation:** intermittent gateway stalls produced model API p95
+  >5000 ms in 2 Buttercup trials (max 27,963 ms) and 12 Monolith trials (max
+  25,985 ms), max wall 82.1/82.3 s. Clean rerun attempts: one blocked at 30 s
+  preflight timeout; second hit `lease_expired` during >120 s provider stall
+  and was aborted/cleaned; no replacement data fabricated. Complete first run
+  preserved as final with explicit provider caveat.
+- **Results (medians baseline vs Mansio; paired 24 cells/host):**
+  - Buttercup overall paired: Jain/Gini delta 0 [−0.022,0]/[0,0.031] (M4/B8/t12);
+    wait50 +1.16 ms [0.95,1.70] (4/20), wait95 −21.69 ms [−290.85,0.0006]
+    (16/8), wait99 −17.03 ms [−306.05,95.55] (13/11), starvation mean −7.00 ms
+    [−138.55,111.70] (12/12), starvation max −172.20 ms [−696.49,75.70]
+    (15/9), throughput +0.075 [0.014,0.260] tasks/s (17/7), CPU +720.84 ms
+    [479.36,992.59] (1/23), tokens −0.5 [−25.5,61.0] (12/11/1).
+  - Monolith overall paired: Jain/Gini delta 0 [−0.026,0.012]/[−0.016,0.042]
+    (M8/B11/t5, M9/B11/t4), wait50 +0.246 [0.007,0.880] (7/17), wait95 −108.30
+    ms [−378.40,220.57] (13/11), wait99 −290.50 ms [−1363.61,539.60] (15/9),
+    starvation mean −45.26 ms [−2138.61,209.96] (12/12), starvation max
+    −44.87 ms [−2775.82,2772.39] (14/10), throughput +0.158 [−0.154,0.528]
+    (13/11), CPU +253.23 ms [212.77,348.36] (2/22), tokens −20.5
+    [−105,26] (15/9).
+  - Interactions: Jain/Gini all CI-spanning zero/mixed on both hosts.
+    Buttercup staggered−burst throughput −0.129 [−0.339,−0.052] favors baseline
+    and CPU +497 ms [126,1172] baseline-favoring. Monolith skewed−uniform
+    starvation max −12.5 s CI [−28.4,−1.8 s] and staggered−burst wait95
+    −5.5 s CI [−10.4,−0.24 s] appear favorable, but post-hoc exclusion of
+    provider-stall cells flips wait95 to +0.54 ms; not robust/replicated.
+  - Post-hoc sensitivity (drop pair if either API p95 >5000 ms): Buttercup
+    keeps22/24, Monolith13/24; Buttercup Jain/Gini 0 (4/6/12), wait99 +1.28
+    (11/11), CPU +734 (0/22); Monolith Jain −0.023 (5/7/1), wait95 +0.54
+    (6/7), wait99 −130 (8/5), CPU +242 (0/13). No stable fairness/tail
+    superiority; CPU overhead robust.
+- **Interpretation:** H1 verified; H3 matched budgets/CPU overhead replicated;
+  **H2 not supported** (fairness interactions null/mixed; apparent Monolith
+  tail gains provider-outlier-driven; no Buttercup replication). Worker-hold
+  skew and staggered arrival realized but live run is provider-confounded;
+  report as mixed/negative bounded evidence, not a failure to detect a
+  proven effect nor evidence of universal equivalence.
+- **Limitations:** 24 tasks/trial, two-stage arithmetic, 3 seeds, condition n=3,
+  interaction n=12; deterministic holds/arrival waves not stochastic online
+  model; custom shared worker loop; provider stalls/external variance;
+  local SQLite only; `cost_usd=null`.
