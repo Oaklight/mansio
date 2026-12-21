@@ -309,7 +309,10 @@ def validate_result(kind: str, result: dict[str, Any]) -> list[str]:
                 url = finding.get("url")
                 if not isinstance(url, str) or not url.startswith(("http://", "https://")):
                     errors.append(f"finding {index} has invalid URL")
-                elif "github.com" in url or "api.github.com" in url:
+                elif any(
+                    host in url
+                    for host in ("github.com", "api.github.com", "githubusercontent.com")
+                ):
                     github_url_found = True
                 for key in ("source_title", "claim", "date_text", "relevance"):
                     if not isinstance(finding.get(key), str) or not finding[key].strip():
