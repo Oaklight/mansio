@@ -157,6 +157,29 @@ def cmd_server_now(_args: argparse.Namespace) -> int:
         backend.close()
 
 
+def cmd_wait_lease_expired(args: argparse.Namespace) -> int:
+    claim, _raw = _receipt_claim(args)
+    backend = connect_backend()
+    try:
+        started = time.monotonic()
+        target = claim.lease_until_ms + args.margin_ms
+        while server_now_ms(backend) < target:
+            time.sleep(0.02)
+        emit(
+            {
+                "ok": True,
+                "host": socket.gethostname(),
+                "target_ms": target,
+                "lease_until_ms": claim.lease_until_ms,
+                "server_now_ms": server_now_ms(backend),
+                "wait_ms": round((time.monotonic() - started) * 1000.0, 3),
+            }
+        )
+        return 0
+    finally:
+        backend.close()
+
+
 def cmd_enqueue(args: argparse.Namespace) -> int:
     backend = connect_backend()
     try:
@@ -607,6 +630,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("server-now")
     p.set_defaults(func=cmd_server_now)
+
+    p = sub.add_parser("wait-lease-expired")
+    group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--receipt-file")
+    group.add_argument("--receipt-json")
+    p.add_argument("--margin-ms", type=int, default=100)
+    p.set_defaults(func=cmd_wait_lease_expired)
 
     p = sub.add_parser("enqueue")
     p.add_argument("--message-id", required=True)

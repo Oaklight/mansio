@@ -547,6 +547,7 @@ def validate_tcp_cut_flow(
     holder_exit: dict[str, Any],
     journal_after_cut: dict[str, Any],
     status_after_cut: dict[str, Any],
+    wait_expired: dict[str, Any],
     stale_ops: dict[str, Any],
     reclaim: dict[str, Any],
     ack_recover: dict[str, Any],
@@ -586,6 +587,15 @@ def validate_tcp_cut_flow(
         cut_row.get("revision"),
     ) != ("claimed", 1, 1, 2):
         errors.append(f"trigger row changed after TCP cut: {cut_row}")
+    waited = _json(wait_expired)
+    lease_until = initial.get("lease_until_ms")
+    if (
+        waited.get("ok") is not True
+        or not isinstance(waited.get("server_now_ms"), int)
+        or not isinstance(lease_until, int)
+        or waited["server_now_ms"] <= lease_until
+    ):
+        errors.append(f"stale ops were not performed after lease expiry: {waited}")
     stale = _json(stale_ops)
     for op in ("renew", "ack", "release", "ack_with_messages"):
         if stale.get(f"{op}_rejected") is not True:
@@ -906,6 +916,7 @@ def scenario_tcp_cut(
             continue
         journal_after_cut = replay_client(host_b, work_root_b, ["journal-rows", "--key", key], password, pg_ip=pg_ip, pg_port=pg_port)
         status_after_cut = _status(host_b, work_root_b, msg, password, pg_ip=pg_ip, pg_port=pg_port)
+        wait_expired = replay_client(host_b, work_root_b, ["wait-lease-expired", *_receipt_arg(receipt), "--margin-ms", "100"], password, pg_ip=pg_ip, pg_port=pg_port)
         drafts = _successors_json([(rec, "next", succ)])
         stale_ops = replay_client(host_b, work_root_b, ["stale-lease-ops", *_receipt_arg(receipt), "--successors-json", drafts], password, pg_ip=pg_ip, pg_port=pg_port)
         reclaim = replay_client(host_b, work_root_b, ["reclaim-specific", "--message-id", msg, "--recipient", rec, "--owner", "reclaim-B", "--lease-ms", "6000", "--timeout-s", "10", "--receipt-file", f"{work_root_b}/receipts/{msg}-reclaim.json"], password, pg_ip=pg_ip, pg_port=pg_port, timeout=45.0)
@@ -917,7 +928,8 @@ def scenario_tcp_cut(
             claim=claim, proxy_marker=proxy_marker, fenced_marker=fenced_marker,
             proxy_kill=proxy_kill, proxy_exit=proxy_exit, holder_exit=holder_exit,
             journal_after_cut=journal_after_cut, status_after_cut=status_after_cut,
-            stale_ops=stale_ops, reclaim=reclaim, ack_recover=ack_recover,
+            wait_expired=wait_expired, stale_ops=stale_ops, reclaim=reclaim,
+            ack_recover=ack_recover,
             final_row=final_row, final_successor=final_succ,
             expected_result=result, successor_id=succ, key=key, value=value,
         )
@@ -929,7 +941,8 @@ def scenario_tcp_cut(
             "fenced_marker": fenced_marker, "proxy_kill": proxy_kill,
             "proxy_exit": proxy_exit, "holder_exit": holder_exit,
             "journal_after_cut": journal_after_cut,
-            "status_after_cut": status_after_cut, "stale_ops": stale_ops,
+            "status_after_cut": status_after_cut,
+            "wait_expired": wait_expired, "stale_ops": stale_ops,
             "reclaim": reclaim, "ack_recover": ack_recover,
             "final_row": final_row, "final_successor": final_succ,
         })

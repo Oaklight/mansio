@@ -257,7 +257,20 @@ def _tcp_kwargs() -> dict:
         "row": _row("m", "claimed", fence=1, attempt=1, revision=2),
     }
     return {
-        "claim": _res({"ok": True, "receipt": {"revision": 2}}),
+        "claim": _res(
+            {
+                "ok": True,
+                "receipt": {
+                    "message_id": "m",
+                    "recipient": "r",
+                    "owner": "tcp-owner",
+                    "fence": 1,
+                    "attempt": 1,
+                    "revision": 2,
+                    "lease_until_ms": 4000,
+                },
+            }
+        ),
         "proxy_marker": {"event": "proxy_ready", "pid": 10},
         "fenced_marker": {"event": "fenced_open", "pid": 11, "backend_pid": 12},
         "proxy_kill": {"kill_ok": True},
@@ -265,6 +278,7 @@ def _tcp_kwargs() -> dict:
         "holder_exit": {"exit_code": 0, "stdout": '{"event":"connection_lost","error_type":"OperationalError"}'},
         "journal_after_cut": _res({"rows": []}),
         "status_after_cut": _res({"row": _row("m", "claimed", fence=1, attempt=1, revision=2)}),
+        "wait_expired": _res({"ok": True, "server_now_ms": 4200, "lease_until_ms": 4000}),
         "stale_ops": _res(stale),
         "reclaim": _res(
             {
@@ -306,4 +320,7 @@ def test_validate_tcp_cut_flow() -> None:
     assert validate_tcp_cut_flow(**bad)["ok"] is False
     bad = deepcopy(kwargs)
     bad["proxy_exit"]["exit_code"] = 0
+    assert validate_tcp_cut_flow(**bad)["ok"] is False
+    bad = deepcopy(kwargs)
+    bad["wait_expired"]["json"]["server_now_ms"] = 3900
     assert validate_tcp_cut_flow(**bad)["ok"] is False
