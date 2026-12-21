@@ -20,7 +20,7 @@ One message row in `mailbox_messages` has:
 - status: `pending`, `claimed`, `acked`, or `dead`;
 - `revision`: increments on every mutation, starting at 1;
 - `attempt`: number of claims issued;
-- `fence`: increments on every claim and on `supersede`;
+- `fence`: increments on every claim, `release`, and `supersede`;
 - claim lease: `claim_owner`, `claimed_at_ms`, `lease_until_ms`;
 - terminal fields: `acked_at_ms`, `result`.
 
@@ -29,6 +29,8 @@ State machine:
 ```
 pending --claim--> claimed --ack--> acked
           ^          |
+          +--release-+  (live claim; revision and fence advance)
+          |
           +--expiry--+  (attempt < max_attempts)
                      |
                      +--expiry--> dead  (attempt >= max_attempts)
@@ -81,11 +83,19 @@ an advanced revision and fence, and `attempt` reset to zero. `acked` and
 | --- | --- |
 | `enqueue(recipient, body, *, sender="", message_id=None)` | Inserts a `pending` row at revision 1. Replaying the same id and content returns the stored row unchanged; reusing an id with different content raises `IdConflict`. |
 | `claim(recipient, owner, *, lease_ms)` | Recovers expired claims for the recipient, then leases the oldest pending message (fence + 1, attempt + 1, revision + 1) or returns `None`. |
+| `claim_specific(message_id, recipient, owner, *, lease_ms)` | Same transaction/recovery rules as `claim`, but claims one named row only when it belongs to `recipient` and is `pending`; otherwise returns `None` without changing attempts/fences. |
 | `renew(claim, *, lease_ms)` | Extends a live lease, revision + 1, returns an updated `Claim`. |
 | `ack(claim, *, result=None)` | Requires the exact owner, fence, revision, and an unexpired lease. Moves to `acked`, revision + 1. Replaying the ack from the claim that committed it is idempotent. |
+| `release(claim)` | Requires the exact owner, fence, revision, and an unexpired lease. Returns the row to `pending`, clears claim fields, advances revision and fence, and preserves the attempt count. A released receipt cannot later ACK. |
+| `ack_with_messages(claim, *, result=None, next_messages=())` | One `BEGIN IMMEDIATE` transaction: validates the claim as `ack` does, inserts deterministic `OutgoingMessage` successors, and moves the claim to `acked`. Conflicting ids/bodies roll back the whole transaction; replay with the same successors is idempotent. |
+| `fenced_transaction(claim)` | Context manager yielding the connection inside `BEGIN IMMEDIATE` after validating the live claim, revalidating before COMMIT. Caller-owned namespaced tables can commit atomically with the claim check; callbacks must not call `Mailbox` methods, commit, or roll back. |
 | `supersede(id, body, *, expected_revision)` | Requires the current revision. Rejects terminal states. Advances revision and fence, clears the claim, reopens as `pending`. |
 | `recover_expired(*, recipient=None)` | Requeues or dead-letters all expired claims; returns counts. |
 | `get(id)`, `list_messages(*, recipient=None, status=None)` | Read-only lookups ordered by insertion. |
+
+`OutgoingMessage(recipient, body, message_id, sender="")` is the typed input for
+`ack_with_messages`; `message_id` is required and deterministic so replay never
+duplicates a successor.
 
 Errors: `NotFound`, `InvalidTransition`, `RevisionConflict`, `StaleFence`
 (with `reason` `lease_expired` or `fenced`), `IdConflict`, `SchemaError`,
@@ -101,6 +111,10 @@ Errors: `NotFound`, `InvalidTransition`, `RevisionConflict`, `StaleFence`
   `RevisionConflict`. `supersede` requires `expected_revision`.
 - `ack` checks idempotent replay before lease expiry so a retried ack of an
   already committed claim succeeds even after the original deadline.
+- `release` advances fence and revision, so the old receipt fails
+  `ack`/`renew` with `StaleFence` even though the row is pending again.
+- `fenced_transaction` validates before the callback and again before COMMIT,
+  so a lease expiry during the callback rolls back the caller's writes.
 
 ## Crash recovery
 
@@ -157,7 +171,9 @@ python3 -m pytest tests -q
 ```
 
 The suite covers the state machine, revisions, fencing, lease boundaries,
-dead-lettering, crash recovery across separate connections, schema-version
+dead-lettering, crash recovery across separate connections, the additive L1
+APIs (`claim_specific`, `release`, `ack_with_messages`, `fenced_transaction`,
+including rollback/race/expiry cases), schema-version
 preservation (foreign tables and `PRAGMA user_version`), rejection of
 unsupported or malformed schemas, owner-only database/WAL permissions,
 tightening of existing loose files, in-memory mode, concurrent fresh-database
