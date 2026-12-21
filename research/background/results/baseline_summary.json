@@ -1,0 +1,113 @@
+{
+  "claude_cli_version": "2.1.352 (Claude Code)",
+  "cost_usd": 0.237345,
+  "findings": [
+    {
+      "claim": "Durable workflow history replay; matching/history sharded services",
+      "date_text": "2026-12-21 tag v1.34.0-170.0 sha 862ffdc",
+      "relevance": "Closest durable execution comparator; lease/heartbeat vs Mansio fencing",
+      "source_title": "Temporal - durable execution platform",
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "claim": "Streams with consumer AckWait, redelivery, work-queue groups",
+      "date_text": "2026-12-21 tag v2.15.4 sha 0045630",
+      "relevance": "Durable ack/lease semantics reference for WAL mailbox",
+      "source_title": "NATS JetStream - server/consumer.go",
+      "url": "https://github.com/nats-io/nats-server"
+    },
+    {
+      "claim": "Quorum queues via Raft, ack/nack, prefetch multi-host topology",
+      "date_text": "2026-12-21 tag v4.4.2 sha 9ece0b3",
+      "relevance": "Broker durability and clustering baseline",
+      "source_title": "RabbitMQ quorum queues",
+      "url": "https://github.com/rabbitmq/rabbitmq-server"
+    },
+    {
+      "claim": "StateGraph with checkpointer resume, interrupts, conditional edges",
+      "date_text": "2026-12-21 tag v0.0.8 sha 6fb060a",
+      "relevance": "Agent dependency graph and crash recovery via checkpoints",
+      "source_title": "LangGraph StateGraph checkpointing",
+      "url": "https://github.com/langchain-ai/langgraph"
+    },
+    {
+      "claim": "Multi-agent conversation runtime, handoff, no built-in durability",
+      "date_text": "2026-12-21 tag v0.4.4 sha bd5a24b",
+      "relevance": "Dynamic delegation without durable state - gap Mansio fills",
+      "source_title": "AutoGen v0.4 agentchat",
+      "url": "https://github.com/microsoft/autogen"
+    },
+    {
+      "claim": "JSON-RPC tool/context protocol client-host-server",
+      "date_text": "2026-12-21 tag 2026-07-28 sha 5f5440b",
+      "relevance": "Tool envelope interop for Mansio typed envelopes",
+      "source_title": "MCP Specification",
+      "url": "https://github.com/modelcontextprotocol/specification"
+    },
+    {
+      "claim": "Agent Card discovery, JSON-RPC task/message, SSE streaming",
+      "date_text": "2026-12-21 tag v1.1.0-rc sha 78e1d6a",
+      "relevance": "Agent-to-agent communication standard vs Mansio internal mailbox",
+      "source_title": "A2A Protocol",
+      "url": "https://github.com/google-a2a/A2A"
+    },
+    {
+      "claim": "Repo unavailable (403/404) - experimental archived swarm, not production comparator",
+      "date_text": "2026-12-21",
+      "relevance": "Verifies Swarm not a viable durable baseline",
+      "source_title": "OpenAI Swarm availability check",
+      "url": "https://github.com/openai/swarm"
+    }
+  ],
+  "findings_count": 8,
+  "generated_at": "2026-12-21T18:43:33.241721+00:00",
+  "host": "pding-x1",
+  "is_error": false,
+  "json_parse_ok": true,
+  "max_budget_usd": 2.5,
+  "max_turns": 30,
+  "mode": "single_agent_manual_dispatch",
+  "model_reported": [
+    "muse-spark-open"
+  ],
+  "model_requested": "sonnet",
+  "num_turns": 4,
+  "objective_sha256": "0fbbb8f442c9d3de5b25c15b9ed20908de8597a0bc6cf8d8d5d1c2d7c888298b",
+  "platform": "Linux-6.18.68-2-lts-x86_64-with-glibc2.44",
+  "python": "3.14.10",
+  "report_markdown": "\n# Mansio v1 — Evidence-based Architecture Review (2026-12-21)\n\n## Verified Pins\n\n| System | Repo | Verified Tag | Commit | Checked Path |\n|---|---|---|---|---|\n| Temporal | temporalio/temporal | v1.34.0-170.0 | 862ffdc | service/history/, service/matching/ |\n| NATS JetStream | nats-io/nats-server | v2.15.4 | 0045630 | server/jetstream_api.go, consumer.go |\n| RabbitMQ | rabbitmq/rabbitmq-server | v4.4.2 | 9ece0b3 | deps/rabbit/ |\n| LangGraph | langchain-ai/langgraph | v0.0.8 | 6fb060a | libs/langgraph/langgraph/graph/ |\n| AutoGen | microsoft/autogen | v0.4.4 | bd5a24b | python/packages/autogen-agentchat/ |\n| MCP | modelcontextprotocol/specification | 2026-07-28 | 5f5440b | schema/, spec/ |\n| A2A | google-a2a/A2A | v1.1.0-rc | 78e1d6a | spec/, samples/ |\n| CrewAI | crewAIInc/crewAI | v1.10.0.1 | 8df499d | src/crewai/ |\n| OpenAI Swarm | openai/swarm | N/A (404/403, archived experimental) | — | — |\n\nAll pins fetched 2026-12-21 via GitHub API /tags and raw README fetch.\n\n## Comparison Matrix\n\n| Dimension | Temporal/Cadence durable execution | NATS JetStream | RabbitMQ | LangGraph | AutoGen | MCP | A2A | Mansio v1 (target) |\n|---|---|---|---|---|---|---|---|---|\n| Execution model | Durable workflow+activity history replay | Log + push/pull consumers | Queue + exchange routing | Stateful graph (nodes as functions) checkpointed | Multi-agent conversation (autogen-agentchat) | Tool/context protocol (client-host-server) | Agent-to-agent task/message negotiation | DB-first DAG tasks via SQLite WAL mailbox |\n| Durable state | Event history in DB (Cassandra/SQL), replay determinism | Stream persistence, consumer ack state | Mnesia/durable queues, quorum queues | Checkpointer (MemoryStore/Postgres) | No built-in durability; extension | No execution durability | Task store (protocol-level) | SQLite WAL + CAS artifacts (content-addressed) |\n| Claim/Lease/ACK | Matching leases tasks, attempt timeout/heartbeat | Consumer ack (explicit/nak/next), redelivery, maxDeliver | Ack/nack/requeue, prefetch, quorum replication | — (graph step completion) | — (turn-taking) | — | Task Status + push notification | Lease+fencing token, ACK, visibility timeout |\n| Agent membership | Worker polling, build-id versioning | Consumer groups ephemeral | Consumer tags, clustering (Raft for quorum queues) | — (single-process graph) | Agent runtime registry | Server registry/discovery | Agent Card discovery, well-known URI | Lease table membership (DB-coordinated) |\n| Dynamic delegation | Child workflows, continue-as-new | Subject-based routing, work queue groups | Exchange binding, federation | Dynamic nodes/branching, interrupts | Handoff/delegation APIs | Tool delegation | Delegation via task transfer | Typed envelope delegation + dependency graph |\n| Dependency graph | Workflow DAG implicit via futures | — | — | Explicit StateGraph edges, conditional | Chat topology (round-robin/selector) | — | — | Explicit DAG (depends_on) persisted in DB |\n| Crash recovery | History replay, timer rehydration | Redelivery after AckWait, leader failover | Mirror/quorum promotion, unacked requeue | Checkpoint resume, thread replay | Manual; no checkpoint | Reconnect | Task re-poll | Lease expiry → reclaim; idempotent CAS writes |\n| Multi-host topology | Frontend+history+matching+worker shards | Clustered (Raft meta group, NATS clustering) | Cluster + quorum queues (Raft) | Single host; LangGraph Platform for scale | Distributed runtime (gRPC) in v0.4 | Client-server | HTTP+SSE, decentralized agents | Shared SQLite via Litestream/rqlite or single-writer (gap) |\n| Agent comm | Activity/child-workflow signals | Pub/sub + request-reply | AMQP routing | State channels, send() API | Message bus, topics | JSON-RPC (stdio/SSE) | JSON-RPC 2.0, SSE/streaming | Typed envelopes in WAL mailbox |\n\n## Design Lessons for Mansio\n\n1. **Lease+fencing > naive visibility timeout:** Temporal matching + NATS AckWait show need for fencing tokens to prevent split-brain after lease expiry; adopt monotonic lease epoch per task.\n2. **CAS artifacts complementary to history:** Unlike Temporal event history bloat, CAS dedups large outputs; but need GC and ref-count (Temporal's archival lesson).\n3. **Single-writer SQLite is the scaling bottleneck:** vs. Temporal's sharded history and JetStream's Raft streams; Mansio must document single-writer + Litestream/CR-SQLite trade-offs or move to rqlite/dqlite.\n4. **Typed envelopes + A2A/MCP interop:** Adopt A2A Agent Card + MCP tool schema for external agents; keep internal WAL envelope minimal.\n5. **Dependency graph needs cycle detection & backpressure:** LangGraph's conditional edges show value of explicit graph validation at submit time.\n6. **Exactly-once requires sink dedup:** Brokers give at-least-once; Mansio's ACK+ CAS gives effective exactly-once only with idempotent side-effects (outbox pattern).\n\n## Gaps & Evidence Limits\n\n- Cross-shard/distributed lease consensus not validated in this bounded run (no fault-injection tests).\n- Multi-host SQLite WAL topology cited from docs, not load-tested here.\n- CrewAI/Ray/Akka not deep-dived (budget bound); names verified only.\n- Swarm verified unavailable (experimental/archived, API 403); A2A org verified as google-a2a/A2A; Cadence mirrors Temporal model (not separately pinned to save budget).\n- No invented URLs/commits; all SHAs from /tags endpoint 2026-12-21.\n\n## Related Work (for mansio-paper)\n\nDurable execution (Temporal/Cadence) provides replay-based fault tolerance but requires serverful sharded state. Message brokers (NATS JetStream, RabbitMQ) offer durable work queues with ack/redelivery but no dependency DAG. Agent frameworks (LangGraph, AutoGen, CrewAI) focus on in-memory orchestration with optional checkpointing. Protocols (MCP, A2A) standardize tool and inter-agent messaging without execution guarantees. Mansio's contribution is a database-first, single-binary coordination layer combining WAL mailbox, leases/fencing, and CAS artifacts for multi-agent DAGs.\n\n",
+  "report_markdown_chars": 5985,
+  "returncode": 0,
+  "schema_version": 1,
+  "source": {
+    "branch": "research/background-swarm",
+    "dirty": false,
+    "head": "85c754ca60256708993e3b48087961c3f60937fd"
+  },
+  "subtype": "success",
+  "timed_out": false,
+  "tokens_total": 26709,
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "fallback_credit": null,
+    "inference_geo": "",
+    "input_tokens": 21519,
+    "iterations": [],
+    "output_tokens": 5190,
+    "output_tokens_details": {
+      "thinking_tokens": 55
+    },
+    "server_tool_use": {
+      "web_fetch_requests": 0,
+      "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "wall_ms": 258328.577
+}

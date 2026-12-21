@@ -1,0 +1,54 @@
+{
+  "audit_date": "2026-12-21",
+  "method": "curl HTTP status checks for worker finding URLs; GitHub API commit lookup and git ls-remote tag/head checks; raw pinned-path fetches; manual spot-check of key claims.",
+  "finding_url_count": 27,
+  "all_finding_urls_http_200": true,
+  "github_rate_limit_note": "Unauthenticated GitHub API rate limit (60/hour) was reached near the end of the audit; subsequent tag/head checks used git ls-remote and raw.githubusercontent.com.",
+  "repository_pins": [
+    {"repo": "temporalio/temporal", "pinned_commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05", "observed_ref": "main HEAD 2026-12-21", "tag": "v1.33.0", "tag_target": "27a8c6b8ba594e23f2664f08d59dc4c5255c8c5b", "tag_matches_pin": false},
+    {"repo": "cadence-workflow/cadence", "pinned_commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c", "observed_ref": "master HEAD 2026-12-19", "tag": "v1.4.6", "tag_target": "38f144ab0fbea13b9e26d4267a67e6adef66e350", "tag_matches_pin": false},
+    {"repo": "nats-io/nats-server", "pinned_commit": "0045630c9d65e23d6173642b071d4c5d78d0de87", "observed_ref": "annotated tag v2.15.4 peeled commit 2026-12-15", "tag": "v2.15.4", "tag_target": "0045630c9d65e23d6173642b071d4c5d78d0de87", "tag_matches_pin": true, "also_observed_main_head": "99d56b4888e14d33fa42bae3cf9cc3e81607291f"},
+    {"repo": "rabbitmq/rabbitmq-server", "pinned_commit": "9ece0b3d054e805f36f769de1b0412b94cdc7244", "observed_ref": "tag v4.4.2 commit 2026-12-08", "tag": "v4.4.2", "tag_target": "9ece0b3d054e805f36f769de1b0412b94cdc7244", "tag_matches_pin": true},
+    {"repo": "ray-project/ray", "pinned_commit": "57eb4449db0fd947ffd304817e4e063bcf7adeb3", "observed_ref": "tag ray-2.61.0 commit 2026-11-30", "tag": "ray-2.61.0", "tag_target": "57eb4449db0fd947ffd304817e4e063bcf7adeb3", "tag_matches_pin": true},
+    {"repo": "akka/akka", "pinned_commit": "a7ebe0ca46a55d62270b959942e6698727e400aa", "observed_ref": "tag v2.8.8 commit 2024-10-28", "tag": "v2.8.8", "tag_target": "a7ebe0ca46a55d62270b959942e6698727e400aa", "tag_matches_pin": true},
+    {"repo": "microsoft/autogen", "pinned_commit": "8390985108cb1e3881f5f7297765758d8ad2540c", "observed_ref": "main HEAD 2026-11-12", "tag": "v0.4.4", "tag_target": "bd5a24ba72ba01c4ec7509f027caaa7454b5f6d0", "tag_matches_pin": false},
+    {"repo": "langchain-ai/langgraph", "pinned_commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e", "observed_ref": "main HEAD 2026-12-19", "tag": null, "tag_target": null, "tag_matches_pin": null},
+    {"repo": "crewAIInc/crewAI", "pinned_commit": "a5c89583e652d168a6bf265814d77e4eeeb52a72", "observed_ref": "main HEAD 2026-12-21", "tag": "v1.10.0.1", "tag_target": "8df499d4715f12124c723a37b0c4a45b9b717a61", "tag_matches_pin": false},
+    {"repo": "openai/swarm", "pinned_commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22", "observed_ref": "main HEAD 2026-04-15; no tags", "tag": null, "tag_target": null, "tag_matches_pin": null},
+    {"repo": "modelcontextprotocol/modelcontextprotocol", "pinned_commit": "4f01812225e7f3862d9ebf19de6b8e173e253102", "observed_ref": "main HEAD 2026-12-19", "tag": "2026-07-28", "tag_target": "5f5440bb26a62e2cf3440b92da5a667efa03b267", "tag_matches_pin": false},
+    {"repo": "a2aproject/A2A", "pinned_commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9", "observed_ref": "main HEAD 2026-12-15", "tag": "v1.0.0/v1.0.1", "tag_targets": ["173695755607e884aa9acf8ce4feed90e32727a1", "3303592588e388e62e0f69f701af531d2f4e3991"], "tag_matches_pin": false}
+  ],
+  "redirects": {
+    "google-a2a/A2A": "301 -> a2aproject/A2A (repository id 954873280)",
+    "google/A2A": "301 -> a2aproject/A2A (repository id 954873280)",
+    "modelcontextprotocol/specification": "301 -> repository id 862570523 (canonical modelcontextprotocol/modelcontextprotocol)",
+    "akka/akka": "301 -> repository id 130013 (akka/akka)"
+  },
+  "corrections": [
+    "Temporal worker paths service/history/historyEngine.go and common/persistence/dataInterfaces.go were absent at pinned commit; final review uses verified docs/architecture/history-service.md, common/persistence/data_interfaces.go, service/matching/backlog_manager.go, service/history/README.md.",
+    "CrewAI worker paths src/crewai/* were absent; verified paths are lib/crewai/src/crewai/crew.py, task.py, flow/flow.py.",
+    "Temporal/Cadence/CrewAI/MCP/A2A commits are branch HEAD snapshots, not their later/other tag targets; final review records both explicitly.",
+    "Ray GCS source/architecture paths in worker artifact returned 404/moved and are marked unverified/limited in final review."
+  ],
+  "spot_checks": {
+    "temporal_README_durable_execution": true,
+    "temporal_README_cadence_lineage": true,
+    "temporal_history_service_RangeID_and_Ringpop": true,
+    "temporal_data_interfaces_PreviousRangeID_ShardOwnershipLostError": true,
+    "cadence_README_Cassandra_Kafka_PostgreSQL": true,
+    "nats_consumer_AckPolicy_AckWait_MaxDeliver_MaxAckPending": true,
+    "rabbitmq_README_quorum_cluster_Streams_MQTT": true,
+    "ray_README_Tasks_Actors_Objects": true,
+    "akka_typed_Behaviors_receive_ActorRef": true,
+    "akka_LICENSE_Business_Source_License_1.1": true,
+    "autogen_README_archived_and_Agent_Framework": true,
+    "langgraph_README_durable_execution_interrupt": true,
+    "langgraph_state_StateGraph_Pregel_Checkpoint_BaseStore_LastValue": true,
+    "crewAI_README_Crews_Flows_MIT": true,
+    "crewAI_crew_kickoff_sequential_hierarchical": true,
+    "crewAI_flow_start_listen": true,
+    "openai_swarm_README_replaced_stateless_handoff": true,
+    "mcp_schema_Tool_input_output_Resource_Prompt": true,
+    "a2a_spec_SendMessage_AgentCard_Artifact_JSONRPC_gRPC": true
+  }
+}
