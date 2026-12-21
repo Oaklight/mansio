@@ -155,6 +155,7 @@ def _reclaim_fixture() -> dict:
             }
         },
         "status": {"json": {"ok": True, "row": row, "status": "acked"}},
+        "status_a": {"json": {"ok": True, "row": row, "status": "acked"}},
         "expected_result": "sigkill-result-r0",
     }
 
@@ -176,6 +177,12 @@ def test_validate_reclaim_flow_rejects_stale_success_or_wrong_fence() -> None:
     result = validate_reclaim_flow(**fixture)
     assert result["ok"] is False
     assert any("fence/attempt" in e for e in result["errors"])
+
+    fixture = _reclaim_fixture()
+    fixture["status_a"]["json"]["row"] = {**fixture["status_a"]["json"]["row"], "result": "wrong"}
+    result = validate_reclaim_flow(**fixture)
+    assert result["ok"] is False
+    assert any("final host A" in e for e in result["errors"])
 
 
 def test_parse_and_receipt_helpers_redact_secret(monkeypatch) -> None:

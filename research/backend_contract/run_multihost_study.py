@@ -441,6 +441,7 @@ def validate_reclaim_flow(
     replay: dict[str, Any],
     post_stale: dict[str, Any],
     status: dict[str, Any],
+    status_a: dict[str, Any],
     expected_result: str,
     expected_fence: int = 2,
     expected_attempt: int = 2,
@@ -510,10 +511,10 @@ def validate_reclaim_flow(
             f"stale post-ack error types {post.get('ack_error_type')!r}/"
             f"{post.get('release_error_type')!r} != ContractInvalid"
         )
-    final = status.get("json") or {}
-    row = final.get("row") or {}
-    if final.get("status") != "acked" or row.get("result") != expected_result:
-        errors.append("final status/result mismatch")
+    for label, final in (("B", status.get("json") or {}), ("A", status_a.get("json") or {})):
+        row = final.get("row") or {}
+        if final.get("status") != "acked" or row.get("result") != expected_result:
+            errors.append(f"final host {label} status/result mismatch")
     return {"ok": not errors, "errors": errors}
 
 
@@ -674,23 +675,36 @@ def _start_holder(
     assert proc.stdin is not None
     proc.stdin.write(password + "\n")
     proc.stdin.close()
-    line = read_line_timeout(proc, timeout)
-    marker = json.loads(line)
+    try:
+        line = read_line_timeout(proc, timeout)
+        marker = json.loads(line)
+    except Exception:
+        proc.kill()
+        wait_proc(proc, timeout=5.0)
+        raise
     return proc, marker
 
 
 def _terminate_holder_remote(host_a: str, pid: int) -> dict[str, Any]:
     kill = ssh_run(host_a, f"kill -9 {int(pid)}", timeout=10.0)
-    check = ssh_run(
-        host_a,
-        f"if kill -0 {int(pid)} 2>/dev/null; then echo alive; else echo gone; fi",
-        timeout=10.0,
-    )
+    check: dict[str, Any] = {}
+    attempts = 0
+    for _ in range(20):
+        attempts += 1
+        check = ssh_run(
+            host_a,
+            f"if kill -0 {int(pid)} 2>/dev/null; then echo alive; else echo gone; fi",
+            timeout=10.0,
+        )
+        if check["stdout"].strip() == "gone":
+            break
+        time.sleep(0.05)
     return {
         "kind": "sigkill",
         "kill_ok": kill["returncode"] == 0,
         "kill_returncode": kill["returncode"],
-        "process_gone": check["stdout"].strip() == "gone",
+        "process_gone": check.get("stdout", "").strip() == "gone",
+        "process_check_attempts": attempts,
         "check": check,
     }
 
@@ -744,7 +758,7 @@ def _run_reclaim_scenario(
             "--mode",
             "sleep" if mode == "sigkill" else "poll",
             "--timeout-s",
-            "15",
+            "20",
         ]
         try:
             holder_proc, marker = _start_holder(
@@ -847,6 +861,14 @@ def _run_reclaim_scenario(
             pg_ip=pg_ip,
             pg_port=pg_port,
         )
+        status_a = remote_client(
+            host_a,
+            work_root_a,
+            ["status", "--message-id", msg],
+            password,
+            pg_ip=pg_ip,
+            pg_port=pg_port,
+        )
         validation = validate_reclaim_flow(
             holder_marker=marker,
             holder_action=holder_action,
@@ -856,6 +878,7 @@ def _run_reclaim_scenario(
             replay=replay,
             post_stale=post_stale,
             status=status,
+            status_a=status_a,
             expected_result=expected_result,
         )
         if not validation["ok"]:
@@ -873,6 +896,7 @@ def _run_reclaim_scenario(
                 "replay": replay,
                 "post_stale": post_stale,
                 "status": status,
+                "status_a": status_a,
                 "validation": validation,
                 "ok": validation["ok"],
             }
@@ -896,12 +920,33 @@ def cleanup_remote(
     rm_container = ssh_run(
         host_a, f"docker rm -f {shlex.quote(container)} >/dev/null 2>&1 || true"
     )
+    check_container = ssh_run(
+        host_a,
+        f"if docker container inspect {shlex.quote(container)} >/dev/null 2>&1; "
+        "then echo present; else echo absent; fi",
+    )
     rm_a = ssh_run(host_a, f"rm -rf {shlex.quote(work_root_a)}")
+    check_a = ssh_run(
+        host_a,
+        f"if [ -e {shlex.quote(work_root_a)} ]; then echo present; else echo absent; fi",
+    )
     rm_b = ssh_run(host_b, f"rm -rf {shlex.quote(work_root_b)}")
+    check_b = ssh_run(
+        host_b,
+        f"if [ -e {shlex.quote(work_root_b)} ]; then echo present; else echo absent; fi",
+    )
     return {
         "container_removed_rc": rm_container["returncode"],
-        "host_a_work_root_removed": rm_a["returncode"] == 0,
-        "host_b_work_root_removed": rm_b["returncode"] == 0,
+        "host_a_rm_rc": rm_a["returncode"],
+        "host_b_rm_rc": rm_b["returncode"],
+        "container_absent": check_container["stdout"].strip() == "absent",
+        "host_a_work_root_absent": check_a["stdout"].strip() == "absent",
+        "host_b_work_root_absent": check_b["stdout"].strip() == "absent",
+        "checks": {
+            "container": check_container,
+            "host_a_work_root": check_a,
+            "host_b_work_root": check_b,
+        },
     }
 
 

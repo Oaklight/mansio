@@ -227,8 +227,17 @@ def cmd_claim(args: argparse.Namespace) -> int:
             }
         )
         if args.mode == "sleep":
-            while True:
-                time.sleep(1.0)
+            deadline = time.monotonic() + args.timeout_s
+            while time.monotonic() < deadline:
+                time.sleep(0.2)
+            emit(
+                {
+                    "ok": False,
+                    "event": "timeout_not_killed",
+                    "host": socket.gethostname(),
+                }
+            )
+            return 2
         if args.mode == "poll":
             deadline = time.monotonic() + args.timeout_s
             while time.monotonic() < deadline:
@@ -275,7 +284,9 @@ def cmd_reclaim_ack(args: argparse.Namespace) -> int:
                         "result": args.result,
                         "status": backend.status(claim.message_id),
                         "row": backend.get(claim.message_id),
-                        "wait_ms": round((time.monotonic() - started) * 1000.0, 3),
+                        "lease_wait_ms": round(
+                            (time.monotonic() - started) * 1000.0, 3
+                        ),
                         "server_now_ms": server_now_ms(backend),
                     }
                 )
@@ -306,7 +317,9 @@ def cmd_reclaim_claim(args: argparse.Namespace) -> int:
                         "receipt": receipt,
                         "status": backend.status(claim.message_id),
                         "row": backend.get(claim.message_id),
-                        "wait_ms": round((time.monotonic() - started) * 1000.0, 3),
+                        "lease_wait_ms": round(
+                            (time.monotonic() - started) * 1000.0, 3
+                        ),
                         "server_now_ms": server_now_ms(backend),
                     }
                 )
