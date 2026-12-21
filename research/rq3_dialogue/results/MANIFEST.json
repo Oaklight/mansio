@@ -1,0 +1,483 @@
+{
+  "all_trials_ok": true,
+  "code_sizes": {
+    "baseline_dialogue_protocol_lines": 259,
+    "baseline_queue_a_lines": 182,
+    "baseline_total_lines": 1152,
+    "l3_dialogue_harness_lines": 139,
+    "l3_files": {
+      "artifacts.py": 711,
+      "db.py": 57,
+      "envelope.py": 128,
+      "mailbox.py": 723,
+      "runtime.py": 275,
+      "worker.py": 818
+    },
+    "l3_production_stack_lines": 2712,
+    "l3_workflow_specific_lines": 1221,
+    "note": "Non-blank, non-comment, docstring-excluded lines. L3 counts production mailbox/db/artifacts/envelope/runtime/worker modules; baseline counts BaseQueue+MinimalQueueA, the explicit dialogue application protocol in baseline_child.py, and shared artifacts.py. l3_child.py is the crash seam harness for L3 and is reported separately. Excludes tests and runner.",
+    "shared_artifact_lines": 711
+  },
+  "experiment": "rq3_sigkill_dialogue",
+  "hosts": {
+    "buttercup": {
+      "budgets": {
+        "agents": [
+          "alice",
+          "bob",
+          "carol"
+        ],
+        "l3_worker_wake_budget_max_turns": 100,
+        "lease_ms": 25000,
+        "max_call_tokens": 512,
+        "max_model_calls_per_trial": 27,
+        "max_total_tokens_per_trial": 40000,
+        "max_wall_ms_per_trial": 240000,
+        "projects": [
+          "P1",
+          "P2",
+          "P3"
+        ],
+        "request_timeout_s": 20.0,
+        "temperature": 0.0,
+        "turns_per_project": 9
+      },
+      "comparison": {
+        "queue_minus_l3": {
+          "correctness_rate_delta": 0.0,
+          "crash_events_total_delta": 0,
+          "model_calls_total_delta": 0,
+          "tokens_total_delta": 0,
+          "wall_ms_mean_delta": 427.686
+        }
+      },
+      "git_head": "eb6801e91bbe21094356c23d79626513c12d14bf",
+      "host": "buttercup",
+      "platform": {
+        "machine": "x86_64",
+        "python": "3.13.5",
+        "release": "7.3.4+deb13-amd64",
+        "system": "Linux"
+      },
+      "probe": {
+        "capabilities": {
+          "idle": "verified",
+          "runtime": "rosetta-chat",
+          "safe_point": "verified"
+        },
+        "duration_ms": 2222.187,
+        "error": null,
+        "metadata": {
+          "finish_reason": "stop",
+          "http_status": 200,
+          "model": "inkling-2-small",
+          "usage": {
+            "completion_tokens": 40,
+            "prompt_tokens": 20,
+            "reasoning_tokens": 32,
+            "total_tokens": 60
+          }
+        },
+        "ok": true
+      },
+      "protocols": {
+        "mansio_l3": {
+          "call_duration_ms": {
+            "max": 931.639,
+            "mean": 675.353,
+            "min": 553.908,
+            "n": 81,
+            "p50": 664.344,
+            "p95": 783.637
+          },
+          "correctness_rate": 1.0,
+          "cost_status": "unavailable: gateway exposes no pricing fields",
+          "cost_usd": null,
+          "crash_events_per_trial": {
+            "max": 3.0,
+            "mean": 3.0,
+            "min": 3.0,
+            "n": 3,
+            "p50": 3.0,
+            "p95": 3.0
+          },
+          "crash_events_total": 9,
+          "errors": [],
+          "model_calls_per_trial": {
+            "max": 27.0,
+            "mean": 27.0,
+            "min": 27.0,
+            "n": 3,
+            "p50": 27.0,
+            "p95": 27.0
+          },
+          "model_calls_total": 81,
+          "ok_trials": 3,
+          "tokens_per_trial": {
+            "max": 7133.0,
+            "mean": 7133.0,
+            "min": 7133.0,
+            "n": 3,
+            "p50": 7133.0,
+            "p95": 7133.0
+          },
+          "tokens_total": 21399,
+          "trials": 3,
+          "wall_ms": {
+            "max": 18982.616,
+            "mean": 18817.34,
+            "min": 18716.146,
+            "n": 3,
+            "p50": 18753.258,
+            "p95": 18982.616
+          },
+          "within_budget_trials": 3
+        },
+        "queue_plus_app_protocol": {
+          "call_duration_ms": {
+            "max": 1045.56,
+            "mean": 691.73,
+            "min": 576.17,
+            "n": 81,
+            "p50": 667.872,
+            "p95": 838.194
+          },
+          "correctness_rate": 1.0,
+          "cost_status": "unavailable: gateway exposes no pricing fields",
+          "cost_usd": null,
+          "crash_events_per_trial": {
+            "max": 3.0,
+            "mean": 3.0,
+            "min": 3.0,
+            "n": 3,
+            "p50": 3.0,
+            "p95": 3.0
+          },
+          "crash_events_total": 9,
+          "errors": [],
+          "model_calls_per_trial": {
+            "max": 27.0,
+            "mean": 27.0,
+            "min": 27.0,
+            "n": 3,
+            "p50": 27.0,
+            "p95": 27.0
+          },
+          "model_calls_total": 81,
+          "ok_trials": 3,
+          "tokens_per_trial": {
+            "max": 7133.0,
+            "mean": 7133.0,
+            "min": 7133.0,
+            "n": 3,
+            "p50": 7133.0,
+            "p95": 7133.0
+          },
+          "tokens_total": 21399,
+          "trials": 3,
+          "wall_ms": {
+            "max": 19426.505,
+            "mean": 19245.026,
+            "min": 18969.083,
+            "n": 3,
+            "p50": 19339.491,
+            "p95": 19426.505
+          },
+          "within_budget_trials": 3
+        }
+      },
+      "run_file": "buttercup-run.json",
+      "run_sha256": "a0bf87527811c04be5299a08a84ac2bd56ae4b8dd716c5f7dbf7708db2eba90d",
+      "source_dirty": false,
+      "summary_file": "buttercup-summary.json",
+      "summary_sha256": "a52c689de76268a4735cc64e6f5eef0052fe12e9762bcd29d5038b4ae5125789"
+    },
+    "monolith": {
+      "budgets": {
+        "agents": [
+          "alice",
+          "bob",
+          "carol"
+        ],
+        "l3_worker_wake_budget_max_turns": 100,
+        "lease_ms": 25000,
+        "max_call_tokens": 512,
+        "max_model_calls_per_trial": 27,
+        "max_total_tokens_per_trial": 40000,
+        "max_wall_ms_per_trial": 240000,
+        "projects": [
+          "P1",
+          "P2",
+          "P3"
+        ],
+        "request_timeout_s": 20.0,
+        "temperature": 0.0,
+        "turns_per_project": 9
+      },
+      "comparison": {
+        "queue_minus_l3": {
+          "correctness_rate_delta": 0.0,
+          "crash_events_total_delta": 0,
+          "model_calls_total_delta": 0,
+          "tokens_total_delta": -278,
+          "wall_ms_mean_delta": 533.803
+        }
+      },
+      "git_head": "eb6801e91bbe21094356c23d79626513c12d14bf",
+      "host": "monolith",
+      "platform": {
+        "machine": "x86_64",
+        "python": "3.14.10",
+        "release": "7.2.15-arch1-1",
+        "system": "Linux"
+      },
+      "probe": {
+        "capabilities": {
+          "idle": "verified",
+          "runtime": "rosetta-chat",
+          "safe_point": "verified"
+        },
+        "duration_ms": 643.656,
+        "error": null,
+        "metadata": {
+          "finish_reason": "stop",
+          "http_status": 200,
+          "model": "inkling-2-small",
+          "usage": {
+            "completion_tokens": 40,
+            "prompt_tokens": 20,
+            "reasoning_tokens": 32,
+            "total_tokens": 60
+          }
+        },
+        "ok": true
+      },
+      "protocols": {
+        "mansio_l3": {
+          "call_duration_ms": {
+            "max": 903.283,
+            "mean": 669.866,
+            "min": 539.357,
+            "n": 81,
+            "p50": 659.168,
+            "p95": 783.493
+          },
+          "correctness_rate": 1.0,
+          "cost_status": "unavailable: gateway exposes no pricing fields",
+          "cost_usd": null,
+          "crash_events_per_trial": {
+            "max": 3.0,
+            "mean": 3.0,
+            "min": 3.0,
+            "n": 3,
+            "p50": 3.0,
+            "p95": 3.0
+          },
+          "crash_events_total": 9,
+          "errors": [],
+          "model_calls_per_trial": {
+            "max": 27.0,
+            "mean": 27.0,
+            "min": 27.0,
+            "n": 3,
+            "p50": 27.0,
+            "p95": 27.0
+          },
+          "model_calls_total": 81,
+          "ok_trials": 3,
+          "tokens_per_trial": {
+            "max": 7278.0,
+            "mean": 7203.333,
+            "min": 7059.0,
+            "n": 3,
+            "p50": 7273.0,
+            "p95": 7278.0
+          },
+          "tokens_total": 21610,
+          "trials": 3,
+          "wall_ms": {
+            "max": 19198.371,
+            "mean": 18536.067,
+            "min": 18081.469,
+            "n": 3,
+            "p50": 18328.36,
+            "p95": 19198.371
+          },
+          "within_budget_trials": 3
+        },
+        "queue_plus_app_protocol": {
+          "call_duration_ms": {
+            "max": 3777.474,
+            "mean": 689.868,
+            "min": 546.912,
+            "n": 81,
+            "p50": 638.848,
+            "p95": 810.356
+          },
+          "correctness_rate": 1.0,
+          "cost_status": "unavailable: gateway exposes no pricing fields",
+          "cost_usd": null,
+          "crash_events_per_trial": {
+            "max": 3.0,
+            "mean": 3.0,
+            "min": 3.0,
+            "n": 3,
+            "p50": 3.0,
+            "p95": 3.0
+          },
+          "crash_events_total": 9,
+          "errors": [],
+          "model_calls_per_trial": {
+            "max": 27.0,
+            "mean": 27.0,
+            "min": 27.0,
+            "n": 3,
+            "p50": 27.0,
+            "p95": 27.0
+          },
+          "model_calls_total": 81,
+          "ok_trials": 3,
+          "tokens_per_trial": {
+            "max": 7133.0,
+            "mean": 7110.667,
+            "min": 7066.0,
+            "n": 3,
+            "p50": 7133.0,
+            "p95": 7133.0
+          },
+          "tokens_total": 21332,
+          "trials": 3,
+          "wall_ms": {
+            "max": 21364.82,
+            "mean": 19069.87,
+            "min": 17784.302,
+            "n": 3,
+            "p50": 18060.489,
+            "p95": 21364.82
+          },
+          "within_budget_trials": 3
+        }
+      },
+      "run_file": "monolith-run.json",
+      "run_sha256": "78bb8df1f21f88f1ed2210a1abff372571b82ecbbdf686aa025f50e03647d133",
+      "source_dirty": false,
+      "summary_file": "monolith-summary.json",
+      "summary_sha256": "f1deef3841e0eecb69fbcbbd89463a3c04f49b7cd314adf2687e707c0bf9c3e1"
+    }
+  },
+  "model_calls_total": 324,
+  "negative_or_equivalence_result": "Both protocols satisfy oracle correctness, matched budgets, 27 model calls/trial, and 3 real SIGKILL/resume events/trial with no query-loss or duplicate calls on monolith and buttercup. No correctness, model call, token, or material latency advantage is shown for Mansio L3; the explicit minimal-queue baseline repeats the same semantics in fewer application lines. A shared-journal wrong-sender recovery defect was found in Mansio L3 during SIGKILL validation and fixed.",
+  "protocols": {
+    "mansio_l3": {
+      "buttercup": {
+        "call_duration_ms": {
+          "max": 931.639,
+          "mean": 675.353,
+          "min": 553.908,
+          "n": 81,
+          "p50": 664.344,
+          "p95": 783.637
+        },
+        "correctness_rate": 1.0,
+        "crash_events_total": 9,
+        "model_calls_total": 81,
+        "ok_trials": 3,
+        "tokens_total": 21399,
+        "trials": 3,
+        "wall_ms": {
+          "max": 18982.616,
+          "mean": 18817.34,
+          "min": 18716.146,
+          "n": 3,
+          "p50": 18753.258,
+          "p95": 18982.616
+        }
+      },
+      "monolith": {
+        "call_duration_ms": {
+          "max": 903.283,
+          "mean": 669.866,
+          "min": 539.357,
+          "n": 81,
+          "p50": 659.168,
+          "p95": 783.493
+        },
+        "correctness_rate": 1.0,
+        "crash_events_total": 9,
+        "model_calls_total": 81,
+        "ok_trials": 3,
+        "tokens_total": 21610,
+        "trials": 3,
+        "wall_ms": {
+          "max": 19198.371,
+          "mean": 18536.067,
+          "min": 18081.469,
+          "n": 3,
+          "p50": 18328.36,
+          "p95": 19198.371
+        }
+      }
+    },
+    "queue_plus_app_protocol": {
+      "buttercup": {
+        "call_duration_ms": {
+          "max": 1045.56,
+          "mean": 691.73,
+          "min": 576.17,
+          "n": 81,
+          "p50": 667.872,
+          "p95": 838.194
+        },
+        "correctness_rate": 1.0,
+        "crash_events_total": 9,
+        "model_calls_total": 81,
+        "ok_trials": 3,
+        "tokens_total": 21399,
+        "trials": 3,
+        "wall_ms": {
+          "max": 19426.505,
+          "mean": 19245.026,
+          "min": 18969.083,
+          "n": 3,
+          "p50": 19339.491,
+          "p95": 19426.505
+        }
+      },
+      "monolith": {
+        "call_duration_ms": {
+          "max": 3777.474,
+          "mean": 689.868,
+          "min": 546.912,
+          "n": 81,
+          "p50": 638.848,
+          "p95": 810.356
+        },
+        "correctness_rate": 1.0,
+        "crash_events_total": 9,
+        "model_calls_total": 81,
+        "ok_trials": 3,
+        "tokens_total": 21332,
+        "trials": 3,
+        "wall_ms": {
+          "max": 21364.82,
+          "mean": 19069.87,
+          "min": 17784.302,
+          "n": 3,
+          "p50": 18060.489,
+          "p95": 21364.82
+        }
+      }
+    }
+  },
+  "same_source_commit": true,
+  "sigkill_events_total": 36,
+  "source_commits": {
+    "buttercup": "eb6801e91bbe21094356c23d79626513c12d14bf",
+    "monolith": "eb6801e91bbe21094356c23d79626513c12d14bf"
+  },
+  "source_dirty_by_host": {
+    "buttercup": false,
+    "monolith": false
+  },
+  "trials_total": 12
+}
