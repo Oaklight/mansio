@@ -471,7 +471,7 @@ def real_claude_call(
         "--tools",
         "Bash",
         "--allowedTools",
-        "Bash(curl:*),Bash(git:*)",
+        "Bash",
         "--permission-mode",
         "dontAsk",
         "--safe-mode",
