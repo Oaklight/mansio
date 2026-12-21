@@ -20,7 +20,7 @@ One message row in `mailbox_messages` has:
 - status: `pending`, `claimed`, `acked`, or `dead`;
 - `revision`: increments on every mutation, starting at 1;
 - `attempt`: number of claims issued;
-- `fence`: increments on every claim and on `supersede`;
+- `fence`: increments on every claim, `release`, and `supersede`;
 - claim lease: `claim_owner`, `claimed_at_ms`, `lease_until_ms`;
 - terminal fields: `acked_at_ms`, `result`.
 
@@ -29,6 +29,8 @@ State machine:
 ```
 pending --claim--> claimed --ack--> acked
           ^          |
+          +--release-+  (live claim; revision and fence advance)
+          |
           +--expiry--+  (attempt < max_attempts)
                      |
                      +--expiry--> dead  (attempt >= max_attempts)
