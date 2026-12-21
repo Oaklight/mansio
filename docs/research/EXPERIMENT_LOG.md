@@ -301,7 +301,7 @@ Every experiment entry must record, or explicitly mark unavailable:
   `OK`, no API key recorded; workdir `/tmp/mansio-l3-live-1` session-only (not
   committed); no Lambda10 load.
 
-### 2026-12-21 — RQ2/H2.2 controlled overlap fairness (8 agents x 3 projects; PR #614 draft)
+### 2026-12-21 — RQ2/H2.2 controlled overlap fairness (8 agents x 3 projects; PR #614 merged `6b2ef06`)
 
 - **Status:** harness/final results committed in **draft** PR #614 (branch
   `research/v1-fairness-overlap`); exact code tree commit
@@ -428,7 +428,7 @@ Every experiment entry must record, or explicitly mark unavailable:
   merged PR #611 evidence added; stale pending #603/#605 bullets cleaned up;
   2026-12-21 RQ2/RQ3 merged-evidence audit added (#593/#598-#601), fairness
   README stale script hash corrected.
-- 2026-12-21: added RQ2/H2.2 controlled overlap-fairness entry (PR #614 draft,
+- 2026-12-21: added RQ2/H2.2 controlled overlap-fairness entry (PR #614 merged `6b2ef06`,
   final code tree `99f8be8`; local pding-x1 + buttercup + monolith replication;
   negative Mansio fairness/overhead result; post-return timing/warmup
   definitions, raw JSON hashes and limitations; reconciled with #613 audit note
