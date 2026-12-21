@@ -27,7 +27,7 @@ fence, no ACK/report)**. PR #631 remains draft/unmerged.
   elements; sampled 25%+ of evidence findings (`A 5/18`, `B 7/26`, `C 2/8`)
   and checked salient terms against fetched source text.
 - Verified CI/draft status, secret scan (`OK`, 488 tracked files), no
-  `/home/pding` in committed results, raw-dir mode 0700.
+  `$HOME` in committed results, raw-dir mode 0700.
 
 ## Independently recomputed main-arm metrics
 
@@ -127,7 +127,7 @@ fence, no ACK/report)**. PR #631 remains draft/unmerged.
 - A raw/sanitized prompt SHA matches config `prompt_sha256` (`55d6107f...`).
 - C raw prompt matches config (`93e80234...`), but committed sanitized
   `prompt.txt` SHA differs (`b5dd7865...`) because deterministic redaction
-  replaced `/home/pding` with `$HOME` in the embedded CLI path. This is expected
+  replaced `$HOME` with `$HOME` in the embedded CLI path. This is expected
   sanitization, not tampering; record original hash.
 
 ### 6. Citation audit results (independent)
@@ -153,7 +153,7 @@ fence, no ACK/report)**. PR #631 remains draft/unmerged.
 ### 7. Privacy/redaction/CI
 
 - 115/115 manifest original + sanitized SHA-256 verified; raw archive mode 0700;
-  no `/home/pding` in committed results; secret scan OK (488 tracked files).
+  no `$HOME` in committed results; secret scan OK (488 tracked files).
 - PR #631 draft/open at `898decb`; CI `verify` SUCCESS + GitGuardian SUCCESS.
   Leave draft/unmerged.
 
