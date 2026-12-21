@@ -458,35 +458,85 @@ def build_prompt(
     mailbox: Mailbox,
     cas: LocalCas,
     access_date: str,
+    constraints: str = "",
 ) -> str:
     kind = str(spec.get("kind"))
     task_id = str(spec.get("task_id"))
     objective = load_objective_prompt(mailbox)
     inbox = inbox_text(mailbox, agent_id)
     if kind == "objective":
-        return OBJECTIVE_PROMPT.format(objective=str(spec.get("prompt", "")))
-    task_json = json.dumps(spec, sort_keys=True, ensure_ascii=False, indent=2)
-    if kind == "synthesis":
-        evidence = dependency_evidence(
-            mailbox, cas, agent_id, [str(d) for d in spec.get("dependencies") or []]
+        prompt = OBJECTIVE_PROMPT.format(objective=str(spec.get("prompt", "")))
+    else:
+        task_json = json.dumps(spec, sort_keys=True, ensure_ascii=False, indent=2)
+        if kind == "synthesis":
+            evidence = dependency_evidence(
+                mailbox, cas, agent_id, [str(d) for d in spec.get("dependencies") or []]
+            )
+            prompt = SYNTHESIS_PROMPT.format(
+                agent_id=agent_id,
+                task_id=task_id,
+                task_json=task_json,
+                objective=objective,
+                inbox=inbox,
+                evidence=evidence,
+                access_date=access_date,
+            )
+        else:
+            prompt = LITERATURE_PROMPT.format(
+                agent_id=agent_id,
+                task_id=task_id,
+                task_json=task_json,
+                objective=objective,
+                inbox=inbox,
+                access_date=access_date,
+            )
+    extra = constraints or os.environ.get("MANSIO_B_CONSTRAINTS", "")
+    if extra.strip():
+        prompt = prompt.rstrip() + "\n\nAdditional matched constraints:\n" + extra.strip() + "\n"
+    return prompt
+
+
+def _transcript_message_models(work_dir: Path, session_id: str) -> dict[str, Any]:
+    """Read authoritative message.model values from a persisted CLI transcript."""
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(work_dir.resolve()))
+    path = Path.home() / ".claude" / "projects" / slug / f"{session_id}.jsonl"
+    if not path.is_file():
+        return {
+            "transcript_path": str(path),
+            "transcript_exists": False,
+            "message_models": [],
+        }
+    models: set[str] = set()
+    seen: set[str] = set()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") != "assistant":
+            continue
+        message = event.get("message") or {}
+        if not isinstance(message, dict):
+            continue
+        key = (
+            message.get("id")
+            if isinstance(message.get("id"), str)
+            else str(event.get("uuid") or "")
         )
-        return SYNTHESIS_PROMPT.format(
-            agent_id=agent_id,
-            task_id=task_id,
-            task_json=task_json,
-            objective=objective,
-            inbox=inbox,
-            evidence=evidence,
-            access_date=access_date,
-        )
-    return LITERATURE_PROMPT.format(
-        agent_id=agent_id,
-        task_id=task_id,
-        task_json=task_json,
-        objective=objective,
-        inbox=inbox,
-        access_date=access_date,
-    )
+        if key and key in seen:
+            continue
+        if key:
+            seen.add(key)
+        if isinstance(message.get("model"), str):
+            models.add(message["model"])
+    return {
+        "transcript_path": str(path),
+        "transcript_exists": True,
+        "transcript_sha256": sha256_bytes(path.read_bytes()),
+        "message_models": sorted(models),
+    }
 
 
 def real_claude_call(
@@ -498,9 +548,18 @@ def real_claude_call(
     attempt: int,
     calls_dir: Path,
     events_path: Path,
+    persist_session: bool | None = None,
 ) -> dict[str, Any]:
     """Run one Claude Code CLI turn and save raw stdout/stderr and prompt."""
     calls_dir.mkdir(parents=True, exist_ok=True)
+    if persist_session is None:
+        persist_session = os.environ.get("MANSIO_PERSIST_SESSION", "") in (
+            "1",
+            "true",
+            "TRUE",
+            "yes",
+        )
+    session_id = str(uuid.uuid4()) if persist_session else None
     cmd = [
         args.claude_bin,
         "-p",
@@ -521,8 +580,11 @@ def real_claude_call(
         args.model,
         "--max-budget-usd",
         str(args.max_budget_usd),
-        "--no-session-persistence",
     ]
+    if session_id is not None:
+        cmd.extend(["--session-id", session_id])
+    else:
+        cmd.append("--no-session-persistence")
     work_dir = calls_dir / f"{agent_id}-{task_id}-{attempt}"
     work_dir.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
@@ -552,11 +614,20 @@ def real_claude_call(
             parsed = candidate
     except json.JSONDecodeError:
         parsed = None
+    transcript_info = (
+        _transcript_message_models(work_dir, session_id)
+        if session_id is not None
+        else {
+            "transcript_path": None,
+            "transcript_exists": False,
+            "message_models": [],
+        }
+    )
     raw_record = {
         "agent_id": agent_id,
         "task_id": task_id,
         "attempt": attempt,
-        "command": cmd[:-1] + [prompt[:80] + "..."],  # keep prompt summary in log
+        "command": [part if part != prompt else prompt[:80] + "..." for part in cmd],
         "prompt": prompt,
         "cwd": str(work_dir),
         "returncode": returncode,
@@ -564,6 +635,8 @@ def real_claude_call(
         "wall_ms": elapsed_ms,
         "stdout_text": stdout,
         "stderr_text": stderr,
+        "session_id": session_id,
+        **transcript_info,
     }
     raw_path = calls_dir / f"{agent_id}-{task_id}-attempt{attempt}.json"
     raw_path.write_text(json.dumps(raw_record, indent=2, sort_keys=True), encoding="utf-8")
@@ -584,6 +657,8 @@ def real_claude_call(
         "subtype": parsed.get("subtype") if parsed else "unparsed",
         "num_turns": parsed.get("num_turns") if parsed else None,
         "requested_model": args.model,
+        "session_id": session_id,
+        **transcript_info,
     }
 
 
@@ -780,6 +855,10 @@ def run_worker(
                         "attempt": attempt,
                         "model": args.model,
                         "reported_models": reported_models,
+                        "message_models": call.get("message_models"),
+                        "session_id": call.get("session_id"),
+                        "transcript_path": call.get("transcript_path"),
+                        "transcript_sha256": call.get("transcript_sha256"),
                         "num_turns": call.get("num_turns"),
                         "is_error": call.get("is_error"),
                         "subtype": call.get("subtype"),
