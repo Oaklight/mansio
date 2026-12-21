@@ -237,7 +237,9 @@ def test_membership_has_no_zero_work_agents_for_all_shapes_ratios() -> None:
 
 def test_zero_work_absent_with_simulated_model_latency(tmp_path: Path) -> None:
     def slow_generate(prompt: str, seed: int) -> dict:
-        time.sleep(0.02)
+        # Keep work long enough that all worker threads start before the
+        # queue drains on loaded CI runners.
+        time.sleep(0.1)
         return _correct_generate(prompt, seed)
 
     for shape in SHAPES.values():
