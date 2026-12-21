@@ -92,12 +92,12 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **PR #607** merged at `cd459f93e5a852f8031ed251b15fe35b2d6ce0ac`:
   `docs/architecture/v1-layer-convergence.md` and static boundary tests.
   Independent review: BLOCK at `f467e64`, PASS at `5ae6737`; tests 110 passed.
-- **PR #608** (L1 reliable-core additive API, branch `v1/l1-reliable-core` at
-  `3a2257d8bb60afb3057bd5fea79f3c9466f5c85d`): adds `claim_specific`,
+- **PR #608** (L1 reliable-core additive API, branch `v1/l1-reliable-core`):
+  reviewed head `1cf8e26cfb99a287e746310243e696eb681f4eb6`, merged main
+  `8dad557` (independent review PASS at `1cf8e26`; 122 tests passed; ruff clean
+  on changed files and binary ruff src tests clean). Adds `claim_specific`,
   `release`, `ack_with_messages`, `fenced_transaction`, `OutgoingMessage`;
-  schema v1 unchanged; 122 tests passed, ruff clean at submission; independent
-  review pending/recorded in PR comments. No new model experiments in this
-  change.
+  schema v1 unchanged. No new model experiments in this change.
 
 ### Pending / not yet run (do not cite as results)
 
