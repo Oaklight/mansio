@@ -1,0 +1,6072 @@
+{
+  "aggregate": {
+    "all_ok": true,
+    "completion_tokens": 4607,
+    "cost_note": "Rosetta /v1/models metadata exposes no pricing fields; token usage and latency are recorded and no cost estimate is invented",
+    "cost_status": "unavailable",
+    "cost_usd": null,
+    "duplicates": {
+      "count": 10,
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0
+    },
+    "fallback_count": 0,
+    "gini_acked": {
+      "count": 10,
+      "max": 0.25,
+      "median": 0.01,
+      "min": 0.0
+    },
+    "lock_wait_p95_ms": {
+      "count": 10,
+      "max": 1558.1061,
+      "median": 38.4031,
+      "min": 1.098
+    },
+    "lock_wait_total_ms": {
+      "count": 10,
+      "max": 34583.9572,
+      "median": 703.859,
+      "min": 28.4127
+    },
+    "model_calls": 10,
+    "model_latency_ms": {
+      "count": 10,
+      "max": 4231.7031,
+      "min": 1727.7654,
+      "p50": 2644.0441,
+      "p95": 4231.7031,
+      "p99": 4231.7031,
+      "sum": 27930.2333
+    },
+    "plan_gini": {
+      "count": 10,
+      "max": 0.25,
+      "median": 0.01,
+      "min": 0.0
+    },
+    "plan_valid_count": 10,
+    "prompt_tokens": 1190,
+    "queue_p50_ms": {
+      "count": 10,
+      "max": 3725.02,
+      "median": 755.5845,
+      "min": 227.3115
+    },
+    "queue_p95_ms": {
+      "count": 10,
+      "max": 5260.403,
+      "median": 841.9475,
+      "min": 253.8404
+    },
+    "queue_p99_ms": {
+      "count": 10,
+      "max": 5346.0731,
+      "median": 846.6744,
+      "min": 255.8085
+    },
+    "reasoning_tokens": 2969,
+    "redelivered": {
+      "count": 10,
+      "max": 0.0,
+      "median": 0.0,
+      "min": 0.0
+    },
+    "throughput_msg_s": {
+      "count": 10,
+      "max": 666.1799,
+      "median": 223.4835,
+      "min": 13.5434
+    },
+    "total_tokens": 5797,
+    "trials": 10,
+    "wall_ms": {
+      "count": 10,
+      "max": 2595.0754,
+      "median": 223.3768,
+      "min": 64.4323
+    }
+  },
+  "experiment": "r5_model_coordination",
+  "failures": [],
+  "finished_at": "2026-12-19T12:16:07Z",
+  "host_snapshot": {
+    "captured_at": "2026-12-19T12:15:18Z",
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_count": 48,
+    "hostname": "lambda10",
+    "kernel": "5.15.0-177-generic",
+    "loadavg": [
+      12.497,
+      15.317,
+      12.346
+    ],
+    "mem_available_kb": 219608124,
+    "mem_total_kb": 263754660,
+    "nice": 19,
+    "other_user_runnable": 0,
+    "platform": "linux",
+    "python": "3.12.16",
+    "rlimits": {
+      "RLIMIT_AS": [
+        2147483648,
+        2147483648
+      ],
+      "RLIMIT_CPU": [
+        120,
+        120
+      ],
+      "RLIMIT_FSIZE": [
+        67108864,
+        67108864
+      ],
+      "RLIMIT_NOFILE": [
+        256,
+        256
+      ],
+      "RLIMIT_NPROC": [
+        1029821,
+        1029821
+      ]
+    },
+    "sqlite": "3.54.1"
+  },
+  "label": "",
+  "model_calls_total": 11,
+  "model_settings": {
+    "api_base": "https://rosetta-gateway.invalid",
+    "api_key_env": "MANSIO_ROSETTA_API_KEY",
+    "api_key_present": true,
+    "api_key_recorded": false,
+    "cost_note": "Rosetta /v1/models metadata exposes no pricing fields; token usage and latency are recorded; no cost estimate is invented",
+    "cost_status": "unavailable",
+    "cost_usd": null,
+    "name": "inkling-2-small",
+    "pricing_metadata_checked": true
+  },
+  "parameters": {
+    "api_base": "https://rosetta-gateway.invalid",
+    "busy_timeout_ms": 10000,
+    "cell_timeout_s": 30.0,
+    "cells": [
+      "24:2",
+      "24:4",
+      "24:8",
+      "24:16",
+      "24:32",
+      "100:2",
+      "100:4",
+      "100:8",
+      "100:16",
+      "100:32"
+    ],
+    "connect_to": "rosetta-gateway.invalid:443:local-tunnel",
+    "lease_ms": 30000,
+    "max_retries": 1,
+    "max_tokens": 1024,
+    "model": "inkling-2-small",
+    "model_timeout_s": 30.0,
+    "ready_timeout_s": 15.0,
+    "temperature": 0.0,
+    "total_budget_s": 180.0,
+    "warmup_cell": "8:2",
+    "work_ms": 1.0
+  },
+  "paths": {
+    "active_fs": "ext4",
+    "active_root": "$MANSIO_LOCAL_ACTIVE",
+    "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
+    "shared_fs": "nfs4",
+    "shared_root": "$MANSIO_SHARED_ROOT"
+  },
+  "policy": {
+    "checked": true,
+    "decision": "bounded sequential model-assisted coordination trials with 1-CPU affinity, nice 19, ulimits, per-cell timeout, total budget, and load/memory stop conditions",
+    "lambda10_classification": "CELS managed compute environment (LAMBDA) listed under managed compute for the 240 data center; CELS policy directs CPU-heavy jobs to compute nodes and prohibits them on home/login nodes",
+    "site_owner_specific_approval": "unconfirmed: no local permission/quota file or ticket found; user explicitly confirmed lambda10 + inkling-2-small for Mansio research within site policy and bounded resource safety",
+    "sources": [
+      "https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/",
+      "https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/",
+      "https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/"
+    ]
+  },
+  "safety": {
+    "cell_timeout_s": 30.0,
+    "contention_stop_metric": "other_user_runnable_tasks",
+    "cpu_affinity": [
+      0
+    ],
+    "max_load1": 4.0,
+    "max_other_user_runnable": 4.0,
+    "max_retries": 1,
+    "max_total_rss_mb": 2048.0,
+    "min_avail_mb": 32768.0,
+    "model_concurrency_requests": 1,
+    "model_timeout_s": 30.0,
+    "nice": 19,
+    "outer_runner_ulimits": {
+      "cpu_s": 120,
+      "file_size_kib": 65536,
+      "open_files": 256,
+      "virtual_memory_kib": 2097152
+    },
+    "total_budget_s": 180.0,
+    "worker_rlimits": {
+      "RLIMIT_AS_mib": 512,
+      "RLIMIT_CPU_s": 20,
+      "RLIMIT_FSIZE_mib": 64,
+      "RLIMIT_NOFILE": 128
+    }
+  },
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "r5_model_coordination.py": "a7567ce82add5405f561b712ad6a86e93604d7d135a46688430d4090f1c3648f",
+    "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f",
+    "scaling_worker.py": "00dcf63231171fba3960a43a6861d374bf2244163d27d3ceacc5762f4ae48c89"
+  },
+  "shared_sqlite_artifacts_after": [],
+  "source_commits": {
+    "experiment_script_dir": "6cd8719915f6",
+    "pr594_minimal_core_src": "754e348ad930"
+  },
+  "started_at": "2026-12-19T12:15:18Z",
+  "status": "complete",
+  "stopped": null,
+  "trials": [
+    {
+      "assignment_matches_execution": true,
+      "consumers": 2,
+      "elapsed_ms": 292.448,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 2,
+        "correctness": {
+          "acked_total": 24,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 24,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 24
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 24
+        },
+        "cpu_memory": {
+          "process_count": 2,
+          "workers_cpu_s": 0.193562,
+          "workers_maxrss_kb": 35664,
+          "workers_sum_maxrss_kb": 71328
+        },
+        "fairness": {
+          "active_workers": 2,
+          "gini_acked": 0.0,
+          "gini_claims": 0.0,
+          "max_acked": 12,
+          "mean_acked": 12.0,
+          "min_acked": 12,
+          "per_worker_acked": [
+            12,
+            12
+          ],
+          "per_worker_claims": [
+            12,
+            12
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 24,
+            "max": 6.7152,
+            "min": 0.4694,
+            "p50": 0.9354,
+            "p95": 1.8424,
+            "p99": 6.7152,
+            "sum": 33.1076
+          },
+          "barrier_to_ack": {
+            "count": 24,
+            "max": 64.4323,
+            "min": 4.9467,
+            "p50": 29.0549,
+            "p95": 61.8671,
+            "p99": 64.4323,
+            "sum": 789.9383
+          },
+          "claim_call": {
+            "count": 24,
+            "max": 4.6233,
+            "min": 0.4604,
+            "p50": 0.5386,
+            "p95": 1.9422,
+            "p99": 4.6233,
+            "sum": 18.8735
+          },
+          "queue": {
+            "count": 24,
+            "max": 255.8085,
+            "min": 209.3666,
+            "p50": 227.3115,
+            "p95": 253.8404,
+            "p99": 255.8085,
+            "sum": 5537.9014
+          },
+          "service": {
+            "count": 24,
+            "max": 8.2434,
+            "min": 1.525,
+            "p50": 2.0334,
+            "p95": 3.0328,
+            "p99": 8.2434,
+            "sum": 59.3492
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 50,
+            "max": 18.3651,
+            "min": 0.0058,
+            "p50": 0.0066,
+            "p95": 1.0991,
+            "p99": 18.3651,
+            "sum": 28.4127
+          },
+          "by_op": {
+            "ack": {
+              "count": 24,
+              "max": 1.0996,
+              "min": 0.0058,
+              "p50": 0.0174,
+              "p95": 1.0991,
+              "p99": 1.0996,
+              "sum": 9.8774
+            },
+            "claim": {
+              "count": 24,
+              "max": 0.0102,
+              "min": 0.0058,
+              "p50": 0.0063,
+              "p95": 0.0098,
+              "p99": 0.0102,
+              "sum": 0.1629
+            },
+            "init": {
+              "count": 2,
+              "max": 18.3651,
+              "min": 0.0074,
+              "p50": 0.0074,
+              "p95": 18.3651,
+              "p99": 18.3651,
+              "sum": 18.3725
+            }
+          },
+          "gt_0_1ms": 10,
+          "gt_1ms": 10,
+          "total_ms": 28.4127,
+          "tx_count": 50
+        },
+        "messages": 24,
+        "per_worker": [
+          {
+            "acked": 12,
+            "acked_ids_sha256": "c144dc6f8000dadd4f650b8d24034e9a1eec4baca0066c1ebdf418d8ed6c5ea4",
+            "claim_attempts": 12,
+            "claims": 12,
+            "cpu_s": 0.09811,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 5.5427,
+            "max_acks": 12,
+            "maxrss_kb": 35664,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.024527,
+            "user_s": 0.073583,
+            "worker_index": 0
+          },
+          {
+            "acked": 12,
+            "acked_ids_sha256": "8ff45483798e103f1fda6b5e601a26b41286ef3939a5df8506c4241b006d7152",
+            "claim_attempts": 12,
+            "claims": 12,
+            "cpu_s": 0.095452,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 22.87,
+            "max_acks": 12,
+            "maxrss_kb": 35664,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.01909,
+            "user_s": 0.076362,
+            "worker_index": 1
+          }
+        ],
+        "process_wall_ms": 64.4346,
+        "spawn_ms": 17.259,
+        "throughput_msg_s": 372.484,
+        "trial": "m24-c2",
+        "wall_ms": 64.4323,
+        "work_ms": 1.0
+      },
+      "messages": 24,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 236,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 169,
+            "total_tokens": 355
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 1897.3151,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 236,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 169,
+              "total_tokens": 355
+            }
+          }
+        ],
+        "content_sha256": "ce7cc21472ce7c03d581ebede0d3eaedea6504e1a97222aafbc3c60d9cc8b47d",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 1897.3151,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,2,4,6,8,10,12,14,16,18,20,22],[1,3,5,7,9,11,13,15,17,19,21,23]]}",
+        "request_id": "chatcmpl-a5133ce6eb5119a5",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 236,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 169,
+          "total_tokens": 355
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22
+          ],
+          [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15,
+            17,
+            19,
+            21,
+            23
+          ]
+        ],
+        "gini": 0.0,
+        "max": 12,
+        "min": 12,
+        "per_worker_counts": [
+          12,
+          12
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m24-c2",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 4,
+      "elapsed_ms": 451.157,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 4,
+        "correctness": {
+          "acked_total": 24,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 24,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 24
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 24
+        },
+        "cpu_memory": {
+          "process_count": 4,
+          "workers_cpu_s": 0.334149,
+          "workers_maxrss_kb": 35724,
+          "workers_sum_maxrss_kb": 142896
+        },
+        "fairness": {
+          "active_workers": 4,
+          "gini_acked": 0.0,
+          "gini_claims": 0.0,
+          "max_acked": 6,
+          "mean_acked": 6.0,
+          "min_acked": 6,
+          "per_worker_acked": [
+            6,
+            6,
+            6,
+            6
+          ],
+          "per_worker_claims": [
+            6,
+            6,
+            6,
+            6
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 24,
+            "max": 60.8398,
+            "min": 0.5467,
+            "p50": 1.6449,
+            "p95": 11.2556,
+            "p99": 60.8398,
+            "sum": 106.911
+          },
+          "barrier_to_ack": {
+            "count": 24,
+            "max": 83.4477,
+            "min": 7.4012,
+            "p50": 34.9163,
+            "p95": 81.1608,
+            "p99": 83.4477,
+            "sum": 865.2202
+          },
+          "claim_call": {
+            "count": 24,
+            "max": 5.4013,
+            "min": 0.4487,
+            "p50": 0.5407,
+            "p95": 2.923,
+            "p99": 5.4013,
+            "sum": 21.5329
+          },
+          "queue": {
+            "count": 24,
+            "max": 425.1001,
+            "min": 341.7907,
+            "p50": 375.521,
+            "p95": 423.556,
+            "p99": 425.1001,
+            "sum": 8977.5102
+          },
+          "service": {
+            "count": 24,
+            "max": 61.8997,
+            "min": 1.6053,
+            "p50": 2.7364,
+            "p95": 12.313,
+            "p99": 61.8997,
+            "sum": 133.7175
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 52,
+            "max": 59.7487,
+            "min": 0.005,
+            "p50": 0.0088,
+            "p95": 18.4493,
+            "p99": 59.7487,
+            "sum": 132.4541
+          },
+          "by_op": {
+            "ack": {
+              "count": 24,
+              "max": 59.7487,
+              "min": 0.0069,
+              "p50": 1.0718,
+              "p95": 1.094,
+              "p99": 59.7487,
+              "sum": 77.0354
+            },
+            "claim": {
+              "count": 24,
+              "max": 0.0228,
+              "min": 0.005,
+              "p50": 0.0065,
+              "p95": 0.0089,
+              "p99": 0.0228,
+              "sum": 0.1758
+            },
+            "init": {
+              "count": 4,
+              "max": 33.5989,
+              "min": 0.0083,
+              "p50": 3.1864,
+              "p95": 33.5989,
+              "p99": 33.5989,
+              "sum": 55.2429
+            }
+          },
+          "gt_0_1ms": 20,
+          "gt_1ms": 20,
+          "total_ms": 132.4541,
+          "tx_count": 52
+        },
+        "messages": 24,
+        "per_worker": [
+          {
+            "acked": 6,
+            "acked_ids_sha256": "8bc834cff3d9cf22f240244cb43fb0b762e73d47788c346f65ccdba44e0ed577",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.085245,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 67.2626,
+            "max_acks": 6,
+            "maxrss_kb": 35724,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.014207,
+            "user_s": 0.071038,
+            "worker_index": 0
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "6a2cc03f5657603da66bc8b5691c86c404745f97626b2f7ac4703a6d6e3ce284",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.08422,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 22.819,
+            "max_acks": 6,
+            "maxrss_kb": 35724,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.021055,
+            "user_s": 0.063165,
+            "worker_index": 1
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "b8ca17821789edf14569cc6635002a8b17fc589817455f3af487c25b1bf6b8e8",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.082825,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 37.9681,
+            "max_acks": 6,
+            "maxrss_kb": 35724,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.009202,
+            "user_s": 0.073623,
+            "worker_index": 2
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "6ac039db9ee009ebe262343b17bfba82fa3a69edfac6ffa0a6269bc1cb2cec99",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.081859,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 4.4044,
+            "max_acks": 6,
+            "maxrss_kb": 35724,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.018604,
+            "user_s": 0.063255,
+            "worker_index": 3
+          }
+        ],
+        "process_wall_ms": 83.4509,
+        "spawn_ms": 41.439,
+        "throughput_msg_s": 287.6053,
+        "trial": "m24-c4",
+        "wall_ms": 83.4477,
+        "work_ms": 1.0
+      },
+      "messages": 24,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 235,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 164,
+            "total_tokens": 354
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 1727.7654,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 235,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 164,
+              "total_tokens": 354
+            }
+          }
+        ],
+        "content_sha256": "9b3328b33f6854adafbb688307a5bb3ebdb10d3242569f5fff0801e71a390462",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 1727.7654,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,4,8,12,16,20],[1,5,9,13,17,21],[2,6,10,14,18,22],[3,7,11,15,19,23]]}",
+        "request_id": "chatcmpl-aeedc68e2d74ff86",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 235,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 164,
+          "total_tokens": 354
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            4,
+            8,
+            12,
+            16,
+            20
+          ],
+          [
+            1,
+            5,
+            9,
+            13,
+            17,
+            21
+          ],
+          [
+            2,
+            6,
+            10,
+            14,
+            18,
+            22
+          ],
+          [
+            3,
+            7,
+            11,
+            15,
+            19,
+            23
+          ]
+        ],
+        "gini": 0.0,
+        "max": 6,
+        "min": 6,
+        "per_worker_counts": [
+          6,
+          6,
+          6,
+          6
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m24-c4",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 8,
+      "elapsed_ms": 830.83,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 8,
+        "correctness": {
+          "acked_total": 24,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 24,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 24
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 24
+        },
+        "cpu_memory": {
+          "process_count": 8,
+          "workers_cpu_s": 0.64678,
+          "workers_maxrss_kb": 35764,
+          "workers_sum_maxrss_kb": 286112
+        },
+        "fairness": {
+          "active_workers": 8,
+          "gini_acked": 0.0,
+          "gini_claims": 0.0,
+          "max_acked": 3,
+          "mean_acked": 3.0,
+          "min_acked": 3,
+          "per_worker_acked": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "per_worker_claims": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 24,
+            "max": 10.9666,
+            "min": 0.6594,
+            "p50": 1.0526,
+            "p95": 3.7041,
+            "p99": 10.9666,
+            "sum": 42.1463
+          },
+          "barrier_to_ack": {
+            "count": 24,
+            "max": 150.6008,
+            "min": 9.6492,
+            "p50": 58.9009,
+            "p95": 148.2453,
+            "p99": 150.6008,
+            "sum": 1694.0003
+          },
+          "claim_call": {
+            "count": 24,
+            "max": 111.1047,
+            "min": 0.4615,
+            "p50": 0.5858,
+            "p95": 85.4431,
+            "p99": 111.1047,
+            "sum": 322.4994
+          },
+          "queue": {
+            "count": 24,
+            "max": 802.0172,
+            "min": 653.6503,
+            "p50": 712.1583,
+            "p95": 800.4425,
+            "p99": 802.0172,
+            "sum": 17281.4497
+          },
+          "service": {
+            "count": 24,
+            "max": 12.0179,
+            "min": 1.7155,
+            "p50": 2.1198,
+            "p95": 5.2015,
+            "p99": 12.0179,
+            "sum": 70.7634
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 56,
+            "max": 109.7294,
+            "min": 0.0051,
+            "p50": 0.0181,
+            "p95": 58.3568,
+            "p99": 109.7294,
+            "sum": 437.1015
+          },
+          "by_op": {
+            "ack": {
+              "count": 24,
+              "max": 1.0988,
+              "min": 0.0062,
+              "p50": 0.0239,
+              "p95": 1.0953,
+              "p99": 1.0988,
+              "sum": 13.0968
+            },
+            "claim": {
+              "count": 24,
+              "max": 109.7294,
+              "min": 0.0051,
+              "p50": 0.0066,
+              "p95": 84.2276,
+              "p99": 109.7294,
+              "sum": 294.2148
+            },
+            "init": {
+              "count": 8,
+              "max": 22.3627,
+              "min": 0.0074,
+              "p50": 20.3143,
+              "p95": 22.3627,
+              "p99": 22.3627,
+              "sum": 129.7899
+            }
+          },
+          "gt_0_1ms": 24,
+          "gt_1ms": 24,
+          "total_ms": 437.1015,
+          "tx_count": 56
+        },
+        "messages": 24,
+        "per_worker": [
+          {
+            "acked": 3,
+            "acked_ids_sha256": "cd94605a178e7d4058b8d3e9c6f50fff4fa13a02bebe2206e3ba07b4dc4830a4",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.085599,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 104.5923,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.028533,
+            "user_s": 0.057066,
+            "worker_index": 0
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "a55cb96b467e9569bd9d6655a8cd8b2c74f1ea489204b80d1adc59443ddf0257",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083963,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 27.5407,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.019376,
+            "user_s": 0.064587,
+            "worker_index": 1
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "0b7c800da8272e1a753186c17aefc715ac48686a47fc0d37419d86c70c1692d4",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083279,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 129.7645,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.016015,
+            "user_s": 0.067264,
+            "worker_index": 2
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "a6b88acacf36043bce4f9d6a27a79aba148ede50d7fba6b2eed2f187e7b9698a",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.08144,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 6.9026,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.030004,
+            "user_s": 0.051436,
+            "worker_index": 3
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "b0acf4ade069b98dad5f00a2608c21163756ac674d3aa6fba83d7a1433e2cdd0",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.079461,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 80.0031,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-4",
+            "recipient": "worker-4",
+            "system_s": 0.009932,
+            "user_s": 0.069529,
+            "worker_index": 4
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "a049df8ff706843c4915e09f13d176395d9cb6bc3f4db851d9570f9a2d0a8bc3",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.078653,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 24.8265,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-5",
+            "recipient": "worker-5",
+            "system_s": 0.031461,
+            "user_s": 0.047192,
+            "worker_index": 5
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "c67687da413f98d07c71f8271dbb899f7264845d4c3320c51a7a35434fbb8084",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.077686,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 60.1852,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-6",
+            "recipient": "worker-6",
+            "system_s": 0.012947,
+            "user_s": 0.064739,
+            "worker_index": 6
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "fb3c2b3c13c7dcd8b01cf7e8fa5825f343611c19dcb0641da3ac67b3fc261134",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.076699,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 3.2866,
+            "max_acks": 3,
+            "maxrss_kb": 35764,
+            "owner": "model-w-7",
+            "recipient": "worker-7",
+            "system_s": 0.028762,
+            "user_s": 0.047937,
+            "worker_index": 7
+          }
+        ],
+        "process_wall_ms": 150.6031,
+        "spawn_ms": 129.624,
+        "throughput_msg_s": 159.3617,
+        "trial": "m24-c8",
+        "wall_ms": 150.6008,
+        "work_ms": 1.0
+      },
+      "messages": 24,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 260,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 181,
+            "total_tokens": 379
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 1854.1626,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 260,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 181,
+              "total_tokens": 379
+            }
+          }
+        ],
+        "content_sha256": "31cafc352dc7b2b3bf0729fab96c37153a40c57bb431b099ecd07d43eb7cb761",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 1854.1626,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,8,16],[1,9,17],[2,10,18],[3,11,19],[4,12,20],[5,13,21],[6,14,22],[7,15,23]]}",
+        "request_id": "chatcmpl-a3cc134497a05744",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 260,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 181,
+          "total_tokens": 379
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            8,
+            16
+          ],
+          [
+            1,
+            9,
+            17
+          ],
+          [
+            2,
+            10,
+            18
+          ],
+          [
+            3,
+            11,
+            19
+          ],
+          [
+            4,
+            12,
+            20
+          ],
+          [
+            5,
+            13,
+            21
+          ],
+          [
+            6,
+            14,
+            22
+          ],
+          [
+            7,
+            15,
+            23
+          ]
+        ],
+        "gini": 0.0,
+        "max": 3,
+        "min": 3,
+        "per_worker_counts": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m24-c8",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 16,
+      "elapsed_ms": 2204.497,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 16,
+        "correctness": {
+          "acked_total": 24,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 24,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 24
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 24
+        },
+        "cpu_memory": {
+          "process_count": 16,
+          "workers_cpu_s": 1.302878,
+          "workers_maxrss_kb": 35812,
+          "workers_sum_maxrss_kb": 572992
+        },
+        "fairness": {
+          "active_workers": 16,
+          "gini_acked": 0.166667,
+          "gini_claims": 0.166667,
+          "max_acked": 2,
+          "mean_acked": 1.5,
+          "min_acked": 1,
+          "per_worker_acked": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "per_worker_claims": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 24,
+            "max": 13.7474,
+            "min": 0.6202,
+            "p50": 0.8349,
+            "p95": 4.9792,
+            "p99": 13.7474,
+            "sum": 38.7365
+          },
+          "barrier_to_ack": {
+            "count": 24,
+            "max": 867.6199,
+            "min": 13.7753,
+            "p50": 157.4517,
+            "p95": 766.7063,
+            "p99": 867.6199,
+            "sum": 6420.7783
+          },
+          "claim_call": {
+            "count": 24,
+            "max": 10.6705,
+            "min": 0.47,
+            "p50": 1.1586,
+            "p95": 8.8463,
+            "p99": 10.6705,
+            "sum": 43.0309
+          },
+          "queue": {
+            "count": 24,
+            "max": 2165.4814,
+            "min": 1309.5651,
+            "p50": 1465.2844,
+            "p95": 2065.2283,
+            "p99": 2165.4814,
+            "sum": 37678.7534
+          },
+          "service": {
+            "count": 24,
+            "max": 14.8079,
+            "min": 1.6768,
+            "p50": 1.9007,
+            "p95": 10.2213,
+            "p99": 14.8079,
+            "sum": 68.9383
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 64,
+            "max": 855.1279,
+            "min": 0.0053,
+            "p50": 0.0115,
+            "p95": 551.6371,
+            "p99": 855.1279,
+            "sum": 4562.4042
+          },
+          "by_op": {
+            "ack": {
+              "count": 24,
+              "max": 1.0962,
+              "min": 0.0071,
+              "p50": 0.0129,
+              "p95": 1.0823,
+              "p99": 1.0962,
+              "sum": 2.4699
+            },
+            "claim": {
+              "count": 24,
+              "max": 0.0169,
+              "min": 0.0053,
+              "p50": 0.0065,
+              "p95": 0.0119,
+              "p99": 0.0169,
+              "sum": 0.1762
+            },
+            "init": {
+              "count": 16,
+              "max": 855.1279,
+              "min": 0.0074,
+              "p50": 147.9772,
+              "p95": 855.1279,
+              "p99": 855.1279,
+              "sum": 4559.758
+            }
+          },
+          "gt_0_1ms": 17,
+          "gt_1ms": 17,
+          "total_ms": 4562.4042,
+          "tx_count": 64
+        },
+        "messages": 24,
+        "per_worker": [
+          {
+            "acked": 2,
+            "acked_ids_sha256": "d1273470143e129c72ade910af89844f5ba825a78556cb315156245189e1d13a",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.088959,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 119.2978,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.019768,
+            "user_s": 0.069191,
+            "worker_index": 0
+          },
+          {
+            "acked": 2,
+            "acked_ids_sha256": "d1e501745ad8f1ab0d5071e829e256c104fb2691953b786291416e2ad65d7503",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.086224,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 148.008,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.011246,
+            "user_s": 0.074978,
+            "worker_index": 1
+          },
+          {
+            "acked": 2,
+            "acked_ids_sha256": "bafb4e5e49b249ec0a2a2b3f2776d8788bbb69c93e742acd71ce4c8736c83df9",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.085846,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 38.6211,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.020439,
+            "user_s": 0.065407,
+            "worker_index": 2
+          },
+          {
+            "acked": 2,
+            "acked_ids_sha256": "1892038c1475740ecb9999629dd90db9dcdb8118d7c9428c997e01ff5b31e63f",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.084326,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 86.6124,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.010999,
+            "user_s": 0.073327,
+            "worker_index": 3
+          },
+          {
+            "acked": 2,
+            "acked_ids_sha256": "e282f4bd2e51dd803fcb44289fcca93a68429cbf526218e0bfc09a052189469e",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.083523,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 349.0358,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-4",
+            "recipient": "worker-4",
+            "system_s": 0.022779,
+            "user_s": 0.060744,
+            "worker_index": 4
+          },
+          {
+            "acked": 2,
+            "acked_ids_sha256": "becd1c2a3a9170802399eb541b8d1f766eff9d3d9214056aa8b55b4689440513",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.081374,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 23.1071,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-5",
+            "recipient": "worker-5",
+            "system_s": 0.015257,
+            "user_s": 0.066117,
+            "worker_index": 5
+          },
+          {
+            "acked": 2,
+            "acked_ids_sha256": "4946b5d6523f54e4fdf8d37b7af5407a930c6aac352312ca32ab98fc21bf4611",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.080869,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 252.1516,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-6",
+            "recipient": "worker-6",
+            "system_s": 0.018379,
+            "user_s": 0.06249,
+            "worker_index": 6
+          },
+          {
+            "acked": 2,
+            "acked_ids_sha256": "842feddb39a945c2197accf7fe83c8a37b7720331eb93a76588e234d602a3fe7",
+            "claim_attempts": 2,
+            "claims": 2,
+            "cpu_s": 0.081109,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 551.6833,
+            "max_acks": 2,
+            "maxrss_kb": 35812,
+            "owner": "model-w-7",
+            "recipient": "worker-7",
+            "system_s": 0.010814,
+            "user_s": 0.070295,
+            "worker_index": 7
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "781ffff0657699ae245546505380b00d289a662f8a636914c65e5eeebe86ead8",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.080259,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 62.172,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-8",
+            "recipient": "worker-8",
+            "system_s": 0.003648,
+            "user_s": 0.076611,
+            "worker_index": 8
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "b37fd9e30b305414eaa8c1cd9750a3fdcefdff0020552a605d57ccc0113ce73b",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.079699,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 654.3,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-9",
+            "recipient": "worker-9",
+            "system_s": 0.017711,
+            "user_s": 0.061988,
+            "worker_index": 9
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "b6da176b35cf70c964500434924c47f100a940b020aaa2b5631f5c68a3c6ac94",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.079167,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 201.5894,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-10",
+            "recipient": "worker-10",
+            "system_s": 0.012179,
+            "user_s": 0.066988,
+            "worker_index": 10
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "aef78c014a35a4a375933bc71a17377682c4fab0c6596224c7649c11b0caf115",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.078851,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 754.6982,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-11",
+            "recipient": "worker-11",
+            "system_s": 0.004638,
+            "user_s": 0.074213,
+            "worker_index": 11
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "c1f0431a9ec5af6f0361e3343d5629c6b33d62ed44e74eef9d5bb29a6b01a243",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.07891,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 855.1516,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-12",
+            "recipient": "worker-12",
+            "system_s": 0.024016,
+            "user_s": 0.054894,
+            "worker_index": 12
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "39ef7cb213dbda9f1498cc5da572e6b0ce2ae0e160e850f92e8d945d051c9f2c",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.078025,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 454.7919,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-13",
+            "recipient": "worker-13",
+            "system_s": 0.011146,
+            "user_s": 0.066879,
+            "worker_index": 13
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "628755fbbbd62a906bb4ecc7b9efebcb600b5d7578f1200f8e5956c60997dc6b",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.077682,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 10.0745,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-14",
+            "recipient": "worker-14",
+            "system_s": 0.020715,
+            "user_s": 0.056967,
+            "worker_index": 14
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "802c3970235fb65d555300a28c76d57118eb1b06b0041fe4ffcca420804d822e",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.078055,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1.1094,
+            "max_acks": 1,
+            "maxrss_kb": 35812,
+            "owner": "model-w-15",
+            "recipient": "worker-15",
+            "system_s": 0.022957,
+            "user_s": 0.055098,
+            "worker_index": 15
+          }
+        ],
+        "process_wall_ms": 867.6244,
+        "spawn_ms": 445.11,
+        "throughput_msg_s": 27.6619,
+        "trial": "m24-c16",
+        "wall_ms": 867.6199,
+        "work_ms": 1.0
+      },
+      "messages": 24,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 391,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 296,
+            "total_tokens": 510
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 2551.0381,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 391,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 296,
+              "total_tokens": 510
+            }
+          }
+        ],
+        "content_sha256": "086ff70c607707c323fb13f0a0482b8323dd6fd8a8467e33559b181471a7d1cc",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 2551.0381,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,1],[2,3],[4,5],[6,7],[8,9],[10,11],[12,13],[14,15],[16],[17],[18],[19],[20],[21],[22],[23]]}",
+        "request_id": "chatcmpl-aaccde784514d08d",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 391,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 296,
+          "total_tokens": 510
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            16
+          ],
+          [
+            17
+          ],
+          [
+            18
+          ],
+          [
+            19
+          ],
+          [
+            20
+          ],
+          [
+            21
+          ],
+          [
+            22
+          ],
+          [
+            23
+          ]
+        ],
+        "gini": 0.166667,
+        "max": 2,
+        "min": 1,
+        "per_worker_counts": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m24-c16",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 32,
+      "elapsed_ms": 4711.512,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 32,
+        "correctness": {
+          "acked_total": 24,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 24,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 24
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 24
+        },
+        "cpu_memory": {
+          "process_count": 32,
+          "workers_cpu_s": 2.789912,
+          "workers_maxrss_kb": 35932,
+          "workers_sum_maxrss_kb": 1149824
+        },
+        "fairness": {
+          "active_workers": 24,
+          "gini_acked": 0.25,
+          "gini_claims": 0.25,
+          "max_acked": 1,
+          "mean_acked": 0.75,
+          "min_acked": 0,
+          "per_worker_acked": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_worker_claims": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 24,
+            "max": 12.3635,
+            "min": 0.6348,
+            "p50": 0.8405,
+            "p95": 9.1117,
+            "p99": 12.3635,
+            "sum": 59.3293
+          },
+          "barrier_to_ack": {
+            "count": 24,
+            "max": 1772.081,
+            "min": 29.259,
+            "p50": 568.9885,
+            "p95": 1671.4305,
+            "p99": 1772.081,
+            "sum": 17076.1709
+          },
+          "claim_call": {
+            "count": 24,
+            "max": 17.118,
+            "min": 0.926,
+            "p50": 1.2982,
+            "p95": 1.5963,
+            "p99": 17.118,
+            "sum": 46.7783
+          },
+          "queue": {
+            "count": 24,
+            "max": 4567.8609,
+            "min": 2829.1975,
+            "p50": 3364.2907,
+            "p95": 4473.8433,
+            "p99": 4567.8609,
+            "sum": 84170.2884
+          },
+          "service": {
+            "count": 24,
+            "max": 16.8444,
+            "min": 1.6936,
+            "p50": 1.9091,
+            "p95": 11.1951,
+            "p99": 16.8444,
+            "sum": 113.8785
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 80,
+            "max": 1854.1927,
+            "min": 0.0056,
+            "p50": 0.0168,
+            "p95": 1558.1061,
+            "p99": 1854.1927,
+            "sum": 23391.7974
+          },
+          "by_op": {
+            "ack": {
+              "count": 24,
+              "max": 4.4914,
+              "min": 0.0084,
+              "p50": 0.0101,
+              "p95": 1.1167,
+              "p99": 4.4914,
+              "sum": 5.9016
+            },
+            "claim": {
+              "count": 24,
+              "max": 0.0078,
+              "min": 0.0056,
+              "p50": 0.0062,
+              "p95": 0.007,
+              "p99": 0.0078,
+              "sum": 0.1516
+            },
+            "init": {
+              "count": 32,
+              "max": 1854.1927,
+              "min": 0.008,
+              "p50": 547.9297,
+              "p95": 1853.7713,
+              "p99": 1854.1927,
+              "sum": 23385.7442
+            }
+          },
+          "gt_0_1ms": 33,
+          "gt_1ms": 33,
+          "total_ms": 23391.7974,
+          "tx_count": 80
+        },
+        "messages": 24,
+        "per_worker": [
+          {
+            "acked": 1,
+            "acked_ids_sha256": "63cddf4e061eac79c067892ace3663f22b7b707f763332c82834a24f54a7d83d",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.098599,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1663.1157,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.015595,
+            "user_s": 0.083004,
+            "worker_index": 0
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "05b9cf193ff5cca7aa068552957dc8c62da23baac1ae06bf9356d01d5d962b72",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.097913,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 351.183,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.019582,
+            "user_s": 0.078331,
+            "worker_index": 1
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "ddd6a4176a47ffc60b213f412c3d6a0387566db2a439ba87ee778a0ace15b9d0",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.096228,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 853.0673,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.02187,
+            "user_s": 0.074358,
+            "worker_index": 2
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "252944c136a7fae271e04f375f4345055477ce9068d4878b239fb70ae9a6a044",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.094683,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1.1309,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.022953,
+            "user_s": 0.07173,
+            "worker_index": 3
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "00fe66925e324c14be8e3c8d4fcc7788d1b501f431bd25ceac9eab446ae4532d",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.093023,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1156.7651,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-4",
+            "recipient": "worker-4",
+            "system_s": 0.022325,
+            "user_s": 0.070698,
+            "worker_index": 4
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "7d7cce8b2bfbe0ab907fa31272a8d727cb41a9a8b1a02d048838e42938db7584",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.091451,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 88.9499,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-5",
+            "recipient": "worker-5",
+            "system_s": 0.020784,
+            "user_s": 0.070667,
+            "worker_index": 5
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "c4ce4fcd88278eaae5724bf38350733b1a2782634a93531eb286cf74319e38b8",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.091389,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 648.8886,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-6",
+            "recipient": "worker-6",
+            "system_s": 0.012185,
+            "user_s": 0.079204,
+            "worker_index": 6
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "1459f89f4932fb82918e506e4f2644ddb242a9aa723908f838247dcca72d2436",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.089722,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1058.8849,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-7",
+            "recipient": "worker-7",
+            "system_s": 0.012817,
+            "user_s": 0.076905,
+            "worker_index": 7
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "881d2a16809d3bcadcb085ff0c2532a42dd8901d5d934c5301c443e12888821f",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.089433,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 40.5174,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-8",
+            "recipient": "worker-8",
+            "system_s": 0.010319,
+            "user_s": 0.079114,
+            "worker_index": 8
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "6f1c028422ab258074c7ae548f3a4717d6842c6e4014f543e580d9ea8c4e90d8",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.08849,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1251.9019,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-9",
+            "recipient": "worker-9",
+            "system_s": 0.009832,
+            "user_s": 0.078658,
+            "worker_index": 9
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "5f94b450f6f9172418951c6987eac6727bc644bae2362f3c9a4dc5e49281e1d7",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.088058,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 742.7546,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-10",
+            "recipient": "worker-10",
+            "system_s": 0.016773,
+            "user_s": 0.071285,
+            "worker_index": 10
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "14fb0d3d1a5abad1ac6780fc1545819b17012c7592668561c3b5adaf4889b875",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.088142,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1755.3955,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-11",
+            "recipient": "worker-11",
+            "system_s": 0.004006,
+            "user_s": 0.084136,
+            "worker_index": 11
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "693ffcb3ef5ac286c78549dcfa1ac05bc4b8e98216b1dd2a021a96d6a962c0f4",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.087603,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 546.6486,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-12",
+            "recipient": "worker-12",
+            "system_s": 0.016686,
+            "user_s": 0.070917,
+            "worker_index": 12
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "891bcb14e407cc4e48e72c41e8d6e67ce7062c88d841dc32d91266d32ddf9468",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.087488,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 246.3206,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-13",
+            "recipient": "worker-13",
+            "system_s": 0.008748,
+            "user_s": 0.07874,
+            "worker_index": 13
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "19f8c9ef2d3b2c163e92ac1f010246c8cb729fcfd5a31cc78af096a231430b90",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.08643,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 198.5326,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-14",
+            "recipient": "worker-14",
+            "system_s": 0.012964,
+            "user_s": 0.073466,
+            "worker_index": 14
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "6d7cc1cc1b0e6bf2091d776195af45411fd37aac39d51c0af6643b41d549dc33",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.087237,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1558.1217,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-15",
+            "recipient": "worker-15",
+            "system_s": 0.014539,
+            "user_s": 0.072698,
+            "worker_index": 15
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "781ffff0657699ae245546505380b00d289a662f8a636914c65e5eeebe86ead8",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.085358,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 12.1736,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-16",
+            "recipient": "worker-16",
+            "system_s": 0.009145,
+            "user_s": 0.076213,
+            "worker_index": 16
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "b37fd9e30b305414eaa8c1cd9750a3fdcefdff0020552a605d57ccc0113ce73b",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.085921,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 954.1423,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-17",
+            "recipient": "worker-17",
+            "system_s": 0.018088,
+            "user_s": 0.067833,
+            "worker_index": 17
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "b6da176b35cf70c964500434924c47f100a940b020aaa2b5631f5c68a3c6ac94",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.085677,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1350.5622,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-18",
+            "recipient": "worker-18",
+            "system_s": 0.007788,
+            "user_s": 0.077889,
+            "worker_index": 18
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "aef78c014a35a4a375933bc71a17377682c4fab0c6596224c7649c11b0caf115",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.085436,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 121.7691,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-19",
+            "recipient": "worker-19",
+            "system_s": 0.02215,
+            "user_s": 0.063286,
+            "worker_index": 19
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "c1f0431a9ec5af6f0361e3343d5629c6b33d62ed44e74eef9d5bb29a6b01a243",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.084482,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 69.3442,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-20",
+            "recipient": "worker-20",
+            "system_s": 0.014908,
+            "user_s": 0.069574,
+            "worker_index": 20
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "39ef7cb213dbda9f1498cc5da572e6b0ce2ae0e160e850f92e8d945d051c9f2c",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.084937,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1452.1237,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-21",
+            "recipient": "worker-21",
+            "system_s": 0.020223,
+            "user_s": 0.064714,
+            "worker_index": 21
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "628755fbbbd62a906bb4ecc7b9efebcb600b5d7578f1200f8e5956c60997dc6b",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.083663,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 144.3031,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-22",
+            "recipient": "worker-22",
+            "system_s": 0.022817,
+            "user_s": 0.060846,
+            "worker_index": 22
+          },
+          {
+            "acked": 1,
+            "acked_ids_sha256": "802c3970235fb65d555300a28c76d57118eb1b06b0041fe4ffcca420804d822e",
+            "claim_attempts": 1,
+            "claims": 1,
+            "cpu_s": 0.084595,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 442.1123,
+            "max_acks": 1,
+            "maxrss_kb": 35932,
+            "owner": "model-w-23",
+            "recipient": "worker-23",
+            "system_s": 0.023498,
+            "user_s": 0.061097,
+            "worker_index": 23
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.082864,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 547.9297,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-24",
+            "recipient": "worker-24",
+            "system_s": 0.015783,
+            "user_s": 0.067081,
+            "worker_index": 24
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.081507,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 958.3298,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-25",
+            "recipient": "worker-25",
+            "system_s": 0.016301,
+            "user_s": 0.065206,
+            "worker_index": 25
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.082287,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1254.0744,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-26",
+            "recipient": "worker-26",
+            "system_s": 0.017323,
+            "user_s": 0.064964,
+            "worker_index": 26
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.081231,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 58.1188,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-27",
+            "recipient": "worker-27",
+            "system_s": 0.004061,
+            "user_s": 0.07717,
+            "worker_index": 27
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.081753,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 149.069,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-28",
+            "recipient": "worker-28",
+            "system_s": 0.01858,
+            "user_s": 0.063173,
+            "worker_index": 28
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.081464,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 7.603,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-29",
+            "recipient": "worker-29",
+            "system_s": 0.020366,
+            "user_s": 0.061098,
+            "worker_index": 29
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.081933,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1853.7713,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-30",
+            "recipient": "worker-30",
+            "system_s": 0.016386,
+            "user_s": 0.065547,
+            "worker_index": 30
+          },
+          {
+            "acked": 0,
+            "acked_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "claim_attempts": 0,
+            "claims": 0,
+            "cpu_s": 0.080915,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1854.1927,
+            "max_acks": 0,
+            "maxrss_kb": 35932,
+            "owner": "model-w-31",
+            "recipient": "worker-31",
+            "system_s": 0.012448,
+            "user_s": 0.068467,
+            "worker_index": 31
+          }
+        ],
+        "process_wall_ms": 1871.0085,
+        "spawn_ms": 1669.635,
+        "throughput_msg_s": 13.5434,
+        "trial": "m24-c32",
+        "wall_ms": 1772.081,
+        "work_ms": 1.0
+      },
+      "messages": 24,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 407,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 280,
+            "total_tokens": 526
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 3021.0139,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 407,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 280,
+              "total_tokens": 526
+            }
+          }
+        ],
+        "content_sha256": "5a035f65efa899c8851eb0b7e136970a007b6391fa04e3fa66791fa8ed942887",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 3021.0139,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9],[10],[11],[12],[13],[14],[15],[16],[17],[18],[19],[20],[21],[22],[23],[],[],[],[],[],[],[],[]]}",
+        "request_id": "chatcmpl-a971d5fe48845274",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 407,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 280,
+          "total_tokens": 526
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ],
+          [
+            9
+          ],
+          [
+            10
+          ],
+          [
+            11
+          ],
+          [
+            12
+          ],
+          [
+            13
+          ],
+          [
+            14
+          ],
+          [
+            15
+          ],
+          [
+            16
+          ],
+          [
+            17
+          ],
+          [
+            18
+          ],
+          [
+            19
+          ],
+          [
+            20
+          ],
+          [
+            21
+          ],
+          [
+            22
+          ],
+          [
+            23
+          ],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "gini": 0.25,
+        "max": 1,
+        "min": 0,
+        "per_worker_counts": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m24-c32",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 2,
+      "elapsed_ms": 406.765,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 2,
+        "correctness": {
+          "acked_total": 100,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 100,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 100
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 100
+        },
+        "cpu_memory": {
+          "process_count": 2,
+          "workers_cpu_s": 0.20667,
+          "workers_maxrss_kb": 36140,
+          "workers_sum_maxrss_kb": 72280
+        },
+        "fairness": {
+          "active_workers": 2,
+          "gini_acked": 0.0,
+          "gini_claims": 0.0,
+          "max_acked": 50,
+          "mean_acked": 50.0,
+          "min_acked": 50,
+          "per_worker_acked": [
+            50,
+            50
+          ],
+          "per_worker_claims": [
+            50,
+            50
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 100,
+            "max": 8.1263,
+            "min": 0.4094,
+            "p50": 1.5354,
+            "p95": 1.8321,
+            "p99": 1.9416,
+            "sum": 132.2277
+          },
+          "barrier_to_ack": {
+            "count": 100,
+            "max": 150.1096,
+            "min": 4.11,
+            "p50": 75.4932,
+            "p95": 136.5257,
+            "p99": 142.0387,
+            "sum": 7428.3593
+          },
+          "claim_call": {
+            "count": 100,
+            "max": 1.6166,
+            "min": 0.3681,
+            "p50": 0.4329,
+            "p95": 0.5663,
+            "p99": 0.6227,
+            "sum": 45.8633
+          },
+          "queue": {
+            "count": 100,
+            "max": 351.9554,
+            "min": 205.4672,
+            "p50": 276.1606,
+            "p95": 332.9166,
+            "p99": 342.8243,
+            "sum": 27575.0277
+          },
+          "service": {
+            "count": 100,
+            "max": 9.1838,
+            "min": 1.4665,
+            "p50": 2.6474,
+            "p95": 2.8933,
+            "p99": 3.1079,
+            "sum": 242.1583
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 202,
+            "max": 1.7366,
+            "min": 0.0056,
+            "p50": 0.0111,
+            "p95": 1.098,
+            "p99": 1.109,
+            "sum": 77.4795
+          },
+          "by_op": {
+            "ack": {
+              "count": 100,
+              "max": 1.7366,
+              "min": 0.0111,
+              "p50": 1.0721,
+              "p95": 1.1041,
+              "p99": 1.1688,
+              "sum": 75.7135
+            },
+            "claim": {
+              "count": 100,
+              "max": 0.0177,
+              "min": 0.0056,
+              "p50": 0.0061,
+              "p95": 0.0097,
+              "p99": 0.0104,
+              "sum": 0.6495
+            },
+            "init": {
+              "count": 2,
+              "max": 1.109,
+              "min": 0.0075,
+              "p50": 0.0075,
+              "p95": 1.109,
+              "p99": 1.109,
+              "sum": 1.1165
+            }
+          },
+          "gt_0_1ms": 70,
+          "gt_1ms": 70,
+          "total_ms": 77.4795,
+          "tx_count": 202
+        },
+        "messages": 100,
+        "per_worker": [
+          {
+            "acked": 50,
+            "acked_ids_sha256": "58fd9a0f84ef54a2ae41ad392dcfc268ab499f789894b7e7d2ed326ed12b31db",
+            "claim_attempts": 50,
+            "claims": 50,
+            "cpu_s": 0.104683,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 40.1939,
+            "max_acks": 50,
+            "maxrss_kb": 36140,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.016356,
+            "user_s": 0.088327,
+            "worker_index": 0
+          },
+          {
+            "acked": 50,
+            "acked_ids_sha256": "db25daa16e81c36054e4398cac29e3b1259b3d7ed0d70aa0ba0f605f4aab7738",
+            "claim_attempts": 50,
+            "claims": 50,
+            "cpu_s": 0.101987,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 37.2855,
+            "max_acks": 50,
+            "maxrss_kb": 36140,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.037086,
+            "user_s": 0.064901,
+            "worker_index": 1
+          }
+        ],
+        "process_wall_ms": 150.1124,
+        "spawn_ms": 18.067,
+        "throughput_msg_s": 666.1799,
+        "trial": "m100-c2",
+        "wall_ms": 150.1096,
+        "work_ms": 1.0
+      },
+      "messages": 100,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 643,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 424,
+            "total_tokens": 762
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 3650.8588,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 643,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 424,
+              "total_tokens": 762
+            }
+          }
+        ],
+        "content_sha256": "731da59ecd91783ca5d2f2c4ac3d88b0adfd22b3a8ff52ebfe920909fdffa2c8",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 3650.8588,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49],[50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99]]}",
+        "request_id": "chatcmpl-b55c4d2d61d9c540",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 643,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 424,
+          "total_tokens": 762
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          [
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ]
+        ],
+        "gini": 0.0,
+        "max": 50,
+        "min": 50,
+        "per_worker_counts": [
+          50,
+          50
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m100-c2",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 4,
+      "elapsed_ms": 587.748,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 4,
+        "correctness": {
+          "acked_total": 100,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 100,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 100
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 100
+        },
+        "cpu_memory": {
+          "process_count": 4,
+          "workers_cpu_s": 0.349348,
+          "workers_maxrss_kb": 36176,
+          "workers_sum_maxrss_kb": 144704
+        },
+        "fairness": {
+          "active_workers": 4,
+          "gini_acked": 0.0,
+          "gini_claims": 0.0,
+          "max_acked": 25,
+          "mean_acked": 25.0,
+          "min_acked": 25,
+          "per_worker_acked": [
+            25,
+            25,
+            25,
+            25
+          ],
+          "per_worker_claims": [
+            25,
+            25,
+            25,
+            25
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 100,
+            "max": 70.6225,
+            "min": 0.4091,
+            "p50": 1.5881,
+            "p95": 9.0408,
+            "p99": 54.0213,
+            "sum": 382.0559
+          },
+          "barrier_to_ack": {
+            "count": 100,
+            "max": 197.4729,
+            "min": 7.543,
+            "p50": 88.7298,
+            "p95": 176.8778,
+            "p99": 195.3005,
+            "sum": 9016.7437
+          },
+          "claim_call": {
+            "count": 100,
+            "max": 5.2709,
+            "min": 0.4101,
+            "p50": 0.4932,
+            "p95": 0.7675,
+            "p99": 2.7938,
+            "sum": 57.7385
+          },
+          "queue": {
+            "count": 100,
+            "max": 539.6184,
+            "min": 349.2088,
+            "p50": 432.9935,
+            "p95": 495.5587,
+            "p99": 537.9129,
+            "sum": 43206.7189
+          },
+          "service": {
+            "count": 100,
+            "max": 71.8484,
+            "min": 1.4639,
+            "p50": 2.6787,
+            "p95": 10.0987,
+            "p99": 55.0786,
+            "sum": 491.1084
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 204,
+            "max": 63.8343,
+            "min": 0.0054,
+            "p50": 0.0068,
+            "p95": 8.2078,
+            "p99": 53.5229,
+            "sum": 397.4543
+          },
+          "by_op": {
+            "ack": {
+              "count": 100,
+              "max": 63.8343,
+              "min": 0.0058,
+              "p50": 1.0726,
+              "p95": 8.5389,
+              "p99": 53.5229,
+              "sum": 306.2972
+            },
+            "claim": {
+              "count": 100,
+              "max": 0.0181,
+              "min": 0.0054,
+              "p50": 0.0062,
+              "p95": 0.0099,
+              "p99": 0.018,
+              "sum": 0.67
+            },
+            "init": {
+              "count": 4,
+              "max": 53.7072,
+              "min": 0.0073,
+              "p50": 3.1715,
+              "p95": 53.7072,
+              "p99": 53.7072,
+              "sum": 90.4871
+            }
+          },
+          "gt_0_1ms": 73,
+          "gt_1ms": 73,
+          "total_ms": 397.4543,
+          "tx_count": 204
+        },
+        "messages": 100,
+        "per_worker": [
+          {
+            "acked": 25,
+            "acked_ids_sha256": "6384b57a1c37f16b78f5c03cbc35548e337113336676fcc5ed3839697e1d90c1",
+            "claim_attempts": 25,
+            "claims": 25,
+            "cpu_s": 0.08969,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 76.2615,
+            "max_acks": 25,
+            "maxrss_kb": 36176,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.014948,
+            "user_s": 0.074742,
+            "worker_index": 0
+          },
+          {
+            "acked": 25,
+            "acked_ids_sha256": "9931c5ad1adcb8ac4b4610413e0fac557d4293c1c9a8b9b806b530e3c7ea366a",
+            "claim_attempts": 25,
+            "claims": 25,
+            "cpu_s": 0.088588,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 133.7724,
+            "max_acks": 25,
+            "maxrss_kb": 36176,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.035435,
+            "user_s": 0.053153,
+            "worker_index": 1
+          },
+          {
+            "acked": 25,
+            "acked_ids_sha256": "360d34f7fabbec2403a012cb6e7959ebe0a797cf4b1a02fbb82e9720950b3370",
+            "claim_attempts": 25,
+            "claims": 25,
+            "cpu_s": 0.086812,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 76.5825,
+            "max_acks": 25,
+            "maxrss_kb": 36176,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.017362,
+            "user_s": 0.06945,
+            "worker_index": 2
+          },
+          {
+            "acked": 25,
+            "acked_ids_sha256": "0f025639d2938532ff90f0bf6ce5bef1842d8ce511d743b8f31e7510195a5561",
+            "claim_attempts": 25,
+            "claims": 25,
+            "cpu_s": 0.084258,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 110.8379,
+            "max_acks": 25,
+            "maxrss_kb": 36176,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.029307,
+            "user_s": 0.054951,
+            "worker_index": 3
+          }
+        ],
+        "process_wall_ms": 197.4761,
+        "spawn_ms": 42.582,
+        "throughput_msg_s": 506.3986,
+        "trial": "m100-c4",
+        "wall_ms": 197.4729,
+        "work_ms": 1.0
+      },
+      "messages": 100,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 619,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 396,
+            "total_tokens": 738
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 3283.6791,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 619,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 396,
+              "total_tokens": 738
+            }
+          }
+        ],
+        "content_sha256": "7de62ad4b7f2996e99d762224c4c9a3092cf83f013e8afb1b07e92501fb2004e",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 3283.6791,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24],[25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49],[50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74],[75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99]]}",
+        "request_id": "chatcmpl-b8116bdca42f791e",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 619,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 396,
+          "total_tokens": 738
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24
+          ],
+          [
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          [
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74
+          ],
+          [
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ]
+        ],
+        "gini": 0.0,
+        "max": 25,
+        "min": 25,
+        "per_worker_counts": [
+          25,
+          25,
+          25,
+          25
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m100-c4",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 8,
+      "elapsed_ms": 965.21,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 8,
+        "correctness": {
+          "acked_total": 100,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 100,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 100
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 100
+        },
+        "cpu_memory": {
+          "process_count": 8,
+          "workers_cpu_s": 0.670641,
+          "workers_maxrss_kb": 36212,
+          "workers_sum_maxrss_kb": 289696
+        },
+        "fairness": {
+          "active_workers": 8,
+          "gini_acked": 0.02,
+          "gini_claims": 0.02,
+          "max_acked": 13,
+          "mean_acked": 12.5,
+          "min_acked": 12,
+          "per_worker_acked": [
+            13,
+            13,
+            13,
+            13,
+            12,
+            12,
+            12,
+            12
+          ],
+          "per_worker_claims": [
+            13,
+            13,
+            13,
+            13,
+            12,
+            12,
+            12,
+            12
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 100,
+            "max": 104.4805,
+            "min": 0.4594,
+            "p50": 1.5583,
+            "p95": 25.7435,
+            "p99": 79.5199,
+            "sum": 564.5215
+          },
+          "barrier_to_ack": {
+            "count": 100,
+            "max": 249.2808,
+            "min": 8.9976,
+            "p50": 129.8452,
+            "p95": 230.7899,
+            "p99": 245.7084,
+            "sum": 12259.628
+          },
+          "claim_call": {
+            "count": 100,
+            "max": 10.1231,
+            "min": 0.395,
+            "p50": 0.484,
+            "p95": 1.6752,
+            "p99": 6.3649,
+            "sum": 82.7817
+          },
+          "queue": {
+            "count": 100,
+            "max": 892.7386,
+            "min": 679.8642,
+            "p50": 799.0106,
+            "p95": 883.4526,
+            "p99": 891.3317,
+            "sum": 78719.9399
+          },
+          "service": {
+            "count": 100,
+            "max": 105.5429,
+            "min": 1.5181,
+            "p50": 2.6708,
+            "p95": 27.2272,
+            "p99": 80.5811,
+            "sum": 674.9244
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 208,
+            "max": 180.468,
+            "min": 0.0055,
+            "p50": 0.0096,
+            "p95": 15.5184,
+            "p99": 104.9729,
+            "sum": 970.6164
+          },
+          "by_op": {
+            "ack": {
+              "count": 100,
+              "max": 103.9579,
+              "min": 0.0059,
+              "p50": 1.0739,
+              "p95": 15.5184,
+              "p99": 78.9262,
+              "sum": 466.2695
+            },
+            "claim": {
+              "count": 100,
+              "max": 0.0111,
+              "min": 0.0055,
+              "p50": 0.0065,
+              "p95": 0.0098,
+              "p99": 0.0105,
+              "sum": 0.6853
+            },
+            "init": {
+              "count": 8,
+              "max": 180.468,
+              "min": 0.008,
+              "p50": 20.136,
+              "p95": 180.468,
+              "p99": 180.468,
+              "sum": 503.6617
+            }
+          },
+          "gt_0_1ms": 82,
+          "gt_1ms": 82,
+          "total_ms": 970.6164,
+          "tx_count": 208
+        },
+        "messages": 100,
+        "per_worker": [
+          {
+            "acked": 13,
+            "acked_ids_sha256": "866b935b563d56cd5c1c09330507440d1fe29b83813c378330414cd20294812a",
+            "claim_attempts": 13,
+            "claims": 13,
+            "cpu_s": 0.0883,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 154.2323,
+            "max_acks": 13,
+            "maxrss_kb": 36212,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.004647,
+            "user_s": 0.083653,
+            "worker_index": 0
+          },
+          {
+            "acked": 13,
+            "acked_ids_sha256": "6f3553fc0865373d0bc1ebb65db3420c283465ccc161a1558ed4b5d64c79120b",
+            "claim_attempts": 13,
+            "claims": 13,
+            "cpu_s": 0.087361,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 54.0166,
+            "max_acks": 13,
+            "maxrss_kb": 36212,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.01248,
+            "user_s": 0.074881,
+            "worker_index": 1
+          },
+          {
+            "acked": 13,
+            "acked_ids_sha256": "2fad826dd7c19f2f42a9eb0632f699c65b423f495e84f8c4809f3911047f0860",
+            "claim_attempts": 13,
+            "claims": 13,
+            "cpu_s": 0.086403,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 118.8882,
+            "max_acks": 13,
+            "maxrss_kb": 36212,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.004547,
+            "user_s": 0.081856,
+            "worker_index": 2
+          },
+          {
+            "acked": 13,
+            "acked_ids_sha256": "6ec7208560e16034c2c9a4bd7739362b8714f4ed105074b2f1b29c1659654c11",
+            "claim_attempts": 13,
+            "claims": 13,
+            "cpu_s": 0.084161,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 7.6595,
+            "max_acks": 13,
+            "maxrss_kb": 36212,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.029273,
+            "user_s": 0.054888,
+            "worker_index": 3
+          },
+          {
+            "acked": 12,
+            "acked_ids_sha256": "308843245efdcf72ce36ce938a648fb983e7ae5432da5b305b68f1c04baab850",
+            "claim_attempts": 12,
+            "claims": 12,
+            "cpu_s": 0.082961,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 76.9157,
+            "max_acks": 12,
+            "maxrss_kb": 36212,
+            "owner": "model-w-4",
+            "recipient": "worker-4",
+            "system_s": 0.017283,
+            "user_s": 0.065678,
+            "worker_index": 4
+          },
+          {
+            "acked": 12,
+            "acked_ids_sha256": "daee39261a2f7bd95d4a63d823d46d4b804539adb1cc97a3fe13935ad7f4004c",
+            "claim_attempts": 12,
+            "claims": 12,
+            "cpu_s": 0.081256,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 205.7178,
+            "max_acks": 12,
+            "maxrss_kb": 36212,
+            "owner": "model-w-5",
+            "recipient": "worker-5",
+            "system_s": 0.018751,
+            "user_s": 0.062505,
+            "worker_index": 5
+          },
+          {
+            "acked": 12,
+            "acked_ids_sha256": "c66ee30287d6c2e423d1a5b982cc6ca990bf9676af913d9a27e187488f0d4ccb",
+            "claim_attempts": 12,
+            "claims": 12,
+            "cpu_s": 0.080455,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 199.4498,
+            "max_acks": 12,
+            "maxrss_kb": 36212,
+            "owner": "model-w-6",
+            "recipient": "worker-6",
+            "system_s": 0.014198,
+            "user_s": 0.066257,
+            "worker_index": 6
+          },
+          {
+            "acked": 12,
+            "acked_ids_sha256": "666cb6e08f6583e91fc88abca0499b0bc6e4bdfb9f13904f60c40e8401409d56",
+            "claim_attempts": 12,
+            "claims": 12,
+            "cpu_s": 0.079744,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 153.7366,
+            "max_acks": 12,
+            "maxrss_kb": 36212,
+            "owner": "model-w-7",
+            "recipient": "worker-7",
+            "system_s": 0.022784,
+            "user_s": 0.05696,
+            "worker_index": 7
+          }
+        ],
+        "process_wall_ms": 249.2838,
+        "spawn_ms": 133.258,
+        "throughput_msg_s": 401.154,
+        "trial": "m100-c8",
+        "wall_ms": 249.2808,
+        "work_ms": 1.0
+      },
+      "messages": 100,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 450,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 219,
+            "total_tokens": 569
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 2644.0441,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 450,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 219,
+              "total_tokens": 569
+            }
+          }
+        ],
+        "content_sha256": "2b035074854c830de9c7c1eab9d6f0f592bffaae35964a925ae612c57b548bc4",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 2644.0441,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,1,2,3,4,5,6,7,8,9,10,11,12],[13,14,15,16,17,18,19,20,21,22,23,24,25],[26,27,28,29,30,31,32,33,34,35,36,37,38],[39,40,41,42,43,44,45,46,47,48,49,50,51],[52,53,54,55,56,57,58,59,60,61,62,63],[64,65,66,67,68,69,70,71,72,73,74,75],[76,77,78,79,80,81,82,83,84,85,86,87],[88,89,90,91,92,93,94,95,96,97,98,99]]}",
+        "request_id": "chatcmpl-856bc2950f7e04b9",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 450,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 219,
+          "total_tokens": 569
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25
+          ],
+          [
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38
+          ],
+          [
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51
+          ],
+          [
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          [
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75
+          ],
+          [
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          [
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ]
+        ],
+        "gini": 0.02,
+        "max": 13,
+        "min": 12,
+        "per_worker_counts": [
+          13,
+          13,
+          13,
+          13,
+          12,
+          12,
+          12,
+          12
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m100-c8",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 16,
+      "elapsed_ms": 2357.728,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 16,
+        "correctness": {
+          "acked_total": 100,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 100,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 100
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 100
+        },
+        "cpu_memory": {
+          "process_count": 16,
+          "workers_cpu_s": 1.325817,
+          "workers_maxrss_kb": 36240,
+          "workers_sum_maxrss_kb": 579840
+        },
+        "fairness": {
+          "active_workers": 16,
+          "gini_acked": 0.03,
+          "gini_claims": 0.03,
+          "max_acked": 7,
+          "mean_acked": 6.25,
+          "min_acked": 6,
+          "per_worker_acked": [
+            7,
+            7,
+            7,
+            7,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "per_worker_claims": [
+            7,
+            7,
+            7,
+            7,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 100,
+            "max": 18.9883,
+            "min": 0.4063,
+            "p50": 0.5936,
+            "p95": 1.904,
+            "p99": 8.8839,
+            "sum": 112.9337
+          },
+          "barrier_to_ack": {
+            "count": 100,
+            "max": 981.6325,
+            "min": 13.3268,
+            "p50": 214.6888,
+            "p95": 971.4126,
+            "p99": 979.5793,
+            "sum": 35873.7086
+          },
+          "claim_call": {
+            "count": 100,
+            "max": 8.9186,
+            "min": 0.422,
+            "p50": 0.4956,
+            "p95": 1.1496,
+            "p99": 6.7887,
+            "sum": 77.0239
+          },
+          "queue": {
+            "count": 100,
+            "max": 2320.5285,
+            "min": 1307.3854,
+            "p50": 1528.2717,
+            "p95": 2312.8469,
+            "p99": 2319.0562,
+            "sum": 167991.8154
+          },
+          "service": {
+            "count": 100,
+            "max": 20.0481,
+            "min": 1.4616,
+            "p50": 1.6532,
+            "p95": 2.9824,
+            "p99": 9.9969,
+            "sum": 219.9838
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 216,
+            "max": 960.8244,
+            "min": 0.0052,
+            "p50": 0.0065,
+            "p95": 115.6462,
+            "p99": 760.2958,
+            "sum": 5495.6442
+          },
+          "by_op": {
+            "ack": {
+              "count": 100,
+              "max": 10.4972,
+              "min": 0.0057,
+              "p50": 0.009,
+              "p95": 1.0868,
+              "p99": 8.2267,
+              "sum": 41.8472
+            },
+            "claim": {
+              "count": 100,
+              "max": 0.0184,
+              "min": 0.0052,
+              "p50": 0.0061,
+              "p95": 0.0091,
+              "p99": 0.012,
+              "sum": 0.652
+            },
+            "init": {
+              "count": 16,
+              "max": 960.8244,
+              "min": 0.0075,
+              "p50": 192.831,
+              "p95": 960.8244,
+              "p99": 960.8244,
+              "sum": 5453.145
+            }
+          },
+          "gt_0_1ms": 31,
+          "gt_1ms": 31,
+          "total_ms": 5495.6442,
+          "tx_count": 216
+        },
+        "messages": 100,
+        "per_worker": [
+          {
+            "acked": 7,
+            "acked_ids_sha256": "e1c3fca793593d4ef182d2e6530995fb0b4d9a453ca2413bbcf765bb16b9aaa5",
+            "claim_attempts": 7,
+            "claims": 7,
+            "cpu_s": 0.089657,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 88.5758,
+            "max_acks": 7,
+            "maxrss_kb": 36240,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.022414,
+            "user_s": 0.067243,
+            "worker_index": 0
+          },
+          {
+            "acked": 7,
+            "acked_ids_sha256": "873b645fd68ee5b5115227b4404deb1148e5df5ae66328b07c297b647c2b2f74",
+            "claim_attempts": 7,
+            "claims": 7,
+            "cpu_s": 0.087784,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 115.7483,
+            "max_acks": 7,
+            "maxrss_kb": 36240,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.025081,
+            "user_s": 0.062703,
+            "worker_index": 1
+          },
+          {
+            "acked": 7,
+            "acked_ids_sha256": "9e3e797f9c50a20370c69312d5d0b55b68883dd8d36b49c4c9fb7d6643a807c3",
+            "claim_attempts": 7,
+            "claims": 7,
+            "cpu_s": 0.087474,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 960.9399,
+            "max_acks": 7,
+            "maxrss_kb": 36240,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.012496,
+            "user_s": 0.074978,
+            "worker_index": 2
+          },
+          {
+            "acked": 7,
+            "acked_ids_sha256": "3c4001fe9a4065ccd3cb3ff7af591ce627c5aa2898103bd2108e2dcd8e2d6750",
+            "claim_attempts": 7,
+            "claims": 7,
+            "cpu_s": 0.086366,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 348.3991,
+            "max_acks": 7,
+            "maxrss_kb": 36240,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.014394,
+            "user_s": 0.071972,
+            "worker_index": 3
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "8c0bc9991e397f6efbab8e5561a6e4e2cbc0e48499f367632337549bfbb54a98",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.084837,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 760.3945,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-4",
+            "recipient": "worker-4",
+            "system_s": 0.007712,
+            "user_s": 0.077125,
+            "worker_index": 4
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "0248989584d6d918c02f774080cce9121590813c3d74d4cba0a5c91cf86c16b1",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.083527,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 61.0607,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-5",
+            "recipient": "worker-5",
+            "system_s": 0.016705,
+            "user_s": 0.066822,
+            "worker_index": 5
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "fdbbf7f372035c9b33b31c656625d77c27b19551b008f798c72f2cb05ca09543",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.0819,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 23.0769,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-6",
+            "recipient": "worker-6",
+            "system_s": 0.02275,
+            "user_s": 0.05915,
+            "worker_index": 6
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "9062aeebe3fbe2d8324d21167f5832d8f1c7190c4c477066a12a2af23ae058f2",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.081712,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 144.8344,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-7",
+            "recipient": "worker-7",
+            "system_s": 0.017023,
+            "user_s": 0.064689,
+            "worker_index": 7
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "c56b1ba43b3fe1365d8243c2b78e98d0611a951857075d597ab748761fe4956d",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.081716,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 858.0359,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-8",
+            "recipient": "worker-8",
+            "system_s": 0.018159,
+            "user_s": 0.063557,
+            "worker_index": 8
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "232536853691f7c5c271d5b2e9195bd8fa55a4fb5cb9d7a0706fb6e4db75f34a",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.080861,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 192.9321,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-9",
+            "recipient": "worker-9",
+            "system_s": 0.016846,
+            "user_s": 0.064015,
+            "worker_index": 9
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "719f0a8fe2e6f5711afda4c8ac61c4d62ce1bf0038c7cca69e5eb3b8a5df3088",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.080636,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 654.872,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-10",
+            "recipient": "worker-10",
+            "system_s": 0.02122,
+            "user_s": 0.059416,
+            "worker_index": 10
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "524c22c393e7dbd2bcc213ff9f51ac777e910b6c00922051d4f5dbdbbe022bcc",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.080342,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 249.296,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-11",
+            "recipient": "worker-11",
+            "system_s": 0.031244,
+            "user_s": 0.049098,
+            "worker_index": 11
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "09acb8c5cdc57fb14987ae5302efff2440129da093cffcd147316827ae086cd9",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.07986,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 552.8621,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-12",
+            "recipient": "worker-12",
+            "system_s": 0.01879,
+            "user_s": 0.06107,
+            "worker_index": 12
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "eb5f1a855e23e4e55b10bc8e39cd15ebe7096564f4e51e923f5f4a22c16cb83e",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.081027,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 450.8616,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-13",
+            "recipient": "worker-13",
+            "system_s": 0.021607,
+            "user_s": 0.05942,
+            "worker_index": 13
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "b1b59d15143e019fad68f130fc01b6bee53ff4381b6838e53b666f4b5e74941f",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.079475,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 20.1213,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-14",
+            "recipient": "worker-14",
+            "system_s": 0.023375,
+            "user_s": 0.0561,
+            "worker_index": 14
+          },
+          {
+            "acked": 6,
+            "acked_ids_sha256": "b793562519b01c51d1faef2467aef18b83d079f4ee90d4932c9dca0e237d5870",
+            "claim_attempts": 6,
+            "claims": 6,
+            "cpu_s": 0.078643,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 13.6336,
+            "max_acks": 6,
+            "maxrss_kb": 36240,
+            "owner": "model-w-15",
+            "recipient": "worker-15",
+            "system_s": 0.030583,
+            "user_s": 0.04806,
+            "worker_index": 15
+          }
+        ],
+        "process_wall_ms": 981.6348,
+        "spawn_ms": 452.702,
+        "throughput_msg_s": 101.8711,
+        "trial": "m100-c16",
+        "wall_ms": 981.6325,
+        "work_ms": 1.0
+      },
+      "messages": 100,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 571,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 324,
+            "total_tokens": 690
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 3068.6531,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 571,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 324,
+              "total_tokens": 690
+            }
+          }
+        ],
+        "content_sha256": "9b8816dfaf899f14b67997a6f10bdeefc693dacd3f6446fd0360a54b63e71b48",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 3068.6531,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,1,2,3,4,5,6],[7,8,9,10,11,12,13],[14,15,16,17,18,19,20],[21,22,23,24,25,26,27],[28,29,30,31,32,33],[34,35,36,37,38,39],[40,41,42,43,44,45],[46,47,48,49,50,51],[52,53,54,55,56,57],[58,59,60,61,62,63],[64,65,66,67,68,69],[70,71,72,73,74,75],[76,77,78,79,80,81],[82,83,84,85,86,87],[88,89,90,91,92,93],[94,95,96,97,98,99]]}",
+        "request_id": "chatcmpl-bf9fa72d7e2ed68c",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 571,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 324,
+          "total_tokens": 690
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          [
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          [
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27
+          ],
+          [
+            28,
+            29,
+            30,
+            31,
+            32,
+            33
+          ],
+          [
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          [
+            40,
+            41,
+            42,
+            43,
+            44,
+            45
+          ],
+          [
+            46,
+            47,
+            48,
+            49,
+            50,
+            51
+          ],
+          [
+            52,
+            53,
+            54,
+            55,
+            56,
+            57
+          ],
+          [
+            58,
+            59,
+            60,
+            61,
+            62,
+            63
+          ],
+          [
+            64,
+            65,
+            66,
+            67,
+            68,
+            69
+          ],
+          [
+            70,
+            71,
+            72,
+            73,
+            74,
+            75
+          ],
+          [
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          [
+            82,
+            83,
+            84,
+            85,
+            86,
+            87
+          ],
+          [
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          [
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ]
+        ],
+        "gini": 0.03,
+        "max": 7,
+        "min": 6,
+        "per_worker_counts": [
+          7,
+          7,
+          7,
+          7,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m100-c16",
+      "validation_error": null
+    },
+    {
+      "assignment_matches_execution": true,
+      "consumers": 32,
+      "elapsed_ms": 5410.992,
+      "execution_errors": [],
+      "execution_ok": true,
+      "fallback_used": false,
+      "mailbox": {
+        "busy_timeout_ms": 10000,
+        "consumers": 32,
+        "correctness": {
+          "acked_total": 100,
+          "attempt_values": [
+            1
+          ],
+          "db_row_count": 100,
+          "dead": 0,
+          "duplicates": 0,
+          "journal_mode": "wal",
+          "live_sqlite_local_only": true,
+          "missing_count": 0,
+          "missing_sample": [],
+          "not_acked_in_db": 0,
+          "redelivered_attempt_gt_1": 0,
+          "status_counts": {
+            "acked": 100
+          },
+          "unexpected_count": 0,
+          "unexpected_sample": [],
+          "unique_acked": 100
+        },
+        "cpu_memory": {
+          "process_count": 32,
+          "workers_cpu_s": 2.777853,
+          "workers_maxrss_kb": 36284,
+          "workers_sum_maxrss_kb": 1161088
+        },
+        "fairness": {
+          "active_workers": 32,
+          "gini_acked": 0.035,
+          "gini_claims": 0.035,
+          "max_acked": 4,
+          "mean_acked": 3.125,
+          "min_acked": 3,
+          "per_worker_acked": [
+            4,
+            4,
+            4,
+            4,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "per_worker_claims": [
+            4,
+            4,
+            4,
+            4,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        },
+        "latency_ms": {
+          "ack_call": {
+            "count": 100,
+            "max": 11.6047,
+            "min": 0.5238,
+            "p50": 0.7932,
+            "p95": 1.5605,
+            "p99": 1.9025,
+            "sum": 94.6374
+          },
+          "barrier_to_ack": {
+            "count": 100,
+            "max": 2595.0754,
+            "min": 21.3347,
+            "p50": 962.5155,
+            "p95": 2489.3824,
+            "p99": 2592.8707,
+            "sum": 107390.2836
+          },
+          "claim_call": {
+            "count": 100,
+            "max": 16.8355,
+            "min": 0.4001,
+            "p50": 0.6364,
+            "p95": 1.4349,
+            "p99": 2.0354,
+            "sum": 96.108
+          },
+          "queue": {
+            "count": 100,
+            "max": 5347.7623,
+            "min": 2765.0661,
+            "p50": 3725.02,
+            "p95": 5260.403,
+            "p99": 5346.0731,
+            "sum": 383741.9508
+          },
+          "service": {
+            "count": 100,
+            "max": 12.6625,
+            "min": 1.5795,
+            "p50": 1.85,
+            "p95": 2.6207,
+            "p99": 3.2157,
+            "sum": 201.4155
+          }
+        },
+        "lease_ms": 30000,
+        "lock_wait_ms": {
+          "all": {
+            "count": 232,
+            "max": 2570.031,
+            "min": 0.0053,
+            "p50": 0.0075,
+            "p95": 1463.3588,
+            "p99": 2377.7698,
+            "sum": 34583.9572
+          },
+          "by_op": {
+            "ack": {
+              "count": 100,
+              "max": 6.1401,
+              "min": 0.006,
+              "p50": 0.0094,
+              "p95": 1.0722,
+              "p99": 1.0801,
+              "sum": 12.7329
+            },
+            "claim": {
+              "count": 100,
+              "max": 0.0226,
+              "min": 0.0053,
+              "p50": 0.0066,
+              "p95": 0.0082,
+              "p99": 0.0092,
+              "sum": 0.689
+            },
+            "init": {
+              "count": 32,
+              "max": 2570.031,
+              "min": 0.0072,
+              "p50": 951.0662,
+              "p95": 2469.7345,
+              "p99": 2570.031,
+              "sum": 34570.5353
+            }
+          },
+          "gt_0_1ms": 37,
+          "gt_1ms": 37,
+          "total_ms": 34583.9572,
+          "tx_count": 232
+        },
+        "messages": 100,
+        "per_worker": [
+          {
+            "acked": 4,
+            "acked_ids_sha256": "6e68cbc9075cfd6901f2a09af786345d51bc0e94742b483d4c581a1880332e85",
+            "claim_attempts": 4,
+            "claims": 4,
+            "cpu_s": 0.097716,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 846.263,
+            "max_acks": 4,
+            "maxrss_kb": 36284,
+            "owner": "model-w-0",
+            "recipient": "worker-0",
+            "system_s": 0.024429,
+            "user_s": 0.073287,
+            "worker_index": 0
+          },
+          {
+            "acked": 4,
+            "acked_ids_sha256": "c1f584570cb2f8c831b07a8889e068d4e64e0cf17a9f58d2074a57d111149241",
+            "claim_attempts": 4,
+            "claims": 4,
+            "cpu_s": 0.096425,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 339.9488,
+            "max_acks": 4,
+            "maxrss_kb": 36284,
+            "owner": "model-w-1",
+            "recipient": "worker-1",
+            "system_s": 0.012053,
+            "user_s": 0.084372,
+            "worker_index": 1
+          },
+          {
+            "acked": 4,
+            "acked_ids_sha256": "4bedbd0010c91bcb1fe22b20335b9b5e519bd76ca43df76742fcd9f08f54086f",
+            "claim_attempts": 4,
+            "claims": 4,
+            "cpu_s": 0.093524,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 743.8728,
+            "max_acks": 4,
+            "maxrss_kb": 36284,
+            "owner": "model-w-2",
+            "recipient": "worker-2",
+            "system_s": 0.009871,
+            "user_s": 0.083653,
+            "worker_index": 2
+          },
+          {
+            "acked": 4,
+            "acked_ids_sha256": "63a5411dfd017f0ad17f0eb26dc27657a69ccfcbb608bcfe1136990fbf21664e",
+            "claim_attempts": 4,
+            "claims": 4,
+            "cpu_s": 0.092995,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 145.6194,
+            "max_acks": 4,
+            "maxrss_kb": 36284,
+            "owner": "model-w-3",
+            "recipient": "worker-3",
+            "system_s": 0.013285,
+            "user_s": 0.07971,
+            "worker_index": 3
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "b07811d8128d7faec670629db3eefeb71cacda223770ba98844af2fc9415aa3a",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.092095,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 244.1767,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-4",
+            "recipient": "worker-4",
+            "system_s": 0.019447,
+            "user_s": 0.072648,
+            "worker_index": 4
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "e267a5506d9ad93c69c959c958982b1ea09dc431808e697da415d3fd78372811",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.092324,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1261.2257,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-5",
+            "recipient": "worker-5",
+            "system_s": 0.017754,
+            "user_s": 0.07457,
+            "worker_index": 5
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "0e824fb82e0a425000dbca5ae794abcbe18cce8d0ec6ac9f9d36f74a77077611",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.091896,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 2377.8401,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-6",
+            "recipient": "worker-6",
+            "system_s": 0.027816,
+            "user_s": 0.06408,
+            "worker_index": 6
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "02fa2b059c16549ba1c24bdefb7d34382c47dcab9abd65e3deff0386bda2a141",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.087644,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 443.2304,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-7",
+            "recipient": "worker-7",
+            "system_s": 0.013146,
+            "user_s": 0.074498,
+            "worker_index": 7
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "d6e5bca25bf64130f1b2c8be596d2f0f39680f5db889e7aacc790c493ef06352",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.08869,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1565.7694,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-8",
+            "recipient": "worker-8",
+            "system_s": 0.003695,
+            "user_s": 0.084995,
+            "worker_index": 8
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "cc31d594ecfcff5549c143949768f8916ff04e823638bd48acdb87319d846063",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.088279,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 47.7219,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-9",
+            "recipient": "worker-9",
+            "system_s": 0.019934,
+            "user_s": 0.068345,
+            "worker_index": 9
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "5f4960d6f8de7543fcb41e3369e7a45c6a0b9b52b3d7fe50c0bef9844e257632",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.088105,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 2469.8023,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-10",
+            "recipient": "worker-10",
+            "system_s": 0.022984,
+            "user_s": 0.065121,
+            "worker_index": 10
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "65df78dc7cb77b6a83be8cf2b84259e56a9d316a9d966bb4c0089f1d7bf4c694",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.087055,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1067.292,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-11",
+            "recipient": "worker-11",
+            "system_s": 0.014509,
+            "user_s": 0.072546,
+            "worker_index": 11
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "d5f8444f6a4d0f782a9db15be29a85494f00a6aab0fd740ad105e3511f2230e4",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.086781,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1872.8224,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-12",
+            "recipient": "worker-12",
+            "system_s": 0.023616,
+            "user_s": 0.063165,
+            "worker_index": 12
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "55c991c31ea172e271a4667d4949bd449d67a2eb2124bf8593deb212e86e7b94",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.08565,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 64.5157,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-13",
+            "recipient": "worker-13",
+            "system_s": 0.012215,
+            "user_s": 0.073435,
+            "worker_index": 13
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "959b3f78d9056319005440b4a005418046fea1527b7126b12186b9ad4009b2a8",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.085073,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 2177.3282,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-14",
+            "recipient": "worker-14",
+            "system_s": 0.0,
+            "user_s": 0.085073,
+            "worker_index": 14
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "02cae10f4ba88ea02f9703a9ff9fc0c39c9b7eaf7d43b566d43412c38a787411",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.085687,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 95.4988,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-15",
+            "recipient": "worker-15",
+            "system_s": 0.022139,
+            "user_s": 0.063548,
+            "worker_index": 15
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "e6a602dbf74de05ec66050ca0b21d2e777ee0c9be4c3d1941fdb0caf501aa1cb",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.085098,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 951.1151,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-16",
+            "recipient": "worker-16",
+            "system_s": 0.015472,
+            "user_s": 0.069626,
+            "worker_index": 16
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "0bcedc585c5ce5be5c596cf68c34d921b560bceffd19176df94587804145b321",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.086207,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1971.6495,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-17",
+            "recipient": "worker-17",
+            "system_s": 0.033427,
+            "user_s": 0.05278,
+            "worker_index": 17
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "370a87301b6982608365fd57dfd9378da86f61b6133d3567b91544b19cda4140",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.084162,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 192.3496,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-18",
+            "recipient": "worker-18",
+            "system_s": 0.00561,
+            "user_s": 0.078552,
+            "worker_index": 18
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "df01f501993f9f1c9340a71f01a1cc2eca0a46ddb1cc8b23bb8ce491d49e0b6a",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.08527,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1668.5037,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-19",
+            "recipient": "worker-19",
+            "system_s": 0.014829,
+            "user_s": 0.070441,
+            "worker_index": 19
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "d5dac46383969b6a4147c617af133fe1ddc68588d50affd91b27bee592bf26e2",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.085506,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 2070.4031,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-20",
+            "recipient": "worker-20",
+            "system_s": 0.017152,
+            "user_s": 0.068354,
+            "worker_index": 20
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "21e655e2ff94e82df8637002508dbbc09e4b390e0897f0c73a8e6fed7ba2626f",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083874,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 550.5728,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-21",
+            "recipient": "worker-21",
+            "system_s": 0.027958,
+            "user_s": 0.055916,
+            "worker_index": 21
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "4109a020688d0e436bd6456f13faebaa7c7bc2700a1ac1a2272d1449c84387fd",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.084786,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 2570.0865,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-22",
+            "recipient": "worker-22",
+            "system_s": 0.02374,
+            "user_s": 0.061046,
+            "worker_index": 22
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "10932161c72431f41bd0e86a02c071f71b883da1c91401e940188a5b3e3d26b5",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083338,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1463.4265,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-23",
+            "recipient": "worker-23",
+            "system_s": 0.008961,
+            "user_s": 0.074377,
+            "worker_index": 23
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "4f6e67fb579db4cba142d2e283f8080bf902de5dda9dacd9feb3a0b7a1127224",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083476,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 640.9244,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-24",
+            "recipient": "worker-24",
+            "system_s": 0.029462,
+            "user_s": 0.054014,
+            "worker_index": 24
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "b30791ff675429772d6b9df30407ccd4181b22e592ab9f9a1c2cbd892b34c7b0",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083183,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 121.7407,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-25",
+            "recipient": "worker-25",
+            "system_s": 0.008756,
+            "user_s": 0.074427,
+            "worker_index": 25
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "dc6e0bc446a88bb759ba7b8e61310f6e914fceb60ad861024f6356ff6617bedc",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083016,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1171.4431,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-26",
+            "recipient": "worker-26",
+            "system_s": 0.03459,
+            "user_s": 0.048426,
+            "worker_index": 26
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "518f38a6bf83190328bea4fa845044ea03bcef4265bd91b5168b98f286f2f06a",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.083083,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1777.3101,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-27",
+            "recipient": "worker-27",
+            "system_s": 0.007553,
+            "user_s": 0.07553,
+            "worker_index": 27
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "3953a12f08c0e3f916ff157c7c0fbed1a7ec34668cc97897027d939a562106ba",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.082995,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 2282.4098,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-28",
+            "recipient": "worker-28",
+            "system_s": 0.006639,
+            "user_s": 0.076356,
+            "worker_index": 28
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "71fccfcf895fb2f2ed1b963d37727e7fe2b4181c98bcb06c693b8a33f2b04c6e",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.081891,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 3.2516,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-29",
+            "recipient": "worker-29",
+            "system_s": 0.015598,
+            "user_s": 0.066293,
+            "worker_index": 29
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "628bc1dc41c38e43fd323675fbd8e33fb47c0879265e5842cc83b20caa97c919",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.081372,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 24.6229,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-30",
+            "recipient": "worker-30",
+            "system_s": 0.017689,
+            "user_s": 0.063683,
+            "worker_index": 30
+          },
+          {
+            "acked": 3,
+            "acked_ids_sha256": "02ddefa11686532e473d009be2dcf2b522b3b2d4498e347c89093c6b3b5ab33c",
+            "claim_attempts": 3,
+            "claims": 3,
+            "cpu_s": 0.080657,
+            "empty_polls": 0,
+            "error_count": 0,
+            "exit_code": 0,
+            "lock_wait_ms": 1361.2199,
+            "max_acks": 3,
+            "maxrss_kb": 36284,
+            "owner": "model-w-31",
+            "recipient": "worker-31",
+            "system_s": 0.016131,
+            "user_s": 0.064526,
+            "worker_index": 31
+          }
+        ],
+        "process_wall_ms": 2595.0777,
+        "spawn_ms": 1652.941,
+        "throughput_msg_s": 38.5345,
+        "trial": "m100-c32",
+        "wall_ms": 2595.0754,
+        "work_ms": 1.0
+      },
+      "messages": 100,
+      "model": {
+        "attempt_usage": [
+          {
+            "completion_tokens": 795,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 516,
+            "total_tokens": 914
+          }
+        ],
+        "attempts": [
+          {
+            "attempt": 1,
+            "error": null,
+            "error_type": null,
+            "finish_reason": "stop",
+            "http_status": 200,
+            "latency_ms": 4231.7031,
+            "ok": true,
+            "usage": {
+              "completion_tokens": 795,
+              "prompt_tokens": 119,
+              "reasoning_tokens": 516,
+              "total_tokens": 914
+            }
+          }
+        ],
+        "content_sha256": "8cb448a8084ccbeb21cbe413368c720d9f30b3849674eb42bd20ea4e070ee6eb",
+        "cost_usd": null,
+        "finish_reason": "stop",
+        "http_status": 200,
+        "latency_ms": 4231.7031,
+        "name": "inkling-2-small",
+        "raw_content": "{\"assignments\":[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[16,17,18],[19,20,21],[22,23,24],[25,26,27],[28,29,30],[31,32,33],[34,35,36],[37,38,39],[40,41,42],[43,44,45],[46,47,48],[49,50,51],[52,53,54],[55,56,57],[58,59,60],[61,62,63],[64,65,66],[67,68,69],[70,71,72],[73,74,75],[76,77,78],[79,80,81],[82,83,84],[85,86,87],[88,89,90],[91,92,93],[94,95,96],[97,98,99]]}",
+        "request_id": "chatcmpl-a3d378159103e8dd",
+        "response_model": "inkling-2-small",
+        "usage": {
+          "calls": 1,
+          "completion_tokens": 795,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 516,
+          "total_tokens": 914
+        }
+      },
+      "model_ok": true,
+      "ok": true,
+      "plan": {
+        "assignments": [
+          [
+            0,
+            1,
+            2,
+            3
+          ],
+          [
+            4,
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10,
+            11
+          ],
+          [
+            12,
+            13,
+            14,
+            15
+          ],
+          [
+            16,
+            17,
+            18
+          ],
+          [
+            19,
+            20,
+            21
+          ],
+          [
+            22,
+            23,
+            24
+          ],
+          [
+            25,
+            26,
+            27
+          ],
+          [
+            28,
+            29,
+            30
+          ],
+          [
+            31,
+            32,
+            33
+          ],
+          [
+            34,
+            35,
+            36
+          ],
+          [
+            37,
+            38,
+            39
+          ],
+          [
+            40,
+            41,
+            42
+          ],
+          [
+            43,
+            44,
+            45
+          ],
+          [
+            46,
+            47,
+            48
+          ],
+          [
+            49,
+            50,
+            51
+          ],
+          [
+            52,
+            53,
+            54
+          ],
+          [
+            55,
+            56,
+            57
+          ],
+          [
+            58,
+            59,
+            60
+          ],
+          [
+            61,
+            62,
+            63
+          ],
+          [
+            64,
+            65,
+            66
+          ],
+          [
+            67,
+            68,
+            69
+          ],
+          [
+            70,
+            71,
+            72
+          ],
+          [
+            73,
+            74,
+            75
+          ],
+          [
+            76,
+            77,
+            78
+          ],
+          [
+            79,
+            80,
+            81
+          ],
+          [
+            82,
+            83,
+            84
+          ],
+          [
+            85,
+            86,
+            87
+          ],
+          [
+            88,
+            89,
+            90
+          ],
+          [
+            91,
+            92,
+            93
+          ],
+          [
+            94,
+            95,
+            96
+          ],
+          [
+            97,
+            98,
+            99
+          ]
+        ],
+        "gini": 0.035,
+        "max": 4,
+        "min": 3,
+        "per_worker_counts": [
+          4,
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ]
+      },
+      "plan_valid": true,
+      "trial": "m100-c32",
+      "validation_error": null
+    }
+  ],
+  "trials_completed": 10,
+  "trials_failed": 0,
+  "trials_ok": 10,
+  "trials_requested": 10,
+  "warmup": {
+    "assignment_matches_execution": true,
+    "consumers": 2,
+    "elapsed_ms": 251.742,
+    "execution_errors": [],
+    "execution_ok": true,
+    "fallback_used": false,
+    "mailbox": {
+      "busy_timeout_ms": 10000,
+      "consumers": 2,
+      "correctness": {
+        "acked_total": 8,
+        "attempt_values": [
+          1
+        ],
+        "db_row_count": 8,
+        "dead": 0,
+        "duplicates": 0,
+        "journal_mode": "wal",
+        "live_sqlite_local_only": true,
+        "missing_count": 0,
+        "missing_sample": [],
+        "not_acked_in_db": 0,
+        "redelivered_attempt_gt_1": 0,
+        "status_counts": {
+          "acked": 8
+        },
+        "unexpected_count": 0,
+        "unexpected_sample": [],
+        "unique_acked": 8
+      },
+      "cpu_memory": {
+        "process_count": 2,
+        "workers_cpu_s": 0.18624,
+        "workers_maxrss_kb": 35588,
+        "workers_sum_maxrss_kb": 71176
+      },
+      "fairness": {
+        "active_workers": 2,
+        "gini_acked": 0.0,
+        "gini_claims": 0.0,
+        "max_acked": 4,
+        "mean_acked": 4.0,
+        "min_acked": 4,
+        "per_worker_acked": [
+          4,
+          4
+        ],
+        "per_worker_claims": [
+          4,
+          4
+        ]
+      },
+      "latency_ms": {
+        "ack_call": {
+          "count": 8,
+          "max": 1.0678,
+          "min": 0.6719,
+          "p50": 0.8014,
+          "p95": 1.0678,
+          "p99": 1.0678,
+          "sum": 6.6461
+        },
+        "barrier_to_ack": {
+          "count": 8,
+          "max": 33.769,
+          "min": 4.8714,
+          "p50": 12.2005,
+          "p95": 33.769,
+          "p99": 33.769,
+          "sum": 154.6369
+        },
+        "claim_call": {
+          "count": 8,
+          "max": 1.9936,
+          "min": 0.5415,
+          "p50": 0.5505,
+          "p95": 1.9936,
+          "p99": 1.9936,
+          "sum": 6.578
+        },
+        "queue": {
+          "count": 8,
+          "max": 222.0406,
+          "min": 198.7972,
+          "p50": 203.2466,
+          "p95": 222.0406,
+          "p99": 222.0406,
+          "sum": 1681.5029
+        },
+        "service": {
+          "count": 8,
+          "max": 2.1354,
+          "min": 1.7284,
+          "p50": 1.8576,
+          "p95": 2.1354,
+          "p99": 2.1354,
+          "sum": 15.1157
+        }
+      },
+      "lease_ms": 30000,
+      "lock_wait_ms": {
+        "all": {
+          "count": 18,
+          "max": 21.3228,
+          "min": 0.0055,
+          "p50": 0.0064,
+          "p95": 21.3228,
+          "p99": 21.3228,
+          "sum": 21.4627
+        },
+        "by_op": {
+          "ack": {
+            "count": 8,
+            "max": 0.021,
+            "min": 0.0063,
+            "p50": 0.007,
+            "p95": 0.021,
+            "p99": 0.021,
+            "sum": 0.0823
+          },
+          "claim": {
+            "count": 8,
+            "max": 0.0071,
+            "min": 0.0055,
+            "p50": 0.006,
+            "p95": 0.0071,
+            "p99": 0.0071,
+            "sum": 0.0492
+          },
+          "init": {
+            "count": 2,
+            "max": 21.3228,
+            "min": 0.0084,
+            "p50": 0.0084,
+            "p95": 21.3228,
+            "p99": 21.3228,
+            "sum": 21.3313
+          }
+        },
+        "gt_0_1ms": 1,
+        "gt_1ms": 1,
+        "total_ms": 21.4627,
+        "tx_count": 18
+      },
+      "messages": 8,
+      "per_worker": [
+        {
+          "acked": 4,
+          "acked_ids_sha256": "6e68cbc9075cfd6901f2a09af786345d51bc0e94742b483d4c581a1880332e85",
+          "claim_attempts": 4,
+          "claims": 4,
+          "cpu_s": 0.0947,
+          "empty_polls": 0,
+          "error_count": 0,
+          "exit_code": 0,
+          "lock_wait_ms": 0.0641,
+          "max_acks": 4,
+          "maxrss_kb": 35588,
+          "owner": "model-w-0",
+          "recipient": "worker-0",
+          "system_s": 0.038741,
+          "user_s": 0.055959,
+          "worker_index": 0
+        },
+        {
+          "acked": 4,
+          "acked_ids_sha256": "c1f584570cb2f8c831b07a8889e068d4e64e0cf17a9f58d2074a57d111149241",
+          "claim_attempts": 4,
+          "claims": 4,
+          "cpu_s": 0.09154,
+          "empty_polls": 0,
+          "error_count": 0,
+          "exit_code": 0,
+          "lock_wait_ms": 21.3985,
+          "max_acks": 4,
+          "maxrss_kb": 35588,
+          "owner": "model-w-1",
+          "recipient": "worker-1",
+          "system_s": 0.015256,
+          "user_s": 0.076284,
+          "worker_index": 1
+        }
+      ],
+      "process_wall_ms": 33.771,
+      "spawn_ms": 15.021,
+      "throughput_msg_s": 236.9037,
+      "trial": "warmup-m8-c2",
+      "wall_ms": 33.769,
+      "work_ms": 1.0
+    },
+    "messages": 8,
+    "model": {
+      "attempt_usage": [
+        {
+          "completion_tokens": 131,
+          "prompt_tokens": 119,
+          "reasoning_tokens": 96,
+          "total_tokens": 250
+        }
+      ],
+      "attempts": [
+        {
+          "attempt": 1,
+          "error": null,
+          "error_type": null,
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 2317.9603,
+          "ok": true,
+          "usage": {
+            "completion_tokens": 131,
+            "prompt_tokens": 119,
+            "reasoning_tokens": 96,
+            "total_tokens": 250
+          }
+        }
+      ],
+      "content_sha256": "f5c6e471e5ab735314068c9de1cfad1c8b83f3739f8aa1b1a232e2a33ddcf638",
+      "cost_usd": null,
+      "finish_reason": "stop",
+      "http_status": 200,
+      "latency_ms": 2317.9603,
+      "name": "inkling-2-small",
+      "raw_content": "{\"assignments\":[[0,1,2,3],[4,5,6,7]]}",
+      "request_id": "chatcmpl-896a41be9dfbe592",
+      "response_model": "inkling-2-small",
+      "usage": {
+        "calls": 1,
+        "completion_tokens": 131,
+        "prompt_tokens": 119,
+        "reasoning_tokens": 96,
+        "total_tokens": 250
+      }
+    },
+    "model_ok": true,
+    "ok": true,
+    "plan": {
+      "assignments": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6,
+          7
+        ]
+      ],
+      "gini": 0.0,
+      "max": 4,
+      "min": 4,
+      "per_worker_counts": [
+        4,
+        4
+      ]
+    },
+    "plan_valid": true,
+    "trial": "warmup-m8-c2",
+    "validation_error": null
+  }
+}

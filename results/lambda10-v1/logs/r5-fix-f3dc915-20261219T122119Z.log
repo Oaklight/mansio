@@ -1,0 +1,12 @@
+MODEL warmup m8-c2: latency=2215.7136ms tokens=250 plan_valid=True wall=25.1015ms
+MODEL trial m24-c2: latency=1813.5816ms tokens=355 plan_valid=True plan_gini=0.0 wall=51.1406ms tput=469.2945/s gini=0.0 dup=0 redel=0
+MODEL trial m24-c4: latency=1679.8151ms tokens=354 plan_valid=True plan_gini=0.0 wall=68.8711ms tput=348.4771/s gini=0.0 dup=0 redel=0
+MODEL trial m24-c8: latency=1808.9066ms tokens=379 plan_valid=True plan_gini=0.0 wall=106.5539ms tput=225.2381/s gini=0.0 dup=0 redel=0
+MODEL trial m24-c16: latency=2508.3561ms tokens=510 plan_valid=True plan_gini=0.166667 wall=206.4255ms tput=116.2647/s gini=0.166667 dup=0 redel=0
+MODEL trial m24-c32: latency=2951.5972ms tokens=526 plan_valid=True plan_gini=0.25 wall=411.8656ms tput=58.2714/s gini=0.25 dup=0 redel=0
+MODEL trial m100-c2: latency=3566.6949ms tokens=762 plan_valid=True plan_gini=0.0 wall=211.3208ms tput=473.2142/s gini=0.0 dup=0 redel=0
+MODEL trial m100-c4: latency=3253.2818ms tokens=738 plan_valid=True plan_gini=0.0 wall=191.7617ms tput=521.4806/s gini=0.0 dup=0 redel=0
+MODEL trial m100-c8: latency=2611.5528ms tokens=569 plan_valid=True plan_gini=0.02 wall=207.6908ms tput=481.485/s gini=0.02 dup=0 redel=0
+MODEL trial m100-c16: latency=3005.7874ms tokens=690 plan_valid=True plan_gini=0.03 wall=340.7733ms tput=293.4502/s gini=0.03 dup=0 redel=0
+MODEL trial m100-c32: latency=4212.2361ms tokens=914 plan_valid=True plan_gini=0.035 wall=578.9072ms tput=172.7393/s gini=0.035 dup=0 redel=0
+RESULT r5 status=complete trials=10/10 calls=11/11

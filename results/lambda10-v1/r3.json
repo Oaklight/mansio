@@ -1,0 +1,395 @@
+{
+  "active_root": "$MANSIO_LOCAL_ACTIVE",
+  "bounded_fixed_work_only": true,
+  "cases": [
+    {
+      "detail": {
+        "rows": [
+          {
+            "acked_total": 24,
+            "consumers": 1,
+            "duplicates": 0,
+            "messages": 24,
+            "per_worker": [
+              24
+            ],
+            "wall_ms": 112.91,
+            "worker_stats": [
+              {
+                "acked": 24,
+                "claim_attempts": 24,
+                "empty_polls": 0
+              }
+            ]
+          },
+          {
+            "acked_total": 24,
+            "consumers": 2,
+            "duplicates": 0,
+            "messages": 24,
+            "per_worker": [
+              24,
+              0
+            ],
+            "wall_ms": 183.42,
+            "worker_stats": [
+              {
+                "acked": 24,
+                "claim_attempts": 24,
+                "empty_polls": 0
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              }
+            ]
+          },
+          {
+            "acked_total": 24,
+            "consumers": 4,
+            "duplicates": 0,
+            "messages": 24,
+            "per_worker": [
+              0,
+              24,
+              0,
+              0
+            ],
+            "wall_ms": 351.73,
+            "worker_stats": [
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 24,
+                "claim_attempts": 24,
+                "empty_polls": 0
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              }
+            ]
+          },
+          {
+            "acked_total": 24,
+            "consumers": 8,
+            "duplicates": 0,
+            "messages": 24,
+            "per_worker": [
+              0,
+              0,
+              0,
+              0,
+              24,
+              0,
+              0,
+              0
+            ],
+            "wall_ms": 709.19,
+            "worker_stats": [
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 24,
+                "claim_attempts": 24,
+                "empty_polls": 0
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              },
+              {
+                "acked": 0,
+                "claim_attempts": 1,
+                "empty_polls": 1
+              }
+            ]
+          }
+        ]
+      },
+      "duration_ms": 1422.102,
+      "name": "process_count_single_flight_coordination",
+      "ok": true
+    },
+    {
+      "detail": {
+        "complete": true,
+        "recipients": {
+          "alice": [
+            "alice-0",
+            "alice-1",
+            "alice-2"
+          ],
+          "bob": [
+            "bob-0",
+            "bob-1",
+            "bob-2"
+          ],
+          "carol": [
+            "carol-0",
+            "carol-1",
+            "carol-2"
+          ],
+          "dave": [
+            "dave-0",
+            "dave-1",
+            "dave-2"
+          ]
+        }
+      },
+      "duration_ms": 346.115,
+      "name": "per_recipient_isolation_multi_process",
+      "ok": true
+    },
+    {
+      "detail": {
+        "competing_consumers": 6,
+        "others_none": 5,
+        "winner": {
+          "attempt": 2,
+          "fence": 2,
+          "message_id": "m1",
+          "revision": 4
+        },
+        "winners": 1
+      },
+      "duration_ms": 1058.056,
+      "name": "crash_takeover_single_winner",
+      "ok": true
+    },
+    {
+      "detail": {
+        "supersede_acked_current_revision": {
+          "error": "cannot supersede message 'm1' in status 'acked'",
+          "outcome": "InvalidTransition"
+        },
+        "supersede_after_ack_stale_revision": {
+          "error": "revision conflict on 'm1': expected 1, actual 3",
+          "outcome": "RevisionConflict"
+        },
+        "supersede_pending": {
+          "fence": 1,
+          "outcome": "ok",
+          "revision": 2,
+          "status": "pending"
+        }
+      },
+      "duration_ms": 354.4,
+      "name": "supersede_vs_ack_cross_process",
+      "ok": true
+    },
+    {
+      "detail": {
+        "conflicting_outcomes": [
+          "IdConflict",
+          "ok",
+          "IdConflict",
+          "ok",
+          "IdConflict",
+          "ok"
+        ],
+        "identical_id_outcomes": 6
+      },
+      "duration_ms": 995.618,
+      "name": "duplicate_enqueue_cross_process",
+      "ok": true
+    },
+    {
+      "detail": {
+        "sqlite_sidecars_under_shared_root": []
+      },
+      "duration_ms": 239.117,
+      "name": "no_sqlite_files_under_shared_root",
+      "ok": true
+    }
+  ],
+  "experiment": "r3_coordination_patterns",
+  "failed": 0,
+  "finished_at": "2026-12-19T10:07:05Z",
+  "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
+  "messages_per_cell": 24,
+  "passed": 6,
+  "python": "3.12.16",
+  "scaling_rows": [
+    {
+      "acked_total": 24,
+      "consumers": 1,
+      "duplicates": 0,
+      "messages": 24,
+      "per_worker": [
+        24
+      ],
+      "wall_ms": 112.91,
+      "worker_stats": [
+        {
+          "acked": 24,
+          "claim_attempts": 24,
+          "empty_polls": 0
+        }
+      ]
+    },
+    {
+      "acked_total": 24,
+      "consumers": 2,
+      "duplicates": 0,
+      "messages": 24,
+      "per_worker": [
+        24,
+        0
+      ],
+      "wall_ms": 183.42,
+      "worker_stats": [
+        {
+          "acked": 24,
+          "claim_attempts": 24,
+          "empty_polls": 0
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        }
+      ]
+    },
+    {
+      "acked_total": 24,
+      "consumers": 4,
+      "duplicates": 0,
+      "messages": 24,
+      "per_worker": [
+        0,
+        24,
+        0,
+        0
+      ],
+      "wall_ms": 351.73,
+      "worker_stats": [
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 24,
+          "claim_attempts": 24,
+          "empty_polls": 0
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        }
+      ]
+    },
+    {
+      "acked_total": 24,
+      "consumers": 8,
+      "duplicates": 0,
+      "messages": 24,
+      "per_worker": [
+        0,
+        0,
+        0,
+        0,
+        24,
+        0,
+        0,
+        0
+      ],
+      "wall_ms": 709.19,
+      "worker_stats": [
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 24,
+          "claim_attempts": 24,
+          "empty_polls": 0
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        },
+        {
+          "acked": 0,
+          "claim_attempts": 1,
+          "empty_polls": 1
+        }
+      ]
+    }
+  ],
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "mailbox_worker.py": "198bd048137dea83bc02e21a8c61ed0743491a11150ed673b8b30f5c9311010f",
+    "r3_coordination_patterns.py": "753448a33a06e37e5aa68d89b6a80aa202e1d212d8fa6ef15d1ccb4baea02b4d"
+  },
+  "shared_root": "$MANSIO_SHARED_ROOT",
+  "source_commits": {
+    "experiment_script_dir": "4215fd96d80e",
+    "pr594_minimal_core_src": "754e348ad930"
+  },
+  "sqlite": "3.54.1",
+  "started_at": "2026-12-19T10:07:00Z"
+}

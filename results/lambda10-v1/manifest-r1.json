@@ -1,0 +1,62 @@
+{
+  "command": "$HOME/ml_lab/envs/pyco/bin/python3.12 -B $MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r1_notification_auth.py --v0-root $MANSIO_SHARED_ROOT/checkouts/mansio-v0-archive --diag-dir $MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/research/auth-diagnosis --active-root $MANSIO_LOCAL_ACTIVE --shared-root $MANSIO_SHARED_ROOT --seq 10 --out $MANSIO_SHARED_ROOT/results/lambda10-v1/r1.json",
+  "created_at": "2026-12-19T10:06:53Z",
+  "experiment": "R1",
+  "host": "lambda10",
+  "kernel": "5.15.0-177-generic",
+  "parameters": {
+    "r1_seq_per_cell": "10",
+    "r3_messages": "24"
+  },
+  "paths": {
+    "active_fs": "ext4   local-root-ext4",
+    "active_root": "$MANSIO_LOCAL_ACTIVE",
+    "cas_src": "$MANSIO_SHARED_ROOT/checkouts/v1-artifact-reduction-f704b56/src",
+    "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
+    "results_dir": "$MANSIO_SHARED_ROOT/results/lambda10-v1",
+    "shared_fs": "nfs4   nfs-server:/exports/shared",
+    "shared_root": "$MANSIO_SHARED_ROOT",
+    "v0_root": "$MANSIO_SHARED_ROOT/checkouts/mansio-v0-archive"
+  },
+  "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+  "python": "3.12.16",
+  "python_bin": "$HOME/ml_lab/envs/pyco/bin/python3.12",
+  "resource_limits": {
+    "concurrency_requests": 0,
+    "cpu_affinity": "0",
+    "nice": "19",
+    "sustained_load_benchmarks": false,
+    "ulimit_cpu_seconds": 120,
+    "ulimit_file_size_kib": 65536,
+    "ulimit_open_files": 256,
+    "ulimit_virtual_memory_kib": 2097152
+  },
+  "safety": {
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_benchmarks_run": false,
+    "site_policy_confirmed": false
+  },
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "mailbox_worker.py": "198bd048137dea83bc02e21a8c61ed0743491a11150ed673b8b30f5c9311010f",
+    "r0_local_correctness.py": "fc311e29f9fe49e1cf67348cbfb537c5736ef1e68ebb565de5e53270f9d248d1",
+    "r1_notification_auth.py": "217d365c93d797bbe4b8ead44fd85b08ca1dd6597c59cfe2d10c0d9f723dd5a0",
+    "r2_crash_redelivery.py": "5cac8b0fb10bfd4284a9fcb6702811f313a60ef3b6e935bd0ca5184d28f65944",
+    "r3_coordination_patterns.py": "753448a33a06e37e5aa68d89b6a80aa202e1d212d8fa6ef15d1ccb4baea02b4d",
+    "run_experiments.sh": "b9e4ff5625fa92271220f5aaf97733342c6997224e5d14076f6b987ff768de8d"
+  },
+  "source_commits": {
+    "experiment_script_dir": "4215fd96d80e",
+    "mansio_checkout_shared": "2810140c717a",
+    "pr594_minimal_core_src": "754e348ad930",
+    "pr595_artifact_reduction_src": "f704b5621459",
+    "v0_archive_worktree": "4e4b2a19b473"
+  },
+  "source_script": "$MANSIO_SHARED_ROOT/checkouts/research-lambda10-v1-experiments/scripts/migration/experiments/r1_notification_auth.py",
+  "sqlite": "3.54.1",
+  "worktree_dirty": {
+    "experiment_script_dir": false,
+    "pr594_minimal_core_src": false,
+    "pr595_artifact_reduction_src": false
+  }
+}

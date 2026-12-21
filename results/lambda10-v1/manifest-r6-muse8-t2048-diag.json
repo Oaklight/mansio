@@ -1,0 +1,105 @@
+{
+  "command": "$HOME/ml_lab/envs/pyco/bin/python3.12 -B $MANSIO_SHARED_ROOT/checkouts/research-lambda10-scaling-ladder/scripts/migration/experiments/r6_multi_model.py --active-root $MANSIO_LOCAL_ACTIVE --shared-root $MANSIO_SHARED_ROOT --mailbox-src $MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src --out $MANSIO_SHARED_ROOT/results/lambda10-v1/r6-muse8-t2048-diag.json --label muse8-t2048-diag --api-base https://rosetta-gateway.invalid --connect-to rosetta-gateway.invalid:443:local-tunnel --api-key-env MANSIO_ROSETTA_API_KEY --requested-models muse-spark-open --scales 8 --worker-slots 2 --task-seed 20261219 --model-seed 20261219 --max-tokens 2048 --max-prompt-chars 4000 --max-retries 1 --model-timeout-s 30 --concurrency 1 --max-requests-per-minute 60 --max-tokens-per-minute 30000 --max-total-calls 320 --max-total-tokens 250000 --total-budget-s 900 --max-load1 4.0 --min-avail-mb 32768 --limit-configs 1 --config-filter homogeneous:muse-spark-open",
+  "created_at": "2026-12-19T13:07:50Z",
+  "experiment": "r6",
+  "host": "lambda10",
+  "kernel": "5.15.0-177-generic",
+  "label": "muse8-t2048-diag",
+  "model": {
+    "api_key_env": "MANSIO_ROSETTA_API_KEY",
+    "api_key_present": true,
+    "api_key_recorded": false,
+    "cost_note": "Rosetta /v1/models metadata exposes no pricing fields",
+    "cost_status": "unavailable"
+  },
+  "parameters": {
+    "api_base": "https://rosetta-gateway.invalid",
+    "concurrency_requests": "1",
+    "config_filter": "homogeneous:muse-spark-open",
+    "connect_to": "rosetta-gateway.invalid:443:local-tunnel",
+    "limit_configs": "1",
+    "max_load1": "4.0",
+    "max_prompt_chars": "4000",
+    "max_requests_per_minute": "60",
+    "max_retries": "1",
+    "max_tokens": "2048",
+    "max_tokens_per_minute": "30000",
+    "max_total_calls": "320",
+    "max_total_tokens": "250000",
+    "min_avail_mb": "32768",
+    "model_aliases": "",
+    "model_seed": "20261219",
+    "model_timeout_s": "30",
+    "requested_models": "muse-spark-open",
+    "scales": "8",
+    "skip_availability_probes": "0",
+    "task_seed": "20261219",
+    "total_budget_s": "900",
+    "worker_slots": "2"
+  },
+  "paths": {
+    "active_fs": "ext4   local-root-ext4",
+    "active_root": "$MANSIO_LOCAL_ACTIVE",
+    "mailbox_src": "$MANSIO_SHARED_ROOT/checkouts/v1-minimal-core/src",
+    "result_json": "$MANSIO_SHARED_ROOT/results/lambda10-v1/r6-muse8-t2048-diag.json",
+    "results_dir": "$MANSIO_SHARED_ROOT/results/lambda10-v1",
+    "shared_fs": "nfs4   nfs-server:/exports/shared",
+    "shared_root": "$MANSIO_SHARED_ROOT"
+  },
+  "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+  "python": "3.12.16",
+  "python_bin": "$HOME/ml_lab/envs/pyco/bin/python3.12",
+  "resource_limits": {
+    "concurrency_requests": 1,
+    "cpu_affinity": "0",
+    "max_requests_per_minute": 60.0,
+    "max_tokens_per_minute": 30000.0,
+    "max_total_calls": 320,
+    "max_total_tokens": 250000,
+    "nice": "19",
+    "sustained_load_benchmarks": false,
+    "total_budget_s": 900.0,
+    "ulimit_cpu_seconds": 120,
+    "ulimit_file_size_kib": 65536,
+    "ulimit_open_files": 256,
+    "ulimit_virtual_memory_kib": 2097152
+  },
+  "safety": {
+    "bounded_fixed_work_only": true,
+    "contention_stop_metric": "other_user_runnable_tasks",
+    "host_classification": "CELS managed compute environment (LAMBDA); compute nodes permit CPU jobs",
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_benchmarks_run": false,
+    "site_owner_specific_approval": "unconfirmed",
+    "site_policy_checked": true,
+    "site_policy_confirmed": false,
+    "site_policy_sources": [
+      "https://help.cels.anl.gov/docs/getting-started-with-cels-computing/computing-resources/",
+      "https://help.cels.anl.gov/docs/linux/login-compute-and-home-nodes/",
+      "https://help.cels.anl.gov/2026/05/13/planned-outage-cels-systems-it-services-240-data-center-may-18-19-2026/"
+    ]
+  },
+  "script_sha256": {
+    "common.py": "e21afab624b69b62bfa38bee7b10ae3f53c9e181dc98715ed905168c3043dc73",
+    "model_http.py": "491fee4162a7d802dddce8f650bedb9b77bd3fc28590cb3f328453fc18a44219",
+    "r6_multi_model.py": "5575aa5f102a97321da8db3ec6a81902401569924cf3d59f366b8180cd8abea5",
+    "run_multi_model.sh": "92bc47c86b2395d9d059cab3d8655c3f4b2a5458771bba6058fb86f755282604",
+    "scaling_runtime.py": "7effd9f9bd758e7eb00dee3889f8ca602cfe58e36e3937d5dbab737f337b2b6f"
+  },
+  "source_commits": {
+    "experiment_script_dir": "d343ceb34d99",
+    "mansio_checkout_shared": "2810140c717a",
+    "pr594_minimal_core_src": "754e348ad930"
+  },
+  "source_script": "$MANSIO_SHARED_ROOT/checkouts/research-lambda10-scaling-ladder/scripts/migration/experiments/r6_multi_model.py",
+  "sqlite": "3.54.1",
+  "user_authorization": {
+    "basis": "user requested controlled multi-model R6 experiments (muse-spark-open, ergo, nemohonk-flash, nemohonk-nano alongside inkling-2-small) with explicit rate limits and site policy; earlier user message confirmed lambda10 + inkling-2-small for Mansio research within actual site policy and bounded resource safety",
+    "models_requested": "muse-spark-open",
+    "scope": "user-level approval only; not a site-owner ticket, quota confirmation, or local policy file"
+  },
+  "worktree_dirty": {
+    "experiment_script_dir": false,
+    "pr594_minimal_core_src": false
+  }
+}

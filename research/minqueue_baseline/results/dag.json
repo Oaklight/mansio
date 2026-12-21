@@ -1,0 +1,4143 @@
+{
+  "finished_at": "2026-12-21T05:51:43Z",
+  "parameters": {
+    "crash_lease_ms": 2000,
+    "db_root": null,
+    "lease_ms": 5000,
+    "out": "research/minqueue_baseline/results",
+    "poll_ms": 5.0,
+    "projects_multi": 3,
+    "seeds": "20261220,20261221,20261222",
+    "stale_lease_ms": 1000,
+    "suites": "dag,crash,stale",
+    "timeout_s": 30.0,
+    "work_ms": 2.0,
+    "workers": "1,2,4,8"
+  },
+  "provenance": {
+    "db_root_fs": "btrfs",
+    "git_head": "5f097362cbc536591bd89ae99e389d63ebbfe97f",
+    "parameters": {
+      "crash_lease_ms": 2000,
+      "db_root": null,
+      "lease_ms": 5000,
+      "out": "research/minqueue_baseline/results",
+      "poll_ms": 5.0,
+      "projects_multi": 3,
+      "seeds": "20261220,20261221,20261222",
+      "stale_lease_ms": 1000,
+      "suites": "dag,crash,stale",
+      "timeout_s": 30.0,
+      "work_ms": 2.0,
+      "workers": "1,2,4,8"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "release": "6.18.68-2-lts",
+      "system": "Linux"
+    },
+    "process_constraints": {
+      "cpu_affinity": [
+        0
+      ],
+      "nice": 19,
+      "rlimit_as_bytes": [
+        -1,
+        -1
+      ],
+      "rlimit_cpu_seconds": [
+        -1,
+        -1
+      ],
+      "rlimit_fsize_bytes": [
+        -1,
+        -1
+      ],
+      "rlimit_nofile": [
+        524288,
+        524288
+      ]
+    },
+    "python": "3.14.10",
+    "script_sha256": {
+      "analyze.py": "8ae24d6b30506f11dfaa245107e91b9c1821d69e7cec7f43b4673e40189b38d1",
+      "baseline_queue.py": "ff0bc3b9c8192886b36f22296a4ad482f7f6deebf03a6b84da440cd57aec1a35",
+      "crash_worker.py": "75f98f56c3ae67ff838c862b28d5b13561fd14e8f99c67cd89fac6e0176bfbbe",
+      "protocols.py": "09e6162da69cbf2294017b48f1d91c34465f54f2ce279c15146b128957d8a78a",
+      "run_matrix.py": "cb5dae40d477de8ae6c7bf936b6fb3507ef6cebefb96e6dd450a90a38825af4c",
+      "workload.py": "e97a060f7da34dc2420541b1f28f3a38348c0e9b98a975135d8f63e8bc886e1d"
+    },
+    "source_dirty": false,
+    "sqlite": "3.55.0"
+  },
+  "started_at": "2026-12-21T05:51:41Z",
+  "suite": "dag",
+  "trials": [
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.004809,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 32884,
+          "read_bytes": 0,
+          "syscr": 10,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1282048
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.369,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 36.351,
+          "mean": 21.396,
+          "min": 5.218,
+          "p50": 21.917,
+          "p95": 36.351
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 3.675,
+          "mean": 3.278,
+          "min": 2.76,
+          "p50": 3.446,
+          "p95": 3.675
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 37.581,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w1-p1-s20261220",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.004638,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 32887,
+          "read_bytes": 0,
+          "syscr": 10,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1282048
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.283,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 34.579,
+          "mean": 20.379,
+          "min": 5.169,
+          "p50": 20.77,
+          "p95": 34.579
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 3.473,
+          "mean": 3.157,
+          "min": 2.762,
+          "p50": 3.307,
+          "p95": 3.473
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 35.768,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w1-p1-s20261221",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.004995,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 32888,
+          "read_bytes": 0,
+          "syscr": 10,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1249280
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.275,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 35.341,
+          "mean": 20.942,
+          "min": 5.474,
+          "p50": 21.348,
+          "p95": 35.341
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 3.554,
+          "mean": 3.228,
+          "min": 2.782,
+          "p50": 3.414,
+          "p95": 3.554
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 36.144,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w1-p1-s20261222",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005458,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.055556,
+          "completion_jain": 0.987805
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 245881,
+          "read_bytes": 0,
+          "syscr": 62,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1724416
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.481,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 26.091,
+          "mean": 16.388,
+          "min": 5.229,
+          "p50": 17.017,
+          "p95": 26.091
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 5.499,
+          "mean": 4.645,
+          "min": 2.771,
+          "p50": 5.015,
+          "p95": 5.499
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 30.588,
+        "worker_claims_none": 1,
+        "worker_completed": [
+          5,
+          4
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 5
+          },
+          "w1": {
+            "p0": 4
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w2-p1-s20261220",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.004956,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.055556,
+          "completion_jain": 0.987805
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 221305,
+          "read_bytes": 0,
+          "syscr": 56,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1724416
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.441,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 21.334,
+          "mean": 14.169,
+          "min": 5.171,
+          "p50": 14.648,
+          "p95": 21.334
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 5.4,
+          "mean": 3.579,
+          "min": 2.742,
+          "p50": 3.318,
+          "p95": 5.4
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 25.763,
+        "worker_claims_none": 1,
+        "worker_completed": [
+          4,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 4
+          },
+          "w1": {
+            "p0": 5
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w2-p1-s20261221",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005518,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.055556,
+          "completion_jain": 0.987805
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 225402,
+          "read_bytes": 0,
+          "syscr": 57,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1740800
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.404,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 21.328,
+          "mean": 14.202,
+          "min": 6.014,
+          "p50": 14.574,
+          "p95": 21.328
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 4.261,
+          "mean": 3.466,
+          "min": 2.799,
+          "p50": 3.422,
+          "p95": 4.261
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 25.842,
+        "worker_claims_none": 1,
+        "worker_completed": [
+          4,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 4
+          },
+          "w1": {
+            "p0": 5
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w2-p1-s20261222",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006269,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.25,
+          "completion_jain": 0.75
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 348283,
+          "read_bytes": 0,
+          "syscr": 87,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1724416
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.884,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 24.222,
+          "mean": 13.573,
+          "min": 5.202,
+          "p50": 12.632,
+          "p95": 24.222
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 13.873,
+          "mean": 4.383,
+          "min": 2.785,
+          "p50": 3.395,
+          "p95": 13.873
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 29.261,
+        "worker_claims_none": 8,
+        "worker_completed": [
+          3,
+          0,
+          3,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {},
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w4-p1-s20261220",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005637,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.25,
+          "completion_jain": 0.75
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 340091,
+          "read_bytes": 0,
+          "syscr": 85,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1724416
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.722,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 21.254,
+          "mean": 13.812,
+          "min": 6.24,
+          "p50": 13.504,
+          "p95": 21.254
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 9.549,
+          "mean": 4.581,
+          "min": 2.755,
+          "p50": 3.345,
+          "p95": 9.549
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 25.559,
+        "worker_claims_none": 5,
+        "worker_completed": [
+          3,
+          0,
+          3,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {},
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w4-p1-s20261221",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005978,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.25,
+          "completion_jain": 0.75
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 372860,
+          "read_bytes": 0,
+          "syscr": 93,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1724416
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.78,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 22.933,
+          "mean": 14.438,
+          "min": 5.265,
+          "p50": 13.767,
+          "p95": 22.933
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 9.046,
+          "mean": 5.171,
+          "min": 2.789,
+          "p50": 4.513,
+          "p95": 9.046
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 27.696,
+        "worker_claims_none": 5,
+        "worker_completed": [
+          0,
+          3,
+          3,
+          3
+        ],
+        "worker_projects": {
+          "w0": {},
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w4-p1-s20261222",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.007376,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 618620,
+          "read_bytes": 0,
+          "syscr": 153,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 2134016
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.56,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 24.245,
+          "mean": 15.547,
+          "min": 5.974,
+          "p50": 16.017,
+          "p95": 24.245
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 11.891,
+          "mean": 5.544,
+          "min": 2.839,
+          "p50": 4.472,
+          "p95": 11.891
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 29.112,
+        "worker_claims_none": 13,
+        "worker_completed": [
+          3,
+          0,
+          0,
+          0,
+          0,
+          3,
+          0,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {},
+          "w2": {},
+          "w3": {},
+          "w4": {},
+          "w5": {
+            "p0": 3
+          },
+          "w6": {},
+          "w7": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w8-p1-s20261220",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006776,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 630908,
+          "read_bytes": 0,
+          "syscr": 156,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 2134016
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.398,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 24.408,
+          "mean": 14.155,
+          "min": 5.315,
+          "p50": 13.503,
+          "p95": 24.408
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 11.123,
+          "mean": 4.894,
+          "min": 2.799,
+          "p50": 4.145,
+          "p95": 11.123
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 29.676,
+        "worker_claims_none": 19,
+        "worker_completed": [
+          0,
+          0,
+          3,
+          3,
+          0,
+          0,
+          0,
+          3
+        ],
+        "worker_projects": {
+          "w0": {},
+          "w1": {},
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 3
+          },
+          "w4": {},
+          "w5": {},
+          "w6": {},
+          "w7": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w8-p1-s20261221",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006133,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 573564,
+          "read_bytes": 0,
+          "syscr": 142,
+          "syscw": 125,
+          "wchar": 263616,
+          "write_bytes": 1773568
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.312,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 19.824,
+          "mean": 12.64,
+          "min": 5.208,
+          "p50": 12.967,
+          "p95": 19.824
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 10.308,
+          "mean": 4.489,
+          "min": 2.787,
+          "p50": 3.423,
+          "p95": 10.308
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 28.306,
+        "worker_claims_none": 12,
+        "worker_completed": [
+          0,
+          0,
+          0,
+          3,
+          3,
+          0,
+          0,
+          3
+        ],
+        "worker_projects": {
+          "w0": {},
+          "w1": {},
+          "w2": {},
+          "w3": {
+            "p0": 3
+          },
+          "w4": {
+            "p0": 3
+          },
+          "w5": {},
+          "w6": {},
+          "w7": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "A_min_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w8-p1-s20261222",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.017089,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.152778,
+          "completion_jain": 0.902228
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1593468,
+          "read_bytes": 0,
+          "syscr": 391,
+          "syscw": 365,
+          "wchar": 758016,
+          "write_bytes": 5742592
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.385,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 57.549,
+          "mean": 34.384,
+          "min": 10.066,
+          "p50": 35.561,
+          "p95": 54.208
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 47.327,
+          "mean": 10.846,
+          "min": 2.768,
+          "p50": 5.618,
+          "p95": 22.778
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 66.007,
+        "worker_claims_none": 21,
+        "worker_completed": [
+          6,
+          3,
+          3,
+          3,
+          4,
+          2,
+          3,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p1": 5,
+            "p2": 1
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 1,
+            "p2": 2
+          },
+          "w3": {
+            "p0": 2,
+            "p1": 1
+          },
+          "w4": {
+            "p2": 4
+          },
+          "w5": {
+            "p2": 2
+          },
+          "w6": {
+            "p1": 3
+          },
+          "w7": {
+            "p0": 3
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "A_min_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w8-p3-s20261220",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.017317,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.180556,
+          "completion_jain": 0.902228
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1581181,
+          "read_bytes": 0,
+          "syscr": 388,
+          "syscw": 365,
+          "wchar": 758016,
+          "write_bytes": 5988352
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.316,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 55.572,
+          "mean": 33.498,
+          "min": 7.171,
+          "p50": 34.261,
+          "p95": 54.136
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 29.716,
+          "mean": 11.147,
+          "min": 2.767,
+          "p50": 8.64,
+          "p95": 28.942
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 60.671,
+        "worker_claims_none": 12,
+        "worker_completed": [
+          3,
+          3,
+          2,
+          5,
+          2,
+          4,
+          5,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p1": 1,
+            "p2": 2
+          },
+          "w2": {
+            "p1": 2
+          },
+          "w3": {
+            "p0": 1,
+            "p1": 1,
+            "p2": 3
+          },
+          "w4": {
+            "p1": 2
+          },
+          "w5": {
+            "p0": 1,
+            "p2": 3
+          },
+          "w6": {
+            "p0": 2,
+            "p1": 3
+          },
+          "w7": {
+            "p0": 2,
+            "p2": 1
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "A_min_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w8-p3-s20261221",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.016108,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.087963,
+          "completion_jain": 0.959211
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1552509,
+          "read_bytes": 0,
+          "syscr": 381,
+          "syscw": 365,
+          "wchar": 758016,
+          "write_bytes": 4857856
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.486,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 53.51,
+          "mean": 32.296,
+          "min": 7.602,
+          "p50": 32.654,
+          "p95": 51.365
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 33.862,
+          "mean": 10.559,
+          "min": 3.327,
+          "p50": 7.98,
+          "p95": 27.699
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 57.334,
+        "worker_claims_none": 15,
+        "worker_completed": [
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 2,
+            "p2": 2
+          },
+          "w1": {
+            "p2": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 2,
+            "p2": 1
+          },
+          "w4": {
+            "p1": 3
+          },
+          "w5": {
+            "p1": 2,
+            "p2": 1
+          },
+          "w6": {
+            "p1": 3
+          },
+          "w7": {
+            "p0": 2,
+            "p1": 1,
+            "p2": 2
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "A_min_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-A_min_queue-w8-p3-s20261222",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.004765,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 20606,
+          "read_bytes": 0,
+          "syscr": 7,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.295,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 32.426,
+          "mean": 18.52,
+          "min": 4.669,
+          "p50": 18.458,
+          "p95": 32.426
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 2.876,
+          "mean": 2.848,
+          "min": 2.804,
+          "p50": 2.852,
+          "p95": 2.876
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 33.15,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w1-p1-s20261220",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.004413,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 20606,
+          "read_bytes": 0,
+          "syscr": 7,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1347584
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.296,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 31.77,
+          "mean": 18.211,
+          "min": 4.679,
+          "p50": 18.182,
+          "p95": 31.77
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 2.862,
+          "mean": 2.811,
+          "min": 2.772,
+          "p50": 2.811,
+          "p95": 2.862
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 32.524,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w1-p1-s20261221",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.00503,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 20606,
+          "read_bytes": 0,
+          "syscr": 7,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.312,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 32.53,
+          "mean": 18.64,
+          "min": 4.732,
+          "p50": 18.625,
+          "p95": 32.53
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 2.912,
+          "mean": 2.859,
+          "min": 2.777,
+          "p50": 2.856,
+          "p95": 2.912
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 33.313,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w1-p1-s20261222",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.00525,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.166667,
+          "completion_jain": 0.9
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 176254,
+          "read_bytes": 0,
+          "syscr": 45,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.585,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 23.937,
+          "mean": 13.926,
+          "min": 4.823,
+          "p50": 13.59,
+          "p95": 23.937
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 4.803,
+          "mean": 3.386,
+          "min": 2.793,
+          "p50": 2.875,
+          "p95": 4.803
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 28.183,
+        "worker_claims_none": 2,
+        "worker_completed": [
+          3,
+          6
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 6
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w2-p1-s20261220",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:41Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005188,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.166667,
+          "completion_jain": 0.9
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 168062,
+          "read_bytes": 0,
+          "syscr": 43,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.455,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 23.208,
+          "mean": 13.258,
+          "min": 5.791,
+          "p50": 12.826,
+          "p95": 23.208
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 3.892,
+          "mean": 2.975,
+          "min": 2.82,
+          "p50": 2.854,
+          "p95": 3.892
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 26.428,
+        "worker_claims_none": 2,
+        "worker_completed": [
+          3,
+          6
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 6
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w2-p1-s20261221",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005118,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.166667,
+          "completion_jain": 0.9
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 172158,
+          "read_bytes": 0,
+          "syscr": 44,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1593344
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.505,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 27.53,
+          "mean": 14.752,
+          "min": 4.758,
+          "p50": 11.595,
+          "p95": 27.53
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 8.409,
+          "mean": 3.45,
+          "min": 2.807,
+          "p50": 2.832,
+          "p95": 8.409
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 31.605,
+        "worker_claims_none": 2,
+        "worker_completed": [
+          3,
+          6
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 6
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:41Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w2-p1-s20261222",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005633,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.25,
+          "completion_jain": 0.75
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 303230,
+          "read_bytes": 0,
+          "syscr": 76,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.784,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 19.121,
+          "mean": 11.763,
+          "min": 4.761,
+          "p50": 11.418,
+          "p95": 19.121
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 10.314,
+          "mean": 4.325,
+          "min": 2.82,
+          "p50": 2.896,
+          "p95": 10.314
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 23.579,
+        "worker_claims_none": 4,
+        "worker_completed": [
+          3,
+          3,
+          3,
+          0
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {}
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w4-p1-s20261220",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005164,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.25,
+          "completion_jain": 0.75
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 278654,
+          "read_bytes": 0,
+          "syscr": 70,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.736,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 16.882,
+          "mean": 10.838,
+          "min": 4.714,
+          "p50": 11.268,
+          "p95": 16.882
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 6.526,
+          "mean": 3.588,
+          "min": 2.795,
+          "p50": 2.948,
+          "p95": 6.526
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 21.575,
+        "worker_claims_none": 5,
+        "worker_completed": [
+          3,
+          0,
+          3,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {},
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w4-p1-s20261221",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.00537,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.25,
+          "completion_jain": 0.75
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 270463,
+          "read_bytes": 0,
+          "syscr": 68,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1380352
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.776,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 17.887,
+          "mean": 11.23,
+          "min": 4.759,
+          "p50": 11.209,
+          "p95": 17.887
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 5.838,
+          "mean": 3.834,
+          "min": 2.798,
+          "p50": 3.995,
+          "p95": 5.838
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 22.254,
+        "worker_claims_none": 3,
+        "worker_completed": [
+          3,
+          3,
+          3,
+          0
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {}
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w4-p1-s20261222",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006526,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 585855,
+          "read_bytes": 0,
+          "syscr": 145,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.324,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 23.021,
+          "mean": 13.113,
+          "min": 5.344,
+          "p50": 12.542,
+          "p95": 23.021
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 12.744,
+          "mean": 3.984,
+          "min": 2.794,
+          "p50": 2.835,
+          "p95": 12.744
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 29.397,
+        "worker_claims_none": 20,
+        "worker_completed": [
+          0,
+          3,
+          3,
+          0,
+          0,
+          3,
+          0,
+          0
+        ],
+        "worker_projects": {
+          "w0": {},
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {},
+          "w4": {},
+          "w5": {
+            "p0": 3
+          },
+          "w6": {},
+          "w7": {}
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w8-p1-s20261220",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006871,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 540799,
+          "read_bytes": 0,
+          "syscr": 134,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1642496
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.458,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 20.16,
+          "mean": 12.025,
+          "min": 4.93,
+          "p50": 11.921,
+          "p95": 20.16
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 10.255,
+          "mean": 3.887,
+          "min": 2.827,
+          "p50": 2.901,
+          "p95": 10.255
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 25.295,
+        "worker_claims_none": 17,
+        "worker_completed": [
+          3,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {},
+          "w3": {},
+          "w4": {},
+          "w5": {},
+          "w6": {},
+          "w7": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w8-p1-s20261221",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.00651,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 520319,
+          "read_bytes": 0,
+          "syscr": 129,
+          "syscw": 75,
+          "wchar": 156544,
+          "write_bytes": 1609728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.379,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 19.8,
+          "mean": 11.642,
+          "min": 4.918,
+          "p50": 11.349,
+          "p95": 19.8
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 6.061,
+          "mean": 3.904,
+          "min": 2.788,
+          "p50": 3.575,
+          "p95": 6.061
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 26.598,
+        "worker_claims_none": 17,
+        "worker_completed": [
+          3,
+          0,
+          0,
+          0,
+          3,
+          3,
+          0,
+          0
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {},
+          "w2": {},
+          "w3": {},
+          "w4": {
+            "p0": 3
+          },
+          "w5": {
+            "p0": 3
+          },
+          "w6": {},
+          "w7": {}
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w8-p1-s20261222",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.014538,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.097222,
+          "completion_jain": 0.920455
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1257599,
+          "read_bytes": 0,
+          "syscr": 309,
+          "syscw": 219,
+          "wchar": 453184,
+          "write_bytes": 4067328
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.402,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 43.82,
+          "mean": 26.128,
+          "min": 7.771,
+          "p50": 26.497,
+          "p95": 42.48
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 27.282,
+          "mean": 8.156,
+          "min": 2.763,
+          "p50": 4.982,
+          "p95": 26.704
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 51.723,
+        "worker_claims_none": 14,
+        "worker_completed": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          6,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p1": 3
+          },
+          "w4": {
+            "p1": 3
+          },
+          "w5": {
+            "p1": 3
+          },
+          "w6": {
+            "p2": 6
+          },
+          "w7": {
+            "p2": 3
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w8-p3-s20261220",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.015449,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.152778,
+          "completion_jain": 0.902228
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1290367,
+          "read_bytes": 0,
+          "syscr": 317,
+          "syscw": 219,
+          "wchar": 453184,
+          "write_bytes": 4640768
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.406,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 50.421,
+          "mean": 27.801,
+          "min": 5.893,
+          "p50": 28.588,
+          "p95": 47.017
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 24.33,
+          "mean": 8.056,
+          "min": 2.796,
+          "p50": 6.226,
+          "p95": 19.744
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 55.612,
+        "worker_claims_none": 17,
+        "worker_completed": [
+          2,
+          4,
+          3,
+          3,
+          3,
+          3,
+          6,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 2
+          },
+          "w1": {
+            "p0": 4
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p1": 3
+          },
+          "w4": {
+            "p1": 3
+          },
+          "w5": {
+            "p1": 3
+          },
+          "w6": {
+            "p2": 6
+          },
+          "w7": {
+            "p2": 3
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w8-p3-s20261221",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.015785,
+        "db_bytes_total": 20480,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.097222,
+          "completion_jain": 0.920455
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1314944,
+          "read_bytes": 0,
+          "syscr": 323,
+          "syscw": 219,
+          "wchar": 453184,
+          "write_bytes": 4476928
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.435,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 50.81,
+          "mean": 27.916,
+          "min": 5.592,
+          "p50": 28.517,
+          "p95": 47.258
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 17.319,
+          "mean": 7.843,
+          "min": 2.787,
+          "p50": 5.718,
+          "p95": 16.906
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 58.549,
+        "worker_claims_none": 23,
+        "worker_completed": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          6
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p1": 3
+          },
+          "w4": {
+            "p1": 3
+          },
+          "w5": {
+            "p1": 3
+          },
+          "w6": {
+            "p2": 3
+          },
+          "w7": {
+            "p2": 6
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-B_min_dep_project_queue-w8-p3-s20261222",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005862,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 24704,
+          "read_bytes": 0,
+          "syscr": 8,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2105344
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.358,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 36.253,
+          "mean": 21.286,
+          "min": 5.393,
+          "p50": 21.646,
+          "p95": 36.253
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 3.53,
+          "mean": 3.285,
+          "min": 2.878,
+          "p50": 3.449,
+          "p95": 3.53
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 37.176,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w1-p1-s20261220",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.005801,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 24704,
+          "read_bytes": 0,
+          "syscr": 8,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2121728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.341,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 36.242,
+          "mean": 21.289,
+          "min": 5.394,
+          "p50": 21.643,
+          "p95": 36.242
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 3.56,
+          "mean": 3.283,
+          "min": 2.869,
+          "p50": 3.449,
+          "p95": 3.56
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 37.135,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w1-p1-s20261221",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006173,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.0,
+          "completion_jain": 1.0
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 24704,
+          "read_bytes": 0,
+          "syscr": 8,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2187264
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.349,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 36.644,
+          "mean": 21.634,
+          "min": 5.558,
+          "p50": 22.028,
+          "p95": 36.644
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 3.621,
+          "mean": 3.303,
+          "min": 2.86,
+          "p50": 3.475,
+          "p95": 3.621
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 37.547,
+        "worker_claims_none": 0,
+        "worker_completed": [
+          9
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 9
+          }
+        },
+        "workers_active": 1,
+        "workers_ready": 1,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w1-p1-s20261222",
+      "workers": 1
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006248,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.055556,
+          "completion_jain": 0.987805
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 278656,
+          "read_bytes": 0,
+          "syscr": 70,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2154496
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.537,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 26.876,
+          "mean": 17.182,
+          "min": 5.393,
+          "p50": 17.888,
+          "p95": 26.876
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 5.56,
+          "mean": 4.628,
+          "min": 3.038,
+          "p50": 4.927,
+          "p95": 5.56
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 32.139,
+        "worker_claims_none": 1,
+        "worker_completed": [
+          4,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 4
+          },
+          "w1": {
+            "p0": 5
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w2-p1-s20261220",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006511,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.055556,
+          "completion_jain": 0.987805
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 225408,
+          "read_bytes": 0,
+          "syscr": 57,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2285568
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.553,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 23.096,
+          "mean": 15.423,
+          "min": 5.652,
+          "p50": 16.023,
+          "p95": 23.096
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 5.559,
+          "mean": 3.832,
+          "min": 2.862,
+          "p50": 3.572,
+          "p95": 5.559
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 27.576,
+        "worker_claims_none": 1,
+        "worker_completed": [
+          4,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 4
+          },
+          "w1": {
+            "p0": 5
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w2-p1-s20261221",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006209,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.055556,
+          "completion_jain": 0.987805
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 213120,
+          "read_bytes": 0,
+          "syscr": 54,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2121728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.562,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 21.53,
+          "mean": 14.105,
+          "min": 5.286,
+          "p50": 14.5,
+          "p95": 21.53
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 5.522,
+          "mean": 3.632,
+          "min": 2.824,
+          "p50": 3.509,
+          "p95": 5.522
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 26.056,
+        "worker_claims_none": 1,
+        "worker_completed": [
+          4,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 4
+          },
+          "w1": {
+            "p0": 5
+          }
+        },
+        "workers_active": 2,
+        "workers_ready": 2,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w2-p1-s20261222",
+      "workers": 2
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006556,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.25,
+          "completion_jain": 0.75
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 368768,
+          "read_bytes": 0,
+          "syscr": 92,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2105344
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.027,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 22.912,
+          "mean": 14.243,
+          "min": 5.361,
+          "p50": 14.038,
+          "p95": 22.912
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 8.986,
+          "mean": 5.093,
+          "min": 2.887,
+          "p50": 4.79,
+          "p95": 8.986
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 27.357,
+        "worker_claims_none": 7,
+        "worker_completed": [
+          0,
+          3,
+          3,
+          3
+        ],
+        "worker_projects": {
+          "w0": {},
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w4-p1-s20261220",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.00673,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.194444,
+          "completion_jain": 0.880435
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 356480,
+          "read_bytes": 0,
+          "syscr": 89,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2121728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.964,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 21.732,
+          "mean": 13.909,
+          "min": 5.33,
+          "p50": 14.197,
+          "p95": 21.732
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 11.496,
+          "mean": 5.203,
+          "min": 2.834,
+          "p50": 3.526,
+          "p95": 11.496
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 26.48,
+        "worker_claims_none": 4,
+        "worker_completed": [
+          3,
+          2,
+          3,
+          1
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 2
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 1
+          }
+        },
+        "workers_active": 4,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w4-p1-s20261221",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.006705,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.361111,
+          "completion_jain": 0.698276
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 356480,
+          "read_bytes": 0,
+          "syscr": 89,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2170880
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 0.951,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 22.493,
+          "mean": 15.066,
+          "min": 5.584,
+          "p50": 16.22,
+          "p95": 22.493
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 9.546,
+          "mean": 4.922,
+          "min": 2.805,
+          "p50": 4.256,
+          "p95": 9.546
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 26.542,
+        "worker_claims_none": 5,
+        "worker_completed": [
+          2,
+          4,
+          0,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 2
+          },
+          "w1": {
+            "p0": 4
+          },
+          "w2": {},
+          "w3": {
+            "p0": 3
+          }
+        },
+        "workers_active": 3,
+        "workers_ready": 4,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w4-p1-s20261222",
+      "workers": 4
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.007293,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.597222,
+          "completion_jain": 0.440217
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 643200,
+          "read_bytes": 0,
+          "syscr": 159,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2121728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.824,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 22.414,
+          "mean": 15.042,
+          "min": 6.284,
+          "p50": 15.513,
+          "p95": 22.414
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 9.073,
+          "mean": 5.293,
+          "min": 2.82,
+          "p50": 4.308,
+          "p95": 9.073
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 29.808,
+        "worker_claims_none": 10,
+        "worker_completed": [
+          0,
+          3,
+          3,
+          2,
+          0,
+          0,
+          0,
+          1
+        ],
+        "worker_projects": {
+          "w0": {},
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p0": 2
+          },
+          "w4": {},
+          "w5": {},
+          "w6": {},
+          "w7": {
+            "p0": 1
+          }
+        },
+        "workers_active": 4,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w8-p1-s20261220",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.007944,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 594048,
+          "read_bytes": 0,
+          "syscr": 147,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2154496
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.8,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 22.544,
+          "mean": 13.79,
+          "min": 5.435,
+          "p50": 14.752,
+          "p95": 22.544
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 11.181,
+          "mean": 4.813,
+          "min": 2.922,
+          "p50": 3.602,
+          "p95": 11.181
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 30.792,
+        "worker_claims_none": 15,
+        "worker_completed": [
+          0,
+          3,
+          3,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        "worker_projects": {
+          "w0": {},
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {},
+          "w4": {
+            "p0": 3
+          },
+          "w5": {},
+          "w6": {},
+          "w7": {}
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w8-p1-s20261221",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:42Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 9
+        },
+        "cpu_seconds": 0.0074,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.625,
+          "completion_jain": 0.375
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 651392,
+          "read_bytes": 0,
+          "syscr": 161,
+          "syscw": 112,
+          "wchar": 234800,
+          "write_bytes": 2121728
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.896,
+        "task_completion_ms_stats": {
+          "count": 9,
+          "max": 24.802,
+          "mean": 15.733,
+          "min": 5.361,
+          "p50": 15.499,
+          "p95": 24.802
+        },
+        "task_latency_ms_stats": {
+          "count": 9,
+          "max": 12.738,
+          "mean": 5.84,
+          "min": 2.792,
+          "p50": 4.665,
+          "p95": 12.738
+        },
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "tasks_verified": 9,
+        "threads_alive_after_join": [],
+        "wall_ms": 31.536,
+        "worker_claims_none": 20,
+        "worker_completed": [
+          3,
+          0,
+          0,
+          3,
+          3,
+          0,
+          0,
+          0
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {},
+          "w2": {},
+          "w3": {
+            "p0": 3
+          },
+          "w4": {
+            "p0": 3
+          },
+          "w5": {},
+          "w6": {},
+          "w7": {}
+        },
+        "workers_active": 3,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 1,
+      "protocol": "mansio_mailbox",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w8-p1-s20261222",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:43Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.019361,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.087963,
+          "completion_jain": 0.959211
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1728640,
+          "read_bytes": 0,
+          "syscr": 424,
+          "syscw": 328,
+          "wchar": 679760,
+          "write_bytes": 5971968
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.79,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 62.665,
+          "mean": 40.358,
+          "min": 6.903,
+          "p50": 45.231,
+          "p95": 61.54
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 38.438,
+          "mean": 13.631,
+          "min": 2.811,
+          "p50": 10.482,
+          "p95": 35.505
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 69.765,
+        "worker_claims_none": 12,
+        "worker_completed": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p1": 3
+          },
+          "w4": {
+            "p1": 3
+          },
+          "w5": {
+            "p1": 3
+          },
+          "w6": {
+            "p2": 4
+          },
+          "w7": {
+            "p2": 5
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "mansio_mailbox",
+      "seed": 20261220,
+      "started_at": "2026-12-21T05:51:42Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w8-p3-s20261220",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:43Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.019603,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.087963,
+          "completion_jain": 0.959211
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1679488,
+          "read_bytes": 0,
+          "syscr": 412,
+          "syscw": 328,
+          "wchar": 679760,
+          "write_bytes": 6529024
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.943,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 58.188,
+          "mean": 34.014,
+          "min": 7.993,
+          "p50": 34.716,
+          "p95": 54.672
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 30.436,
+          "mean": 10.774,
+          "min": 2.831,
+          "p50": 8.531,
+          "p95": 27.006
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 65.367,
+        "worker_claims_none": 20,
+        "worker_completed": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          5
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 3
+          },
+          "w1": {
+            "p0": 3
+          },
+          "w2": {
+            "p0": 3
+          },
+          "w3": {
+            "p1": 3
+          },
+          "w4": {
+            "p1": 3
+          },
+          "w5": {
+            "p1": 3
+          },
+          "w6": {
+            "p2": 4
+          },
+          "w7": {
+            "p2": 5
+          }
+        },
+        "workers_active": 8,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "mansio_mailbox",
+      "seed": 20261221,
+      "started_at": "2026-12-21T05:51:43Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w8-p3-s20261221",
+      "workers": 8
+    },
+    {
+      "finished_at": "2026-12-21T05:51:43Z",
+      "metrics": {
+        "checks": {
+          "all_tasks_verified": true,
+          "no_duplicate_effects": true,
+          "no_errors": true,
+          "no_threads_alive": true,
+          "no_wrong_results": true
+        },
+        "completion_status_counts": {
+          "acked": 27
+        },
+        "cpu_seconds": 0.018235,
+        "db_bytes_total": 24576,
+        "duplicate_effects": 0,
+        "errors": [],
+        "fairness": {
+          "completion_gini": 0.300926,
+          "completion_jain": 0.765756
+        },
+        "incomplete_tasks": 0,
+        "io_delta": {
+          "rchar": 1654913,
+          "read_bytes": 0,
+          "syscr": 406,
+          "syscw": 328,
+          "wchar": 679760,
+          "write_bytes": 5906432
+        },
+        "resources": {
+          "lease_ms": 5000,
+          "poll_ms": 5.0,
+          "work_ms": 2.0
+        },
+        "setup_ms": 1.943,
+        "task_completion_ms_stats": {
+          "count": 27,
+          "max": 55.92,
+          "mean": 32.459,
+          "min": 6.926,
+          "p50": 34.234,
+          "p95": 52.529
+        },
+        "task_latency_ms_stats": {
+          "count": 27,
+          "max": 35.842,
+          "mean": 9.517,
+          "min": 2.814,
+          "p50": 5.751,
+          "p95": 31.409
+        },
+        "tasks_completed": 27,
+        "tasks_total": 27,
+        "tasks_verified": 27,
+        "threads_alive_after_join": [],
+        "wall_ms": 61.104,
+        "worker_claims_none": 17,
+        "worker_completed": [
+          1,
+          4,
+          4,
+          5,
+          0,
+          4,
+          6,
+          3
+        ],
+        "worker_projects": {
+          "w0": {
+            "p0": 1
+          },
+          "w1": {
+            "p0": 4
+          },
+          "w2": {
+            "p0": 4
+          },
+          "w3": {
+            "p1": 5
+          },
+          "w4": {},
+          "w5": {
+            "p1": 4
+          },
+          "w6": {
+            "p2": 6
+          },
+          "w7": {
+            "p2": 3
+          }
+        },
+        "workers_active": 7,
+        "workers_ready": 8,
+        "wrong_results": 0
+      },
+      "projects": 3,
+      "protocol": "mansio_mailbox",
+      "seed": 20261222,
+      "started_at": "2026-12-21T05:51:43Z",
+      "suite": "dag",
+      "trial_id": "dag-mansio_mailbox-w8-p3-s20261222",
+      "workers": 8
+    }
+  ]
+}
