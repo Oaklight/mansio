@@ -1,5 +1,5 @@
 {
-  "finished_at": "2026-12-21T01:20:39Z",
+  "finished_at": "2026-12-21T05:52:04Z",
   "parameters": {
     "crash_lease_ms": 2000,
     "db_root": null,
@@ -16,7 +16,7 @@
   },
   "provenance": {
     "db_root_fs": "btrfs",
-    "git_head": "d06b70ef7022fc12c822283e676a7f7d1422e3d5",
+    "git_head": "5f097362cbc536591bd89ae99e389d63ebbfe97f",
     "parameters": {
       "crash_lease_ms": 2000,
       "db_root": null,
@@ -42,39 +42,39 @@
       ],
       "nice": 19,
       "rlimit_as_bytes": [
-        2147483648,
-        2147483648
+        -1,
+        -1
       ],
       "rlimit_cpu_seconds": [
-        120,
-        120
+        -1,
+        -1
       ],
       "rlimit_fsize_bytes": [
-        67108864,
-        67108864
+        -1,
+        -1
       ],
       "rlimit_nofile": [
-        256,
-        256
+        524288,
+        524288
       ]
     },
     "python": "3.14.10",
     "script_sha256": {
       "analyze.py": "8ae24d6b30506f11dfaa245107e91b9c1821d69e7cec7f43b4673e40189b38d1",
-      "baseline_queue.py": "f8611c289df669194ef37eac1053793b996ca1625bd378cbf7c0f1af08095f0c",
+      "baseline_queue.py": "ff0bc3b9c8192886b36f22296a4ad482f7f6deebf03a6b84da440cd57aec1a35",
       "crash_worker.py": "75f98f56c3ae67ff838c862b28d5b13561fd14e8f99c67cd89fac6e0176bfbbe",
-      "protocols.py": "8317ac1387cca8d6973417a23ecf40f7f8f1d438d5d21cef0ae0037ac7648399",
-      "run_matrix.py": "6795f591d51b488fc6892d53290f3adeca3f7e7fbae8f4d3268ecd4d05f208a4",
+      "protocols.py": "09e6162da69cbf2294017b48f1d91c34465f54f2ce279c15146b128957d8a78a",
+      "run_matrix.py": "cb5dae40d477de8ae6c7bf936b6fb3507ef6cebefb96e6dd450a90a38825af4c",
       "workload.py": "e97a060f7da34dc2420541b1f28f3a38348c0e9b98a975135d8f63e8bc886e1d"
     },
     "source_dirty": false,
     "sqlite": "3.55.0"
   },
-  "started_at": "2026-12-21T01:20:15Z",
+  "started_at": "2026-12-21T05:51:41Z",
   "suite": "crash",
   "trials": [
     {
-      "finished_at": "2026-12-21T01:20:20Z",
+      "finished_at": "2026-12-21T05:51:45Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -91,10 +91,10 @@
         "crash_killed": true,
         "crash_marker": {
           "fence": 1,
-          "lease_until_ms": 1797816019506,
+          "lease_until_ms": 1797832305233,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261220, \"task\": \"p0-c0-s0\"}",
-          "pid": 198099,
+          "pid": 681958,
           "project": "p0",
           "task_id": "p0-c0-s0"
         },
@@ -105,8 +105,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2474.291,
-        "recovery_done_ms": 2492.159,
+        "recovery_claim_ms": 2048.598,
+        "recovery_done_ms": 2057.857,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -120,12 +120,12 @@
       },
       "protocol": "A_min_queue",
       "seed": 20261220,
-      "started_at": "2026-12-21T01:20:17Z",
+      "started_at": "2026-12-21T05:51:43Z",
       "suite": "crash",
       "trial_id": "crash-A_min_queue-s20261220"
     },
     {
-      "finished_at": "2026-12-21T01:20:22Z",
+      "finished_at": "2026-12-21T05:51:47Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -142,10 +142,10 @@
         "crash_killed": true,
         "crash_marker": {
           "fence": 1,
-          "lease_until_ms": 1797816022048,
+          "lease_until_ms": 1797832307345,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261221, \"task\": \"p0-c0-s0\"}",
-          "pid": 198160,
+          "pid": 682028,
           "project": "p0",
           "task_id": "p0-c0-s0"
         },
@@ -156,8 +156,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2046.986,
-        "recovery_done_ms": 2065.127,
+        "recovery_claim_ms": 2461.821,
+        "recovery_done_ms": 2470.11,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -171,12 +171,12 @@
       },
       "protocol": "A_min_queue",
       "seed": 20261221,
-      "started_at": "2026-12-21T01:20:20Z",
+      "started_at": "2026-12-21T05:51:45Z",
       "suite": "crash",
       "trial_id": "crash-A_min_queue-s20261221"
     },
     {
-      "finished_at": "2026-12-21T01:20:25Z",
+      "finished_at": "2026-12-21T05:51:50Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -193,10 +193,10 @@
         "crash_killed": true,
         "crash_marker": {
           "fence": 1,
-          "lease_until_ms": 1797816024164,
+          "lease_until_ms": 1797832309866,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261222, \"task\": \"p0-c0-s0\"}",
-          "pid": 198172,
+          "pid": 682193,
           "project": "p0",
           "task_id": "p0-c0-s0"
         },
@@ -207,8 +207,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2994.163,
-        "recovery_done_ms": 3012.147,
+        "recovery_claim_ms": 2336.04,
+        "recovery_done_ms": 2344.703,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -222,12 +222,12 @@
       },
       "protocol": "A_min_queue",
       "seed": 20261222,
-      "started_at": "2026-12-21T01:20:22Z",
+      "started_at": "2026-12-21T05:51:47Z",
       "suite": "crash",
       "trial_id": "crash-A_min_queue-s20261222"
     },
     {
-      "finished_at": "2026-12-21T01:20:28Z",
+      "finished_at": "2026-12-21T05:51:53Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -244,10 +244,10 @@
         "crash_killed": true,
         "crash_marker": {
           "fence": 1,
-          "lease_until_ms": 1797816027226,
+          "lease_until_ms": 1797832312260,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261220, \"task\": \"p0-c0-s0\"}",
-          "pid": 198204,
+          "pid": 682238,
           "project": "p0",
           "task_id": "p0-c0-s0"
         },
@@ -258,8 +258,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2787.213,
-        "recovery_done_ms": 2804.883,
+        "recovery_claim_ms": 2983.735,
+        "recovery_done_ms": 2991.414,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -273,12 +273,12 @@
       },
       "protocol": "B_min_dep_project_queue",
       "seed": 20261220,
-      "started_at": "2026-12-21T01:20:25Z",
+      "started_at": "2026-12-21T05:51:50Z",
       "suite": "crash",
       "trial_id": "crash-B_min_dep_project_queue-s20261220"
     },
     {
-      "finished_at": "2026-12-21T01:20:30Z",
+      "finished_at": "2026-12-21T05:51:55Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -295,10 +295,10 @@
         "crash_killed": true,
         "crash_marker": {
           "fence": 1,
-          "lease_until_ms": 1797816030083,
+          "lease_until_ms": 1797832315305,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261221, \"task\": \"p0-c0-s0\"}",
-          "pid": 198310,
+          "pid": 682340,
           "project": "p0",
           "task_id": "p0-c0-s0"
         },
@@ -309,8 +309,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2230.755,
-        "recovery_done_ms": 2247.948,
+        "recovery_claim_ms": 2036.875,
+        "recovery_done_ms": 2044.34,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -324,12 +324,12 @@
       },
       "protocol": "B_min_dep_project_queue",
       "seed": 20261221,
-      "started_at": "2026-12-21T01:20:28Z",
+      "started_at": "2026-12-21T05:51:53Z",
       "suite": "crash",
       "trial_id": "crash-B_min_dep_project_queue-s20261221"
     },
     {
-      "finished_at": "2026-12-21T01:20:32Z",
+      "finished_at": "2026-12-21T05:51:57Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -346,10 +346,10 @@
         "crash_killed": true,
         "crash_marker": {
           "fence": 1,
-          "lease_until_ms": 1797816032384,
+          "lease_until_ms": 1797832317402,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261222, \"task\": \"p0-c0-s0\"}",
-          "pid": 198319,
+          "pid": 682385,
           "project": "p0",
           "task_id": "p0-c0-s0"
         },
@@ -360,8 +360,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2046.242,
-        "recovery_done_ms": 2063.239,
+        "recovery_claim_ms": 2054.246,
+        "recovery_done_ms": 2067.349,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -375,12 +375,12 @@
       },
       "protocol": "B_min_dep_project_queue",
       "seed": 20261222,
-      "started_at": "2026-12-21T01:20:30Z",
+      "started_at": "2026-12-21T05:51:55Z",
       "suite": "crash",
       "trial_id": "crash-B_min_dep_project_queue-s20261222"
     },
     {
-      "finished_at": "2026-12-21T01:20:35Z",
+      "finished_at": "2026-12-21T05:51:59Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -396,12 +396,12 @@
         "complete_status": "acked",
         "crash_killed": true,
         "crash_marker": {
-          "claimed_at_ms": 1797816032499,
+          "claimed_at_ms": 1797832317521,
           "fence": 1,
-          "lease_until_ms": 1797816034499,
+          "lease_until_ms": 1797832319521,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261220, \"task\": \"p0-c0-s0\"}",
-          "pid": 198438,
+          "pid": 682386,
           "project": "p0",
           "revision": 2,
           "task_id": "p0-c0-s0"
@@ -413,8 +413,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2503.896,
-        "recovery_done_ms": 2521.4,
+        "recovery_claim_ms": 2053.563,
+        "recovery_done_ms": 2067.666,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -428,12 +428,12 @@
       },
       "protocol": "mansio_mailbox",
       "seed": 20261220,
-      "started_at": "2026-12-21T01:20:32Z",
+      "started_at": "2026-12-21T05:51:57Z",
       "suite": "crash",
       "trial_id": "crash-mansio_mailbox-s20261220"
     },
     {
-      "finished_at": "2026-12-21T01:20:37Z",
+      "finished_at": "2026-12-21T05:52:01Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -449,12 +449,12 @@
         "complete_status": "acked",
         "crash_killed": true,
         "crash_marker": {
-          "claimed_at_ms": 1797816035067,
+          "claimed_at_ms": 1797832319640,
           "fence": 1,
-          "lease_until_ms": 1797816037067,
+          "lease_until_ms": 1797832321640,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261221, \"task\": \"p0-c0-s0\"}",
-          "pid": 198642,
+          "pid": 682429,
           "project": "p0",
           "revision": 2,
           "task_id": "p0-c0-s0"
@@ -466,8 +466,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2046.531,
-        "recovery_done_ms": 2065.6,
+        "recovery_claim_ms": 2054.044,
+        "recovery_done_ms": 2067.991,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -481,12 +481,12 @@
       },
       "protocol": "mansio_mailbox",
       "seed": 20261221,
-      "started_at": "2026-12-21T01:20:35Z",
+      "started_at": "2026-12-21T05:51:59Z",
       "suite": "crash",
       "trial_id": "crash-mansio_mailbox-s20261221"
     },
     {
-      "finished_at": "2026-12-21T01:20:39Z",
+      "finished_at": "2026-12-21T05:52:04Z",
       "metrics": {
         "checks": {
           "fence_advanced": true,
@@ -502,12 +502,12 @@
         "complete_status": "acked",
         "crash_killed": true,
         "crash_marker": {
-          "claimed_at_ms": 1797816037184,
+          "claimed_at_ms": 1797832321759,
           "fence": 1,
-          "lease_until_ms": 1797816039184,
+          "lease_until_ms": 1797832323759,
           "owner": "w0",
           "payload": "{\"depth\": 0, \"seed\": 20261222, \"task\": \"p0-c0-s0\"}",
-          "pid": 198730,
+          "pid": 682434,
           "project": "p0",
           "revision": 2,
           "task_id": "p0-c0-s0"
@@ -519,8 +519,8 @@
         "old_fence": 1,
         "premature_claim_success": false,
         "recovered_tasks_verified": 2,
-        "recovery_claim_ms": 2289.253,
-        "recovery_done_ms": 2308.394,
+        "recovery_claim_ms": 3022.962,
+        "recovery_done_ms": 3032.193,
         "replay_status": "replay",
         "root_successor_released": true,
         "root_verified": true,
@@ -534,7 +534,7 @@
       },
       "protocol": "mansio_mailbox",
       "seed": 20261222,
-      "started_at": "2026-12-21T01:20:37Z",
+      "started_at": "2026-12-21T05:52:01Z",
       "suite": "crash",
       "trial_id": "crash-mansio_mailbox-s20261222"
     }
