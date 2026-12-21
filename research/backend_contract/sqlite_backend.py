@@ -14,6 +14,7 @@ from contextlib import contextmanager  # noqa: E402
 from typing import Any, Iterable, Iterator  # noqa: E402
 
 from mansio_v1.mailbox import (  # noqa: E402
+    Claim as MailboxClaim,
     IdConflict,
     InvalidTransition,
     Mailbox,
@@ -43,6 +44,23 @@ def _raise_contract(exc: MailboxError) -> None:
     if isinstance(exc, InvalidTransition):
         raise ContractInvalid(str(exc)) from exc
     raise ContractInvalid(str(exc)) from exc
+
+
+def _mailbox_claim(claim: LeaseClaim) -> MailboxClaim:
+    if isinstance(claim.raw, MailboxClaim):
+        return claim.raw
+    return MailboxClaim(
+        message_id=claim.message_id,
+        recipient=claim.recipient,
+        sender="",
+        body="",
+        owner=claim.owner,
+        fence=claim.fence,
+        revision=claim.revision,
+        attempt=claim.attempt,
+        claimed_at_ms=0,
+        lease_until_ms=claim.lease_until_ms,
+    )
 
 
 class SqliteReferenceBackend:
@@ -94,7 +112,7 @@ class SqliteReferenceBackend:
         if not isinstance(claim, LeaseClaim):
             raise TypeError("claim must be a LeaseClaim")
         try:
-            c = self.mb.renew(claim.raw, lease_ms=lease_ms)
+            c = self.mb.renew(_mailbox_claim(claim), lease_ms=lease_ms)
         except MailboxError as exc:
             _raise_contract(exc)
             raise AssertionError("unreachable")
@@ -119,13 +137,13 @@ class SqliteReferenceBackend:
 
     def ack(self, claim: LeaseClaim, *, result: str = "") -> None:
         try:
-            self.mb.ack(claim.raw, result=result)
+            self.mb.ack(_mailbox_claim(claim), result=result)
         except MailboxError as exc:
             _raise_contract(exc)
 
     def release(self, claim: LeaseClaim) -> None:
         try:
-            self.mb.release(claim.raw)
+            self.mb.release(_mailbox_claim(claim))
         except MailboxError as exc:
             _raise_contract(exc)
 
@@ -153,7 +171,7 @@ class SqliteReferenceBackend:
         ]
         try:
             self.mb.ack_with_messages(
-                claim.raw, result=result, next_messages=converted
+                _mailbox_claim(claim), result=result, next_messages=converted
             )
         except MailboxError as exc:
             _raise_contract(exc)
@@ -163,7 +181,7 @@ class SqliteReferenceBackend:
         if not isinstance(claim, LeaseClaim):
             raise TypeError("claim must be a LeaseClaim")
         try:
-            with self.mb.fenced_transaction(claim.raw) as conn:
+            with self.mb.fenced_transaction(_mailbox_claim(claim)) as conn:
                 yield conn
         except MailboxError as exc:
             _raise_contract(exc)

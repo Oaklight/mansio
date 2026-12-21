@@ -37,6 +37,7 @@ from research.backend_contract.run_multihost_study import (
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+REFERENCE_SOURCE_FILES = ["src/mansio_v1/mailbox.py"]
 SCRIPT_FILES = [
     "contract_core.py",
     "sqlite_backend.py",
@@ -70,6 +71,7 @@ def source_dirty_for_study() -> bool:
         [
             "research/backend_contract/tests/test_lease_helpers.py",
             "research/backend_contract/results",
+            *REFERENCE_SOURCE_FILES,
         ]
     )
     out = git("status", "--porcelain", "--", *paths)
@@ -686,7 +688,7 @@ def _run_suite(
         password,
         pg_ip=pg_ip,
         pg_port=pg_port,
-        timeout=200.0,
+        timeout=45.0,
     )
     validation = validate_contract_suite(res["json"])
     return {
@@ -1008,6 +1010,8 @@ def main(argv: list[str] | None = None) -> int:
     if dirty and not args.allow_dirty:
         raise SystemExit("research/backend_contract study source is dirty; commit first")
     seeds = _parse_seeds(args.seeds)
+    if args.claimers_per_host != 8:
+        raise SystemExit("predeclared claimer budget is 8 per host")
     pg_host_ip = args.pg_host_ip or args.host_a_ip
     runid = (
         dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ").lower()
@@ -1115,6 +1119,9 @@ def main(argv: list[str] | None = None) -> int:
         "git_head": commit,
         "source_dirty_for_study": dirty,
         "script_sha256": {name: sha256_file(HERE / name) for name in SCRIPT_FILES},
+        "reference_source_sha256": {
+            name: sha256_file(ROOT / name) for name in REFERENCE_SOURCE_FILES
+        },
         "seeds": seeds,
         "budget": {
             "rounds_per_scenario": len(seeds),
@@ -1195,7 +1202,12 @@ def main(argv: list[str] | None = None) -> int:
             "scenarios_total": len(scenarios),
             "scenarios_passed": sum(1 for v in scenario_ok.values() if v),
             "seeds": seeds,
-            "claim_specific_claims": len(seeds) * args.claimers_per_host * 2,
+            "claim_specific_claims": sum(
+                int((rec.get("validation") or {}).get("total_claimers", 0))
+                for rec in scenarios.get("claim_specific_race_cross_host", {}).get(
+                    "rounds", []
+                )
+            ),
             "sigkill_injections": len(sigkill_rounds),
             "sigkill_markers_ok": sigkill_markers_ok,
         },

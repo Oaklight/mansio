@@ -6,6 +6,7 @@ import os
 import threading
 import time
 import uuid
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -191,7 +192,8 @@ def test_renew_extends_lease_and_fences_old_receipt(make_backend) -> None:
     claim = b1.claim(recipient, "w1", lease_ms=4000)
     assert claim is not None
 
-    renewed = b2.renew(claim, lease_ms=8000)
+    # Reconstructed field-only receipts must work on both adapters.
+    renewed = b2.renew(replace(claim, raw=None), lease_ms=8000)
     assert renewed.revision == claim.revision + 1
     assert renewed.fence == claim.fence
     assert renewed.attempt == claim.attempt
@@ -284,6 +286,68 @@ def test_renew_expiry_and_takeover_fence_same_owner_receipt(make_backend) -> Non
     assert b1.status(msg) == "acked"
     assert b1.get(msg)["result"] == "takeover-ok"
 
+    # A blocked writer must read the server clock after acquiring the row lock:
+    # an expired lease cannot be renewed or ACKed after another transaction
+    # held that row across the expiry boundary and rolled back.
+    for operation_name in ("renew", "ack"):
+        lock_msg = _uid(f"lock-{operation_name}")
+        lock_rec = _uid(f"lock-rec-{operation_name}")
+        b1.enqueue(lock_msg, lock_rec, "payload", sender="s")
+        lock_claim = b1.claim_specific(lock_msg, lock_rec, "lock-owner", lease_ms=1000)
+        assert lock_claim is not None
+        holding = threading.Event()
+        ready = threading.Event()
+        go = threading.Event()
+        holder_errors: list[str] = []
+        blocked_errors: list[str] = []
+
+        def hold_row() -> None:
+            try:
+                holder_backend = make_backend()
+                with holder_backend.fenced_transaction(lock_claim):
+                    holding.set()
+                    time.sleep(1.3)
+            except ContractStale:
+                holder_errors.append("ContractStale")
+            except Exception as exc:  # noqa: BLE001
+                holder_errors.append(f"{type(exc).__name__}: {exc}")
+
+        def blocked_write() -> None:
+            try:
+                blocked_backend = make_backend()
+                ready.set()
+                go.wait(timeout=5)
+                if operation_name == "renew":
+                    blocked_backend.renew(lock_claim, lease_ms=4000)
+                else:
+                    blocked_backend.ack(lock_claim, result="late")
+                blocked_errors.append("accepted")
+            except ContractStale:
+                blocked_errors.append("ContractStale")
+            except Exception as exc:  # noqa: BLE001
+                blocked_errors.append(f"{type(exc).__name__}: {exc}")
+
+        holder_thread = threading.Thread(target=hold_row)
+        blocked_thread = threading.Thread(target=blocked_write)
+        holder_thread.start()
+        blocked_thread.start()
+        assert holding.wait(timeout=3), "holder did not acquire row lock"
+        assert ready.wait(timeout=3), "blocked writer did not initialize backend"
+        time.sleep(0.2)
+        go.set()
+        holder_thread.join(timeout=10)
+        blocked_thread.join(timeout=10)
+        assert holder_errors == ["ContractStale"], holder_errors
+        assert blocked_errors == ["ContractStale"], blocked_errors
+        row = b1.get(lock_msg)
+        assert row is not None
+        assert (row["status"], row["fence"], row["attempt"], row["revision"]) == (
+            "claimed",
+            1,
+            1,
+            2,
+        )
+
 
 def test_supersede_updates_body_reopens_and_fences_holder(make_backend) -> None:
     b1 = make_backend()
@@ -362,3 +426,33 @@ def test_supersede_updates_body_reopens_and_fences_holder(make_backend) -> None:
         row["attempt"],
         row["revision"],
     ) == ("p2", "pending", 1, 0, 2)
+
+    # Dead-lettered rows are terminal for supersede and wrong revision is
+    # still checked first (matching the SQLite reference ordering).
+    dead_msg = _uid("dead")
+    b1.enqueue(dead_msg, recipient, "d", sender="s")
+    for _ in range(3):
+        dead_claim = b1.claim_specific(dead_msg, recipient, "dw", lease_ms=80)
+        assert dead_claim is not None
+        time.sleep(0.15)
+    assert b1.claim_specific(dead_msg, recipient, "dw", lease_ms=100) is None
+    dead_row = b2.get(dead_msg)
+    assert dead_row is not None and dead_row["status"] == "dead"
+    with pytest.raises(ContractInvalid):
+        b1.supersede(dead_msg, "no", expected_revision=dead_row["revision"])
+    with pytest.raises(ContractStale):
+        b1.supersede(dead_msg, "no", expected_revision=dead_row["revision"] - 1)
+
+    # Basic input validation parity for the new mutating methods.
+    with pytest.raises(TypeError):
+        b1.claim_specific(123, recipient, "w", lease_ms=100)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        b1.claim_specific(dead_msg, 123, "w", lease_ms=100)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        b1.claim_specific(dead_msg, recipient, 123, lease_ms=100)  # type: ignore[arg-type]
+    with pytest.raises(ValueError):
+        b1.claim_specific("", recipient, "w", lease_ms=100)
+    with pytest.raises(TypeError):
+        b1.supersede(123, "x", expected_revision=1)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        b1.supersede(dead_msg, 123, expected_revision=1)  # type: ignore[arg-type]

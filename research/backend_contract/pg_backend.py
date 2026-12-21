@@ -132,12 +132,15 @@ class PgBackend:
     def claim_specific(
         self, message_id: str, recipient: str, owner: str, *, lease_ms: int
     ) -> LeaseClaim | None:
-        if not isinstance(message_id, str) or not message_id:
-            raise ValueError("message_id must be a non-empty str")
-        if not isinstance(recipient, str) or not recipient:
-            raise ValueError("recipient must be a non-empty str")
-        if not isinstance(owner, str) or not owner:
-            raise ValueError("owner must be a non-empty str")
+        for name, value in (
+            ("message_id", message_id),
+            ("recipient", recipient),
+            ("owner", owner),
+        ):
+            if not isinstance(value, str):
+                raise TypeError(f"{name} must be str")
+            if not value:
+                raise ValueError(f"{name} must be non-empty")
         if lease_ms <= 0:
             raise ValueError("lease_ms must be positive")
         with self.conn.transaction():
@@ -190,8 +193,8 @@ class PgBackend:
         if lease_ms <= 0:
             raise ValueError("lease_ms must be positive")
         with self.conn.transaction():
-            now = self._now_ms()
             row = self._row(claim.message_id)
+            now = self._now_ms()
             self._validate_live(claim, row, now=now)
             assert row is not None
             new_revision = row["revision"] + 1
@@ -214,13 +217,15 @@ class PgBackend:
     def supersede(
         self, message_id: str, body: str, *, expected_revision: int
     ) -> None:
-        if not isinstance(message_id, str) or not message_id:
-            raise ValueError("message_id must be a non-empty str")
+        if not isinstance(message_id, str):
+            raise TypeError("message_id must be str")
+        if not message_id:
+            raise ValueError("message_id must be non-empty")
         if not isinstance(body, str):
             raise TypeError("body must be str")
         with self.conn.transaction():
-            now = self._now_ms()
             row = self._row(message_id)
+            now = self._now_ms()
             if row is None:
                 raise ContractNotFound(message_id)
             if row["revision"] != expected_revision:
@@ -261,12 +266,12 @@ class PgBackend:
 
     def ack(self, claim: LeaseClaim, *, result: str = "") -> None:
         with self.conn.transaction():
-            now = self._now_ms()
             row = self._row(claim.message_id)
             if row is None:
                 raise ContractNotFound(claim.message_id)
             if row["status"] == "acked" and row["claim_owner"] == claim.owner and row["fence"] == claim.fence:
                 return  # idempotent replay
+            now = self._now_ms()
             self._validate_live(claim, row, now=now)
             self.conn.execute(
                 "UPDATE contract_messages SET status = 'acked', acked_at_ms = %s, result = %s, "
@@ -276,8 +281,8 @@ class PgBackend:
 
     def release(self, claim: LeaseClaim) -> None:
         with self.conn.transaction():
-            now = self._now_ms()
             row = self._row(claim.message_id)
+            now = self._now_ms()
             self._validate_live(claim, row, now=now)
             self.conn.execute(
                 "UPDATE contract_messages SET status = 'pending', claim_owner = NULL, "
@@ -310,7 +315,6 @@ class PgBackend:
             if draft.message_id == claim.message_id:
                 raise ContractConflict(draft.message_id)
         with self.conn.transaction():
-            now = self._now_ms()
             row = self._row(claim.message_id)
             if row is None:
                 raise ContractNotFound(claim.message_id)
@@ -321,12 +325,17 @@ class PgBackend:
             ):
                 self._validate_acked_successors(drafts)
                 return
-            self._validate_live(claim, row, now=now)
             for message_id in sorted({draft.message_id for draft in drafts}):
                 self.conn.execute(
                     "SELECT pg_advisory_xact_lock(hashtext(%s)::bigint)",
                     (f"msg:{message_id}",),
                 )
+            # Successor advisory locks may block on another transaction; re-read
+            # the server clock and the (already row-locked) trigger before
+            # validating, so a lease that expired while waiting is fenced.
+            now = self._now_ms()
+            row = self._row(claim.message_id)
+            self._validate_live(claim, row, now=now)
             for draft in drafts:
                 existing = self.conn.execute(
                     "SELECT recipient, sender, body FROM contract_messages WHERE id = %s",
@@ -375,12 +384,12 @@ class PgBackend:
         if not isinstance(claim, LeaseClaim):
             raise TypeError("claim must be a LeaseClaim")
         with self.conn.transaction():
-            now = self._now_ms()
             row = self._row(claim.message_id)
+            now = self._now_ms()
             self._validate_live(claim, row, now=now)
             yield self.conn
-            now2 = self._now_ms()
             row2 = self._row(claim.message_id)
+            now2 = self._now_ms()
             self._validate_live(claim, row2, now=now2)
 
     def get(self, message_id: str) -> dict | None:

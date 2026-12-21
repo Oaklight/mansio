@@ -92,7 +92,7 @@ def cmd_suite(args: argparse.Namespace) -> int:
         env=env,
         text=True,
         capture_output=True,
-        timeout=180,
+        timeout=40,
     )
     emit(
         {
