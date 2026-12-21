@@ -97,35 +97,40 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **PR #607** merged at `cd459f93e5a852f8031ed251b15fe35b2d6ce0ac`:
   `docs/architecture/v1-layer-convergence.md` and static boundary tests.
   Independent review: BLOCK at `f467e64`, PASS at `5ae6737`; tests 110 passed.
-- **PR #608** (L1 reliable-core additive API, branch `v1/l1-reliable-core` at
-  `3a2257d8bb60afb3057bd5fea79f3c9466f5c85d`): adds `claim_specific`,
+- **PR #608** (L1 reliable-core additive API, branch `v1/l1-reliable-core`):
+  reviewed head `1cf8e26cfb99a287e746310243e696eb681f4eb6`, merged main
+  `8dad557` (independent review PASS at `1cf8e26`; 122 tests passed; ruff clean
+  on changed files and binary ruff src tests clean). Adds `claim_specific`,
   `release`, `ack_with_messages`, `fenced_transaction`, `OutgoingMessage`;
-  schema v1 unchanged; 122 tests passed, ruff clean at submission; independent
-  review pending/recorded in PR comments. No new model experiments in this
-  change.
+  schema v1 unchanged. No new model experiments in this change.
 
 ### Pending / not yet run (do not cite as results)
 
 - **#604 dependent collaboration** (`research/v1-dependent-collab` head
-  `16d2aa8`): open PR, research-only; fresh-worktree check reported 20/20
+  `16d2aa8`; merged main `16f951697c4c8b21a31943784828bafe2f95e025`):
+  research-only; fresh-worktree check reported 20/20
   `research/collab/SHA256SUMS` OK (`SHA256SUMS` sha256 `62030b98...`,
   `summary.json` sha256 `d4d7b0e6...`), 13 collab tests passed; core 96/96
   oracle-verified, models 47/48, fault521 8/8, crash 10/12 oracle success
   (0 duplicates), stale rejected 4/4 with naive accepted 2/2. Negative
   fair-baseline finding: both protocols 100%, tokens within 0.79%, wall p50
   within 14.1% (inconsistent sign, <20% materiality) → no Mansio benefit on
-  this bounded workload. Pending merge/evidence review; not yet final on main.
-- **#605 bipartite scheduler** (`research/v1-overlap-baseline` head
-  `02d2e3b`): open draft; independent head-specific review PASS reported on
-  PR (120 tests, 16 targeted, Ruff clean, `results/manifest.json` sha256
+  this bounded workload. Independent review PASS; merged to main.
+- **#605 bipartite scheduler** (`research/v1-overlap-baseline`): open draft.
+  Historical head `02d2e3b` had independent PASS (120 tests, 16 targeted,
+  Ruff clean, `results/manifest.json` sha256
   `71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`,
   embedded `events_stable_sha256`
-  `81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68`);
-  FlockQueue lease-less with explicit crash_release; manifest generator
-  schedules A/B only; 8x3 concurrency proof in `test_flock_overlap_8x3`.
-  L2 refactor to L1 public APIs required before merge; model-backed run was
-  blocked at PR time and remains not claimed (L2/L3 adaptation branch exists
-  separately as `9d601b4` per peer report, pending review/merge).
+  `81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68`).
+  L1-adapted head **`9d601b499440ec53eb8e141626380d461505c587`** has
+  head-specific independent **BLOCK**: `BipartiteScheduler.run` drain
+  heuristic can stop with eligible successors still queued when a previously
+  idle worker runs a task longer than `drain_idle_s` (reproduced 3-task
+  P1-t0→P2-t1 slow .45s→P2-t2 chain, `drain_idle_s=.2` returns only 2 results;
+  `src/mansio_v1/scheduler.py:196-227`). At that head: 139 tests pass,
+  targeted 29 pass, Ruff clean, manifest sha256 unchanged `71b924ba...`,
+  diff check clean. Model-backed run was blocked at PR time and remains not
+  claimed. Do not merge until drain fix + re-review.
 - **#603 runtime E2E** (`v1/runtime-e2e` at `9e2560d`): open draft; sanitized
   smoke evidence under `results/runtime-e2e/` in the branch; L3 adaptation to
   `fenced_transaction` required before merge. Live Rosetta tests remain
