@@ -364,12 +364,28 @@ def test_evidence_contract_rejects_placeholders_and_wrapper_mismatch() -> None:
     assert validate_evidence("literature", good, expected_task_id="T1_durable_workflows") == []
     short = _valid_literature("T1_durable_workflows", "P1", commit="abc1234")
     assert any("40-char" in error for error in validate_evidence("literature", short))
-    placeholder = _valid_literature(
-        "T1_durable_workflows", "P1", commit="1234567890abcdef1234567890abcdef12345678"
+    nonhex = _valid_literature("T1_durable_workflows", "P1", commit="z" * 40)
+    assert any("40-char" in error for error in validate_evidence("literature", nonhex))
+    # A well-shaped 40-hex string can only be confirmed by the post-run
+    # citation audit (HTTP commit check); the offline contract enforces shape.
+    shaped = _valid_literature(
+        "T1_durable_workflows", "P1", commit="0123456789abcdef0123456789abcdef01234567"
     )
-    # 40 chars but not a real fetched commit cannot be detected offline; the
-    # validator enforces shape/placeholders outside full lowercase hex.
-    assert validate_evidence("literature", placeholder) == []
+    assert validate_evidence("literature", shaped) == []
+    wrong_kind = _valid_literature("T1_durable_workflows", "P1")
+    wrong_kind["kind"] = "synthesis"
+    assert any("kind" in error for error in validate_evidence("literature", wrong_kind))
+    missing_kind = _valid_literature("T1_durable_workflows", "P1")
+    del missing_kind["kind"]
+    assert any("missing kind" in error for error in validate_evidence("literature", missing_kind))
+    missing_messages = _valid_literature("T1_durable_workflows", "P1")
+    del missing_messages["messages"]
+    assert any("messages" in error for error in validate_evidence("literature", missing_messages))
+    missing_subtasks = _valid_literature("T1_durable_workflows", "P1")
+    del missing_subtasks["subtasks"]
+    assert any("subtasks" in error for error in validate_evidence("literature", missing_subtasks))
+    del missing_subtasks["kind"]
+    missing_subtasks["kind"] = "literature"
     wrong_project = _valid_literature("T1_durable_workflows", "P2")
     assert any("project" in error for error in validate_evidence("literature", wrong_project))
     bad_recipient = _valid_literature("T1_durable_workflows", "P1")
@@ -379,6 +395,7 @@ def test_evidence_contract_rejects_placeholders_and_wrapper_mismatch() -> None:
     bad_subtasks["subtasks"] = [{"task_id": "x"}]
     assert any("subtasks" in error for error in validate_evidence("literature", bad_subtasks))
     legacy_wrapper = {"task": "T1_durable_workflows", "repos": []}
+    assert any("missing kind" in error for error in validate_evidence("literature", legacy_wrapper))
     assert any("missing task_id" in error for error in validate_evidence("literature", legacy_wrapper))
 
 
@@ -432,6 +449,15 @@ def test_postrun_validation_flags_missing_and_invalid(tmp_path: Path) -> None:
     summary2 = validate_outputs(out, recovery=False)
     assert "T1_durable_workflows" in summary2["missing"]
     assert "R1_recovery_probe" not in summary2["missing"]
+
+    # A report.md alone must never satisfy literature task evidence.
+    out2 = tmp_path / "out2"
+    out2.mkdir()
+    (out2 / "report.md").write_text("# Report\n\n" + ("x" * 500), encoding="utf-8")
+    summary3 = validate_outputs(out2, recovery=True)
+    assert summary3["present_count"] == 0
+    assert summary3["missing"] == ["R1_recovery_probe"]
+    assert summary3["all_valid"] is False
 
 
 def test_persistent_worker_session_resume_and_cost_delta(tmp_path: Path, monkeypatch) -> None:

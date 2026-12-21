@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -24,6 +25,7 @@ from research.claude_native_compare.native_session import (
     run_native_arm_once,
 )
 from research.claude_native_compare.redact import redact_tree, sanitize_text
+from research.claude_native_compare.workload import OUTPUT_SCHEMA
 
 
 def _sanitize_metadata(value: Any) -> Any:
@@ -283,6 +285,34 @@ def main(argv: list[str] | None = None) -> int:
         source_state.get("head") not in (None, "", "unknown")
         and source_state.get("dirty") is False
     )
+    print_gate = bool(
+        print_result.get("returncode") == 0
+        and print_result.get("is_error") is False
+        and not print_result.get("permission_denials")
+    )
+    interactive_wait = interactive_result.get("wait") or {}
+    interactive_gate = bool(
+        interactive_wait.get("timeout") is False
+        and interactive_wait.get("budget_exceeded") is False
+        and permission_pass
+    )
+    contract_file = Path(__file__).resolve().parent / "evidence_contract.py"
+    protocol_file = Path(__file__).resolve().parent / "iteration2" / "PROTOCOL.md"
+    contract_hashes = {
+        "output_schema_sha256": hashlib.sha256(
+            OUTPUT_SCHEMA.encode("utf-8")
+        ).hexdigest(),
+        "evidence_contract_sha256": hashlib.sha256(
+            contract_file.read_bytes()
+        ).hexdigest()
+        if contract_file.is_file()
+        else None,
+        "protocol_v3_sha256": hashlib.sha256(
+            protocol_file.read_bytes()
+        ).hexdigest()
+        if protocol_file.is_file()
+        else None,
+    }
     result = {
         "preflight_date": "2026-12-21",
         "source_state": source_state,
@@ -303,9 +333,14 @@ def main(argv: list[str] | None = None) -> int:
         "permission_gate_pass": permission_pass,
         "trust_dialog_seen": interactive_result.get("trust_dialog_seen"),
         "persistent_session_gate_pass": bool(persistent_result.get("pass")),
+        "print_gate_pass": print_gate,
+        "interactive_gate_pass": interactive_gate,
+        "contract_hashes": contract_hashes,
         "pass": bool(
             model_equal
             and permission_pass
+            and print_gate
+            and interactive_gate
             and persistent_result.get("pass")
             and tree_clean
         ),

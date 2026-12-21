@@ -75,8 +75,11 @@ Fix in iteration 2:
 - Native prompts explicitly forbid the lead from writing or overwriting T1–T7
   evidence files and from fabricating fallback evidence; teammate files are
   owned by teammates.
-- The shared validator rejects short prefixes, free-text commits, placeholder
-  shapes, wrong project/kind, legacy wrappers, and unknown message recipients.
+- The shared validator rejects short prefixes, free-text commits, non-hex or
+  wrong-length placeholder shapes, missing/wrong kind, wrong project, legacy
+  wrappers, unknown message recipients, and missing messages/subtasks. A
+  well-shaped 40-hex commit cannot be proven real offline; post-run citation
+  audit checks commit existence via HTTP.
 - Every teammate must run `validate_evidence.py` before completion; the lead
   must validate all T1–T7 files before starting T8; the hybrid CLI validates
   before publish; B validates inside the worker and the post-run validator
@@ -101,6 +104,14 @@ Fix in iteration 2:
 | B recovery staleness | 10 s lease expired during model calls (stale fences/dead tasks) | background heartbeat renews the claim lease while a model call is in flight; worker-1 kill still tests reclaim after lease expiry |
 | B partial transcripts | path assumed non-persistent work dirs | also collects persistent worker-1 session transcript |
 | B worker prompt | omitted `project`, invited subtasks | requires project and explicit `subtasks: []` |
+
+Known residual limits disclosed before live runs: (a) well-shaped 40-hex
+commit strings pass offline format validation and are verified only by the
+post-run citation audit; (b) native A/C evidence files live on a shared
+filesystem, so lead overwrite is forbidden by prompt and checked by transcript
+audit rather than enforced by the filesystem; (c) B worker message delivery
+accepts the same shared recipient allowlist but only worker/coordinator inboxes
+are read by B workers.
 
 Unavoidable structural differences remain and are reported, not hidden:
 A/C use the interactive native TUI team with Agent/Task/SendMessage tools;

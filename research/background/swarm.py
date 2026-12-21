@@ -183,7 +183,8 @@ Return ONLY one JSON object (no markdown fence, no prose):
   "project": "BOTH",
   "summary": "short executive summary",
   "report_markdown": "# ... full markdown review with sections, repository comparison matrix (repo, pinned commit/tag, execution model, durable state, claim/lease/ack, membership, delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps), citation table (URL, date/commit, precise claim, relevance), design lessons for Mansio, Related Work notes for mansio-paper, gaps and caveats ...",
-  "messages": [{{"recipient": "coordinator", "text": "synthesis complete"}}]
+  "messages": [{{"recipient": "coordinator", "text": "synthesis complete"}}],
+  "subtasks": []
 }}
 """
 
@@ -646,7 +647,10 @@ def real_claude_call(
         try:
             state = json.loads(cost_state_path.read_text(encoding="utf-8"))
             value = state.get("cumulative_cost_usd")
-            if isinstance(value, (int, float)):
+            if (
+                state.get("session_id") == session_id
+                and isinstance(value, (int, float))
+            ):
                 previous_cumulative_cost = float(value)
         except (OSError, json.JSONDecodeError):
             previous_cumulative_cost = None
@@ -798,7 +802,11 @@ def _make_outgoing(
             continue
         recipient = str(message.get("recipient") or "")
         text = str(message.get("text") or "")
-        if recipient not in (COORDINATOR, *AGENTS, AUDITOR) or not text:
+        from research.claude_native_compare.evidence_contract import (
+            ALLOWED_RECIPIENTS,
+        )
+
+        if recipient not in ALLOWED_RECIPIENTS or not text:
             continue
         msg_id = f"{task_id}-msg-{index}"
         body = Envelope(text=text, artifact=artifact, hop=0).to_body()
@@ -1444,7 +1452,7 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
     calls: list[dict[str, Any]] = []
     calls_src = run_dir / "calls"
     if calls_src.is_dir():
-        for path in sorted(calls_src.glob("*.json")):
+        for path in sorted(calls_src.glob("*-attempt*.json")):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
@@ -1467,7 +1475,7 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
     raw_dir = out_dir / "raw_calls"
     raw_dir.mkdir(exist_ok=True)
     if calls_src.is_dir():
-        for path in sorted(calls_src.glob("*.json")):
+        for path in sorted(calls_src.glob("*-attempt*.json")):
             shutil.copy2(path, raw_dir / path.name)
     if events_src.is_file():
         shutil.copy2(events_src, out_dir / "events.jsonl")

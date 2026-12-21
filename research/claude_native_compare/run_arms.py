@@ -764,7 +764,12 @@ def run_arm_b(
                 break
             time.sleep(1)
         if proc2.poll() is None:
-            proc2.wait(timeout=30)
+            try:
+                proc2.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                _kill_procs([proc2])
+        if proc2.poll() is None:
+            _kill_procs([proc2])
         returncodes = {"worker-1": proc.returncode, "worker-2": proc2.returncode}
         lead_result = None
     else:

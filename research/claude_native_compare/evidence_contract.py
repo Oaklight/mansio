@@ -61,11 +61,12 @@ def _nonempty_text(value: Any) -> bool:
 
 
 def _validate_messages(result: dict[str, Any], errors: list[str]) -> None:
-    messages = result.get("messages")
-    if messages is None:
+    if "messages" not in result:
+        errors.append("missing messages list")
         return
+    messages = result.get("messages")
     if not isinstance(messages, list):
-        errors.append("messages must be a list when present")
+        errors.append("messages must be a list")
         return
     for index, item in enumerate(messages):
         if not isinstance(item, dict):
@@ -82,9 +83,10 @@ def _validate_messages(result: dict[str, Any], errors: list[str]) -> None:
 
 
 def _validate_subtasks(result: dict[str, Any], errors: list[str]) -> None:
-    subtasks = result.get("subtasks")
-    if subtasks is None:
+    if "subtasks" not in result:
+        errors.append("missing subtasks list (return subtasks: [])")
         return
+    subtasks = result.get("subtasks")
     if not isinstance(subtasks, list):
         errors.append("subtasks must be a list")
     elif subtasks:
@@ -102,6 +104,13 @@ def validate_evidence(
     errors: list[str] = []
     if not isinstance(result, dict):
         return ["result must be a JSON object"]
+    raw_kind = result.get("kind")
+    if not _nonempty_text(raw_kind):
+        errors.append("missing kind")
+    elif raw_kind not in ("literature", "synthesis"):
+        errors.append(f"invalid kind {raw_kind!r}")
+    elif raw_kind != kind:
+        errors.append(f"kind {raw_kind!r} does not match expected {kind!r}")
     task_id = result.get("task_id")
     if not _nonempty_text(task_id):
         errors.append("missing task_id")
@@ -183,8 +192,12 @@ def validate_evidence(
                     if not _nonempty_text(repo.get(field)):
                         errors.append(f"repository {index} missing {field}")
                 gaps = repo.get("gaps")
-                if not isinstance(gaps, list) or not all(_nonempty_text(g) for g in gaps):
-                    errors.append(f"repository {index} gaps must be a non-empty text list")
+                if not isinstance(gaps, list) or not all(
+                    isinstance(g, str) and bool(g.strip()) for g in gaps
+                ):
+                    errors.append(
+                        f"repository {index} gaps must be a list of strings (may be empty)"
+                    )
         if not _nonempty_text(result.get("notes_markdown")):
             errors.append("missing notes_markdown")
     elif kind == "synthesis":
@@ -216,11 +229,13 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "errors": [f"invalid JSON: {exc}"]}))
         return 1
     task_id = args.task or (data.get("task_id") if isinstance(data, dict) else None)
-    kind = (
-        data.get("kind")
-        if isinstance(data, dict) and data.get("kind") in ("literature", "synthesis")
-        else (TASK_META.get(str(task_id), ("", "literature"))[1])
-    )
+    kind = TASK_META.get(str(task_id), ("", ""))[1]
+    if kind not in ("literature", "synthesis"):
+        kind = (
+            data.get("kind")
+            if isinstance(data, dict) and data.get("kind") in ("literature", "synthesis")
+            else "literature"
+        )
     errors = validate_evidence(kind, data, expected_task_id=task_id)
     print(json.dumps({"ok": not errors, "task_id": task_id, "errors": errors}, sort_keys=True))
     return 0 if not errors else 1

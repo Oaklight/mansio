@@ -41,18 +41,19 @@ def validate_outputs(out_dir: Path, *, recovery: bool = False) -> dict[str, Any]
             "source": None,
             "errors": [],
         }
-        candidates: list[tuple[str, Path]] = [
-            ("evidence_file", evidence_dir / f"{task_id}.json"),
-            ("artifact_json", artifacts_dir / f"{task_id}.json"),
-            ("artifact_markdown", artifacts_dir / f"{task_id}.md"),
-            ("report_markdown", out_dir / "report.md"),
-        ]
         if kind == "synthesis":
-            # For synthesis only the report markdown is authoritative.
+            # Synthesis deliverable is report markdown; evidence wrapper optional.
             candidates = [
                 ("evidence_file", evidence_dir / f"{task_id}.json"),
                 ("artifact_markdown", artifacts_dir / f"{task_id}.md"),
                 ("report_markdown", out_dir / "report.md"),
+            ]
+        else:
+            # Literature tasks require their own validated evidence JSON; a
+            # report.md never substitutes for missing evidence.
+            candidates = [
+                ("evidence_file", evidence_dir / f"{task_id}.json"),
+                ("artifact_json", artifacts_dir / f"{task_id}.json"),
             ]
         for source, path in candidates:
             if not path.is_file():

@@ -199,7 +199,8 @@ Return ONLY one JSON object (no markdown fence, no extra prose):
      "gaps": ["..."]}
   ],
   "notes_markdown": "markdown notes with citations and caveats",
-  "messages": [{"recipient": "coordinator|lead|peer|alpha|beta|gamma|worker-1|worker-2|worker-3|auditor", "text": "short update"}]
+  "messages": [{"recipient": "coordinator|lead|peer|alpha|beta|gamma|worker-1|worker-2|worker-3|auditor", "text": "short update"}],
+  "subtasks": []
 }
 For synthesis tasks include `report_markdown` with the full review.
 """

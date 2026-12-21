@@ -58,9 +58,16 @@ It requires task_id/kind/project/summary wrappers, at least one finding with
 URL/claim/relevance/date, at least one repository with repo/url/ref/source_paths
 and all nine comparison fields plus gaps, a full 40-char lowercase hex commit
 or exact `unverified`, notes_markdown, allowed message recipients, and
-`subtasks: []`. Synthesis requires task_id T8_synthesis, kind synthesis,
-project BOTH, summary, report_markdown >= 200 chars, allowed messages and
-subtasks: []. Every run directory gets `validate_evidence.py`; A/C teammates
+`subtasks: []`, and exact wrapper `kind`/project match. Synthesis requires
+task_id T8_synthesis, kind synthesis, project BOTH, summary, report_markdown
+>= 200 chars, allowed messages and subtasks: []. `postrun.py` requires each
+literature/R1 task to have its own validated evidence JSON (from
+`evidence/<task>.json` or `artifacts/<task>.json`); `report.md` never
+substitutes for literature evidence. Offline commit validation checks
+40-char lowercase hex shape only; the citation audit checks existence over
+HTTP. Native A/C evidence files share a filesystem; lead overwrite is
+prompt-forbidden and transcript-audited, not filesystem-enforced. Every run
+directory gets `validate_evidence.py`; A/C teammates
 must validate before completing, the lead must validate T1–T7 before T8; B
 workers validate with `MANSIO_EVIDENCE_CONTRACT_V2=1`; C validates on publish;
 post-run validation is run for all arms and recovery and saved as
