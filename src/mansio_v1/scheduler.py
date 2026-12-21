@@ -1,0 +1,242 @@
+"""Agent×Project bipartite scheduler over the public L1 Mailbox API.
+
+Layer 2 (delivery/scheduling): dependency-aware claiming, project routing,
+per-agent round-robin fairness, single-flight scheduler threads, and a thin
+``MailboxQueue`` adapter. All durable state transitions go through public
+``Mailbox`` methods; this module never issues SQL or contains file+flock code.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from dataclasses import dataclass
+from dataclasses import field
+from pathlib import Path
+from typing import Any
+
+from mansio_v1.mailbox import Claim, InvalidTransition
+from mansio_v1.mailbox import Mailbox
+from mansio_v1.mailbox import RevisionConflict
+from mansio_v1.mailbox import StaleFence
+
+
+@dataclass
+class Task:
+    id: str
+    project_id: str
+    title: str
+    fence: int = 0
+    payload: dict[str, Any] = field(default_factory=dict)
+    requires: list[str] = field(default_factory=list)
+    claim: Claim | None = field(default=None, repr=False, compare=False)
+
+
+class MailboxQueue:
+    """TaskQueue adapter backed by ``mansio_v1.mailbox.Mailbox``.
+
+    One Mailbox connection is kept per thread because SQLite connections are
+    thread-affine. Claim receipts (``Task.claim``) are the authority for
+    completion/release fencing; there is no in-memory lease table.
+    """
+
+    def __init__(self, db_path: Path, lease_ms: int = 120000) -> None:
+        if lease_ms < 1000:
+            raise ValueError("lease_ms must be >= 1000")
+        self.db_path = Path(db_path)
+        self.lease_ms = lease_ms
+        self._local = threading.local()
+
+    def _mbox(self) -> Mailbox:
+        if not hasattr(self._local, "mbox"):
+            self._local.mbox = Mailbox(str(self.db_path))
+        return self._local.mbox  # type: ignore[no-any-return]
+
+    def add(self, task: Task) -> str:
+        body = json.dumps({"title": task.title, "payload": task.payload, "requires": task.requires})
+        self._mbox().enqueue(task.project_id, body, sender=task.project_id, message_id=task.id)
+        return task.id
+
+    def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
+        projects = [project_id] if project_id else ["P1", "P2", "P3"]
+        for pid in projects:
+            mbox = self._mbox()
+            # Requeue expired claims in L1 without consuming a new attempt.
+            mbox.recover_expired(recipient=pid)
+            acked = {m.id for m in mbox.list_messages(status="acked")}
+            pending = mbox.list_messages(recipient=pid, status="pending")
+            target = None
+            for message in pending:
+                body = json.loads(message.body)
+                if all(dep in acked for dep in body.get("requires", [])):
+                    target = message
+                    break
+            if target is None:
+                # All pending tasks are dependency-blocked: do not claim.
+                continue
+            claim = mbox.claim_specific(target.id, pid, agent_id, lease_ms=self.lease_ms)
+            if claim is None:
+                continue
+            body = json.loads(claim.body)
+            return Task(
+                id=claim.message_id,
+                project_id=pid,
+                title=body["title"],
+                payload=body["payload"],
+                requires=body["requires"],
+                fence=claim.fence,
+                claim=claim,
+            )
+        return None
+
+    @staticmethod
+    def _check_receipt(
+        claim: Claim | None, agent_id: str, task_id: str, fence: int | None
+    ) -> Claim:
+        if claim is None:
+            raise TypeError("claim receipt is required for strict fencing")
+        if not isinstance(claim, Claim):
+            raise TypeError("claim must be a mansio_v1.mailbox.Claim")
+        if claim.owner != agent_id or claim.message_id != task_id:
+            raise PermissionError(
+                f"stale claim: {task_id} owned by {claim.owner!r} not {agent_id!r}"
+            )
+        if fence is not None and claim.fence != fence:
+            raise PermissionError(
+                f"stale fence: {task_id} receipt fence {claim.fence} != {fence}"
+            )
+        return claim
+
+    def done(
+        self,
+        agent_id: str,
+        task_id: str,
+        outcome: str,
+        *,
+        fence: int | None = None,
+        claim: Claim | None = None,
+    ) -> None:
+        receipt = self._check_receipt(claim, agent_id, task_id, fence)
+        try:
+            self._mbox().ack(receipt, result=outcome)
+        except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+            raise PermissionError(str(exc)) from exc
+
+    def release(
+        self,
+        agent_id: str,
+        task_id: str,
+        *,
+        fence: int | None = None,
+        claim: Claim | None = None,
+    ) -> None:
+        receipt = self._check_receipt(claim, agent_id, task_id, fence)
+        try:
+            self._mbox().release(receipt)
+        except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+            raise PermissionError(str(exc)) from exc
+
+
+@dataclass
+class AgentSpec:
+    id: str
+    projects: list[str]
+    fn: Any
+
+
+@dataclass
+class RunResult:
+    project_id: str
+    task_id: str
+    agent_id: str
+    outcome: str
+    wall_ms: int
+    ts: float
+
+
+class BipartiteScheduler:
+    """Agents as threads, round-robin across projects, single-flight per agent.
+
+    ``run`` stops early once every worker has been idle continuously for
+    ``drain_idle_s`` (bounded by ``timeout_s``), avoiding a full timeout sleep
+    after the queue drains. Duplicate agent ids are rejected so single-flight
+    is enforced at agent identity level.
+    """
+
+    def __init__(self, queue: Any, agents: list[AgentSpec]) -> None:
+        ids = [a.id for a in agents]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate AgentSpec ids are not allowed (single-flight per agent)")
+        self.q = queue
+        self.agents = agents
+        self.results: list[RunResult] = []
+        self._lock = threading.Lock()
+
+    def run(self, timeout_s: float = 10, drain_idle_s: float = 0.2) -> list[RunResult]:
+        stop = threading.Event()
+        idle_flags = {spec.id: False for spec in self.agents}
+        all_idle_since: float | None = None
+        state_lock = threading.Lock()
+        deadline = time.monotonic() + timeout_s
+
+        def _check_idle(spec_id: str, claimed: bool) -> None:
+            nonlocal all_idle_since
+            now = time.monotonic()
+            with state_lock:
+                idle_flags[spec_id] = not claimed
+                if all(idle_flags.values()):
+                    if all_idle_since is None:
+                        all_idle_since = now
+                    elif now - all_idle_since >= drain_idle_s:
+                        stop.set()
+                else:
+                    all_idle_since = None
+
+        def worker(spec: AgentSpec) -> None:
+            rotation = 0
+            projects = list(spec.projects)
+            while not stop.is_set() and time.monotonic() < deadline:
+                claimed = False
+                n = len(projects)
+                for k in range(n):
+                    proj = projects[(rotation + k) % n]
+                    task = self.q.claim(spec.id, proj)
+                    if task:
+                        claimed = True
+                        # Mark the worker busy immediately so a long task cannot
+                        # be mistaken for idle while all peers are drained.
+                        _check_idle(spec.id, True)
+                        rotation = (rotation + k + 1) % n
+                        start = time.monotonic()
+                        try:
+                            outcome = spec.fn(task)
+                        except Exception as exc:  # noqa: BLE001
+                            outcome = f"error:{exc}"
+                        wall = int((time.monotonic() - start) * 1000)
+                        self.q.done(spec.id, task.id, outcome, claim=task.claim)
+                        with self._lock:
+                            self.results.append(
+                                RunResult(
+                                    task.project_id,
+                                    task.id,
+                                    spec.id,
+                                    outcome,
+                                    wall,
+                                    time.time(),
+                                )
+                            )
+                        break
+                _check_idle(spec.id, claimed)
+                if not claimed:
+                    time.sleep(0.02)
+
+        threads = [threading.Thread(target=worker, args=(s,), daemon=True) for s in self.agents]
+        for th in threads:
+            th.start()
+        while time.monotonic() < deadline and not stop.is_set():
+            time.sleep(0.02)
+        stop.set()
+        for th in threads:
+            th.join(timeout=2)
+        return self.results

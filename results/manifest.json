@@ -1,0 +1,226 @@
+{
+  "count": 9,
+  "events_stable_sha256": "81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68",
+  "generator": "scripts/gen_manifest.py",
+  "results": [
+    {
+      "agent_id": "A",
+      "outcome": "done-P1-stage0",
+      "project_id": "P1",
+      "task_id": "P1-stage0"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P1-stage1",
+      "project_id": "P1",
+      "task_id": "P1-stage1"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P1-stage2",
+      "project_id": "P1",
+      "task_id": "P1-stage2"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P2-stage0",
+      "project_id": "P2",
+      "task_id": "P2-stage0"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P2-stage1",
+      "project_id": "P2",
+      "task_id": "P2-stage1"
+    },
+    {
+      "agent_id": "A",
+      "outcome": "done-P2-stage2",
+      "project_id": "P2",
+      "task_id": "P2-stage2"
+    },
+    {
+      "agent_id": "B",
+      "outcome": "done-P3-stage0",
+      "project_id": "P3",
+      "task_id": "P3-stage0"
+    },
+    {
+      "agent_id": "B",
+      "outcome": "done-P3-stage1",
+      "project_id": "P3",
+      "task_id": "P3-stage1"
+    },
+    {
+      "agent_id": "B",
+      "outcome": "done-P3-stage2",
+      "project_id": "P3",
+      "task_id": "P3-stage2"
+    }
+  ],
+  "seed": 42,
+  "stable_events": [
+    {
+      "agent": "",
+      "id": "P1-stage0",
+      "op": "add",
+      "project": "P1"
+    },
+    {
+      "agent": "",
+      "id": "P1-stage1",
+      "op": "add",
+      "project": "P1"
+    },
+    {
+      "agent": "",
+      "id": "P1-stage2",
+      "op": "add",
+      "project": "P1"
+    },
+    {
+      "agent": "",
+      "id": "P2-stage0",
+      "op": "add",
+      "project": "P2"
+    },
+    {
+      "agent": "",
+      "id": "P2-stage1",
+      "op": "add",
+      "project": "P2"
+    },
+    {
+      "agent": "",
+      "id": "P2-stage2",
+      "op": "add",
+      "project": "P2"
+    },
+    {
+      "agent": "",
+      "id": "P3-stage0",
+      "op": "add",
+      "project": "P3"
+    },
+    {
+      "agent": "",
+      "id": "P3-stage1",
+      "op": "add",
+      "project": "P3"
+    },
+    {
+      "agent": "",
+      "id": "P3-stage2",
+      "op": "add",
+      "project": "P3"
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage0",
+      "op": "claim",
+      "project": "P1"
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage1",
+      "op": "claim",
+      "project": "P1"
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage2",
+      "op": "claim",
+      "project": "P1"
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage0",
+      "op": "claim",
+      "project": "P2"
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage1",
+      "op": "claim",
+      "project": "P2"
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage2",
+      "op": "claim",
+      "project": "P2"
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage0",
+      "op": "claim",
+      "project": "P3"
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage1",
+      "op": "claim",
+      "project": "P3"
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage2",
+      "op": "claim",
+      "project": "P3"
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage0",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage1",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "A",
+      "id": "P1-stage2",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage0",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage1",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "A",
+      "id": "P2-stage2",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage0",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage1",
+      "op": "done",
+      "project": ""
+    },
+    {
+      "agent": "B",
+      "id": "P3-stage2",
+      "op": "done",
+      "project": ""
+    }
+  ]
+}
