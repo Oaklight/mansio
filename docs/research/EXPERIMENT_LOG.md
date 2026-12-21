@@ -1,4 +1,4 @@
-# Mansio v1 experiment log (living record)
+# MANSIO experiment log (living record)
 
 - Canonical path: `docs/research/EXPERIMENT_LOG.md`
 - Status: living document; append/update entries with real provenance only.
@@ -118,31 +118,8 @@ Every experiment entry must record, or explicitly mark unavailable:
   within 14.1% (inconsistent sign, <20% materiality) → no Mansio benefit on
   this bounded workload. Independent review PASS; merged to main.
 
-### Pending / not yet run (do not cite as results)
+### 2026-12-21 — Runtime worker, scheduler, and log merges (#603/#605/#609)
 
-
-
-- **#605 bipartite scheduler** (`research/v1-overlap-baseline`): open draft.
-  Historical head `02d2e3b` had independent PASS (120 tests, 16 targeted,
-  Ruff clean, `results/manifest.json` sha256
-  `71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`,
-  embedded `events_stable_sha256`
-  `81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68`).
-  L1-adapted head **`9d601b499440ec53eb8e141626380d461505c587`** has a
-  head-specific independent **BLOCK**: `BipartiteScheduler.run` drain
-  heuristic can stop with eligible successors still queued when a previously
-  idle worker runs a task longer than `drain_idle_s` (reproduced 3-task
-  P1-t0→P2-t1 slow .45s→P2-t2 chain, `drain_idle_s=.2` returns only 2 results;
-  `src/mansio_v1/scheduler.py:196-227`). Current PR head
-  **`b96a209673a6e9a7e7453f79369c9e35f6a93892`** merges main `8dad557` and
-  docs-only changes; `git diff 9d601b4..b96a209 -- src/mansio_v1/scheduler.py`
-  is empty, so the drain BLOCK is inherited unchanged (reviewer reproduced at
-  b96a209: 139 tests pass, Ruff clean, manifest sha256 unchanged `71b924ba...`,
-  reproduction still returns only `['P1-t0','P2-t1']`). Fix head
-  `6b4fc9ade5456d68d0e45f285b7ea3e742c817c5` marks workers busy immediately
-  when claiming and is pending independent re-review. Model-backed run was
-  blocked at PR time and remains not claimed. Do not merge until drain fix +
-  re-review PASS.
 - **#603 runtime E2E** (`v1/runtime-e2e`, reviewed head
   `bb7c49755e4902156b21fdd659017ad73154afac`, merged main
   `2f5597331de6d42a9e7436f70df25dc1b1464b35`): merged; independent review
@@ -150,9 +127,44 @@ Every experiment entry must record, or explicitly mark unavailable:
   uses `fenced_transaction`; sanitized smoke evidence preserved under
   `results/runtime-e2e/`. Live Rosetta tests remain opt-in and are not a CI
   gate.
-- **New model E2E experiments:** planned on **buttercup** with an independent
-  repeat on **monolith**; no new model trials run on Lambda10; existing
-  Lambda10 evidence under `results/` and `research/` is preserved unchanged.
+- **#605 bipartite scheduler** (`research/v1-overlap-baseline`, PR head
+  `6b4fc9ade5456d68d0e45f285b7ea3e742c817c5`, merged main
+  `8ef791e58bf4`): historical head `02d2e3b` had independent PASS (120 tests,
+  `results/manifest.json` sha256
+  `71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`,
+  `events_stable_sha256`
+  `81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68`).
+  L1-adapted heads `9d601b4` and `b96a209` had a head-specific **BLOCK**:
+  `BipartiteScheduler.run` drain heuristic could stop with eligible successors
+  still queued when a previously idle worker ran a task longer than
+  `drain_idle_s` (reproduced 3-task P1-t0→P2-t1 slow .45s→P2-t2 chain with
+  `drain_idle_s=.2` returning only 2 results). Fix `d572901`/head `6b4fc9a`
+  marks the worker busy immediately after claim; independent review at
+  `6b4fc9a` PASS on the blocking drain bug, L1/L2 boundary, tests (140
+  passed), deterministic E2E, and manifest integrity (slow-task reproduction
+  returns all 3 tasks). Ruff cleanliness under newer ruff 0.17.8 defaults was
+  unconfirmed (rule-set drift, non-blocking). Model-backed run was blocked at
+  PR time and remains not claimed.
+- **#609 canonical log** merged main
+  `9190dc14736b64298bfe3cbc8f115048d0773da2`; log copy here carries the
+  design-correction follow-up.
+
+### Planned / not yet run (do not cite as completed)
+
+- **Remote/shared-DB backend + multi-host topology study (PLANNED):** define
+  backend conformance suite from the L1 storage contract; implement/test a
+  remote or shared transactional DB backend (for example PostgreSQL or another
+  transactional SQL store) and a multi-host topology with network partitions,
+  clock skew, lease expiry/takeover, and reconnect/failover; compare with the
+  SQLite WAL reference. No evidence exists yet; SQLite local WAL restrictions
+  are implementation/topology limits, not Mansio architectural limits.
+- **Long-horizon / self-hosting study (PLANNED):** multi-project (≥3
+  projects), 8+ agents, multi-hour tasks; pre-registered protocol, review
+  criteria, failure injection, and stop conditions.
+- **Full model E2E matrix (PLANNED):** bounded buttercup + independent monolith
+  smoke is recorded separately above (n=1/protocol/host, not matrix evidence);
+  full model trials remain planned on buttercup with independent monolith
+  repeat; no new Lambda10 model load; existing Lambda10 evidence preserved.
 
 ### 2026-12-21 — Bounded live smoke on buttercup + independent monolith repeat (new; not #604 matrix)
 
@@ -190,11 +202,40 @@ Every experiment entry must record, or explicitly mark unavailable:
   PR #604 committed matrix; one job/seed/2 agents/2 protocols; no model/token
   ranking or full-matrix claim; local artifacts only (not yet committed).
 
+### 2026-12-21 — Design correction: storage contract vs backend vs topology; paper title/RQs
+
+- **Status:** documentation/design correction only; no new experiment or model/network run.
+- **Decision:** SQLite WAL is the simplest reference implementation used to
+  validate coordination semantics, **not** a single-host-only product
+  requirement. Separate three axes:
+  1. **Storage contract** — backend-neutral atomic claim/lease/fencing/ACK/
+     recovery, atomic release/ACK+successor/fenced transaction, stale-fence
+     rejection, crash/replay semantics, idempotent committed effect/ACK/reply
+     replay.
+  2. **Backend implementation** — SQLite WAL is the only validated reference
+     backend so far; remote/shared transactional-DB (or other) backend must
+     pass the same contract conformance suite and crash/failure tests.
+  3. **Deployment topology** — single-node local SQLite is the current tested
+     topology; multi-host shared-DB/replicated topology is PLANNED and untested
+     (network partitions, clock skew, lease expiry/takeover, failover/reconnect).
+- **Non-claim:** local SQLite WAL restrictions are implementation/topology
+  limits, not architectural limits of Mansio. No portability or multi-host
+  evidence exists yet; current results remain scoped to the SQLite reference
+  and named host/filesystem.
+- **Paper updates:** title changed to *MANSIO: Reliable Coordination for
+  Overlapping Multi-Agent Workloads*; RQs aligned as RQ1 minimal reliable
+  core, RQ2 overlapping projects, RQ3 long-horizon collaboration; evidence
+  matrix split by backend/topology axis and updated for merged #603/#605/#609;
+  remote/shared-DB and multi-host study marked PLANNED.
+- **Location:** paper branch `research/mansio-paper-rqs` (PR #610); canonical
+  main log updated via follow-up docs PR.
+
 ## Change log for this file
 
 - 2026-12-21: initial canonical log created after #606 merge; records #606
   merged evidence and integration milestones #607/#608; paper RQ rewrite and
-  bounded buttercup/monolith smoke entry added in paper branch.
+  bounded buttercup/monolith smoke entry added in paper branch; design
+  correction separating contract/backend/topology added.
 
 ### 2026-12-21 — Paper RQ rewrite / manuscript planning (no new experiments)
 
@@ -206,9 +247,9 @@ Every experiment entry must record, or explicitly mark unavailable:
   falsification criteria, and validity threats.
 - **Evidence status preserved:** #606 merged evidence and negative no-benefit
   finding; #604 merged main `16f9516` (negative steady-state result preserved);
-  #608 merged `8dad557`; #603 merged `2f55973`; #605 open fix pending review;
+  #608 merged `8dad557`; #603 merged `2f55973`; #605 merged `8ef791e`;
   #607 merged architecture guards; #609 log merged `9190dc1`; long-horizon/
-  self-hosting marked PLANNED.
+  self-hosting and remote/shared-DB/multi-host backend study marked PLANNED.
 - **Key wording constraints added:** no exactly-once side effects (at-least-once
   before journal commit, idempotent after commit); no universal central-free
   claim (scoped local SQLite design); union oracle upper bound distinct from
@@ -216,5 +257,6 @@ Every experiment entry must record, or explicitly mark unavailable:
   confounds explicitly retained.
 - **Location:** paper branch `research/mansio-paper-rqs` (isolated worktree
   `/home/pding/projects/mansio-v1-paper-rqs`), updating
-  `docs/research/manuscript/index.html`, `methodology.html`, and this log copy;
-  canonical main-branch log remains `docs/research-experiment-log` PR #609.
+  `docs/research/manuscript/index.html`, `methodology.html`, and this log copy.
+  Canonical log is on main (`docs/research/EXPERIMENT_LOG.md`, #609
+  `9190dc1`); design-correction follow-up requested via peer PR.
