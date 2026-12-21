@@ -259,7 +259,7 @@ clock-skew injection, sustained load, or production readiness.
 
 ## RQ1/RQ3 H3.7 — predeclared cross-host lease-maintenance and revision-supersession study
 
-Status: **predeclared before implementation and live execution.**
+Status: **predeclared before implementation/live; bounded live result recorded below.**
 
 ### Gap selected
 
@@ -343,4 +343,53 @@ latency superiority is claimed; timing values are descriptive only.
   winner or touches the decoy; either ambiguous-commit scenario loses the
   committed state or applies a duplicate mutation; cleanup or secret checks
   fail; or any result is hidden/overridden after seeing it.
+
+### Live result (clean commit `e584761ba05629421e2893e9cd5843cdcc793d33`)
+
+Raw result: `results/lease_study.json` sha256
+`77636ab728da1a8dcc04b8ac742d007fee9116a3a740a879f3a09fbbaec65451`;
+`SHA256SUMS` verifies 20/20 files. Controller ran from `pding-x1`; both
+remote checkouts at the same commit reported `remote_dirty=false`; temporary
+PostgreSQL 16.16 container on monolith bound to `192.168.99.1:55433`
+(`--cpus 1 --memory 256m`); cleanup checks `container_absent=true`,
+`host_a_work_root_absent=true`, `host_b_work_root_absent=true`;
+`password_recorded=false`, secret scan clean. Remote hosts were monolith
+(Linux 7.2.15, Python 3.14.10, psycopg 3.3.10) and buttercup (Linux 7.3.4,
+Python 3.13.5, psycopg 3.3.10).
+
+Implementation notes: `PgBackend` now implements `claim_specific`, `renew`,
+and `supersede`; lazy recovery increments `revision` to match the SQLite
+reference; `get` exposes `body`, `sender`, `claim_owner`, and `lease_until_ms`
+for cross-host assertions. `SqliteReferenceBackend` delegates to the real
+`Mailbox` and maps errors. `test_lease_revision_contract.py` adds 6
+parameterized tests (SQLite local + PostgreSQL).
+
+| Scenario | Result | Observed |
+| --- | --- | --- |
+| SQLite lease suite (monolith) | PASS | 6/6 tests on local file only |
+| SQLite lease suite (buttercup) | PASS | 6/6 tests on local file only |
+| PostgreSQL lease suite (monolith) | PASS | 6/6 tests against shared remote DB |
+| PostgreSQL lease suite (buttercup) | PASS | 6/6 tests against shared remote DB |
+| Cross-host `claim_specific` race (3 seeds) | PASS | 16 claimers/round (8/host, 48 claims total); exactly 1 winner and ACK per round (fence=1, attempt=1, revision=2 then acked revision=3); decoy pending untouched on both hosts |
+| Cross-host `renew` (3 seeds) | PASS | claim rev2/lease +4000 -> cross-host renew rev3/lease extended by observed 4489–4513 ms; both hosts observe same lease/revision; pre-renew receipt rejected `ContractStale` for renew/ack/release/ack_with_messages with no successor; renewed receipt ACK commits rev4 + successor pending |
+| Expiry/takeover `renew` (3 seeds) | PASS | same-owner `claim_specific` reclaim after expiry returns fence2/attempt2/rev4; old receipt all four operations rejected `ContractStale`; renew on reclaim -> rev5, both hosts observe lease; ACK commits rev6 + successor pending |
+| Ambiguous-commit `renew` (3 seeds) | PASS | 3/3 SIGKILL markers written after commit before kill; both hosts observe claimed rev3 and extended lease; retry with old receipt rejected `ContractStale` without advancing revision; receipt reconstructed from observed state ACKs to rev4 + successor pending |
+| Cross-host `supersede` (3 seeds) | PASS | wrong expected_revision rejected `ContractStale` with no mutation; supersede from other host updates body to v2, status pending, fence2/attempt0/rev3 on both hosts; old holder renew/ack/release/ack_with_messages rejected `ContractStale` with no successor; `claim_specific` gets fence3/attempt1/rev4; ACK commits rev5 + successor pending |
+| Ambiguous-commit `supersede` (3 seeds) | PASS | 3/3 SIGKILL markers; both hosts observe pending v2 fence1/attempt0/rev2; retry with old expected_revision rejected `ContractStale` without duplicate mutation; `claim_specific` gets fence2/attempt1/rev3; ACK commits rev4 + successor pending |
+
+All 10/10 scenarios passed: 4 suites (6 tests each) plus 6 cross-host
+scenarios x 3 seeds; 48 `claim_specific` race claims; 6 SIGKILL injections
+with 6 verified commit-before-kill markers; no failed assertion suppressed.
+No failed invariant was observed in the final clean run.
+
+**Caveats / negative-equivalence result:** this is bounded contract
+parity/equivalence only. All three claim-race winners were on host A, which
+also hosts the PostgreSQL container; the race validates single-winner and
+decoy-isolation correctness, not cross-host latency fairness. `lease_wait_ms`
+is measured from each reclaim client's own start and includes SSH/command
+startup (observed 687.9–797.1 ms for a 1200 ms lease); no latency claim is
+made. No network partition, failover, replication, split-brain, clock-skew
+injection, sustained load, list/scan/recovery-scan query API, schema
+migration, or L2/L3/CAS/effect-journal multi-host support is tested or
+claimed. The result adds no performance or availability superiority claim.
 

@@ -781,3 +781,66 @@ Every experiment entry must record, or explicitly mark unavailable:
   An earlier run exposed a shared-PostgreSQL test-isolation bug in the new
   test's journal assertions; fixed with unique per-run prefixes and final clean
   run passed.
+
+### 2026-12-21 — RQ1/RQ3 H3.7 lease-maintenance and supersession cross-host contract study (SQLite local vs PostgreSQL remote)
+
+- **Status:** predeclared before implementation/live run (commit `b5da15e`);
+  bounded live experiment completed at clean commit
+  `e584761ba05629421e2893e9cd5843cdcc793d33`; results/checksums committed; no
+  Lambda10/high-load; no API key/password recorded; no partition/failover or
+  NFS SQLite WAL claim. Coordinated heads-up with RQ2 reviewer and paper agent;
+  dirty paper worktrees untouched.
+- **Raw artifact:** `research/backend_contract/results/lease_study.json`
+  sha256 `77636ab728da1a8dcc04b8ac742d007fee9116a3a740a879f3a09fbbaec65451`;
+  `research/backend_contract/SHA256SUMS` verifies 20/20 files.
+- **Gap chosen:** #619/#621 covered core + `release`/`ack_with_messages`/
+  `fenced_transaction`; remaining mutating L1 APIs were `claim_specific`,
+  `renew`, `supersede`. Smallest extension: implement those three on
+  `PgBackend` and SQLite reference adapter, test parity, and run cross-host
+  renewal/takeover/supersession/ambiguous-commit checks. Also aligned PG lazy
+  recovery to increment `revision` like SQLite, and extended contract `get`
+  with `body`/`sender`/`claim_owner`/`lease_until_ms` for assertions.
+- **Topology/budget:** one temporary PostgreSQL 16.16 container
+  (`postgres:16-alpine`, `--cpus 1 --memory 256m`) on monolith bound to
+  `192.168.99.1:55433`; clients on monolith (Linux 7.2.15, Python 3.14.10)
+  and buttercup (Linux 7.3.4, Python 3.13.5) over LAN TCP; identical clean
+  pinned checkout (`remote_dirty=false`) with psycopg 3.3.10 / pytest 9.2.0
+  temp venvs. Seeds `20261224,20261225,20261226`; 3 rounds per cross-host
+  scenario; 16 claimers/round in `claim_specific` race (8/host, 48 claims);
+  lease 1200–8000 ms; no model calls/sustained load. Password only through
+  stdin/env; cleanup checks `container_absent=true`,
+  `host_a_work_root_absent=true`, `host_b_work_root_absent=true`; secret scan
+  clean.
+- **Results:** 10/10 scenarios passed. SQLite lease suite 6/6 each host;
+  PostgreSQL lease suite 6/6 each host. `claim_specific` race (3 seeds):
+  exactly one winner and ACK per round (fence=1/attempt=1/revision=2 then
+  acked revision=3), decoy pending untouched on both hosts; all 3 winners
+  were on host A (co-located with PG; caveat). Cross-host `renew` (3 seeds):
+  claim rev2/lease+4000 -> renew from other host rev3/lease extended by
+  observed 4489–4513 ms; both hosts observe same lease/revision; pre-renew
+  receipt rejected `ContractStale` for renew/ack/release/ack_with_messages
+  with no successor; renewed receipt ACK -> rev4 + successor pending.
+  Expiry/takeover `renew` (3 seeds): same-owner `claim_specific` reclaim
+  fence2/attempt2/rev4 after 1200 ms lease; old receipt all four operations
+  rejected `ContractStale`; renew -> rev5, both hosts observe lease; ACK ->
+  rev6 + successor pending. Ambiguous-commit `renew` (3 seeds): 3/3 SIGKILL
+  markers after commit before kill; both hosts observe claimed rev3 and
+  extended lease; old-receipt retry rejected `ContractStale` without advancing
+  revision; observed-state receipt ACKs rev4 + successor pending. Cross-host
+  `supersede` (3 seeds): wrong expected_revision rejected `ContractStale`
+  with no mutation; supersede from other host -> body v2/pending/fence2/
+  attempt0/rev3; old holder all four operations rejected `ContractStale` with
+  no successor; `claim_specific` -> fence3/attempt1/rev4; ACK -> rev5 +
+  successor pending. Ambiguous-commit `supersede` (3 seeds): 3/3 SIGKILL
+  markers; both hosts observe pending v2/fence1/attempt0/rev2; old
+  expected_revision retry rejected `ContractStale` without duplicate
+  mutation; `claim_specific` -> fence2/attempt1/rev3; ACK -> rev4 + successor
+  pending. Total 6 SIGKILL injections with 6 verified markers.
+- **Limits/negative-equivalence result:** bounded parity/equivalence only, no
+  performance/availability superiority. All race winners host A; no
+  cross-host latency fairness claim. `lease_wait_ms` includes SSH/command
+  startup (687.9–797.1 ms observed for a 1200 ms lease); no latency claim.
+  Not tested/claimed: network partitions, failover, replication, split-brain,
+  clock-skew injection, sustained load, remaining list/scan/recover/schema
+  APIs, or L2/L3/CAS/effect-journal multi-host integration. No failed
+  invariant in final clean run.
