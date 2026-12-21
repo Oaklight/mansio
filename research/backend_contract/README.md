@@ -439,3 +439,153 @@ partition, failover, replication, split-brain, clock-skew injection, sustained
 load, list/scan/recovery-scan query API, schema migration, or
 L2/L3/CAS/effect-journal multi-host support is tested or claimed. The result
 adds no performance or availability superiority claim.
+
+## RQ1/RQ3 H3.8 — predeclared cross-host ambiguous-commit and contention study for claim, release, and ack_with_messages
+
+Status: **predeclared before implementation/live; bounded live result recorded below.**
+
+### Gap selected
+
+Merged #621 exercised live/stale `release`, committed-then-SIGKILL
+`ack_with_messages`, and open/commit `fenced_transaction`; merged #622 added
+`renew`/`supersede` ambiguous commit, blocked-row expiry regression, and a
+revalidation fix for `ack_with_messages` waiting on successor advisory locks.
+The remaining explicit uncertain-commit/atomicity gaps are:
+
+- committed `release` with lost response (SIGKILL after commit before output);
+- committed FIFO `claim` with lost response and recovery from observed state;
+- cross-host concurrent `release` versus `ack_with_messages` on one live
+  receipt (mutual exclusion and coherent final state);
+- live PostgreSQL contention where `ack_with_messages` blocks on a successor
+  advisory lock across the trigger lease expiry (explicit regression for the
+  #622 revalidation fix);
+- blocked-row expiry for `release` and `ack_with_messages` on both backends.
+
+Not covered here: query/recovery APIs, schema migration, L2/L3/CAS/effect
+journal multi-host integration, partitions, failover, replication,
+split-brain, clock-skew injection, sustained load, or production readiness.
+
+### Predeclared hypotheses
+
+1. **H3.8a (lost-response release):** a release committed before SIGKILL and
+   lost to the caller is visible on both hosts as `pending` with fence 2,
+   revision 3, attempt 1, cleared owner/lease; old-receipt `release`/`ack`/
+   `ack_with_messages`/`renew` all fail with `ContractStale` and no successor;
+   the row is not double-mutated; a fresh claim yields fence 3 / attempt 2 /
+   revision 4 and can ACK+successor.
+2. **H3.8b (lost-response claim):** a FIFO claim committed before SIGKILL and
+   lost to the caller is visible on both hosts as `claimed` with fence 1 /
+   attempt 1 / revision 2 and a server-clock lease; a second claim returns
+   none without mutating attempts/fences; a field-only receipt reconstructed
+   from observed state completes `ack_with_messages` and one successor.
+3. **H3.8c (successor-lock expiry regression):** while one host holds the
+   successor advisory lock and the trigger lease expires, a blocked
+   `ack_with_messages` rejects `ContractStale`, inserts no successor, and
+   leaves the trigger unfinalized; after expiry a same-recipient reclaim gets
+   fence 2 / attempt 2 / revision 4 and a new receipt commits ACK+successor.
+4. **H3.8d (release vs ACK+successor race):** concurrent cross-host `release`
+   and `ack_with_messages` on one live receipt produce exactly one winner.
+   Release-wins yields pending/fence 2/attempt 1/revision 3 with no successor
+   and loser `ContractStale`; ACK-wins yields acked/fence 1/attempt 1/revision
+   3 with one pending successor and loser `ContractInvalid`; no mixed/torn
+   state is observed on either host.
+5. **H3.8e (negative/equivalence):** bounded parity/equivalence only; no
+   performance, availability, or superiority claim. Any failed assertion or
+   unexpected error class is preserved as a negative finding.
+
+### Fair baseline, seeds, budget, and provenance
+
+- **Baseline:** real local SQLite WAL `Mailbox` reference on each host through
+  `SqliteReferenceBackend`, exercised by the same new contract tests where
+  applicable. PostgreSQL is one temporary shared container over LAN TCP;
+  SQLite is never shared over a network filesystem. No latency superiority is
+  claimed.
+- **Seeds:** `20261227`, `20261228`, `20261229` (one deterministic round per
+  seed; seeds select identifiers and release/ACK host direction only).
+- **Contract tests (`test_ambiguity_contract.py`):** 4 tests; expected
+  SQLite `3 passed, 1 skipped` (the raw PostgreSQL advisory-lock test skips),
+  PostgreSQL `4 passed`.
+- **Cross-host scenarios (3 seeds each):** `release` ambiguous commit,
+  `claim` ambiguous commit, successor-advisory-lock expiry contention, and
+  release-vs-`ack_with_messages` race (one release and one ACK per round,
+  synchronized on PostgreSQL server clock +4000 ms).
+- **Resources/stops:** `oaklight.monolith` (PG server + client) and
+  `oaklight.buttercup` (client only); one `postgres:16-alpine` container bound
+  to `192.168.99.1:55433` with `--cpus 1 --memory 256m`; temporary per-host
+  `psycopg[binary]==3.3.10`/`pytest==9.2.0` venvs; unique remote
+  `/tmp/mansio-rq3-ambiguity-*` roots removed in `finally`; 1200–8000 ms
+  leases; successor lock held until a waiter is observed and the 3000 ms
+  trigger lease has expired plus ≥300 ms (bounded 8 s waiter / 15 s hold
+  safety timeouts); per-command timeouts ≤45 s; no Lambda10, model calls, or
+  sustained load.
+  Abort/preserve failure on unreachable host, missing image, PG readiness
+  failure, dirty study source, cleanup failure, or secret scan failure.
+- **Artifact/hashes:** `research/backend_contract/results/ambiguity_study.json`
+  with pinned remote commit, `remote_dirty=false`, script hashes, SQLite
+  reference `src/mansio_v1/mailbox.py` hash, cleanup/secret checks, and
+  `SHA256SUMS` updated after the run. Controller refuses to write JSON if the
+  ephemeral password appears.
+- **Negative criteria:** study fails or is reported negative if a suite count
+  mismatches; lost-response release/claim state is missing or duplicated on
+  either host; stale old receipts are accepted or insert successors; blocked
+  `ack_with_messages` commits after lease expiry or leaves a successor; race
+  has zero/two winners, wrong loser class, or torn state; cleanup or secret
+  checks fail; or any failure is hidden/suppressed after observation.
+
+### Live result (clean commit `1961c1e4e7ea83a32c7c241eaf48ba99371494ac`)
+
+Raw result: `results/ambiguity_study.json` sha256
+`6e40e56e3710eeae68844d7343454cef1b4fdc782d193589cd8e5e841f73f833`;
+`SHA256SUMS` verifies 25/25 files. Controller ran from `pding-x1`; both
+remote checkouts at the same commit reported `remote_dirty=false`; temporary
+PostgreSQL 16.16 container on monolith bound to `192.168.99.1:55433`
+(`--cpus 1 --memory 256m`); cleanup checks `container_absent=true`,
+`host_a_work_root_absent=true`, `host_b_work_root_absent=true`;
+`password_recorded=false`, secret scan clean. Reference source hash:
+`src/mansio_v1/mailbox.py` sha256
+`358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd`.
+
+| Scenario | Result | Observed |
+| --- | --- | --- |
+| SQLite ambiguity suite (monolith) | PASS | 3 passed, 1 skipped (PG-only advisory test skipped), 4 deselected (2.72 s) |
+| SQLite ambiguity suite (buttercup) | PASS | 3 passed, 1 skipped, 4 deselected (2.94 s) |
+| PostgreSQL ambiguity suite (monolith) | PASS | 4 passed, 4 deselected (4.41 s) |
+| PostgreSQL ambiguity suite (buttercup) | PASS | 4 passed, 4 deselected (4.86 s) |
+| Release ambiguous commit (3 seeds) | PASS | 3/3 SIGKILL markers after commit; both hosts observe pending/payload/fence2/attempt1/revision3 with cleared owner/lease; old receipt renew/ack/release/ack_with_messages all `ContractStale`, no successor, no double mutation; fresh claim fence3/attempt2/revision4; ACK -> acked revision5 + successor pending |
+| Claim ambiguous commit (3 seeds) | PASS | 3/3 SIGKILL markers after commit; both hosts observe claimed/payload/fence1/attempt1/revision2 with future server lease; second claim returns `no_claim`; field-only receipt reconstructed from observed state ACKs -> acked revision3 + successor pending |
+| Successor advisory-lock contention (3 seeds) | PASS | holder event `successor_lock_held`, waiter observed true and expired_while_holding true all 3; blocked `ack_with_messages` rejected `ContractStale` with no successor and trigger unchanged (claimed/fence1/attempt1/revision2); reclaim-specific fence2/attempt2/revision4; ACK -> acked revision5 + successor pending |
+| Release vs `ack_with_messages` race (3 seeds) | PASS | exactly one winner per round, synchronized on server clock +4000 ms; winners were `ack_with_messages`, `release`, `ack_with_messages` (mixed); release-wins -> pending/fence2/attempt1/revision3/no successor and ACK loser `ContractStale`; ACK-wins -> acked/revision3/fence1/attempt1/one successor and release loser `ContractInvalid`; both hosts coherent, no mixed state |
+
+All 8/8 scenarios passed: 4 suites plus 4 cross-host scenarios x 3 seeds;
+6 SIGKILL injections with 6 verified commit-before-kill markers; no failed
+assertion was suppressed. No failed invariant was observed in the final
+clean run.
+
+### Reproduce
+
+```bash
+PYTHONPATH=src:. python3 -m pytest \
+  research/backend_contract/test_ambiguity_contract.py \
+  research/backend_contract/tests/test_ambiguity_helpers.py -q
+PYTHONPATH=src:. python3 -m research.backend_contract.run_ambiguity_study \
+  --out research/backend_contract/results/ambiguity_study.json \
+  --host-a oaklight.monolith --host-a-ip 192.168.99.1 \
+  --host-b oaklight.buttercup --host-b-ip 192.168.99.2 \
+  --pg-port 55433 --seeds 20261227,20261228,20261229
+```
+
+PostgreSQL contract tests skip without `MANSIO_PG_DSN`; the controller starts
+and removes its own temporary container and pinned remote checkouts.
+
+**Caveats / negative-equivalence result:** bounded contract
+parity/equivalence only; no performance, availability, fairness, or
+superiority claim. Lost-response cases inject SIGKILL only after commit and
+before client output; pre-commit aborts are not part of this study (the #621
+fenced-transaction timeout case covers a bounded pre-commit abort). The
+release-vs-ACK race had n=3 per seed set with mixed winners; that is
+mutual-exclusion/coherence evidence, not a latency or probability model. No
+network partition, failover, replication, split-brain, clock-skew injection,
+sustained load, list/scan/recovery-scan query API, schema migration, or
+L2/L3/CAS/effect-journal multi-host support is tested or claimed. No network
+filesystem SQLite WAL or full distributed guarantee is implied.
+

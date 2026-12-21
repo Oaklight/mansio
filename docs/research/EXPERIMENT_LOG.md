@@ -976,3 +976,66 @@ Every experiment entry must record, or explicitly mark unavailable:
   injection, sustained load, remaining list/scan/recover/schema APIs, or
   L2/L3/CAS/effect-journal multi-host integration. No failed invariant in
   final clean run.
+
+### 2026-12-21 — RQ1/RQ3 H3.8 ambiguous-commit and contention study for claim/release/ack_with_messages (SQLite local vs PostgreSQL remote)
+
+- **Status:** predeclared before implementation/live run (commit `c236ee7`);
+  bounded live experiment completed at clean commit
+  `1961c1e4e7ea83a32c7c241eaf48ba99371494ac`; results/checksums committed; no
+  Lambda10/high-load; no API key/password recorded; no partition/failover or
+  NFS SQLite WAL claim. RQ2 reviewer confirmed their arrival/skew runs finished
+  and remote temp dirs removed; no PG/port conflict. Dirty paper worktrees
+  untouched.
+- **Raw artifact:** `research/backend_contract/results/ambiguity_study.json`
+  sha256 `6e40e56e3710eeae68844d7343454cef1b4fdc782d193589cd8e5e841f73f833`;
+  `research/backend_contract/SHA256SUMS` verifies 25/25 files;
+  `src/mansio_v1/mailbox.py` reference hash
+  `358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd`.
+- **Gap chosen:** merged #621 tested `ack_with_messages` committed-then-SIGKILL
+  and live/stale release, but not lost-response committed `release` or FIFO
+  `claim`, cross-host concurrent release vs ACK, or PostgreSQL
+  successor-advisory-lock expiry contention for `ack_with_messages` (fix in
+  #622). H3.8 adds a new contract test file
+  (`test_ambiguity_contract.py`: 4 tests; SQLite 3 passed/1 skipped, PG 4
+  passed) and four cross-host scenarios with seeds
+  `20261227,20261228,20261229`.
+- **Topology/budget:** one temporary PostgreSQL 16.16 container
+  (`postgres:16-alpine`, `--cpus 1 --memory 256m`) on monolith bound to
+  `192.168.99.1:55433`; clients on monolith (Linux 7.2.15, Python 3.14.10)
+  and buttercup (Linux 7.3.4, Python 3.13.5) over LAN TCP; identical clean
+  pinned checkout (`remote_dirty=false`) with psycopg 3.3.10/pytest 9.2.0
+  temp venvs. 1200–8000 ms leases; successor lock held until waiter observed
+  and 3000 ms trigger lease expired +≥300 ms (bounded 8 s waiter/15 s hold
+  safety); per-command timeouts ≤45 s; no model calls/sustained load. Password
+  only through stdin/env; cleanup checks `container_absent=true`,
+  `host_a_work_root_absent=true`, `host_b_work_root_absent=true`; secret scan
+  clean.
+- **Results:** 8/8 scenarios passed. SQLite ambiguity suite 3 passed/1 skipped
+  each host (2.72/2.94 s; advisory test PG-only); PostgreSQL ambiguity suite
+  4 passed each host (4.41/4.86 s). Lost-response committed release (3 seeds):
+  3/3 SIGKILL markers; both hosts observe pending/payload/fence2/attempt1/
+  revision3 cleared owner/lease; old receipt renew/ack/release/
+  ack_with_messages all `ContractStale`, no successor, no double mutation;
+  fresh claim fence3/attempt2/revision4; ACK -> rev5 + successor pending.
+  Lost-response committed FIFO claim (3 seeds): 3/3 SIGKILL markers; both
+  hosts observe claimed/payload/fence1/attempt1/revision2 with future server
+  lease; second claim `no_claim`; observed-state field-only receipt ACK ->
+  rev3 + successor pending. Successor advisory-lock contention (3 seeds):
+  holder emitted `successor_lock_held`, waiter observed true and
+  `expired_while_holding=true` all 3; blocked `ack_with_messages` rejected
+  `ContractStale`, successor absent, trigger unchanged; reclaim-specific
+  fence2/attempt2/rev4; ACK -> rev5 + successor pending. Release vs ACK race
+  (3 seeds, server-clock synchronized +4000 ms): exactly one winner per
+  round; winners `ack_with_messages`, `release`, `ack_with_messages` (mixed);
+  release-wins -> pending/fence2/attempt1/rev3/no successor and ACK loser
+  `ContractStale`; ACK-wins -> acked/rev3/fence1/attempt1/one successor and
+  release loser `ContractInvalid`; both hosts coherent, no mixed state.
+  Total 6 SIGKILL injections with 6 verified markers.
+- **Limits/negative-equivalence result:** bounded parity/equivalence only; no
+  performance/availability/fairness/superiority claim. Lost-response SIGKILL
+  is after commit before client output; no pre-commit abort in this study
+  (#621 bounded fenced timeout covers a pre-commit abort). Race n=3 seeds; no
+  probability or latency model. Not tested/claimed: network partitions,
+  failover, replication, split-brain, clock-skew injection, sustained load,
+  remaining list/scan/recover/schema APIs, or L2/L3/CAS/effect-journal
+  multi-host integration. No failed invariant in final clean run.
