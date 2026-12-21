@@ -1,0 +1,1604 @@
+{
+  "config": {
+    "agents": 8,
+    "chains": 8,
+    "drain_idle_s": 0.2,
+    "lease_ms": 5000,
+    "max_attempts": 3,
+    "poll_idle_ms": 20.0,
+    "projects": 3,
+    "stages": 4,
+    "timeout_s": 20.0,
+    "work_ms": 10.0
+  },
+  "generated_at": "2026-12-21T11:37:15Z",
+  "host": {
+    "cpu_count": 16,
+    "hostname": "buttercup",
+    "machine": "x86_64",
+    "process_nice": 19,
+    "python": "3.13.5",
+    "release": "7.3.4+deb13-amd64",
+    "sqlite": "3.46.1",
+    "system": "Linux",
+    "version": "#1 SMP PREEMPT_DYNAMIC Debian 7.3.4-1~bpo13+1 (2026-11-15)",
+    "work_root": "/tmp",
+    "work_root_fs": "tmpfs"
+  },
+  "inference_caveats": [
+    "Seed-level trials (n=5 by default) are the inferential unit; not task-level pseudoreplication.",
+    "Paired deltas are mansio - baseline at matched seed; protocol execution order is randomized per seed but host noise remains.",
+    "Bootstrap median intervals with n=5 are coarse and descriptive, not confirmatory significance tests.",
+    "Jain index and Gini are computed over 8-agent verified completion counts; zero-work agent count is separate.",
+    "starvation_gap is the longest gap without a verified completion per agent from trial start through successive completions; zero-work agents get the whole wall duration.",
+    "Task wait is claim_ts - ready_ts (roots ready at trial start; dependents ready after all dependency ACKs), p50/p95 computed within trial.",
+    "minimal_global intentionally ignores project isolation; its cross-project claims are expected and make it a non-compliant comparator, not a deployable Mansio substitute.",
+    "No model/token or multi-host evidence; local SQLite WAL deterministic workload only."
+  ],
+  "paired_vs_mansio": {
+    "fair_sqlite": {
+      "baseline": "fair_sqlite",
+      "bootstrap": "resample paired seed deltas with replacement; median CI",
+      "delta_definition": "mansio - baseline",
+      "metrics": {
+        "cpu_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 183.9597,
+            "low": 109.2165,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 183.9597,
+          "mean_delta": 140.8572,
+          "median_delta": 135.764,
+          "min_delta": 109.2165,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "gini_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0234,
+            "low": -0.0208,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 1,
+          "max_delta": 0.0234,
+          "mean_delta": 0.0036,
+          "median_delta": 0.0078,
+          "min_delta": -0.0208,
+          "n_pairs": 5,
+          "ties": 1
+        },
+        "jain_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0068,
+            "low": -0.0051,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 3,
+          "favors_mansio": 1,
+          "max_delta": 0.0068,
+          "mean_delta": -0.0003,
+          "median_delta": -0.0017,
+          "min_delta": -0.0051,
+          "n_pairs": 5,
+          "ties": 1
+        },
+        "min_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": -1.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 2,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": -0.4,
+          "median_delta": 0.0,
+          "min_delta": -1.0,
+          "n_pairs": 5,
+          "ties": 3
+        },
+        "poll_calls_total": {
+          "bootstrap_95_ci_median": {
+            "high": -4.0,
+            "low": -28.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 5,
+          "max_delta": -4.0,
+          "mean_delta": -17.0,
+          "median_delta": -17.0,
+          "min_delta": -28.0,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "starvation_gap_max_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 28.0638,
+            "low": 0.0304,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 28.0638,
+          "mean_delta": 11.4184,
+          "median_delta": 10.1641,
+          "min_delta": 0.0304,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "starvation_gap_mean_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 26.371,
+            "low": -6.6531,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 2,
+          "max_delta": 26.371,
+          "mean_delta": 6.5421,
+          "median_delta": 4.6682,
+          "min_delta": -6.6531,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "tasks_per_s": {
+          "bootstrap_95_ci_median": {
+            "high": 2.1999,
+            "low": -26.0182,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 3,
+          "favors_mansio": 2,
+          "max_delta": 2.1999,
+          "mean_delta": -12.2046,
+          "median_delta": -17.5423,
+          "min_delta": -26.0182,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "tasks_verified": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 5
+        },
+        "wait_max_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 32.0531,
+            "low": -13.3506,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 2,
+          "max_delta": 32.0531,
+          "mean_delta": 8.9301,
+          "median_delta": 10.648,
+          "min_delta": -13.3506,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wait_p50_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 4.5992,
+            "low": -4.0623,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 2,
+          "max_delta": 4.5992,
+          "mean_delta": 0.2626,
+          "median_delta": 1.3787,
+          "min_delta": -4.0623,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wait_p95_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 11.8253,
+            "low": 4.8869,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 11.8253,
+          "mean_delta": 9.4807,
+          "median_delta": 10.9438,
+          "min_delta": 4.8869,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wall_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 43.3893,
+            "low": -3.6854,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 2,
+          "max_delta": 43.3893,
+          "mean_delta": 19.6122,
+          "median_delta": 27.9373,
+          "min_delta": -3.6854,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "zero_work_agents": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 5
+        }
+      },
+      "paired_seeds": [
+        20261221,
+        20261222,
+        20261223,
+        20261224,
+        20261225
+      ],
+      "unit": "seed-level trial pair"
+    },
+    "minimal_global": {
+      "baseline": "minimal_global",
+      "bootstrap": "resample paired seed deltas with replacement; median CI",
+      "delta_definition": "mansio - baseline",
+      "metrics": {
+        "cpu_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 171.7334,
+            "low": 140.048,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 171.7334,
+          "mean_delta": 158.9885,
+          "median_delta": 169.0136,
+          "min_delta": 140.048,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "gini_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0391,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 4,
+          "favors_mansio": 0,
+          "max_delta": 0.0391,
+          "mean_delta": 0.0156,
+          "median_delta": 0.013,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 1
+        },
+        "jain_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": -0.0086,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 4,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": -0.0034,
+          "median_delta": -0.0017,
+          "min_delta": -0.0086,
+          "n_pairs": 5,
+          "ties": 1
+        },
+        "min_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": -1.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 3,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": -0.6,
+          "median_delta": -1.0,
+          "min_delta": -1.0,
+          "n_pairs": 5,
+          "ties": 2
+        },
+        "poll_calls_total": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": -16.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 4,
+          "max_delta": 0.0,
+          "mean_delta": -6.4,
+          "median_delta": -5.0,
+          "min_delta": -16.0,
+          "n_pairs": 5,
+          "ties": 1
+        },
+        "starvation_gap_max_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 29.6362,
+            "low": 2.7805,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 29.6362,
+          "mean_delta": 13.828,
+          "median_delta": 5.4316,
+          "min_delta": 2.7805,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "starvation_gap_mean_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 27.2585,
+            "low": 2.0078,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 27.2585,
+          "mean_delta": 9.2795,
+          "median_delta": 5.498,
+          "min_delta": 2.0078,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "tasks_per_s": {
+          "bootstrap_95_ci_median": {
+            "high": -5.0303,
+            "low": -32.9779,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": -5.0303,
+          "mean_delta": -18.5389,
+          "median_delta": -18.2253,
+          "min_delta": -32.9779,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "tasks_verified": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 5
+        },
+        "wait_max_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 30.3986,
+            "low": 0.4169,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 30.3986,
+          "mean_delta": 15.5183,
+          "median_delta": 15.643,
+          "min_delta": 0.4169,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wait_p50_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 11.2587,
+            "low": 5.2369,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 11.2587,
+          "mean_delta": 8.2757,
+          "median_delta": 7.4664,
+          "min_delta": 5.2369,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wait_p95_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 12.3959,
+            "low": -0.1812,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 4,
+          "favors_mansio": 1,
+          "max_delta": 12.3959,
+          "mean_delta": 3.9994,
+          "median_delta": 2.7059,
+          "min_delta": -0.1812,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wall_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 53.5248,
+            "low": 8.1787,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 53.5248,
+          "mean_delta": 29.4882,
+          "median_delta": 28.9474,
+          "min_delta": 8.1787,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "zero_work_agents": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 5
+        }
+      },
+      "paired_seeds": [
+        20261221,
+        20261222,
+        20261223,
+        20261224,
+        20261225
+      ],
+      "unit": "seed-level trial pair"
+    },
+    "minimal_project": {
+      "baseline": "minimal_project",
+      "bootstrap": "resample paired seed deltas with replacement; median CI",
+      "delta_definition": "mansio - baseline",
+      "metrics": {
+        "cpu_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 189.7861,
+            "low": 122.2002,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 189.7861,
+          "mean_delta": 163.3006,
+          "median_delta": 168.4589,
+          "min_delta": 122.2002,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "gini_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.026,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 0,
+          "max_delta": 0.026,
+          "mean_delta": 0.0083,
+          "median_delta": 0.0078,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 2
+        },
+        "jain_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": -0.0068,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 3,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": -0.0021,
+          "median_delta": -0.0017,
+          "min_delta": -0.0068,
+          "n_pairs": 5,
+          "ties": 2
+        },
+        "min_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": -1.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 2,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": -0.4,
+          "median_delta": 0.0,
+          "min_delta": -1.0,
+          "n_pairs": 5,
+          "ties": 3
+        },
+        "poll_calls_total": {
+          "bootstrap_95_ci_median": {
+            "high": -9.0,
+            "low": -27.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 5,
+          "max_delta": -9.0,
+          "mean_delta": -16.8,
+          "median_delta": -16.0,
+          "min_delta": -27.0,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "starvation_gap_max_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 35.4255,
+            "low": 8.5818,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 35.4255,
+          "mean_delta": 19.6244,
+          "median_delta": 11.9414,
+          "min_delta": 8.5818,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "starvation_gap_mean_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 32.4919,
+            "low": 7.5574,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 32.4919,
+          "mean_delta": 13.5906,
+          "median_delta": 9.1139,
+          "min_delta": 7.5574,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "tasks_per_s": {
+          "bootstrap_95_ci_median": {
+            "high": -10.737,
+            "low": -33.1206,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": -10.737,
+          "mean_delta": -20.3989,
+          "median_delta": -18.9451,
+          "min_delta": -33.1206,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "tasks_verified": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 5
+        },
+        "wait_max_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 36.8796,
+            "low": 6.0703,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 36.8796,
+          "mean_delta": 18.5146,
+          "median_delta": 17.2984,
+          "min_delta": 6.0703,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wait_p50_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 3.4822,
+            "low": -1.5219,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 2,
+          "max_delta": 3.4822,
+          "mean_delta": 1.1283,
+          "median_delta": 1.8361,
+          "min_delta": -1.5219,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wait_p95_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 20.0207,
+            "low": 6.0799,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 20.0207,
+          "mean_delta": 13.3174,
+          "median_delta": 13.6267,
+          "min_delta": 6.0799,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "wall_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 53.7269,
+            "low": 17.0608,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 0,
+          "max_delta": 53.7269,
+          "mean_delta": 32.3124,
+          "median_delta": 30.006,
+          "min_delta": 17.0608,
+          "n_pairs": 5,
+          "ties": 0
+        },
+        "zero_work_agents": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 5,
+          "ties": 5
+        }
+      },
+      "paired_seeds": [
+        20261221,
+        20261222,
+        20261223,
+        20261224,
+        20261225
+      ],
+      "unit": "seed-level trial pair"
+    }
+  },
+  "per_protocol": {
+    "fair_sqlite": {
+      "metrics": {
+        "cpu_ms": {
+          "max": 132.911,
+          "mean": 113.4544,
+          "median": 116.2946,
+          "min": 77.1799,
+          "n": 5
+        },
+        "gini_completions": {
+          "max": 0.0651,
+          "mean": 0.0458,
+          "median": 0.0495,
+          "min": 0.0312,
+          "n": 5
+        },
+        "jain_completions": {
+          "max": 0.9965,
+          "mean": 0.9921,
+          "median": 0.9914,
+          "min": 0.9863,
+          "n": 5
+        },
+        "max_completions": {
+          "max": 14.0,
+          "mean": 13.6,
+          "median": 14.0,
+          "min": 13.0,
+          "n": 5
+        },
+        "min_completions": {
+          "max": 11.0,
+          "mean": 10.6,
+          "median": 11.0,
+          "min": 10.0,
+          "n": 5
+        },
+        "poll_calls_total": {
+          "max": 295.0,
+          "mean": 283.8,
+          "median": 279.0,
+          "min": 278.0,
+          "n": 5
+        },
+        "starvation_gap_max_ms": {
+          "max": 38.5781,
+          "mean": 25.4532,
+          "median": 23.8098,
+          "min": 17.1069,
+          "n": 5
+        },
+        "starvation_gap_mean_ms": {
+          "max": 34.1076,
+          "mean": 21.7641,
+          "median": 20.0694,
+          "min": 14.3054,
+          "n": 5
+        },
+        "tasks_per_s": {
+          "max": 259.1226,
+          "mean": 248.8099,
+          "median": 253.2912,
+          "min": 238.2876,
+          "n": 5
+        },
+        "tasks_verified": {
+          "max": 96.0,
+          "mean": 96.0,
+          "median": 96.0,
+          "min": 96.0,
+          "n": 5
+        },
+        "wait_max_ms": {
+          "max": 134.4639,
+          "mean": 115.4107,
+          "median": 112.4104,
+          "min": 99.7537,
+          "n": 5
+        },
+        "wait_p50_ms": {
+          "max": 11.1293,
+          "mean": 8.5369,
+          "median": 9.1323,
+          "min": 3.585,
+          "n": 5
+        },
+        "wait_p95_ms": {
+          "max": 85.2443,
+          "mean": 77.7614,
+          "median": 78.5964,
+          "min": 68.464,
+          "n": 5
+        },
+        "wall_ms": {
+          "max": 402.8745,
+          "mean": 386.2989,
+          "median": 379.0103,
+          "min": 370.481,
+          "n": 5
+        },
+        "zero_work_agents": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 5
+        }
+      },
+      "pseudoreplication_note": "n is seed-level trials; per-trial wait p95 is computed within each trial, then summarized across seeds; tasks are not independent samples",
+      "snapshot_dead_letters_total": 0,
+      "snapshot_redelivered_tasks_total": 0,
+      "totals": {
+        "cross_project_claims": 0,
+        "cross_project_completions": 0,
+        "dependency_violations": 0,
+        "done_errors": 0,
+        "duplicate_claim_events": 0,
+        "duplicate_completions": 0,
+        "duplicate_done_events": 0,
+        "missing_tasks": 0,
+        "tasks_completed": 480,
+        "tasks_total": 480,
+        "tasks_verified": 480,
+        "unknown_completions": 0,
+        "wrong_results": 0
+      },
+      "trials": 5,
+      "trials_all_tasks_acked": 5,
+      "trials_all_verified": 5,
+      "trials_with_zero_work_agents": 0
+    },
+    "mansio": {
+      "metrics": {
+        "cpu_ms": {
+          "max": 264.5649,
+          "mean": 254.3116,
+          "median": 259.8652,
+          "min": 233.9299,
+          "n": 5
+        },
+        "gini_completions": {
+          "max": 0.0573,
+          "mean": 0.0495,
+          "median": 0.0573,
+          "min": 0.0312,
+          "n": 5
+        },
+        "jain_completions": {
+          "max": 0.9965,
+          "mean": 0.9917,
+          "median": 0.9897,
+          "min": 0.9897,
+          "n": 5
+        },
+        "max_completions": {
+          "max": 14.0,
+          "mean": 13.6,
+          "median": 14.0,
+          "min": 13.0,
+          "n": 5
+        },
+        "min_completions": {
+          "max": 11.0,
+          "mean": 10.2,
+          "median": 10.0,
+          "min": 10.0,
+          "n": 5
+        },
+        "poll_calls_total": {
+          "max": 279.0,
+          "mean": 266.8,
+          "median": 267.0,
+          "min": 252.0,
+          "n": 5
+        },
+        "starvation_gap_max_ms": {
+          "max": 51.9924,
+          "mean": 36.8716,
+          "median": 27.271,
+          "min": 26.174,
+          "n": 5
+        },
+        "starvation_gap_mean_ms": {
+          "max": 46.4404,
+          "mean": 28.3062,
+          "median": 23.2217,
+          "min": 21.6625,
+          "n": 5
+        },
+        "tasks_per_s": {
+          "max": 240.4875,
+          "mean": 236.6053,
+          "median": 238.9813,
+          "min": 227.273,
+          "n": 5
+        },
+        "tasks_verified": {
+          "max": 96.0,
+          "mean": 96.0,
+          "median": 96.0,
+          "min": 96.0,
+          "n": 5
+        },
+        "wait_max_ms": {
+          "max": 135.3295,
+          "mean": 124.3408,
+          "median": 123.0584,
+          "min": 117.2797,
+          "n": 5
+        },
+        "wait_p50_ms": {
+          "max": 11.7572,
+          "mean": 8.7995,
+          "median": 8.1842,
+          "min": 5.6783,
+          "n": 5
+        },
+        "wait_p95_ms": {
+          "max": 90.3387,
+          "mean": 87.2421,
+          "median": 88.4282,
+          "min": 80.2893,
+          "n": 5
+        },
+        "wall_ms": {
+          "max": 422.3996,
+          "mean": 405.9111,
+          "median": 401.7051,
+          "min": 399.1891,
+          "n": 5
+        },
+        "zero_work_agents": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 5
+        }
+      },
+      "pseudoreplication_note": "n is seed-level trials; per-trial wait p95 is computed within each trial, then summarized across seeds; tasks are not independent samples",
+      "snapshot_dead_letters_total": 0,
+      "snapshot_redelivered_tasks_total": 0,
+      "totals": {
+        "cross_project_claims": 0,
+        "cross_project_completions": 0,
+        "dependency_violations": 0,
+        "done_errors": 0,
+        "duplicate_claim_events": 0,
+        "duplicate_completions": 0,
+        "duplicate_done_events": 0,
+        "missing_tasks": 0,
+        "tasks_completed": 480,
+        "tasks_total": 480,
+        "tasks_verified": 480,
+        "unknown_completions": 0,
+        "wrong_results": 0
+      },
+      "trials": 5,
+      "trials_all_tasks_acked": 5,
+      "trials_all_verified": 5,
+      "trials_with_zero_work_agents": 0
+    },
+    "minimal_global": {
+      "metrics": {
+        "cpu_ms": {
+          "max": 108.0378,
+          "mean": 95.3231,
+          "median": 93.8819,
+          "min": 89.4062,
+          "n": 5
+        },
+        "gini_completions": {
+          "max": 0.0495,
+          "mean": 0.0339,
+          "median": 0.0391,
+          "min": 0.0182,
+          "n": 5
+        },
+        "jain_completions": {
+          "max": 0.9983,
+          "mean": 0.9952,
+          "median": 0.9948,
+          "min": 0.9914,
+          "n": 5
+        },
+        "max_completions": {
+          "max": 14.0,
+          "mean": 13.2,
+          "median": 13.0,
+          "min": 13.0,
+          "n": 5
+        },
+        "min_completions": {
+          "max": 11.0,
+          "mean": 10.8,
+          "median": 11.0,
+          "min": 10.0,
+          "n": 5
+        },
+        "poll_calls_total": {
+          "max": 282.0,
+          "mean": 273.2,
+          "median": 272.0,
+          "min": 268.0,
+          "n": 5
+        },
+        "starvation_gap_max_ms": {
+          "max": 24.4905,
+          "mean": 23.0436,
+          "median": 22.9057,
+          "min": 21.6155,
+          "n": 5
+        },
+        "starvation_gap_mean_ms": {
+          "max": 20.2137,
+          "mean": 19.0267,
+          "median": 19.1819,
+          "min": 17.7237,
+          "n": 5
+        },
+        "tasks_per_s": {
+          "max": 260.2509,
+          "mean": 255.1442,
+          "median": 255.1305,
+          "min": 245.5178,
+          "n": 5
+        },
+        "tasks_verified": {
+          "max": 96.0,
+          "mean": 96.0,
+          "median": 96.0,
+          "min": 96.0,
+          "n": 5
+        },
+        "wait_max_ms": {
+          "max": 120.6964,
+          "mean": 108.8226,
+          "median": 107.4154,
+          "min": 101.2547,
+          "n": 5
+        },
+        "wait_p50_ms": {
+          "max": 0.7178,
+          "mean": 0.5238,
+          "median": 0.4985,
+          "min": 0.4272,
+          "n": 5
+        },
+        "wait_p95_ms": {
+          "max": 90.5199,
+          "mean": 83.2427,
+          "median": 84.2061,
+          "min": 77.5834,
+          "n": 5
+        },
+        "wall_ms": {
+          "max": 391.0104,
+          "mean": 376.423,
+          "median": 376.278,
+          "min": 368.8748,
+          "n": 5
+        },
+        "zero_work_agents": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 5
+        }
+      },
+      "pseudoreplication_note": "n is seed-level trials; per-trial wait p95 is computed within each trial, then summarized across seeds; tasks are not independent samples",
+      "snapshot_dead_letters_total": 0,
+      "snapshot_redelivered_tasks_total": 0,
+      "totals": {
+        "cross_project_claims": 159,
+        "cross_project_completions": 159,
+        "dependency_violations": 0,
+        "done_errors": 0,
+        "duplicate_claim_events": 0,
+        "duplicate_completions": 0,
+        "duplicate_done_events": 0,
+        "missing_tasks": 0,
+        "tasks_completed": 480,
+        "tasks_total": 480,
+        "tasks_verified": 480,
+        "unknown_completions": 0,
+        "wrong_results": 0
+      },
+      "trials": 5,
+      "trials_all_tasks_acked": 5,
+      "trials_all_verified": 5,
+      "trials_with_zero_work_agents": 0
+    },
+    "minimal_project": {
+      "metrics": {
+        "cpu_ms": {
+          "max": 111.7297,
+          "mean": 91.0111,
+          "median": 83.5997,
+          "min": 74.7788,
+          "n": 5
+        },
+        "gini_completions": {
+          "max": 0.0495,
+          "mean": 0.0411,
+          "median": 0.0443,
+          "min": 0.0312,
+          "n": 5
+        },
+        "jain_completions": {
+          "max": 0.9965,
+          "mean": 0.9938,
+          "median": 0.9931,
+          "min": 0.9914,
+          "n": 5
+        },
+        "max_completions": {
+          "max": 14.0,
+          "mean": 13.4,
+          "median": 13.0,
+          "min": 13.0,
+          "n": 5
+        },
+        "min_completions": {
+          "max": 11.0,
+          "mean": 10.6,
+          "median": 11.0,
+          "min": 10.0,
+          "n": 5
+        },
+        "poll_calls_total": {
+          "max": 292.0,
+          "mean": 283.6,
+          "median": 283.0,
+          "min": 279.0,
+          "n": 5
+        },
+        "starvation_gap_max_ms": {
+          "max": 20.3153,
+          "mean": 17.2472,
+          "median": 16.4481,
+          "min": 15.3296,
+          "n": 5
+        },
+        "starvation_gap_mean_ms": {
+          "max": 16.3155,
+          "mean": 14.7156,
+          "median": 14.1051,
+          "min": 13.638,
+          "n": 5
+        },
+        "tasks_per_s": {
+          "max": 260.3936,
+          "mean": 257.0043,
+          "median": 257.4349,
+          "min": 251.2245,
+          "n": 5
+        },
+        "tasks_verified": {
+          "max": 96.0,
+          "mean": 96.0,
+          "median": 96.0,
+          "min": 96.0,
+          "n": 5
+        },
+        "wait_max_ms": {
+          "max": 115.043,
+          "mean": 105.8262,
+          "median": 104.4627,
+          "min": 98.4499,
+          "n": 5
+        },
+        "wait_p50_ms": {
+          "max": 8.5715,
+          "mean": 7.6713,
+          "median": 7.9615,
+          "min": 6.3481,
+          "n": 5
+        },
+        "wait_p95_ms": {
+          "max": 84.2588,
+          "mean": 73.9247,
+          "median": 72.4592,
+          "min": 66.6626,
+          "n": 5
+        },
+        "wall_ms": {
+          "max": 382.1283,
+          "mean": 373.5987,
+          "median": 372.9099,
+          "min": 368.6727,
+          "n": 5
+        },
+        "zero_work_agents": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 5
+        }
+      },
+      "pseudoreplication_note": "n is seed-level trials; per-trial wait p95 is computed within each trial, then summarized across seeds; tasks are not independent samples",
+      "snapshot_dead_letters_total": 0,
+      "snapshot_redelivered_tasks_total": 0,
+      "totals": {
+        "cross_project_claims": 0,
+        "cross_project_completions": 0,
+        "dependency_violations": 0,
+        "done_errors": 0,
+        "duplicate_claim_events": 0,
+        "duplicate_completions": 0,
+        "duplicate_done_events": 0,
+        "missing_tasks": 0,
+        "tasks_completed": 480,
+        "tasks_total": 480,
+        "tasks_verified": 480,
+        "unknown_completions": 0,
+        "wrong_results": 0
+      },
+      "trials": 5,
+      "trials_all_tasks_acked": 5,
+      "trials_all_verified": 5,
+      "trials_with_zero_work_agents": 0
+    }
+  },
+  "per_seed": [
+    {
+      "cross_project_claims": 51,
+      "dependency_violations": 0,
+      "gini_completions": 0.018229,
+      "jain_completions": 0.998267,
+      "protocol": "minimal_global",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 22.2374,
+      "tasks_per_s": 260.2509,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 84.2061,
+      "wall_ms": 368.8748,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.03125,
+      "jain_completions": 0.99654,
+      "protocol": "minimal_project",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 16.4481,
+      "tasks_per_s": 260.3936,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 68.4075,
+      "wall_ms": 368.6727,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.03125,
+      "jain_completions": 0.99654,
+      "protocol": "fair_sqlite",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 23.8098,
+      "tasks_per_s": 253.2912,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 77.1075,
+      "wall_ms": 379.0103,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.03125,
+      "jain_completions": 0.99654,
+      "protocol": "mansio",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 51.8736,
+      "tasks_per_s": 227.273,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 88.4282,
+      "wall_ms": 422.3996,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 25,
+      "dependency_violations": 0,
+      "gini_completions": 0.044271,
+      "jain_completions": 0.993103,
+      "protocol": "minimal_global",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 23.9688,
+      "tasks_per_s": 245.5178,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 77.7353,
+      "wall_ms": 391.0104,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.044271,
+      "jain_completions": 0.993103,
+      "protocol": "minimal_project",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 20.3153,
+      "tasks_per_s": 251.2245,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 77.8352,
+      "wall_ms": 382.1283,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.065104,
+      "jain_completions": 0.986301,
+      "protocol": "fair_sqlite",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 38.5781,
+      "tasks_per_s": 238.2876,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 85.2443,
+      "wall_ms": 402.8745,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.044271,
+      "jain_completions": 0.993103,
+      "protocol": "mansio",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 51.9924,
+      "tasks_per_s": 240.4875,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 90.1312,
+      "wall_ms": 399.1891,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 37,
+      "dependency_violations": 0,
+      "gini_completions": 0.049479,
+      "jain_completions": 0.991394,
+      "protocol": "minimal_global",
+      "seed": 20261223,
+      "starvation_gap_max_ms": 22.9057,
+      "tasks_per_s": 255.0559,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 90.5199,
+      "wall_ms": 376.3881,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.049479,
+      "jain_completions": 0.991394,
+      "protocol": "minimal_project",
+      "seed": 20261223,
+      "starvation_gap_max_ms": 15.6777,
+      "tasks_per_s": 257.4349,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 84.2588,
+      "wall_ms": 372.9099,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.049479,
+      "jain_completions": 0.991394,
+      "protocol": "fair_sqlite",
+      "seed": 20261223,
+      "starvation_gap_max_ms": 26.1436,
+      "tasks_per_s": 238.9006,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 79.3949,
+      "wall_ms": 401.8407,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.057292,
+      "jain_completions": 0.989691,
+      "protocol": "mansio",
+      "seed": 20261223,
+      "starvation_gap_max_ms": 26.174,
+      "tasks_per_s": 238.9813,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 90.3387,
+      "wall_ms": 401.7051,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 22,
+      "dependency_violations": 0,
+      "gini_completions": 0.018229,
+      "jain_completions": 0.998267,
+      "protocol": "minimal_global",
+      "seed": 20261224,
+      "starvation_gap_max_ms": 24.4905,
+      "tasks_per_s": 259.7659,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 77.5834,
+      "wall_ms": 369.5635,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.03125,
+      "jain_completions": 0.99654,
+      "protocol": "minimal_project",
+      "seed": 20261224,
+      "starvation_gap_max_ms": 15.3296,
+      "tasks_per_s": 260.118,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 66.6626,
+      "wall_ms": 369.0633,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.033854,
+      "jain_completions": 0.994819,
+      "protocol": "fair_sqlite",
+      "seed": 20261224,
+      "starvation_gap_max_ms": 17.1069,
+      "tasks_per_s": 259.1226,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 68.464,
+      "wall_ms": 370.481,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.057292,
+      "jain_completions": 0.989691,
+      "protocol": "mansio",
+      "seed": 20261224,
+      "starvation_gap_max_ms": 27.271,
+      "tasks_per_s": 239.3797,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 80.2893,
+      "wall_ms": 401.0365,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 24,
+      "dependency_violations": 0,
+      "gini_completions": 0.039062,
+      "jain_completions": 0.994819,
+      "protocol": "minimal_global",
+      "seed": 20261225,
+      "starvation_gap_max_ms": 21.6155,
+      "tasks_per_s": 255.1305,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 86.1687,
+      "wall_ms": 376.278,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.049479,
+      "jain_completions": 0.991394,
+      "protocol": "minimal_project",
+      "seed": 20261225,
+      "starvation_gap_max_ms": 18.4653,
+      "tasks_per_s": 255.8503,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 72.4592,
+      "wall_ms": 375.2194,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.049479,
+      "jain_completions": 0.991394,
+      "protocol": "fair_sqlite",
+      "seed": 20261225,
+      "starvation_gap_max_ms": 21.6275,
+      "tasks_per_s": 254.4475,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 78.5964,
+      "wall_ms": 377.2881,
+      "zero_work_agents": 0
+    },
+    {
+      "cross_project_claims": 0,
+      "dependency_violations": 0,
+      "gini_completions": 0.057292,
+      "jain_completions": 0.989691,
+      "protocol": "mansio",
+      "seed": 20261225,
+      "starvation_gap_max_ms": 27.0471,
+      "tasks_per_s": 236.9052,
+      "tasks_total": 96,
+      "tasks_verified": 96,
+      "wait_p95_ms": 87.0231,
+      "wall_ms": 405.2254,
+      "zero_work_agents": 0
+    }
+  ],
+  "protocols": [
+    "minimal_global",
+    "minimal_project",
+    "fair_sqlite",
+    "mansio"
+  ],
+  "provenance": {
+    "source_commit": "0adc18a26875ab12386aab981e7b6ac3fb5e3e05",
+    "source_dirty": false
+  },
+  "raw_artifact_sha256": "b8eb19e48dd427d93f76bc5710c26a07986953f593a6aceaf8b36419c530ffe8",
+  "schema_version": 1,
+  "seeds": [
+    20261221,
+    20261222,
+    20261223,
+    20261224,
+    20261225
+  ]
+}
