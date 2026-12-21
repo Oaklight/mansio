@@ -551,7 +551,7 @@ Every experiment entry must record, or explicitly mark unavailable:
   (18969.083–19426.505), call p50/p95 667.872/838.194 ms; queue-minus-L3 wall
   +427.686 ms, token 0. Code lines: L3 production stack 2712
   (workflow-specific 1221) vs baseline 1152 (queue 182 + app protocol 259 +
-  shared artifacts 711); L3 crash-seam harness 133 separate. **Negative/
+  shared artifacts 711); L3 crash-seam harness 139 separate. **Negative/
   equivalence result: same correctness, durability, calls, tokens, and no
   material latency advantage shown for L3; latency n=3 exploratory and slightly
   favors L3 in wall mean on both hosts (ranges overlap/nearly touch), so no

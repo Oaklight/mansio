@@ -127,7 +127,7 @@ or API key appears in committed results.
   not a material latency advantage. The explicit minimal-queue baseline
   implements the same semantics in 1152 code lines (queue 182 + app protocol
   259 + shared `artifacts.py` 711) vs L3 production stack 2712 lines
-  (workflow-specific 1221; separate L3 crash-seam harness 133).
+  (workflow-specific 1221; separate L3 crash-seam harness 139).
 - **Concrete semantic finding (defect fixed):** real SIGKILL validation
   exposed a shared-journal defect in `AgentWorker.flush_pending_effects`: with
   multiple agents sharing one runtime journal database, a worker polling first
