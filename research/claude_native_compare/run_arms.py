@@ -197,6 +197,7 @@ def _b_config(
         "model_contexts": 1 if recovery else 4,
         "caps": caps,
         "recovery_probe": recovery,
+        "call_timeout_s": 300.0 if recovery else 880.0,
         "scripted_workload": True,
         "matched_constraints_sha256": sha256_text(b_constraints(recovery=recovery)),
         "unknown_cost": bool(recovery),
@@ -219,6 +220,7 @@ def _spawn_worker(
     max_turns: int,
     worker_timeout_s: float,
     constraints: str = "",
+    call_timeout_s: float = 300.0,
 ) -> subprocess.Popen[str]:
     cmd = [
         sys.executable,
@@ -246,7 +248,7 @@ def _spawn_worker(
         "--max-budget-usd",
         str(budget_usd),
         "--call-timeout-s",
-        "300",
+        str(call_timeout_s),
         "--worker-timeout-s",
         str(worker_timeout_s),
         "--poll-s",
@@ -401,7 +403,7 @@ def _run_b_lead(
         model="sonnet",
         max_turns=80,
         max_budget_usd=8.0,
-        call_timeout_s=300.0,
+        call_timeout_s=880.0,
     )
     result_obj: dict[str, Any] | None = None
     validation_errors: list[str] = []
@@ -421,7 +423,7 @@ def _run_b_lead(
                     "status": "budget_exceeded",
                     "breaches": [f"wall_s remaining {remaining:.1f} <= 1.0"],
                 }
-            ns.call_timeout_s = min(300.0, remaining)
+            ns.call_timeout_s = min(880.0, remaining)
         call = real_claude_call(
             working_prompt,
             agent_id="lead",
@@ -782,6 +784,7 @@ def run_arm_b(
                 max_turns=max_turns,
                 worker_timeout_s=900,
                 constraints=b_constraints(run_dir=run_dir),
+                call_timeout_s=880.0,
             )
             for agent in agents
         ]
