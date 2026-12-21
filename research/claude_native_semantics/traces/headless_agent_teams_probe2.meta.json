@@ -1,0 +1,41 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "Use the Agent tool to spawn exactly two named agents: call Agent with name='alpha' and prompt='Reply with exactly OK', and call Agent with name='beta' and prompt='Reply with exactly OK'. Do not use any other tool. After both complete, reply with their outputs and DONE.",
+    "--model",
+    "sonnet",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--max-turns",
+    "4",
+    "--max-budget-usd",
+    "0.30",
+    "--permission-mode",
+    "dontAsk",
+    "--safe-mode",
+    "--strict-mcp-config",
+    "--session-id",
+    "2ccc9a6e-3307-4879-862d-3f6bb0f104b6",
+    "--tools",
+    "Agent,SendMessage,ListAgents,TaskCreate,TaskGet,TaskList,TaskUpdate"
+  ],
+  "cwd": "/tmp",
+  "duration_s": 21.107,
+  "env_overrides": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "observed_at_utc": "2026-12-21T19:11:26.587817+00:00",
+  "returncode": 0,
+  "session_id": "2ccc9a6e-3307-4879-862d-3f6bb0f104b6",
+  "stderr_bytes": 82,
+  "stderr_path": "research/claude_native_semantics/traces/headless_agent_teams_probe2.stderr.txt",
+  "stderr_sha256": "69d3c127fce1decc9dae1045a1188da4dac3f6c96f8df8712c2ca98982ded6d2",
+  "stdout_bytes": 71270,
+  "stdout_path": "research/claude_native_semantics/traces/headless_agent_teams_probe2.jsonl",
+  "stdout_sha256": "e687382a5a9bd3dc57fb853f7eda7838a007c1e9c9e980c1093e136c631ee6fc",
+  "transcript_paths": [
+    "/home/pding/.claude/projects/-tmp/2ccc9a6e-3307-4879-862d-3f6bb0f104b6.jsonl"
+  ]
+}

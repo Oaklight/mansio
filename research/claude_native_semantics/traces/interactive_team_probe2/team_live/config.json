@@ -1,0 +1,48 @@
+{
+  "name": "session-4c1a3f30",
+  "createdAt": 1797880359456,
+  "leadAgentId": "team-lead@session-4c1a3f30",
+  "leadSessionId": "4c1a3f30-3b56-4ad7-ae2a-e63e4278dd12",
+  "leadProcess": {
+    "pid": 2019964,
+    "pidSpace": "pding-x1#pid:[4026531836]",
+    "claimedAt": 1797880359456,
+    "procStart": "6918644"
+  },
+  "members": [
+    {
+      "agentId": "team-lead@session-4c1a3f30",
+      "name": "team-lead",
+      "agentType": "team-lead",
+      "joinedAt": 1797880359456,
+      "tmuxPaneId": "leader",
+      "cwd": "/home/pding/projects",
+      "subscriptions": [],
+      "backendType": "in-process"
+    },
+    {
+      "agentId": "alpha@session-4c1a3f30",
+      "name": "alpha",
+      "color": "blue",
+      "joinedAt": 1797880387942,
+      "tmuxPaneId": "in-process",
+      "subscriptions": [],
+      "model": "sonnet",
+      "planModeRequired": false,
+      "cwd": "/home/pding/projects",
+      "backendType": "in-process"
+    },
+    {
+      "agentId": "beta@session-4c1a3f30",
+      "name": "beta",
+      "color": "green",
+      "joinedAt": 1797880387957,
+      "tmuxPaneId": "in-process",
+      "subscriptions": [],
+      "model": "sonnet",
+      "planModeRequired": false,
+      "cwd": "/home/pding/projects",
+      "backendType": "in-process"
+    }
+  ]
+}

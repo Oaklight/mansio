@@ -1,0 +1,34 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "Spawn exactly two named teammates alpha and beta using the Agent tool if it is available: call Agent with name 'alpha' and name 'beta', each with prompt 'Reply with exactly OK'. Do not use Bash, file tools, or network. After they return, reply exactly with their outputs and the word DONE.",
+    "--model",
+    "sonnet",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--max-turns",
+    "3",
+    "--max-budget-usd",
+    "0.25",
+    "--permission-mode",
+    "dontAsk",
+    "--safe-mode",
+    "--strict-mcp-config",
+    "--no-session-persistence"
+  ],
+  "cwd": "/tmp",
+  "duration_s": 26.882,
+  "env_overrides": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+  },
+  "observed_at_utc": "2026-12-21T19:10:38.220812+00:00",
+  "returncode": 1,
+  "stderr_bytes": 82,
+  "stderr_path": "research/claude_native_semantics/traces/headless_agent_teams_probe.stderr.txt",
+  "stderr_sha256": "69d3c127fce1decc9dae1045a1188da4dac3f6c96f8df8712c2ca98982ded6d2",
+  "stdout_bytes": 59164,
+  "stdout_path": "research/claude_native_semantics/traces/headless_agent_teams_probe.jsonl",
+  "stdout_sha256": "c7bff5043b79429524ed5ebf8b3a1b6885f5820b805a6f8316bfba250bbe5994"
+}
