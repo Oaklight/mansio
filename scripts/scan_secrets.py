@@ -30,17 +30,23 @@ PATTERNS = {
         r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
     ),
     "credential-assignment": re.compile(
-        r"(?i)\b[A-Za-z0-9_-]*(?:api[_-]?key|secret|password|token|access[_-]?key)"
-        r"[A-Za-z0-9_-]*\s*[:=]\s*['\"][A-Za-z0-9._/+=-]{12,}['\"]"
+        r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_-])*"
+        r"(?:api[_-]?key|secret|password|token|access[_-]?key)(?![A-Za-z0-9_])"
+        r"\s*[:=]\s*['\"][A-Za-z0-9._/+=-]{10,}['\"]"
     ),
     "unquoted-credential-assignment": re.compile(
-        r"(?i)\b[A-Za-z0-9_-]*(?:api[_-]?key|secret|token|access[_-]?key)"
-        r"[A-Za-z0-9_-]*\s*[:=]\s*"
-        r"(?=[A-Za-z0-9._/+=-]*\d)[A-Za-z0-9._/+=-]{12,}(?![A-Za-z0-9_])"
+        r"(?i)(?<![A-Za-z0-9])(?:[A-Za-z0-9]+[_-])*"
+        r"(?:api[_-]?key|secret|token|access[_-]?key)(?![A-Za-z0-9_])"
+        r"\s*[:=]\s*"
+        r"(?!(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|"
+        r"stored_hash|stored_token|none|null|true|false)\s*(?:$|[,;}\]]))"
+        r"[A-Za-z0-9./+=-]{8,}(?=\s*(?:#|$)|[,;}\]])"
     ),
     "password-assignment": re.compile(
-        r"(?i)\b(?:password|passwd|pwd)\s*[:=]\s*"
-        r"(?:['\"][^'\"]{6,}['\"]|(?=[A-Za-z0-9._/+-]*\d)[A-Za-z0-9._/+-]{6,})"
+        r"(?i)(?<![A-Za-z0-9])(?:password|passwd|pwd)(?![A-Za-z0-9_])\s*[:=]\s*"
+        r"(?:['\"][^'\"]{6,}['\"]|"
+        r"(?!(?:password|passwd|pwd|secret|none|null|true|false)\s*(?:$|[,;}\]]))"
+        r"[A-Za-z0-9._/+-]{6,}(?=\s*(?:#|$)|[,;}\]]))"
     ),
 }
 

@@ -40,9 +40,12 @@ jobs:
           done
       - name: Scoped Ruff
         run: |
-          if [ -d research/overlap_arrival_skew ]; then
-            ruff check research/overlap_arrival_skew
-          fi
+          ruff check scripts tests
+          for d in research/overlap_contention/tests research/overlap_arrival_skew; do
+            if [ -d "$d" ]; then
+              ruff check "$d"
+            fi
+          done
       - name: Artifact checksums and provenance
         env:
           PYTHONDONTWRITEBYTECODE: "1"

@@ -158,10 +158,11 @@ def verify_all(root: Path = ROOT) -> list[str]:
                         if candidate.is_file():
                             listed.add(candidate.resolve())
                             break
+                manifest_resolved = manifest.resolve()
                 actual = {
                     p.resolve()
                     for p in directory.rglob("*")
-                    if p.is_file() and p.name != "SHA256SUMS"
+                    if p.is_file() and p.resolve() != manifest_resolved
                 }
                 for extra in sorted(actual - listed):
                     errors.append(f"{manifest}: unlisted artifact {extra.relative_to(root)}")
