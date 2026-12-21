@@ -88,7 +88,6 @@ def run_baseline_trial(
     crashed_messages: list[str] = []
     crash_events = 0
     target = STEPS * len(projects)
-    dispatch_cache: dict[str, Any] = {}
 
     def put_outbox(task_id: str, result_obj: dict[str, Any]) -> None:
         result_json = json.dumps(result_obj, sort_keys=True, separators=(",", ":"))
@@ -103,7 +102,6 @@ def run_baseline_trial(
         step = int(result["step"])
         recipient = str(result["recipient"])
         message_id = str(result["message_id"])
-        dispatch_cache[task_id] = result
         if recipient != "user":
             queue = queues[recipient]
             if queue.get(message_id) is None:

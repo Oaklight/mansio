@@ -98,7 +98,8 @@ research/rq3_longhorizon/tests/test_rq3.py -q`.
 ## Confounds and limits
 
 - Bounded chain: 2 projects x 6 turns, 3 agents, 2 seeds, one model, one
-  temperature; not a multi-hour, large-agent, or self-hosting study.
+  temperature; seeds vary only project ordering (temperature 0, deterministic
+  prompts). Not a multi-hour, large-agent, or self-hosting study.
 - Crash injection is deterministic at one stage (`after_ack` / stage-1 ACK)
   and simulated in-process; process-kill, power loss, and partial disk writes
   are covered by unit tests elsewhere, not by this live run.

@@ -308,8 +308,8 @@ Every experiment entry must record, or explicitly mark unavailable:
   Oracle verifies causality, hop, no retraction, digest, artifact JSON,
   recipient-only CAS access, and final values.
 - **Results (4/4 trials ok):** both protocols 2/2 correct, 12 calls/trial,
-  2 crash events/trial, final values `P1=95`/`P2=155`, 1812 tokens each
-  (852 prompt + 960 completion); wall mean 7224.899 ms (L3) vs 7047.352 ms
+  2 crash events/trial, final values `P1=95`/`P2=155`, 1812 tokens per protocol
+  (906/trial; 852 prompt + 960 completion per protocol); wall mean 7224.899 ms (L3) vs 7047.352 ms
   (queue+app), overlapping ranges and inconsistent sign; call p50/p95
   overlap. Cost unavailable (`cost_usd=null`). Code lines: L3 production
   stack 2709 (workflow-specific 1218) vs baseline 1174 (queue 182 + app 281

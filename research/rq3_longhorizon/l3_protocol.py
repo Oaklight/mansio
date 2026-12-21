@@ -28,15 +28,22 @@ class CrashAfterAckWorker(AgentWorker):
         self._crash_state = crash_state
 
     def _on_stage(self, stage: str, **info: Any) -> None:
-        if stage != "after_ack" or self._crash_state["remaining"] <= 0:
+        if stage != "after_ack" or self.agent_id != "bob":
             return
         claim = info.get("claim")
-        if claim is None or self.agent_id != "bob":
+        if claim is None:
             return
-        self._crash_state["remaining"] -= 1
+        env = Envelope.from_body(claim.body)
+        if env.revises is None or not env.revises.startswith("task-"):
+            return
+        project = env.revises.removeprefix("task-")
+        crashed = self._crash_state["projects"]
+        if project in crashed:
+            return
+        crashed.add(project)
         self._crash_state["events"] += 1
         self._crash_state["message_ids"].append(claim.message_id)
-        raise SimulatedCrash(f"after_ack:{claim.message_id}")
+        raise SimulatedCrash(f"after_ack:{project}:{claim.message_id}")
 
 
 def normalized_messages(box: Mailbox) -> list[dict[str, Any]]:
@@ -78,7 +85,7 @@ def run_l3_trial(
     wrappers = {
         agent: MeasuringAdapter(base_adapter, role=agent, calls=calls) for agent in AGENTS
     }
-    crash_state: dict[str, Any] = {"remaining": 2, "events": 0, "message_ids": []}
+    crash_state: dict[str, Any] = {"projects": set(), "events": 0, "message_ids": []}
     workers: dict[str, AgentWorker] = {}
 
     def make_worker(agent: str) -> AgentWorker:

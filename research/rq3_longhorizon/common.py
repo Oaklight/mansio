@@ -133,12 +133,6 @@ def code_lines(path: Path) -> int:
                 and isinstance(body[0].value.value, str)
             ):
                 doc_nodes.add(id(body[0].value))
-    count = 0
-    for line in source.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        count += 1
     # Remove docstring lines by AST line span.
     lines = source.splitlines()
     excluded: set[int] = set()
