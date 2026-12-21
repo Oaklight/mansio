@@ -1,0 +1,81 @@
+{
+  "generated_at": "2026-12-21T10:46:16Z",
+  "git_head": "9ec4f6f4aa04d1ae04941163f89f25e43aa08d32",
+  "host": "pding-x1",
+  "platform": {
+    "machine": "x86_64",
+    "release": "6.18.68-2-lts",
+    "system": "Linux"
+  },
+  "postgres_server_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "python": "3.14.10",
+  "runs": {
+    "combined": {
+      "cmd": [
+        "/tmp/mansio-pg-venv/bin/python",
+        "-m",
+        "pytest",
+        "research/backend_contract/test_backend_contract.py",
+        "-o",
+        "addopts=",
+        "-q",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "finished_at": "2026-12-21T10:46:16Z",
+      "returncode": 0,
+      "started_at": "2026-12-21T10:46:15Z",
+      "stderr": "",
+      "stdout": "............                                                             [100%]\n12 passed in 1.00s"
+    },
+    "postgres_only": {
+      "cmd": [
+        "/tmp/mansio-pg-venv/bin/python",
+        "-m",
+        "pytest",
+        "research/backend_contract/test_backend_contract.py",
+        "-o",
+        "addopts=",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-k",
+        "postgres"
+      ],
+      "finished_at": "2026-12-21T10:46:15Z",
+      "returncode": 0,
+      "started_at": "2026-12-21T10:46:14Z",
+      "stderr": "",
+      "stdout": "......                                                                   [100%]\n6 passed, 6 deselected in 0.61s"
+    },
+    "sqlite_only": {
+      "cmd": [
+        "/tmp/mansio-pg-venv/bin/python",
+        "-m",
+        "pytest",
+        "research/backend_contract/test_backend_contract.py",
+        "-o",
+        "addopts=",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-k",
+        "sqlite"
+      ],
+      "finished_at": "2026-12-21T10:46:14Z",
+      "returncode": 0,
+      "started_at": "2026-12-21T10:46:14Z",
+      "stderr": "",
+      "stdout": "......                                                                   [100%]\n6 passed, 6 deselected in 0.41s"
+    }
+  },
+  "scope": "bounded loopback PostgreSQL 16 container + SQLite WAL reference; not multi-host/production evidence",
+  "script_sha256": {
+    "contract_core.py": "a14401654f1759258b3f4167d5ae9e5af863e516608dc1d9ec1bdb03a091caf4",
+    "pg_backend.py": "cb5ae8ff99d56ea54d6b46015eb892300f209b6ec6c41d4f7732b7ebf20a743d",
+    "run_study.py": "bca24241b05cffbbdd9910a2b0252b2f4ca0d0fa0355be37a3c9bfd43a6501c8",
+    "sqlite_backend.py": "93e966bfd586c120a5aea53e9ba08410685f0b9a882115d4e13f4ca5ded6eb96",
+    "test_backend_contract.py": "621f4f86f27337823c5d5d71b75014948487746f7f0147765a7fc18387a33aca"
+  },
+  "source_dirty_for_study": false
+}
