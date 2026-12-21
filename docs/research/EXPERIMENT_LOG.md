@@ -419,6 +419,8 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 ## Change log for this file
 
+- 2026-12-21: added bounded RQ2 overlap-contention scaling entry (branch `research/rq2-contention-scaling`, run commit `20f0859`: 4 shapes x 2 overlap densities x 3 seeds x 2 protocols x 2 hosts = 96 trials, 2688 tasks/1344 chains exact-oracle verified; H1 verified, H2 not supported/mixed, robust Mansio CPU overhead, mixed tails/starvation, matched tokens/budget; raw/summary hashes and scope limits recorded).
+
 - 2026-12-21: added bounded real-model RQ2 H2.1-H2.3 overlap entry (corrected 4-chain design after independent-review block: buttercup 18 trials/432 calls + monolith seed subset 12 trials/288 calls, all 720 tasks exact-oracle verified; mixed/inconclusive fairness, clear Mansio CPU overhead, raw/summary hashes and superseded diagnostics recorded).
 
 - 2026-12-21: initial canonical log created after #606 merge; records #606
@@ -726,6 +728,118 @@ Every experiment entry must record, or explicitly mark unavailable:
   split-brain, clock-skew injection, or sustained load. PostgreSQL server
   clock is lease authority; client clock skew was not injected. Production /
   full distributed guarantees remain unverified.
+
+### 2026-12-21 — RQ2 overlap-contention scaling experiment (shapes x overlap density; branch `research/rq2-contention-scaling`)
+
+- **Status:** bounded live experiment completed on both hosts; isolated
+  worktree `/home/pding/projects/mansio-v1-rq2-contention`, branch
+  `research/rq2-contention-scaling` from main `b43d0c0`; PR #620 draft; independent review
+  PASS WITH FIXES (no blocking bug/false claim; docs/tests cleanup applied,
+  run scripts unchanged for provenance). Run code commit
+  `20f0859913d39150b64abffab7f337af1f8818f8` (`source_dirty=false` on both
+  hosts). No Lambda10 load; no API key recorded; local SQLite WAL only; no
+  multi-host topology claim.
+- **Question/hypotheses:** extend #617 beyond 8x3 by varying agents/projects,
+  queue depth/backlog, and overlap density. H1 exact correctness/isolation
+  invariant across all shapes; H2 Mansio fairness/tail/starvation advantage
+  should grow with overlap density and queue/agent contention; H3 matched
+  budget/overhead trade-off across shapes. Negative/mixed results preserved.
+- **Design/shapes:** deterministic two-stage arithmetic chains with strict
+  bare-integer parse/exact oracle. Four shapes (`research/overlap_contention/shapes.py`):
+  `small` 4 agents/2 projects/2 chains/2 stages = 4 roots/8 tasks;
+  `medium` 8/3/4/2 = 12 roots/24 tasks; `wide` 8/3/8/2 = 24 roots/48 tasks
+  (same scale, 2x queue depth/backlog); `large` 12/4/4/2 = 16 roots/32 tasks
+  (higher agent/project scale). All satisfy `projects * chains >= agents`.
+  Overlap density 0.25 vs 1.0 via balanced `membership_for_overlap`; seeds
+  `20261221,20261222,20261223`; protocols matched under public
+  `BipartiteScheduler`: `minimal_queue_app` (#606 independent single-table
+  `MinimalQueueB` + app protocol) vs `mansio` (real `MailboxQueue` + public
+  L1 Mailbox). Protocol order balanced: baseline-first 12/24 cells and
+  Mansio-first 12/24 per host.
+- **Model/bounds:** `inkling-2-small` via public Rosetta gateway, temperature
+  0, reasoning effort low, max_tokens 512; global concurrency 4, per-model 2,
+  min start interval 0.2 s, max 240 RPM / 40,000 TPM, max 2 attempts/logical
+  call, call timeout 30 s, trial timeout 90 s, lease 120000 ms. Per-trial
+  budgets scale with tasks: `tasks*2` attempts and `tasks*200` tokens
+  (matched protocols within shape/cell); host bounds 2700 attempts / 280,000
+  tokens, suite budget 1800 s. `cost_usd=null`.
+- **Hosts/process:** Buttercup Linux 7.3.4+deb13-amd64 x86_64, Python 3.13.5,
+  SQLite 3.46.1, 16 CPU; Monolith Linux 7.2.15-arch1-1 x86_64, Python 3.14.10,
+  SQLite 3.54.1, 12 CPU; both `taskset -c 0 nice -n 19`,
+  `cpu_affinity=[0]`, `process_nice=19`, `/tmp` tmpfs. Preflight passed both:
+  `/health` 200 `ready=true`, `/v1/models` 200 (45 models including
+  `inkling-2-small`), chat preflight `0`/61 tokens. Remote key files mode
+  0600, removed after runs, absence checked; remote dirs removed.
+- **Commands:** Buttercup remote dir `/tmp/mansio-rq2-contention-SpXjU7`:
+  `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. taskset -c 0 nice -n 19 python3
+  research/overlap_contention/run_contention.py --out
+  /tmp/mansio-rq2-contention-SpXjU7/contention.json --shapes
+  small,medium,wide,large --seeds 20261221,20261222,20261223 --overlap-ratios
+  0.25,1.0 --protocols minimal_queue_app,mansio --api-key-file
+  /tmp/mansio-rq2-contention-SpXjU7/key --global-max-calls 2700
+  --global-max-tokens 280000 --suite-budget-s 1800` (rc=0; 48 trials; 1344
+  attempts; 163,265 tokens; 351.502 s). Monolith same command with dir
+  `/tmp/mansio-rq2-contention-2O3Rlx` (rc=0; 48 trials; 1344 attempts; 163,170
+  tokens; 348.328 s). Analysis: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:.
+  python3 research/overlap_contention/analyze_contention.py --in <raw> --out
+  <summary>`.
+- **Artifacts:** `research/overlap_contention/results/buttercup-contention.json`
+  sha256 `e6fc1d061cf74b34817b081ec0a75a91e1414dc715cf380578149f3eba94505f`,
+  summary `aaa6531f3389d845968cad22b5a11f0c2444f3cbb99b5d861828d9a0ce4c740f`;
+  `monolith-contention.json` sha256
+  `4baff97597e6dc9eb0411f96aaeb80dad25169a8fd785d9d4c1e9cf1ba718e79`,
+  summary `a4bf2ba9abfbf5fe5458ed0c6309f59869123772f21b04737f86ae122e600bbf`;
+  `SHA256SUMS` sha256
+  `e974ded6b91307951ee749eca1ac733075009d9058912b21de47614abc98e86d` (4/4
+  verified; all 13 recorded dependency hashes match current tree).
+- **Correctness:** both hosts 48/48 trials all-verified and within trial
+  budgets; 1344/1344 tasks and 672/672 chains each; 0 model failures/retries,
+  invalid/missing/unknown/wrong outputs, missing-parent, membership leaks,
+  requested-project mismatches, duplicate claims/completions/done, definite
+  dependency violations, observation overlaps, done errors, or dead letters;
+  zero-work agents 0 in 96/96 trials. Host global use 1344/2700 attempts,
+  163,265/163,170 of 280,000 tokens.
+- **Results (medians baseline vs Mansio; paired 24 cells/host):**
+  - Buttercup: small ratio .25/.1 Jain 1/1, wait99 4.27/2.64 & 4.75/6.09 ms,
+    CPU 144.06/178.14 & 154.79/208.84 ms; medium .25/.1 Jain .947/.947 &
+    .973/1.0, wait99 3628/3411 & 2627/2153 ms, CPU 543/809 & 554/922 ms; wide
+    .25/.1 Jain .960/.960 & .993/.993, wait99 10797/9771 & 8495/9414 ms, CPU
+    931/1593 & 779/1523 ms; large .25/.1 Jain .908/.928 & .970/.970, wait99
+    5380/3250 & 2334/2553 ms, CPU 711/1439 & 713/1456 ms.
+  - Monolith: small .25/.1 Jain 1/1 & 1/1, wait99 1.04/1.39 & 1.06/1.35 ms,
+    CPU 44.98/51.28 & 48.05/58.33 ms; medium .25/.1 Jain .947/.947 & 1.0/.973
+    (baseline-favoring), wait99 3985/3090 & 2469/2624 ms, CPU 125/193 &
+    122/227 ms; wide .25/.1 Jain .954/.960 & .986/.986, wait99 10234/10277 &
+    9169/8849 ms, CPU 245/436 & 238/462 ms; large .25/.1 Jain .928/.928 &
+    .970/.970, wait99 4032/3646 & 2687/2421 ms, CPU 180/444 & 191/465 ms.
+  - Paired overall: Buttercup Jain/Gini median delta 0 [0,0] (Mansio favored
+    5, baseline 0, ties 19 cells); wait50 +0.55 ms [-0.37,2.69] (7/17),
+    wait95 -1.00 ms [-215.82,57.99] (13/11), wait99 +0.31 ms
+    [-271.17,91.61] (12/12), starvation mean -51.68 ms [-122.94,-11.98]
+    (18/6), starvation max -59.16 ms [-120.19,62.28] (13/11), tasks/s +0.0025
+    [-0.0594,0.0999] (12/12), CPU +484.56 ms [174.37,660.41] (0/24), API p95
+    -7.68 ms [-36.28,13.88] (13/11), tokens delta 0 [0,0] (3/5/ties16).
+  - Paired overall Monolith: Jain/Gini delta 0 [0,0] (Mansio 3, baseline 4,
+    ties 17); wait50 +0.138 ms [0.087,1.066] (7/17), wait95 +0.036 ms
+    [-425.08,21.03] (12/12), wait99 -22.60 ms [-253.73,0.38] (13/11),
+    starvation mean -4.52 ms [-133.55,24.11] (14/10), starvation max -28.56 ms
+    [-129.51,29.57] (14/10), tasks/s +0.0141 [-0.0456,0.1440] (13/11), CPU
+    +136.52 ms [60.27,225.04] (1/23), API p95 -5.56 ms [-33.92,49.18] (12/12),
+    tokens delta 0 [0,0] (7/6/ties11).
+- **Interpretation:** **H1 verified; H2 not supported/falsified as a
+  consistent advantage.** Fairness indices are mostly ties/near-zero with a
+  few small cell-specific Mansio improvements and baseline reversals; P95/P99
+  tail waits and starvation are mixed across shapes/hosts with no monotone
+  overlap/depth trend (e.g., Buttercup `wide` overlap1 P99 +738 ms
+  [637,919] baseline3/3 vs `medium` overlap1 -592 ms [-1118,-464] Mansio3/3;
+  Monolith reverses other strata). CPU overhead is robust on both hosts
+  (baseline favored 24/24 Buttercup, 23/24 Monolith). Throughput/tokens are
+  matched; all budgets within caps.
+- **Limitations:** bounded two-stage arithmetic oracle; 3 seeds x 2 density x
+  4 shapes; per-shape-ratio n=3, shape n=6, overall n=24 descriptive bootstrap
+  CIs; shapes not full orthogonal factorial (queue depth/agents/projects
+  partly coupled); shared gateway/provider variance; local SQLite WAL only; no
+  multi-host/PostgreSQL/failover/NFS claim; `cost_usd=null`.
 
 ### 2026-12-21 — RQ3 H3.6 additive L1 contract parity and cross-host failure study (SQLite local vs PostgreSQL remote)
 
