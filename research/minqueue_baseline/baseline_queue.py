@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -78,18 +79,36 @@ class BaseQueue:
         self.conn.execute("PRAGMA foreign_keys = ON")
         for stmt in self.SCHEMA:
             self.conn.execute(stmt)
+        # Match the mailbox's bounded short-jitter contention loop rather than
+        # SQLite's default 1-100 ms busy-handler backoff under many writers.
+        self._retry_rng = random.Random()
+        self.conn.execute("PRAGMA busy_timeout = 0")
 
     def close(self) -> None:
         self.conn.close()
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
-        self.conn.execute("BEGIN IMMEDIATE")
+        conn = self.conn
+        deadline = time.monotonic() + 10.0
+        while True:
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                break
+            except sqlite3.OperationalError as exc:
+                message = str(exc).lower()
+                if "locked" not in message and "busy" not in message:
+                    raise
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise
+                time.sleep(min(remaining, 0.0005 + self._retry_rng.random() * 0.0015))
         try:
-            yield self.conn
-            self.conn.execute("COMMIT")
+            yield conn
+            conn.execute("COMMIT")
         except BaseException:
-            self.conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
 
     def _recover_expired_in_tx(self, now: int, *, project: str | None = None) -> int:
@@ -281,40 +300,39 @@ class MinimalQueueB(BaseQueue):
         project_list = list(projects) if projects is not None else None
         with self._tx() as conn:
             now = _now_ms()
+            ready_clause = (
+                "NOT EXISTS ("
+                "SELECT 1 FROM json_each(tasks_b.deps) AS j "
+                "LEFT JOIN tasks_b AS dep ON dep.id = j.value "
+                "WHERE dep.status IS NULL OR dep.status != 'acked')"
+            )
             if project_list is None:
                 self._recover_expired_in_tx(now)
-                rows = conn.execute(
-                    "SELECT * FROM tasks_b WHERE status = 'pending' ORDER BY rowid"
-                ).fetchall()
+                row = conn.execute(
+                    f"SELECT * FROM tasks_b WHERE status = 'pending' AND {ready_clause} "
+                    "ORDER BY rowid LIMIT 1"
+                ).fetchone()
             else:
                 if not project_list:
                     return None
                 placeholders = ",".join("?" for _ in project_list)
                 for project in project_list:
                     self._recover_expired_in_tx(now, project=project)
-                rows = conn.execute(
+                row = conn.execute(
                     f"SELECT * FROM tasks_b WHERE status = 'pending' AND project IN ({placeholders}) "
-                    "ORDER BY rowid",
+                    f"AND {ready_clause} ORDER BY rowid LIMIT 1",
                     project_list,
-                ).fetchall()
-            for row in rows:
-                deps = json.loads(row["deps"])
-                if deps:
-                    if any(
-                        (dep := conn.execute("SELECT status FROM tasks_b WHERE id = ?", (d,)).fetchone()) is None
-                        or dep["status"] != "acked"
-                        for d in deps
-                    ):
-                        continue
-                fence = row["fence"] + 1
-                lease_until = now + lease_ms
-                conn.execute(
-                    "UPDATE tasks_b SET status = 'claimed', owner = ?, lease_until_ms = ?, "
-                    "fence = ?, attempt = attempt + 1, updated_at_ms = ? WHERE id = ?",
-                    (owner, lease_until, fence, now, row["id"]),
-                )
-                return Claim(row["id"], owner, fence, row["payload"], lease_until)
-            return None
+                ).fetchone()
+            if row is None:
+                return None
+            fence = row["fence"] + 1
+            lease_until = now + lease_ms
+            conn.execute(
+                "UPDATE tasks_b SET status = 'claimed', owner = ?, lease_until_ms = ?, "
+                "fence = ?, attempt = attempt + 1, updated_at_ms = ? WHERE id = ?",
+                (owner, lease_until, fence, now, row["id"]),
+            )
+            return Claim(row["id"], owner, fence, row["payload"], lease_until)
 
     def _validate_claim(self, conn: sqlite3.Connection, claim: Claim, now: int) -> sqlite3.Row:
         row = conn.execute("SELECT * FROM tasks_b WHERE id = ?", (claim.task_id,)).fetchone()

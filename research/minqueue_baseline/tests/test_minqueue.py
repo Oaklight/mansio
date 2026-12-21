@@ -110,6 +110,9 @@ def test_b_blocked_dependency_not_claimed_before_dep_acked(tmp_path):
     q.ack(c2, "r2")
     c3 = q.claim("w3", lease_ms=1000, projects=["p0"])
     assert c3 is not None and c3.task_id == "t3"
+    q.ack(c3, "r3")
+    q.enqueue("t4", "p0", "four", idempotency_key="t4", deps=["missing-dep"])
+    assert q.claim("w4", lease_ms=1000, projects=["p0"]) is None
     q.close()
 
 
