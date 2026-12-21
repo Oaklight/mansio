@@ -1,0 +1,84 @@
+{
+  "command": "/homes/pding/ml_lab/envs/pyco/bin/python3.12 -B /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-v1-dependent-collab/research/collab/collab_harness.py run --suite models --out /homes/pding/ml_lab/mansio-v1/results/collab-v1/models.json --active-root /var/tmp/pding/mansio-v1/active --shared-root /nfs/ml_lab/projects/ml_lab/pding/mansio-v1 --mailbox-src /nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-v1-dependent-collab/src --api-base https://rosetta.service.oaklight.top --tunnel 127.0.0.1:18443 --api-key-env MANSIO_ROSETTA_API_KEY --protocols mansio_v1 --seeds 20261219\\,20261220 --agent-counts 2\\,4\\,8\\,16 --agent-count 4 --jobs 3 --lease-ms 120000 --stale-lease-ms 150 --poll-sleep-ms 5 --max-tokens 1024 --temperature 0.0 --reasoning-effort low --call-timeout-s 30 --max-model-attempts 4 --retry-backoff-s 1.0 --max-retry-after-s 25 --global-concurrency 4 --per-model-concurrency 2 --min-start-interval-s 0.05 --max-rpm 60 --max-tpm 30000 --trial-timeout-s 120 --trial-max-calls 200 --trial-max-tokens 100000 --suite-budget-s 900 --crash-timeout-s 25 --crash-model-concurrency 2 --max-load1 4.0 --min-avail-mb 32768 --randomization-seed 20261219 ",
+  "created_at": "2026-12-19T17:00:35Z",
+  "experiment": "models",
+  "finished_at": "2026-12-19T17:00:35Z",
+  "host": "lambda10",
+  "kernel": "5.15.0-177-generic",
+  "log": "/homes/pding/ml_lab/mansio-v1/logs/collab-v1/models-20261219T165715Z.log",
+  "model": {
+    "api_key_env_or_file": "MANSIO_ROSETTA_API_KEY",
+    "api_key_recorded": false,
+    "cost_note": "Rosetta /v1/models exposes no pricing fields",
+    "cost_status": "unavailable"
+  },
+  "parameters": {
+    "agent_count": "4",
+    "agent_counts": "2,4,8,16",
+    "call_timeout_s": "30",
+    "crash_timeout_s": "25",
+    "jobs": "3",
+    "lease_ms": "120000",
+    "max_model_attempts": "4",
+    "max_retry_after_s": "25",
+    "max_tokens": "1024",
+    "protocols": "mansio_v1",
+    "randomization_seed": "20261219",
+    "seeds": "20261219,20261220",
+    "suite_budget_s": "900",
+    "trial_timeout_s": "120"
+  },
+  "paths": {
+    "active_fs": "ext4   /dev/md126p2",
+    "active_root": "/var/tmp/pding/mansio-v1/active",
+    "mailbox_src": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1/checkouts/research-v1-dependent-collab/src",
+    "results_dir": "/homes/pding/ml_lab/mansio-v1/results/collab-v1",
+    "shared_fs": "nfs4   sto-240-01.cels.anl.gov:/exports/ml_lab/projects/ml_lab",
+    "shared_root": "/nfs/ml_lab/projects/ml_lab/pding/mansio-v1"
+  },
+  "platform": "Linux-5.15.0-177-generic-x86_64-with-glibc2.35",
+  "python_bin": null,
+  "resource_limits": {
+    "config_global_concurrency": "4",
+    "config_max_rpm": "60",
+    "config_per_model_concurrency": "2",
+    "cpu_affinity": "0",
+    "nice": 19,
+    "sustained_load_benchmarks": false,
+    "ulimit_cpu_seconds": 300,
+    "ulimit_file_size_kib": 65536,
+    "ulimit_open_files": 256,
+    "ulimit_virtual_memory_kib": 2097152
+  },
+  "result_json": "/homes/pding/ml_lab/mansio-v1/results/collab-v1/models.json",
+  "return_code": 0,
+  "safety": {
+    "bounded_fixed_work_only": true,
+    "live_sqlite_on_nfs": false,
+    "load_or_stress_benchmarks_run": false,
+    "site_owner_specific_approval": "unconfirmed",
+    "site_policy_checked": true,
+    "site_policy_confirmed": false
+  },
+  "script_sha256": {
+    "analyze_collab.py": "f4cba53eb03d58bb1d7fc10954cde37403a6729b6716f2d480e413fc124e5f7b",
+    "collab_harness.py": "86440d85246bb08fcfb3dff372c0fcb6ee1ebc5d2016a641632540d8b06b3fa4",
+    "model_client.py": "0d9101dfdc8cf102a637bf5b9b429abf52c19fd61df2823e54613a1f18f9ff86",
+    "protocols.py": "c4cc915b4d98a6be2d170ead98e8e4250468bcb2f35533b433c8cb02579c5614",
+    "run_collab.sh": "4b7601a947394cf6593a93bf24a9f818e854858941fe8ea9cd8f2bad0ed9b55a",
+    "workload.py": "34076e0c6d1e30802009e2250dd308f005a90c129f757c3ab9fcb78c2adf71a7"
+  },
+  "source_commits": {
+    "mailbox_py_sha256": "5270c108c799fde32b919f681a1f1c0824b9aa075806e641fdeff3acaa9392f1",
+    "mailbox_src_repo": "unknown",
+    "research_collab_src": "2026dd7ccc70"
+  },
+  "started_at": "2026-12-19T16:57:15Z",
+  "user_authorization": {
+    "basis": "user requested bounded dependent multi-agent collaboration research with real Rosetta models and SQLite polling baseline",
+    "scope": "user-level research authorization only; not a site-owner ticket or quota confirmation"
+  },
+  "worktree_dirty": {
+    "research_collab_src": false
+  }
+}
