@@ -132,7 +132,16 @@ def run_matrix(
             "python": sys.version.split()[0],
         },
         "git_head": _git("rev-parse", "HEAD"),
-        "source_dirty": bool(_git("status", "--porcelain", "--", "src", "research/rq3_longhorizon")),
+        "source_dirty": bool(
+            _git(
+                "status",
+                "--porcelain",
+                "--",
+                "src",
+                "research/rq3_longhorizon",
+                ":(exclude)research/rq3_longhorizon/results",
+            )
+        ),
         "db_root": str(root) if keep_db else "temporary /var/tmp directory removed after run",
         "db_root_fs": db_root_fs,
         "seeds": seeds,
