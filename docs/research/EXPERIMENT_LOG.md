@@ -116,8 +116,9 @@ Every experiment entry must record, or explicitly mark unavailable:
   temporary test venv for psycopg/pytest; PostgreSQL 16.16 in an ephemeral local
   loopback Docker container (`--cpus 1 --memory 256m`, 127.0.0.1:55432, removed
   after run). No model/gateway/ANL/network calls; local loopback DB only.
-- **Code commit at run:** `9ec4f6f4aa04d1ae04941163f89f25e43aa08d32`
-  (`source_dirty_for_study=false`).
+- **Code commit at run:** initial run `9ec4f6f4aa04d1ae04941163f89f25e43aa08d32`
+  (`source_dirty_for_study=false`); documented final artifact is the clean
+  rerun at `102c5ef1389098421576f1d6562b9e2766c535b6` (see raw artifacts).
 - **Command:**
   `MANSIO_PG_DSN='postgresql://postgres:<test-only>@127.0.0.1:55432/mansio_contract' PYTHONPATH=src:. /tmp/mansio-pg-venv/bin/python research/backend_contract/run_study.py --out research/backend_contract/results/contract_study.json`
 - **Contract tests (same 6 tests parameterized over both backends):**
@@ -169,38 +170,23 @@ Every experiment entry must record, or explicitly mark unavailable:
   within 14.1% (inconsistent sign, <20% materiality) → no Mansio benefit on
   this bounded workload. Independent review PASS; merged to main.
 
-### Pending / not yet run (do not cite as results)
+### Planned / not yet run (do not cite as completed)
 
-
-
-- **#605 bipartite scheduler** (`research/v1-overlap-baseline`): open draft.
-  Historical head `02d2e3b` had independent PASS (120 tests, 16 targeted,
-  Ruff clean, `results/manifest.json` sha256
-  `71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`,
-  embedded `events_stable_sha256`
-  `81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68`).
-  L1-adapted head **`9d601b499440ec53eb8e141626380d461505c587`** has a
-  head-specific independent **BLOCK**: `BipartiteScheduler.run` drain
-  heuristic can stop with eligible successors still queued when a previously
-  idle worker runs a task longer than `drain_idle_s` (reproduced 3-task
-  P1-t0→P2-t1 slow .45s→P2-t2 chain, `drain_idle_s=.2` returns only 2 results;
-  `src/mansio_v1/scheduler.py:196-227`). Current PR head
-  **`b96a209673a6e9a7e7453f79369c9e35f6a93892`** merges main `8dad557` and
-  docs-only changes; `git diff 9d601b4..b96a209 -- src/mansio_v1/scheduler.py`
-  is empty, so the drain BLOCK is inherited unchanged (reviewer reproduced at
-  b96a209: 139 tests pass, Ruff clean, manifest sha256 unchanged `71b924ba...`,
-  reproduction still returns only `['P1-t0','P2-t1']`). Model-backed run was
-  blocked at PR time and remains not claimed. Do not merge until drain fix +
-  re-review.
-- **#603 runtime E2E** (`v1/runtime-e2e` current head
-  `b48cd1baeab56105e1511c6252d9f8e9f2df5945`, merged main+`8dad557`): open
-  draft; adapted worker journal uses `fenced_transaction` (prior adaptation
-  head `a2b4e57`); independent review at b48cd1b pending; sanitized smoke
-  evidence preserved under `results/runtime-e2e/`. Live Rosetta tests remain
-  opt-in and are not a CI gate.
-- **New model E2E experiments:** planned on **buttercup** with an independent
-  repeat on **monolith**; no new model trials run on Lambda10; existing
-  Lambda10 evidence under `results/` and `research/` is preserved unchanged.
+- **#605 model-backed scheduler E2E:** deterministic L2 scheduler merged in
+  #605 (`8ef791e`); model-backed scheduler E2E remains planned and not claimed.
+- **Multi-host topology + full shared-DB L1 API parity (PLANNED):** bounded
+  loopback PostgreSQL 16 core-contract study is recorded above (PR #611,
+  merged `bc90857`; 6 tests/backend, 12 combined); still planned are
+  multi-host deployment with network partitions, clock skew, lease
+  expiry/takeover, reconnect/failover, sustained load, and PostgreSQL parity
+  for all additive L1 APIs (`ack_with_messages`, `fenced_transaction`).
+- **Long-horizon / self-hosting study (PLANNED):** multi-project (≥3
+  projects), 8+ agents, multi-hour tasks; pre-registered protocol, review
+  criteria, failure injection, and stop conditions.
+- **New model E2E experiments:** full matrix planned on **buttercup** with an
+  independent repeat on **monolith** (bounded n=1 smoke recorded above is not
+  matrix evidence); no new model trials run on Lambda10; existing Lambda10
+  evidence under `results/` and `research/` is preserved unchanged.
 
 ### 2026-12-21 — Bounded live smoke on buttercup + independent monolith repeat (new; not #604 matrix)
 
@@ -272,7 +258,8 @@ Every experiment entry must record, or explicitly mark unavailable:
   merged evidence and integration milestones #607/#608; paper RQ rewrite and
   bounded buttercup/monolith smoke entry added in paper branch. Added merged
   #603/#605 L2/L3 adaptation evidence and `docs/research/EVIDENCE_MATRIX.md`
-  canonical matrix.
+  canonical matrix. Design correction, PostgreSQL core-contract study, and
+  merged PR #611 evidence added; stale pending #603/#605 bullets cleaned up.
 
 ### 2026-12-21 — Paper RQ rewrite / manuscript planning (no new experiments)
 
@@ -284,8 +271,11 @@ Every experiment entry must record, or explicitly mark unavailable:
   falsification criteria, and validity threats.
 - **Evidence status preserved:** #606 merged evidence and negative no-benefit
   finding; #604 merged main `16f9516` (negative steady-state result preserved);
-  #608 merged `8dad557`; #603/#605 open; #607 merged architecture guards;
-  long-horizon/self-hosting marked PLANNED.
+  #608 merged `8dad557`; #603 merged `2f55973`; #605 merged `8ef791e`;
+  #607 merged architecture guards; #609 log merged `9190dc1`; PR #611
+  (merged `bc90857`) bounded loopback PostgreSQL core-contract study is
+  merged evidence; long-horizon/self-hosting and multi-host topology remain
+  PLANNED.
 - **Key wording constraints added:** no exactly-once side effects (at-least-once
   before journal commit, idempotent after commit); no universal central-free
   claim (scoped local SQLite design); union oracle upper bound distinct from
@@ -294,4 +284,5 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Location:** paper branch `research/mansio-paper-rqs` (isolated worktree
   `/home/pding/projects/mansio-v1-paper-rqs`), updating
   `docs/research/manuscript/index.html`, `methodology.html`, and this log copy;
-  canonical main-branch log remains `docs/research-experiment-log` PR #609.
+  canonical log is now on main (`docs/research/EXPERIMENT_LOG.md`, #609),
+  updated with the design correction and merged PR #611 evidence.
