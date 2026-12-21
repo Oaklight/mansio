@@ -177,10 +177,13 @@ def main() -> None:
         headless2_subagents[meta_path.name] = json.loads(
             meta_path.read_text(encoding="utf-8")
         )
+    headless1_sid = (parse_stream(headless1).get("init") or {}).get("session_id") or ""
     headless2_parsed = parse_stream(headless2)
     headless2_meta = json.loads(
         (TRACES / "headless_agent_teams_probe2.meta.json").read_text(encoding="utf-8")
     )
+    headless2_sid = headless2_meta.get("session_id") or ""
+    headless2_team_dir = Path.home() / ".claude" / "teams" / f"session-{str(headless2_sid)[:8]}"
     summary = {
         "headless_probe1": {
             "description": "claude -p with CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1, default tool config, prompt asking Agent(name alpha/beta)",
@@ -190,8 +193,13 @@ def main() -> None:
                 )
             ),
             **parse_stream(headless1),
-            "team_directory_observed": False,
-            "note": "Init tools exposed ListAgents/SendMessage/Task; TaskCreate/TaskList/TaskUpdate absent without opt-in; Agent was deferred behind ToolSearch and the model hit max-turns before calling it.",
+            "team_directory_observed": (
+                Path.home()
+                / ".claude"
+                / "teams"
+                / f"session-{str(headless1_sid)[:8]}"
+            ).exists(),
+            "note": "Init tools exposed ListAgents/SendMessage/Task; TaskCreate/TaskList/TaskUpdate absent without opt-in; Agent was deferred behind ToolSearch and the model hit max-turns before calling it. Absence of a session team directory was checked against ~/.claude/teams at summarize time.",
         },
         "headless_probe2": {
             "description": "claude -p with CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 and --tools including Agent/SendMessage/ListAgents/TaskCreate/TaskGet/TaskList/TaskUpdate",
@@ -199,9 +207,9 @@ def main() -> None:
             **headless2_parsed,
             "subagent_metas": headless2_subagents,
             "session_id": headless2_meta.get("session_id"),
-            "team_directory_observed": False,
+            "team_directory_observed": headless2_team_dir.exists(),
             "transcript_paths": headless2_meta.get("transcript_paths", []),
-            "note": "Agent calls launched ordinary background general-purpose subagents (requestNonInteractive=true, requestShape=background); no native team directory was created. The model omitted Agent.name despite the prompt.",
+            "note": "Agent calls launched ordinary background general-purpose subagents (requestNonInteractive=true, requestShape=background); no native team directory was present. The model omitted Agent.name despite the prompt; the docs explicitly say a named subagent in -p runs as an ordinary subagent, while this observed trace did not supply Agent.name.",
         },
         "interactive_probe2": {
             "description": "Interactive Claude Code TUI driven through an isolated tmux PTY, with CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1, --teammate-mode in-process, --tools including Agent/SendMessage/ListAgents/Task*",
@@ -231,7 +239,7 @@ def main() -> None:
             ],
         },
         "bg_help_probe": {
-            "description": "claude --bg --help in trusted cwd /home/pding/projects",
+            "description": "claude --bg --help in trusted cwd $HOME/projects",
             "stdout_path": str(
                 (TRACES / "bg_help_probe.stdout.txt").relative_to(ROOT)
             ),

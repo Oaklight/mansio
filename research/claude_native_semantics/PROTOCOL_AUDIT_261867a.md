@@ -1,7 +1,7 @@
 # Independent protocol audit — commit 261867a (pre-live)
 
 **Audit target:** `research/claude-native-three-arm` branch/worktree
-`/home/pding/projects/mansio-v1-claude-native-three-arm`, commit
+`$HOME/projects/mansio-v1-claude-native-three-arm`, commit
 `261867a666fbe7fe5455a11a7bd504982229a1a6`, files
 `research/claude_native_compare/PROTOCOL.md` and `workload.py`.
 **Audit status:** **not yet PASS — fixes/clarifications required before live
@@ -59,7 +59,7 @@ uses independent native-semantics evidence in this repository
    `permissions.allow` in `--settings`); record the exact setting. Also confirm
    workspace trust for the interactive temp cwd (interactive TUI shows a trust
    dialog in an untrusted directory; our probe used trusted
-   `/home/pding/projects`).
+   `$HOME/projects`).
 5. **Pre-run harness/config files are not committed yet.** Protocol mentions
    `arms.py` configuration, exact initial prompts, `hybrid_cli.py`, recovery
    scripts, transcript redaction, and budget watchdog, but only `PROTOCOL.md`

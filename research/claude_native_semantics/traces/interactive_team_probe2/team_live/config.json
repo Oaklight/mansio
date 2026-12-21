@@ -16,7 +16,7 @@
       "agentType": "team-lead",
       "joinedAt": 1797880359456,
       "tmuxPaneId": "leader",
-      "cwd": "/home/pding/projects",
+      "cwd": "$HOME/projects",
       "subscriptions": [],
       "backendType": "in-process"
     },
@@ -29,7 +29,7 @@
       "subscriptions": [],
       "model": "sonnet",
       "planModeRequired": false,
-      "cwd": "/home/pding/projects",
+      "cwd": "$HOME/projects",
       "backendType": "in-process"
     },
     {
@@ -41,7 +41,7 @@
       "subscriptions": [],
       "model": "sonnet",
       "planModeRequired": false,
-      "cwd": "/home/pding/projects",
+      "cwd": "$HOME/projects",
       "backendType": "in-process"
     }
   ]

@@ -36,6 +36,6 @@
   "stdout_path": "research/claude_native_semantics/traces/headless_agent_teams_probe2.jsonl",
   "stdout_sha256": "e687382a5a9bd3dc57fb853f7eda7838a007c1e9c9e980c1093e136c631ee6fc",
   "transcript_paths": [
-    "/home/pding/.claude/projects/-tmp/2ccc9a6e-3307-4879-862d-3f6bb0f104b6.jsonl"
+    "$HOME/.claude/projects/-tmp/2ccc9a6e-3307-4879-862d-3f6bb0f104b6.jsonl"
   ]
 }

@@ -11,7 +11,7 @@ superior and does not run the literature review arms.
 - Host: `pding-x1`; observed 2026-12-21 UTC.
 - `claude --version`: `2.1.352 (Claude Code)`.
 - Package: `@anthropic-ai/claude-code` 2.1.352 at
-  `/home/pding/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code`.
+  `$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code`.
   File hashes and sizes are in `evidence.json` (`package`).
 - `evidence.json`: machine-readable capture from `capture_evidence.py`:
   CLI version/help probes, experimental flag acceptance, package file hashes,
@@ -81,9 +81,15 @@ stream `traces/headless_agent_teams_probe2.jsonl`; subagent files under
 - Subagent metadata: `agentType: general-purpose`, `isBuiltIn: true`,
   `requestShape: background`, `requestNonInteractive: true`,
   `modelNotNamed: true`; no `~/.claude/teams/session-2ccc9a6e` team directory
-  was created. Both subagents replied `OK`; final lead result:
+  was present. Both subagents replied `OK`; final lead result:
   `alpha: OK\nbeta: OK\nDONE`. Reported stream result events show costs
   `0.140645` and `0.18822` across multi-result stream.
+- Limitation of this trace: the Agent calls omitted the `name` field despite
+  the prompt, even though `--tools` listed `Agent`. The conclusion that `-p`
+  does not spawn teammates therefore rests on the official docs statement
+  (agent-teams.md L68) plus the observed ordinary subagent metadata and absent
+  team directory; a headless `Agent(name=...)` call was not observed to be
+  rejected/accepted in this trace.
 
 ### 3. Interactive TUI Agent Teams via PTY driver (probe 2)
 
@@ -99,7 +105,7 @@ env CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude --teammate-mode in-process \
 
 - Native team config (`traces/interactive_team_probe2/team_live/config.json`):
   `name: session-4c1a3f30`, members `team-lead`, `alpha`, `beta`; alpha/beta
-  have `backendType: in-process`, `model: sonnet`, `cwd: /home/pding/projects`.
+  have `backendType: in-process`, `model: sonnet`, `cwd: $HOME/projects`.
 - Lead tool calls: `TaskCreate(trace-alpha)` -> `#1`; `TaskList` -> `#1
   [pending] trace-alpha`; `Agent(name='alpha')` -> `Spawned successfully`;
   `Agent(name='beta')` -> `Spawned successfully`; later `TaskList` -> `No tasks
@@ -113,12 +119,15 @@ env CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 claude --teammate-mode in-process \
   `SendMessage(to='alpha', ...)` -> success (`msg_id
   be83ff2b-6114-40c0-9a35-12c6daeaebb3`); final `BETA_OK`.
 - File locations observed while running: team config/inboxes under
-  `~/.claude/teams/session-4c1a3f30/` (config 1264 bytes; `inboxes/team-lead.json`,
-  `alpha.json`, `beta.json`; alpha inbox was 679 bytes before delivery and
-  emptied after delivery); tasks under `~/.claude/tasks/session-4c1a3f30/`
-  (`.lock`, `1.json` 163 bytes during execution; after completion only `.lock`
-  and `.highwatermark`). On clean `/exit`, team directory was removed; tasks
-  directory remained with only `.lock`/`.highwatermark`.
+  `~/.claude/teams/session-4c1a3f30/` (config 1264 bytes, preserved in the
+  trace directory; inbox JSON files were present and non-empty during the
+  run, then became `[]` after delivery); tasks under
+  `~/.claude/tasks/session-4c1a3f30/` (`.lock`, `1.json` was observed during
+  execution, then the completed-task file disappeared; after completion only
+  `.lock` and `.highwatermark` remained). The transient task/inbox sizes were
+  observed in terminal output; only the team config and sanitized transcript
+  were preserved as file snapshots. On clean `/exit`, team directory was
+  removed; tasks directory remained with only `.lock`/`.highwatermark`.
 - Permission observation: lead ran `--permission-mode bypassPermissions`; the
   in-process teammate `alpha` executed `Bash printf TRACE_BASH` and got
   `TRACE_BASH` without a permission prompt. Docs say in-process teammates run

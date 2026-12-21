@@ -425,22 +425,22 @@
   "observed_at_utc": "2026-12-21T19:09:59.380838+00:00",
   "package": {
     "README.md": {
-      "path": "/home/pding/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/README.md",
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/README.md",
       "sha256": "9c121f2b01db7f62e3b75e400c8846857b4c32976083ae5a7b2cf6939876c17e",
       "size": 2037
     },
     "bin/claude.exe": {
-      "path": "/home/pding/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
       "sha256": "8bc94a846d365351c589c3e249b3c15de0f4fa7b17e32b903ad137d9cfdfa2fa",
       "size": 319918768
     },
     "package.json": {
-      "path": "/home/pding/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/package.json",
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/package.json",
       "sha256": "c3a7362ae99c80298e6fee27ae556288167759569b81fa3ac9fec4d368650185",
       "size": 1476
     },
     "sdk-tools.d.ts": {
-      "path": "/home/pding/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/sdk-tools.d.ts",
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/sdk-tools.d.ts",
       "sha256": "dcbd7c6f097cc0cb19cb2b2df9f23448e9127fda043d6d8500f6624dc0128342",
       "size": 181566
     }

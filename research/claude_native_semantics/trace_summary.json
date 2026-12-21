@@ -1,6 +1,6 @@
 {
   "bg_help_probe": {
-    "description": "claude --bg --help in trusted cwd /home/pding/projects",
+    "description": "claude --bg --help in trusted cwd $HOME/projects",
     "note": "It did not print help; it started background session 82ffc489 idle. It was stopped with claude stop and removed with claude rm; cleanup confirmed absent.",
     "stderr": "",
     "stderr_path": "traces/bg_help_probe.stderr.txt",
@@ -84,7 +84,7 @@
       "stdout_path": "research/claude_native_semantics/traces/headless_agent_teams_probe.jsonl",
       "stdout_sha256": "c7bff5043b79429524ed5ebf8b3a1b6885f5820b805a6f8316bfba250bbe5994"
     },
-    "note": "Init tools exposed ListAgents/SendMessage/Task; TaskCreate/TaskList/TaskUpdate absent without opt-in; Agent was deferred behind ToolSearch and the model hit max-turns before calling it.",
+    "note": "Init tools exposed ListAgents/SendMessage/Task; TaskCreate/TaskList/TaskUpdate absent without opt-in; Agent was deferred behind ToolSearch and the model hit max-turns before calling it. Absence of a session team directory was checked against ~/.claude/teams at summarize time.",
     "result_events": [
       {
         "duration_ms": 26534,
@@ -204,10 +204,10 @@
       "stdout_path": "research/claude_native_semantics/traces/headless_agent_teams_probe2.jsonl",
       "stdout_sha256": "e687382a5a9bd3dc57fb853f7eda7838a007c1e9c9e980c1093e136c631ee6fc",
       "transcript_paths": [
-        "/home/pding/.claude/projects/-tmp/2ccc9a6e-3307-4879-862d-3f6bb0f104b6.jsonl"
+        "$HOME/.claude/projects/-tmp/2ccc9a6e-3307-4879-862d-3f6bb0f104b6.jsonl"
       ]
     },
-    "note": "Agent calls launched ordinary background general-purpose subagents (requestNonInteractive=true, requestShape=background); no native team directory was created. The model omitted Agent.name despite the prompt.",
+    "note": "Agent calls launched ordinary background general-purpose subagents (requestNonInteractive=true, requestShape=background); no native team directory was present. The model omitted Agent.name despite the prompt; the docs explicitly say a named subagent in -p runs as an ordinary subagent, while this observed trace did not supply Agent.name.",
     "result_events": [
       {
         "duration_ms": 18402,
@@ -359,7 +359,7 @@
       }
     ],
     "transcript_paths": [
-      "/home/pding/.claude/projects/-tmp/2ccc9a6e-3307-4879-862d-3f6bb0f104b6.jsonl"
+      "$HOME/.claude/projects/-tmp/2ccc9a6e-3307-4879-862d-3f6bb0f104b6.jsonl"
     ]
   },
   "interactive_probe2": {
@@ -546,7 +546,7 @@
       }
     ],
     "session_transcript": "traces/interactive_team_probe2/transcript/session.sanitized.jsonl",
-    "session_transcript_sha256": "53bac909ed232b2759544000b497dbcf1683ccfeef3bc31def6e67f617416ed1",
+    "session_transcript_sha256": "4ee7c175a79c773560ba1b66015ced0e27f54073c550d17bc6e6722b243f9216",
     "subagent_transcripts": {
       "agent-aalpha-7b3763a18bfb8a60.jsonl": {
         "meta": {
@@ -681,7 +681,7 @@
           "agentId": "team-lead@session-4c1a3f30",
           "agentType": "team-lead",
           "backendType": "in-process",
-          "cwd": "/home/pding/projects",
+          "cwd": "$HOME/projects",
           "joinedAt": 1797880359456,
           "name": "team-lead",
           "subscriptions": [],
@@ -691,7 +691,7 @@
           "agentId": "alpha@session-4c1a3f30",
           "backendType": "in-process",
           "color": "blue",
-          "cwd": "/home/pding/projects",
+          "cwd": "$HOME/projects",
           "joinedAt": 1797880387942,
           "model": "sonnet",
           "name": "alpha",
@@ -703,7 +703,7 @@
           "agentId": "beta@session-4c1a3f30",
           "backendType": "in-process",
           "color": "green",
-          "cwd": "/home/pding/projects",
+          "cwd": "$HOME/projects",
           "joinedAt": 1797880387957,
           "model": "sonnet",
           "name": "beta",
