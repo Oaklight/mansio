@@ -210,11 +210,11 @@ Every experiment entry must record, or explicitly mark unavailable:
   retracts, safe points, effect journal, artifacts, 3-turn two-agent handoff.
 - **Not cited / still missing at #613 audit time:** no RQ2 L2 overlapping
   fairness experiment was completed then (worktree
-  `research/v1-fairness-overlap` was not implemented/run); subsequently draft
-  PR #614 records one bounded deterministic 8x3 overlap-fairness experiment
-  (negative Mansio fairness result; pending independent review/merge, not yet
-  merged evidence). Still missing: multi-turn long-horizon study, multi-host
-  topology, full PG cluster; PG loopback is not multi-host; SQLite limits are
+  `research/v1-fairness-overlap` was not implemented/run); subsequently PR #614
+  merged at `6b2ef06` records one bounded deterministic 8x3 overlap-fairness
+  experiment (negative Mansio fairness result). Still missing at audit time:
+  multi-turn long-horizon study (later merged as #615), multi-host topology,
+  full PG cluster; PG loopback is not multi-host; SQLite limits are
   backend/topology scope, not architecture.
 - **Paper:** focused update in `Oaklight/mansio-paper` PR #4 based on merged
   master `3e8fa3f`; exact hashes in its `docs/RQ_EVIDENCE_MATRIX.md`.
@@ -303,11 +303,10 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 ### 2026-12-21 — RQ2/H2.2 controlled overlap fairness (8 agents x 3 projects; PR #614 merged `6b2ef06`)
 
-- **Status:** harness/final results committed in **draft** PR #614 (branch
-  `research/v1-fairness-overlap`); exact code tree commit
-  `99f8be840e34e30b6e64570054c686b54611ad41` (`source_dirty=false`) on all
-  three runs (includes provenance/timing fixes `f2f0b41`/`5dddd47`; earlier
-  `0adc18a` run superseded). Independent review requested; no model calls,
+- **Status:** merged main `6b2ef06` (PR #614; final head `7ccfc10`, run code
+  tree `99f8be840e34e30b6e64570054c686b54611ad41`, `source_dirty=false` on all
+  three runs; branch `research/v1-fairness-overlap`; includes provenance/timing
+  fixes `f2f0b41`/`5dddd47`; earlier `0adc18a` run superseded). No model calls,
   token/gateway load, Lambda10 load, or production/runtime change.
 - **Questions/hypotheses:** RQ2 overlap fairness/isolation. H2.1: isolated
   dependency-aware protocols verify all tasks with 0 cross-project claims,

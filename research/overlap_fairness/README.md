@@ -3,8 +3,7 @@
 Status: harness and final bounded results merged in PR #614 (merge `6b2ef06`;
 final head `7ccfc10`; code commit at final runs
 `99f8be840e34e30b6e64570054c686b54611ad41`, `source_dirty=false`).
-Independent review PASS; no model/token or Lambda10 load and no
-production/runtime change.
+No model/token or Lambda10 load and no production/runtime change.
 
 ## Question and hypotheses
 
