@@ -129,9 +129,17 @@ def _jain(values: Sequence[float]) -> float | None:
 
 
 class RecordingQueue:
-    """Thread-safe claim/done timestamp and polling recorder around a queue."""
+    """Thread-safe claim/done timestamp and polling recorder around a queue.
 
-    def __init__(self, inner: Any, protocol: str, allowed: dict[str, list[str]]) -> None:
+    Worker-local queue initialization is completed before the timed region via a
+    start barrier: each worker warms its thread-local connection/object and
+    waits until every worker is ready. Claim/ACK timestamps are taken on return
+    from the storage operation (post-commit observation), not before it.
+    """
+
+    def __init__(
+        self, inner: Any, protocol: str, allowed: dict[str, list[str]]
+    ) -> None:
         self.inner = inner
         self.protocol = protocol
         self.allowed = allowed
@@ -141,19 +149,47 @@ class RecordingQueue:
         self.done_errors: list[dict[str, Any]] = []
         self.duplicate_claims: list[str] = []
         self._inflight: dict[str, str] = {}
+        self._ready_agents: set[str] = set()
+        self._ready_lock = threading.Lock()
+        self._all_ready = threading.Event()
+        self.timed_start_ns: int | None = None
+        self.timed_start_cpu_ns: int | None = None
 
     def add(self, task: Task) -> str:
         return self.inner.add(task)
 
+    def _warm_worker(self) -> None:
+        warmup = getattr(self.inner, "warmup", None)
+        if callable(warmup):
+            warmup()
+        elif self.protocol == "mansio":
+            # MailboxQueue has no public warmup; initialize its thread-local
+            # Mailbox connection/schema validation before the timed region.
+            self.inner._mbox()
+
+    def _ensure_ready(self, agent_id: str) -> None:
+        with self._ready_lock:
+            already = agent_id in self._ready_agents
+        if already:
+            return
+        self._warm_worker()
+        with self._ready_lock:
+            self._ready_agents.add(agent_id)
+            if len(self._ready_agents) == len(self.allowed):
+                self.timed_start_cpu_ns = time.process_time_ns()
+                self.timed_start_ns = time.perf_counter_ns()
+                self._all_ready.set()
+        self._all_ready.wait()
+
     def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
+        self._ensure_ready(agent_id)
         with self._lock:
             self.poll_attempts[agent_id] += 1
+        claim_start_ns = time.perf_counter_ns()
         task = self.inner.claim(agent_id, project_id)
+        claim_return_ns = time.perf_counter_ns()
         if task is None:
             return None
-        # Record completion/return of the claim after the storage commit; this
-        # is a conservative upper bound for waiting-time and dependency order.
-        ts_ns = time.perf_counter_ns()
         with self._lock:
             if task.id in self._inflight:
                 self.duplicate_claims.append(task.id)
@@ -166,7 +202,8 @@ class RecordingQueue:
                     "requested_project": project_id,
                     "actual_project": task.project_id,
                     "allowed": task.project_id in self.allowed.get(agent_id, []),
-                    "ts_ns": ts_ns,
+                    "claim_start_ns": claim_start_ns,
+                    "ts_ns": claim_return_ns,
                 }
             )
         return task
@@ -180,7 +217,7 @@ class RecordingQueue:
         fence: int | None = None,
         claim: Any = None,
     ) -> None:
-        ts_ns = time.perf_counter_ns()
+        done_start_ns = time.perf_counter_ns()
         try:
             self.inner.done(agent_id, task_id, outcome, fence=fence, claim=claim)
         except Exception as exc:  # noqa: BLE001
@@ -189,6 +226,7 @@ class RecordingQueue:
                     {"agent": agent_id, "task_id": task_id, "error": type(exc).__name__}
                 )
             raise
+        done_return_ns = time.perf_counter_ns()
         with self._lock:
             self.events.append(
                 {
@@ -196,7 +234,8 @@ class RecordingQueue:
                     "task_id": task_id,
                     "agent": agent_id,
                     "outcome": outcome,
-                    "ts_ns": ts_ns,
+                    "done_start_ns": done_start_ns,
+                    "ts_ns": done_return_ns,
                 }
             )
             self._inflight.pop(task_id, None)
@@ -299,14 +338,18 @@ def _run_trial(
             for agent_id, projects in sorted(assignments.items())
         ]
         scheduler = BipartiteScheduler(recorder, specs)
+        raw_start_ns = time.perf_counter_ns()
         cpu_start_ns = time.process_time_ns()
-        start_ns = time.perf_counter_ns()
         results = scheduler.run(
             timeout_s=float(config["timeout_s"]),
             drain_idle_s=float(config["drain_idle_s"]),
         )
         end_ns = time.perf_counter_ns()
-        cpu_ms = (time.process_time_ns() - cpu_start_ns) / 1e6
+        cpu_end_ns = time.process_time_ns()
+        start_ns = recorder.timed_start_ns or raw_start_ns
+        cpu_start_ref = recorder.timed_start_cpu_ns or cpu_start_ns
+        cpu_ms = (cpu_end_ns - cpu_start_ref) / 1e6
+        worker_startup_ms = (start_ns - raw_start_ns) / 1e6
         snap = recorder.snapshot()
     finally:
         if inner is not None:
@@ -314,6 +357,7 @@ def _run_trial(
         shutil.rmtree(trial_dir, ignore_errors=True)
 
     wall_ms = max((end_ns - start_ns) / 1e6, 1e-9)
+    worker_startup_ms = max(0.0, worker_startup_ms)
     verification = verification_summary(tasks, results, assignments)
 
     claims = [e for e in recorder.events if e["op"] == "claim"]
@@ -334,24 +378,42 @@ def _run_trial(
             done_by_task[ev["task_id"]] = ev
 
     cross_project_claims = sum(1 for ev in claims if not ev["allowed"])
+    requested_project_mismatches = sum(
+        1 for ev in claims if ev["requested_project"] != ev["actual_project"]
+    )
     result_by_task: dict[str, str] = {}
     for result in results:
         result_by_task.setdefault(result.task_id, str(result.outcome))
     dependency_violations: list[str] = []
+    dependency_overlaps: list[str] = []
     wait_ms_values: list[float] = []
     task_rows: list[dict[str, Any]] = []
     for task in tasks:
         claim = claim_by_task.get(task.id)
         done = done_by_task.get(task.id)
-        ready_ns: int | None = start_ns
+        ready_start_ns: int | None = start_ns
+        ready_return_ns: int | None = start_ns
         if task.deps:
-            dep_done = [done_by_task[d]["ts_ns"] for d in task.deps if d in done_by_task]
-            ready_ns = max(dep_done) if len(dep_done) == len(task.deps) else None
+            dep_done = [
+                done_by_task[d] for d in task.deps if d in done_by_task
+            ]
+            if len(dep_done) == len(task.deps):
+                ready_start_ns = max(int(d["done_start_ns"]) for d in dep_done)
+                ready_return_ns = max(int(d["ts_ns"]) for d in dep_done)
+            else:
+                ready_start_ns = None
+                ready_return_ns = None
         wait_ms: float | None = None
-        if claim is not None and ready_ns is not None:
-            if claim["ts_ns"] < ready_ns:
+        overlap = False
+        if claim is not None and ready_return_ns is not None and ready_start_ns is not None:
+            if claim["ts_ns"] < ready_start_ns:
                 dependency_violations.append(task.id)
-            wait_ms = max(0.0, (claim["ts_ns"] - ready_ns) / 1e6)
+            elif claim["ts_ns"] < ready_return_ns:
+                # Observed return timestamps overlap within the A(CK) interval;
+                # only definite pre-ACK-start completion is a violation.
+                overlap = True
+                dependency_overlaps.append(task.id)
+            wait_ms = max(0.0, (claim["ts_ns"] - ready_return_ns) / 1e6)
             wait_ms_values.append(wait_ms)
         task_rows.append(
             {
@@ -360,13 +422,20 @@ def _run_trial(
                 "deps": list(task.deps),
                 "agent": None if claim is None else claim["agent"],
                 "planned_project": None if claim is None else claim["requested_project"],
+                "claim_start_rel_ms": None
+                if claim is None
+                else round((claim["claim_start_ns"] - start_ns) / 1e6, 4),
                 "claimed_rel_ms": None
                 if claim is None
                 else round((claim["ts_ns"] - start_ns) / 1e6, 4),
+                "done_start_rel_ms": None
+                if done is None
+                else round((done["done_start_ns"] - start_ns) / 1e6, 4),
                 "done_rel_ms": None
                 if done is None
                 else round((done["ts_ns"] - start_ns) / 1e6, 4),
                 "wait_ms": None if wait_ms is None else round(wait_ms, 4),
+                "dependency_observation_overlap": overlap,
                 "expected": task.expected,
                 "outcome": result_by_task.get(task.id),
                 "verified": result_by_task.get(task.id) == task.expected,
@@ -431,10 +500,13 @@ def _run_trial(
         "trials_total": 1,
         "wall_ms": round(wall_ms, 4),
         "setup_ms": round(setup_ms, 4),
+        "worker_startup_ms": round(worker_startup_ms, 4),
         "cpu_ms": round(cpu_ms, 4),
         "tasks_per_s": round(verification["tasks_verified"] / (wall_ms / 1000.0), 4),
         "cross_project_claims": cross_project_claims,
+        "requested_project_mismatches": requested_project_mismatches,
         "dependency_violations": sorted(dependency_violations),
+        "dependency_order_overlaps": sorted(dependency_overlaps),
         "duplicate_claim_events": sorted(duplicate_claim_events),
         "duplicate_done_events": sorted(duplicate_done_events),
         "done_errors": recorder.done_errors,
@@ -472,6 +544,9 @@ def _run_trial(
                     "requested_project": ev["requested_project"],
                     "actual_project": ev["actual_project"],
                     "allowed": ev["allowed"],
+                    "start_rel_ms": round(
+                        (ev["claim_start_ns"] - start_ns) / 1e6, 4
+                    ),
                     "rel_ms": round((ev["ts_ns"] - start_ns) / 1e6, 4),
                 }
             )
@@ -482,6 +557,9 @@ def _run_trial(
                     "task": ev["task_id"],
                     "agent": ev["agent"],
                     "outcome": ev.get("outcome"),
+                    "start_rel_ms": round(
+                        (ev["done_start_ns"] - start_ns) / 1e6, 4
+                    ),
                     "rel_ms": round((ev["ts_ns"] - start_ns) / 1e6, 4),
                 }
             )
@@ -519,6 +597,9 @@ def _summarize_host(work_root: Path) -> dict[str, Any]:
         "work_root": str(work_root),
         "work_root_fs": _filesystem_type(work_root),
         "process_nice": _nice_value(),
+        "cpu_affinity": sorted(os.sched_getaffinity(0))
+        if hasattr(os, "sched_getaffinity")
+        else None,
     }
 
 
@@ -579,6 +660,7 @@ def run_matrix(
         "schema_version": 1,
         "generated_at": _utc_now(),
         "provenance": provenance,
+        "command_argv": list(sys.argv),
         "script_sha256": scripts,
         "host": _summarize_host(work_root),
         "config": config,

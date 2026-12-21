@@ -151,6 +151,10 @@ class FairSqlitePollingQueue:
                 "ON fair_polling_tasks(project, status)"
             )
 
+    def warmup(self) -> None:
+        """Open this worker thread's connection before the timed region."""
+        self.pool.conn()
+
     def add(self, task: Task) -> str:
         deps_json = json.dumps(sorted(task.requires))
         payload = serialize_payload(task.payload)

@@ -58,6 +58,7 @@ TOTAL_KEYS = (
     "tasks_verified",
     "cross_project_completions",
     "cross_project_claims",
+    "requested_project_mismatches",
 )
 LIST_KEYS = (
     "missing_tasks",
@@ -67,6 +68,7 @@ LIST_KEYS = (
 )
 METRIC_LIST_KEYS = (
     "dependency_violations",
+    "dependency_order_overlaps",
     "duplicate_claim_events",
     "duplicate_done_events",
     "done_errors",
@@ -257,6 +259,9 @@ def analyze(
                     "wait_p95_ms": metrics.get("wait_p95_ms"),
                     "starvation_gap_max_ms": metrics.get("starvation_gap_max_ms"),
                     "cross_project_claims": metrics.get("cross_project_claims"),
+                    "requested_project_mismatches": metrics.get(
+                        "requested_project_mismatches"
+                    ),
                     "dependency_violations": len(metrics.get("dependency_violations", [])),
                 }
             )

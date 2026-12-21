@@ -190,6 +190,10 @@ class _TableQueue:
                 f"ON {table}(project, status)"
             )
 
+    def warmup(self) -> None:
+        """Open this worker thread's connection before the timed region."""
+        self.pool.conn()
+
     def add(self, task: Task) -> str:
         deps_json = json.dumps(sorted(task.requires))
         payload = serialize_payload(task.payload)
@@ -426,6 +430,10 @@ class MinimalProjectQueue:
             with self._lock:
                 self._closables.append(q)
         return q
+
+    def warmup(self) -> None:
+        """Initialize this worker's MinimalQueueB connection/schema check."""
+        self._queue()
 
     def add(self, task: Task) -> str:
         self._requires[task.id] = list(task.requires)

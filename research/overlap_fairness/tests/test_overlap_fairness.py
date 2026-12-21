@@ -177,7 +177,11 @@ def test_run_trial_records_correctness_and_metrics(
     assert m["missing_tasks"] == []
     assert m["duplicate_completions"] == []
     assert m["dependency_violations"] == []
+    assert "dependency_order_overlaps" in m
     assert m["done_errors"] == []
+    assert m["worker_startup_ms"] >= 0
+    if protocol != "minimal_global":
+        assert m["requested_project_mismatches"] == 0
     assert m["all_tasks_acked"] is True
     assert m["snapshot"]["dead_letters"] == 0
     assert m["snapshot"]["redelivered_tasks"] == 0
