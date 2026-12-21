@@ -1,0 +1,117 @@
+{
+  "agent_id": "worker-3",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "README defines Ray Core abstractions as Tasks (stateless functions), Actors (stateful worker processes), and Objects (immutable values) with GCS/raylet distributed runtime",
+        "date_text": "ray-2.61.0 tag 57eb4449db0fd947ffd304817e4e063bcf7adeb3",
+        "relevance": "Establishes Ray execution model vs Mansio's durable mailbox/lease model; shows Ray's in-memory lineage vs Mansio's DB-first durability",
+        "source_title": "ray-project/ray README \u2014 Ray is a unified framework for scaling AI and Python applications",
+        "url": "https://raw.githubusercontent.com/ray-project/ray/ray-2.61.0/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "store.cc implements Plasma Store: unix-domain-socket object server mapping 20-byte object_ids to memory-mapped files with create/wait/seal operations",
+        "date_text": "ray-2.61.0",
+        "relevance": "Mansio replaces ephemeral shared-memory object transport with SQLite WAL + CAS artifacts for durability and cross-host replay",
+        "source_title": "ray-project/ray \u2014 Plasma object store",
+        "url": "https://raw.githubusercontent.com/ray-project/ray/ray-2.61.0/src/ray/object_manager/plasma/store.cc"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Akka raises abstraction via Actor Model and 'Let it crash' supervision for resilient elastic systems; licensed BSL 1.1 since 2.7+",
+        "date_text": "v2.8.8 tag a7ebe0ca46a55d62270b959942e6698727e400aa",
+        "relevance": "Actor supervision informs Mansio crash recovery but Mansio needs cross-process fencing/ACK not just actor restart",
+        "source_title": "akka/akka README",
+        "url": "https://raw.githubusercontent.com/akka/akka/v2.8.8/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Typed actors use Behaviors.receive with immutable state updates via returning new behavior; messages typed via common trait/interface and ActorRef replyTo",
+        "date_text": "v2.8.8",
+        "relevance": "Typed envelopes in Mansio borrow Akka's typed protocol idea but add durable WAL, leases and dependency-graph scheduling",
+        "source_title": "akka/akka Typed Actors docs",
+        "url": "https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-docs/src/main/paradox/typed/actors.md"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "Ray ray-2.61.0 (57eb4449) and Akka v2.8.8 (a7ebe0ca) pinned via git ls-remote; 4 primary sources fetched (Ray README+Plasma store, Akka README+Typed Actors) with 2 code paths verified (PersistentActor, ClusterSharding). Comparison finds Mansio gap: neither provides SQLite-WAL mailbox with lease/fencing/CAS dependency graph; Ray GCS/lineage and Akka persistence/supervision inform but don't replace durable mailbox."
+      }
+    ],
+    "notes_markdown": "## Distributed actors deep-dive (Ray & Akka) \u2014 evidence notes\n\n### Pins\n- **Ray**: HEAD `37cde217cf8a64390b3a829b75a9371e38d5a41e`, tag `ray-2.61.0` \u2192 `57eb4449db0fd947ffd304817e4e063bcf7adeb3` via `git ls-remote https://github.com/ray-project/ray`.\n- **Akka**: HEAD `5766a34d1b2ed71805f2f518db03836a205a6749`, tag `v2.8.8` \u2192 `a7ebe0ca46a55d62270b959942e6698727e400aa`, also latest `v3.0.0-RC1` observed, via `git ls-remote https://github.com/akka/akka`.\n\n### What was fetched (2026-12-21)\n- `https://raw.githubusercontent.com/ray-project/ray/ray-2.61.0/README.md` \u2014 200, confirms Task/Actor/Object abstractions + Ownership paper ref.\n- `https://raw.githubusercontent.com/ray-project/ray/ray-2.61.0/src/ray/object_manager/plasma/store.cc` \u2014 200, Plasma store impl.\n- `https://raw.githubusercontent.com/akka/akka/v2.8.8/README.md` \u2014 200, actor model + BSL 1.1 license.\n- `https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-docs/src/main/paradox/typed/actors.md` \u2014 200, typed Behaviors.receive docs.\n- Verified `akka-persistence/src/main/scala/akka/persistence/PersistentActor.scala` (200) and `akka-cluster-sharding/src/main/scala/akka/cluster/sharding/ClusterSharding.scala` (200) at `v2.8.8`.\n- Negative: `src/ray/gcs/gcs_server/gcs_server.h` and `doc/source/ray-overview/architecture.md` returned 404 at pinned tag \u2014 paths reorganized; GCS now under `src/ray/gcs/` with different layout.\n\n### Comparison observations\n- **Execution model**: Ray futures/tasks vs Akka actors \u2014 Mansio chooses mailbox-driven actors but with DB-backed scheduling rather than GCS/gossip scheduling.\n- **Durable state**: Both rely on replay (lineage/event-source) not WAL mailbox. Mansio's SQLite WAL + CAS is novel gap fill for exactly-once side-effect control.\n- **Claim/lease/ack**: Ray none; Akka at-least-once + lease for singletons. Mansio unifies per-envelope lease/fencing/ACK.\n- **Membership**: Ray centralized GCS vs Akka gossip. Mansio can adopt gossipped lease table atop SQLite replication \u2014 hybrid.\n- **Multi-host**: Ray head/worker asymmetry vs Akka peer. Mansio targets symmetric nodes with WAL replication (LiteFS/Litestream-style).\n\n### Caveats\n- Architecture docs moved between Ray versions; paper citations (Moritz et al. OSDI18, Wang et al. NSDI21) remain primary but not refetched this turn.\n- Akka post-2.6 BSL licensing affects comparability claims; code paths verified at last Apache-licensed adjacent tag `v2.8.8` under BSL \u2014 note license gap.\n- No live cluster run; evidence is source/doc fetch only.\n",
+    "repositories": [
+      {
+        "agent_communication": "Direct gRPC between workers for object transfer; GCS pub-sub for control. No typed envelope mailbox; mailbox durability not provided.",
+        "agent_membership": "GCS membership via heartbeats from raylets; head node single-point for GCS (HA via external storage/K8s operator). Dynamic node join/leave.",
+        "claim_lease_ack": "No lease/fencing/ACK mailbox. Scheduling via GCS resource offers + object dependency waits. At-most-once task execution with lineage replay on failure, not claim/lease.",
+        "commit": "57eb4449db0fd947ffd304817e4e063bcf7adeb3",
+        "crash_recovery": "Lineage replay: owner reconstructs lost objects by re-executing ancestor tasks. Actor restart via detached actor reconstruction or user checkpoint. No fencing tokens.",
+        "dependency_graph": "Implicit DAG from ObjectRef dependencies; scheduler respects object locality and resource constraints. No explicit user-defined dependency graph with CAS.",
+        "durable_state": "In-memory GCS (backed by Redis historically, now internal) + lineage table; object store is ephemeral Plasma (now Raylet plasma-equivalent). No built-in WAL durability for arbitrary user state\u2014durability via checkpointing or external store. Contrasts with Mansio SQLite WAL.",
+        "dynamic_delegation": "Actor creation and nested tasks/actor tasks allow dynamic delegation; placement groups manage gang scheduling. No typed durable delegation graph.",
+        "execution_model": "Distributed futures with driver-initiated Tasks (stateless) and Actors (stateful). GCS holds global control state; raylets schedule locally; ownership model distributes lineage metadata to owners (NSDI21 Wang et al. paper cited in README).",
+        "gaps": [
+          "GCS single-leader availability gap vs Mansio symmetric SQLite replication",
+          "No lease/fencing or exactly-once mailbox\u2014replay may duplicate side effects",
+          "Object store ephemeral; spill to external storage optional, not CAS WAL",
+          "BSL-incompatible for some deployments; heavy Python/C++ runtime vs Mansio minimal embedded DB"
+        ],
+        "multi_host_topology": "Head node (GCS/dashboard) + worker nodes (raylet + object store + workers). Shared-nothing per-node object stores with distributed ownership directory.",
+        "ref": "refs/tags/ray-2.61.0",
+        "repo": "ray-project/ray",
+        "source_paths": [
+          "src/ray/object_manager/plasma/store.cc:1-30 (Plasma Store)",
+          "src/ray/gcs/gcs_server/gcs_actor_scheduler.cc (verified 404 at pinned tag \u2014 path moved; GCS lives under src/ray/gcs/)",
+          "README.md",
+          "doc/source/ray-overview/architecture.md (404 at tag \u2014 architecture now in docs.ray.io)"
+        ],
+        "url": "https://github.com/ray-project/ray"
+      },
+      {
+        "agent_communication": "Location-transparent ActorRef messaging, at-most-once by default; reliable delivery via persistence ack layer. Typed protocols enforce message schema at compile time.",
+        "agent_membership": "Akka Cluster membership via gossip + failure detector + Split Brain Resolver; Cluster Sharding distributes entity actors across nodes with shard coordinator and lease-backed decision.",
+        "claim_lease_ack": "At-Least-Once delivery plugin (now akka-persistence AtLeastOnceDelivery) with ACK and redelivery; cluster singleton / sharding handoff uses lease (e.g., Akka Coordination Lease with Kubernetes/DB). Mansio generalizes to per-message lease/fencing/ACK on WAL.",
+        "commit": "a7ebe0ca46a55d62270b959942e6698727e400aa",
+        "crash_recovery": "Let-it-crash supervision (OneForOne/AllForOne) + persistence replay on restart; cluster downing strategies. No cross-agent fencing token comparable to Mansio; SBR mitigates split-brain.",
+        "dependency_graph": "No first-class workflow dependency graph; application builds via message flows or Akka Streams. Alpakka/Streams provides DAG but separate.",
+        "durable_state": "akka-persistence: PersistentActor with journal + snapshot store (JDBC/Cassandra/etc); event sourcing. Not WAL-mailbox; persistence is per-actor event log, not shared coordination DB.",
+        "dynamic_delegation": "Actors spawn child actors, forward/delegate messages; cluster sharding location-transparent entity routing; dynamic but not durable workflow DAG.",
+        "execution_model": "Typed and classic actor model: one mailbox per actor, single-threaded message processing, hierarchical supervision. Behaviors functional API returns next behavior for state transition.",
+        "gaps": [
+          "Per-actor event sourcing != shared durable mailbox with CAS artifacts",
+          "BSL 1.1 since 2.7 limits open-source reuse; Mansio targets permissive DB-first layer",
+          "No built-in typed durable multi-agent delegation graph or WAL dependency scheduler",
+          "At-least-once delivery requires duplicate handling by receiver; Mansio aims to centralize idempotency via envelope/ACK/lease"
+        ],
+        "multi_host_topology": "Peer-to-peer cluster (no GCS head). Seed nodes + gossip; Artery remoting (Aeron/TCP). Sharding coordinator singleton with lease for HA.",
+        "ref": "refs/tags/v2.8.8",
+        "repo": "akka/akka",
+        "source_paths": [
+          "akka-persistence/src/main/scala/akka/persistence/PersistentActor.scala (200 at v2.8.8)",
+          "akka-cluster-sharding/src/main/scala/akka/cluster/sharding/ClusterSharding.scala (200 at v2.8.8)",
+          "akka-docs/src/main/paradox/typed/actors.md:1-100",
+          "README.md"
+        ],
+        "url": "https://github.com/akka/akka"
+      }
+    ],
+    "subtasks": [],
+    "summary": "Ray (tag ray-2.61.0) and Akka (tag v2.8.8) were verified via git ls-remote and raw.githubusercontent fetches. Ray provides GCS + raylet + Plasma object store with ownership/lineage-based fault tolerance and placement groups; Akka provides typed actor lifecycle, Akka Persistence and Cluster Sharding with At-Least-Once delivery. Both lack Mansio-style SQLite-WAL mailbox with leases/fencing/CAS artifacts and typed durable delegation graphs, but inform its topology and recovery design.",
+    "task_id": "distributed-actors"
+  },
+  "spec": {
+    "created_ms": 1797877824085,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "worker-2",
+    "parent": "objective",
+    "prompt": "Research ray-project/ray and akka/akka. Pin SHA/tag via git ls-remote + gh API. Record URL/SHA/tag/date. Inspect code paths: Ray GCS, raylet, ownership/task lineage, object store, placement groups; Akka actor lifecycle, persistence (akka-persistence), cluster sharding, At-Least-Once delivery. Fetch 2-4 primary sources via curl/git (README, architecture docs, key source files). Verify repo availability and canonical names. Compare all Mansio dimensions: execution model, durable state, claim/lease/ack, membership (GCS/cluster), dynamic delegation, dependency graph, crash recovery (lineage replay, supervision), multi-host topology, agent-to-agent comms. Identify gaps. Deliver evidence table + pinned SHAs/paths. Never fabricate.",
+    "task_id": "distributed-actors",
+    "title": "Distributed actor systems: Ray and Akka"
+  },
+  "task_id": "distributed-actors"
+}

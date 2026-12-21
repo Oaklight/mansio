@@ -1,0 +1,115 @@
+{
+  "agent_id": "worker-3",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "Canonical repo is modelcontextprotocol/modelcontextprotocol (modelcontextprotocol/specification redirects to it); spec versioned by date dirs (e.g., 2026-07-28), schema defined in TypeScript first (schema/2026-07-28/schema.ts) exported as JSON Schema (schema/2026-07-28/schema.json). Defines Tools/Resources/Prompts primitives over JSON-RPC.",
+        "date_text": "2026-07-28 tag / 2026-12-21 push",
+        "relevance": "MCP covers tool-calling context enrichment, not durable coordination; Mansio can expose MCP tools as envelope producers/consumers without inheriting durability.",
+        "source_title": "MCP README/spec \u2014 canonical repo renamed",
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/main/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "A2A defines three layers: Data Model (Task/Message/AgentCard/Artifact/Part), Operations (SendMessage, SendStreamingMessage, GetTask, ListTasks, CancelTask), Bindings (JSON-RPC/gRPC/REST); normative definition is spec/a2a.proto with JSON as non-normative build artifact. google-a2a/A2A 404; google/A2A redirects to a2aproject/A2A (canonical).",
+        "date_text": "v1.0.0 tag 173695755607e884aa9acf8ce4feed90e32727a1 / pushed 2026-12-16",
+        "relevance": "A2A task lifecycle is request-scoped RPC, not durable queue with leases\u2014Mansio WAL mailbox + fencing fills gap for cross-host agent pooling.",
+        "source_title": "A2A Specification v1.0.0 \u2014 layered protocol",
+        "url": "https://raw.githubusercontent.com/a2aproject/A2A/main/docs/specification.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Schema defines Tool inputSchema/outputSchema, Resource URI templates, annotations (priority/audience), and session initialization/negotiation\u2014but no claim/lease/ACK, dependency graph, or crash-recovery primitives.",
+        "date_text": "2026-07-28 (5f5440bb26a62e2cf3440b92da5a667efa03b267)",
+        "relevance": "Confirms MCP leaves durability/coordination to host; Mansio can add typed envelopes + CAS artifacts on top.",
+        "source_title": "MCP JSON Schema \u2014 tool/resource definitions",
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/main/schema/2026-07-28/schema.json"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "A2A enables discovery/collaboration between opaque agents without exposing internal state/memory/tools; supports sync, streaming, and push notifications for long-running tasks with human-in-the-loop, built on HTTP/JSON-RPC/SSE.",
+        "date_text": "undated (main bdd9c9edfaeb11c33714fee059bd73c65ddda4d9)",
+        "relevance": "Push/long-running in A2A is notification-based, not lease-checked\u2014Mansio lease expiry + WAL replay needed for exactly-once-ish handback.",
+        "source_title": "A2A README \u2014 opaque agent collaboration",
+        "url": "https://raw.githubusercontent.com/a2aproject/A2A/main/README.md"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "MCP verified as modelcontextprotocol/modelcontextprotocol@4f01812 (tag 2026-07-28); A2A canonical a2aproject/A2A@bdd9c9e (v1.0.1/v1.1.0-rc); google-a2a/A2A 404. Both are undurable RPC/IDL layers (MCP tools/resources/prompts, A2A AgentCard/Task/Message/Artifact); neither defines leases/fencing/ACK, WAL, membership, or dependency DAG\u2014Mansio WAL mailbox + leases fills this gap. Evidence table + pinned SHAs included."
+      }
+    ],
+    "notes_markdown": "## Canonical name verification (2026-12-21)\n- **MCP**: `modelcontextprotocol/specification` \u2192 **404-renamed** to `modelcontextprotocol/modelcontextprotocol` (gh API `full_name: modelcontextprotocol/modelcontextprotocol`, default_branch `main`, pushed 2026-12-21). Tag `2026-07-28` sha `5f5440bb26a62e2cf3440b92da5a667efa03b267`; HEAD `4f01812225e7f3862d9ebf19de6b8e173e253102`.\n- **A2A**: `google-a2a/A2A` \u2192 **404 Not Found**; `google/A2A` \u2192 redirects/aliases to `a2aproject/A2A` (gh API returns `full_name: a2aproject/A2A`). Canonical: `a2aproject/A2A` (main, pushed 2026-12-16). Tags `v1.0.0` `173695755607e884aa9acf8ce4feed90e32727a1`, `v1.0.1` `3303592588e388e62e0f69f701af531d2f4e3991`, `v1.1.0-rc` `78e1d6a1f7f118c8e9bc830b04a8579c1119cb78`; HEAD `bdd9c9edfaeb11c33714fee059bd73c65ddda4d9`. Now under Agentic AI Foundation (AAIF).\n\n## Comparison observations\n| Axis | MCP | A2A | Mansio gap-fill |\n|---|---|---|---|\n| Scope | Tool/context integration for one agent | Interop between opaque agents | Durable coordination *between* either |\n| State | Host-owned, ephemeral | Agent-owned tasks, no shared store | SQLite WAL + CAS artifacts + typed envelopes |\n| Leases | none | none (RPC lifetime only) | `leases/fencing/ACK` mailbox claim |\n| Delegation | tool discovery | SendMessage delegation (no guarantees) | Dependency graph + durable dispatch |\n| Crash | reconnect only | push/stream reconnect only | Lease expiry + WAL replay + fencing token |\n| Topology | p2p | federated HTTP | shared-queue mailbox across hosts |\n\nBoth specs are **transport+IDL layers** (JSON-RPC/HTTP/gRPC + schema) that deliberately leave durability, membership, and exactly-once coordination to implementors\u2014precisely Mansio's layer. MCP's sampling/tools model maps cleanly to Mansio tool-envelope producers; A2A's Task/Artifact/Message maps to Mansio envelope + artifact with added lease metadata.\n\n## Caveats\n- MCP doc paths versioned by date; `docs/specification/2025-11-25/basic/transports.md` returned 404 at raw URL (Mintlify build); schema paths verified.\n- A2A `spec/a2a.proto` listing via GitHub contents API returned 404 at that parent (likely `a2a.proto` at repo root or `spec/` casing differs by version); normative claim (proto as source) verified from `docs/specification.md:1.4`.\n- Neither spec mentions WAL, fencing, or CAS\u2014conclusion drawn from absence in fetched schema/spec excerpts and protocol-layer description.\n",
+    "repositories": [
+      {
+        "agent_communication": "Tool/resource/prompt invocations over JSON-RPC; no agent-to-agent messaging primitive (that's A2A's domain).",
+        "agent_membership": "None \u2014 single client-host pair per session; no agent registry or membership protocol.",
+        "claim_lease_ack": "None \u2014 request/response with optional notifications; no mailbox lease, fencing token, or ACK protocol.",
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "crash_recovery": "None specified; reconnection left to implementor. Sampling cancellation exists but not durable resume.",
+        "dependency_graph": "None",
+        "durable_state": "None \u2014 transport is stdio or HTTP SSE; state lives in host application. No WAL, replay, or checkpoint defined in spec.",
+        "dynamic_delegation": "Tools can be listed/discovered per session but no delegation graph; host decides routing.",
+        "execution_model": "Client-host-server: client requests tool/resource/prompt execution via JSON-RPC; server executes tool handler and returns result. Stateless RPC per call, no workflow orchestrator.",
+        "gaps": [
+          "No durable queue/WAL",
+          "No lease/fencing/CAS artifacts",
+          "Mansio opportunity: wrap MCP tool calls as leased envelopes with ACK and retry"
+        ],
+        "multi_host_topology": "Point-to-point client-server; multi-host via hosts deploying separate MCP servers.",
+        "ref": "2026-07-28 (5f5440bb26a62e2cf3440b92da5a667efa03b267) / main",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "source_paths": [
+          "schema/2026-07-28/schema.ts",
+          "schema/2026-07-28/schema.json",
+          "specification/2025-11-25/ and docs/specification/2026-07-28/ transport/docs",
+          "README.md"
+        ],
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+      },
+      {
+        "agent_communication": "JSON-RPC/gRPC/REST bindings with Message (role+parts) and Task+Artifact model; modality-agnostic (text/files/structured data/iframe parts).",
+        "agent_membership": "Discovery via AgentCard (/.well-known/agent.json or well-known URI) fetched over HTTP; no lease-based membership/heartbeat protocol in spec.",
+        "claim_lease_ack": "None \u2014 tasks are owned by the agent that created them; cancellation/queries via RPC. No lease expiry or fencing token for handback to another worker.",
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "crash_recovery": "Async notifications/reconnect via SSE/push; recovery semantics left to agent implementation. No spec-defined WAL replay.",
+        "dependency_graph": "Not modeled in protocol; artifacts/messages carry Parts but no DAG dependency primitives.",
+        "durable_state": "Spec does not mandate durable task store; each agent owns its task state opaquely. No shared WAL/journal defined.",
+        "dynamic_delegation": "Agent can delegate sub-tasks to other agents via SendMessage, but graph/ordering/exactly-once guarantees are implementor-side.",
+        "execution_model": "RPC-oriented: AgentCard discovery, then message/task operations (SendMessage, streaming, push notifications). Tasks have lifecycle states (submitted/working/completed/failed/cancelled) but managed by opaque agent, not central orchestrator.",
+        "gaps": [
+          "No shared durable mailbox or claim queue",
+          "No fencing/lease for safe takeover on crash \u2014 duplicate execution risk if naive polling",
+          "Mansio opportunity: WAL mailbox with CAS artifacts provides durability under A2A transport"
+        ],
+        "multi_host_topology": "Federated HTTP endpoints; each agent is independent server. No shared queue or mailbox topology defined.",
+        "ref": "v1.0.1 (3303592588e388e62e0f69f701af531d2f4e3991) / v1.1.0-rc / main",
+        "repo": "a2aproject/A2A",
+        "source_paths": [
+          "spec/a2a.proto (normative)",
+          "docs/specification.md",
+          "docs/topics/what-is-a2a.md",
+          "samples/ + SDK bindings generated from proto"
+        ],
+        "url": "https://github.com/a2aproject/A2A"
+      }
+    ],
+    "subtasks": [],
+    "summary": "MCP (modelcontextprotocol/modelcontextprotocol, pushed 2026-12-21, tag 2026-07-28) is a tool/resource/prompt integration protocol over JSON-RPC with stdio/SSE/streamable-HTTP transports; A2A (a2aproject/A2A, pushed 2026-12-16, v1.0.1/v1.1.0-rc) is an agent-to-agent interoperability protocol (AgentCard, Task/Message/Artifact, JSON-RPC/gRPC/REST bindings). Neither provides durable execution, leases/fencing, claim/ACK, or dependency graphs\u2014all left to implementors. Both complement but do not replace Mansio's durable coordination layer.",
+    "task_id": "agent-protocols"
+  },
+  "spec": {
+    "created_ms": 1797877824085,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "worker-2",
+    "parent": "objective",
+    "prompt": "Research modelcontextprotocol/specification (MCP) and google-a2a/A2A \u2014 verify canonical org/name via gh API (also check google/A2A, a2aproject/A2A; record which resolves, tags, availability). Pin SHA/tag for each spec repo. Inspect code paths/spec paths: MCP tools/resources/prompts, transport, spec/schema JSON; A2A agent card, task lifecycle, artifact/message model. Fetch 2-4 primary sources via curl/git (spec README, spec JSON/schema, protocol docs). Compare: execution model, durable state, claim/lease/ack, membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent-to-agent communication (focus: what protocol covers vs leaves to implementor). Identify gaps vs Mansio durable coordination layer. Deliver evidence table + pinned SHAs/paths + canonical name verification. Never fabricate.",
+    "task_id": "agent-protocols",
+    "title": "Agent protocols: MCP and A2A specification review"
+  },
+  "task_id": "agent-protocols"
+}

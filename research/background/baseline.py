@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--call-timeout-s", type=float, default=420.0)
     args = parser.parse_args(argv)
 
+    source_info = _git_info(Path(__file__).resolve().parents[2])
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     prompt = BASELINE_PROMPT.format(objective=args.objective)
@@ -141,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         "host": os.uname().nodename,
         "platform": platform.platform(),
         "python": sys.version.split()[0],
-        "source": _git_info(Path(__file__).resolve().parents[2]),
+        "source": source_info,
         "objective_sha256": sha256_text(args.objective),
         "model_requested": args.model,
         "model_reported": sorted(

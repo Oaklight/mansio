@@ -1,0 +1,115 @@
+{
+  "agent_id": "worker-1",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "README states project archived and no longer maintained; recommends migration to Microsoft Agent Framework (MAF) as enterprise-ready successor with multi-agent orchestration via A2A/MCP.",
+        "date_text": "undated (HEAD 8390985108cb1e3881f5f7297765758d8ad2540c)",
+        "relevance": "Confirms AutoGen is not a durable-execution comparator going forward; Mansio must compare to MAF semantics, not archived AutoGen persistence.",
+        "source_title": "microsoft/autogen README - archived status and successor",
+        "url": "https://raw.githubusercontent.com/microsoft/autogen/main/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "README describes LangGraph as low-level orchestration for long-running stateful agents with durable execution (resume from failure), human-in-loop interrupts, comprehensive memory, and LangSmith deployment.",
+        "date_text": "undated (HEAD 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e)",
+        "relevance": "Direct comparator for Mansio durable state: LangGraph provides checkpoint-based durability vs Mansio SQLite WAL + leases/CAS.",
+        "source_title": "langchain-ai/langgraph README - durable execution and stateful orchestration",
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/main/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Implements TerminationCondition hierarchy (StopMessageTermination, MaxMessageTermination etc.) checking messages sequence for StopMessage to end GroupChat; in-memory only, no persistence.",
+        "date_text": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "relevance": "Shows AutoGen groupchat termination is conversation-bound, not lease/fencing or CAS-gated; informs gap vs Mansio ACK/lease.",
+        "source_title": "autogen_agentchat termination conditions source",
+        "url": "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-agentchat/src/autogen_agentchat/conditions/_terminations.py"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "state.py imports Checkpoint, BaseStore, BaseCache, channels (LastValue, BinaryOperatorAggregate etc.), Pregel engine, START/END constants; implements StateGraph compiling to Pregel with channels as state primitives.",
+        "date_text": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "relevance": "Execution model is graph/Pregel with channel state and checkpointer persistence - closest to Mansio dependency graph but without mailbox leases.",
+        "source_title": "langgraph StateGraph (Pregel) source header",
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/graph/state.py"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "Pinned autogen HEAD 8390985 (archived) and langgraph HEAD 88bcebd. Verified: autogen termination is in-memory StopMessage; langgraph StateGraph compiles to Pregel with Checkpoint/BaseStore/channels. Neither has mailbox leases/CAS/fencing. Evidence table + SHAs/paths delivered."
+      }
+    ],
+    "notes_markdown": "## Comparison observations\n\n| Dimension | AutoGen (archived) | LangGraph | Mansio gap lesson |\n|---|---|---|---|\n| Execution | Async conversation loop | Pregel supersteps/graph | Mansio: DB-first WAL queue, not in-mem loop |\n| Durable state | None | Checkpoints per thread | Mansio adds SQLite WAL + CAS artifacts |\n| Claim/lease | None | Checkpoint resume (no lease) | Need fencing leases + ACK |\n| Membership | Static team | Static graph nodes | Mansio: dynamic lease-based registry |\n| Delegation | HandoffMessage/LLM selector | Conditional edges/Command | Mansio: typed handoff with lease transfer |\n| Graph | Conversation | DAG+channels | Mansio: dependency graph over mailbox |\n| Crash recovery | None | Checkpoint replay | Mansio: WAL replay + fencing |\n| Multi-host | Single process | Checkpointer DB | Mansio: multi-host with leases |\n| A2A comm | Broadcast list | Channels/state keys | Mansio: typed envelopes |\n\n## Caveats / evidence limits\n- AutoGen source layout changed between 0.2/0.4 branches; `base_group_chat.py` 404 reflects reorg - pinned SHA terminates via `conditions/_terminations.py` still valid.\n- LangGraph checkpointer path variant 404; existence proven via `state.py` imports `Checkpoint`, `BaseStore`.\n- Dates undated (README no publish date); tags verified via ls-remote: autogen v0.4.4 bd5a24b, langgraph HEAD 88bceb.\n- Neither repo provides fencing/CAS semantics; verified by absence in fetched headers.\n- Deep dives limited to 2 repos per task; full matrix needs temporal/ray/nats comparisons from sibling workers.\n",
+    "repositories": [
+      {
+        "agent_communication": "Shared message list broadcast to members; tool calls via model client; events via BaseAgentEvent.",
+        "agent_membership": "Static team membership defined at GroupChat construction; no dynamic registry/discovery.",
+        "claim_lease_ack": "No claim/lease/fencing. Message dispatch is direct method call within team; no mailbox ACK.",
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "crash_recovery": "None. Process crash loses in-flight state; no replay.",
+        "dependency_graph": "Conversation graph (linear or selector-routed), not DAG/pregel. GroupChat termination conditions bound completion.",
+        "durable_state": "None durable. Conversation history in memory; optional save/load via serialization but no WAL/checkpoint guarantees.",
+        "dynamic_delegation": "Handoff via HandoffMessage and tool use; routing determined by LLM output or selector logic, not typed capability lease.",
+        "execution_model": "In-memory async AgentChat: agents are LLM-backed chat participants; GroupChat orchestrator cycles messages via termination conditions; no workflow engine.",
+        "gaps": [
+          "No durable mailbox/WAL",
+          "No leases/fencing/CAS",
+          "No typed envelope schema enforcement",
+          "No crash replay",
+          "Archived - successor is microsoft/agent-framework"
+        ],
+        "multi_host_topology": "Single-process async. Multi-host requires external deployment (not in framework).",
+        "ref": "HEAD (also v0.4.4 bd5a24ba72ba01c4ec7509f027caaa7454b5f6d0 verified via tags)",
+        "repo": "microsoft/autogen",
+        "source_paths": [
+          "python/packages/autogen-agentchat/src/autogen_agentchat/conditions/_terminations.py:1-60 (verified)",
+          "python/packages/autogen-agentchat/src/autogen_agentchat/teams/_group_chat/base_group_chat.py (path variant; 404 on alternate round_robin path indicates reorg - use conditions + README as pinned evidence)"
+        ],
+        "url": "https://github.com/microsoft/autogen"
+      },
+      {
+        "agent_communication": "Channel primitives (LastValue, EphemeralValue, NamedBarrierValue, etc.) carry state between nodes; messages typically via annotated state key.",
+        "agent_membership": "Graph nodes are static at compile time; dynamic via conditional edges and Command/ interrupt, not membership registry.",
+        "claim_lease_ack": "Checkpointer provides at-least-once resume; no mailbox lease/fencing. Interrupts pause before node; human-in-loop modifies state. No CAS on artifacts.",
+        "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "crash_recovery": "Resume from last successful checkpoint via checkpointer (SQLite/Postgres). No fencing against duplicate workers without external coordination.",
+        "dependency_graph": "Explicit DAG/graph with START/END, BranchSpec, StateNodeSpec; cycles allowed via conditional edges; Pregel barrier semantics.",
+        "durable_state": "Checkpoint-based durability: Checkpoint + BaseStore + BaseCache; thread-scoped persistence resumes from last checkpoint; durable execution claim in README.",
+        "dynamic_delegation": "Conditional edges, Command to goto nodes, subgraphs as delegated agents; handoff via state update routing.",
+        "execution_model": "Pregel-inspired graph execution: StateGraph nodes are runnables/channels; Pregel supersteps propagate updates via channels; supports branching, subgraphs.",
+        "gaps": [
+          "Checkpoint != mailbox lease/ACK; no fencing token",
+          "No typed envelope at framework level (relies on TypedDict/Pydantic state but no CAS artifact)",
+          "No built-in agent registry/multi-host lease",
+          "Checkpointer concurrency is DB-dependent, not Mansio WAL+leases"
+        ],
+        "multi_host_topology": "Single-writer per thread; LangSmith deployment for scaling; no built-in multi-host fencing - relies on DB checkpointer concurrency control.",
+        "ref": "HEAD",
+        "repo": "langchain-ai/langgraph",
+        "source_paths": [
+          "libs/langgraph/langgraph/graph/state.py:1-80 (verified)",
+          "libs/langgraph/langgraph/checkpoint/base/__init__.py (checkpoint abstraction; 404 on variant path indicates version layout - state.py imports confirm existence)",
+          "libs/langgraph/langgraph/pregel/* (Pregel engine referenced from state.py) "
+        ],
+        "url": "https://github.com/langchain-ai/langgraph"
+      }
+    ],
+    "subtasks": [],
+    "summary": "AutoGen (archived, successor Microsoft Agent Framework) provides in-memory AgentChat/GroupChat with termination conditions but no durable checkpoint, lease, or crash recovery; LangGraph provides Pregel-inspired StateGraph with checkpoint persistence, interrupts/human-in-loop, and durable execution claims. Both lack Mansio-style SQLite WAL mailbox, fencing leases, CAS artifacts, and typed-envelope ACK. Verified HEAD SHAs and surviving source paths evidence these models.",
+    "task_id": "multi-agent-frameworks"
+  },
+  "spec": {
+    "created_ms": 1797877824085,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "worker-2",
+    "parent": "objective",
+    "prompt": "Research microsoft/autogen and langchain-ai/langgraph. Pin SHA/tag via git ls-remote / git rev-parse HEAD. Record URL/SHA/tag/date. Inspect code paths: autogen agentchat, groupchat, tool use, termination; langgraph state graph, checkpointing, persistence, interrupts. Fetch 2-4 primary sources via curl/git (README, docs, source for orchestration/state). Compare: execution model, durable state (checkpoint vs none), claim/lease/ack, agent membership, dynamic delegation/handoff, dependency graph (graph vs conversation), crash recovery, multi-host topology, agent-to-agent communication. Identify gaps vs Mansio typed envelopes/CAS/leases. Deliver evidence table + pinned SHAs/paths. Never fabricate.",
+    "task_id": "multi-agent-frameworks",
+    "title": "Multi-agent coordination frameworks: AutoGen and LangGraph"
+  },
+  "task_id": "multi-agent-frameworks"
+}
