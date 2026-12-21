@@ -194,25 +194,46 @@ def test_release_fences_old_receipt_and_successor(make_backend) -> None:
 def test_fenced_transaction_commit_rollback_and_expiry_recheck(make_backend) -> None:
     b1 = make_backend()
     b2 = make_backend()
+    token = uuid.uuid4().hex[:10]
     _setup_sql(b1, "CREATE TABLE IF NOT EXISTS caller_journal (value TEXT NOT NULL)")
+
+    def journal(backend) -> list[tuple]:
+        return _query(
+            backend,
+            "SELECT value FROM caller_journal "
+            f"WHERE value LIKE '{token}-%' ORDER BY value",
+        )
+
     trigger, recipient = _uid("ft"), _uid("work")
     b1.enqueue(trigger, recipient, "trigger")
     claim = b1.claim(recipient, "w1", lease_ms=1000)
     assert claim is not None
     with b1.fenced_transaction(claim) as conn:
-        conn.execute("INSERT INTO caller_journal (value) VALUES ('committed')")
-    assert _query(b2, "SELECT value FROM caller_journal") == [("committed",)]
+        conn.execute(
+            "INSERT INTO caller_journal (value) VALUES (%s)" if hasattr(b1, "conn") else
+            "INSERT INTO caller_journal (value) VALUES (?)",
+            (f"{token}-committed",),
+        )
+    assert journal(b2) == [(f"{token}-committed",)]
     assert b2.status(trigger) == "claimed"
 
     with pytest.raises(RuntimeError), b1.fenced_transaction(claim) as conn:
-        conn.execute("INSERT INTO caller_journal (value) VALUES ('rolled-back')")
+        conn.execute(
+            "INSERT INTO caller_journal (value) VALUES (%s)" if hasattr(b1, "conn") else
+            "INSERT INTO caller_journal (value) VALUES (?)",
+            (f"{token}-rolled-back",),
+        )
         raise RuntimeError("boom")
-    assert _query(b2, "SELECT value FROM caller_journal") == [("committed",)]
+    assert journal(b2) == [(f"{token}-committed",)]
 
     with pytest.raises(ContractStale), b1.fenced_transaction(claim) as conn:
-        conn.execute("INSERT INTO caller_journal (value) VALUES ('late')")
+        conn.execute(
+            "INSERT INTO caller_journal (value) VALUES (%s)" if hasattr(b1, "conn") else
+            "INSERT INTO caller_journal (value) VALUES (?)",
+            (f"{token}-late",),
+        )
         time.sleep(1.25)
-    assert _query(b2, "SELECT value FROM caller_journal") == [("committed",)]
+    assert journal(b2) == [(f"{token}-committed",)]
 
     reclaim = b2.claim(recipient, "w2", lease_ms=2000)
     assert reclaim is not None and reclaim.fence > claim.fence
@@ -220,10 +241,14 @@ def test_fenced_transaction_commit_rollback_and_expiry_recheck(make_backend) -> 
         with b1.fenced_transaction(claim):
             pass
     with b2.fenced_transaction(reclaim) as conn:
-        conn.execute("INSERT INTO caller_journal (value) VALUES ('reclaimed-live')")
-    assert _query(b1, "SELECT value FROM caller_journal") == [
-        ("committed",),
-        ("reclaimed-live",),
+        conn.execute(
+            "INSERT INTO caller_journal (value) VALUES (%s)" if hasattr(b2, "conn") else
+            "INSERT INTO caller_journal (value) VALUES (?)",
+            (f"{token}-reclaimed-live",),
+        )
+    assert journal(b1) == [
+        (f"{token}-committed",),
+        (f"{token}-reclaimed-live",),
     ]
     b2.ack(reclaim, result="ok")
     assert b2.status(trigger) == "acked"
