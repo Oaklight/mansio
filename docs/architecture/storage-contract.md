@@ -100,9 +100,10 @@ recipient/message key, durable commit before ACK visibility, monotonic
 per-message fencing, lease time from a defined clock source (DB server clock
 or bounded-skew leases), and idempotent replay handling. Deployment must
 choose consistency/availability tradeoffs and test clock skew, failover,
-network partitions, and contention explicitly. Until such a topology is
-tested, claims stay scoped to the single-host reference results and the
-bounded loopback backend-portability experiment.
+network partitions, and contention explicitly. Until broader topology,
+failure, and parity evidence exists, claims stay scoped to the single-host
+SQLite reference, the loopback PostgreSQL portability study, and the bounded
+two-host LAN PostgreSQL core-contract study.
 
 ## Portability gaps and multi-host experiment plan
 
@@ -114,9 +115,12 @@ study in `research/rq3_longhorizon/README.md`:
   `fenced_transaction`), query/iteration APIs used by L2/L3, and schema
   migration behavior are not yet implemented or tested on PostgreSQL. The
   two-host study covers only the core contract subset over LAN TCP.
-- **Clock authority and lease semantics:** lease expiry currently uses the
-  caller's clock; multi-host requires a defined time source or bounded-skew
-  lease protocol with clock-skew tests.
+- **Clock authority and lease semantics:** the SQLite reference uses its local
+  caller clock, while `PgBackend` takes lease time from PostgreSQL server
+  `clock_timestamp()` (so the two-host study did not use client clocks for
+  lease decisions). A general multi-host backend still needs an explicit
+  time-source contract and clock-skew/failover tests; client clock skew was
+  not injected in the bounded study.
 - **Network and failover faults:** dropped connections, ambiguous ACK,
   transaction retry/serialization errors, failover, replication lag,
   partition/split-brain, and fencing-epoch takeover are untested.

@@ -568,12 +568,12 @@ Every experiment entry must record, or explicitly mark unavailable:
 ### 2026-12-21 — RQ3 H3.5 bounded two-host shared-PostgreSQL contract study (monolith + buttercup)
 
 - **Status:** bounded live experiment completed at clean commit
-  `33297e67204d013383a491e32fb03fd40e72cd58`; results/checksums committed; no
+  `048d12dc57a527da3719c08847458cf70306cd38`; results/checksums committed; no
   Lambda10/high-load; no API key recorded; no network-filesystem SQLite WAL
   and no full distributed guarantee claimed. Coordinated with RQ2 reviewer
   session (no conflict; remote dirs clean) and paper agent before running.
 - **Raw artifact:** `research/backend_contract/results/multihost_study.json`
-  sha256 `b2f745b25344b567ad5c37952e906e2b34cf2a5f3129e0b0e3ed18bb70a7f6bb`;
+  sha256 `559e9bbee3a4b4a5c8df269e3439bc6ad55294034db289984ff13a4303aaedae`;
   `research/backend_contract/SHA256SUMS` verifies all 10 files.
 - **Topology:** one temporary PostgreSQL 16.16 container
   (`postgres:16-alpine`, `--cpus 1 --memory 256m`) on `oaklight.monolith`
@@ -581,7 +581,7 @@ Every experiment entry must record, or explicitly mark unavailable:
   monolith (192.168.99.1) and buttercup (192.168.99.2). Both hosts checked out
   the same commit with `remote_dirty=false`; password generated per run,
   supplied only via process stdin/env (`password_recorded=false`; JSON scan
-  clean); container and remote temp roots verified removed afterward. SQLite
+  clean); post-cleanup checks recorded container and both remote temp roots absent (`true`). SQLite
   WAL remained a local single-host reference file on each host; no shared
   network-filesystem SQLite was attempted.
 - **Method:** audit of `PgBackend` confirmed it implements only the core

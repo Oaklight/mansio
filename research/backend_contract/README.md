@@ -103,16 +103,16 @@ PYTHONPATH=src:. python -m research.backend_contract.run_multihost_study \
   --pg-port 55433 --rounds 3 --claimers-per-host 8
 ```
 
-### Live results (clean commit `33297e67204d013383a491e32fb03fd40e72cd58`)
+### Live results (clean commit `048d12dc57a527da3719c08847458cf70306cd38`)
 
 Raw result: `results/multihost_study.json` sha256
-`b2f745b25344b567ad5c37952e906e2b34cf2a5f3129e0b0e3ed18bb70a7f6bb`;
+`559e9bbee3a4b4a5c8df269e3439bc6ad55294034db289984ff13a4303aaedae`;
 `SHA256SUMS` includes all scripts, tests, and result files and verifies
 10/10. Controller ran from `pding-x1`; remote checkouts at the same commit on
 both hosts reported `remote_dirty=false`; resource-limited PostgreSQL 16
 container on `oaklight.monolith` bound to `192.168.99.1:55433` was queried by
-both hosts over LAN TCP. Container and remote temp roots were verified removed
-after the run (`no_mansio_container`, `no_workdirs` on both hosts). Password
+both hosts over LAN TCP. Post-cleanup checks recorded `container_absent=true`,
+`host_a_work_root_absent=true`, and `host_b_work_root_absent=true`. Password
 was not recorded (`password_recorded=false`, scan clean).
 
 | Scenario | Result | Observed |
@@ -122,8 +122,8 @@ was not recorded (`password_recorded=false`, scan clean).
 | PostgreSQL contract from monolith | PASS | 6/6 tests passed against shared remote DB |
 | PostgreSQL contract from buttercup | PASS | 6/6 tests passed against shared remote DB |
 | Cross-host claim race (3 rounds) | PASS | 8 claimers/host x 2 hosts = 16/round (48 claims); exactly 1 winner and ACK per round (fence=1, attempt=1); after both host clients finished, both hosts observed `acked` and matching result |
-| Cross-host SIGKILL holder reclaim (3 rounds) | PASS | holder claim on monolith (fence=1, attempt=1) killed with signal (`process_gone=true`); buttercup reclaimed after lease expiry (fence=2, attempt=2; wait 411.6–415.5 ms after kill-to-reclaim call); stale receipt ACK/release rejected `ContractStale` before ACK and `ContractInvalid` after ACK; ACK result preserved under replay; final result matched |
-| Cross-host session termination reclaim (3 rounds) | PASS | buttercup terminated monolith holder backend session via `pg_terminate_backend` (`terminated=true`; holder observed `connection_lost`); buttercup reclaimed (fence=2, attempt=2; wait 420.8–470.6 ms); same stale/replay/final assertions passed |
+| Cross-host SIGKILL holder reclaim (3 rounds) | PASS | holder claim on monolith (fence=1, attempt=1) killed with signal (`process_gone=true`); buttercup reclaimed after lease expiry (fence=2, attempt=2; reclaim-claim poll wait 356.9–466.0 ms from its own start until claim); stale receipt ACK/release rejected `ContractStale` before ACK and `ContractInvalid` after ACK; ACK result preserved under replay; final result matched on both hosts |
+| Cross-host session termination reclaim (3 rounds) | PASS | buttercup terminated monolith holder backend session via `pg_terminate_backend` (`terminated=true`; holder observed `connection_lost`); buttercup reclaimed (fence=2, attempt=2; reclaim-claim poll wait 468.8–490.2 ms); same stale/replay/final assertions passed |
 
 All 7/7 scenarios passed; summary records 3 SIGKILL injections and 3
 `pg_terminate_backend` injections, no secret in JSON, and no failed assertion
@@ -133,6 +133,15 @@ read the transient `claimed` state before the winner's cross-host ACK commit);
 the harness now reads final status from both hosts after both clients finish
 and includes a unit test for that case. That was a harness timing bug, not a
 contract failure.
+
+**Caveats:** all 3 claim-race winners were on host A, which also hosts the
+PostgreSQL container; the race validates single-winner correctness and
+cross-host visibility, not cross-host latency fairness. A loser host could
+observe transient inline state before the winner's ACK commit; final status
+is therefore read from both hosts after both clients finish, and the validator
+enforces both final rows. Holder kill checks retry briefly to avoid a zombie
+false negative; the SIGKILL holder also has a bounded sleep fallback so it
+cannot remain orphaned indefinitely if a start fails.
 
 **What this does and does not establish:** it adds bounded evidence that the
 existing PostgreSQL core-contract backend works when two separate hosts share
