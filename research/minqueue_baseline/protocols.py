@@ -9,6 +9,7 @@ payloads, work duration, lease duration, polling interval, and fault points.
 from __future__ import annotations
 
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -204,7 +205,23 @@ class WorkerHandle:
         if self.protocol == "B_min_dep_project_queue":
             self.q.release(claim.raw, reason)
             return
-        # Mailbox has no release; supersede reopens with a new fence/revision.
+        # Mailbox has no atomic release primitive. Re-validate owner/fence/
+        # revision/unexpired lease at the adapter first, then supersede to
+        # reopen. This pre-check is not atomic with supersede; a concurrent
+        # reclaim between check and supersede could still race. A/B validate
+        # atomically inside their own transaction.
+        now_ms = time.time_ns() // 1_000_000
+        before = self.m.get(claim.task_id)
+        if (
+            before is None
+            or before.status != "claimed"
+            or before.claim_owner != claim.owner
+            or before.fence != claim.fence
+            or before.revision != claim.raw.revision
+            or before.lease_until_ms is None
+            or now_ms >= before.lease_until_ms
+        ):
+            raise StaleClaim(claim.task_id)
         try:
             self.m.supersede(claim.task_id, claim.raw.body, expected_revision=claim.raw.revision)
         except (InvalidTransition, RevisionConflict, StaleFence) as exc:

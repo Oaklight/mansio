@@ -20,6 +20,7 @@ from research.minqueue_baseline.baseline_queue import (  # noqa: E402
     MinimalQueueB,
     StaleClaim,
 )
+from mansio_v1.mailbox import IdConflict, Mailbox  # noqa: E402
 from research.minqueue_baseline.protocols import (  # noqa: E402
     WorkerHandle,
     setup_database,
@@ -146,6 +147,9 @@ def test_protocol_stale_same_agent_and_replay(tmp_path, protocol):
         c1 = h1.claim()
         assert c1 is not None
         time.sleep(0.05)
+        # Lease expired before any reclaim: stale release must be rejected.
+        with pytest.raises(StaleClaim):
+            h1.release(c1, "expired-before-reclaim")
         c2 = h2.claim()
         assert c2 is not None and c2.fence > c1.fence and c2.owner == c1.owner
         with pytest.raises(StaleClaim):
@@ -208,3 +212,54 @@ def test_worker_assignments_balanced_bipartite():
         counts[x[0]] = counts.get(x[0], 0) + 1
     assert counts == {"p0": 3, "p1": 3, "p2": 2}
     assert worker_assignments(4, 1) == [["p0"]] * 4
+    with pytest.raises(ValueError):
+        worker_assignments(2, 3)  # cannot leave a project unstaffed
+    with pytest.raises(ValueError):
+        worker_assignments(0, 1)
+
+
+@pytest.mark.parametrize("protocol", ["A_min_queue", "B_min_dep_project_queue", "mansio_mailbox"])
+def test_successful_release_reclaim_and_release_after_ack(tmp_path, protocol):
+    tasks = build_dag(projects=1, chains=1, stages=1, seed=3)
+    db = str(tmp_path / f"{protocol}-rel.sqlite")
+    setup_database(db, protocol, tasks)
+    h1 = WorkerHandle(protocol, db, "w0", ["p0"], 5000, tasks)
+    h2 = WorkerHandle(protocol, db, "w0", ["p0"], 5000, tasks)
+    try:
+        c1 = h1.claim()
+        assert c1 is not None
+        h1.release(c1, "defer")  # non-stale release reopens the task
+        c2 = h2.claim()
+        assert c2 is not None and c2.task_id == c1.task_id and c2.fence > c1.fence
+        res = execute(tasks[0].payload, work_ms=0)
+        assert h2.complete(c2, res) == "acked"
+        with pytest.raises(StaleClaim):
+            h2.release(c2, "after-ack")
+        assert h2._status(tasks[0].id) == "acked"
+    finally:
+        h1.close()
+        h2.close()
+
+
+def test_b_idempotency_and_conflict(tmp_path):
+    db = str(tmp_path / "b-idem.sqlite")
+    q = MinimalQueueB(db)
+    q.enqueue("t1", "p0", "payload", idempotency_key="k1", deps=())
+    q.enqueue("t1", "p0", "payload", idempotency_key="k1", deps=())  # idempotent replay
+    assert q.count_status() == {"pending": 1}
+    with pytest.raises(IdempotencyConflict):
+        q.enqueue("t1", "p0", "different", idempotency_key="k1")
+    with pytest.raises(IdempotencyConflict):
+        q.enqueue("t1", "p1", "payload", idempotency_key="k1")
+    q.close()
+
+
+def test_mansio_idempotency_and_conflict(tmp_path):
+    db = str(tmp_path / "mansio-idem.sqlite")
+    m = Mailbox(db)
+    m.enqueue("proj:p0", "payload", sender="dispatcher", message_id="t1")
+    m.enqueue("proj:p0", "payload", sender="dispatcher", message_id="t1")  # idempotent
+    assert len(m.list_messages()) == 1
+    with pytest.raises(IdConflict):
+        m.enqueue("proj:p0", "different", sender="dispatcher", message_id="t1")
+    m.close()

@@ -68,6 +68,21 @@ def signed(a):
     return {"positive": sum(1 for x in a if x > 0), "negative": sum(1 for x in a if x < 0), "zero": sum(1 for x in a if x == 0)}
 
 
+def _docstring_lines(tree: ast.AST) -> set[int]:
+    lines: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            if (
+                node.body
+                and isinstance(node.body[0], ast.Expr)
+                and isinstance(node.body[0].value, ast.Constant)
+                and isinstance(node.body[0].value.value, str)
+            ):
+                for ln in range(node.body[0].lineno, (node.body[0].end_lineno or node.body[0].lineno) + 1):
+                    lines.add(ln)
+    return lines
+
+
 def complexity_stats() -> dict:
     paths = {
         "baseline_queue": HERE / "baseline_queue.py",
@@ -80,16 +95,27 @@ def complexity_stats() -> dict:
     for name, path in paths.items():
         text = path.read_text()
         lines = text.splitlines()
-        code_lines = [ln for ln in lines if ln.strip() and not ln.strip().startswith("#")]
         tree = ast.parse(text)
-        imports = set()
-        classes = {}
+        doc_lines = _docstring_lines(tree)
+        code_lines = [
+            ln for i, ln in enumerate(lines, 1)
+            if ln.strip() and not ln.strip().startswith("#") and i not in doc_lines
+        ]
+        top_imports = set()
+        all_imports = set()
+        for node in tree.body:
+            if isinstance(node, ast.Import):
+                top_imports.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                top_imports.add(node.module.split(".")[0])
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
-                imports.update(alias.name.split(".")[0] for alias in node.names)
+                all_imports.update(alias.name.split(".")[0] for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module:
-                imports.add(node.module.split(".")[0])
-            elif isinstance(node, ast.ClassDef):
+                all_imports.add(node.module.split(".")[0])
+        classes = {}
+        for node in tree.body:
+            if isinstance(node, ast.ClassDef):
                 classes[node.name] = {
                     "loc": node.end_lineno - node.lineno + 1,
                     "methods": sum(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) for n in node.body),
@@ -98,9 +124,10 @@ def complexity_stats() -> dict:
             "file": str(path.relative_to(ROOT)),
             "sha256": sha256_file(path),
             "total_lines": len(lines),
-            "code_lines": len(code_lines),
-            "imports_top_level": sorted(imports),
-            "import_count": len(imports),
+            "code_lines_excluding_docstrings": len(code_lines),
+            "imports_top_level": sorted(top_imports),
+            "import_count_top_level": len(top_imports),
+            "imports_all": sorted(all_imports),
             "classes": classes,
         }
     out["minimal_queue_a_class"] = out["baseline_queue"]["classes"].get("MinimalQueueA")
@@ -130,6 +157,9 @@ def analyze(dag_path: Path, crash_path: Path | None, stale_path: Path | None) ->
         io_wchar = [t["metrics"]["io_delta"].get("wchar", 0) for t in ts]
         db_bytes = [t["metrics"]["db_bytes_total"] for t in ts]
         gini = [t["metrics"]["fairness"]["completion_gini"] for t in ts]
+        active = [t["metrics"].get("workers_active", 0) for t in ts]
+        ready = [t["metrics"].get("workers_ready", 0) for t in ts]
+        setup_ms = [t["metrics"].get("setup_ms", 0.0) for t in ts]
         verified = [t["metrics"]["tasks_verified"] for t in ts]
         expected = [t["metrics"]["tasks_total"] for t in ts]
         table.append({
@@ -146,6 +176,9 @@ def analyze(dag_path: Path, crash_path: Path | None, stale_path: Path | None) ->
             "io_wchar_bytes": dist(io_wchar),
             "db_bytes_total": dist(db_bytes),
             "completion_gini": dist(gini),
+            "workers_ready": dist(ready),
+            "workers_active": dist(active),
+            "setup_ms": dist(setup_ms),
         })
 
     # Matched comparisons per config/seed (avoid pooling across configs).
@@ -174,9 +207,13 @@ def analyze(dag_path: Path, crash_path: Path | None, stale_path: Path | None) ->
             "wall_ms_delta": {
                 "median": round(statistics.median(paired_wall), 3) if paired_wall else None,
                 "bootstrap": bootstrap_ci(paired_wall),
-                "cliffs_delta": cliffs_delta(
+                "pooled_cliffs_delta": cliffs_delta(
                     [t["metrics"]["wall_ms"] for (p, w, pr), ts in by_cfg.items() if p == baseline for t in ts],
                     [t["metrics"]["wall_ms"] for (p, w, pr), ts in by_cfg.items() if p == "mansio_mailbox" for t in ts],
+                ) if paired_wall else None,
+                "paired_cliffs_delta": round(
+                    (sum(1 for x in paired_wall if x > 0) - sum(1 for x in paired_wall if x < 0))
+                    / len(paired_wall), 4
                 ) if paired_wall else None,
                 "sign": signed(paired_wall),
             },
@@ -209,6 +246,10 @@ def analyze(dag_path: Path, crash_path: Path | None, stale_path: Path | None) ->
             ),
             "recovery_claim_ms": dist([t["metrics"]["recovery_claim_ms"] for t in ctrials if "recovery_claim_ms" in t["metrics"]]),
             "recovery_done_ms": dist([t["metrics"]["recovery_done_ms"] for t in ctrials if "recovery_done_ms" in t["metrics"]]),
+            "recovered_tasks_verified_total": sum(t["metrics"].get("recovered_tasks_verified", 0) for t in ctrials),
+            "tasks_expected_total": sum(t["metrics"].get("tasks_total", 0) for t in ctrials),
+            "replay_no_duplicate_trials": sum(1 for t in ctrials if t["metrics"].get("checks", {}).get("replay_no_duplicate")),
+            "successor_verified_trials": sum(1 for t in ctrials if t["metrics"].get("successor_verified")),
             "by_protocol": {
                 p: {
                     "trials": sum(1 for t in ctrials if t["protocol"] == p),
@@ -242,6 +283,11 @@ def analyze(dag_path: Path, crash_path: Path | None, stale_path: Path | None) ->
         "generated_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "generated_from_sha256": {
             p.name: sha256_file(p) for p in (dag_path, crash_path, stale_path) if p and p.exists()
+        },
+        "embedded_script_sha256_at_run": dag.get("provenance", {}).get("script_sha256", {}),
+        "current_script_sha256": {
+            p.name: sha256_file(p)
+            for p in sorted(HERE.glob("*.py"))
         },
         "checks": checks,
         "extras": extras,

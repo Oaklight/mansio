@@ -73,6 +73,12 @@ def worker_assignments(workers: int, projects: int) -> list[list[str]]:
     For 1 project every worker is allowed that project. For more workers than
     projects, assignment wraps round-robin to balance load.
     """
+    if workers < 1 or projects < 1:
+        raise ValueError("workers and projects must be >= 1")
+    if workers < projects:
+        raise ValueError(
+            f"workers ({workers}) must be >= projects ({projects}) so every project has a worker"
+        )
     names = [f"p{p}" for p in range(projects)]
     groups: list[list[str]] = [[] for _ in range(projects)]
     for w in range(workers):

@@ -11,6 +11,7 @@ mailbox, or message abstractions are used.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -49,8 +50,8 @@ def _now_ms() -> int:
 def _connect(path: str) -> sqlite3.Connection:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     try:
-        fd = __import__("os").open(path, __import__("os").O_RDWR | __import__("os").O_CREAT, DB_FILE_MODE)
-        __import__("os").close(fd)
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, DB_FILE_MODE)
+        os.close(fd)
     except FileExistsError:
         pass
     conn = sqlite3.connect(path, timeout=10.0, isolation_level=None)
@@ -60,7 +61,7 @@ def _connect(path: str) -> sqlite3.Connection:
     conn.execute("PRAGMA synchronous = FULL")
     for suffix in ("", "-wal", "-shm"):
         try:
-            __import__("os").chmod(path + suffix, DB_FILE_MODE)
+            os.chmod(path + suffix, DB_FILE_MODE)
         except FileNotFoundError:
             pass
     return conn

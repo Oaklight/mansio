@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import platform
+import resource
 import shutil
 import signal
 import sqlite3
@@ -186,15 +187,25 @@ def run_dag_trial(
     statuses: dict[str, int] = {}
     start_event = threading.Event()
     stop_event = threading.Event()
+    ready_event = threading.Event()
+    ready_count = [0]
+    shared_start = [0.0]
 
     def worker(idx: int) -> None:
         nonlocal duplicate_effects, wrong_results
         wid = f"w{idx}"
         handle = None
+        marked_ready = False
         try:
             handle = WorkerHandle(protocol, db_path, wid, assignments[idx], lease_ms, tasks)
-            start_event.wait(timeout=timeout_s)
-            t_start = time.perf_counter()
+            with lock:
+                marked_ready = True
+                ready_count[0] += 1
+                if ready_count[0] == workers:
+                    ready_event.set()
+            if not start_event.wait(timeout=timeout_s) or stop_event.is_set():
+                return
+            t_start = shared_start[0]
             while not stop_event.is_set():
                 with lock:
                     if len(completed) >= len(tasks):
@@ -231,6 +242,10 @@ def run_dag_trial(
         except Exception as exc:  # noqa: BLE001
             with lock:
                 errors.append(f"w{idx}: {type(exc).__name__}: {exc}")
+                if not marked_ready:
+                    ready_count[0] += 1
+                    if ready_count[0] == workers:
+                        ready_event.set()
             stop_event.set()
         finally:
             if handle is not None:
@@ -239,13 +254,21 @@ def run_dag_trial(
                 except Exception:
                     pass
 
+    setup_deadline = time.perf_counter() + timeout_s
+    threads = [threading.Thread(target=worker, args=(i,), name=f"w{i}") for i in range(workers)]
+    setup_t0 = time.perf_counter()
+    for th in threads:
+        th.start()
+    ready_ok = ready_event.wait(timeout=max(0.0, setup_deadline - time.perf_counter()))
+    setup_ms = (time.perf_counter() - setup_t0) * 1000.0
+    if not ready_ok:
+        with lock:
+            errors.append("workers not ready before timeout")
     io_before = read_io()
     cpu_before = time.process_time()
     started_at = utc_now()
     t_wall0 = time.perf_counter()
-    threads = [threading.Thread(target=worker, args=(i,), name=f"w{i}") for i in range(workers)]
-    for th in threads:
-        th.start()
+    shared_start[0] = t_wall0
     start_event.set()
     deadline = time.perf_counter() + timeout_s
     for th in threads:
@@ -297,6 +320,9 @@ def run_dag_trial(
             "io_delta": io_delta,
             "db_bytes_total": db_bytes(db_path),
             "worker_completed": worker_completed,
+            "workers_ready": ready_count[0],
+            "workers_active": sum(1 for n in worker_completed if n > 0),
+            "setup_ms": round(setup_ms, 3),
             "worker_projects": worker_projects,
             "worker_claims_none": sum(worker_claims_none),
             "fairness": {
@@ -342,8 +368,9 @@ def run_crash_trial(
     *, protocol: str, seed: int, work_ms: float, lease_ms: int, poll_ms: float,
     timeout_s: float, db_root: Path,
 ) -> dict:
-    tasks = build_dag(projects=1, chains=1, stages=1, seed=seed)
+    tasks = build_dag(projects=1, chains=1, stages=2, seed=seed)
     task = tasks[0]
+    successor = tasks[1]
     db_path = str(db_root / f"crash-{protocol}-s{seed}.sqlite")
     setup_database(db_path, protocol, tasks)
     marker_path = str(db_root / f"marker-{protocol}-s{seed}.json")
@@ -420,11 +447,29 @@ def run_crash_trial(
             stale_release_rejected = True
         result = execute(task.payload, work_ms=work_ms)
         status = handle.complete(new_claim, result)
-        recovery_done_ms = (time.perf_counter() - t_kill) * 1000.0
         verified = verify(task, result)
+        # Idempotent replay must not duplicate effects.
+        replay_status = handle.complete(new_claim, result)
+        # After root ack, A/Mansio release the successor; B had it enqueued with deps.
+        succ_claim = None
+        succ_deadline = time.perf_counter() + 3.0
+        while time.perf_counter() < succ_deadline and succ_claim is None:
+            succ_claim = handle.claim()
+            if succ_claim is None:
+                time.sleep(max(poll_ms, 5) / 1000.0)
+        succ_verified = False
+        succ_status = None
+        if succ_claim is not None and succ_claim.task_id == successor.id:
+            succ_result = execute(successor.payload, work_ms=work_ms)
+            succ_verified = verify(successor, succ_result)
+            succ_status = handle.complete(succ_claim, succ_result)
+        recovery_done_ms = (time.perf_counter() - t_kill) * 1000.0
         state = handle._status(task.id)
+        successor_state = handle._status(successor.id)
         fence_advanced = new_claim.fence > marker["fence"]
         same_owner = new_claim.owner == marker["owner"]
+        duplicate_effects = 0 if replay_status == "replay" else 1
+        root_successor_released = succ_claim is not None and succ_claim.task_id == successor.id
         return {
             "trial_id": f"crash-{protocol}-s{seed}", "suite": "crash", "protocol": protocol,
             "seed": seed, "started_at": started_at, "finished_at": utc_now(),
@@ -438,12 +483,22 @@ def run_crash_trial(
                 "stale_release_rejected": stale_release_rejected,
                 "recovery_claim_ms": round(recovery_claim_ms, 3),
                 "recovery_done_ms": round(recovery_done_ms, 3),
-                "recovered_tasks_verified": int(verified),
-                "duplicate_effects": 0,
+                "recovered_tasks_verified": int(verified) + int(succ_verified),
+                "tasks_total": len(tasks),
+                "root_verified": verified,
+                "successor_verified": succ_verified,
+                "root_successor_released": root_successor_released,
+                "successor_complete_status": succ_status,
+                "replay_status": replay_status,
+                "duplicate_effects": duplicate_effects,
                 "final_task_status": state,
+                "successor_task_status": successor_state,
                 "complete_status": status,
                 "checks": {
                     "recovered_verified": verified,
+                    "successor_verified": succ_verified,
+                    "root_successor_released": root_successor_released,
+                    "replay_no_duplicate": replay_status == "replay" and duplicate_effects == 0,
                     "stale_ack_rejected": stale_ack_rejected,
                     "stale_release_rejected": stale_release_rejected,
                     "same_owner_reclaim": same_owner,
@@ -470,6 +525,12 @@ def run_stale_trial(*, protocol: str, seed: int, lease_ms: int, db_root: Path) -
     try:
         claim1 = h1.claim()
         time.sleep((lease_ms + 40) / 1000.0)
+        # Lease expired, no reclaim yet: stale release before reclaim must fail.
+        expired_release_rejected = False
+        try:
+            h1.release(claim1, "expired-before-reclaim")
+        except StaleClaim:
+            expired_release_rejected = True
         claim2 = h2.claim()
         stale_ack_rejected = False
         try:
@@ -492,6 +553,7 @@ def run_stale_trial(*, protocol: str, seed: int, lease_ms: int, db_root: Path) -
                 "claim1_fence": claim1.fence if claim1 else None,
                 "claim2_fence": claim2.fence if claim2 else None,
                 "same_owner": True,
+                "expired_release_rejected": expired_release_rejected,
                 "stale_ack_rejected": stale_ack_rejected,
                 "stale_release_rejected": stale_release_rejected,
                 "first_complete_status": status1,
@@ -500,6 +562,7 @@ def run_stale_trial(*, protocol: str, seed: int, lease_ms: int, db_root: Path) -
                 "final_status": final,
                 "duplicate_effects": 0 if status2 == "replay" else 1,
                 "checks": {
+                    "expired_release_rejected": expired_release_rejected,
                     "stale_ack_rejected": stale_ack_rejected,
                     "stale_release_rejected": stale_release_rejected,
                     "fence_advanced": bool(claim1 and claim2 and claim2.fence > claim1.fence),
@@ -513,6 +576,33 @@ def run_stale_trial(*, protocol: str, seed: int, lease_ms: int, db_root: Path) -
         h2.close()
 
 
+def _process_constraints() -> dict:
+    def rlimit(name: str, kind: int) -> list[int | str]:
+        try:
+            soft, hard = resource.getrlimit(kind)
+            conv = lambda v: v if isinstance(v, int) else str(v)
+            return [conv(soft), conv(hard)]
+        except Exception:
+            return ["unknown", "unknown"]
+
+    try:
+        affinity = sorted(os.sched_getaffinity(0))
+    except Exception:
+        affinity = []
+    try:
+        nice = os.getpriority(os.PRIO_PROCESS, 0)
+    except Exception:
+        nice = None
+    return {
+        "cpu_affinity": affinity,
+        "nice": nice,
+        "rlimit_cpu_seconds": rlimit("cpu", resource.RLIMIT_CPU),
+        "rlimit_as_bytes": rlimit("as", resource.RLIMIT_AS),
+        "rlimit_nofile": rlimit("nofile", resource.RLIMIT_NOFILE),
+        "rlimit_fsize_bytes": rlimit("fsize", resource.RLIMIT_FSIZE),
+    }
+
+
 def provenance(args, db_root: Path) -> dict:
     return {
         "git_head": _git_head(),
@@ -522,6 +612,7 @@ def provenance(args, db_root: Path) -> dict:
         "sqlite": sqlite3.sqlite_version,
         "platform": {"system": platform.system(), "release": platform.release(), "machine": platform.machine()},
         "db_root_fs": _fs_type(str(db_root)),
+        "process_constraints": _process_constraints(),
         "parameters": vars(args),
     }
 
@@ -553,6 +644,20 @@ def main() -> int:
     else:
         db_root = Path(tempfile.mkdtemp(prefix="mansio-minqueue-", dir="/var/tmp"))
         cleanup = True
+    if not seeds:
+        ap.error("at least one seed is required")
+    if not workers_list or any(w < 1 for w in workers_list):
+        ap.error("--workers must contain positive integers")
+    if args.projects_multi < 1:
+        ap.error("--projects-multi must be >= 1")
+    configs = [(w, 1) for w in workers_list]
+    if args.projects_multi > 1:
+        configs.append((workers_list[-1], args.projects_multi))
+    for w, pr in configs:
+        try:
+            worker_assignments(w, pr)
+        except ValueError as exc:
+            ap.error(f"invalid config workers={w}, projects={pr}: {exc}")
     run_started = utc_now()
     prov = provenance(args, db_root)
     protocols = list_protocols()
@@ -560,7 +665,6 @@ def main() -> int:
     try:
         if "dag" in suites:
             trials = []
-            configs = [(w, 1) for w in workers_list] + [(workers_list[-1], args.projects_multi)]
             for protocol in protocols:
                 for workers, projects in configs:
                     for seed in seeds:

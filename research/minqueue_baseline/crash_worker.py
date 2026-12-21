@@ -28,7 +28,7 @@ def main() -> int:
     protocol, db_path, owner, project, lease_ms_s, marker_path, seed_s = sys.argv[1:8]
     lease_ms = int(lease_ms_s)
     seed = int(seed_s)
-    tasks = build_dag(projects=1, chains=1, stages=1, seed=seed)
+    tasks = build_dag(projects=1, chains=1, stages=2, seed=seed)
     handle = WorkerHandle(protocol, db_path, owner, [project], lease_ms, tasks)
     try:
         deadline = time.monotonic() + 10.0
