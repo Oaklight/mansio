@@ -27,7 +27,7 @@
         "tokens 759485 > 750000"
       ],
       "budget_exceeded": true,
-      "candidate_classification": "FAILED (independent audit; fabricated placeholder/invalid commit strings in T4 plus 12 invalid/short/free-text commits; report falsely claims commits pinned/paths verified; 1 404 URL + 12 404 source paths; budget_exceeded tokens 759485>750000)",
+      "candidate_classification": "FAILED (independent audit; fabricated placeholder/invalid commit strings in T4 plus 7 invalid/short/free-text commit strings of 15 checked across 12 unique repo entries; report falsely claims commits pinned/paths verified; 1 404 URL + 12 404 source paths; budget_exceeded tokens 759485>750000)",
       "citations": {
         "bad_commits": [],
         "bad_paths": [
