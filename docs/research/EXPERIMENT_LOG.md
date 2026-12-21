@@ -1374,4 +1374,6 @@ Every experiment entry must record, or explicitly mark unavailable:
   delivered evidence; sanitized results + manifests under
   `research/claude_native_compare/results_iteration2/`; raw local archive
   `/tmp/mansio-claude-native-raw/iteration2/` mode 0700; independent peer live
-  audit pending at append time.
+  audit PASS at HEAD `5d3db72` (classifications agreed; 108/108 live-arm
+  manifest hashes and 7/7 current preflight hashes verified; superseded
+  preflight manifests noted as relocated historical records).

@@ -25,8 +25,10 @@ and `/tmp/mansio-claude-native-raw/iteration2_attempt1_superseded/`.
 | B Mansio | 412.599 | 56 | 764,452 | 4.59696 | 7/7 literature valid; missing T8 | none | **FAILED** (no report; T1–T7 valid; token cap breach stopped T8 publish) |
 | C hybrid | 657.319 | 46 | 756,822 | unknown (null) | 2/7 (T2, T4) | none | **FAILED** (Mansio publish/ACK not used; token cap exceeded) |
 
-All model identities observed in transcripts were `muse-spark-bf16`. Synthetic
-`<synthetic>` assistant events skipped: 0 in A/C. Caps main: 900 s, 80 turns,
+All authoritative transcript `message.model` identities were `muse-spark-bf16`
+(B raw stderr still shows the known `muse-spark-open` banner/unrecognized_model
+warning; banner/modelUsage is not authoritative). Synthetic `<synthetic>`
+assistant events skipped: 0 in A/C main arms (A_recovery skipped 1). Caps main: 900 s, 80 turns,
 750,000 tokens, $8, 12 CLI invocations, 3 research workers.
 
 Per-arm notes:
@@ -121,10 +123,26 @@ Measurement limits disclosed:
 ## Reproducibility / provenance
 
 - Protocol freeze `7bfddfb`; preflight results `e087f70`; superseded preflights
-  `preflight_superseded_7e01402` and `preflight_superseded_6516248` retained.
+  `preflight_superseded_7e01402` and `preflight_superseded_6516248` retained as
+  historical records (their manifest `raw_dir`/`sanitized_dir` paths predate
+  relocation; relocated sanitized files match recorded hashes, while only
+  print/persistent transcripts of raw preflight originals remain in the
+  attempt-1 archive).
 - Raw archive root `/tmp/mansio-claude-native-raw/iteration2` (mode 0700);
   sanitized results and per-directory `redaction_manifest.json` committed under
   `research/claude_native_compare/results_iteration2/`.
 - `analysis.json` records per-arm metrics, citation-audit summaries, proposed
   classifications, and diagnosis separation. Independent peer live audit
   verdict is recorded in `analysis.json` / PR review after audit.
+
+## Independent peer live audit
+
+Independent read-only peer audit (`PR #603 crash-safe multi-agent runtime`)
+passed at HEAD `5d3db72`: recomputed metrics, citation audit rerun matched
+stored output, postrun contract revalidated (A 8/8, B 7/7 literatures,
+C T2/T4 only, B/C recovery valid, A recovery missing), 108/108 live-arm
+redaction manifest entries and 7/7 current preflight manifest entries verified,
+raw archive mode 0700, no home/secret leaks, iteration-1 results unchanged,
+and classifications A PARTIAL / B FAILED / C FAILED, R1 A FAILED / B PASS /
+C FAILED agreed. Nonblocking provenance notes (superseded preflight manifest
+relocation; synthetic skip wording; banner model warning) are disclosed above.

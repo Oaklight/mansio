@@ -31,6 +31,24 @@
     ]
   },
   "harness_commit": "7bfddfb6616846f180d5074333e1ca59f685bae6",
+  "independent_live_audit": {
+    "audited_head": "5d3db725c289182060e63f23385417ff35775481",
+    "auditor": "PR #603 crash-safe multi-agent runtime",
+    "nonblocking_notes": [
+      "superseded preflight manifests point to pre-relocation paths; relocated sanitized files match hashes, raw preflight originals partially retained only (print/persistent transcripts)",
+      "synthetic skip wording should be main arms (A_recovery skipped 1)",
+      "B raw stderr contains known muse-spark-open unrecognized_model banner warning; authoritative message.model muse-spark-bf16"
+    ],
+    "verdict": "PASS \u2014 classifications agreed; no blocking corrections",
+    "verified": [
+      "metrics recomputed match analysis/report",
+      "citation audit rerun matches stored citation_audit.json",
+      "postrun contract revalidated independently for all arms and recoveries",
+      "108/108 live-arm redaction manifest entries and 7/7 current preflight entries hash-verified",
+      "raw archive mode 0700; no home paths/secret hits in committed results",
+      "iteration-1 results/PROTOCOL/analysis_config unchanged vs becca75"
+    ]
+  },
   "live_source_head": "e087f70",
   "main_arms": {
     "A_native": {
