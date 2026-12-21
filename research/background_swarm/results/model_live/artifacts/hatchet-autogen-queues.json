@@ -1,0 +1,121 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository is a durable distributed task queue with Postgres persistence, workers and scheduling; default branch main verified via git ls-remote HEAD=c36912b and GitHub API updated_at 2026-12-21",
+      "date_text": "HEAD c36912bf003e990f4c50c6f8cfee2e4bdb7ffc30 2026-12-21",
+      "relevance": "Establishes Hatchet's durable queue / execution model baseline for comparison to Mansio's SQLite WAL mailbox",
+      "source_title": "hatchet-dev/hatchet README via raw.githubusercontent.com",
+      "url": "https://raw.githubusercontent.com/hatchet-dev/hatchet/main/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository is multi-agent framework with python/packages/autogen-agentchat and autogen-core, supporting teams/handoffs; default branch main verified via ls-remote HEAD=8390985 and GitHub API",
+      "date_text": "HEAD 8390985108cb1e3881f5f7297765758d8ad2540c 2026-12-21",
+      "relevance": "Establishes AutoGen's agent membership/delegation model and confirms lack of durable state primitives",
+      "source_title": "microsoft/autogen README via raw.githubusercontent.com",
+      "url": "https://raw.githubusercontent.com/microsoft/autogen/main/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Latest release v0.123.4 published 2026-12-07 per GitHub releases/latest API; prior tag v0.99.1 also visible via ls-remote --tags",
+      "date_text": "v0.123.4 2026-12-07",
+      "relevance": "Pins versioned durability/topology behavior for Mansio gap analysis",
+      "source_title": "Hatchet latest release API",
+      "url": "https://github.com/hatchet-dev/hatchet/releases/tag/v0.123.4"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Latest release python-v0.7.5 published 2025-09-30 per GitHub releases/latest API; tags v0.4.4 etc verified via ls-remote --tags",
+      "date_text": "python-v0.7.5 2025-09-30",
+      "relevance": "Pins agent-framework API surface (handoff/delegation) vs Mansio needs",
+      "source_title": "AutoGen latest release API",
+      "url": "https://github.com/microsoft/autogen/releases/tag/python-v0.7.5"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Hatchet c36912b v0.123.4 (2026-12-07) = durable Postgres queue with sticky/concurrency/retries, no agents. AutoGen 8390985 python-v0.7.5 (2025-09-30) = typed handoff teams with no durability. Synthesis + matrix and 4 citations shipped; SHAs verified via ls-remote+clone, releases via API, raw 200."
+    }
+  ],
+  "notes_markdown": "## Verified sources (2026-12-21)\n- Hatchet: `git ls-remote HEAD=c36912b`, `default_branch=main updated_at=2026-12-21`, `GET /releases/latest -> v0.123.4 2026-12-07`, raw README 200, `pkg/scheduling/scheduling.go`, `internal/msgqueue/mq_buffer_core.go`, `sdks/go/workflow.go:StickyStrategy`\n- AutoGen: `git ls-remote HEAD=8390985`, `default_branch=main`, `GET /releases/latest -> python-v0.7.5 2025-09-30`, raw README 200, `python/packages/autogen-agentchat/`, `python/packages/autogen-core/src/autogen_core/`\n\n## Joint comparison vs Mansio dimensions\n| Dimension | Hatchet | AutoGen | Mansio advantage |\n|---|---|---|---|\n| Execution | durable queue/DAG | in-memory team loops | DB-first WAL mailbox unifies both |\n| Durable state | Postgres | none | SQLite WAL + CAS |\n| Claim/lease/ACK | concurrency+sticky+retry | none | leases/fencing/ACK |\n| Membership | static worker reg | static team | dynamic presence |\n| Delegation | affinity routing only | handoffs/selector | explicit typed delegation |\n| Dependency graph | workflow DAG | handoff conditions | durable artifact graph |\n| Recovery | requeue on timeout | none | WAL replay |\n| Topology | CP+workers/gRPC | single-process | multi-host SQLite WAL |\n| Communication | opaque payloads | typed in-mem msgs | typed durable envelopes |\n\n## Design lessons for Mansio\n1. Borrow Hatchet's concurrency-key and sticky affinity as lease hints, but add fencing epochs.\n2. Borrow AutoGen's HandoffTermination/Selector patterns as typed envelope routing, but persist to WAL.\n3. Hatchet's Postgres+RabbbitMQ infra vs Mansio's SQLite WAL: simpler single-node durability, needs sharding story.\n\n## Evidence limits\n- No deep code-path line-number audit beyond directory/feature grep; behavioral claims from README/API/scheduling paths not full engine trace.\n- Release dates from GitHub API only, not git tag annotation dates.\n- Performance/failure-mode claims not load-tested.\n",
+  "raw_calls": [
+    {
+      "cost_usd": 0.33612000000000003,
+      "num_turns": 7,
+      "raw_file": "03-agent-3-hatchet-autogen-queues-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 53672,
+      "wall_ms": 68346
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "Opaque task payloads over queue/mq buffers (internal/msgqueue); no typed envelope schema or CAS artifact references",
+      "agent_membership": "No agent abstraction; workers register statically by workflow/task name, no dynamic membership registry or presence/fencing",
+      "claim_lease_ack": "Worker polling/claim via dispatcher; concurrency limits (ConcurrencyStrategy) and sticky-worker affinity (StickyStrategy); at-least-once execution with retries/backoff, explicit ACK on completion/failure",
+      "commit": "c36912bf003e990f4c50c6f8cfee2e4bdb7ffc30",
+      "crash_recovery": "Engine tracks run status in Postgres; heartbeat/timeout requeues task to another worker; retry policies; no lease fencing epoch",
+      "dependency_graph": "DAG workflow engine with parent->child dependencies, fan-out/fan-in; not a general agent dependency graph",
+      "durable_state": "Postgres as primary durable store (queue items, workflow runs, payloads); no SQLite WAL mailbox; infra via docker-compose.infra.yml",
+      "dynamic_delegation": "Limited: scheduler routes by concurrency key / sticky affinity / slot config; no agent-initiated handoffs or delegation graph",
+      "execution_model": "Durable task/DAG queue: tasks/workflows enqueued to Postgres, dispatched via gRPC to workers; supports DAGs, cron/event triggers, durable children",
+      "gaps": [
+        "No typed envelopes/fencing/CAS artifacts (Mansio core)",
+        "No SQLite WAL mailbox (requires Postgres)",
+        "No true multi-agent membership/handoffs",
+        "No epoch fencing for split-brain"
+      ],
+      "multi_host_topology": "Control-plane + workers over gRPC; horizontally scalable workers and engine replicas against shared Postgres/RabbitMQ-equivalent msgqueue",
+      "ref": "main (HEAD), latest tag v0.123.4",
+      "repo": "hatchet-dev/hatchet",
+      "source_paths": [
+        "pkg/scheduling/scheduling.go",
+        "internal/msgqueue/mq_buffer_core.go",
+        "sdks/go/workflow.go:StickyStrategy",
+        "pkg/scheduling/v1/"
+      ],
+      "url": "https://github.com/hatchet-dev/hatchet"
+    },
+    {
+      "agent_communication": "Typed messages via autogen_core (BaseAgent message handlers) and AgentChat chat messages; extensible but not WAL-persisted envelopes",
+      "agent_membership": "Explicit team membership declared in code/config; ComponentLoader declarative teams; no dynamic discovery/presence service",
+      "claim_lease_ack": "None; direct method dispatch via AgentRuntime, no claim/lease/ACK semantics",
+      "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+      "crash_recovery": "No crash recovery; process loss drops conversation state; retry limited to LLM call retries",
+      "dependency_graph": "Implicit via team topology and handoff conditions (composite termination conditions via | & operators); not a durable dependency graph with CAS artifacts",
+      "durable_state": "Ephemeral in-process state; optional checkpointing in extensions but no WAL/DB-backed durability by default",
+      "dynamic_delegation": "HandoffTermination and agent-tool delegation; SelectorGroupChat LLM-driven routing and Swarm handoffs approximate delegation but graph is team-defined, not runtime-mutated DAG",
+      "execution_model": "In-memory agent team orchestration (RoundRobin, Selector, Swarm/Magentic-One patterns); agents as LLM/tool loops, no durable execution engine",
+      "gaps": [
+        "No durable state/WAL/leases/ACK (fundamental Mansio gap)",
+        "No crash recovery or fencing",
+        "No Postgres/SQLite coordination kernel",
+        "Typed messages exist but not durable envelopes/CAS"
+      ],
+      "multi_host_topology": "Single-process Python runtime; gRPC protos/ exist but multi-host deployment is user-managed, no durable coordination layer",
+      "ref": "main (HEAD), latest tag python-v0.7.5",
+      "repo": "microsoft/autogen",
+      "source_paths": [
+        "python/packages/autogen-agentchat/src/autogen_agentchat/teams/",
+        "python/packages/autogen-agentchat/src/autogen_agentchat/conditions/HandoffTermination",
+        "python/packages/autogen-core/src/autogen_core/_agent.py",
+        "python/packages/autogen-core/src/autogen_core/_agent_runtime.py"
+      ],
+      "url": "https://github.com/microsoft/autogen"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "Hatchet (c36912b, v0.123.4 2026-12-07, main) is a Postgres-backed durable task queue with gRPC-distributed workers, concurrency/sticky affinity and at-least-once retry, but no typed agent membership or handoff graph; AutoGen (8390985, python-v0.7.5 2025-09-30, main) is a Python/C#-centric multi-agent framework with declarative teams, handoff termination and typed messages via AgentChat/Core, but with no durable WAL/leases or crash-recovery. Jointly they bracket Mansio's goals: Hatchet validates durable execution/topology, AutoGen validates delegation patterns, neither provides SQLite WAL mailbox + fencing + CAS artifacts.",
+  "task_id": "hatchet-autogen-queues"
+}

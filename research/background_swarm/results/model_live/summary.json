@@ -1,0 +1,628 @@
+{
+  "ack_count": 6,
+  "ack_tasks": [
+    {
+      "agent_id": "agent-3",
+      "artifact_digest": "sha256:2c554db5844c2da78574a76fc7cab69d99ce771c111fffb426ab6f487db21c7b",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "objective"
+    },
+    {
+      "agent_id": "agent-3",
+      "artifact_digest": "sha256:6a4b644592221b22840ea00878e61355b15a2fc1524cdd1ff2fa0e22722ae62a",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "temporal-durable-execution"
+    },
+    {
+      "agent_id": "agent-1",
+      "artifact_digest": "sha256:51ea8ad142ea570db0c6728de8af2209e595cff16fcf6c61cedfe0fa45dce868",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "orleans-virtual-actors"
+    },
+    {
+      "agent_id": "agent-2",
+      "artifact_digest": "sha256:57601b16704e325cf726d46b5e373ce4a0257a07e65ece6f8c5c7b7950f5016e",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "dbos-transact-workflows"
+    },
+    {
+      "agent_id": "agent-3",
+      "artifact_digest": "sha256:9d8f13003b858ae51dbaa98f90923983b391268f4964ff7b6bd3c742c9c60030",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "hatchet-autogen-queues"
+    },
+    {
+      "agent_id": "agent-3",
+      "artifact_digest": "sha256:f0d76e3a07d7785e06e4881faaf6797ca0915fab19bdc69b1a5e8acd71af40c0",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "synthesis"
+    }
+  ],
+  "agent_created_task_ids": [
+    "dbos-transact-workflows",
+    "hatchet-autogen-queues",
+    "orleans-virtual-actors",
+    "synthesis",
+    "temporal-durable-execution"
+  ],
+  "agent_pids": {
+    "agent-1": [
+      2408648
+    ],
+    "agent-2": [
+      2408649
+    ],
+    "agent-3": [
+      2408650
+    ]
+  },
+  "agent_task_counts": {
+    "agent-1": 1,
+    "agent-2": 1,
+    "agent-3": 4
+  },
+  "agents": [
+    "agent-1",
+    "agent-2",
+    "agent-3"
+  ],
+  "artifact_exports": {
+    "dbos-transact-workflows": {
+      "characters": 7259,
+      "digest": "sha256:57601b16704e325cf726d46b5e373ce4a0257a07e65ece6f8c5c7b7950f5016e",
+      "file": "artifacts/dbos-transact-workflows.json",
+      "sha256": "57601b16704e325cf726d46b5e373ce4a0257a07e65ece6f8c5c7b7950f5016e"
+    },
+    "hatchet-autogen-queues": {
+      "characters": 10006,
+      "digest": "sha256:9d8f13003b858ae51dbaa98f90923983b391268f4964ff7b6bd3c742c9c60030",
+      "file": "artifacts/hatchet-autogen-queues.json",
+      "sha256": "9d8f13003b858ae51dbaa98f90923983b391268f4964ff7b6bd3c742c9c60030"
+    },
+    "objective": {
+      "characters": 7526,
+      "digest": "sha256:2c554db5844c2da78574a76fc7cab69d99ce771c111fffb426ab6f487db21c7b",
+      "file": "artifacts/objective.json",
+      "sha256": "2c554db5844c2da78574a76fc7cab69d99ce771c111fffb426ab6f487db21c7b"
+    },
+    "orleans-virtual-actors": {
+      "characters": 7997,
+      "digest": "sha256:51ea8ad142ea570db0c6728de8af2209e595cff16fcf6c61cedfe0fa45dce868",
+      "file": "artifacts/orleans-virtual-actors.json",
+      "sha256": "51ea8ad142ea570db0c6728de8af2209e595cff16fcf6c61cedfe0fa45dce868"
+    },
+    "synthesis": {
+      "characters": 16647,
+      "digest": "sha256:f0d76e3a07d7785e06e4881faaf6797ca0915fab19bdc69b1a5e8acd71af40c0",
+      "file": "artifacts/synthesis.md",
+      "sha256": "f0d76e3a07d7785e06e4881faaf6797ca0915fab19bdc69b1a5e8acd71af40c0"
+    },
+    "temporal-durable-execution": {
+      "characters": 5956,
+      "digest": "sha256:6a4b644592221b22840ea00878e61355b15a2fc1524cdd1ff2fa0e22722ae62a",
+      "file": "artifacts/temporal-durable-execution.json",
+      "sha256": "6a4b644592221b22840ea00878e61355b15a2fc1524cdd1ff2fa0e22722ae62a"
+    }
+  },
+  "claim_count": 6,
+  "collection": {
+    "artifact_errors": [],
+    "ok": true,
+    "parse_errors": [],
+    "pending_non_report_messages": [],
+    "report_count": 6,
+    "task_count": 6,
+    "tasks": [
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-f08a33563b63fbb4435185ed",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-2",
+          "artifact": {
+            "base_revision": "task-f08a33563b63fbb4435185ed",
+            "digest": "sha256:57601b16704e325cf726d46b5e373ce4a0257a07e65ece6f8c5c7b7950f5016e",
+            "media_type": "application/json",
+            "producer": "agent-2",
+            "schema_version": 1,
+            "size": 7261,
+            "task": "dbos-transact-workflows",
+            "uri": "cas://sha256/57601b16704e325cf726d46b5e373ce4a0257a07e65ece6f8c5c7b7950f5016e"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-b581f2365c1dde209e727516",
+              "recipient": "collector",
+              "task_id": "dbos-transact-workflows"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-d294810cb5e8b48858066e13",
+              "recipient": "collector",
+              "task_id": "dbos-transact-workflows"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "DBOS Transact (canonical repo moved from dbos-inc/dbos-transact to dbos-inc/dbos-transact-py for Python SDK and dbos-inc/dbos-transact-ts for TypeScript, verified 2026-12-21) is a Postgres-backed durable workflow library (not a broker/actor system): workflows/steps checkpoint to Postgres tables with exactly-once via transactional workflow_status/operation_outputs, queue claims via advisory locks/ENQUEUED->PENDING, recovery re-enqueues pending workflows, multi-host via shared Postgres. It lacks Mansio-style SQLite WAL mailbox, leases/fencing tokens, CAS artifacts, and agent membership/delegation primitives.",
+          "status": "completed",
+          "task_id": "dbos-transact-workflows"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "dbos-transact-workflows"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-865f74e560e8521872f82f9a",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-3",
+          "artifact": {
+            "base_revision": "task-865f74e560e8521872f82f9a",
+            "digest": "sha256:9d8f13003b858ae51dbaa98f90923983b391268f4964ff7b6bd3c742c9c60030",
+            "media_type": "application/json",
+            "producer": "agent-3",
+            "schema_version": 1,
+            "size": 10006,
+            "task": "hatchet-autogen-queues",
+            "uri": "cas://sha256/9d8f13003b858ae51dbaa98f90923983b391268f4964ff7b6bd3c742c9c60030"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-12b55b6ffc2fd20e0d054ef5",
+              "recipient": "collector",
+              "task_id": "hatchet-autogen-queues"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-0fad316b07eca30c057c092a",
+              "recipient": "collector",
+              "task_id": "hatchet-autogen-queues"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Hatchet (c36912b, v0.123.4 2026-12-07, main) is a Postgres-backed durable task queue with gRPC-distributed workers, concurrency/sticky affinity and at-least-once retry, but no typed agent membership or handoff graph; AutoGen (8390985, python-v0.7.5 2025-09-30, main) is a Python/C#-centric multi-agent framework with declarative teams, handoff termination and typed messages via AgentChat/Core, but with no durable WAL/leases or crash-recovery. Jointly they bracket Mansio's goals: Hatchet validates durable execution/topology, AutoGen validates delegation patterns, neither provides SQLite WAL mailbox + fencing + CAS artifacts.",
+          "status": "completed",
+          "task_id": "hatchet-autogen-queues"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "hatchet-autogen-queues"
+      },
+      {
+        "created_by": "controller",
+        "dependencies": [],
+        "message_id": "task-59b6c229c18f25af6d449f5d",
+        "parent_task_id": null,
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-3",
+          "artifact": {
+            "base_revision": "task-59b6c229c18f25af6d449f5d",
+            "digest": "sha256:2c554db5844c2da78574a76fc7cab69d99ce771c111fffb426ab6f487db21c7b",
+            "media_type": "application/json",
+            "producer": "agent-3",
+            "schema_version": 1,
+            "size": 7526,
+            "task": "objective",
+            "uri": "cas://sha256/2c554db5844c2da78574a76fc7cab69d99ce771c111fffb426ab6f487db21c7b"
+          },
+          "outgoing": [
+            {
+              "kind": "task",
+              "message_id": "task-5ae17be561f81d0dca2a83bb",
+              "recipient": "board",
+              "task_id": "temporal-durable-execution"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-f08a33563b63fbb4435185ed",
+              "recipient": "board",
+              "task_id": "dbos-transact-workflows"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-1506f19d39cd537535f1a112",
+              "recipient": "board",
+              "task_id": "orleans-virtual-actors"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-865f74e560e8521872f82f9a",
+              "recipient": "board",
+              "task_id": "hatchet-autogen-queues"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-7250585c7737c2a8526d17be",
+              "recipient": "board",
+              "task_id": "synthesis"
+            },
+            {
+              "kind": "message",
+              "message_id": "message-c78957d007627dd6f88e2f20",
+              "recipient": "collector",
+              "task_id": "objective"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-7c07337277d44437868a899c",
+              "recipient": "collector",
+              "task_id": "objective"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Decompose Mansio v1 literature review into 4 parallel repo deep-dives (Temporal, DBOS, Orleans, Hatchet/Autogen) plus synthesis matrix",
+          "status": "decomposed",
+          "task_id": "objective"
+        },
+        "sender": "controller",
+        "status": "acked",
+        "task_id": "objective"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-1506f19d39cd537535f1a112",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-1",
+          "artifact": {
+            "base_revision": "task-1506f19d39cd537535f1a112",
+            "digest": "sha256:51ea8ad142ea570db0c6728de8af2209e595cff16fcf6c61cedfe0fa45dce868",
+            "media_type": "application/json",
+            "producer": "agent-1",
+            "schema_version": 1,
+            "size": 8003,
+            "task": "orleans-virtual-actors",
+            "uri": "cas://sha256/51ea8ad142ea570db0c6728de8af2209e595cff16fcf6c61cedfe0fa45dce868"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-3e0b51bb1f08480cdfea07bb",
+              "recipient": "collector",
+              "task_id": "orleans-virtual-actors"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-e71a4c9b6bbdd1ed895aa297",
+              "recipient": "collector",
+              "task_id": "orleans-virtual-actors"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Microsoft Orleans (dotnet/orleans) implements the Virtual Actor (grain) model: grains are single-threaded, auto-activated/deactivated, location-transparent entities with at-most-once turn execution and optional persistence providers; cluster membership uses a table-backed protocol with silo-to-silo routing. Compared to Mansio's database-first mailbox/lease/ACK/CAS design, Orleans provides mature virtual-actor lifecycle and multi-silo topology but lacks explicit mailbox leases, fencing tokens, typed envelope ACK, and CAS artifact primitives\u2014relying instead on activation single-threading, reminders, and storage etags.",
+          "status": "completed",
+          "task_id": "orleans-virtual-actors"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "orleans-virtual-actors"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [
+          "temporal-durable-execution",
+          "dbos-transact-workflows",
+          "orleans-virtual-actors",
+          "hatchet-autogen-queues"
+        ],
+        "message_id": "task-7250585c7737c2a8526d17be",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-3",
+          "artifact": {
+            "base_revision": "task-7250585c7737c2a8526d17be",
+            "digest": "sha256:f0d76e3a07d7785e06e4881faaf6797ca0915fab19bdc69b1a5e8acd71af40c0",
+            "media_type": "text/markdown",
+            "producer": "agent-3",
+            "schema_version": 1,
+            "size": 16687,
+            "task": "synthesis",
+            "uri": "cas://sha256/f0d76e3a07d7785e06e4881faaf6797ca0915fab19bdc69b1a5e8acd71af40c0"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-673b917bd1a4f7c6fa2a4996",
+              "recipient": "collector",
+              "task_id": "synthesis"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-8ae01a2fda4bbe404ee397e7",
+              "recipient": "collector",
+              "task_id": "synthesis"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Mansio v1 synthesis across 4 literature studies (5 repos): Temporal (event-sourced durable execution), DBOS Transact (Postgres workflow library), Orleans (virtual actors), Hatchet (durable queue) + AutoGen (agent teams). None combine SQLite WAL mailbox + leases/fencing/ACK + typed envelopes + CAS artifacts. Comparison matrix, verified citations, design lessons, Related Work, and evidence limits produced from dependency evidence only; access date 2026-12-21.",
+          "status": "synthesized",
+          "task_id": "synthesis"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "synthesis"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-5ae17be561f81d0dca2a83bb",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-3",
+          "artifact": {
+            "base_revision": "task-5ae17be561f81d0dca2a83bb",
+            "digest": "sha256:6a4b644592221b22840ea00878e61355b15a2fc1524cdd1ff2fa0e22722ae62a",
+            "media_type": "application/json",
+            "producer": "agent-3",
+            "schema_version": 1,
+            "size": 5956,
+            "task": "temporal-durable-execution",
+            "uri": "cas://sha256/6a4b644592221b22840ea00878e61355b15a2fc1524cdd1ff2fa0e22722ae62a"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-af51cba4f55eeb94693b2f8a",
+              "recipient": "collector",
+              "task_id": "temporal-durable-execution"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-44686257552b5e5e797ea518",
+              "recipient": "collector",
+              "task_id": "temporal-durable-execution"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Temporal (temporalio/temporal, main branch 8e93fea, latest release v1.33.0 2026-12-17) is a durable execution platform forked from Uber Cadence, using event-sourced workflow history persistence, task-queue polling with lease-like dispatch, and replay-based crash recovery. Compared to Mansio's SQLite WAL mailbox + fencing leases + CAS artifacts, Temporal is a heavy multi-service Go cluster (history/matching/frontend) with durable history but without Mansio's database-first mailbox or typed-envelope CAS model.",
+          "status": "completed",
+          "task_id": "temporal-durable-execution"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "temporal-durable-execution"
+      }
+    ],
+    "unacked_task_ids": []
+  },
+  "controller_enqueued_task_ids": [
+    "objective"
+  ],
+  "dependency_gating_ok": true,
+  "distinct_worker_pids": [
+    2408648,
+    2408649,
+    2408650
+  ],
+  "error_event_count": 0,
+  "event_count": 49,
+  "event_model_cost_usd": 1.12357,
+  "event_model_tokens": 160930,
+  "events_path": "/tmp/mansio-bg-swarm-adapter-live-20261221/run/events.jsonl",
+  "events_sha256": "f31cd06a52f001c1eb5cd83454b4b779a0e0fe8e1a2b93b91d52ee6636aea16d",
+  "failure": null,
+  "host": "pding-x1",
+  "message_recipients": [
+    "board",
+    "collector"
+  ],
+  "message_send_count": 17,
+  "missing_event_fields": [],
+  "mode": "self-organizing-model",
+  "model_call_count": 6,
+  "models": [
+    "muse-spark-open"
+  ],
+  "ok": true,
+  "pids_ok": true,
+  "provenance_ok": true,
+  "quiescent": true,
+  "raw_call_count": 6,
+  "raw_calls": [
+    {
+      "agent_id": "agent-1",
+      "attempt": 1,
+      "cost_usd": 0.17568,
+      "file": "run/calls/01-agent-1-orleans-virtual-actors-a1.json",
+      "is_error": false,
+      "num_turns": 5,
+      "prompt_sha256": "0af744e81f439969cddbf6f1fbf0105b249b0a6ae14a48e3346273cd11078af4",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "f3de83011cab1e7faa703f34df6fc4e2e7afcbc7bce6b48c172d68376bd72152",
+      "task_id": "orleans-virtual-actors",
+      "timed_out": false,
+      "tokens_total": 25380,
+      "wall_ms": 59926.522
+    },
+    {
+      "agent_id": "agent-2",
+      "attempt": 1,
+      "cost_usd": 0.285335,
+      "file": "run/calls/01-agent-2-dbos-transact-workflows-a1.json",
+      "is_error": false,
+      "num_turns": 8,
+      "prompt_sha256": "9a34d4f2c2442487903656e094a96819105b87a7833fcc6fde7f2a4687e19945",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "e881097ffa6407792b6db7364c364d4f3170509b5424705c7592c393705d914e",
+      "task_id": "dbos-transact-workflows",
+      "timed_out": false,
+      "tokens_total": 45167,
+      "wall_ms": 71339.884
+    },
+    {
+      "agent_id": "agent-3",
+      "attempt": 1,
+      "cost_usd": 0.04651,
+      "file": "run/calls/01-agent-3-objective-a1.json",
+      "is_error": false,
+      "num_turns": 1,
+      "prompt_sha256": "7981a94428d3d26a4c30e793bd5c4826aad10dcd0c9cf8ae69555891e3ef7282",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "b29a4bedef54b9efc738ee955163289f3462767d2bbb18ac38a84b59397647f5",
+      "task_id": "objective",
+      "timed_out": false,
+      "tokens_total": 4542,
+      "wall_ms": 21162.249
+    },
+    {
+      "agent_id": "agent-3",
+      "attempt": 1,
+      "cost_usd": 0.120355,
+      "file": "run/calls/02-agent-3-temporal-durable-execution-a1.json",
+      "is_error": false,
+      "num_turns": 4,
+      "prompt_sha256": "ea9b3ccaf36fb1712a429f8efac89106cbf2676c9d865674dbb6019fb512498c",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "708b47b82c42d11798bee4b7f9d0aeef468c4c950431814306e698da5b08ee62",
+      "task_id": "temporal-durable-execution",
+      "timed_out": false,
+      "tokens_total": 16499,
+      "wall_ms": 47847.138
+    },
+    {
+      "agent_id": "agent-3",
+      "attempt": 1,
+      "cost_usd": 0.33612000000000003,
+      "file": "run/calls/03-agent-3-hatchet-autogen-queues-a1.json",
+      "is_error": false,
+      "num_turns": 7,
+      "prompt_sha256": "f3f2d46cf6659af5ba2f36ea47f0859f4e96226ccba3b8f08e7c6fa27b862551",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "8a212aac93e480bda33dad519431c36024104b071fcffbe1492671d883bb5a1b",
+      "task_id": "hatchet-autogen-queues",
+      "timed_out": false,
+      "tokens_total": 53672,
+      "wall_ms": 68346.098
+    },
+    {
+      "agent_id": "agent-3",
+      "attempt": 1,
+      "cost_usd": 0.15957,
+      "file": "run/calls/04-agent-3-synthesis-a1.json",
+      "is_error": false,
+      "num_turns": 1,
+      "prompt_sha256": "6607998b6608964a869148a32ce3ee13cfd0e5844824ee81fe5f655a7cced510",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "b489ab8468bdb1d1e8f8b52d24637d06fd8e1feeb99acf3c3429a46819e00a5a",
+      "task_id": "synthesis",
+      "timed_out": false,
+      "tokens_total": 15670,
+      "wall_ms": 63040.114
+    }
+  ],
+  "raw_total_cost_usd": 1.12357,
+  "raw_total_tokens": 160930,
+  "report_characters": 16647,
+  "report_path": "report.md",
+  "report_sha256": "f0d76e3a07d7785e06e4881faaf6797ca0915fab19bdc69b1a5e8acd71af40c0",
+  "requested_model": "sonnet",
+  "run_dir": "/tmp/mansio-bg-swarm-adapter-live-20261221/run",
+  "source_at_end": {
+    "branch": "research/background-swarm-adapter",
+    "dirty": false,
+    "head": "affaec4777f9d965dec2216089cb98552a60bf09",
+    "status": ""
+  },
+  "source_at_start": {
+    "branch": "research/background-swarm-adapter",
+    "dirty": false,
+    "head": "affaec4777f9d965dec2216089cb98552a60bf09",
+    "status": ""
+  },
+  "spawned_pids": [
+    2408648,
+    2408649,
+    2408650
+  ],
+  "stale_fence_event_count": 0,
+  "synthesized_task_id": "synthesis",
+  "task_decompose_count": 1,
+  "true_scripted_labels": {
+    "artifacts_and_messages": "Mansio LocalCas + Envelope via ack_with_messages",
+    "claiming_and_leases": "workers poll shared board + claim_specific",
+    "final_report_file": "exported from synthesis LocalCas artifact",
+    "initial_objective_publication": "scripted by controller harness",
+    "research_and_citations": "real claude -p worker calls",
+    "synthesis_and_aggregation": "worker model over acked dependency artifacts",
+    "task_decomposition": "autonomous worker model output (task_decompose event)"
+  },
+  "worker_processes": [
+    {
+      "agent_id": "agent-1",
+      "log": "run/agent-1.log",
+      "pid": 2408648,
+      "returncode": 0
+    },
+    {
+      "agent_id": "agent-2",
+      "log": "run/agent-2.log",
+      "pid": 2408649,
+      "returncode": 0
+    },
+    {
+      "agent_id": "agent-3",
+      "log": "run/agent-3.log",
+      "pid": 2408650,
+      "returncode": 0
+    }
+  ],
+  "workers_with_model_calls": {
+    "agent-1": 1,
+    "agent-2": 1,
+    "agent-3": 4
+  }
+}
