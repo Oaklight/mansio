@@ -40,7 +40,7 @@ claim/lease/ack, agent membership, delegation, dependency graph, crash
 recovery, multi-host topology, agent communication, and gaps.  Use Bash curl
 or git only to fetch/verify every cited source; never invent URLs, commits,
 paths, dates, or claims.  Return ONLY one JSON object:
-{"summary": "...", "report_markdown": "...comparison matrix, citation table, design lessons, gaps...", "findings": [{"source_title": "...", "url": "https://...", "date_text": "...", "claim": "...", "relevance": "..."}]}
+{{"summary": "...", "report_markdown": "...comparison matrix, citation table, design lessons, gaps...", "findings": [{{"source_title": "...", "url": "https://...", "date_text": "...", "claim": "...", "relevance": "..."}}]}}
 
 Objective:
 {objective}
