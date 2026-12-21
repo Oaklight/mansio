@@ -9,6 +9,9 @@ not evidence for a production multi-host deployment.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from typing import Any, Iterable, Iterator
+
 import psycopg
 
 from research.backend_contract.contract_core import (
@@ -17,6 +20,7 @@ from research.backend_contract.contract_core import (
     ContractNotFound,
     ContractStale,
     LeaseClaim,
+    OutgoingMessage,
 )
 
 SCHEMA = (
@@ -135,16 +139,14 @@ class PgBackend:
     def _validate_live(self, claim: LeaseClaim, row: dict | None, *, now: int) -> dict:
         if row is None:
             raise ContractNotFound(claim.message_id)
-        if row["status"] == "claimed" and row["claim_owner"] == claim.owner and row["fence"] == claim.fence and now >= row["lease_until_ms"]:
+        if row["status"] == "claimed" and now >= row["lease_until_ms"]:
             raise ContractStale("lease_expired")
-        if row["status"] != "claimed":
-            raise ContractInvalid(row["status"])
         if row["claim_owner"] != claim.owner or row["fence"] != claim.fence:
             raise ContractStale("fenced")
+        if row["status"] != "claimed":
+            raise ContractInvalid(row["status"])
         if row["revision"] != claim.revision:
             raise ContractStale("revision")
-        if now >= row["lease_until_ms"]:
-            raise ContractStale("lease_expired")
         return row
 
     def ack(self, claim: LeaseClaim, *, result: str = "") -> None:
@@ -174,11 +176,110 @@ class PgBackend:
                 (now, claim.message_id),
             )
 
+    def ack_with_messages(
+        self,
+        claim: LeaseClaim,
+        *,
+        result: str = "",
+        next_messages: Iterable[OutgoingMessage] = (),
+    ) -> None:
+        if not isinstance(claim, LeaseClaim):
+            raise TypeError("claim must be a LeaseClaim")
+        drafts = tuple(next_messages)
+        for draft in drafts:
+            if not isinstance(draft, OutgoingMessage):
+                raise TypeError("next_messages entries must be OutgoingMessage")
+            if not isinstance(draft.recipient, str) or not draft.recipient:
+                raise ValueError("recipient must be a non-empty str")
+            if not isinstance(draft.body, str):
+                raise TypeError("body must be str")
+            if not isinstance(draft.message_id, str) or not draft.message_id:
+                raise ValueError("message_id must be a non-empty str")
+            if not isinstance(draft.sender, str):
+                raise TypeError("sender must be str")
+            if draft.message_id == claim.message_id:
+                raise ContractConflict(draft.message_id)
+        with self.conn.transaction():
+            now = self._now_ms()
+            row = self._row(claim.message_id)
+            if row is None:
+                raise ContractNotFound(claim.message_id)
+            if (
+                row["status"] == "acked"
+                and row["claim_owner"] == claim.owner
+                and row["fence"] == claim.fence
+            ):
+                self._validate_acked_successors(drafts)
+                return
+            self._validate_live(claim, row, now=now)
+            for message_id in sorted({draft.message_id for draft in drafts}):
+                self.conn.execute(
+                    "SELECT pg_advisory_xact_lock(hashtext(%s)::bigint)",
+                    (f"msg:{message_id}",),
+                )
+            for draft in drafts:
+                existing = self.conn.execute(
+                    "SELECT recipient, sender, body FROM contract_messages WHERE id = %s",
+                    (draft.message_id,),
+                ).fetchone()
+                if existing is not None:
+                    if tuple(existing) != (draft.recipient, draft.sender, draft.body):
+                        raise ContractConflict(draft.message_id)
+                    continue
+                self.conn.execute(
+                    "INSERT INTO contract_messages (id, recipient, sender, body, "
+                    "status, revision, attempt, fence, created_at_ms, updated_at_ms) "
+                    "VALUES (%s, %s, %s, %s, 'pending', 1, 0, 0, %s, %s)",
+                    (
+                        draft.message_id,
+                        draft.recipient,
+                        draft.sender,
+                        draft.body,
+                        now,
+                        now,
+                    ),
+                )
+            self.conn.execute(
+                "UPDATE contract_messages SET status = 'acked', acked_at_ms = %s, "
+                "result = %s, revision = revision + 1, updated_at_ms = %s WHERE id = %s",
+                (now, result, now, claim.message_id),
+            )
+
+    def _validate_acked_successors(
+        self, drafts: tuple[OutgoingMessage, ...]
+    ) -> None:
+        for draft in drafts:
+            existing = self.conn.execute(
+                "SELECT recipient, sender, body FROM contract_messages WHERE id = %s",
+                (draft.message_id,),
+            ).fetchone()
+            if existing is None:
+                raise ContractInvalid(
+                    f"acked claim replay is missing next message {draft.message_id!r}"
+                )
+            if tuple(existing) != (draft.recipient, draft.sender, draft.body):
+                raise ContractConflict(draft.message_id)
+
+    @contextmanager
+    def fenced_transaction(self, claim: LeaseClaim) -> Iterator[Any]:
+        if not isinstance(claim, LeaseClaim):
+            raise TypeError("claim must be a LeaseClaim")
+        with self.conn.transaction():
+            now = self._now_ms()
+            row = self._row(claim.message_id)
+            self._validate_live(claim, row, now=now)
+            yield self.conn
+            now2 = self._now_ms()
+            row2 = self._row(claim.message_id)
+            self._validate_live(claim, row2, now=now2)
+
     def get(self, message_id: str) -> dict | None:
-        row = self.conn.execute(
-            "SELECT id, recipient, status, fence, attempt, revision, result FROM contract_messages WHERE id = %s",
-            (message_id,),
-        ).fetchone()
+        with self.conn.transaction():
+            row = self.conn.execute(
+                "SELECT id, recipient, status, fence, attempt, revision, result "
+                "FROM contract_messages WHERE id = %s",
+                (message_id,),
+            ).fetchone()
         if row is None:
             return None
         return {
@@ -187,9 +288,10 @@ class PgBackend:
         }
 
     def status(self, message_id: str) -> str | None:
-        row = self.conn.execute(
-            "SELECT status FROM contract_messages WHERE id = %s", (message_id,)
-        ).fetchone()
+        with self.conn.transaction():
+            row = self.conn.execute(
+                "SELECT status FROM contract_messages WHERE id = %s", (message_id,)
+            ).fetchone()
         return None if row is None else str(row[0])
 
     def close(self) -> None:

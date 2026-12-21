@@ -8,8 +8,9 @@ shared-database experiment).
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Iterable, Protocol
 
 
 class ContractError(Exception):
@@ -44,6 +45,16 @@ class LeaseClaim:
     raw: object = None
 
 
+@dataclass(frozen=True, slots=True)
+class OutgoingMessage:
+    """Deterministic successor message to enqueue atomically with an ACK."""
+
+    recipient: str
+    body: str
+    message_id: str
+    sender: str = ""
+
+
 class Backend(Protocol):
     name: str
 
@@ -51,6 +62,14 @@ class Backend(Protocol):
     def claim(self, recipient: str, owner: str, *, lease_ms: int) -> LeaseClaim | None: ...
     def ack(self, claim: LeaseClaim, *, result: str = "") -> None: ...
     def release(self, claim: LeaseClaim) -> None: ...
+    def ack_with_messages(
+        self,
+        claim: LeaseClaim,
+        *,
+        result: str = "",
+        next_messages: Iterable[OutgoingMessage] = (),
+    ) -> None: ...
+    def fenced_transaction(self, claim: LeaseClaim) -> AbstractContextManager[Any]: ...
     def get(self, message_id: str) -> dict | None: ...
     def status(self, message_id: str) -> str | None: ...
     def close(self) -> None: ...
