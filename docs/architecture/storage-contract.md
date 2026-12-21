@@ -96,3 +96,36 @@ choose consistency/availability tradeoffs and test clock skew, failover,
 network partitions, and contention explicitly. Until such a topology is
 tested, claims stay scoped to the single-host reference results and the
 bounded loopback backend-portability experiment.
+
+## Portability gaps and multi-host experiment plan
+
+The loopback PostgreSQL subset is a portability existence proof, not a
+multi-host deployment result. Current gaps are recorded with the RQ3 H3.3
+study in `research/rq3_longhorizon/README.md`:
+
+- **Backend parity:** additive L1 APIs (`ack_with_messages`,
+  `fenced_transaction`), query/iteration APIs used by L2/L3, and schema
+  migration behavior are not yet implemented or tested on PostgreSQL.
+- **Clock authority and lease semantics:** lease expiry currently uses the
+  caller's clock; multi-host requires a defined time source or bounded-skew
+  lease protocol with clock-skew tests.
+- **Network and failover faults:** dropped connections, ambiguous ACK,
+  transaction retry/serialization errors, failover, replication lag,
+  partition/split-brain, and fencing-epoch takeover are untested.
+- **Locality of CAS and effect journal:** `LocalCas` and the worker's
+  SQLite effect journal are local to one host; remote artifact handoff and
+  cross-host crash/resume need shared, access-controlled storage or explicit
+  cross-host fencing.
+- **Concurrency and operations:** deterministic lock ordering/deadlock tests
+  under real latency, auth/TLS, pooling, backup/restore, and sustained load
+  are not covered.
+
+Next bounded experiment (after the loopback subset): complete the additive L1
+contract on `PgBackend` and rerun the contract suite with injected connection
+loss and retry faults; then move PostgreSQL and CAS stand-ins to separate
+hosts over real TCP, run 2+ worker hosts through crash/restart, stale-claim
+reclaim, clock skew, and network partition with pre-registered stop conditions
+and no Lambda10/production load; measure duplicate effects, correctness,
+latency, and lease anomalies. Until that evidence exists, claims remain
+scoped to single-host SQLite WAL and loopback PostgreSQL semantics; no
+distributed guarantee is claimed.
