@@ -840,3 +840,58 @@ Every experiment entry must record, or explicitly mark unavailable:
   CIs; shapes not full orthogonal factorial (queue depth/agents/projects
   partly coupled); shared gateway/provider variance; local SQLite WAL only; no
   multi-host/PostgreSQL/failover/NFS claim; `cost_usd=null`.
+
+### 2026-12-21 — RQ3 H3.6 additive L1 contract parity and cross-host failure study (SQLite local vs PostgreSQL remote)
+
+- **Status:** bounded live experiment completed at clean commit
+  `f475f5478b28f1cb10dbce599013e1bfc09b3722`; results/checksums committed; no
+  Lambda10/high-load; no API key/password recorded; no partition/failover or
+  NFS SQLite WAL claim. Coordinated scope with paper agent before committing.
+- **Raw artifact:** `research/backend_contract/results/additive_study.json`
+  sha256 `b78f85a390e40b331803e9c6cc8f4c58543c1b024074f070439d655490168f3d`;
+  `research/backend_contract/SHA256SUMS` covers scripts, tests, and results.
+- **Implementation:** backend-neutral contract extended with
+  `OutgoingMessage`, `ack_with_messages`, and `fenced_transaction`.
+  `PgBackend` implements atomic ACK+deterministic successors (sorted advisory
+  locks, conflict rollback, idempotent replay), live-claim fenced transaction
+  validated before/after callback with PostgreSQL server `clock_timestamp()`,
+  and SQLite-reference error ordering; `SqliteReferenceBackend` delegates to
+  real `Mailbox` and maps contract errors. `get`/`status` wrap explicit
+  transactions so reads cannot leave implicit transactions that break later
+  writes. `test_additive_contract.py` adds 6 parameterized tests.
+  **Tradeoff/behavior change:** fence/owner mismatch is checked before status,
+  so stale old receipts after another owner's ACK can report `ContractStale`
+  instead of earlier `ContractInvalid`; historical #619 raw remains as recorded
+  and its validator now accepts either rejection class after ACK.
+- **Topology:** one temporary PostgreSQL 16.16 container on monolith bound to
+  `192.168.99.1:55433` (1 CPU/256 MB), clients from monolith and buttercup over
+  LAN TCP; SQLite WAL only as independent local files on each host; both hosts
+  checked out the same clean commit; container/work roots absent after cleanup;
+  sealed secret not written.
+- **Results:** 9/9 scenarios passed. SQLite additive suite 6/6 each host;
+  PostgreSQL additive suite 6/6 each host. Cross-host `ack_with_messages` (3
+  rounds): atomic successor visibility, idempotent replay, conflicting replay
+  `ContractConflict`, multi-draft conflict rollback. Cross-host `release` (3
+  rounds): pending fence2/rev3, stale `ack_with_messages`/`release`/`ack`
+  all `ContractStale` with no successor, reclaim fence3/attempt2/rev4, final
+  acked + successor pending. Cross-host `fenced_transaction` (3 rounds):
+  commit visible; callback rollback; lease expiry inside callback ->
+  `ContractStale`/rollback/fence2 reclaim; SIGKILL while open -> invisible
+  before/after kill (0/0), reclaim, stale rejected; commit-then-SIGKILL lost
+  response -> exactly 1 journal row both hosts, ack succeeds. Uncertain commit
+  `ack_with_messages` (3 rounds): SIGKILL after commit before output; host B
+  observes acked + successor pending; replay idempotent; conflict replay
+  `ContractConflict`. Timeout before commit (3 rounds): open fenced journal
+  invisible, `pg_terminate_backend` from buttercup -> holder AdminShutdown /
+  connection_lost, journal stays absent, reclaim fence2/attempt2, stale ops
+  `ContractStale`, new ack+successor commits. Summary: 9 SIGKILL + 3
+  `pg_terminate_backend` injections.
+- **Limits/negative findings:** bounded additive subset only; remaining L1
+  APIs (`claim_specific`, `supersede`, `renew`, list/scan), schema migration,
+  L2/L3/CAS/effect-journal multi-host, partitions, failover, replication,
+  split-brain, clock-skew injection, and sustained load are untested and not
+  claimed. Arbitrary asynchronous commit timing is not characterized; only
+  committed/lost-response and aborted-before-commit outcomes were injected.
+  An earlier run exposed a shared-PostgreSQL test-isolation bug in the new
+  test's journal assertions; fixed with unique per-run prefixes and final clean
+  run passed.

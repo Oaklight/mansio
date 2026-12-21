@@ -37,12 +37,15 @@ sender, body)`:
   does not duplicate effects.
 - **Recovery:** an expired claim is requeued while below `max_attempts`, then
   moves to `dead`; recovery is lazy on claim in both tested backends.
-- **Additive L1 API (SQLite reference and Postgres contract scope):**
-  atomic `release` and atomic ACK+successor (`ack_with_messages`), plus a
-  fenced transaction seam, are part of the target contract; the bounded
-  backend-portability study covers the core claim/lease/fence/ack/release/
-  replay/recovery subset. Remote/shared support for the remaining additive
-  APIs is future work and is not claimed here.
+- **Additive L1 API (SQLite reference and PostgreSQL bounded scope):**
+  atomic `release`, atomic ACK+successor (`ack_with_messages`), and a fenced
+  transaction seam are part of the target contract. The original loopback and
+  core two-host studies covered the core claim/lease/fence/ack/release/replay/
+  recovery subset; the H3.6 additive study (`research/backend_contract/README.md`)
+  implements and tests `release`, `ack_with_messages`, and
+  `fenced_transaction` on PostgreSQL plus the SQLite reference. Remaining
+  additive/query APIs (`claim_specific`, `supersede`, `renew`, list/scan) and
+  schema migration are not covered.
 
 The contract requires linearizable/transactional conditional updates for the
 same message/recipient key. How that is achieved is backend-specific (for
@@ -78,9 +81,11 @@ The original PostgreSQL test ran on loopback against a local container. A
 later bounded two-host LAN study (`research/backend_contract/README.md`, RQ3
 H3.5) ran the same core contract tests from both monolith and buttercup
 against one shared PostgreSQL 16 container on monolith, plus cross-host
-claim/fencing/SIGKILL/session-termination scenarios. It remains a core-contract
-subset only: no additive L1 API parity, no shared CAS/effect journal, no
-failover/partition/replication/clock-skew/sustained-load evidence, and no
+claim/fencing/SIGKILL/session-termination scenarios. The H3.6 additive study
+extends this to `release`, `ack_with_messages`, and `fenced_transaction`
+with cross-host failure injection (SIGKILL, session loss, uncertain commit,
+stale fencing). These remain bounded subsets: no shared CAS/effect journal,
+no failover/partition/replication/clock-skew/sustained-load evidence, and no
 production claim.
 
 ## Deployment topology matrix
@@ -90,7 +95,7 @@ production claim.
 | One process / threads | SQLite WAL file | #606 deterministic DAG, crash/stale, fair baseline | model-scale loads, long horizon |
 | Multiple local processes | SQLite WAL file | #604 crash subprocess, #608/#605 tests | multi-host, network partitions |
 | Remote/shared DB (several clients, loopback) | PostgreSQL 16 experiment | core contract conformance (6 tests; 12 combined) | multi-host deployment, failover, sustained load |
-| Two-host LAN shared DB (monolith + buttercup) | PostgreSQL 16 temporary container on monolith over TCP | core contract from both hosts (6+6 tests), cross-host claim race (48 claims, 1 winner/round), SIGKILL + session-termination lease reclaim, cross-host fencing, idempotent replay (`research/backend_contract/results/multihost_study.json`) | additive L1 parity, L2/L3/CAS/journal multi-host support, network partition, failover/replication/split-brain, clock-skew injection, sustained load |
+| Two-host LAN shared DB (monolith + buttercup) | PostgreSQL 16 temporary container on monolith over TCP | core contract from both hosts (6+6 tests), cross-host claim race (48 claims, 1 winner/round), SIGKILL + session-termination lease reclaim, cross-host fencing, idempotent replay (`results/multihost_study.json`); H3.6 additive `ack_with_messages`/`release`/`fenced_transaction`, cross-host rollback/visibility, SIGKILL open/commit, session-loss timeout, stale fencing (`results/additive_study.json`) | full L1 API parity, L2/L3/CAS/journal multi-host support, network partition, failover/replication/split-brain, clock-skew injection, sustained load |
 | Multi-host production topology | not provided by local SQLite | design requirements only | all production claims remain unverified |
 
 ## Requirements for a multi-host backend
@@ -111,10 +116,14 @@ The loopback PostgreSQL subset is a portability existence proof, not a
 multi-host deployment result. Current gaps are recorded with the RQ3 H3.3
 study in `research/rq3_longhorizon/README.md`:
 
-- **Backend parity:** additive L1 APIs (`ack_with_messages`,
-  `fenced_transaction`), query/iteration APIs used by L2/L3, and schema
-  migration behavior are not yet implemented or tested on PostgreSQL. The
-  two-host study covers only the core contract subset over LAN TCP.
+- **Backend parity:** the H3.6 bounded subset now covers `release`,
+  `ack_with_messages`, and `fenced_transaction` on PostgreSQL, matching the
+  SQLite reference for the tested cases. Remaining L1 APIs (`claim_specific`,
+  `supersede`, `renew`, list/scan queries), schema migration behavior, and
+  L2/L3/CAS/effect-journal integration are still not implemented or tested on
+  PostgreSQL. The PostgreSQL error-order alignment means stale old receipts
+  after another owner's ACK can report `ContractStale` instead of the earlier
+  `ContractInvalid`; see `research/backend_contract/README.md`.
 - **Clock authority and lease semantics:** the SQLite reference uses its local
   caller clock, while `PgBackend` takes lease time from PostgreSQL server
   `clock_timestamp()` (so the two-host study did not use client clocks for
@@ -132,11 +141,10 @@ study in `research/rq3_longhorizon/README.md`:
   under real latency, auth/TLS, pooling, backup/restore, and sustained load
   are not covered.
 
-Next bounded experiment after the two-host core-contract study: complete the
-additive L1 contract on `PgBackend` and rerun the suite with injected
-connection loss/retry faults; then test shared-ish CAS/effect-journal
-boundaries, clock-skew injection, network partition, failover/replication,
-and sustained load with pre-registered stop conditions and no
-Lambda10/production load. Until that evidence exists, claims remain scoped to
-single-host SQLite WAL, loopback PostgreSQL, and the bounded two-host LAN
-core-contract study; no full distributed guarantee is claimed.
+Next bounded experiments after the additive subset: complete remaining L1 API
+parity and schema migration tests, test shared-ish CAS/effect-journal
+boundaries, clock-skew injection, network partition, failover/replication, and
+sustained load with pre-registered stop conditions and no Lambda10/production
+load. Until that evidence exists, claims remain scoped to single-host SQLite
+WAL, loopback PostgreSQL, and the bounded two-host LAN core + additive
+contract studies; no full distributed guarantee is claimed.
