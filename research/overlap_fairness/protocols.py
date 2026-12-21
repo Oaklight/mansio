@@ -521,20 +521,31 @@ class MinimalProjectQueue:
             self._closables.clear()
 
 
-def make_queue(protocol: str, db_path: str, *, lease_ms: int) -> Any:
+def make_queue(
+    protocol: str, db_path: str, *, lease_ms: int, max_attempts: int = 3
+) -> Any:
     if protocol == "minimal_global":
         return _TableQueue(
             db_path,
             lease_ms=lease_ms,
+            max_attempts=max_attempts,
             honor_project=False,
             table="minimal_global_tasks",
             revision=False,
         )
     if protocol == "minimal_project":
-        return MinimalProjectQueue(db_path, lease_ms=lease_ms)
+        return MinimalProjectQueue(
+            db_path, lease_ms=lease_ms, max_attempts=max_attempts
+        )
     if protocol == "fair_sqlite":
-        return FairSqlitePollingQueue(db_path, lease_ms=lease_ms)
+        return FairSqlitePollingQueue(
+            db_path, lease_ms=lease_ms, max_attempts=max_attempts
+        )
     if protocol == "mansio":
+        if max_attempts != 3:
+            raise ValueError(
+                "MailboxQueue adapter uses Mailbox default max_attempts=3"
+            )
         return MailboxQueue(Path(db_path), lease_ms=lease_ms)
     raise ValueError(f"unknown protocol {protocol!r}")
 

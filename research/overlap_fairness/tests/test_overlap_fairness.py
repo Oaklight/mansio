@@ -185,6 +185,10 @@ def test_run_trial_records_correctness_and_metrics(
     assert 0 <= m["gini_completions"] <= 1
     assert m["wait_p95_ms"] is not None
     assert m["tasks_per_s"] > 0
+    assert all(
+        row["verified"] and row["outcome"] == row["expected"]
+        for row in trial["tasks"]
+    )
 
 
 def test_analyze_pairs_seed_metrics_without_task_pseudoreplication() -> None:

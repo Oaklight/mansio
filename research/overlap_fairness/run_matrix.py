@@ -47,7 +47,7 @@ from research.overlap_fairness.workload import (  # noqa: E402
 
 DEFAULT_SEEDS = "20261221,20261222,20261223,20261224,20261225"
 DEFAULT_PROTOCOLS = ",".join(PROTOCOLS)
-CODE_FILES = ("run_matrix.py", "protocols.py", "workload.py", "analyze.py")
+CODE_FILES = ("run_matrix.py", "protocols.py", "fair_sqlite.py", "workload.py", "analyze.py")
 
 
 def _utc_now() -> str:
@@ -277,7 +277,12 @@ def _run_trial(
     db_path = trial_dir / "queue.db"
     inner: Any = None
     try:
-        inner = make_queue(protocol, str(db_path), lease_ms=config["lease_ms"])
+        inner = make_queue(
+            protocol,
+            str(db_path),
+            lease_ms=config["lease_ms"],
+            max_attempts=config["max_attempts"],
+        )
         setup_start_ns = time.perf_counter_ns()
         for task in scheduler_tasks:
             inner.add(task)
@@ -329,6 +334,9 @@ def _run_trial(
             done_by_task[ev["task_id"]] = ev
 
     cross_project_claims = sum(1 for ev in claims if not ev["allowed"])
+    result_by_task: dict[str, str] = {}
+    for result in results:
+        result_by_task.setdefault(result.task_id, str(result.outcome))
     dependency_violations: list[str] = []
     wait_ms_values: list[float] = []
     task_rows: list[dict[str, Any]] = []
@@ -359,6 +367,9 @@ def _run_trial(
                 if done is None
                 else round((done["ts_ns"] - start_ns) / 1e6, 4),
                 "wait_ms": None if wait_ms is None else round(wait_ms, 4),
+                "expected": task.expected,
+                "outcome": result_by_task.get(task.id),
+                "verified": result_by_task.get(task.id) == task.expected,
             }
         )
 
@@ -470,6 +481,7 @@ def _run_trial(
                     "op": "done",
                     "task": ev["task_id"],
                     "agent": ev["agent"],
+                    "outcome": ev.get("outcome"),
                     "rel_ms": round((ev["ts_ns"] - start_ns) / 1e6, 4),
                 }
             )
