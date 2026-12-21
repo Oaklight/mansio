@@ -36,4 +36,4 @@ f869549b8ff6002d573f8d5e9cf7101fedb8bd5d3630de83f6e869781d998c86  ./raw_calls/wo
 b09ab0f33534e11649fce018f50deff3b2667cbaaa2338b6649574c7081dcc72  ./raw_calls/worker-2-swarm-comparators-attempt1.json
 7220ef1e938aff2f4063d16927a4b641def11735d29937f41e00f1a345240bb8  ./raw_calls/worker-3-agent-protocols-attempt1.json
 db445052740226116d3fb05ce19d7f9c4b22889ce054e7b8688b4cd6b3777c37  ./raw_calls/worker-3-distributed-actors-attempt1.json
-63423ed07ffe68d81f24f06384243a89cd42f8ccac6978a7fd0743b9426e21d7  ./run_summary.json
+2d78dd612868caec0fbe68eff496f0acd6c42971a13fa76961e5e47945b421a1  ./run_summary.json

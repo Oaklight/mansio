@@ -5,9 +5,15 @@
 `/home/pding/projects/mansio-v1-background-swarm`)  
 **Host:** `pding-x1` (Linux 6.18.68-2-lts x86-64, Python 3.14.10)  
 **Run code commit:** `1acfa4e312b49ddc5417456de0d06e8c13a0a6e0` (workers executed
-this commit); results were re-exported with source-state capture at
+this clean commit; recorded explicitly in `run_summary.json` `config.run_source`);
+results were re-exported with source-state capture at
 `e5afcac7117a059f314973284694e9a3aeb19374` (`source.dirty=false` at export);
-baseline code commit `85c754ca60256708993e3b48087961c3f60937fd`  
+baseline code commit `85c754ca60256708993e3b48087961c3f60937fd`. The clean-run
+`config` (including `wall_s=374.726`) was restored from the pre-reexport
+run_summary backup after review and export now preserves it via
+`run_config.json`; the original pre-reexport source field showed execution head
+`1acfa4e` with dirty=true only because that version wrote outputs before
+capturing git state.  
 **Raw evidence:** `research/background/results/` (`run_summary.json`,
 `events.jsonl`, `raw_calls/`, `artifacts/`, `baseline_summary.json`,
 `baseline_raw.json`, `citation_audit.json`, aborted-attempt archives)  
@@ -25,9 +31,12 @@ baseline code commit `85c754ca60256708993e3b48087961c3f60937fd`
 - **Workers performed real work:** 3 OS processes (`worker-1`, `worker-2`,
   `worker-3`) ran Claude Code headless CLI (`claude -p`, version 2.1.352) with
   `--tools Bash --allowedTools Bash --permission-mode dontAsk --safe-mode
-  --strict-mcp-config --model sonnet`. The gateway mapped requested alias
-  `sonnet` to reported model **`muse-spark-open`** for all 9 calls; no fake
-  worker, canned response, or model substitution is hidden.
+  --strict-mcp-config --model sonnet`. Bash was the only exposed tool but is
+  **not an OS/filesystem sandbox** (full shell as invoking user, temp cwd);
+  a container/OS sandbox is recommended for untrusted reruns. The gateway
+  mapped requested alias `sonnet` to reported model **`muse-spark-open`** for
+  all 9 calls; no fake worker, canned response, or model substitution is
+  hidden.
 - **Not a production/distributed claim:** single-host local SQLite WAL +
   LocalCas, no live crash/fault injection, no multi-host, no statistical
   performance comparison, and final review text received orchestrator/auditor
@@ -134,6 +143,14 @@ is not claimed to exceed the baseline without a controlled rubric.
    commits/tags, corrected paths in final `LITERATURE_REVIEW.md`, and recorded
    details in `results/citation_audit.json`. GitHub API unauthenticated rate
    limit was reached during audit; later checks used raw URLs/`git ls-remote`.
+6. **Post-review harness fixes (after independent review at `8018f70`):**
+   preserved `config` on re-export (`run_config.json` + existing summary
+   fallback; restored current clean-run config) and recorded
+   `config.run_source`; validated follow-up subtask ids/schema for literature
+   tasks; sanitized export artifact filenames; guarded `--run-dir` against
+   root/home/repo/symlink/unmarked deletion; qualified README/report Bash and
+   event-field wording. Live model outputs/artifacts were not re-run or
+   changed; reviewer-identified code fixes apply to harness and future runs.
 
 ## 6. RQ3 assessment (Mansio as durable L3 coordination substrate)
 

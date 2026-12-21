@@ -14,11 +14,13 @@ and evidence artifacts, and aggregate a final report.
   artifacts with reader ACLs.
 - **Real worker agents:** 3 separate OS worker processes (`worker-1`,
   `worker-2`, `worker-3`), each invoking Claude Code headless CLI (`claude -p`)
-  with a restricted Bash tool (`--tools Bash --allowedTools Bash
-  --permission-mode dontAsk --safe-mode --strict-mcp-config`). The environment
-  gateway mapped the requested `--model sonnet` alias to reported model
-  `muse-spark-open`; this is recorded honestly in results. No worker is a fake
-  or scripted response.
+  with only the Bash tool exposed (`--tools Bash --allowedTools Bash
+  --permission-mode dontAsk --safe-mode --strict-mcp-config`). This is **not**
+  a filesystem/OS sandbox: Bash runs with the invoking user's full shell access
+  from a temp working directory; use a container/OS sandbox for untrusted
+  reruns. The environment gateway mapped the requested `--model sonnet` alias
+  to reported model `muse-spark-open`; this is recorded honestly in results.
+  No worker is a fake or scripted response.
 - **Scripted by harness/user:** only the initial objective publication by
   `coordinator` and the final audit/report assembly outside the mailbox.
 - **Autonomous by workers:** objective decomposition into 7 literature tasks +
@@ -57,9 +59,14 @@ logged. Literature workers publish JSON evidence to `LocalCas`, enqueue
 coordinator/peer messages with the artifact reference, and return optional
 follow-up subtasks. Synthesis task dependencies must all be `acked` before a
 worker may claim it; it resolves every dependency artifact through `LocalCas`
-and returns markdown. Every claim/renew/ACK records owner, fence, revision,
-attempt, lease_until_ms; model calls record requested/reported model, usage,
-tokens, cost_usd, wall_ms, raw call file path.
+and returns markdown. Claims record owner/fence/revision/attempt/lease_until_ms;
+renews record fence/revision/lease_until_ms; ACKs record fence/revision/
+ack_revision/ack_fence/artifact_digest; model calls record requested/reported
+model, usage, tokens, cost_usd, wall_ms, and raw call file path. Follow-up
+subtask ids are validated for all kinds and export filenames sanitized.
+`--run-dir` must be a dedicated path (refuses repo/home/root/symlink and
+unmarked existing directories). Exports preserve `config` via `run_config.json`
+and record the execution source in `config.run_source`.
 
 ## Reproduce (bounded live run; requires Claude CLI auth/network)
 

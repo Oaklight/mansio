@@ -248,6 +248,40 @@ def parse_json_object(text: str) -> dict[str, Any] | None:
     return None
 
 
+_TASK_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,62}")
+
+
+def validate_subtask_entries(
+    subtasks: object, *, allowed_kinds: tuple[str, ...]
+) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(subtasks, list):
+        return ["subtasks must be a list"]
+    if len(subtasks) > MAX_SUBTASKS:
+        errors.append("too many subtasks")
+    seen: set[str] = set()
+    for entry in subtasks:
+        if not isinstance(entry, dict):
+            errors.append("subtask entry must be an object")
+            continue
+        tid = entry.get("task_id")
+        if not isinstance(tid, str) or not _TASK_ID_RE.fullmatch(tid):
+            errors.append(f"invalid subtask id {tid!r}")
+            continue
+        if tid in seen or tid == OBJECTIVE_ID:
+            errors.append(f"duplicate/reserved subtask id {tid!r}")
+        seen.add(tid)
+        if entry.get("kind") not in allowed_kinds:
+            errors.append(f"invalid subtask kind for {tid!r}")
+        if not isinstance(entry.get("title"), str) or not entry["title"].strip():
+            errors.append(f"missing title for {tid!r}")
+        if not isinstance(entry.get("prompt"), str) or len(entry["prompt"].strip()) < 20:
+            errors.append(f"missing prompt for {tid!r}")
+        if not isinstance(entry.get("dependencies"), list):
+            errors.append(f"missing dependencies list for {tid!r}")
+    return errors
+
+
 def validate_result(kind: str, result: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     if kind == "objective":
@@ -322,8 +356,12 @@ def validate_result(kind: str, result: dict[str, Any]) -> list[str]:
         repositories = result.get("repositories")
         if repositories is not None and not isinstance(repositories, list):
             errors.append("repositories must be a list when present")
-        if result.get("subtasks") is not None and not isinstance(result.get("subtasks"), list):
-            errors.append("subtasks must be a list when present")
+        if result.get("subtasks") is not None:
+            errors.extend(
+                validate_subtask_entries(
+                    result.get("subtasks"), allowed_kinds=("literature",)
+                )
+            )
     elif kind == "synthesis":
         report = result.get("report_markdown")
         if not isinstance(report, str) or len(report.strip()) < 200:
@@ -566,7 +604,7 @@ def _make_outgoing(
         if not isinstance(entry, dict):
             continue
         sub_id = str(entry["task_id"])
-        if sub_id in (task_id, OBJECTIVE_ID):
+        if sub_id in (task_id, OBJECTIVE_ID) or not _TASK_ID_RE.fullmatch(sub_id):
             continue
         spec = {
             "task_id": sub_id,
@@ -1045,9 +1083,35 @@ def _git_info(root: Path) -> dict[str, Any]:
     }
 
 
+def _safe_filename(value: str) -> str:
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", value)
+    if not safe or safe in (".", ".."):
+        return "task"
+    return safe
+
+
 def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
     # Capture source state before writing generated outputs into the worktree.
     source_info = _git_info(Path(__file__).resolve().parents[2])
+    preserved_config: dict[str, Any] | None = None
+    run_config_path = run_dir / "run_config.json"
+    existing_summary_path = out_dir / "run_summary.json"
+    if run_config_path.is_file():
+        try:
+            loaded = json.loads(run_config_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                preserved_config = loaded
+        except (OSError, json.JSONDecodeError):
+            preserved_config = None
+    if preserved_config is None and existing_summary_path.is_file():
+        try:
+            loaded_summary = json.loads(existing_summary_path.read_text(encoding="utf-8"))
+            if isinstance(loaded_summary, dict) and isinstance(
+                loaded_summary.get("config"), dict
+            ):
+                preserved_config = loaded_summary["config"]
+        except (OSError, json.JSONDecodeError):
+            preserved_config = None
     mailbox = Mailbox(run_dir / "swarm.db")
     cas = LocalCas(run_dir / "cas", db_path=run_dir / "swarm.db")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1071,7 +1135,7 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
                 ref = ArtifactRef.from_json(parsed_result["artifact"])
                 raw = cas.resolve(ref, caller=AUDITOR)
                 suffix = ".md" if ref.media_type == "text/markdown" else ".json"
-                artifact_path = artifact_dir / f"{message.id}{suffix}"
+                artifact_path = artifact_dir / f"{_safe_filename(message.id)}{suffix}"
                 artifact_path.write_bytes(raw)
                 artifact_info = {
                     "digest": ref.digest,
@@ -1203,6 +1267,8 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
             ),
         },
     }
+    if preserved_config is not None:
+        summary["config"] = preserved_config
     (out_dir / "run_summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -1238,9 +1304,22 @@ def _build_worker_args(
 def run_experiment(args: argparse.Namespace) -> int:
     run_dir = Path(args.run_dir).resolve()
     out_dir = Path(args.out_dir).resolve()
+    repo_root = Path(__file__).resolve().parents[2].resolve()
+    if (
+        run_dir in (Path("/").resolve(), Path.home().resolve(), repo_root)
+        or repo_root in run_dir.parents
+        or run_dir.is_symlink()
+    ):
+        raise ValueError(f"refusing unsafe run_dir: {run_dir}")
     if run_dir.exists():
+        if not (run_dir / ".mansio-background-run").is_file():
+            raise ValueError(f"refusing to remove unmarked existing run_dir: {run_dir}")
         shutil.rmtree(run_dir)
     run_dir.mkdir(parents=True)
+    (run_dir / ".mansio-background-run").write_text(
+        "managed by research.background.swarm\n", encoding="utf-8"
+    )
+    run_source = _git_info(repo_root)
     events_path = run_dir / "events.jsonl"
     db_path = run_dir / "swarm.db"
     mailbox = Mailbox(db_path)
@@ -1343,6 +1422,7 @@ def run_experiment(args: argparse.Namespace) -> int:
     elapsed_s = round(time.monotonic() - started, 3)
     summary = export_run(run_dir, out_dir)
     config = {
+        "run_source": run_source,
         "agents": list(args.agents),
         "model": args.model,
         "lease_ms": args.lease_ms,
@@ -1366,6 +1446,10 @@ def run_experiment(args: argparse.Namespace) -> int:
         },
     }
     summary["config"] = config
+    (run_dir / "run_config.json").write_text(
+        json.dumps(config, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     (out_dir / "run_summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",

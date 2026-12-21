@@ -456,13 +456,14 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Artifacts:** `research/background/LITERATURE_REVIEW.md`,
   `research/background/SELF_ORGANIZING_SWARM_REPORT.md`,
   `research/background/results/run_summary.json` sha256
-  `63423ed07ffe68d81f24f06384243a89cd42f8ccac6978a7fd0743b9426e21d7`,
+  `2d78dd612868caec0fbe68eff496f0acd6c42971a13fa76961e5e47945b421a1`
+  (includes restored `config` and `config.run_source`),
   `events.jsonl` sha256
   `70094f689f8c38f9ec57c02c04848d17936e334e08cc274300bee2a3779dae04`,
   synthesis artifact sha256
   `2eea1bd9598568e9829a99907b21a5f9f2c3f6a6e0d1d7a3db5583a527ac3338`;
   `results/SHA256SUMS` (39 files) sha256
-  `2c640ca71033a6c78d7e60d13a77fc7d8916a3f29fa7aa07d2d322dc47a46a55`.
+  `f9a9b54ad202b55aff205b0e62be134aff899bd54c1c65d9ea652b1e5e9edf98`.
 - **RQ3 interpretation:** bounded support for durable task publication,
   worker claiming, lease/renew/fence/ACK, dependency-gated synthesis, CAS
   artifact handoff, and message logging. Gaps: dependency DAG/next-ready

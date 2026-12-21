@@ -14,6 +14,43 @@
       "acked": 9
     }
   },
+  "config": {
+    "agents": [
+      "worker-1",
+      "worker-2",
+      "worker-3"
+    ],
+    "call_timeout_s": 300.0,
+    "claude_bin": "claude",
+    "claude_cli_version": "2.1.352 (Claude Code)",
+    "lease_ms": 600000,
+    "max_budget_usd": 1.2,
+    "max_turns": 18,
+    "model": "sonnet",
+    "objective_sha256": "0fbbb8f442c9d3de5b25c15b9ed20908de8597a0bc6cf8d8d5d1c2d7c888298b",
+    "parent_timeout_s": 1200.0,
+    "parse_retries": 2,
+    "predeclared_scope": {
+      "coordination": "Mansio Mailbox SQLite WAL + Envelope + LocalCas",
+      "decomposition": "autonomous worker JSON action",
+      "initial_publication": "scripted objective enqueue by coordinator",
+      "not_claimed": "production reliability, multi-host, statistical model comparison",
+      "workers": "3 separate OS processes using Claude Code headless CLI"
+    },
+    "run_source": {
+      "branch": "research/background-swarm",
+      "dirty_at_run_start": false,
+      "head": "1acfa4e312b49ddc5417456de0d06e8c13a0a6e0",
+      "provenance": "workers started from clean commit 1acfa4e; original export source.head was 1acfa4e with dirty=true only because outputs were written before source capture; results re-exported with clean source capture at e5afcac"
+    },
+    "wall_s": 374.726,
+    "worker_returncodes": {
+      "worker-1": 0,
+      "worker-2": 0,
+      "worker-3": 0
+    },
+    "worker_timeout_s": 1200.0
+  },
   "events": [
     {
       "agent_id": "coordinator",

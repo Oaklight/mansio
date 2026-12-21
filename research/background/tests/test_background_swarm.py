@@ -13,11 +13,13 @@ from research.background.swarm import (
     BOARD,
     COORDINATOR,
     OBJECTIVE_ID,
+    _safe_filename,
     export_run,
     log_event,
     now_ms,
     run_worker,
     task_body,
+    validate_result,
 )
 
 
@@ -177,6 +179,11 @@ def test_swarm_dependencies_artifacts_messages_and_ack(tmp_path: Path) -> None:
     assert summary["checks"]["all_tasks_acked"] is True
     assert summary["model_calls"] == 4
     assert summary["model_cost_usd"] == 0.004
+    summary_path = tmp_path / "out" / "run_summary.json"
+    summary["config"] = {"wall_s": 12.5, "preserved": True}
+    summary_path.write_text(json.dumps(summary), encoding="utf-8")
+    reexported = export_run(Path(args.db).parent, tmp_path / "out")
+    assert reexported["config"] == {"wall_s": 12.5, "preserved": True}
     # Synthesis could only be claimed after both literature tasks were acked.
     claim_order = [
         event["task_id"] for event in events if event["op"] == "claim"
@@ -195,3 +202,31 @@ def test_swarm_dependencies_artifacts_messages_and_ack(tmp_path: Path) -> None:
     assert len(inbox) >= 4
     mailbox.close()
     assert now_ms() > 0
+
+
+def test_followup_subtask_validation_and_safe_export_filenames() -> None:
+    base = _fake_result("literature", "lit-a")
+    bad = dict(base)
+    bad["subtasks"] = [
+        {
+            "task_id": "../escape",
+            "kind": "literature",
+            "title": "bad",
+            "prompt": "Inspect a repository and verify the source path.",
+            "dependencies": [],
+        }
+    ]
+    assert any("invalid subtask id" in error for error in validate_result("literature", bad))
+    good = dict(base)
+    good["subtasks"] = [
+        {
+            "task_id": "follow-up-check",
+            "kind": "literature",
+            "title": "follow-up",
+            "prompt": "Verify one primary source path at the pinned commit.",
+            "dependencies": [],
+        }
+    ]
+    assert validate_result("literature", good) == []
+    assert _safe_filename("../x/y") == ".._x_y"
+    assert _safe_filename("..") == "task"
