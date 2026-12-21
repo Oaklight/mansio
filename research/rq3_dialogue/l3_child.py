@@ -8,6 +8,7 @@ from typing import Any
 from mansio_v1.artifacts import LocalCas
 from mansio_v1.envelope import Envelope
 from mansio_v1.mailbox import Mailbox
+from mansio_v1.runtime import WakeBudget
 from mansio_v1.worker import AgentWorker
 
 from research.rq3_dialogue.adapters import (
@@ -95,6 +96,11 @@ def run_l3_child(args: Any) -> None:
                 cas=cas,
                 lease_ms=args.lease_ms,
                 max_hop=args.max_hop,
+                budget=WakeBudget(
+                    max_turns=args.worker_max_turns,
+                    window_ms=600_000,
+                    cooldown_ms=60_000,
+                ),
                 marker_dir=workdir,
             )
         initialized = workdir / "initialized.json"
@@ -117,7 +123,7 @@ def run_l3_child(args: Any) -> None:
                 result = workers[agent].poll_once()
                 if result.status == "acked":
                     progress = True
-                elif result.status in ("idle", "budget_exhausted", "deferred_safe_point"):
+                elif result.status in ("idle", "deferred_safe_point"):
                     pass
                 else:
                     raise RuntimeError(

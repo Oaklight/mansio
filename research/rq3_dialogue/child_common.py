@@ -80,6 +80,7 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--safe-point-verified", action="store_true")
     parser.add_argument("--max-hop", type=int, default=16)
+    parser.add_argument("--worker-max-turns", type=int, default=100)
 
 
 def main(argv: list[str] | None = None) -> int:

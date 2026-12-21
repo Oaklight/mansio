@@ -24,13 +24,13 @@ def _args(tmp_path: Path, **overrides: object):
         "--db-root",
         str(tmp_path),
         "--projects",
-        "P1,P2",
+        "P1,P2,P3",
         "--seeds",
         "20261221",
         "--max-model-calls",
-        str(2 * TURNS_PER_PROJECT),
+        str(3 * TURNS_PER_PROJECT),
         "--max-total-tokens",
-        "25000",
+        "40000",
         "--max-wall-ms",
         "30000",
     ]
@@ -45,25 +45,26 @@ def test_both_protocols_real_sigkill_resume_and_oracle(tmp_path: Path) -> None:
     raw = run_matrix(
         args,
         seeds=[20261221],
-        projects=("P1", "P2"),
+        projects=("P1", "P2", "P3"),
         protocols=("mansio_l3", "queue_plus_app_protocol"),
     )
     assert len(raw["trials"]) == 2
     for trial in raw["trials"]:
         assert trial["ok"], trial["errors"]
-        assert trial["model_calls"] == 18
-        assert trial["crash_events"] == 2
-        assert set(trial["crash_projects"]) == {"P1", "P2"}
+        assert trial["model_calls"] == 27
+        assert trial["crash_events"] == 3
+        assert set(trial["crash_projects"]) == {"P1", "P2", "P3"}
         assert trial["final_values"] == {
             "P1": expected_value("P1", 8),
             "P2": expected_value("P2", 8),
+            "P3": expected_value("P3", 8),
         }
         assert trial["within_budget"] is True
         killed = [r for r in trial["child_runs"] if r["killed_by_harness"]]
-        assert len(killed) == 2
+        assert len(killed) == 3
         assert all(r["exit_code"] == -9 for r in killed)
         assert trial["tokens"]["total_tokens"] > 0
-        assert len(trial["messages"]) == 18
+        assert len(trial["messages"]) == 27
     assert raw["summary"]["comparison"]["queue_minus_l3"]["correctness_rate_delta"] == 0.0
     assert raw["summary"]["protocols"]["mansio_l3"]["correctness_rate"] == 1.0
     assert isinstance(raw["source_dirty"], bool)

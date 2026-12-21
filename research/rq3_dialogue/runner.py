@@ -108,6 +108,8 @@ def _child_cmd(
         str(args.temperature),
         "--max-hop",
         str(TURNS_PER_PROJECT + 2),
+        "--worker-max-turns",
+        str(args.worker_max_turns),
     ]
     if safe_point_verified:
         cmd.append("--safe-point-verified")
@@ -592,6 +594,7 @@ def run_matrix(
             "temperature": args.temperature,
             "request_timeout_s": args.request_timeout,
             "lease_ms": args.lease_ms,
+            "l3_worker_wake_budget_max_turns": args.worker_max_turns,
         },
         "seeds": seeds,
         "protocols": list(protocols),
@@ -613,12 +616,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--host", default="rosetta.service.oaklight.top")
     parser.add_argument("--connect-to", default="rosetta.service.oaklight.top:443")
     parser.add_argument("--request-timeout", type=float, default=20.0)
-    parser.add_argument("--max-call-tokens", type=int, default=256)
+    parser.add_argument("--max-call-tokens", type=int, default=512)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--lease-ms", type=int, default=25000)
     parser.add_argument("--max-model-calls", type=int, default=0)
-    parser.add_argument("--max-total-tokens", type=int, default=25000)
+    parser.add_argument("--max-total-tokens", type=int, default=40000)
     parser.add_argument("--max-wall-ms", type=int, default=240000)
+    parser.add_argument("--worker-max-turns", type=int, default=100)
     parser.add_argument("--seeds", default="20261221,20261222,20261223")
     parser.add_argument("--projects", default="P1,P2,P3")
     parser.add_argument("--protocols", default="mansio_l3,queue_plus_app_protocol")

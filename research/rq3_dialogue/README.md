@@ -76,8 +76,10 @@ model parameters, `LocalCas` artifact store, and budgets.
    model call.
 
 Matched run budgets: 3 agents, model `inkling-2-small`, temperature 0,
-`max_tokens=256` per call, request timeout 20 s, lease 25000 ms, max 27 model
-calls/trial, max 25000 gateway-reported tokens/trial, max 240000 ms wall/trial.
+`max_tokens=512` per call, request timeout 20 s, lease 25000 ms, L3 worker
+wake budget `max_turns=100` per agent (non-binding; baseline has no equivalent
+wake cap under the trial cap), max 27 model calls/trial, max 40000
+gateway-reported tokens/trial, max 240000 ms wall/trial.
 Seeds `20261221,20261222,20261223` (seeds vary project order only; temperature
 0 and deterministic prompts). Each protocol/seed is one trial; per host 2
 protocols x 3 seeds = 6 trials; monolith and buttercup run independently.
