@@ -1,0 +1,16 @@
+log_kind=hand-curated summary log; NOT raw stdout/stderr transcript
+manifest_assembled_at_utc=2026-12-19T23:59:20Z
+source_commit=b4d5bc0d40234a9040369f0ff26da197183055a6
+script_sha256=28d62c4fc38fff97d3a68e361616fa82db6516696439e204739b4db15dc53b6b
+cwd=/home/pding/projects/mansio-v1-runtime-e2e
+command=timeout 300 python3 scripts/e2e_two_agent.py --workdir /tmp/mansio-v1-smoke-b4d5bc0-3117Ks
+model_requested=inkling-2-small model_returned=inkling-2-small
+probe_http_status=200 probe_finish_reason=stop probe_total_tokens=60
+turns=3 acked=3 final_pending_for_user=1
+gateway_errors=[] (script success-path literal)
+exit_code=0 (session observation; raw shell transcript not archived)
+stderr_bytes=0 (session observation; raw stderr not archived)
+api_key_recorded=false (script literal); api_key_scan=not_reproducible_from_archive
+filesystem_post_hoc_check=tmpfs /tmp (observed 2026-12-20T01:51:36Z; NOT ext4; capture-time not recorded)
+site_policy_checked_in_archive=false site_owner_specific_approval=unconfirmed authorization=user-level only
+limitations=see manifest verification_limitations (hand-curated, not raw; per-turn HTTP inferred; live tokens not reproducible)
