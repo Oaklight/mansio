@@ -30,14 +30,17 @@ Lambda10 load; no API keys recorded.
 - **Dependency-gated aggregation:** synthesis was claimed only after all 4
   literature dependencies were ACKed (claim event index 42 > last dependency
   ACK index 39), resolved dependency artifacts via LocalCas, and emitted a
-  16,687-character markdown synthesis report.
-- **Events/leases/fences/ACK:** 49 JSONL events; 6 claims, 6 renews, 6
+  16,647-character (16,687 UTF-8 byte) markdown synthesis report.
+- **Events/leases/fences/ACK:** 49 JSONL events; 1 enqueue, 6 claims, 6 `model_call`, 6 renews, 6
   artifact publishes, 6 ACKs, 17 `message_send` events (5 subtask enqueues,
-  6 worker messages, 6 reports), 1 enqueue, 1 `task_decompose`; zero
+  6 worker messages, 6 reports), 1 `task_decompose`; zero
   `error`/`stale_fence` events; every event has all required `EVENT_FIELDS`.
-  Every task used deterministic message ID, owner with PID, fence `1`,
-  attempt `1`, revision sequence 1 (enqueue) -> 2 (claim) -> 3 (renew) -> 4
-  (ACK), and recorded `lease_until_ms` (600,000 ms lease; renew extends it).
+  Each task used deterministic message ID, owner with PID, fence `1`,
+  attempt `1`, and per-task mailbox revision sequence 1 (enqueue) -> 2
+  (claim) -> 3 (renew) -> 4 (ACK), with `lease_until_ms` (600,000 ms lease;
+  renew extends it).  The controller's initial enqueue event carries
+  `fence=0`/`attempt=0`; subtask `message_send` events carry the parent's
+  revision 4.  The per-task mailbox DB rows hold the sequence above.
 - **Model usage/cost:** 6 real `claude -p` calls, 26 total turns, 160,930
   tokens, gateway-reported cost `$1.12357`, 201.25 s wall (first enqueue to
   final report enqueue).  Requested model alias `sonnet`; gateway-reported
@@ -58,7 +61,7 @@ Lambda10 load; no API keys recorded.
 | Research and citations | **Real model workers via `claude -p`** | 6 raw call files under `run/calls/`; raw stdout JSON, usage, cost, stderr preserved |
 | Messages / artifacts | **Mansio Envelope + LocalCas** | `message_send` 17; `artifact_publish` 6 with SHA-256 digests matching exported artifacts |
 | Dependency scheduling | **Worker-declared + adapter-enforced** | synthesis pending until all 4 literatures ACKed; claim index 42 after ACK 39 |
-| Synthesis/aggregation | **Autonomous worker model over ACKed artifacts** | synthesis call raw output and 16,687-char LocalCas artifact; `report.md` hash matches artifact digest |
+| Synthesis/aggregation | **Autonomous worker model over ACKed artifacts** | synthesis call raw output and 16,647-char (16,687 UTF-8 byte) LocalCas artifact; `report.md` hash matches artifact digest |
 | Static orchestration | **Separate deterministic control only** | `results/static_control/`: controller predeclares `leaf-0`, `leaf-1`, `synth-0`; `task_decompose_count == 0`, `agent_created_task_ids == []`; not a model comparison |
 | Final report prose | **Worker model output, not edited** | `report.md` is the synthesis artifact; claims/citations audited below as worker output |
 
@@ -99,7 +102,7 @@ deep-dives).
   (`curl -L`).
 - Repository commit pins: **5 full 40-hex main commits, 5 HTTP 200**.
   Tag labels in the report (Temporal v1.33.0, Hatchet v0.123.4, Orleans
-  v10.4.2, DBOS 3.9.0) are real tags but their tag commits differ from the
+  v10.4.2, DBOS 3.9.0, AutoGen python-v0.7.5) are real tags but their tag commits differ from the
   pinned main HEADs (e.g., Temporal tag commit `27a8c6b8...` vs main
   `8e93fea...`); the report table does not list separate tag SHAs, so treat
   tag labels as version context, not pinned tag commits.
@@ -178,5 +181,48 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m research.background_swarm.c
   messages, artifacts, and synthesis remain inspectable in raw events/CAS.
 - No crash/fault injection in this live model run (deterministic crash/restart
   test covers lease reclaim in `tests/test_swarm_crash_restart.py`).
-- Independent peer audit of the live model run is pending; this report records
-  implementer verification and raw evidence.
+- Independent peer audit of the live model run completed on 2026-12-21
+  (verdict: PASS, no blockers; see Section 9).  This report records
+  implementer verification, raw evidence, and the audit verdict.
+
+
+## 9. Independent audit (read-only, 2026-12-21)
+
+A separate read-only audit was run against commit `0dcb37e` and the raw
+original run directory.  Scope: code path from controller to 3 OS worker
+processes to `claude -p`; 6 raw call files against events/artifacts/summary;
+dynamic decomposition and shared-board `claim_specific`; dependency gating;
+event fields, deterministic IDs, leases, fences, revisions, ACKs, hashes;
+static control; live URL/commit/path checks; and hygiene (tests, ruff, secret
+scan, artifact verifier, path leak scan).
+
+Verdict: **PASS — no audit blockers.**  Findings recorded by the audit:
+
+- Three distinct worker PIDs match across summary, worker logs, and event
+  `pid`/`owner` fields; each worker has at least one of the 6 model calls;
+  raw call output, usage, cost, prompt hashes, and artifacts are consistent;
+  no canned/fallback production path.
+- Controller enqueued only `objective`; the model created 5 subtasks and the
+  synthesis dependencies; synthesis claim event index 42 follows the last
+  dependency ACK index 39; the synthesis prompt contains all 4 dependency
+  artifacts.
+- All 49 events carry required fields; zero error/stale-fence events; no
+  duplicate claim/ACK; per-task mailbox revisions are 1->2->3->4 with fence 1
+  and attempt 1; deterministic IDs and LocalCas/report hashes match.
+- The deterministic static control is labeled correctly and is not a matched
+  model baseline.
+- Live citation audit: 21/21 URLs and 5/5 full main commit pins returned HTTP
+  200; 16/22 source paths returned 200, 4 are directory raw-URL 404s, and 2
+  file paths 404 (disclosed in Section 5); tag labels are real tags whose
+  commits differ from the main pins (disclosed in Section 5).
+- Minor text discrepancies found by the audit were corrected in this report:
+  synthesis report length (16,647 characters / 16,687 UTF-8 bytes), complete
+  49-event breakdown including `model_call`, precise fence/revision wording,
+  and adding AutoGen `python-v0.7.5` to the tag disclosure.
+
+Audit limits: process/PID/model-call evidence is internally consistent
+single-host run evidence without external OS-level attestation; the live run
+has no crash/fault injection and no peer-to-peer dialogue (messages route to
+the collector); n=1.  The raw worker-authored `report.md` is unedited model
+prose and overstates path verification; Section 5 is the authoritative
+citation audit.
