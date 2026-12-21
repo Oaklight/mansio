@@ -152,3 +152,107 @@ APIs or to L2/L3/CAS/effect-journal multi-host support, does not test network
 partitions, failover, replication, split-brain, clock-skew injection, sustained
 load, or production operations, and does not replace SQLite local reference
 evidence or imply network-filesystem SQLite WAL.
+
+## RQ3 H3.6 — additive L1 contract parity and cross-host failure study (SQLite local vs PostgreSQL remote)
+
+### Audit and smallest extension chosen
+
+Current `src/mansio_v1/mailbox.py` already implements additive L1 APIs
+(`release`, `ack_with_messages`, `fenced_transaction`, `OutgoingMessage`), but
+the PostgreSQL backend and backend-neutral contract stayed at the core subset.
+The smallest valuable extension is therefore:
+
+- `contract_core.py`: add `OutgoingMessage` and protocol methods
+  `ack_with_messages(...)` and `fenced_transaction(...)`.
+- `pg_backend.py`: implement atomic ACK+deterministic successors (per-message
+  advisory locks in sorted order, conflict rollback, idempotent replay),
+  live-claim fenced transaction with validation before and after the callback
+  via server `clock_timestamp()`, and error ordering aligned with the SQLite
+  `Mailbox` reference (lease expiry -> fence/owner -> status -> revision).
+  `get`/`status` now wrap explicit transactions so a read cannot leave an
+  implicit transaction that turns later writes into rolled-back savepoints.
+- `sqlite_backend.py`: delegate `ack_with_messages`, `fenced_transaction`, and
+  `release` to the real SQLite `Mailbox`, mapping `MailboxError` classes to
+  contract errors.
+- `test_additive_contract.py`: 6 parameterized tests (SQLite reference and
+  PostgreSQL) covering atomic successor enqueue/replay, conflict rollback,
+  stale fence with no successor insert, release fencing, fenced-transaction
+  commit/rollback/lease-expiry recheck, and draft validation.
+- `additive_client.py` + `run_additive_study.py`: bounded two-host study using
+  one temporary PostgreSQL 16 container on monolith over LAN TCP, local SQLite
+  only for the local-reference suites, and controlled failure injection.
+
+**Tradeoff / behavior change:** aligning PostgreSQL error ordering with the
+SQLite reference means a stale old receipt after another owner's ACK can now
+report `ContractStale` (fence/owner mismatch) instead of the earlier
+`ContractInvalid`. Historical PR #619 raw results remain recorded as observed
+under the earlier code; its validator now accepts either rejection class after
+ACK so it stays reproducible. Remaining additive APIs (`claim_specific`,
+`supersede`, `renew`, explicit recovery scans, `list_messages`), schema
+migrations, L2/L3 integration, and CAS/effect-journal multi-host support are
+still not implemented/tested on PostgreSQL.
+
+### Predeclared expectations and failure injection
+
+1. Both the 6-test additive suite on SQLite local (both hosts) and PostgreSQL
+   remote (both hosts) pass.
+2. Cross-host `ack_with_messages`: ACK + successor become visible atomically
+   to the other host; replay is idempotent; conflicting replay is rejected
+   with `ContractConflict`; a conflict in a later successor rolls back the ACK
+   and all successor inserts.
+3. Cross-host `release`: live release moves to `pending` with fence/revision
+   increment; stale receipt `ack_with_messages`/`release`/`ack` are rejected
+   with `ContractStale` and insert no successor before/after reclaim.
+4. Cross-host `fenced_transaction`: commit is visible on the other host;
+   callback exception rolls back; lease expiry during callback rolls back and
+   fences; SIGKILL while open rolls back and reclaims; commit then SIGKILL
+   leaves exactly one visible journal row and is observable/idempotent.
+5. Uncertain commit is tested for both outcomes: (a) client SIGKILL immediately
+   after a committed `ack_with_messages` / fenced write before output (other
+   host observes committed state; same replay idempotent; conflicting replay
+   rejected); (b) `pg_terminate_backend` from the other host while a fenced
+   transaction is open (connection lost before commit, journal rolled back,
+   lease expiry reclaim with fence increment, stale receipt rejected).
+   Arbitrary asynchronous commit timing is not claimed.
+6. Explicit boundary: no network partition, failover, replication,
+   split-brain, NFS SQLite WAL, sustained load, L2/L3/CAS/journal multi-host
+   support, or full distributed guarantee is claimed.
+
+### Live result (clean commit `f475f5478b28f1cb10dbce599013e1bfc09b3722`)
+
+Raw result: `results/additive_study.json` sha256
+`b78f85a390e40b331803e9c6cc8f4c58543c1b024074f070439d655490168f3d`.
+Controller ran from `pding-x1`; both remote checkouts at the same commit had
+`remote_dirty=false`; temporary PostgreSQL 16.16 container (`postgres:16-alpine`,
+`--cpus 1 --memory 256m`) on monolith bound to `192.168.99.1:55433`; cleanup
+checks `container_absent=true`, `host_a_work_root_absent=true`,
+`host_b_work_root_absent=true`; `password_recorded=false`, secret scan clean.
+
+| Scenario | Result | Observed |
+| --- | --- | --- |
+| SQLite additive suite (monolith) | PASS | 6/6 tests on local file only |
+| SQLite additive suite (buttercup) | PASS | 6/6 tests on local file only |
+| PostgreSQL additive suite (monolith) | PASS | 6/6 tests against shared remote DB |
+| PostgreSQL additive suite (buttercup) | PASS | 6/6 tests against shared remote DB |
+| Cross-host `ack_with_messages` (3 rounds) | PASS | normal ACK + successor visible both hosts; idempotent replay; conflicting replay `ContractConflict`; multi-draft conflict rolled back ACK, first new successor, and existing row unchanged |
+| Cross-host `release` + stale fencing (3 rounds) | PASS | release -> pending fence2/rev3; stale receipt `ack_with_messages`/`release`/`ack` all `ContractStale` with no successor; reclaim fence3/attempt2/rev4; reclaimer `ack_with_messages` commits; both hosts final acked + successor pending |
+| Cross-host `fenced_transaction` (3 rounds) | PASS | commit visible cross-host count 1; callback exception rollback count 0; lease expiry inside callback -> `ContractStale`, rollback, reclaim fence2/attempt2; SIGKILL while open -> uncommitted row invisible before/after kill (0/0), reclaim, stale rejected; commit-then-SIGKILL (lost response) -> journal count 1 on both hosts, ack after succeeds |
+| Uncertain commit `ack_with_messages` (3 rounds) | PASS | SIGKILL immediately after committed ACK+successor before client output; other host observes `acked` + successor pending; replay idempotent; conflicting replay `ContractConflict` |
+| Timeout before commit / session loss (3 rounds) | PASS | open fenced transaction journal row invisible (0); `pg_terminate_backend` from buttercup -> holder reports `AdminShutdown`/connection_lost; journal remains 0; reclaim fence2/attempt2; stale `ack_with_messages`/`release`/`ack` all `ContractStale`; new ACK+successor commits; both hosts final acked + successor pending |
+
+All 9/9 scenarios passed. Summary records 9 SIGKILL injections (3 open
+fenced-transaction kills, 3 fenced commit-crash, 3 ACK commit-crash) and 3
+`pg_terminate_backend` injections; each failure scenario ran 3 rounds; cleanup
+and secret checks passed. No failed assertion was suppressed: an earlier run
+exposed a shared-PostgreSQL test-isolation bug (global `caller_journal` rows
+crossed test runs); the test now uses unique per-run prefixes and the final
+clean run passed.
+
+**What this establishes / does not:** bounded evidence that the additive L1
+subset (`ack_with_messages`, `release`, `fenced_transaction`) works on both
+local SQLite reference and shared remote PostgreSQL over LAN TCP, including
+atomic rollback, cross-host visibility, stale fencing, crash/session-loss
+recovery, and both committed/uncommitted uncertain-commit outcomes. It does
+not establish full L1 API parity, L2/L3/CAS/effect-journal multi-host
+integration, network partition/failover/replication/split-brain behavior,
+clock-skew injection, sustained load, or production readiness.
