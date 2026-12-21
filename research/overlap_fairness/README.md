@@ -206,14 +206,16 @@ within-trial then median across seeds.
 
 Positive delta definition is `mansio - baseline`; for Gini/starvation/wait/CPU
 lower is favorable, for Jain/throughput higher is favorable. Against
-`minimal_project`, Mansio had no fairness advantage on any host (Jain/Gini
-slightly worse or tied), higher median starvation gap on all hosts, and lower
-verified throughput with much higher process CPU. Waiting p95 was higher in
-median on all hosts (paired CIs cross zero on local/buttercup). Against
-`fair_sqlite`, Mansio was never better on median Jain/Gini, had higher median
-wait p95 and starvation gap on all hosts (buttercup wait p95 +10.92 ms
-[4.12, 20.35]; local +4.44 [-1.61, 12.18]; monolith +5.10 [-2.30, 8.16]), and
-lower throughput/CPU worse. Against `minimal_global`, Mansio was not fairer
+`minimal_project`, paired median Jain/Gini deltas were zero or mixed (unpaired
+per-host medians were host-dependent: local Mansio 0.9948/0.0391 vs
+minimal_project 0.9931/0.0417 slightly favors Mansio; buttercup/monolith are
+equal or favor minimal_project); Mansio had higher median starvation gap on all
+hosts and lower verified throughput with much higher process CPU. Waiting p95
+was higher in median on all hosts (paired CIs cross zero on local/buttercup).
+Against `fair_sqlite`, Mansio was never better on unpaired median Jain/Gini,
+had higher median wait p95 and starvation gap on all hosts (buttercup wait p95
++10.92 ms [4.12, 20.35]; local +4.44 [-1.61, 12.18]; monolith +5.10
+[-2.30, 8.16]), and lower throughput/CPU worse. Against `minimal_global`, Mansio was not fairer
 (lower/equal median Jain, higher/equal Gini/starvation; wait p95 mixed:
 -5.62 ms on monolith, +0.19 ms local, +3.42 ms buttercup), lower throughput,
 and higher CPU; `minimal_global` is non-compliant because it leaks projects

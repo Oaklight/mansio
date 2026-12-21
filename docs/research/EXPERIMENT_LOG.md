@@ -382,8 +382,10 @@ Every experiment entry must record, or explicitly mark unavailable:
     per-agent verified counts 10-14.
   - **Negative finding / falsification:** H2.1 holds for isolated protocols
     (minimal_global leaks as expected). H2.2 is falsified for Mansio
-    superiority on this bounded workload: Mansio had no better median
-    Jain/Gini than minimal_project/fair_sqlite, higher median wait95 and
+    superiority on this bounded workload: paired median Jain/Gini deltas vs
+    minimal_project were zero or mixed (unpaired local medians slightly favor
+    Mansio 0.9948/0.0391 vs 0.9931/0.0417; buttercup/monolith equal or baseline
+    favored) and vs fair_sqlite Mansio was equal/worse; Mansio had higher median wait95 and
     starvation than fair_sqlite on all hosts, higher median starvation than
     minimal_project on all hosts (buttercup starvation_max +8.68 ms
     [3.66,34.07]), lower verified throughput on all hosts, and much higher CPU
