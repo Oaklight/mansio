@@ -442,7 +442,7 @@ adds no performance or availability superiority claim.
 
 ## RQ1/RQ3 H3.8 — predeclared cross-host ambiguous-commit and contention study for claim, release, and ack_with_messages
 
-Status: **predeclared before implementation and live execution.**
+Status: **predeclared before implementation/live; bounded live result recorded below.**
 
 ### Gap selected
 
@@ -531,4 +531,61 @@ split-brain, clock-skew injection, sustained load, or production readiness.
   `ack_with_messages` commits after lease expiry or leaves a successor; race
   has zero/two winners, wrong loser class, or torn state; cleanup or secret
   checks fail; or any failure is hidden/suppressed after observation.
+
+### Live result (clean commit `1961c1e4e7ea83a32c7c241eaf48ba99371494ac`)
+
+Raw result: `results/ambiguity_study.json` sha256
+`6e40e56e3710eeae68844d7343454cef1b4fdc782d193589cd8e5e841f73f833`;
+`SHA256SUMS` verifies 25/25 files. Controller ran from `pding-x1`; both
+remote checkouts at the same commit reported `remote_dirty=false`; temporary
+PostgreSQL 16.16 container on monolith bound to `192.168.99.1:55433`
+(`--cpus 1 --memory 256m`); cleanup checks `container_absent=true`,
+`host_a_work_root_absent=true`, `host_b_work_root_absent=true`;
+`password_recorded=false`, secret scan clean. Reference source hash:
+`src/mansio_v1/mailbox.py` sha256
+`358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd`.
+
+| Scenario | Result | Observed |
+| --- | --- | --- |
+| SQLite ambiguity suite (monolith) | PASS | 3 passed, 1 skipped (PG-only advisory test skipped), 4 deselected (2.72 s) |
+| SQLite ambiguity suite (buttercup) | PASS | 3 passed, 1 skipped, 4 deselected (2.94 s) |
+| PostgreSQL ambiguity suite (monolith) | PASS | 4 passed, 4 deselected (4.41 s) |
+| PostgreSQL ambiguity suite (buttercup) | PASS | 4 passed, 4 deselected (4.86 s) |
+| Release ambiguous commit (3 seeds) | PASS | 3/3 SIGKILL markers after commit; both hosts observe pending/payload/fence2/attempt1/revision3 with cleared owner/lease; old receipt renew/ack/release/ack_with_messages all `ContractStale`, no successor, no double mutation; fresh claim fence3/attempt2/revision4; ACK -> acked revision5 + successor pending |
+| Claim ambiguous commit (3 seeds) | PASS | 3/3 SIGKILL markers after commit; both hosts observe claimed/payload/fence1/attempt1/revision2 with future server lease; second claim returns `no_claim`; field-only receipt reconstructed from observed state ACKs -> acked revision3 + successor pending |
+| Successor advisory-lock contention (3 seeds) | PASS | holder event `successor_lock_held`, waiter observed true and expired_while_holding true all 3; blocked `ack_with_messages` rejected `ContractStale` with no successor and trigger unchanged (claimed/fence1/attempt1/revision2); reclaim-specific fence2/attempt2/revision4; ACK -> acked revision5 + successor pending |
+| Release vs `ack_with_messages` race (3 seeds) | PASS | exactly one winner per round, synchronized on server clock +4000 ms; winners were `ack_with_messages`, `release`, `ack_with_messages` (mixed); release-wins -> pending/fence2/attempt1/revision3/no successor and ACK loser `ContractStale`; ACK-wins -> acked/revision3/fence1/attempt1/one successor and release loser `ContractInvalid`; both hosts coherent, no mixed state |
+
+All 8/8 scenarios passed: 4 suites plus 4 cross-host scenarios x 3 seeds;
+6 SIGKILL injections with 6 verified commit-before-kill markers; no failed
+assertion was suppressed. No failed invariant was observed in the final
+clean run.
+
+### Reproduce
+
+```bash
+PYTHONPATH=src:. python3 -m pytest \
+  research/backend_contract/test_ambiguity_contract.py \
+  research/backend_contract/tests/test_ambiguity_helpers.py -q
+PYTHONPATH=src:. python3 -m research.backend_contract.run_ambiguity_study \
+  --out research/backend_contract/results/ambiguity_study.json \
+  --host-a oaklight.monolith --host-a-ip 192.168.99.1 \
+  --host-b oaklight.buttercup --host-b-ip 192.168.99.2 \
+  --pg-port 55433 --seeds 20261227,20261228,20261229
+```
+
+PostgreSQL contract tests skip without `MANSIO_PG_DSN`; the controller starts
+and removes its own temporary container and pinned remote checkouts.
+
+**Caveats / negative-equivalence result:** bounded contract
+parity/equivalence only; no performance, availability, fairness, or
+superiority claim. Lost-response cases inject SIGKILL only after commit and
+before client output; pre-commit aborts are not part of this study (the #621
+fenced-transaction timeout case covers a bounded pre-commit abort). The
+release-vs-ACK race had n=3 per seed set with mixed winners; that is
+mutual-exclusion/coherence evidence, not a latency or probability model. No
+network partition, failover, replication, split-brain, clock-skew injection,
+sustained load, list/scan/recovery-scan query API, schema migration, or
+L2/L3/CAS/effect-journal multi-host support is tested or claimed. No network
+filesystem SQLite WAL or full distributed guarantee is implied.
 
