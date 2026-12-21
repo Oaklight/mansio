@@ -1,6 +1,10 @@
 # Claude-native vs Mansio vs hybrid matched study
 
-Predeclared protocol: [`PROTOCOL.md`](PROTOCOL.md) (v2, 2026-12-21).
+Predeclared protocol: [`PROTOCOL.md`](PROTOCOL.md) (v2, 2026-12-21; iteration
+1 results under `results/`, immutable). Iteration 2 (v3 protocol, harness
+fixes) is preregistered in [`iteration2/PROTOCOL.md`](iteration2/PROTOCOL.md)
+with diagnosis in [`iteration2/DIAGNOSIS.md`](iteration2/DIAGNOSIS.md); its
+outputs go to `results_iteration2/`.
 
 This directory contains the executable harness for the matched three-arm
 literature/repository coordination study:
@@ -24,6 +28,14 @@ live run; preflight results are recorded under `results/preflight/`.
 ```bash
 ruff check research/claude_native_compare research/background
 python -m pytest -q research/claude_native_compare/tests/test_claude_native_compare.py
+
+# iteration 2
+python -m research.claude_native_compare.preflight \
+  --raw-root /tmp/mansio-claude-native-raw/iteration2/preflight \
+  --out-dir research/claude_native_compare/results_iteration2/preflight
+python -m research.claude_native_compare.run_arms --arm A \
+  --run-dir /tmp/mansio-it2-a/run \
+  --out-dir research/claude_native_compare/results_iteration2/A_native
 
 python -m research.claude_native_compare.preflight \
   --raw-root /tmp/mansio-claude-native-raw/preflight \

@@ -40,6 +40,7 @@ from research.claude_native_compare.common import (
     collect_native_metrics,
     common_rules,
     env_with_pythonpath,
+    install_run_helpers,
     native_team_prompt,
     save_json,
     transcript_path,
@@ -48,6 +49,7 @@ from research.claude_native_compare.native_session import (
     cleanup_session,
     run_native_arm_once,
 )
+from research.claude_native_compare.postrun import validate_outputs
 from research.claude_native_compare.watchdog import (
     CAPS_MAIN,
     CAPS_RECOVERY,
@@ -81,19 +83,30 @@ def git_info() -> dict[str, Any]:
     }
 
 
-def b_constraints(*, recovery: bool = False) -> str:
+def b_constraints(*, recovery: bool = False, run_dir: Path | None = None) -> str:
     text = common_rules(recovery=recovery)
+    validator = (
+        f"\nEvidence validator: python3 {run_dir / 'validate_evidence.py'} "
+        "<file> --task <task_id>. Before returning your JSON, write it to a "
+        "temporary file, run the validator, and fix all errors."
+        if run_dir is not None
+        else ""
+    )
     if recovery:
         return (
             text
             + "\nReturn evidence JSON for R1_recovery_probe using the schema in the "
-            "prompt. Fixed matched workload; do not create additional subtasks; "
-            "set `subtasks` to []."
+            "prompt. Prefix every Bash command with cd /tmp && so no absolute "
+            "harness path appears in prompts. Fixed matched workload; do not "
+            "create additional subtasks; set `subtasks` to []."
+            + validator
         )
     return (
         text
         + "\nFixed matched workload T1..T8 is predeclared: do not create "
-        "additional subtasks; set `subtasks` to []."
+        "additional subtasks; set `subtasks` to []. Prefix every Bash command "
+        "with cd /tmp && so no absolute harness path appears in prompts."
+        + validator
     )
 
 
@@ -245,6 +258,7 @@ def _spawn_worker(
     log_file = log_path.open("a", encoding="utf-8")
     worker_env = env_with_pythonpath()
     worker_env["MANSIO_PERSIST_SESSION"] = "1"
+    worker_env["MANSIO_EVIDENCE_CONTRACT_V2"] = "1"
     worker_env["MANSIO_B_CONSTRAINTS"] = constraints
     proc = subprocess.Popen(
         cmd,
@@ -293,9 +307,13 @@ def _partial_b_transcripts(run_dir: Path) -> list[dict[str, Any]]:
     calls_dir = (run_dir / "calls").resolve()
     dest = run_dir / "partial_transcripts"
     found: list[dict[str, Any]] = []
-    for attempt in (1, 2, 3):
-        work_dir = calls_dir / f"worker-1-{RECOVERY_TASK['task_id']}-{attempt}"
-        slug = re.sub(r"[^A-Za-z0-9]", "-", str(work_dir))
+    work_dirs = [
+        calls_dir / f"worker-1-{RECOVERY_TASK['task_id']}-{attempt}"
+        for attempt in (1, 2, 3)
+    ]
+    work_dirs.append(calls_dir / "worker-1-session")
+    for work_dir in work_dirs:
+        slug = re.sub(r"[^A-Za-z0-9]", "-", str(work_dir.resolve()))
         project_dir = Path.home() / ".claude" / "projects" / slug
         if not project_dir.is_dir():
             continue
@@ -376,13 +394,13 @@ def _run_b_lead(
         mailbox=mailbox,
         cas=cas,
         access_date=ACCESS_DATE,
-        constraints=b_constraints(),
+        constraints=b_constraints(run_dir=run_dir),
     )
     ns = argparse.Namespace(
         claude_bin="claude",
         model="sonnet",
-        max_turns=18,
-        max_budget_usd=1.2,
+        max_turns=80,
+        max_budget_usd=8.0,
         call_timeout_s=300.0,
     )
     result_obj: dict[str, Any] | None = None
@@ -448,6 +466,11 @@ def _run_b_lead(
                 "usage": usage,
                 "tokens_total": tokens_total,
                 "cost_usd": call.get("cost_usd"),
+                "cost_usd_cumulative": call.get("cost_usd_cumulative"),
+                "previous_cumulative_cost_usd": call.get(
+                    "previous_cumulative_cost_usd"
+                ),
+                "session_mode": call.get("session_mode"),
                 "raw_path": str(call.get("raw_path", "")),
             },
         )
@@ -461,7 +484,12 @@ def _run_b_lead(
         if parsed is None:
             validation_errors = ["lead result is not a JSON object"]
         else:
-            validation_errors = validate_result("synthesis", parsed)
+            validation_errors = validate_result(
+                "synthesis",
+                parsed,
+                expected_task_id="T8_synthesis",
+                strict_contract=True,
+            )
         if not validation_errors and parsed is not None:
             result_obj = parsed
             break
@@ -624,6 +652,7 @@ def run_arm_b(
         shutil.rmtree(run_dir)
     run_dir.mkdir(parents=True)
     out_dir.mkdir(parents=True, exist_ok=True)
+    install_run_helpers(run_dir, hybrid=False)
     db = run_dir / "swarm.db"
     mailbox = Mailbox(db)
     LocalCas(run_dir / "cas", db_path=db)
@@ -638,8 +667,11 @@ def run_arm_b(
     mailbox.close()
     agents = ["worker-1"] if recovery else ["worker-1", "worker-2", "worker-3"]
     lease_ms = 10_000 if recovery else 600_000
-    budget_usd = 0.8 if recovery else 1.2
-    max_turns = 12 if recovery else 18
+    # Per-invocation CLI limits equal the arm-wide total caps so the CLI does
+    # not add a stricter per-call cap than the shared total budget; the
+    # watchdog still enforces the arm-wide totals across calls.
+    budget_usd = 2.0 if recovery else 8.0
+    max_turns = 20 if recovery else 80
     config = _b_config(
         source=source,
         lease_ms=lease_ms,
@@ -666,7 +698,7 @@ def run_arm_b(
             budget_usd=budget_usd,
             max_turns=max_turns,
             worker_timeout_s=120,
-            constraints=b_constraints(recovery=True),
+            constraints=b_constraints(recovery=True, run_dir=run_dir),
         )
         deadline = time.monotonic() + 60
         claimed = False
@@ -717,7 +749,7 @@ def run_arm_b(
             budget_usd=budget_usd,
             max_turns=max_turns,
             worker_timeout_s=180,
-            constraints=b_constraints(recovery=True),
+            constraints=b_constraints(recovery=True, run_dir=run_dir),
         )
         deadline = time.monotonic() + 240
         while time.monotonic() < deadline:
@@ -744,7 +776,7 @@ def run_arm_b(
                 budget_usd=budget_usd,
                 max_turns=max_turns,
                 worker_timeout_s=900,
-                constraints=b_constraints(),
+                constraints=b_constraints(run_dir=run_dir),
             )
             for agent in agents
         ]
@@ -806,6 +838,7 @@ def run_arm_b(
         synth = out_dir / "artifacts" / "T8_synthesis.md"
         if synth.is_file():
             shutil.copy2(synth, out_dir / "report.md")
+    validate_outputs(out_dir, recovery=recovery)
     return 0
 
 
@@ -936,6 +969,7 @@ def run_native_arm(
     (run_dir / "session_id.txt").write_text(session_id + "\n", encoding="utf-8")
     (run_dir / "evidence").mkdir(exist_ok=True)
     hybrid = arm.upper() == "C"
+    install_run_helpers(run_dir, hybrid=hybrid)
     if hybrid:
         hybrid_args = [
             sys.executable,
@@ -1045,6 +1079,7 @@ def run_native_arm(
                 "result": result,
             },
         )
+    validate_outputs(out_dir, recovery=False)
     return 0
 
 

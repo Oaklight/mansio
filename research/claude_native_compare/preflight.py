@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from research.background.swarm import real_claude_call
 from research.claude_native_compare.common import (
     RESULTS,
     collect_native_metrics,
@@ -114,6 +115,68 @@ def print_probe(base_dir: Path) -> dict[str, Any]:
     }
 
 
+def persistent_session_probe(base_dir: Path) -> dict[str, Any]:
+    """Verify B worker persistent claude -p session reuse and cost deltas."""
+    import argparse as _argparse
+
+    calls = base_dir / "persistent_calls"
+    events = base_dir / "persistent_events.jsonl"
+    ns = _argparse.Namespace(
+        claude_bin="claude",
+        model="sonnet",
+        max_turns=2,
+        max_budget_usd=0.5,
+        call_timeout_s=120.0,
+    )
+    first = real_claude_call(
+        "Reply with exactly OK",
+        agent_id="worker-1",
+        task_id="preflight-1",
+        args=ns,
+        attempt=1,
+        calls_dir=calls,
+        events_path=events,
+        persist_session=True,
+    )
+    second = real_claude_call(
+        "Reply with exactly OK-2",
+        agent_id="worker-1",
+        task_id="preflight-2",
+        args=ns,
+        attempt=1,
+        calls_dir=calls,
+        events_path=events,
+        persist_session=True,
+    )
+    return {
+        "first": {k: first.get(k) for k in (
+            "session_id", "session_mode", "cost_usd", "cost_usd_cumulative",
+            "message_models", "returncode", "is_error", "subtype",
+            "transcript_exists", "raw_path",
+        )},
+        "second": {k: second.get(k) for k in (
+            "session_id", "session_mode", "cost_usd", "cost_usd_cumulative",
+            "message_models", "returncode", "is_error", "subtype",
+            "transcript_exists", "raw_path",
+        )},
+        "transcript_path": second.get("transcript_path"),
+        "pass": bool(
+            first.get("session_mode") == "new"
+            and second.get("session_mode") == "resume"
+            and first.get("session_id") == second.get("session_id")
+            and isinstance(first.get("cost_usd_cumulative"), (int, float))
+            and isinstance(second.get("cost_usd_cumulative"), (int, float))
+            and second["cost_usd_cumulative"] >= first["cost_usd_cumulative"]
+            and isinstance(second.get("cost_usd"), (int, float))
+            and second["cost_usd"] >= 0
+            and first.get("returncode") == 0
+            and second.get("returncode") == 0
+            and not first.get("is_error")
+            and not second.get("is_error")
+        ),
+    }
+
+
 def interactive_probe(base_dir: Path) -> dict[str, Any]:
     run_dir = base_dir / "native_run"
     work_dir = run_dir / "work"
@@ -183,6 +246,12 @@ def main(argv: list[str] | None = None) -> int:
     raw_root.chmod(0o700)
     print_result = print_probe(base)
     interactive_result = interactive_probe(base)
+    persistent_result = persistent_session_probe(base)
+    persistent_transcript = persistent_result.get("transcript_path")
+    if persistent_transcript and Path(persistent_transcript).is_file():
+        shutil.copy2(
+            Path(persistent_transcript), raw_root / "persistent_transcript.jsonl"
+        )
     native_raw = base / "native_run" / "native_raw"
     if native_raw.is_dir():
         shutil.copytree(native_raw, raw_root / "native_raw", dirs_exist_ok=True)
@@ -195,7 +264,15 @@ def main(argv: list[str] | None = None) -> int:
     manifest = redact_tree(raw_root, sanitized, out_dir / "redaction_manifest.json")
     print_models = sorted(set(print_result.get("message_models") or []))
     interactive_models = sorted(set(interactive_result.get("message_models") or []))
-    model_equal = bool(print_models) and print_models == interactive_models
+    persistent_models = sorted(
+        set((persistent_result.get("first") or {}).get("message_models") or [])
+        | set((persistent_result.get("second") or {}).get("message_models") or [])
+    )
+    model_equal = (
+        bool(print_models)
+        and print_models == interactive_models
+        and print_models == persistent_models
+    )
     permission_pass = bool(
         interactive_result.get("alpha_bash_observed")
         and interactive_result.get("lead_bash_observed")
@@ -212,9 +289,11 @@ def main(argv: list[str] | None = None) -> int:
         "tree_clean_gate_pass": tree_clean,
         "print": print_result,
         "interactive": interactive_result,
+        "persistent_session": persistent_result,
         "authoritative_message_models": {
             "print": print_models,
             "interactive": interactive_models,
+            "persistent_worker": persistent_models,
             "equal": model_equal,
         },
         "banner_identity_fields": {
@@ -223,7 +302,13 @@ def main(argv: list[str] | None = None) -> int:
         },
         "permission_gate_pass": permission_pass,
         "trust_dialog_seen": interactive_result.get("trust_dialog_seen"),
-        "pass": bool(model_equal and permission_pass and tree_clean),
+        "persistent_session_gate_pass": bool(persistent_result.get("pass")),
+        "pass": bool(
+            model_equal
+            and permission_pass
+            and persistent_result.get("pass")
+            and tree_clean
+        ),
         "sanitized_files": len(manifest.get("files", [])),
         "redaction_counts": manifest.get("counts"),
         "raw_local_root": str(raw_root),
@@ -238,6 +323,7 @@ def main(argv: list[str] | None = None) -> int:
                 "print_models": print_models,
                 "interactive_models": interactive_models,
                 "alpha_bash_observed": permission_pass,
+                "persistent_session_pass": result["persistent_session_gate_pass"],
                 "trust_dialog_seen": result["trust_dialog_seen"],
                 "raw_local_root": str(raw_root),
             },

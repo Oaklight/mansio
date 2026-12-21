@@ -189,7 +189,8 @@ Return ONLY one JSON object (no markdown fence, no extra prose):
   ],
   "repositories": [
     {"repo": "owner/name", "url": "https://github.com/owner/name",
-     "commit": "verified full commit SHA or unverified", "ref": "tag/branch",
+     "commit": "full 40-char lowercase hex SHA or exact unverified",
+     "ref": "tag/branch",
      "source_paths": ["path:lines"], "execution_model": "...",
      "durable_state": "...", "claim_lease_ack": "...",
      "agent_membership": "...", "dynamic_delegation": "...",
@@ -198,7 +199,7 @@ Return ONLY one JSON object (no markdown fence, no extra prose):
      "gaps": ["..."]}
   ],
   "notes_markdown": "markdown notes with citations and caveats",
-  "messages": [{"recipient": "lead|coordinator|peer", "text": "short update"}]
+  "messages": [{"recipient": "coordinator|lead|peer|alpha|beta|gamma|worker-1|worker-2|worker-3|auditor", "text": "short update"}]
 }
 For synthesis tasks include `report_markdown` with the full review.
 """
