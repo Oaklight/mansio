@@ -441,7 +441,14 @@ def cmd_claim_race(args: argparse.Namespace) -> int:
                 record: dict[str, Any] = {
                     "owner": owner,
                     "claimed": claim is not None,
-                    "claim": receipt_dict(claim) if claim is not None else None,
+                    "claim": receipt_dict(
+                        claim,
+                        backend_pid=(
+                            int(conn.conn.info.backend_pid) if claim is not None else None
+                        ),
+                    )
+                    if claim is not None
+                    else None,
                 }
                 if claim is not None:
                     try:

@@ -367,7 +367,11 @@ def validate_contract_suite(data: dict[str, Any] | None, expected: int = 6) -> d
 
 
 def validate_claim_race(
-    host_a: dict[str, Any], host_b: dict[str, Any]
+    host_a: dict[str, Any],
+    host_b: dict[str, Any],
+    *,
+    final_status_a: dict[str, Any] | None = None,
+    final_status_b: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     a = host_a.get("json") if isinstance(host_a, dict) else None
@@ -404,8 +408,15 @@ def validate_claim_race(
         if claim.get("attempt") != 1:
             errors.append(f"winner attempt {claim.get('attempt')} != 1")
         expected_result = f"winner:{winner.get('owner')}"
-        for label, payload in (("A", a), ("B", b)):
-            row = payload.get("row") or {}
+        for label, payload, final in (
+            ("A", a, final_status_a),
+            ("B", b, final_status_b),
+        ):
+            if final is not None:
+                final_json = final.get("json") or {}
+                row = final_json.get("row") or {}
+            else:
+                row = payload.get("row") or {}
             if row.get("status") != "acked":
                 errors.append(f"host {label} final status {row.get('status')!r} != acked")
             if row.get("result") != expected_result:
@@ -604,7 +615,25 @@ def run_claim_race(
             )
             res_a = fut_a.result()
             res_b = fut_b.result()
-        validation = validate_claim_race(res_a, res_b)
+        final_a = remote_client(
+            host_a,
+            work_root_a,
+            ["status", "--message-id", msg],
+            password,
+            pg_ip=pg_ip,
+            pg_port=pg_port,
+        )
+        final_b = remote_client(
+            host_b,
+            work_root_b,
+            ["status", "--message-id", msg],
+            password,
+            pg_ip=pg_ip,
+            pg_port=pg_port,
+        )
+        validation = validate_claim_race(
+            res_a, res_b, final_status_a=final_a, final_status_b=final_b
+        )
         if not validation["ok"]:
             errors.append(f"round {r}: {validation['errors']}")
         round_records.append(
@@ -616,6 +645,8 @@ def run_claim_race(
                 "duration_ms": round((time.monotonic() - started) * 1000.0, 3),
                 "host_a": res_a,
                 "host_b": res_b,
+                "final_status_a": final_a,
+                "final_status_b": final_b,
                 "validation": validation,
                 "ok": validation["ok"],
             }

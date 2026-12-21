@@ -198,3 +198,15 @@ def test_parse_and_receipt_helpers_redact_secret(monkeypatch) -> None:
     assert parse_json_lines('{"a":1}\nskip\n{"b":2}\n') == [{"a": 1}, {"b": 2}]
     assert json.loads(json.dumps(receipt))["fence"] == 1
     assert Path(__file__).exists()
+
+
+def test_validate_claim_race_uses_post_race_final_status() -> None:
+    a = {"returncode": 0, "json": _claim_race_host("A", "A-3")}
+    b_json = _claim_race_host("B", "A-3")
+    # Loser host may observe the winner's still-uncommitted ACK in its inline row.
+    b_json["row"] = {"id": "m1", "status": "claimed", "result": None, "fence": 1, "attempt": 1}
+    b_json["status"] = "claimed"
+    b = {"returncode": 0, "json": b_json}
+    final_b = {"returncode": 0, "json": {"ok": True, "row": a["json"]["row"], "status": "acked"}}
+    result = validate_claim_race(a, b, final_status_a=a, final_status_b=final_b)
+    assert result["ok"] is True, result["errors"]
