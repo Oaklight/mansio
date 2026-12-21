@@ -1,0 +1,298 @@
+{
+  "finished_at": "2026-12-21T01:04:07Z",
+  "parameters": {
+    "crash_lease_ms": 2000,
+    "db_root": null,
+    "lease_ms": 5000,
+    "out": "research/minqueue_baseline/results",
+    "poll_ms": 5.0,
+    "projects_multi": 3,
+    "seeds": "20261220,20261221,20261222",
+    "stale_lease_ms": 1000,
+    "suites": "dag,crash,stale",
+    "timeout_s": 30.0,
+    "work_ms": 2.0,
+    "workers": "1,2,4,8"
+  },
+  "provenance": {
+    "db_root_fs": "btrfs",
+    "git_head": "8b95fb0575d66f2d4936a159f8be376e786e95e9",
+    "parameters": {
+      "crash_lease_ms": 2000,
+      "db_root": null,
+      "lease_ms": 5000,
+      "out": "research/minqueue_baseline/results",
+      "poll_ms": 5.0,
+      "projects_multi": 3,
+      "seeds": "20261220,20261221,20261222",
+      "stale_lease_ms": 1000,
+      "suites": "dag,crash,stale",
+      "timeout_s": 30.0,
+      "work_ms": 2.0,
+      "workers": "1,2,4,8"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "release": "6.18.68-2-lts",
+      "system": "Linux"
+    },
+    "python": "3.14.10",
+    "script_sha256": {
+      "analyze.py": "f5d092b6df28240fc45c1781d532387d56dddbd044e9c9369819d74969c80c55",
+      "baseline_queue.py": "21c4d1727456202d45ebaf7c1808e8cff10da88fe125accc47c4726735bcf433",
+      "crash_worker.py": "da50574e01debcfe8e1775d31ba5694348fc26c422aabf47db298eca6b66e482",
+      "protocols.py": "4d6fd3271c1a641abb589d30185ca301227f254eb0eebcd2e3416215fd7e2792",
+      "run_matrix.py": "e830be886a07a3d75109b037696f44dc974a3e5ffff54f3386eb8727e9c7da7a",
+      "workload.py": "e797214917ef37439a0681fe1f8e1e50e256b75882a53bf8719defb40f8fd8b5"
+    },
+    "source_dirty": false,
+    "sqlite": "3.55.0"
+  },
+  "started_at": "2026-12-21T01:03:35Z",
+  "suite": "stale",
+  "trials": [
+    {
+      "finished_at": "2026-12-21T01:03:58Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "A_min_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T01:03:57Z",
+      "suite": "stale",
+      "trial_id": "stale-A_min_queue-s20261220"
+    },
+    {
+      "finished_at": "2026-12-21T01:03:59Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "A_min_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T01:03:58Z",
+      "suite": "stale",
+      "trial_id": "stale-A_min_queue-s20261221"
+    },
+    {
+      "finished_at": "2026-12-21T01:04:00Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "A_min_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T01:03:59Z",
+      "suite": "stale",
+      "trial_id": "stale-A_min_queue-s20261222"
+    },
+    {
+      "finished_at": "2026-12-21T01:04:01Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261220,
+      "started_at": "2026-12-21T01:04:00Z",
+      "suite": "stale",
+      "trial_id": "stale-B_min_dep_project_queue-s20261220"
+    },
+    {
+      "finished_at": "2026-12-21T01:04:02Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261221,
+      "started_at": "2026-12-21T01:04:01Z",
+      "suite": "stale",
+      "trial_id": "stale-B_min_dep_project_queue-s20261221"
+    },
+    {
+      "finished_at": "2026-12-21T01:04:03Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "B_min_dep_project_queue",
+      "seed": 20261222,
+      "started_at": "2026-12-21T01:04:02Z",
+      "suite": "stale",
+      "trial_id": "stale-B_min_dep_project_queue-s20261222"
+    },
+    {
+      "finished_at": "2026-12-21T01:04:04Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "mansio_mailbox",
+      "seed": 20261220,
+      "started_at": "2026-12-21T01:04:03Z",
+      "suite": "stale",
+      "trial_id": "stale-mansio_mailbox-s20261220"
+    },
+    {
+      "finished_at": "2026-12-21T01:04:05Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "mansio_mailbox",
+      "seed": 20261221,
+      "started_at": "2026-12-21T01:04:04Z",
+      "suite": "stale",
+      "trial_id": "stale-mansio_mailbox-s20261221"
+    },
+    {
+      "finished_at": "2026-12-21T01:04:07Z",
+      "metrics": {
+        "checks": {
+          "fence_advanced": true,
+          "final_acked": true,
+          "idempotent_replay": true,
+          "stale_ack_rejected": true,
+          "stale_release_rejected": true
+        },
+        "claim1_fence": 1,
+        "claim2_fence": 2,
+        "duplicate_effects": 0,
+        "final_status": "acked",
+        "first_complete_status": "acked",
+        "recovered_verified": 1,
+        "replay_complete_status": "replay",
+        "same_owner": true,
+        "stale_ack_rejected": true,
+        "stale_release_rejected": true
+      },
+      "protocol": "mansio_mailbox",
+      "seed": 20261222,
+      "started_at": "2026-12-21T01:04:05Z",
+      "suite": "stale",
+      "trial_id": "stale-mansio_mailbox-s20261222"
+    }
+  ]
+}
