@@ -7,7 +7,11 @@ from pathlib import Path
 import pytest
 
 from research.model_overlap.analyze import analyze
-from research.model_overlap.run_overlap_model import _run_trial
+from research.model_overlap.run_overlap_model import (
+    _balanced_protocol_order,
+    _run_trial,
+    main,
+)
 from research.model_overlap.workload import (
     build_prompt,
     build_workload,
@@ -67,7 +71,6 @@ def test_model_workload_oracle_and_strict_parser() -> None:
         assert parse_exact_integer("not-a-number") is None
         if t.stage == 0:
             prompt = build_prompt(t.payload, None)
-            assert str(t.expected) in prompt or True
             assert re.fullmatch(
                 r"Compute \(\d+ \* \d+ \+ \d+\) mod \d+\. Reply with only the integer result\.",
                 prompt,
@@ -279,3 +282,23 @@ def test_analyze_pairs_cells_without_task_pseudoreplication() -> None:
     assert summary["per_overlap_ratio"]["0.5"]["mansio"]["tasks_verified_total"] == 6
     assert "cost_usd" in summary["per_protocol"]["mansio"]["totals"]
     assert json.dumps(summary).find("api_key") == -1
+
+
+def test_balanced_protocol_order_covers_cells() -> None:
+    orders = [
+        _balanced_protocol_order(["minimal_queue_app", "mansio"], i)
+        for i in range(9)
+    ]
+    assert sum(order[0] == "minimal_queue_app" for order in orders) == 5
+    assert sum(order[0] == "mansio" for order in orders) == 4
+    assert all(sorted(order) == ["mansio", "minimal_queue_app"] for order in orders)
+
+
+def test_main_rejects_workload_with_fewer_roots_than_agents(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="projects \\* chains must be >= agents"):
+        main([
+            "--out", str(tmp_path / "unused.json"),
+            "--agents", "8",
+            "--projects", "3",
+            "--chains", "2",
+        ])

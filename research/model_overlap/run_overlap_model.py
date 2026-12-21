@@ -887,10 +887,11 @@ def run_experiment(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     cumulative_calls = 0
     cumulative_tokens = 0
     stopped_reason: str | None = None
+    cell_index = 0
     for seed in args.seeds:
         for ratio in args.overlap_ratios:
-            order = list(args.protocols)
-            random.Random(seed ^ int(ratio * 1000) ^ 0xA11CE).shuffle(order)
+            order = _balanced_protocol_order(args.protocols, cell_index)
+            cell_index += 1
             for protocol in order:
                 if time.monotonic() - suite_started > args.suite_budget_s:
                     stopped_reason = "suite_budget_s exceeded"
@@ -953,6 +954,15 @@ def run_experiment(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     return base_payload, 0
 
 
+def _balanced_protocol_order(protocols: Sequence[str], cell_index: int) -> list[str]:
+    """Rotate protocol execution order across cells so order is balanced."""
+    order = list(protocols)
+    if not order:
+        return order
+    shift = cell_index % len(order)
+    return order[shift:] + order[:shift]
+
+
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -972,7 +982,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--protocols", default=DEFAULT_PROTOCOLS)
     parser.add_argument("--agents", type=int, default=8)
     parser.add_argument("--projects", type=int, default=3)
-    parser.add_argument("--chains", type=int, default=2)
+    parser.add_argument("--chains", type=int, default=4)
     parser.add_argument("--stages", type=int, default=2)
     parser.add_argument("--lease-ms", type=int, default=120000)
     parser.add_argument("--max-attempts", type=int, default=3)
@@ -996,11 +1006,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--min-start-interval-s", type=float, default=0.2)
     parser.add_argument("--max-rpm", type=int, default=240)
     parser.add_argument("--max-tpm", type=int, default=40000)
-    parser.add_argument("--trial-max-calls", type=int, default=16)
+    parser.add_argument("--trial-max-calls", type=int, default=32)
     parser.add_argument("--trial-max-tokens", type=int, default=6000)
     parser.add_argument("--suite-budget-s", type=float, default=900.0)
-    parser.add_argument("--global-max-calls", type=int, default=320)
-    parser.add_argument("--global-max-tokens", type=int, default=125000)
+    parser.add_argument("--global-max-calls", type=int, default=600)
+    parser.add_argument("--global-max-tokens", type=int, default=120000)
     args = parser.parse_args(argv)
     args.seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
     args.overlap_ratios = [float(s.strip()) for s in args.overlap_ratios.split(",") if s.strip()]
@@ -1008,6 +1018,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     for protocol in args.protocols:
         if protocol not in ("minimal_queue_app", "mansio"):
             raise SystemExit(f"ERROR: unknown protocol {protocol!r}")
+    if args.projects * args.chains < args.agents:
+        raise SystemExit(
+            "ERROR: projects * chains must be >= agents so every agent has an "
+            "initially claimable chain root (fairness workload is otherwise structurally forced)"
+        )
     args.work_root.mkdir(parents=True, exist_ok=True)
     payload, rc = run_experiment(args)
     _write_json(args.out, payload)
