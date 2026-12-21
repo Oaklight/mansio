@@ -1046,6 +1046,8 @@ def _git_info(root: Path) -> dict[str, Any]:
 
 
 def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
+    # Capture source state before writing generated outputs into the worktree.
+    source_info = _git_info(Path(__file__).resolve().parents[2])
     mailbox = Mailbox(run_dir / "swarm.db")
     cas = LocalCas(run_dir / "cas", db_path=run_dir / "swarm.db")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1169,7 +1171,7 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
         "host": socket.gethostname(),
         "platform": platform.platform(),
         "python": sys.version.split()[0],
-        "source": _git_info(Path(__file__).resolve().parents[2]),
+        "source": source_info,
         "task_count": len(tasks),
         "tasks": tasks,
         "inbox": inbox,
