@@ -186,3 +186,41 @@ are preliminary to paper integration and require the corrections above.
 3. Fix/annotate recovery top-level `budget_exceeded` propagation in summaries/
    analysis (A/C true on resume).
 4. Keep PR #631 draft/unmerged; preserve raw archive/hashes; no Lambda10 load.
+
+## Addendum — re-audit of correction commit `a980302` / paper PR #17 `95319d9`
+
+**Date:** 2026-12-21 (follow-up re-audit)
+**Peer engineering HEAD:** `a98030261b6658b996178d33f7d58ec27fefe976`
+**Paper draft PR #17 head:** `95319d9e357cd3e45745fb1ef06a3bc9bd2d8178`
+**Verdict:** Audit corrections confirmed; classifications unchanged:
+**A FAILED, B PARTIAL, C FAILED**; R1 A incomplete/budget-exceeded, B failed,
+C failed/budget-exceeded. PR #631 remains draft/unmerged.
+
+Verified:
+- `a980302` changes only `REPORT.md`, `citation_audit.py/json`,
+  `analysis.json`, `EVIDENCE_MATRIX.md`, `EXPERIMENT_LOG.md`; raw/sanitized
+  per-arm result artifacts unchanged.
+- Reran `citation_audit.py` from an isolated archive: matches committed
+  `citation_audit.json` exactly. A: 7 invalid commit strings of 15 checked
+  across 12 unique repo entries, 1 bad URL, 12 bad source paths, 6 unresolved;
+  B: 0 invalid, 0 bad URLs, 5 bad paths, 6 unresolved; C: 0 invalid, 0 bad
+  URLs, 1 bad path. New `invalid_commits` field flags placeholders and
+  short/free-text values.
+- `analysis.json` recovery entries annotate overall `budget_exceeded=true` for
+  A/C with raw initial-phase `false` + `resume_wait=true` preserved; REPORT and
+  canonical docs explain non-propagation bug and schema/validator defect.
+- Exact-HEAD checks: 7 scoped tests pass; ruff clean; secret scan OK (488
+  tracked files); artifact verification OK (13 manifests); PR #631 CI `verify`
+  pass (56s) + GitGuardian pass; draft/open unchanged.
+
+Minor documentation corrections still required before paper integration/merge:
+1. `analysis.json` A `candidate_classification` string says “plus 12
+   invalid/short/free-text commits”; actual is **7 invalid commit strings of 15
+   checked across 12 unique repo entries** (12 also matches bad source paths).
+2. Paper draft PR #17 `95319d9` still labels itself “pre-audit” and says
+   “independent engineering audit pending”/results `898decb` in the
+   `CLAUDE_NATIVE_THREE_ARM_RESULTS.md` title/first bullet and in the
+   `NATIVE_HYBRID_EVALUATION_FRAMING.md` update, despite later audit-complete
+   sections; update those lines to audit-complete / `a980302` before merging
+   paper docs.
+
