@@ -320,10 +320,12 @@ is an explicit confounding threat rather than protocol behavior.
   shared provider/gateway variance; descriptive bootstrap CIs.
 - Starvation metrics are pre-completion-gap proxies and exclude trailing idle
   after the last completion (see caveat above); raw data permit recomputation.
-- `run_arrival.py` preserves the run-commit source bytes for provenance; newer
-  PATH Ruff 0.15.20 flags E402 on intentional post-`sys.path` imports whereas
-  repo `python3 -m ruff` 0.17.8 passes. Formatting/lint-only changes were not
-  applied post-run to avoid invalidating recorded script SHA-256s.
+- `run_arrival.py` preserves the run-commit source bytes for provenance;
+  scoped `ruff check research/overlap_arrival_skew` passes both PATH CLI
+  0.15.20 and repo `python3 -m ruff` 0.17.8 via a pyproject per-file E402
+  ignore for the intentionally frozen runner. Repo-wide Ruff has unrelated
+  pre-existing findings. Formatting/lint-only changes were not applied to the
+  run scripts post-run to avoid invalidating recorded SHA-256s.
 - Custom common worker loop replaces BipartiteScheduler drain for both
   protocols; absolute metrics may differ from #620, comparisons are matched
   within this run.

@@ -840,8 +840,9 @@ Every experiment entry must record, or explicitly mark unavailable:
   summary `8069bacb...` (`8069bacb3c8fb3bff6489bb3a47040eba7922f007c3abd862f1aa0857604702d`);
   post-hoc `outlier_sensitivity.json` sha256 `4dbe0b12...` (includes raw
   input hashes and script hash); `SHA256SUMS` `d54cebd1...` (5/5 verified;
-  13 dependency hashes match tree). `analyze_arrival.py`, runner and tests
-  unchanged since run commit; sensitivity script extended post-hoc.
+  13 dependency hashes match tree). `analyze_arrival.py` and runner unchanged
+  since run commit; tests, README/docs, sensitivity script and pyproject lint
+  scope were updated post-run.
 - **Correctness/manipulation:** both hosts 48/48 trials all-verified and within
   budget; 1152/1152 tasks, 576/576 chains each; 0 failures/invalid/wrong/
   missing/unknown/leaks/mismatches/duplicates/dependency violations/overlap/
