@@ -536,6 +536,7 @@ def main() -> int:
     ap.add_argument("--poll-ms", type=float, default=5.0)
     ap.add_argument("--lease-ms", type=int, default=5000)
     ap.add_argument("--crash-lease-ms", type=int, default=2000)
+    ap.add_argument("--stale-lease-ms", type=int, default=1000)
     ap.add_argument("--timeout-s", type=float, default=30.0)
     ap.add_argument("--suites", default="dag,crash,stale")
     ap.add_argument("--db-root", default=None)
@@ -592,7 +593,7 @@ def main() -> int:
             trials = []
             for protocol in protocols:
                 for seed in seeds:
-                    trials.append(run_stale_trial(protocol=protocol, seed=seed, lease_ms=100, db_root=db_root))
+                    trials.append(run_stale_trial(protocol=protocol, seed=seed, lease_ms=args.stale_lease_ms, db_root=db_root))
             all_results["stale"] = {
                 "suite": "stale", "started_at": run_started, "finished_at": utc_now(),
                 "parameters": vars(args), "provenance": prov, "trials": trials,
