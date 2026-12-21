@@ -35,10 +35,12 @@ from research.background.swarm import (
 )
 from research.claude_native_compare.common import (
     ROOT,
+    collect_native_metrics,
     common_rules,
     env_with_pythonpath,
     native_team_prompt,
     save_json,
+    transcript_path,
 )
 from research.claude_native_compare.native_session import (
     cleanup_session,
@@ -858,6 +860,15 @@ def run_native_arm(
         caps=CAPS_MAIN,
     )
     cleanup_session(tmux_name, session_id)
+    final_transcript = transcript_path(work_dir, session_id)
+    if final_transcript.is_file():
+        snapshot_dir = run_dir / "native_raw"
+        if snapshot_dir.is_dir():
+            shutil.copy2(final_transcript, snapshot_dir / final_transcript.name)
+        result["final_metrics"] = collect_native_metrics(work_dir, session_id)
+        result["final_transcript_sha256"] = sha256_text(
+            final_transcript.read_text(encoding="utf-8", errors="replace")
+        )
     config = {
         "arm": f"{arm.upper()}_{'hybrid' if hybrid else 'native_teams'}",
         "run_source": source,

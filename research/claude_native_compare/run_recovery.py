@@ -139,12 +139,17 @@ def _launch_native_probe_session(
     metrics = collect_native_metrics(work_dir, session_id)
     raw = session.snapshot_raw(label="after_resume_raw" if resume else "initial_raw")
     cleanup_session(tmux_name, session_id)
-    return {
+    result = {
         "tmux_name": tmux_name,
         "wait": wait_info,
         "metrics": metrics,
         "raw": raw,
     }
+    final_transcript = transcript_path(work_dir, session_id)
+    if final_transcript.is_file():
+        shutil.copy2(final_transcript, Path(raw["dest"]) / final_transcript.name)
+        result["final_metrics"] = collect_native_metrics(work_dir, session_id)
+    return result
 
 
 def run_native_recovery(
@@ -287,6 +292,7 @@ def run_native_recovery(
         "initial_metrics": initial_metrics,
         "resume_wait": resumed.get("wait"),
         "resume_metrics": resumed.get("metrics"),
+        "resume_final_metrics": resumed.get("final_metrics"),
         "recovery_wall_s": recovery_wall_s,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -298,6 +304,15 @@ def run_native_recovery(
         save_json(out_dir / "run_summary.json", hybrid_summary)
     else:
         save_json(out_dir / "recovery_summary.json", summary)
+        save_json(
+            out_dir / "run_summary.json",
+            {
+                "arm": config["arm"],
+                "source": source,
+                "config": config,
+                "recovery": summary,
+            },
+        )
     # Copy native raw snapshots for redaction/commit (raw kept locally by harness
     # path recorded in summary; sanitized copies under out_dir/sanitized_native).
     raw_dest = out_dir / "native_raw"

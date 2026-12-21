@@ -1006,7 +1006,7 @@ def run_worker(
                 }
                 payload = json.dumps(evidence_payload, indent=2, sort_keys=True).encode("utf-8")
                 media_type = "application/json"
-            readers = [COORDINATOR, AUDITOR, *AGENTS]
+            readers = [COORDINATOR, AUDITOR, *AGENTS, "lead"]
             artifact = cas.publish(
                 payload,
                 media_type=media_type,
