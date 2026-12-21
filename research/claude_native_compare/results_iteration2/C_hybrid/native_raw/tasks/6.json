@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "Project P2 agent-coordination. Minimalist swarms and shared-queue comparators. Dependencies: none",
+  "id": "6",
+  "status": "pending",
+  "subject": "T6_minimalist_swarms"
+}

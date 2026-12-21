@@ -1,0 +1,52 @@
+{
+  "counts": {
+    "home_paths": 3
+  },
+  "files": [
+    {
+      "original_sha256": "31aa84679e02951847377c070c66a90ca11bb0bbcc391a808a3c9305e02c17f5",
+      "path": "artifacts/R1_recovery_probe.json",
+      "redactions": {},
+      "sanitized_sha256": "068b45d79c9e9540a7c01b7c9c314ef966f15b108849bb9930d1adcc3976a6d0"
+    },
+    {
+      "original_sha256": "d1c0372ff08c2ab7ce01aa98f7041032c874547377d81031428fc8a60855ff87",
+      "path": "events.jsonl",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "d44a763157e6679dd565413f0bbcfff5a55b43054c9a6ee5e48492b82caf3640"
+    },
+    {
+      "original_sha256": "30aee43661b3acadd1af13f7b9da04750ad1c1da48f181c085c5d8e69f49cdbe",
+      "path": "postrun_validation.json",
+      "redactions": {},
+      "sanitized_sha256": "30aee43661b3acadd1af13f7b9da04750ad1c1da48f181c085c5d8e69f49cdbe"
+    },
+    {
+      "original_sha256": "196bb766354d718a653f50314605c271bc7778199adad1728185ed304a5c809c",
+      "path": "raw_calls/worker-2-R1_recovery_probe-attempt1-ad7e2663.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "abea61427d1359017778ca6065d614a9b7acf1e43e083e397eb87a79c0abd946"
+    },
+    {
+      "original_sha256": "a03efd59d1185a301254c2162df2029952dde8875d46f61d2f13d0444fd9e448",
+      "path": "run_summary.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "d02ca2753061a3a17f103c921cf1b61cdfd2e39bea98110ff3cea4f1addbad1c"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration2/B_recovery",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration2/B_recovery"
+}

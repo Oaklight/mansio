@@ -1,0 +1,8 @@
+{
+  "blockedBy": [],
+  "blocks": [],
+  "description": "Fetch GitHub API and README to verify archived status and commit existence.",
+  "id": "1",
+  "status": "pending",
+  "subject": "Recovery probe: verify OpenAI Swarm repository"
+}

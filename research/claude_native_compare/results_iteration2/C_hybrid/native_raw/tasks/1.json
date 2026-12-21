@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "Project P1 infrastructure-coordination. Durable workflow systems: Temporal and Cadence. Dependencies: none",
+  "id": "1",
+  "status": "pending",
+  "subject": "T1_durable_workflows"
+}

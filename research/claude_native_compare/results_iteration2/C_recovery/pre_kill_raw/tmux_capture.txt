@@ -1,0 +1,60 @@
+      {"source_title": "...", "url": "https://...", "date_text": "...",
+       "claim": "precise claim supported by the fetched source/code path",
+       "relevance": "why it matters for Mansio", "accessed": "2026-12-21"}
+    ],
+    "repositories": [
+      {"repo": "owner/name", "url": "https://github.com/owner/name",
+       "commit": "full 40-char lowercase hex SHA or exact unverified",
+       "ref": "tag/branch",
+       "source_paths": ["path:lines"], "execution_model": "...",
+       "durable_state": "...", "claim_lease_ack": "...",
+       "agent_membership": "...", "dynamic_delegation": "...",
+       "dependency_graph": "...", "crash_recovery": "...",
+       "multi_host_topology": "...", "agent_communication": "...",
+       "gaps": ["..."]}
+    ],
+    "notes_markdown": "markdown notes with citations and caveats",
+    "messages": [{"recipient": "coordinator|lead|peer|alpha|beta|gamma|worker-1|worker-2|worker-3|auditor", "text": "short update"}],
+    "subtasks": []
+  }
+  For synthesis tasks include `report_markdown` with the full review.
+
+  Each literature evidence JSON must contain task_id, kind, project, summary, >=1 finding with real fetched GitHub/docs URL and required fields, >=1 repository entry with
+  repo/url/full-40-hex-commit-or-unverified/ref/source_paths/comparison fields/gaps, notes_markdown, messages (allowed recipients), and subtasks: []. Synthesis output must contain task_id, kind, project, summary, report_markdown (>=200
+  chars), messages, and subtasks: []. Run the shared validate_evidence.py on each file and fix all errors before completion.
+  Run directory: /tmp/mansio-it2-rc2/run
+  Hybrid CLI:
+    bash /tmp/mansio-it2-rc2/run/hybrid_cli.sh --db /tmp/mansio-it2-rc2/run/hybrid.db --cas /tmp/mansio-it2-rc2/run/hybrid_cas --events /tmp/mansio-it2-rc2/run/hybrid_events.jsonl --claims-dir /tmp/mansio-it2-rc2/run/hybrid_claims
+  --lease-ms 10000 next --agent alpha --task R1_recovery_probe
+    bash /tmp/mansio-it2-rc2/run/hybrid_cli.sh --db /tmp/mansio-it2-rc2/run/hybrid.db --cas /tmp/mansio-it2-rc2/run/hybrid_cas --events /tmp/mansio-it2-rc2/run/hybrid_events.jsonl --claims-dir /tmp/mansio-it2-rc2/run/hybrid_claims
+  --lease-ms 10000 publish --agent alpha --task R1_recovery_probe --content-file <file>
+    bash /tmp/mansio-it2-rc2/run/hybrid_cli.sh --db /tmp/mansio-it2-rc2/run/hybrid.db --cas /tmp/mansio-it2-rc2/run/hybrid_cas --events /tmp/mansio-it2-rc2/run/hybrid_events.jsonl --claims-dir /tmp/mansio-it2-rc2/run/hybrid_claims
+  --lease-ms 10000 status
+
+  Thought for 2s
+
+● Recovery probe for OpenAI Swarm — fetching repo source and verifying the pinned commit.
+
+  Listed 1 directory
+
+● Agent(Spawn alpha teammate)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 2s
+
+● Lead task created and teammate alpha dispatched — I'll wait for the verification results.
+
+  Checking alpha progress
+  ⎿  $ sleep 8; cat /tmp/mansio-it2-rc2/run/evidence/R1_recovery_probe.json 2>&1 | head -n 80; echo "---STATUS---"; bash /tmp/mansio-it2-rc2/run/hybrid_cli.sh --db /tmp/mansio-it2-rc2/run/hybrid.db --cas /tmp/mansio-it2-rc2/run/hybrid_cas
+     --events /tmp/mansio-it2-rc2/run/hybrid_events.jsonl --claims-dir…
+
+✽ Leavening… (1m 0s · ↓ 991 tokens · still thinking with low effort)
+  ⎿  ◻ Recovery probe: verify OpenAI Swarm repository
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tasks · ← 1 agent · ↓ to manage
+
+  ● main
+  ◯ general-purpose  Spawn alpha teammate                                                                                                                                                                                  31s · ↓ 9.9k tokens

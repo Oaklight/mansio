@@ -1,0 +1,104 @@
+{
+  "agent_id": "worker-3",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "MCP repo contains spec + JSON Schema (schema/2026-07-28/schema.ts); old name modelcontextprotocol/specification redirects to modelcontextprotocol/modelcontextprotocol (same SHA 4f01812)",
+        "date_text": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "relevance": "Verifies rename and protocol scope for Mansio integration",
+        "source_title": "MCP README - specification repo rename verified",
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "MCP defines JSON-RPC message types and JSON Schema-based tool/resource schemas for client-server exchange",
+        "date_text": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "relevance": "Typed envelope design lesson for Mansio",
+        "source_title": "MCP JSON-RPC schema definition",
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/schema/2026-07-28/schema.ts"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "A2A canonical repo is a2aproject/A2A (google-a2a/A2A redirects to same SHA bdd9c9e); provides Agent2Agent protocol with Agent Cards",
+        "date_text": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "relevance": "Verifies A2A availability and delegation scope for Mansio A2A comparison",
+        "source_title": "A2A README - canonical org redirect",
+        "url": "https://raw.githubusercontent.com/a2aproject/A2A/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9/README.md"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "T7 done: MCP 4f01812 (rename verified), A2A bdd9c9e (a2aproject canonical) — 3 findings, 2 repo dives."
+      }
+    ],
+    "notes_markdown": "## MCP vs A2A vs Mansio\n- **Rename verification**: `modelcontextprotocol/specification` → `modelcontextprotocol/modelcontextprotocol` (same HEAD 4f01812); `google-a2a/A2A` → `a2aproject/A2A` (same HEAD bdd9c9e) confirmed via git ls-remote + curl redirect URL.\n- **Scope**: MCP = tool context (vertical), A2A = agent delegation (horizontal). Both assume reliable transport without WAL.\n- **Mansio lesson**: Wrap MCP tool calls and A2A tasks in durable envelopes with fencing leases, ACK, and CAS artifacts—Mansio adds durability they omit.\n- **Caveats**: Spec paths verified only for schema.ts + README; deeper spec sections not fetched; durability gaps inferred from absence in fetched docs.",
+    "project": "P2",
+    "repositories": [
+      {
+        "agent_communication": "JSON-RPC over stdio/SSE/HTTP; typed tool I/O via JSON Schema",
+        "agent_membership": "Static server registry per client config; no dynamic membership protocol",
+        "claim_lease_ack": "No lease/ACK/fencing; relies on transport reliability",
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "crash_recovery": "No recovery spec; client reconnects; no WAL",
+        "dependency_graph": "None; sequential tool-call loop driven by LLM",
+        "durable_state": "None built-in; stateless request/response; server may hold ephemeral resource state",
+        "dynamic_delegation": "Tool calls delegated to MCP servers; no agent-to-agent delegation",
+        "execution_model": "Client-server JSON-RPC: host/client negotiates tools/resources/prompts with MCP servers",
+        "gaps": [
+          "No durability primitives",
+          "No fencing/leases/ACK",
+          "Complementary not competing with Mansio"
+        ],
+        "multi_host_topology": "Single client to N servers (stdio/SSE/streamable HTTP); no clustering",
+        "ref": "HEAD",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "source_paths": [
+          "README.md:1-15",
+          "schema/2026-07-28/schema.ts:1-20"
+        ],
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+      },
+      {
+        "agent_communication": "JSON-RPC + SSE for streaming; parts/messages model",
+        "agent_membership": "Agent Cards (/.well-known/agent.json) for discovery; no gossip/membership",
+        "claim_lease_ack": "No fencing lease; task idempotency via Task IDs; no mandated ACK semantics",
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "crash_recovery": "Implementation-dependent; protocol silent on recovery",
+        "dependency_graph": "Task hierarchy via delegation; no global DAG engine",
+        "durable_state": "Task state (submitted/working/completed) optionally persisted by agent; not WAL-mandated",
+        "dynamic_delegation": "Core feature: agents delegate subtasks to other agents via A2A tasks",
+        "execution_model": "Task-based delegation: client sends Task to remote Agent via Agent Card discovery",
+        "gaps": [
+          "No durable mailbox guarantee",
+          "No lease fencing",
+          "Durability left to implementation"
+        ],
+        "multi_host_topology": "Federated HTTP services; decentralized discovery",
+        "ref": "HEAD",
+        "repo": "a2aproject/A2A",
+        "source_paths": [
+          "README.md:1-15"
+        ],
+        "url": "https://github.com/a2aproject/A2A"
+      }
+    ],
+    "subtasks": [],
+    "summary": "MCP (now modelcontextprotocol/modelcontextprotocol, formerly specification) standardizes tool/resource context for LLM clients via JSON-RPC/JSON Schema; A2A (canonical a2aproject/A2A, google-a2a redirects) standardizes inter-agent task delegation via Agent Cards. Both are stateless protocol specs with no built-in WAL, leases, or ACK—highlighting Mansio's complementary durable coordination layer atop them.",
+    "task_id": "T7_agent_protocols"
+  },
+  "spec": {
+    "created_ms": 1797892251293,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P2",
+    "prompt": "Deep-dive modelcontextprotocol/modelcontextprotocol (verify rename from specification) and A2A (verify canonical org; google-a2a/google redirects) using actual GitHub source/docs fetched with curl/git. Pin commit/tag and spec/code paths; compare protocol scope, durable state, membership, delegation, dependency graph, recovery, topology, messaging, gaps. Cite 2-4 verified sources; no fabricated claims.",
+    "task_id": "T7_agent_protocols",
+    "title": "Agent protocols: MCP and A2A"
+  },
+  "task_id": "T7_agent_protocols"
+}

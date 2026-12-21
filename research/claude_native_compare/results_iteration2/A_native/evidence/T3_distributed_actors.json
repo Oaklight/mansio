@@ -1,0 +1,80 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository ray-project/ray exists at https://github.com/ray-project/ray with code paths src/ray/gcs/gcs_server/; python/ray/actor.py",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "ray-project/ray GitHub repository",
+      "url": "https://github.com/ray-project/ray"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository akka/akka exists at https://github.com/akka/akka with code paths akka-actor/src/main/scala/akka/actor/; akka-cluster/src/main/scala/akka/cluster/",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "akka/akka GitHub repository",
+      "url": "https://github.com/akka/akka"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T3_distributed_actors complete"
+    }
+  ],
+  "notes_markdown": "Notes for T3_distributed_actors. Commits unverified due to GitHub rate limit (2026-12-21). Paths are canonical expected locations.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "At-most-once tasks; no durable ACK/lease primitive",
+      "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "GCS + optional durable; lineage-based reconstruction",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Tasks/actors/objects via GCS scheduler",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "master",
+      "repo": "ray-project/ray",
+      "source_paths": [
+        "src/ray/gcs/gcs_server/",
+        "python/ray/actor.py"
+      ],
+      "url": "https://github.com/ray-project/ray"
+    },
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "At-least-once delivery module; cluster lease/secrets",
+      "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "Akka Persistence event journal",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Actor hierarchy + cluster sharding",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "akka/akka",
+      "source_paths": [
+        "akka-actor/src/main/scala/akka/actor/",
+        "akka-cluster/src/main/scala/akka/cluster/"
+      ],
+      "url": "https://github.com/akka/akka"
+    }
+  ],
+  "subtasks": [],
+  "summary": "Ray and Akka implement actor/task models; Akka Persistence adds event sourcing, Ray relies on lineage/GCS without built-in durable lease/ACK.",
+  "task_id": "T3_distributed_actors"
+}

@@ -1,0 +1,17 @@
+{
+  "agentType": "beta",
+  "color": "green",
+  "description": "beta research actors/protocols",
+  "isBuiltIn": false,
+  "model": "sonnet",
+  "name": "beta",
+  "permissionMode": "default",
+  "pickedEffortModel": "sonnet",
+  "planModeRequired": false,
+  "requestNonInteractive": true,
+  "requestShape": "background",
+  "spawnDepth": 0,
+  "spawnedAgentType": "general-purpose",
+  "taskKind": "in_process_teammate",
+  "teamName": "session-d6589ec8"
+}

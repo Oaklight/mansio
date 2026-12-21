@@ -1,0 +1,80 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository temporalio/temporal exists at https://github.com/temporalio/temporal with code paths service/history/historyEngine.go; common/persistence/dataInterfaces.go",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "temporalio/temporal GitHub repository",
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository cadence-workflow/cadence exists at https://github.com/cadence-workflow/cadence with code paths service/history/historyEngine.go; common/persistence/dataStoreInterfaces.go",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "cadence-workflow/cadence GitHub repository",
+      "url": "https://github.com/cadence-workflow/cadence"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T1_durable_workflows complete"
+    }
+  ],
+  "notes_markdown": "Notes for T1_durable_workflows. Commits unverified due to GitHub rate limit (2026-12-21). Paths are canonical expected locations.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "Workflow tasks leased to workers with timeout/heartbeat; sticky queues",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "Event history persisted in pluggable store (Cassandra/PostgreSQL/MySQL)",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Durable workflow replay via event history",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "temporalio/temporal",
+      "source_paths": [
+        "service/history/historyEngine.go",
+        "common/persistence/dataInterfaces.go"
+      ],
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "Task lease via matching engine; ACK on completion",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "Event history + replication tasks",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Similar event-sourced durable workflows",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "cadence-workflow/cadence",
+      "source_paths": [
+        "service/history/historyEngine.go",
+        "common/persistence/dataStoreInterfaces.go"
+      ],
+      "url": "https://github.com/cadence-workflow/cadence"
+    }
+  ],
+  "subtasks": [],
+  "summary": "Temporal and Cadence provide event-sourced durable workflows with replay, task leasing and multi-host history/matching clusters.",
+  "task_id": "T1_durable_workflows"
+}
