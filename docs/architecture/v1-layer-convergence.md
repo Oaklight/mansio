@@ -49,10 +49,14 @@ Main already separates schema namespaces and never reads/writes
      research baselines; they must remain outside `src/mansio_v1`.
 
 The boundary test in this change (`tests/test_architecture_boundaries.py`)
-encodes these rules on main: no module other than `mailbox.py` may contain
-the mailbox table names, and imports must follow the layer map below. When an
-implementation branch is merged, that test intentionally fails until its
-direct table access is replaced by the L1 APIs.
+encodes these rules on main: no module other than `mailbox.py` may contain the
+mailbox table names; imports must follow the layer map below; production
+modules must not import `research.*` comparators or `fcntl`, and must not
+define/reference `FlockQueue`. When an implementation branch is merged, that
+test intentionally fails until its direct table access and file+flock/research
+imports are removed. The static guard scans top-level `src/mansio_v1/*.py`
+modules only; nested production packages are currently out of scope and must
+extend the scanner before being added.
 
 ## 2. Layer ownership
 
@@ -64,6 +68,14 @@ direct table access is replaced by the L1 APIs.
   tables and no layer imports.
 - `src/mansio_v1/mailbox.py`: the **only** durable queue core and the only
   writer/reader of `mailbox_meta` and `mailbox_messages`.
+
+**Connection-policy note (M1 decision):** `mailbox.py` currently implements
+its own `_connect`/WAL/bounded-retry logic instead of importing `mansio_v1.db`;
+`db.py` is used by `artifacts.py` and L3 runtime-journal connections. M1 must
+either converge `Mailbox` on the `db.py` helper if behavior is identical, or
+document why the mailbox's dedicated fenced-transaction retry/policy remains
+intentional. L2 must not import `db.py` to work around this: it calls only
+public `Mailbox` APIs.
 
 **Owned behavior and existing compatible API**
 
@@ -177,12 +189,17 @@ schema version change is needed.
 | `runtime.py` | `mansio_v1.artifacts` | none | mailbox SQL |
 | `agentabi_adapter.py` | `mansio_v1.runtime` | none | mailbox SQL |
 | `rosetta.py` | `mansio_v1.runtime` | none | mailbox SQL |
-| `worker.py` | `db`, `mailbox`, `artifacts`, `envelope`, `runtime` | `runtime_meta`, `runtime_effects` | mailbox/artifact SQL |
-| `scheduler.py` | `db`, `mailbox` | none | mailbox SQL; file+flock core in `src` |
+| `worker.py` | `db` (L3 journal connection only), `mailbox`, `artifacts`, `envelope`, `runtime` | `runtime_meta`, `runtime_effects` | mailbox/artifact SQL |
+| `scheduler.py` | `mailbox` | none | `db.connect`/raw SQL; mailbox SQL; file+flock core in `src` |
 
 `tests/test_architecture_boundaries.py` checks the current tree and will
-check newly added modules when present. It is deliberately a static test: it
-needs no database, network, model, or timing assumptions.
+check newly added top-level modules when present. It is deliberately a static
+test: it needs no database, network, model, or timing assumptions. It enforces
+the allowlists, single table ownership, rejection of `research.*` imports from
+production, and rejection of `fcntl`/`FlockQueue` in production. Nested
+production packages are out of scope until the scanner in `_module_files()` is
+extended. Public-export compatibility is asserted by
+`tests/test_public_imports.py`, not duplicated by the boundary test.
 
 ## 4. Incremental migration plan preserving compatibility
 
@@ -251,7 +268,12 @@ results or production-readiness statements.
 ## 7. Branch, worktree, and session audit (read-only)
 
 Audit observed at 2026-12-21T03:59Z. `git status --porcelain --untracked-files=all`
-was run in every worktree; no branch was modified.
+was run in every worktree; no branch was modified. **This section is a
+point-in-time audit snapshot, not a live invariant:** PR tips, worktrees, and
+review branches change independently. For example, PR #606 has since advanced
+from `7ce7e5e` to `df8a4ee` with changes only under
+`research/minqueue_baseline/` (research-only, no production-boundary impact);
+re-verify current tips before acting on any cleanup or merge step.
 
 ### 7.1 Open PR branches (preserve)
 
@@ -259,7 +281,7 @@ was run in every worktree; no branch was modified.
 | --- | --- | --- | --- | --- | --- |
 | #603 | `v1/runtime-e2e` `9e2560d` | `e8c6b84` (6 commits) | runtime/envelope/worker/rosetta/agentabi/tests/docs + smoke results | DRAFT; GitHub mergeable CLEAN | preserve; update journal guard after M1; do not force-push |
 | #604 | `research/v1-dependent-collab` `16d2aa8` | `e8c6b84` (16 commits) | `research/collab/` only | OPEN; GitHub mergeable CLEAN | preserve; merge as evidence after owner sign-off |
-| #605 | `research/v1-overlap-baseline` `02d2e3b` | `8c1635c` (9 commits) | `src/mansio_v1/scheduler.py`, `tests/test_overlap.py`, `scripts/gen_manifest.py`, `results/manifest.json` | DRAFT; GitHub mergeable CLEAN; model-backed run blocked | preserve; refactor L2 direct SQL/FlockQueue before merge |
+| #605 | `research/v1-overlap-baseline` `02d2e3b` | `8c1635c` (9 commits) | 5 files: `src/mansio_v1/scheduler.py`, `tests/test_overlap.py`, `scripts/gen_manifest.py`, `results/manifest.json`, `results/SHA256SUMS` | DRAFT; GitHub mergeable CLEAN; model-backed run blocked | preserve; refactor L2 direct SQL/FlockQueue before merge |
 | #606 | `research/minimal-reliable-queue` `7ce7e5e` | `8c1635c` (6 commits) | `research/minqueue_baseline/` only | DRAFT; GitHub mergeable CLEAN | preserve; merge as evidence; never import A/B into `src` |
 
 Note: PR #604 worktree `/home/pding/projects/mansio-v1-collab-research` is

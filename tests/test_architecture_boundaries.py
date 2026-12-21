@@ -5,7 +5,14 @@ ownership rules in ``docs/architecture/v1-layer-convergence.md``:
 
 * imports follow the layer map;
 * only the owning module names a namespaced table;
-* existing public exports stay available.
+* research comparators (``research.*``) and POSIX file+flock queue code
+  (``fcntl``/``FlockQueue``) are never imported or defined in production;
+* existing public exports are covered separately by tests/test_public_imports.py
+  (this file does not duplicate that export assertion).
+
+Scope: the guards scan top-level modules ``src/mansio_v1/*.py`` only. Nested
+production packages are out of scope today; extend ``_module_files`` before
+adding any.
 """
 
 from __future__ import annotations
@@ -34,7 +41,7 @@ ALLOWED_INTERNAL_IMPORTS: dict[str, set[str] | None] = {
         "mansio_v1.mailbox",
         "mansio_v1.runtime",
     },
-    "scheduler.py": {"mansio_v1.db", "mansio_v1.mailbox"},
+    "scheduler.py": {"mansio_v1.mailbox"},
 }
 
 TABLE_OWNERS = {
@@ -63,6 +70,39 @@ def _internal_imports(tree: ast.AST) -> set[str]:
             for alias in node.names:
                 if alias.name.startswith("mansio_v1"):
                     found.add(alias.name)
+    return found
+
+
+def _forbidden_production_imports(tree: ast.AST) -> set[str]:
+    """Imports production code must never use: research comparators and fcntl."""
+    found: set[str] = set()
+    forbidden_roots = {"research", "fcntl"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            if node.level == 0 and node.module:
+                root = node.module.split(".")[0]
+                if root in forbidden_roots:
+                    found.add(node.module)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                if root in forbidden_roots:
+                    found.add(alias.name)
+    return found
+
+
+def _forbidden_production_symbols(tree: ast.AST) -> set[str]:
+    """Production code must not define or reference the file+flock queue class."""
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == "FlockQueue":
+            found.add(node.name)
+        elif isinstance(node, ast.Name) and node.id == "FlockQueue":
+            found.add(node.id)
+        elif isinstance(node, ast.alias) and node.name == "FlockQueue":
+            found.add(node.name)
+        elif isinstance(node, ast.FunctionDef) and node.name == "FlockQueue":
+            found.add(node.name)
     return found
 
 
@@ -133,3 +173,50 @@ def test_artifact_and_mailbox_core_do_not_import_each_other() -> None:
     )
     assert "mansio_v1.artifacts" not in mailbox_imports
     assert "mansio_v1.mailbox" not in artifact_imports
+
+
+def test_production_modules_do_not_import_research_or_fcntl() -> None:
+    """L2/L3 production code must not import research comparators or fcntl."""
+    for path in _module_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        forbidden = _forbidden_production_imports(tree)
+        assert not forbidden, (
+            f"{path.name} imports forbidden production modules: {sorted(forbidden)}; "
+            "research comparators and POSIX file+flock code belong under research/ "
+            "or test support, not src/mansio_v1"
+        )
+
+
+def test_production_modules_do_not_define_or_reference_flockqueue() -> None:
+    """No file+flock queue class in production (research/test comparator only)."""
+    for path in _module_files():
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        forbidden = _forbidden_production_symbols(tree)
+        assert not forbidden, (
+            f"{path.name} defines or references FlockQueue; keep file+flock "
+            "comparators out of src/mansio_v1"
+        )
+
+
+def test_boundary_helpers_detect_simulated_violations() -> None:
+    """Guard helpers catch the reproduced bypasses from review."""
+    research_tree = ast.parse(
+        "import research.minqueue_baseline.baseline_queue\n"
+        "from research.minqueue_baseline import workload\n"
+    )
+    assert _forbidden_production_imports(research_tree) == {
+        "research.minqueue_baseline.baseline_queue",
+        "research.minqueue_baseline",
+    }
+    flock_tree = ast.parse(
+        "import fcntl\n"
+        "from fcntl import flock\n"
+        "class FlockQueue:\n"
+        "    def run(self, f):\n"
+        "        return fcntl.flock(f, fcntl.LOCK_EX)\n"
+    )
+    assert _forbidden_production_imports(flock_tree) == {"fcntl"}
+    assert _forbidden_production_symbols(flock_tree) == {"FlockQueue"}
+    db_tree = ast.parse("from mansio_v1.db import connect\n")
+    assert _internal_imports(db_tree) == {"mansio_v1.db"}
+    assert "mansio_v1.db" not in (ALLOWED_INTERNAL_IMPORTS["scheduler.py"] or set())
