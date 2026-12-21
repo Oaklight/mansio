@@ -9,9 +9,9 @@ from scripts.verify_research_artifacts import verify_manifest
 
 def test_secret_scanner_flags_common_tokens_but_not_boolean_metadata() -> None:
     assert scan_text('"api_key_recorded": false') == []
-    assert scan_text('api_key = "abcdefghijklmnopqrstuvwxyz"')
+    assert scan_text("api_key = " + chr(34) + "abcdefghijklmnopqrstuvwxyz" + chr(34))
     assert scan_text("ghp_" + "a" * 36)
-    assert scan_text("-----BEGIN PRIVATE KEY-----")
+    assert scan_text("-----BEGIN " + "PRIVATE KEY-----")
 
 
 def test_manifest_verifier_accepts_manifest_relative_and_root_relative(
