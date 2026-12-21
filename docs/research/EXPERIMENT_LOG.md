@@ -170,6 +170,51 @@ Every experiment entry must record, or explicitly mark unavailable:
   within 14.1% (inconsistent sign, <20% materiality) → no Mansio benefit on
   this bounded workload. Independent review PASS; merged to main.
 
+### 2026-12-21 — RQ2/RQ3 merged evidence audit (#593, #598-#601; docs only)
+
+- **Status:** 已验证 (provenance/checksum audit; no new experiments).
+- **Code baseline:** `origin/main` at
+  `2f6988dbfd984ae5005326be0dca2fee95710a19`; clean detached worktree
+  `/tmp/wt-rq23-verify`.
+- **Checks:** `pytest tests -q` -> 168 passed, 1 skipped; lambda10
+  `results/lambda10-v1/SHA256SUMS` 36/36 OK; `research/multimodel/results/SHA256SUMS`
+  5/5 OK; collab 20/20; minqueue 11/11; backend 6/6. Fairness probe script
+  `22ad61fd3cb23ad3090b64595b26179d8ad689272020a212da061ccc814fb71c`
+  matches all four `research/fairness/results/probe-*.json` `script_sha256`
+  and source commits `754e348`/`f3dc915` with `source_dirty=false`; README line
+  `cd4a4d68...` was pre-normalization and is corrected to the committed hash.
+- **RQ2 fairness (#598/#599/#600):** R3 apparent unfairness was spawn/timing
+  artifact; real SQLite busy-backoff defect fixed in `f3dc915` (zero-task
+  workers at 8 consumers 33/64 baseline -> 0/64 fix; 5 ms/task, 8 repeats).
+  R4 24-cell ladder: 72/72 trials per tree, 0 duplicates/redelivery; Gini
+  examples 1000/8 0.3728->0.0410, 300/32 0.8825->0.1804, 1000/32
+  0.8061->0.1037 (100/2 0->0.0200 not monotone); mid-concurrency throughput
+  improves (1000/8 847.8->1055.2 msg/s), 32-consumer 1-CPU wall/lock wait worse
+  (1000/32 1272.8->2031.0 ms; 32652.9->56063.0 ms). Bounded L1 multi-consumer
+  on lambda10 ext4, not L2 overlapping Agent×Project fairness; site-owner
+  approval unconfirmed; retry policy is SQLite backend behavior, not contract
+  fairness guarantee.
+- **RQ3 multi-role/multi-model (#598/#600/#601):** #601 23 arms, 414/414 tasks
+  verified, 846/846 calls, 190,228 matrix tokens + 20 probes/984 tokens;
+  all arms 100% verified, teams add calls/tokens/latency (worker-only inkling
+  18 calls/2684 tokens/149.1 tok-verified vs team4 72/15139/841.1 vs mixed
+  full/1183.1; lowest worker-only 105.3); #600 R6 12 configs/24 trials,
+  144/144 verified, 126 calls/63,716 tokens, plan_preserved 24/24, 1 retry;
+  mixed 369-500 tok-verified vs cheapest homogeneous 284.75-298.42; #598 R5
+  10/10 valid plans, 0 dup/redelivery, 5797 tokens. n=1/one-run, easy tasks,
+  gateway degraded, cost null, aliases recorded; one turn per role, not
+  long-horizon/multi-turn.
+- **RQ3 design boundary (#593):** ADR 0002 typed records/escalation not chat
+  thread is docs only; four stores/verification grades/escalation adapters/
+  token buckets not implemented. Current L3 tests cover envelope/hops/revises/
+  retracts, safe points, effect journal, artifacts, 3-turn two-agent handoff.
+- **Not cited / still missing:** no RQ2 L2 overlapping fairness experiment
+  completed (worktree `research/v1-fairness-overlap` not implemented/run);
+  no multi-turn long-horizon study; no multi-host topology; PG loopback is not
+  multi-host; SQLite limits are backend/topology scope, not architecture.
+- **Paper:** focused update in `Oaklight/mansio-paper` PR #4 based on merged
+  master `3e8fa3f`; exact hashes in its `docs/RQ_EVIDENCE_MATRIX.md`.
+
 ### Planned / not yet run (do not cite as completed)
 
 - **#605 model-backed scheduler E2E:** deterministic L2 scheduler merged in
@@ -259,7 +304,9 @@ Every experiment entry must record, or explicitly mark unavailable:
   bounded buttercup/monolith smoke entry added in paper branch. Added merged
   #603/#605 L2/L3 adaptation evidence and `docs/research/EVIDENCE_MATRIX.md`
   canonical matrix. Design correction, PostgreSQL core-contract study, and
-  merged PR #611 evidence added; stale pending #603/#605 bullets cleaned up.
+  merged PR #611 evidence added; stale pending #603/#605 bullets cleaned up;
+  2026-12-21 RQ2/RQ3 merged-evidence audit added (#593/#598-#601), fairness
+  README stale script hash corrected.
 
 ### 2026-12-21 — Paper RQ rewrite / manuscript planning (no new experiments)
 

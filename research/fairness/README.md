@@ -66,8 +66,9 @@ Verification of the fix (all `已验证` on the exact committed tree):
 ## Fairness probe
 
 Script: `fairness_probe.py` (stdlib only; SHA-256
-`cd4a4d68b09d4a8cef27c314939024bc43629517d9206f8e7100e8e449abcb3e`,
-recorded in every result JSON). Parent prepares a fresh SQLite WAL database
+`22ad61fd3cb23ad3090b64595b26179d8ad689272020a212da061ccc814fb71c`,
+recorded in every result JSON; earlier `cd4a4d68...` was the
+pre-publication-normalization hash). Parent prepares a fresh SQLite WAL database
 per trial, spawns `N` worker processes, releases them at a shared monotonic
 target written to a start file, and separates:
 `spawn_ready` (Popen + Python startup + Mailbox open + ready marker),
