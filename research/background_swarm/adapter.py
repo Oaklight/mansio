@@ -74,6 +74,7 @@ class SwarmWorker:
         events_path: str | os.PathLike[str] | None = None,
         lease_ms: int = 60_000,
         mode: str = "static",
+        board_id: str | None = None,
         cas_db_path: str | os.PathLike[str] | None = None,
     ) -> None:
         if not agent_id:
@@ -90,6 +91,7 @@ class SwarmWorker:
         self.events_path = events_path
         self.lease_ms = lease_ms
         self.mode = mode
+        self.board_id = board_id
         self.owner = f"{agent_id}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self.handler = handler
         self.mailbox = Mailbox(db_path)
@@ -198,8 +200,15 @@ class SwarmWorker:
 
     def poll_once(self) -> WorkerTurn:
         """Claim and process one dependency-ready pending message, if any."""
+        claim_recipients = [self.agent_id]
+        if self.board_id and self.board_id not in claim_recipients:
+            claim_recipients.append(self.board_id)
+        recovered_rows = []
         try:
-            recovered = self.mailbox.recover_expired(recipient=self.agent_id)
+            for recipient in claim_recipients:
+                recovered_rows.append(
+                    (recipient, self.mailbox.recover_expired(recipient=recipient))
+                )
         except Exception as exc:  # noqa: BLE001
             self._event(
                 "error",
@@ -207,19 +216,21 @@ class SwarmWorker:
                 outcome="recover_error",
                 detail=f"{type(exc).__name__}: {exc}",
             )
-            recovered = None
-        if recovered is not None and (recovered.requeued or recovered.dead):
-            self._event(
-                "release",
-                recipient=self.agent_id,
-                outcome="expired_recovered",
-                requeued=recovered.requeued,
-                dead=recovered.dead,
-            )
+        for recipient, recovered in recovered_rows:
+            if recovered.requeued or recovered.dead:
+                self._event(
+                    "release",
+                    recipient=recipient,
+                    outcome="expired_recovered",
+                    requeued=recovered.requeued,
+                    dead=recovered.dead,
+                )
         by_task, by_message_id = self._message_index()
-        candidates = self.mailbox.list_messages(
-            recipient=self.agent_id, status="pending"
-        )
+        candidates = [
+            message
+            for message in self.mailbox.list_messages(status="pending")
+            if message.recipient in claim_recipients
+        ]
         for candidate in candidates:
             envelope, meta, error = self._parse_message(candidate)
             dependencies: list[str] = []
@@ -231,7 +242,10 @@ class SwarmWorker:
                     continue
             try:
                 claim = self.mailbox.claim_specific(
-                    candidate.id, self.agent_id, self.owner, lease_ms=self.lease_ms
+                    candidate.id,
+                    candidate.recipient,
+                    self.owner,
+                    lease_ms=self.lease_ms,
                 )
             except Exception as exc:  # noqa: BLE001
                 self._event(

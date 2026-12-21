@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import importlib.util
+import inspect
 import json
 import sys
 import time
@@ -23,15 +24,36 @@ except ModuleNotFoundError:  # pragma: no cover - package bootstrap normally pre
 
 
 def _load_handler(
-    spec: str, *, agent_id: str, collector_id: str, peers: list[str], mode: str
+    spec: str,
+    *,
+    agent_id: str,
+    collector_id: str,
+    peers: list[str],
+    mode: str,
+    options: dict[str, Any] | None = None,
 ) -> Any:
     if spec == "static":
         return StaticHandler()
     if spec in ("self-organizing", "self"):
         return SelfOrganizingHandler(peers)
+    if spec in ("model", "open-ended-model"):
+        from .model_handler import make_handler
+
+        factory = make_handler
+        extra = dict(options or {})
+        extra.update(
+            {
+                "agent_id": agent_id,
+                "collector_id": collector_id,
+                "peers": peers,
+                "mode": mode,
+            }
+        )
+        return factory(**extra)
     if ":" not in spec:
         raise ValueError(
-            "handler must be 'static', 'self-organizing', or 'path.py:factory'"
+            "handler must be 'static', 'self-organizing', 'model', "
+            "or 'path.py:factory'"
         )
     target, factory_name = spec.rsplit(":", 1)
     if target.endswith(".py") or Path(target).exists():
@@ -47,9 +69,24 @@ def _load_handler(
     factory = getattr(module, factory_name, None)
     if not callable(factory):
         raise ValueError(f"handler factory not callable: {spec}")
-    return factory(
-        agent_id=agent_id, collector_id=collector_id, peers=peers, mode=mode
+    base_kwargs = {
+        "agent_id": agent_id,
+        "collector_id": collector_id,
+        "peers": peers,
+        "mode": mode,
+    }
+    signature = inspect.signature(factory)
+    accepts_var_kw = any(
+        param.kind == inspect.Parameter.VAR_KEYWORD
+        for param in signature.parameters.values()
     )
+    if accepts_var_kw:
+        base_kwargs.update(dict(options or {}))
+    else:
+        for key, value in (options or {}).items():
+            if key in signature.parameters:
+                base_kwargs[key] = value
+    return factory(**base_kwargs)
 
 
 def _parse_peers(value: str) -> list[str]:
@@ -104,6 +141,16 @@ def cmd_run_agent(args: argparse.Namespace) -> int:
         collector_id=args.collector,
         peers=peers,
         mode=args.mode,
+        options={
+            "board_id": args.board_id,
+            "model": args.model,
+            "claude_bin": args.claude_bin,
+            "calls_dir": args.calls_dir or None,
+            "max_turns": args.model_max_turns,
+            "max_budget_usd": args.max_budget_usd,
+            "call_timeout_s": args.call_timeout_s,
+            "parse_retries": args.parse_retries,
+        },
     )
     stop_file = Path(args.stop_file) if args.stop_file else None
     start = time.monotonic()
@@ -121,6 +168,7 @@ def cmd_run_agent(args: argparse.Namespace) -> int:
         events_path=args.events,
         lease_ms=args.lease_ms,
         mode=args.mode,
+        board_id=args.board_id,
     ) as worker:
         while True:
             if stop_file is not None and stop_file.exists():
@@ -211,6 +259,14 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--events")
     run.add_argument("--mode", default="static")
     run.add_argument("--handler", default="static")
+    run.add_argument("--board-id", default=None)
+    run.add_argument("--model", default="sonnet")
+    run.add_argument("--claude-bin", default="claude")
+    run.add_argument("--calls-dir", default="")
+    run.add_argument("--model-max-turns", type=int, default=18)
+    run.add_argument("--max-budget-usd", type=float, default=1.2)
+    run.add_argument("--call-timeout-s", type=float, default=300.0)
+    run.add_argument("--parse-retries", type=int, default=2)
     run.add_argument("--lease-ms", type=int, default=60_000)
     run.add_argument("--poll-interval", type=float, default=0.02)
     run.add_argument("--max-turns", type=int)

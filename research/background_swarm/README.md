@@ -142,6 +142,55 @@ are acknowledged; they are not claimed and then released.  For a dependent
 task, the worker resolves the dependency's ACK result and artifact using
 `LocalCas` and passes them in `request.dependency_results`.
 
+## Shared-board self-claim and real model-worker experiment
+
+`SwarmWorker(..., board_id="board")` / `run-agent --board-id board` lets
+multiple agent processes poll the same shared `board` mailbox plus their own
+agent inbox.  Each worker still claims atomically with
+`Mailbox.claim_specific(candidate.id, candidate.recipient, owner,
+lease_ms=...)`; a task published to `board` is therefore claimed by one
+competing worker, while the controller does not pre-assign a worker.  Claims
+keep owner/fence/revision/attempt/lease fields and every event remains in the
+shared JSONL stream.
+
+The `model` handler (`--handler model`, implemented in `model_handler.py`)
+uses a real Claude Code headless CLI (`claude -p --output-format json --tools
+Bash --allowedTools Bash --permission-mode dontAsk --safe-mode
+--strict-mcp-config --model sonnet --max-turns 18 --max-budget-usd 1.2
+--no-session-persistence`) for each claimed task.  It saves every raw call
+(prompt hash, stdout/stderr, usage, reported model, cost, wall time) under
+`--calls-dir`; parse/validation failures retry up to `--parse-retries`.
+Objective tasks decompose the open-ended objective into worker-created
+literature tasks plus a dependency-gated synthesis task; literature tasks
+return evidence JSON; synthesis consumes acked dependency artifacts and emits
+markdown; worker updates are sent as Mansio messages to the collector (with the
+model's intended recipient recorded in payload) and evidence artifacts are
+published through LocalCas with explicit reader ACLs.
+
+Bounded live command (predeclared objective in `MODEL_OBJECTIVE.md`):
+
+```bash
+PYTHONPATH=src:. python -m research.background_swarm.model_experiment \
+  --outdir /tmp/mansio-background-swarm-adapter-model \
+  --objective-file research/background_swarm/MODEL_OBJECTIVE.md \
+  --agents 3 --timeout 900 --lease-ms 600000 --model sonnet \
+  --model-max-turns 18 --max-budget-usd 1.2 --call-timeout-s 300 \
+  --parse-retries 2
+```
+
+Predeclared scope: 3 separate OS worker processes; controller publishes only
+the one `objective` task to `board`; model chooses exactly 4 literature tasks
+plus 1 synthesis task (6 tasks, one model call per task attempt, retries
+bounded by `--parse-retries`); caps wall 900 s, lease 600 s, per-call max 18
+turns / $1.2, single host.  Static orchestration is distinct and tested via
+`run-bounded --mode static`: the controller publishes the complete fixed plan,
+`task_decompose_count == 0`, and `agent_created_task_ids == []`; the live model
+run has `controller_enqueued_task_ids == ["objective"]` and worker-created
+`agent_created_task_ids`.  `model_experiment` writes `events.jsonl`,
+`summary.json`, `run_config.json`, `report.md`, raw calls, artifact exports,
+and worker logs; it is a bounded feasibility experiment, not a performance or
+distributed-systems claim.
+
 ## Limits
 
 - Single-host SQLite WAL mailbox and local filesystem `LocalCas`; no network
