@@ -5,8 +5,8 @@
   ],
   "db_root": "temporary /var/tmp directory removed after run",
   "db_root_fs": "btrfs",
-  "generated_at": "2026-12-21T11:39:04Z",
-  "git_head": "e72322764360ec8683a7e36e6fcda17268730f09",
+  "generated_at": "2026-12-21T11:45:37Z",
+  "git_head": "7b3a3505006155551f115ac58cc783f76cb72196",
   "host": "pding-x1",
   "host_gateway": "rosetta.service.oaklight.top",
   "lease_ms": 25000,
@@ -19,7 +19,7 @@
     "system": "Linux"
   },
   "probe": {
-    "duration_ms": 848.813,
+    "duration_ms": 770.499,
     "error": null,
     "metadata": {
       "finish_reason": "stop",
@@ -50,9 +50,9 @@
   "source_dirty": false,
   "summary": {
     "code_sizes": {
-      "baseline_app_lines": 281,
+      "baseline_app_lines": 279,
       "baseline_queue_a_lines": 182,
-      "baseline_total_lines": 1174,
+      "baseline_total_lines": 1172,
       "l3_files": {
         "artifacts.py": 711,
         "db.py": 57,
@@ -71,7 +71,7 @@
         "correctness_rate_delta": 0.0,
         "model_calls_total_delta": 0,
         "tokens_total_delta": 0,
-        "wall_ms_mean_delta": -177.547
+        "wall_ms_mean_delta": 21.82
       }
     },
     "host": "pding-x1",
@@ -80,12 +80,12 @@
     "protocols": {
       "mansio_l3": {
         "call_duration_ms_p50": [
-          542.487,
-          527.623
+          510.409,
+          514.812
         ],
         "call_duration_ms_p95": [
-          604.065,
-          613.728
+          553.981,
+          541.259
         ],
         "completion_tokens_total": 960,
         "correctness_rate": 1.0,
@@ -115,22 +115,22 @@
         "tokens_total": 1812,
         "trials": 2,
         "wall_ms": {
-          "max": 7454.519,
-          "mean": 7224.899,
-          "min": 6995.28,
+          "max": 6877.087,
+          "mean": 6717.314,
+          "min": 6557.54,
           "n": 2,
-          "p50": 6995.28,
-          "p95": 7454.519
+          "p50": 6557.54,
+          "p95": 6877.087
         }
       },
       "queue_plus_app_protocol": {
         "call_duration_ms_p50": [
-          517.11,
-          569.886
+          522.068,
+          516.579
         ],
         "call_duration_ms_p95": [
-          545.144,
-          733.865
+          582.222,
+          554.697
         ],
         "completion_tokens_total": 960,
         "correctness_rate": 1.0,
@@ -160,22 +160,22 @@
         "tokens_total": 1812,
         "trials": 2,
         "wall_ms": {
-          "max": 7365.254,
-          "mean": 7047.352,
-          "min": 6729.45,
+          "max": 6743.65,
+          "mean": 6739.134,
+          "min": 6734.618,
           "n": 2,
-          "p50": 6729.45,
-          "p95": 7365.254
+          "p50": 6734.618,
+          "p95": 6743.65
         }
       }
     },
-    "raw_generated_at": "2026-12-21T11:39:04Z"
+    "raw_generated_at": "2026-12-21T11:45:37Z"
   },
   "trials": [
     {
       "calls": [
         {
-          "duration_ms": 604.065,
+          "duration_ms": 504.416,
           "error": null,
           "hop": 0,
           "message_id": "task-P1",
@@ -196,7 +196,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 511.258,
+          "duration_ms": 499.399,
           "error": null,
           "hop": 1,
           "message_id": "reply-8c80a1cc929b56d9c3e51783",
@@ -217,7 +217,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 552.616,
+          "duration_ms": 524.069,
           "error": null,
           "hop": 2,
           "message_id": "reply-e5421360070a29be536fa32e",
@@ -238,7 +238,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 503.888,
+          "duration_ms": 497.865,
           "error": null,
           "hop": 0,
           "message_id": "task-P2",
@@ -259,7 +259,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 492.083,
+          "duration_ms": 492.108,
           "error": null,
           "hop": 1,
           "message_id": "reply-9f97b6c9028b635a84a96944",
@@ -280,7 +280,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 514.397,
+          "duration_ms": 553.981,
           "error": null,
           "hop": 2,
           "message_id": "reply-2a64f1f30a742a34694ead12",
@@ -301,7 +301,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 1279.449,
+          "duration_ms": 505.554,
           "error": null,
           "hop": 3,
           "message_id": "reply-90aaafd4f019724ebf3f35fd",
@@ -322,7 +322,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 558.907,
+          "duration_ms": 491.382,
           "error": null,
           "hop": 4,
           "message_id": "reply-60681b90f45c309263dc7dee",
@@ -343,7 +343,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 518.537,
+          "duration_ms": 513.115,
           "error": null,
           "hop": 5,
           "message_id": "reply-be51d0c696b67333f6e6ad5e",
@@ -364,7 +364,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 512.821,
+          "duration_ms": 510.409,
           "error": null,
           "hop": 3,
           "message_id": "reply-ff4042174a3f419a82bf61a5",
@@ -385,7 +385,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 542.487,
+          "duration_ms": 528.267,
           "error": null,
           "hop": 4,
           "message_id": "reply-9dbd82ab83cbbdc6879df6d5",
@@ -406,7 +406,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 543.839,
+          "duration_ms": 567.278,
           "error": null,
           "hop": 5,
           "message_id": "reply-b7df6c6d8372426b7eee3157",
@@ -473,8 +473,8 @@
       "protocol": "mansio_l3",
       "seed": 20261220,
       "tokens": {
-        "call_duration_ms_p50": 542.487,
-        "call_duration_ms_p95": 604.065,
+        "call_duration_ms_p50": 510.409,
+        "call_duration_ms_p95": 553.981,
         "calls": 12,
         "completion_tokens": 480,
         "cost_status": "unavailable: gateway exposes no pricing fields",
@@ -488,12 +488,12 @@
         "reasoning_tokens": 384,
         "total_tokens": 906
       },
-      "wall_ms": 7454.519
+      "wall_ms": 6557.54
     },
     {
       "calls": [
         {
-          "duration_ms": 506.853,
+          "duration_ms": 497.857,
           "error": null,
           "hop": 0,
           "message_id": "task-P2",
@@ -514,7 +514,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 517.496,
+          "duration_ms": 493.549,
           "error": null,
           "hop": 1,
           "message_id": "reply-9f97b6c9028b635a84a96944",
@@ -535,7 +535,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 596.336,
+          "duration_ms": 814.923,
           "error": null,
           "hop": 2,
           "message_id": "reply-2a64f1f30a742a34694ead12",
@@ -556,7 +556,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 569.528,
+          "duration_ms": 511.462,
           "error": null,
           "hop": 0,
           "message_id": "task-P1",
@@ -577,7 +577,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 516.917,
+          "duration_ms": 504.629,
           "error": null,
           "hop": 1,
           "message_id": "reply-8c80a1cc929b56d9c3e51783",
@@ -598,7 +598,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 535.082,
+          "duration_ms": 535.468,
           "error": null,
           "hop": 2,
           "message_id": "reply-e5421360070a29be536fa32e",
@@ -619,7 +619,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 515.766,
+          "duration_ms": 514.812,
           "error": null,
           "hop": 3,
           "message_id": "reply-ff4042174a3f419a82bf61a5",
@@ -640,7 +640,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 527.623,
+          "duration_ms": 514.169,
           "error": null,
           "hop": 4,
           "message_id": "reply-9dbd82ab83cbbdc6879df6d5",
@@ -661,7 +661,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 678.341,
+          "duration_ms": 541.259,
           "error": null,
           "hop": 5,
           "message_id": "reply-b7df6c6d8372426b7eee3157",
@@ -682,7 +682,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 512.699,
+          "duration_ms": 516.712,
           "error": null,
           "hop": 3,
           "message_id": "reply-90aaafd4f019724ebf3f35fd",
@@ -703,7 +703,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 513.088,
+          "duration_ms": 523.6,
           "error": null,
           "hop": 4,
           "message_id": "reply-60681b90f45c309263dc7dee",
@@ -724,7 +724,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 613.728,
+          "duration_ms": 491.749,
           "error": null,
           "hop": 5,
           "message_id": "reply-be51d0c696b67333f6e6ad5e",
@@ -791,8 +791,8 @@
       "protocol": "mansio_l3",
       "seed": 20261221,
       "tokens": {
-        "call_duration_ms_p50": 527.623,
-        "call_duration_ms_p95": 613.728,
+        "call_duration_ms_p50": 514.812,
+        "call_duration_ms_p95": 541.259,
         "calls": 12,
         "completion_tokens": 480,
         "cost_status": "unavailable: gateway exposes no pricing fields",
@@ -806,12 +806,12 @@
         "reasoning_tokens": 384,
         "total_tokens": 906
       },
-      "wall_ms": 6995.28
+      "wall_ms": 6877.087
     },
     {
       "calls": [
         {
-          "duration_ms": 517.11,
+          "duration_ms": 489.8,
           "error": null,
           "hop": 0,
           "message_id": "task-P1",
@@ -832,7 +832,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 509.388,
+          "duration_ms": 499.503,
           "error": null,
           "hop": 1,
           "message_id": "P1-s0",
@@ -853,7 +853,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 505.618,
+          "duration_ms": 572.203,
           "error": null,
           "hop": 0,
           "message_id": "task-P2",
@@ -874,7 +874,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 521.066,
+          "duration_ms": 495.599,
           "error": null,
           "hop": 1,
           "message_id": "P2-s0",
@@ -895,7 +895,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 517.875,
+          "duration_ms": 501.875,
           "error": null,
           "hop": 2,
           "message_id": "P1-s1",
@@ -916,7 +916,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 504.15,
+          "duration_ms": 507.441,
           "error": null,
           "hop": 3,
           "message_id": "P1-s2",
@@ -937,7 +937,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 507.961,
+          "duration_ms": 529.847,
           "error": null,
           "hop": 4,
           "message_id": "P1-s3",
@@ -958,7 +958,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 538.543,
+          "duration_ms": 582.222,
           "error": null,
           "hop": 2,
           "message_id": "P2-s1",
@@ -979,7 +979,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 636.721,
+          "duration_ms": 617.564,
           "error": null,
           "hop": 3,
           "message_id": "P2-s2",
@@ -1000,7 +1000,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 545.144,
+          "duration_ms": 527.754,
           "error": null,
           "hop": 4,
           "message_id": "P2-s3",
@@ -1021,7 +1021,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 510.462,
+          "duration_ms": 522.068,
           "error": null,
           "hop": 5,
           "message_id": "P1-s4",
@@ -1042,7 +1042,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 497.924,
+          "duration_ms": 510.047,
           "error": null,
           "hop": 5,
           "message_id": "P2-s4",
@@ -1109,8 +1109,8 @@
       "protocol": "queue_plus_app_protocol",
       "seed": 20261220,
       "tokens": {
-        "call_duration_ms_p50": 517.11,
-        "call_duration_ms_p95": 545.144,
+        "call_duration_ms_p50": 522.068,
+        "call_duration_ms_p95": 582.222,
         "calls": 12,
         "completion_tokens": 480,
         "cost_status": "unavailable: gateway exposes no pricing fields",
@@ -1124,12 +1124,12 @@
         "reasoning_tokens": 384,
         "total_tokens": 906
       },
-      "wall_ms": 6729.45
+      "wall_ms": 6743.65
     },
     {
       "calls": [
         {
-          "duration_ms": 620.353,
+          "duration_ms": 554.697,
           "error": null,
           "hop": 0,
           "message_id": "task-P2",
@@ -1150,7 +1150,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 490.448,
+          "duration_ms": 476.414,
           "error": null,
           "hop": 1,
           "message_id": "P2-s0",
@@ -1171,7 +1171,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 478.481,
+          "duration_ms": 536.506,
           "error": null,
           "hop": 0,
           "message_id": "task-P1",
@@ -1192,7 +1192,7 @@
           "sender": "user"
         },
         {
-          "duration_ms": 497.483,
+          "duration_ms": 500.749,
           "error": null,
           "hop": 1,
           "message_id": "P1-s0",
@@ -1213,7 +1213,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 743.19,
+          "duration_ms": 510.05,
           "error": null,
           "hop": 2,
           "message_id": "P2-s1",
@@ -1234,7 +1234,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 587.714,
+          "duration_ms": 544.516,
           "error": null,
           "hop": 3,
           "message_id": "P2-s2",
@@ -1255,7 +1255,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 549.512,
+          "duration_ms": 516.579,
           "error": null,
           "hop": 4,
           "message_id": "P2-s3",
@@ -1276,7 +1276,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 585.146,
+          "duration_ms": 505.737,
           "error": null,
           "hop": 2,
           "message_id": "P1-s1",
@@ -1297,7 +1297,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 733.865,
+          "duration_ms": 513.089,
           "error": null,
           "hop": 3,
           "message_id": "P1-s2",
@@ -1318,7 +1318,7 @@
           "sender": "carol"
         },
         {
-          "duration_ms": 548.149,
+          "duration_ms": 619.627,
           "error": null,
           "hop": 4,
           "message_id": "P1-s3",
@@ -1339,7 +1339,7 @@
           "sender": "alice"
         },
         {
-          "duration_ms": 536.612,
+          "duration_ms": 509.93,
           "error": null,
           "hop": 5,
           "message_id": "P2-s4",
@@ -1360,7 +1360,7 @@
           "sender": "bob"
         },
         {
-          "duration_ms": 569.886,
+          "duration_ms": 527.082,
           "error": null,
           "hop": 5,
           "message_id": "P1-s4",
@@ -1427,8 +1427,8 @@
       "protocol": "queue_plus_app_protocol",
       "seed": 20261221,
       "tokens": {
-        "call_duration_ms_p50": 569.886,
-        "call_duration_ms_p95": 733.865,
+        "call_duration_ms_p50": 516.579,
+        "call_duration_ms_p95": 554.697,
         "calls": 12,
         "completion_tokens": 480,
         "cost_status": "unavailable: gateway exposes no pricing fields",
@@ -1442,7 +1442,7 @@
         "reasoning_tokens": 384,
         "total_tokens": 906
       },
-      "wall_ms": 7365.254
+      "wall_ms": 6734.618
     }
   ]
 }

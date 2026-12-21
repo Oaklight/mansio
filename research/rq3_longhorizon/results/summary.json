@@ -1,8 +1,8 @@
 {
   "code_sizes": {
-    "baseline_app_lines": 281,
+    "baseline_app_lines": 279,
     "baseline_queue_a_lines": 182,
-    "baseline_total_lines": 1174,
+    "baseline_total_lines": 1172,
     "l3_files": {
       "artifacts.py": 711,
       "db.py": 57,
@@ -21,7 +21,7 @@
       "correctness_rate_delta": 0.0,
       "model_calls_total_delta": 0,
       "tokens_total_delta": 0,
-      "wall_ms_mean_delta": -177.547
+      "wall_ms_mean_delta": 21.82
     }
   },
   "host": "pding-x1",
@@ -30,12 +30,12 @@
   "protocols": {
     "mansio_l3": {
       "call_duration_ms_p50": [
-        542.487,
-        527.623
+        510.409,
+        514.812
       ],
       "call_duration_ms_p95": [
-        604.065,
-        613.728
+        553.981,
+        541.259
       ],
       "completion_tokens_total": 960,
       "correctness_rate": 1.0,
@@ -65,22 +65,22 @@
       "tokens_total": 1812,
       "trials": 2,
       "wall_ms": {
-        "max": 7454.519,
-        "mean": 7224.899,
-        "min": 6995.28,
+        "max": 6877.087,
+        "mean": 6717.314,
+        "min": 6557.54,
         "n": 2,
-        "p50": 6995.28,
-        "p95": 7454.519
+        "p50": 6557.54,
+        "p95": 6877.087
       }
     },
     "queue_plus_app_protocol": {
       "call_duration_ms_p50": [
-        517.11,
-        569.886
+        522.068,
+        516.579
       ],
       "call_duration_ms_p95": [
-        545.144,
-        733.865
+        582.222,
+        554.697
       ],
       "completion_tokens_total": 960,
       "correctness_rate": 1.0,
@@ -110,14 +110,14 @@
       "tokens_total": 1812,
       "trials": 2,
       "wall_ms": {
-        "max": 7365.254,
-        "mean": 7047.352,
-        "min": 6729.45,
+        "max": 6743.65,
+        "mean": 6739.134,
+        "min": 6734.618,
         "n": 2,
-        "p50": 6729.45,
-        "p95": 7365.254
+        "p50": 6734.618,
+        "p95": 6743.65
       }
     }
   },
-  "raw_generated_at": "2026-12-21T11:39:04Z"
+  "raw_generated_at": "2026-12-21T11:45:37Z"
 }

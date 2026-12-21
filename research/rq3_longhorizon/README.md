@@ -50,7 +50,7 @@ Hypotheses declared before the live run:
 
 ## Live result (2026-12-21)
 
-Provenance: clean source at commit `e72322764360ec8683a7e36e6fcda17268730f09`
+Provenance: clean source at commit `7b3a3505006155551f115ac58cc783f76cb72196`
 (`source_dirty=false`), host `pding-x1` (Linux 6.18.68-2-lts x86_64, Python
 3.14.10), temp DB root on `/var/tmp` (`btrfs`, removed after run). Probe:
 HTTP 200, `finish_reason=stop`, 60 tokens (prompt 20, completion 40,
@@ -61,21 +61,22 @@ events, final values `P1=95`, `P2=155`, no errors):
 
 | Protocol | Trials | Correct | Calls/trial | Token total | Wall mean (ms) | Wall range (ms) | Call p50 (ms) | Call p95 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| `mansio_l3` | 2 | 2/2 | 12 | 1812 | 7224.899 | 6995.280–7454.519 | 542.487 / 527.623 | 604.065 / 613.728 |
-| `queue_plus_app_protocol` | 2 | 2/2 | 12 | 1812 | 7047.352 | 6729.450–7365.254 | 517.110 / 569.886 | 545.144 / 733.865 |
+| `mansio_l3` | 2 | 2/2 | 12 | 1812 | 6717.314 | 6557.540–6877.087 | 510.409 / 514.812 | 553.981 / 541.259 |
+| `queue_plus_app_protocol` | 2 | 2/2 | 12 | 1812 | 6739.134 | 6734.618–6743.650 | 522.068 / 516.579 | 582.222 / 554.697 |
 
 - Correctness delta (`queue - L3`): 0.0; model calls delta 0; token delta 0
   (both 852 prompt + 960 completion; reasoning tokens included by the gateway
   metadata are part of completion totals as reported).
-- Wall mean delta (`queue - L3`): -177.547 ms; ranges overlap and signs are
-  inconsistent. Not evidence of a latency difference.
+- Wall mean delta (`queue - L3`): +21.820 ms; ranges nearly coincide (queue
+  trial range is 6734.618–6743.650 ms) and the difference is tiny relative to
+  per-call network/model variance. Not evidence of a latency difference.
 - Cost: unavailable (`cost_usd=null`); the gateway exposes no pricing fields.
 - Code size (non-blank, non-comment, docstring-excluded): L3 production stack
   2709 lines (`mailbox.py` 723, `db.py` 57, `artifacts.py` 711,
   `envelope.py` 128, `runtime.py` 275, `worker.py` 815); L3 workflow-specific
   subset (`envelope.py`+`runtime.py`+`worker.py`) 1218 lines. Baseline:
-  `BaseQueue`+`MinimalQueueA` 182 + explicit app protocol 281 + shared
-  `artifacts.py` 711 = 1174. Note: full-module L3 counts include generic
+  `BaseQueue`+`MinimalQueueA` 182 + explicit app protocol 279 + shared
+  `artifacts.py` 711 = 1172. Note: full-module L3 counts include generic
   features unused by this workload; the baseline app protocol is tailored to
   this workload and is not a general runtime.
 - Negative/equivalence result: on this bounded workload, the fair minimal
