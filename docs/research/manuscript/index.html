@@ -49,8 +49,8 @@ footer{max-width:900px;margin:1rem auto 3rem;padding:0 1rem;color:var(--muted);f
 <h1>MANSIO: Reliable Coordination for Overlapping Multi-Agent Workloads</h1>
 <div class="subtitle">A systems research manuscript — evolving draft, evidence-grounded, no production-readiness claims</div>
 <div class="meta">
-Draft 2026-12-21 · Branch <code>research/mansio-paper-rqs</code> (from <code>research/mansio-v1-manuscript</code>) — <strong>planning/companion draft; canonical manuscript lives in <code>Oaklight/mansio-paper</code> master <code>6928091</code>; do not merge this HTML manuscript into engineering main</strong><br>
-Evidence baseline: <code>origin/main@22f39d9</code> (merged #593, #598–#601, #603–#609, #611–#616; canonical paper master <code>6928091</code> from PR #3/#4); #610 this draft<br>
+Draft 2026-12-21 · Branch <code>research/mansio-paper-rqs</code> (from <code>research/mansio-v1-manuscript</code>) — <strong>planning/companion draft; canonical manuscript lives in <code>Oaklight/mansio-paper</code> master <code>db8119b</code>; do not merge this HTML manuscript into engineering main</strong><br>
+Evidence baseline: <code>origin/main@22f39d9</code> (merged #593, #598–#601, #603–#609, #611–#616; canonical paper master <code>db8119b</code> from PR #3/#4/#5; PR #5 moved SWE-sweep/mini-swarm comparator context into the canonical arXiv related-work section); #610 this draft<br>
 Authors: Mansio v1 contributors · License: same as repository · <span class="badge">DRAFT</span> <span class="badge">NOT PRODUCTION READY</span>
 </div>
 </header>
@@ -404,7 +404,7 @@ PYTHONPATH=src:. python3 research/minqueue_baseline/analyze.py --results researc
 <section id="repro">
 <h2>13. Reproducibility &amp; Provenance</h2>
 <ul>
-<li><strong>Evidence baseline:</strong> <code>origin/main@22f39d9</code> (merged #593, #598–#601, #603–#609, #611–#616; canonical paper master <code>6928091</code> from PR #3/#4); manuscript branch base <code>633ee6a</code> plus this paper-planning update.</li>
+<li><strong>Evidence baseline:</strong> <code>origin/main@22f39d9</code> (merged #593, #598–#601, #603–#609, #611–#616; canonical paper master <code>db8119b</code> from PR #3/#4/#5; PR #5 moved SWE-sweep/mini-swarm comparator context into the canonical arXiv related-work section); manuscript branch base <code>633ee6a</code> plus this paper-planning update.</li>
 <li><strong>Merged evidence:</strong> <code>research/minqueue_baseline/</code> (#606), <code>research/collab/</code> (#604), runtime/worker modules (#603), scheduler (#605), canonical log <code>docs/research/EXPERIMENT_LOG.md</code> (#609), <code>docs/architecture/v1-layer-convergence.md</code> and boundary tests (#607); all currently over the SQLite WAL reference backend on single-node hosts.</li>
 <li><strong>Merged evidence:</strong> #593 (<code>3f0f857</code>), #598–#601 (<code>e30c286</code>/<code>9bdf3fa</code>/<code>050fc6b</code>/<code>d1badb3</code>), #603 (<code>2f55973</code>, reviewed head <code>bb7c497</code>), #604 (<code>16f9516</code>, head <code>16d2aa8</code>), #605 (<code>8ef791e</code>, fix head <code>6b4fc9a</code>), #606 (<code>06dd0b7</code>), #607 (<code>cd459f9</code>), #608 (<code>8dad557</code>, reviewed head <code>1cf8e26</code>), #609 (<code>9190dc1</code>), #611 (<code>bc90857</code>), #612 (<code>2f6988d</code>), #613 (<code>297e0dd</code>), #614 (<code>6b2ef06</code>), #615 (<code>11233ba</code>), #616 (<code>22f39d9</code>).</li>
 <li><strong>Grounded status:</strong> #611 bounded loopback PostgreSQL core-contract study is merged (<code>bc90857</code>); #614/#615 bounded negative/equivalence studies are merged (<code>6b2ef06</code>/<code>11233ba</code>); #610 is this planning companion draft (not canonical paper); multi-host topology is <span class="badge planned">PLANNED</span> with no evidence yet.</li>
