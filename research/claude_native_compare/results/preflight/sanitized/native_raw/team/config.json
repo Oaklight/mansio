@@ -1,0 +1,37 @@
+{
+  "createdAt": 1797882576588,
+  "leadAgentId": "team-lead@session-cfd37a64",
+  "leadProcess": {
+    "claimedAt": 1797882576588,
+    "pid": 2126497,
+    "pidSpace": "pding-x1#pid:[4026531836]",
+    "procStart": "7140362"
+  },
+  "leadSessionId": "cfd37a64-4ba5-4c74-b67a-00812c72db7b",
+  "members": [
+    {
+      "agentId": "team-lead@session-cfd37a64",
+      "agentType": "team-lead",
+      "backendType": "in-process",
+      "cwd": "/tmp/mansio-preflight-1ed606e6/native_run/work",
+      "joinedAt": 1797882576588,
+      "name": "team-lead",
+      "subscriptions": [],
+      "tmuxPaneId": "leader"
+    },
+    {
+      "agentId": "alpha@session-cfd37a64",
+      "agentType": "general-purpose",
+      "backendType": "in-process",
+      "color": "blue",
+      "cwd": "/tmp/mansio-preflight-1ed606e6/native_run/work",
+      "joinedAt": 1797882588291,
+      "model": "sonnet",
+      "name": "alpha",
+      "planModeRequired": false,
+      "subscriptions": [],
+      "tmuxPaneId": "in-process"
+    }
+  ],
+  "name": "session-cfd37a64"
+}
