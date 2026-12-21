@@ -59,7 +59,7 @@ changes. No protocol is intentionally weakened.
 ## Bounded rate/cost controls
 
 - Global concurrency cap 4; per-model concurrency 2; minimum start interval
-  0.2 s; max 120 requests/min and 40,000 tokens/min via the reviewed
+  0.2 s; max 240 requests/min and 40,000 tokens/min via the reviewed
   `FairRateLimiter`; max 2 model attempts per logical call (bounded retry on
   transport/429/5xx/truncation only); call timeout 30 s; retry-after capped
   15 s.

@@ -1,0 +1,1978 @@
+{
+  "config": {
+    "agents": 8,
+    "call_timeout_s": 30.0,
+    "chains": 2,
+    "drain_idle_s": 0.2,
+    "global_concurrency": 4,
+    "global_max_calls": 320,
+    "global_max_tokens": 125000,
+    "lease_ms": 120000,
+    "max_attempts": 3,
+    "max_model_attempts": 2,
+    "max_rpm": 120,
+    "max_tokens": 512,
+    "max_tpm": 40000,
+    "min_start_interval_s": 0.2,
+    "model": "inkling-2-small",
+    "overlap_ratios": [
+      0.25,
+      0.5,
+      1.0
+    ],
+    "per_model_concurrency": 2,
+    "projects": 3,
+    "protocols": [
+      "minimal_queue_app",
+      "mansio"
+    ],
+    "reasoning_effort": "low",
+    "retry_backoff_s": 0.5,
+    "seeds": [
+      20261221,
+      20261222
+    ],
+    "stages": 2,
+    "suite_budget_s": 900.0,
+    "temperature": 0.0,
+    "timeout_s": 90.0,
+    "trial_max_calls": 16,
+    "trial_max_tokens": 6000
+  },
+  "gateway": {
+    "api_host": "rosetta.service.oaklight.top",
+    "api_key_recorded": false,
+    "captured_at": "2026-12-21T12:42:32Z",
+    "health": {
+      "body": {
+        "detail_url": "/admin/api/metrics",
+        "errors_last_hour": 0,
+        "ready": true,
+        "requests_total": 164821,
+        "server_time": 1797856947118,
+        "server_tz_name": "UTC",
+        "server_tz_offset_minutes": 0,
+        "status": "ok",
+        "uptime_seconds": 13813.9,
+        "versions": {
+          "core": "0.14.2.dev5",
+          "gateway": "0.14.2.dev5"
+        }
+      },
+      "error": null,
+      "error_type": null,
+      "http_status": 200,
+      "latency_ms": 305.4413,
+      "ok": true
+    },
+    "models": {
+      "count": 45,
+      "http_status": 200,
+      "missing_requested": [],
+      "ok": true,
+      "requested_model": "inkling-2-small",
+      "requested_present": true
+    }
+  },
+  "generated_at": "2026-12-21T12:43:55Z",
+  "global_totals": {
+    "expected_trials": 12,
+    "model_attempts": 144,
+    "stopped_reason": null,
+    "suite_elapsed_s": 67.761,
+    "tokens_total": 17863,
+    "trials_completed": 12
+  },
+  "host": {
+    "cpu_affinity": [
+      0
+    ],
+    "cpu_count": 12,
+    "hostname": "monolith",
+    "machine": "x86_64",
+    "process_nice": 19,
+    "python": "3.14.10",
+    "release": "7.2.15-arch1-1",
+    "sqlite": "3.54.1",
+    "system": "Linux",
+    "version": "#1 SMP PREEMPT_DYNAMIC Tue, 03 Nov 2026 12:37:21 +0000",
+    "work_root": "/tmp",
+    "work_root_fs": "tmpfs"
+  },
+  "inference_caveats": [
+    "Real model calls through a shared gateway; provider latency, token counts, and answers vary by call; 3 seeds x 3 overlap ratios = 9 paired cells on primary run and 6 on monolith subset.",
+    "Seed x overlap_ratio paired cells are the inferential unit; task-level waits/tokens are not treated as independent replicates.",
+    "Bootstrap median intervals resample seed-level paired cell deltas; n=9 or n=6 intervals are descriptive, not significance tests.",
+    "Oracle is exact integer arithmetic on two-stage chains; invalid/non-integer answers are failures and are never semantically retried. Transport/5xx/429/timeout retries are bounded by the model client.",
+    "Jain/Gini are over 8 agents' verified completions; zero-work agents and longest completion-gap starvation proxy are reported separately.",
+    "Task waiting = claim-return minus dependency ACK-return (roots ready at post-warmup timed start); model latency excludes queue-rate waits and retry sleeps unless call_wall metric is used.",
+    "cost_usd is null because Rosetta publishes no price; tokens and calls are the cost proxy. No multi-host claim from separate host runs; local SQLite WAL reference only."
+  ],
+  "paired_vs_mansio": {
+    "minimal_queue_app": {
+      "baseline": "minimal_queue_app",
+      "bootstrap": "resample paired cell deltas with replacement; median CI",
+      "delta_definition": "mansio - baseline",
+      "metrics": {
+        "chains_verified": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "cpu_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 66.4963,
+            "low": -289.4493,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 5,
+          "favors_mansio": 1,
+          "max_delta": 76.8378,
+          "mean_delta": -59.018733,
+          "median_delta": 45.8968,
+          "min_delta": -612.9164,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "cross_project_claims": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "gini_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "invalid_content_tasks": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "jain_completions": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "missing_parent_tasks": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "model_api_latency_p50_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 19.0847,
+            "low": 4.02065,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 6,
+          "favors_mansio": 0,
+          "max_delta": 25.9186,
+          "mean_delta": 11.061233,
+          "median_delta": 10.07835,
+          "min_delta": 2.6396,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "model_api_latency_p95_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 84.9165,
+            "low": -477.47055,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 4,
+          "favors_mansio": 2,
+          "max_delta": 95.0531,
+          "mean_delta": -127.777917,
+          "median_delta": 9.2203,
+          "min_delta": -933.6437,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "model_call_wall_p95_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 185.803,
+            "low": -14392.3168,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 4,
+          "favors_mansio": 2,
+          "max_delta": 271.486,
+          "mean_delta": -4719.03695,
+          "median_delta": 49.40295,
+          "min_delta": -28778.2774,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "model_calls": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "model_failures": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "model_retries": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "oracle_pass_rate": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "requested_project_mismatches": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "starvation_gap_max_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 222.1253,
+            "low": -14545.15785,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 4,
+          "favors_mansio": 2,
+          "max_delta": 235.3618,
+          "mean_delta": -4740.6881,
+          "median_delta": 100.96825,
+          "min_delta": -29040.5107,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "starvation_gap_mean_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 177.25855,
+            "low": -5427.07935,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 3,
+          "favors_mansio": 3,
+          "max_delta": 224.8351,
+          "mean_delta": -1737.199017,
+          "median_delta": 38.22375,
+          "min_delta": -10823.7067,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "tasks_per_s": {
+          "bootstrap_95_ci_median": {
+            "high": 1.71375,
+            "low": -0.2363,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 4,
+          "favors_mansio": 2,
+          "max_delta": 3.3632,
+          "mean_delta": 0.453133,
+          "median_delta": -0.11805,
+          "min_delta": -0.2644,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "tasks_verified": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "higher",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        },
+        "tokens_per_verified": {
+          "bootstrap_95_ci_median": {
+            "high": 0.125,
+            "low": -0.16665,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 1,
+          "favors_mansio": 1,
+          "max_delta": 0.25,
+          "mean_delta": -0.013883,
+          "median_delta": 0.0,
+          "min_delta": -0.3333,
+          "n_pairs": 6,
+          "ties": 4
+        },
+        "tokens_total": {
+          "bootstrap_95_ci_median": {
+            "high": 1.5,
+            "low": -2.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 1,
+          "favors_mansio": 1,
+          "max_delta": 3.0,
+          "mean_delta": -0.166667,
+          "median_delta": 0.0,
+          "min_delta": -4.0,
+          "n_pairs": 6,
+          "ties": 4
+        },
+        "wait_p50_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 0.12495,
+            "low": 0.0949,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 6,
+          "favors_mansio": 0,
+          "max_delta": 0.1268,
+          "mean_delta": 0.11195,
+          "median_delta": 0.116,
+          "min_delta": 0.0763,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "wait_p95_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 0.7875,
+            "low": 0.1572,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 6,
+          "favors_mansio": 0,
+          "max_delta": 0.8456,
+          "mean_delta": 0.4294,
+          "median_delta": 0.3435,
+          "min_delta": 0.1566,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "wall_ms": {
+          "bootstrap_95_ci_median": {
+            "high": 222.1253,
+            "low": -14545.15785,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 4,
+          "favors_mansio": 2,
+          "max_delta": 235.3618,
+          "mean_delta": -4740.6881,
+          "median_delta": 100.96825,
+          "min_delta": -29040.5107,
+          "n_pairs": 6,
+          "ties": 0
+        },
+        "zero_work_agents": {
+          "bootstrap_95_ci_median": {
+            "high": 0.0,
+            "low": 0.0,
+            "samples": 5000
+          },
+          "direction": "lower",
+          "favors_baseline": 0,
+          "favors_mansio": 0,
+          "max_delta": 0.0,
+          "mean_delta": 0.0,
+          "median_delta": 0.0,
+          "min_delta": 0.0,
+          "n_pairs": 6,
+          "ties": 6
+        }
+      },
+      "pair_definition": "(seed, overlap_ratio_requested) matched cells",
+      "paired_cells": 6,
+      "unit": "seed x overlap_ratio trial pair"
+    }
+  },
+  "per_overlap_ratio": {
+    "0.25": {
+      "mansio": {
+        "chains_total": 12,
+        "chains_verified_total": 12,
+        "metrics": {
+          "chains_verified": {
+            "max": 6.0,
+            "mean": 6.0,
+            "median": 6.0,
+            "min": 6.0,
+            "n": 2
+          },
+          "gini_completions": {
+            "max": 0.25,
+            "mean": 0.25,
+            "median": 0.25,
+            "min": 0.25,
+            "n": 2
+          },
+          "jain_completions": {
+            "max": 0.75,
+            "mean": 0.75,
+            "median": 0.75,
+            "min": 0.75,
+            "n": 2
+          },
+          "model_api_latency_p95_ms": {
+            "max": 565.7532,
+            "mean": 552.6511,
+            "median": 552.6511,
+            "min": 539.549,
+            "n": 2
+          },
+          "model_call_wall_p95_ms": {
+            "max": 1666.8974,
+            "mean": 1594.4655,
+            "median": 1594.4655,
+            "min": 1522.0336,
+            "n": 2
+          },
+          "model_calls": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "model_failures": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 2
+          },
+          "oracle_pass_rate": {
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n": 2
+          },
+          "starvation_gap_max_ms": {
+            "max": 3307.2749,
+            "mean": 3213.0577,
+            "median": 3213.0577,
+            "min": 3118.8406,
+            "n": 2
+          },
+          "tasks_per_s": {
+            "max": 3.8476,
+            "mean": 3.738,
+            "median": 3.738,
+            "min": 3.6284,
+            "n": 2
+          },
+          "tasks_verified": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "tokens_per_verified": {
+            "max": 124.1667,
+            "mean": 124.0417,
+            "median": 124.0417,
+            "min": 123.9167,
+            "n": 2
+          },
+          "tokens_total": {
+            "max": 1490.0,
+            "mean": 1488.5,
+            "median": 1488.5,
+            "min": 1487.0,
+            "n": 2
+          },
+          "wait_p95_ms": {
+            "max": 2.2917,
+            "mean": 2.2713,
+            "median": 2.2713,
+            "min": 2.2509,
+            "n": 2
+          },
+          "wall_ms": {
+            "max": 3307.2749,
+            "mean": 3213.0577,
+            "median": 3213.0577,
+            "min": 3118.8406,
+            "n": 2
+          },
+          "zero_work_agents": {
+            "max": 2.0,
+            "mean": 2.0,
+            "median": 2.0,
+            "min": 2.0,
+            "n": 2
+          }
+        },
+        "tasks_total": 24,
+        "tasks_verified_total": 24,
+        "trials": 2
+      },
+      "minimal_queue_app": {
+        "chains_total": 12,
+        "chains_verified_total": 12,
+        "metrics": {
+          "chains_verified": {
+            "max": 6.0,
+            "mean": 6.0,
+            "median": 6.0,
+            "min": 6.0,
+            "n": 2
+          },
+          "gini_completions": {
+            "max": 0.25,
+            "mean": 0.25,
+            "median": 0.25,
+            "min": 0.25,
+            "n": 2
+          },
+          "jain_completions": {
+            "max": 0.75,
+            "mean": 0.75,
+            "median": 0.75,
+            "min": 0.75,
+            "n": 2
+          },
+          "model_api_latency_p95_ms": {
+            "max": 532.8425,
+            "mean": 511.9079,
+            "median": 511.9079,
+            "min": 490.9733,
+            "n": 2
+          },
+          "model_call_wall_p95_ms": {
+            "max": 1578.2762,
+            "mean": 1545.0626,
+            "median": 1545.0626,
+            "min": 1511.8489,
+            "n": 2
+          },
+          "model_calls": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "model_failures": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 2
+          },
+          "oracle_pass_rate": {
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n": 2
+          },
+          "starvation_gap_max_ms": {
+            "max": 3127.846,
+            "mean": 3112.0895,
+            "median": 3112.0895,
+            "min": 3096.333,
+            "n": 2
+          },
+          "tasks_per_s": {
+            "max": 3.8756,
+            "mean": 3.856,
+            "median": 3.856,
+            "min": 3.8365,
+            "n": 2
+          },
+          "tasks_verified": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "tokens_per_verified": {
+            "max": 124.5,
+            "mean": 124.2083,
+            "median": 124.2083,
+            "min": 123.9167,
+            "n": 2
+          },
+          "tokens_total": {
+            "max": 1494.0,
+            "mean": 1490.5,
+            "median": 1490.5,
+            "min": 1487.0,
+            "n": 2
+          },
+          "wait_p95_ms": {
+            "max": 1.5215,
+            "mean": 1.4838,
+            "median": 1.4838,
+            "min": 1.4461,
+            "n": 2
+          },
+          "wall_ms": {
+            "max": 3127.846,
+            "mean": 3112.0895,
+            "median": 3112.0895,
+            "min": 3096.333,
+            "n": 2
+          },
+          "zero_work_agents": {
+            "max": 2.0,
+            "mean": 2.0,
+            "median": 2.0,
+            "min": 2.0,
+            "n": 2
+          }
+        },
+        "tasks_total": 24,
+        "tasks_verified_total": 24,
+        "trials": 2
+      }
+    },
+    "0.5": {
+      "mansio": {
+        "chains_total": 12,
+        "chains_verified_total": 12,
+        "metrics": {
+          "chains_verified": {
+            "max": 6.0,
+            "mean": 6.0,
+            "median": 6.0,
+            "min": 6.0,
+            "n": 2
+          },
+          "gini_completions": {
+            "max": 0.25,
+            "mean": 0.25,
+            "median": 0.25,
+            "min": 0.25,
+            "n": 2
+          },
+          "jain_completions": {
+            "max": 0.75,
+            "mean": 0.75,
+            "median": 0.75,
+            "min": 0.75,
+            "n": 2
+          },
+          "model_api_latency_p95_ms": {
+            "max": 672.2034,
+            "mean": 590.0484,
+            "median": 590.0484,
+            "min": 507.8933,
+            "n": 2
+          },
+          "model_call_wall_p95_ms": {
+            "max": 1918.1675,
+            "mean": 1771.7079,
+            "median": 1771.7079,
+            "min": 1625.2482,
+            "n": 2
+          },
+          "model_calls": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "model_failures": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 2
+          },
+          "oracle_pass_rate": {
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n": 2
+          },
+          "starvation_gap_max_ms": {
+            "max": 3575.7355,
+            "mean": 3394.1784,
+            "median": 3394.1784,
+            "min": 3212.6213,
+            "n": 2
+          },
+          "tasks_per_s": {
+            "max": 3.7353,
+            "mean": 3.5457,
+            "median": 3.5457,
+            "min": 3.356,
+            "n": 2
+          },
+          "tasks_verified": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "tokens_per_verified": {
+            "max": 124.1667,
+            "mean": 124.0417,
+            "median": 124.0417,
+            "min": 123.9167,
+            "n": 2
+          },
+          "tokens_total": {
+            "max": 1490.0,
+            "mean": 1488.5,
+            "median": 1488.5,
+            "min": 1487.0,
+            "n": 2
+          },
+          "wait_p95_ms": {
+            "max": 2.1145,
+            "mean": 1.9419,
+            "median": 1.9419,
+            "min": 1.7693,
+            "n": 2
+          },
+          "wall_ms": {
+            "max": 3575.7355,
+            "mean": 3394.1784,
+            "median": 3394.1784,
+            "min": 3212.6213,
+            "n": 2
+          },
+          "zero_work_agents": {
+            "max": 2.0,
+            "mean": 2.0,
+            "median": 2.0,
+            "min": 2.0,
+            "n": 2
+          }
+        },
+        "tasks_total": 24,
+        "tasks_verified_total": 24,
+        "trials": 2
+      },
+      "minimal_queue_app": {
+        "chains_total": 12,
+        "chains_verified_total": 12,
+        "metrics": {
+          "chains_verified": {
+            "max": 6.0,
+            "mean": 6.0,
+            "median": 6.0,
+            "min": 6.0,
+            "n": 2
+          },
+          "gini_completions": {
+            "max": 0.25,
+            "mean": 0.25,
+            "median": 0.25,
+            "min": 0.25,
+            "n": 2
+          },
+          "jain_completions": {
+            "max": 0.75,
+            "mean": 0.75,
+            "median": 0.75,
+            "min": 0.75,
+            "n": 2
+          },
+          "model_api_latency_p95_ms": {
+            "max": 1441.537,
+            "mean": 1067.5189,
+            "median": 1067.5189,
+            "min": 693.5008,
+            "n": 2
+          },
+          "model_call_wall_p95_ms": {
+            "max": 30403.5256,
+            "mean": 16025.1035,
+            "median": 16025.1035,
+            "min": 1646.6815,
+            "n": 2
+          },
+          "model_calls": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "model_failures": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 2
+          },
+          "oracle_pass_rate": {
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n": 2
+          },
+          "starvation_gap_max_ms": {
+            "max": 32253.132,
+            "mean": 17809.9893,
+            "median": 17809.9893,
+            "min": 3366.8467,
+            "n": 2
+          },
+          "tasks_per_s": {
+            "max": 3.5642,
+            "mean": 1.9682,
+            "median": 1.9682,
+            "min": 0.3721,
+            "n": 2
+          },
+          "tasks_verified": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "tokens_per_verified": {
+            "max": 124.1667,
+            "mean": 124.0417,
+            "median": 124.0417,
+            "min": 123.9167,
+            "n": 2
+          },
+          "tokens_total": {
+            "max": 1490.0,
+            "mean": 1488.5,
+            "median": 1488.5,
+            "min": 1487.0,
+            "n": 2
+          },
+          "wait_p95_ms": {
+            "max": 1.6378,
+            "mean": 1.5984,
+            "median": 1.5984,
+            "min": 1.559,
+            "n": 2
+          },
+          "wall_ms": {
+            "max": 32253.132,
+            "mean": 17809.9893,
+            "median": 17809.9893,
+            "min": 3366.8467,
+            "n": 2
+          },
+          "zero_work_agents": {
+            "max": 2.0,
+            "mean": 2.0,
+            "median": 2.0,
+            "min": 2.0,
+            "n": 2
+          }
+        },
+        "tasks_total": 24,
+        "tasks_verified_total": 24,
+        "trials": 2
+      }
+    },
+    "1": {
+      "mansio": {
+        "chains_total": 12,
+        "chains_verified_total": 12,
+        "metrics": {
+          "chains_verified": {
+            "max": 6.0,
+            "mean": 6.0,
+            "median": 6.0,
+            "min": 6.0,
+            "n": 2
+          },
+          "gini_completions": {
+            "max": 0.25,
+            "mean": 0.25,
+            "median": 0.25,
+            "min": 0.25,
+            "n": 2
+          },
+          "jain_completions": {
+            "max": 0.75,
+            "mean": 0.75,
+            "median": 0.75,
+            "min": 0.75,
+            "n": 2
+          },
+          "model_api_latency_p95_ms": {
+            "max": 644.2017,
+            "mean": 573.36,
+            "median": 573.36,
+            "min": 502.5182,
+            "n": 2
+          },
+          "model_call_wall_p95_ms": {
+            "max": 1624.3912,
+            "mean": 1588.6806,
+            "median": 1588.6806,
+            "min": 1552.97,
+            "n": 2
+          },
+          "model_calls": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "model_failures": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 2
+          },
+          "oracle_pass_rate": {
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n": 2
+          },
+          "starvation_gap_max_ms": {
+            "max": 3388.4684,
+            "mean": 3206.4047,
+            "median": 3206.4047,
+            "min": 3024.341,
+            "n": 2
+          },
+          "tasks_per_s": {
+            "max": 3.9678,
+            "mean": 3.7546,
+            "median": 3.7546,
+            "min": 3.5414,
+            "n": 2
+          },
+          "tasks_verified": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "tokens_per_verified": {
+            "max": 124.1667,
+            "mean": 124.0417,
+            "median": 124.0417,
+            "min": 123.9167,
+            "n": 2
+          },
+          "tokens_total": {
+            "max": 1490.0,
+            "mean": 1488.5,
+            "median": 1488.5,
+            "min": 1487.0,
+            "n": 2
+          },
+          "wait_p95_ms": {
+            "max": 1.9769,
+            "mean": 1.8072,
+            "median": 1.8072,
+            "min": 1.6374,
+            "n": 2
+          },
+          "wall_ms": {
+            "max": 3388.4684,
+            "mean": 3206.4047,
+            "median": 3206.4047,
+            "min": 3024.341,
+            "n": 2
+          },
+          "zero_work_agents": {
+            "max": 2.0,
+            "mean": 2.0,
+            "median": 2.0,
+            "min": 2.0,
+            "n": 2
+          }
+        },
+        "tasks_total": 24,
+        "tasks_verified_total": 24,
+        "trials": 2
+      },
+      "minimal_queue_app": {
+        "chains_total": 12,
+        "chains_verified_total": 12,
+        "metrics": {
+          "chains_verified": {
+            "max": 6.0,
+            "mean": 6.0,
+            "median": 6.0,
+            "min": 6.0,
+            "n": 2
+          },
+          "gini_completions": {
+            "max": 0.25,
+            "mean": 0.25,
+            "median": 0.25,
+            "min": 0.25,
+            "n": 2
+          },
+          "jain_completions": {
+            "max": 0.75,
+            "mean": 0.75,
+            "median": 0.75,
+            "min": 0.75,
+            "n": 2
+          },
+          "model_api_latency_p95_ms": {
+            "max": 549.1486,
+            "mean": 519.9664,
+            "median": 519.9664,
+            "min": 490.7841,
+            "n": 2
+          },
+          "model_call_wall_p95_ms": {
+            "max": 1559.3262,
+            "mean": 1541.7987,
+            "median": 1541.7987,
+            "min": 1524.2712,
+            "n": 2
+          },
+          "model_calls": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "model_failures": {
+            "max": 0.0,
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 2
+          },
+          "oracle_pass_rate": {
+            "max": 1.0,
+            "mean": 1.0,
+            "median": 1.0,
+            "min": 1.0,
+            "n": 2
+          },
+          "starvation_gap_max_ms": {
+            "max": 3153.1066,
+            "mean": 3113.6263,
+            "median": 3113.6263,
+            "min": 3074.146,
+            "n": 2
+          },
+          "tasks_per_s": {
+            "max": 3.9035,
+            "mean": 3.8547,
+            "median": 3.8547,
+            "min": 3.8058,
+            "n": 2
+          },
+          "tasks_verified": {
+            "max": 12.0,
+            "mean": 12.0,
+            "median": 12.0,
+            "min": 12.0,
+            "n": 2
+          },
+          "tokens_per_verified": {
+            "max": 124.1667,
+            "mean": 123.9167,
+            "median": 123.9167,
+            "min": 123.6667,
+            "n": 2
+          },
+          "tokens_total": {
+            "max": 1490.0,
+            "mean": 1487.0,
+            "median": 1487.0,
+            "min": 1484.0,
+            "n": 2
+          },
+          "wait_p95_ms": {
+            "max": 1.8203,
+            "mean": 1.65,
+            "median": 1.65,
+            "min": 1.4796,
+            "n": 2
+          },
+          "wall_ms": {
+            "max": 3153.1066,
+            "mean": 3113.6263,
+            "median": 3113.6263,
+            "min": 3074.146,
+            "n": 2
+          },
+          "zero_work_agents": {
+            "max": 2.0,
+            "mean": 2.0,
+            "median": 2.0,
+            "min": 2.0,
+            "n": 2
+          }
+        },
+        "tasks_total": 24,
+        "tasks_verified_total": 24,
+        "trials": 2
+      }
+    }
+  },
+  "per_protocol": {
+    "mansio": {
+      "metrics": {
+        "chains_verified": {
+          "max": 6.0,
+          "mean": 6.0,
+          "median": 6.0,
+          "min": 6.0,
+          "n": 6
+        },
+        "cpu_ms": {
+          "max": 162.229,
+          "mean": 143.5099,
+          "median": 144.7486,
+          "min": 124.4329,
+          "n": 6
+        },
+        "cross_project_claims": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "gini_completions": {
+          "max": 0.25,
+          "mean": 0.25,
+          "median": 0.25,
+          "min": 0.25,
+          "n": 6
+        },
+        "invalid_content_tasks": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "jain_completions": {
+          "max": 0.75,
+          "mean": 0.75,
+          "median": 0.75,
+          "min": 0.75,
+          "n": 6
+        },
+        "missing_parent_tasks": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "model_api_latency_p50_ms": {
+          "max": 451.9851,
+          "mean": 438.5798,
+          "median": 437.3295,
+          "min": 427.4548,
+          "n": 6
+        },
+        "model_api_latency_p95_ms": {
+          "max": 672.2034,
+          "mean": 572.0198,
+          "median": 552.6511,
+          "min": 502.5182,
+          "n": 6
+        },
+        "model_call_wall_p95_ms": {
+          "max": 1918.1675,
+          "mean": 1651.618,
+          "median": 1624.8197,
+          "min": 1522.0336,
+          "n": 6
+        },
+        "model_calls": {
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "n": 6
+        },
+        "model_failures": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "model_retries": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "oracle_pass_rate": {
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "n": 6
+        },
+        "requested_project_mismatches": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "starvation_gap_max_ms": {
+          "max": 3575.7355,
+          "mean": 3271.2136,
+          "median": 3259.9481,
+          "min": 3024.341,
+          "n": 6
+        },
+        "starvation_gap_mean_ms": {
+          "max": 2132.0183,
+          "mean": 1896.555,
+          "median": 1890.0798,
+          "min": 1764.0829,
+          "n": 6
+        },
+        "tasks_per_s": {
+          "max": 3.9678,
+          "mean": 3.6794,
+          "median": 3.6818,
+          "min": 3.356,
+          "n": 6
+        },
+        "tasks_verified": {
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "n": 6
+        },
+        "tokens_per_verified": {
+          "max": 124.1667,
+          "mean": 124.0417,
+          "median": 124.0417,
+          "min": 123.9167,
+          "n": 6
+        },
+        "tokens_total": {
+          "max": 1490.0,
+          "mean": 1488.5,
+          "median": 1488.5,
+          "min": 1487.0,
+          "n": 6
+        },
+        "wait_p50_ms": {
+          "max": 0.2773,
+          "mean": 0.2538,
+          "median": 0.2515,
+          "min": 0.2406,
+          "n": 6
+        },
+        "wait_p95_ms": {
+          "max": 2.2917,
+          "mean": 2.0068,
+          "median": 2.0457,
+          "min": 1.6374,
+          "n": 6
+        },
+        "wall_ms": {
+          "max": 3575.7355,
+          "mean": 3271.2136,
+          "median": 3259.9481,
+          "min": 3024.341,
+          "n": 6
+        },
+        "zero_work_agents": {
+          "max": 2.0,
+          "mean": 2.0,
+          "median": 2.0,
+          "min": 2.0,
+          "n": 6
+        }
+      },
+      "totals": {
+        "chains_total": 36,
+        "chains_verified": 36,
+        "cost_note": "Rosetta exposes no pricing field; tokens are the cost proxy.",
+        "cost_usd": null,
+        "cross_project_claims": 0,
+        "dependency_order_overlaps": 0,
+        "dependency_violations": 0,
+        "done_errors": 0,
+        "duplicate_claim_events": 0,
+        "duplicate_completions": 0,
+        "duplicate_done_events": 0,
+        "invalid_content_tasks": 0,
+        "missing_parent_tasks": 0,
+        "missing_tasks": 0,
+        "model_attempts": 72,
+        "model_calls": 72,
+        "model_error_type_counts": {},
+        "model_failures": 0,
+        "model_http_status_counts": {
+          "200": 72
+        },
+        "model_retries": 0,
+        "requested_project_mismatches": 0,
+        "rows": 6,
+        "tasks_completed": 72,
+        "tasks_total": 72,
+        "tasks_verified": 72,
+        "tokens_completion": 6339,
+        "tokens_prompt": 2592,
+        "tokens_reasoning": 5763,
+        "tokens_total": 8931,
+        "unknown_completions": 0,
+        "wrong_results": 0
+      },
+      "trials": 6,
+      "trials_all_acked": 6,
+      "trials_all_verified": 6
+    },
+    "minimal_queue_app": {
+      "metrics": {
+        "chains_verified": {
+          "max": 6.0,
+          "mean": 6.0,
+          "median": 6.0,
+          "min": 6.0,
+          "n": 6
+        },
+        "cpu_ms": {
+          "max": 750.7014,
+          "mean": 202.5286,
+          "median": 96.1342,
+          "min": 85.3912,
+          "n": 6
+        },
+        "cross_project_claims": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "gini_completions": {
+          "max": 0.25,
+          "mean": 0.25,
+          "median": 0.25,
+          "min": 0.25,
+          "n": 6
+        },
+        "invalid_content_tasks": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "jain_completions": {
+          "max": 0.75,
+          "mean": 0.75,
+          "median": 0.75,
+          "min": 0.75,
+          "n": 6
+        },
+        "missing_parent_tasks": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "model_api_latency_p50_ms": {
+          "max": 439.7343,
+          "mean": 427.5186,
+          "median": 429.3361,
+          "min": 401.5362,
+          "n": 6
+        },
+        "model_api_latency_p95_ms": {
+          "max": 1441.537,
+          "mean": 699.7977,
+          "median": 540.9955,
+          "min": 490.7841,
+          "n": 6
+        },
+        "model_call_wall_p95_ms": {
+          "max": 30403.5256,
+          "mean": 6370.6549,
+          "median": 1568.8012,
+          "min": 1511.8489,
+          "n": 6
+        },
+        "model_calls": {
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "n": 6
+        },
+        "model_failures": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "model_retries": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "oracle_pass_rate": {
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "n": 6
+        },
+        "requested_project_mismatches": {
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 6
+        },
+        "starvation_gap_max_ms": {
+          "max": 32253.132,
+          "mean": 8011.9017,
+          "median": 3140.4763,
+          "min": 3074.146,
+          "n": 6
+        },
+        "starvation_gap_mean_ms": {
+          "max": 12700.4378,
+          "mean": 3633.754,
+          "median": 1813.3108,
+          "min": 1773.7465,
+          "n": 6
+        },
+        "tasks_per_s": {
+          "max": 3.9035,
+          "mean": 3.2263,
+          "median": 3.8212,
+          "min": 0.3721,
+          "n": 6
+        },
+        "tasks_verified": {
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "n": 6
+        },
+        "tokens_per_verified": {
+          "max": 124.5,
+          "mean": 124.0556,
+          "median": 124.0417,
+          "min": 123.6667,
+          "n": 6
+        },
+        "tokens_total": {
+          "max": 1494.0,
+          "mean": 1488.6667,
+          "median": 1488.5,
+          "min": 1484.0,
+          "n": 6
+        },
+        "wait_p50_ms": {
+          "max": 0.201,
+          "mean": 0.1418,
+          "median": 0.1341,
+          "min": 0.1178,
+          "n": 6
+        },
+        "wait_p95_ms": {
+          "max": 1.8203,
+          "mean": 1.5774,
+          "median": 1.5402,
+          "min": 1.4461,
+          "n": 6
+        },
+        "wall_ms": {
+          "max": 32253.132,
+          "mean": 8011.9017,
+          "median": 3140.4763,
+          "min": 3074.146,
+          "n": 6
+        },
+        "zero_work_agents": {
+          "max": 2.0,
+          "mean": 2.0,
+          "median": 2.0,
+          "min": 2.0,
+          "n": 6
+        }
+      },
+      "totals": {
+        "chains_total": 36,
+        "chains_verified": 36,
+        "cost_note": "Rosetta exposes no pricing field; tokens are the cost proxy.",
+        "cost_usd": null,
+        "cross_project_claims": 0,
+        "dependency_order_overlaps": 0,
+        "dependency_violations": 0,
+        "done_errors": 0,
+        "duplicate_claim_events": 0,
+        "duplicate_completions": 0,
+        "duplicate_done_events": 0,
+        "invalid_content_tasks": 0,
+        "missing_parent_tasks": 0,
+        "missing_tasks": 0,
+        "model_attempts": 72,
+        "model_calls": 72,
+        "model_error_type_counts": {},
+        "model_failures": 0,
+        "model_http_status_counts": {
+          "200": 72
+        },
+        "model_retries": 0,
+        "requested_project_mismatches": 0,
+        "rows": 6,
+        "tasks_completed": 72,
+        "tasks_total": 72,
+        "tasks_verified": 72,
+        "tokens_completion": 6340,
+        "tokens_prompt": 2592,
+        "tokens_reasoning": 5764,
+        "tokens_total": 8932,
+        "unknown_completions": 0,
+        "wrong_results": 0
+      },
+      "trials": 6,
+      "trials_all_acked": 6,
+      "trials_all_verified": 6
+    }
+  },
+  "per_seed": [
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 532.8425,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.25,
+      "overlap_ratio_requested": 0.25,
+      "protocol": "minimal_queue_app",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 3096.333,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 123.9167,
+      "tokens_total": 1487,
+      "wait_p95_ms": 1.4461,
+      "wall_ms": 3096.333,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 693.5008,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.5,
+      "overlap_ratio_requested": 0.5,
+      "protocol": "minimal_queue_app",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 3366.8467,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 123.9167,
+      "tokens_total": 1487,
+      "wait_p95_ms": 1.559,
+      "wall_ms": 3366.8467,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 490.7841,
+      "model_failures": 0,
+      "overlap_ratio_actual": 1.0,
+      "overlap_ratio_requested": 1.0,
+      "protocol": "minimal_queue_app",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 3074.146,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 123.6667,
+      "tokens_total": 1484,
+      "wait_p95_ms": 1.4796,
+      "wall_ms": 3074.146,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 490.9733,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.25,
+      "overlap_ratio_requested": 0.25,
+      "protocol": "minimal_queue_app",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 3127.846,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 124.5,
+      "tokens_total": 1494,
+      "wait_p95_ms": 1.5215,
+      "wall_ms": 3127.846,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 1441.537,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.5,
+      "overlap_ratio_requested": 0.5,
+      "protocol": "minimal_queue_app",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 32253.132,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 124.1667,
+      "tokens_total": 1490,
+      "wait_p95_ms": 1.6378,
+      "wall_ms": 32253.132,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 549.1486,
+      "model_failures": 0,
+      "overlap_ratio_actual": 1.0,
+      "overlap_ratio_requested": 1.0,
+      "protocol": "minimal_queue_app",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 3153.1066,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 124.1667,
+      "tokens_total": 1490,
+      "wait_p95_ms": 1.8203,
+      "wall_ms": 3153.1066,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 539.549,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.25,
+      "overlap_ratio_requested": 0.25,
+      "protocol": "mansio",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 3118.8406,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 123.9167,
+      "tokens_total": 1487,
+      "wait_p95_ms": 2.2917,
+      "wall_ms": 3118.8406,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 672.2034,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.5,
+      "overlap_ratio_requested": 0.5,
+      "protocol": "mansio",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 3575.7355,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 123.9167,
+      "tokens_total": 1487,
+      "wait_p95_ms": 1.7693,
+      "wall_ms": 3575.7355,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 502.5182,
+      "model_failures": 0,
+      "overlap_ratio_actual": 1.0,
+      "overlap_ratio_requested": 1.0,
+      "protocol": "mansio",
+      "seed": 20261221,
+      "starvation_gap_max_ms": 3024.341,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 123.9167,
+      "tokens_total": 1487,
+      "wait_p95_ms": 1.6374,
+      "wall_ms": 3024.341,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 565.7532,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.25,
+      "overlap_ratio_requested": 0.25,
+      "protocol": "mansio",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 3307.2749,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 124.1667,
+      "tokens_total": 1490,
+      "wait_p95_ms": 2.2509,
+      "wall_ms": 3307.2749,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 507.8933,
+      "model_failures": 0,
+      "overlap_ratio_actual": 0.5,
+      "overlap_ratio_requested": 0.5,
+      "protocol": "mansio",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 3212.6213,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 124.1667,
+      "tokens_total": 1490,
+      "wait_p95_ms": 2.1145,
+      "wall_ms": 3212.6213,
+      "zero_work_agents": 2
+    },
+    {
+      "chains_total": 6,
+      "chains_verified": 6,
+      "gini_completions": 0.25,
+      "invalid_content_tasks": 0,
+      "jain_completions": 0.75,
+      "missing_parent_tasks": 0,
+      "model_api_latency_p95_ms": 644.2017,
+      "model_failures": 0,
+      "overlap_ratio_actual": 1.0,
+      "overlap_ratio_requested": 1.0,
+      "protocol": "mansio",
+      "seed": 20261222,
+      "starvation_gap_max_ms": 3388.4684,
+      "tasks_total": 12,
+      "tasks_verified": 12,
+      "tokens_per_verified": 124.1667,
+      "tokens_total": 1490,
+      "wait_p95_ms": 1.9769,
+      "wall_ms": 3388.4684,
+      "zero_work_agents": 2
+    }
+  ],
+  "preflight": {
+    "error": null,
+    "finish_reason": "stop",
+    "ok": true,
+    "response_model": "inkling-2-small",
+    "retries": 0,
+    "usage": {
+      "completion_tokens": 38,
+      "prompt_tokens": 23,
+      "reasoning_tokens": 30,
+      "total_tokens": 61
+    }
+  },
+  "provenance": {
+    "source_commit": "793b4fc4dac93ba39e5449552f8bc9d5b41b7c3b",
+    "source_dirty": false
+  },
+  "raw_artifact_sha256": "0a983f6e68e1abb8347294d79356c7799814ebadaa09106d9c2cfb07e85de5f7",
+  "schema_version": 1
+}

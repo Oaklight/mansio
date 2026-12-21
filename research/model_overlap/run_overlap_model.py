@@ -994,7 +994,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--global-concurrency", type=int, default=4)
     parser.add_argument("--per-model-concurrency", type=int, default=2)
     parser.add_argument("--min-start-interval-s", type=float, default=0.2)
-    parser.add_argument("--max-rpm", type=int, default=120)
+    parser.add_argument("--max-rpm", type=int, default=240)
     parser.add_argument("--max-tpm", type=int, default=40000)
     parser.add_argument("--trial-max-calls", type=int, default=16)
     parser.add_argument("--trial-max-tokens", type=int, default=6000)
