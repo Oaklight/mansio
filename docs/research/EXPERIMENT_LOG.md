@@ -53,11 +53,16 @@ Every experiment entry must record, or explicitly mark unavailable:
   - `PYTHONPATH=src:. python3 research/minqueue_baseline/run_matrix.py --out research/minqueue_baseline/results --seeds 20261220,20261221,20261222 --workers 1,2,4,8 --projects-multi 3 --work-ms 2 --poll-ms 5 --lease-ms 5000 --crash-lease-ms 2000 --stale-lease-ms 1000 --timeout-s 30`
   - `PYTHONPATH=src:. python3 research/minqueue_baseline/analyze.py --results research/minqueue_baseline/results`
   - local tests: `PYTHONPATH=src:. python3 -m pytest research/minqueue_baseline/tests/test_minqueue.py -q` (18 passed)
-- **Raw artifacts:** `research/minqueue_baseline/results/dag.json`,
-  `crash.json`, `stale.json`, `summary.json`; checksum file
-  `research/minqueue_baseline/SHA256SUMS` (SHA-256 of the checksum file:
-  `85985a27a61410126257ced3896998f0170e2a25404abd326d7355d6ad94e189`);
-  11/11 entries verified in independent review.
+- **Raw artifacts:** `research/minqueue_baseline/results/dag.json`
+  (`a72255e6f85f33fac821c7f8d69524055dcbf6c600715e2a2b9f87699acd91cb`),
+  `crash.json` (`684b6c7102df6e819dc7c59a1ef1e1d9603e81b61a0b6c5e2fd558dafb810b17`),
+  `stale.json` (`2915bd34c6e7c6b9610cf934f4c860f7e109aa94f9ec3e4b11a194bf3fdab581`),
+  `summary.json` (`69d76b2e3a53801296259420e31d4f096c02c8ad9aa2bdbab45da286deb14b7a`);
+  checksum file `research/minqueue_baseline/SHA256SUMS` (SHA-256 of the checksum
+  file: `85985a27a61410126257ced3896998f0170e2a25404abd326d7355d6ad94e189`,
+  11/11 OK). Host recorded in provenance: `pding-x1`, Linux 6.18.68-2-lts
+  x86_64, btrfs `/var/tmp`; review PASS comment:
+  `https://github.com/Oaklight/mansio/pull/606#issuecomment-7909057303`.
 - **Results (exact from committed JSON/README):**
   - DAG: 45/45 trials pass; **567/567 tasks verified**; 0 wrong, 0 duplicate
     effects, 0 incomplete, 0 errors, 0 live threads.
@@ -101,15 +106,31 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 ### Pending / not yet run (do not cite as results)
 
-- **#604 dependent collaboration** (`research/v1-dependent-collab` at
-  `16d2aa8`): open PR, research-only; raw artifacts remain under
-  `research/collab/results/` in the branch until merged. Evidence
-  preservation/merge review in progress; no new numbers copied here until
-  merged.
-- **#605 bipartite scheduler** (`research/v1-overlap-baseline` at `02d2e3b`):
-  open draft; deterministic 8-agent/3-project manifest in branch. L2 refactor
-  to L1 public APIs required before merge; model-backed run was blocked
-  (gateway tunnel refused at time of PR) and is not claimed.
+- **#604 dependent collaboration** (`research/v1-dependent-collab` head
+  `16d2aa8`; merged main `16f951697c4c8b21a31943784828bafe2f95e025`):
+  research-only; fresh-worktree check reported 20/20
+  `research/collab/SHA256SUMS` OK (`SHA256SUMS` sha256 `62030b98...`,
+  `summary.json` sha256 `d4d7b0e6...`), 13 collab tests passed; core 96/96
+  oracle-verified, models 47/48, fault521 8/8, crash 10/12 oracle success
+  (0 duplicates), stale rejected 4/4 with naive accepted 2/2. Negative
+  fair-baseline finding: both protocols 100%, tokens within 0.79%, wall p50
+  within 14.1% (inconsistent sign, <20% materiality) → no Mansio benefit on
+  this bounded workload. Independent review PASS; merged to main.
+- **#605 bipartite scheduler** (`research/v1-overlap-baseline`): open draft.
+  Historical head `02d2e3b` had independent PASS (120 tests, 16 targeted,
+  Ruff clean, `results/manifest.json` sha256
+  `71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`,
+  embedded `events_stable_sha256`
+  `81ad55dbec42b2817b32db0d43fb5d62f8b214adbcae7463f9b496bc67640f68`).
+  L1-adapted head **`9d601b499440ec53eb8e141626380d461505c587`** has
+  head-specific independent **BLOCK**: `BipartiteScheduler.run` drain
+  heuristic can stop with eligible successors still queued when a previously
+  idle worker runs a task longer than `drain_idle_s` (reproduced 3-task
+  P1-t0→P2-t1 slow .45s→P2-t2 chain, `drain_idle_s=.2` returns only 2 results;
+  `src/mansio_v1/scheduler.py:196-227`). At that head: 139 tests pass,
+  targeted 29 pass, Ruff clean, manifest sha256 unchanged `71b924ba...`,
+  diff check clean. Model-backed run was blocked at PR time and remains not
+  claimed. Do not merge until drain fix + re-review.
 - **#603 runtime E2E** (`v1/runtime-e2e` at `9e2560d`): open draft; sanitized
   smoke evidence under `results/runtime-e2e/` in the branch; L3 adaptation to
   `fenced_transaction` required before merge. Live Rosetta tests remain
@@ -118,7 +139,65 @@ Every experiment entry must record, or explicitly mark unavailable:
   repeat on **monolith**; no new model trials run on Lambda10; existing
   Lambda10 evidence under `results/` and `research/` is preserved unchanged.
 
+### 2026-12-21 — Bounded live smoke on buttercup + independent monolith repeat (new; not #604 matrix)
+
+- **Status:** one small live smoke per host, not a full matrix/ranking experiment;
+  no Lambda10 load; API keys removed and scanned absent; raw artifacts local.
+- **Hosts/gateway:** buttercup Linux 7.3.4+deb13-amd64 x86_64, 16 CPU, tmpfs;
+  monolith Linux 7.2.15-arch1-1 x86_64, 12 CPU, tmpfs. Both reached Rosetta
+  HTTPS public endpoint directly; `/health` HTTP 200 `ready=true`, gateway
+  `0.14.2.dev5`. Buttercup `/v1/models` capture failed (count 0, status null)
+  while chat succeeded — no inventory claim from buttercup; monolith saw 45 IDs.
+- **Code/script provenance:** PR604 harness copy at repo head `16d2aa8`;
+  Buttercup `collab_harness_buttercup.py` sha256
+  `893574c0ace8efeb804325672a488a7ed7b6f4f36c1b6a538536c906ce2f0edb`
+  (original `collab_harness.py` sha256 `5722f0a1...`, only host FS guard
+  relaxed for local tmpfs); Monolith `collab_harness_monolith.py` sha256
+  `153e7faf0c599c5d8adb278ebb8eb433e392ee958f7e3f90d92e1fab22989cfc`.
+- **Parameters:** `core` suite, protocols `mansio_v1` + `sqlite_polling`,
+  2 agents, 1 job, 3 stages, seed `20261220`, `max_tokens=256`,
+  temperature 0, reasoning low, concurrency 1/1, max RPM 30, max TPM 10000,
+  call timeout 30 s, max attempts 2.
+- **Results (per host):** 2/2 trials complete; oracle 1/1 each; 3 calls /
+  395 tokens per trial (prompt 142, completion 253, reasoning 229); HTTP 200
+  3/3 each; 0 retries/failures/duplicates. Wall per single trial per protocol:
+  buttercup Mansio 1788.313 ms vs sqlite_polling 1339.929 ms; monolith
+  1345.992 ms vs 1318.716 ms. **n=1 per protocol per host — not comparative
+  model/latency evidence.** Cost unavailable (`cost_usd=null`).
+- **Raw artifacts (local copies, hashes verified 2026-12-21):**
+  `/home/pding/.local/share/mansio-research/20261221/buttercup-core-20261221.json`
+  sha256 `023b5c13e7cb7edda70b739fd9cb2cbcec8fd32501f57a25b16bff7f52b62294`;
+  `/home/pding/.local/share/mansio-research/20261221/monolith-core-20261221.json`
+  sha256 `a92c17ef1fa1912f03865fb86724809581e0eaa2f2e6c2770dea8b5a8fbd36a6`.
+  Remote temp paths reported by run session (`/tmp/mansio-buttercup-20261221/core.json`,
+  `/tmp/mansio-monolith-20261221/core.json`) are not present on this host.
+- **Caveats/blockers:** patched FS guard only for local tmpfs; not part of
+  PR #604 committed matrix; one job/seed/2 agents/2 protocols; no model/token
+  ranking or full-matrix claim; local artifacts only (not yet committed).
+
 ## Change log for this file
 
 - 2026-12-21: initial canonical log created after #606 merge; records #606
-  merged evidence and integration milestones #607/#608.
+  merged evidence and integration milestones #607/#608; paper RQ rewrite and
+  bounded buttercup/monolith smoke entry added in paper branch.
+
+### 2026-12-21 — Paper RQ rewrite / manuscript planning (no new experiments)
+
+- **Status:** documentation/planning only; no model/network/database runs.
+- **Scope:** rewrote manuscript RQs into three systems-research questions aligned to
+  L1 minimal reliable core, L2 overlapping agent–project scheduling/fairness/isolation,
+  and L3 long-horizon collaboration semantics beyond queues, with hypotheses,
+  existing evidence status, fair baselines, metrics, missing experiments,
+  falsification criteria, and validity threats.
+- **Evidence status preserved:** #606 merged evidence and negative no-benefit
+  finding; #604 open branch negative steady-state result; #603/#605/#608 open;
+  #607 merged architecture guards; long-horizon/self-hosting marked PLANNED.
+- **Key wording constraints added:** no exactly-once side effects (at-least-once
+  before journal commit, idempotent after commit); no universal central-free
+  claim (scoped local SQLite design); union oracle upper bound distinct from
+  executable merged patch; B/Mansio timing asymmetry and compaction/budget
+  confounds explicitly retained.
+- **Location:** paper branch `research/mansio-paper-rqs` (isolated worktree
+  `/home/pding/projects/mansio-v1-paper-rqs`), updating
+  `docs/research/manuscript/index.html`, `methodology.html`, and this log copy;
+  canonical main-branch log remains `docs/research-experiment-log` PR #609.
