@@ -1,0 +1,88 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "ConsumerConfig defines AckPolicy, AckWait (default 30s for Explicit/AckAll), MaxDeliver (default -1 unlimited), and BackOff array overriding AckWait; AckPolicy enum includes AckNone, AckAll, AckExplicit",
+      "date_text": "HEAD 99d56b4888e14d33fa42bae3cf9cc3e81607291f (2026-12-21)",
+      "relevance": "Maps directly to Mansio claim/lease/ACK dimension: time-bounded invisible delivery with redelivery/backoff instead of explicit lease fencing",
+      "source_title": "server/consumer.go - AckPolicy and delivery config",
+      "url": "https://raw.githubusercontent.com/nats-io/nats-server/main/server/consumer.go"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "JetStream clustering uses Raft consensus (server/raft.go) for stream/consumer metadata replication; file store provides durable state with stream sourcing/mirroring for dependency graphs",
+      "date_text": "HEAD 99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+      "relevance": "Durable state and multi-host topology comparison: Raft-replicated streams vs Mansio SQLite WAL mailbox; sourcing/mirroring vs artifact DAG",
+      "source_title": "server/raft.go - JetStream clustering",
+      "url": "https://raw.githubusercontent.com/nats-io/nats-server/main/server/raft.go"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "JetStream adds persistence over core NATS at-most-once: streams store messages by subject, consumers are server-side stateful views tracking delivery progress for at-least-once replay",
+      "date_text": "undated (accessed 2026-12-21)",
+      "relevance": "Execution model: log-based streams + pull/push consumers vs Mansio durable task queue with leases",
+      "source_title": "NATS Docs - JetStream concepts",
+      "url": "https://docs.nats.io/concepts/jetstream"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "NATS JetStream: durable file-store streams + Raft, ACK-based redelivery (AckWait/BackOff/MaxDeliver), no leases/fencing or typed CAS; verified HEAD 99d56b4, v2.12.3, server/consumer.go, server/raft.go, docs.nats.io/concepts/jetstream (2026-12-21)"
+    }
+  ],
+  "notes_markdown": "Verified via `git ls-remote` HEAD 99d56b4 and tag v2.12.3; code paths fetched via curl raw. Docs URL redirected to /concepts/jetstream. Evidence limits: <=20 fetches, no local clone deeper inspection, no benchmark/chaos data. Lessons for Mansio: adopt BackOff model for lease renewal, consider sourcing pattern for artifact lineage, add fencing over NATS-style redelivery.",
+  "raw_calls": [
+    {
+      "cost_usd": 0.20537,
+      "num_turns": 5,
+      "raw_file": "01-agent-3-nats-jetstream-durable-streams-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 33246,
+      "wall_ms": 101675
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "Subjects + headers (NATS headers), untyped payload (bytes); optional header-based metadata, no schema-enforced typed envelopes",
+      "agent_membership": "Ephemeral NATS clients; consumer groups via queue/deliver groups and durable consumer names; membership not strongly consistent",
+      "claim_lease_ack": "ACK policies (None/All/Explicit), AckWait/BackOff timers, MaxDeliver redelivery, Nak/Term, WQ dedup via deliver groups; no fencing token",
+      "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+      "crash_recovery": "Replay from file store, redelivery on AckWait expiry, DLQ via max-deliver; Raft leader failover replays assignments",
+      "dependency_graph": "Stream sourcing and mirroring form DAG of streams; no task-level dependency graph or CAS artifacts",
+      "durable_state": "FileStore (and memory) per stream, Raft-replicated for clustered streams; no SQLite WAL",
+      "dynamic_delegation": "Subject-based routing, service API, stream sourcing/mirroring for fan-out; no typed envelope workflow delegation",
+      "execution_model": "Pub/sub streams with server-side consumers (push/pull, ordered, work-queue); clients subscribe via subjects, server tracks cursor/pending",
+      "gaps": [
+        "No lease/fencing tokens for exclusive task ownership",
+        "No typed envelope schema or CAS artifact store",
+        "No SQLite WAL mailbox semantics",
+        "No built-in workflow dependency scheduler beyond stream ordering"
+      ],
+      "multi_host_topology": "Clustering via Raft within cluster, superclusters and leaf nodes for geo/edge; gateway protocol for inter-cluster routing",
+      "ref": "HEAD (verified v2.12.3 tag 450a519adf9c53e3d86623bb423dcad5e658ae78)",
+      "repo": "nats-io/nats-server",
+      "source_paths": [
+        "server/jetstream_api.go",
+        "server/consumer.go:98-700",
+        "server/stream.go",
+        "server/raft.go",
+        "server/filestore.go",
+        "server/jetstream_cluster.go"
+      ],
+      "url": "https://github.com/nats-io/nats-server"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "NATS JetStream adds durable streams and server-side consumers atop core NATS pub/sub, providing at-least-once delivery via file-store persistence and Raft-clustered replication. Consumers implement ACK policies (Explicit/AckAll/AckNone), AckWait/BackOff, MaxDeliver and WorkQueue vs durable modes for claim/lease/ACK semantics, with stream sourcing/mirroring for dependency graphs and supercluster/leaf topology for multi-host scale; gaps vs Mansio v1 include no built-in leases/fencing, typed envelopes, or CAS/SQLite-WAL mailbox.",
+  "task_id": "nats-jetstream-durable-streams"
+}

@@ -1,0 +1,39 @@
+{
+  "agents": [
+    "agent-1",
+    "agent-2",
+    "agent-3"
+  ],
+  "call_timeout_s": 300.0,
+  "claude_bin": "claude",
+  "lease_ms": 600000,
+  "limits": [
+    "single-host SQLite WAL + local LocalCas",
+    "n=1 bounded open-ended run",
+    "no multi-host/distributed/failover claim",
+    "no Lambda10 load; no API keys recorded"
+  ],
+  "max_budget_usd": 1.2,
+  "mode": "self-organizing-model",
+  "model_max_turns": 18,
+  "objective_file": "research/background_swarm/MODEL_OBJECTIVE.md",
+  "objective_sha256": "99c063556e2ac89fd5d0adb8db164a8d3df76aead89154b7d76772bce832fa5e",
+  "parse_retries": 2,
+  "requested_model": "sonnet",
+  "run_source_at_start": {
+    "branch": "research/background-swarm-adapter",
+    "dirty": false,
+    "head": "a979b35bdaaab8f55d5e7173e23330932b62d623",
+    "status": ""
+  },
+  "timeout_s": 900.0,
+  "true_scripted_labels": {
+    "artifacts_and_messages": "Mansio LocalCas + Envelope via ack_with_messages",
+    "claiming_and_leases": "workers poll shared board + claim_specific",
+    "final_report_file": "exported from synthesis LocalCas artifact",
+    "initial_objective_publication": "scripted by controller harness",
+    "research_and_citations": "real claude -p worker calls",
+    "synthesis_and_aggregation": "worker model over acked dependency artifacts",
+    "task_decomposition": "autonomous worker model output (task_decompose event)"
+  }
+}

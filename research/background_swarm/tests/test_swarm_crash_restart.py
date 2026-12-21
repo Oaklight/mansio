@@ -133,3 +133,23 @@ def test_sigkill_before_ack_reclaimed_after_lease_expiry(tmp_path: Path) -> None
     assert len(acks) == 1
     assert acks[0]["task_id"] == "crash-task"
     assert not [event for event in events_list if event["op"] == "error"]
+
+
+def test_sigkill_resume_experiment_records_attempt2(tmp_path: Path) -> None:
+    from research.background_swarm.sigkill_resume_experiment import (
+        run_sigkill_resume_experiment,
+    )
+
+    summary = run_sigkill_resume_experiment(
+        tmp_path / "sigkill", lease_ms=300, timeout=15.0
+    )
+    assert summary["ok"] is True
+    assert summary["first_process"]["returncode"] == -signal.SIGKILL
+    assert summary["second_process"]["returncode"] == 0
+    assert [claim["attempt"] for claim in summary["claims"]] == [1, 2]
+    assert summary["claims"][-1]["fence"] == 2
+    assert summary["acks"][0]["attempt"] == 2
+    assert summary["releases"][0]["outcome"] == "expired_recovered"
+    assert summary["collection"]["report_text"] == "recovered-after-sigkill"
+    assert summary["error_count"] == 0
+    assert summary["missing_event_fields"] == []

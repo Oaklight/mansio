@@ -51,6 +51,10 @@ not change `src/mansio_v1` or add a new architecture layer.
 - `adapter.py`: `SwarmWorker`, `publish_task`, `collect_reports`.
 - `cli.py`: `publish`, `run-agent`, `collect`, `run-bounded`.
 - `experiment.py`: bounded static/self-organizing multi-process runner.
+- `model_handler.py` + `model_experiment.py`: real `claude -p` worker handler and
+  bounded open-ended 3-process live runner.
+- `sigkill_resume_experiment.py`: scripted-handler SIGKILL/lease-reclaim
+  evidence runner.
 - `tests/`: real subprocess end-to-end, dependency-gating, model usage/cost
   logging, SIGKILL lease-reclaim tests.
 
@@ -176,6 +180,10 @@ PYTHONPATH=src:. python -m research.background_swarm.model_experiment \
   --agents 3 --timeout 900 --lease-ms 600000 --model sonnet \
   --model-max-turns 18 --max-budget-usd 1.2 --call-timeout-s 300 \
   --parse-retries 2
+
+# Scripted SIGKILL lease-reclaim evidence (no model calls):
+PYTHONPATH=src:. python -m research.background_swarm.sigkill_resume_experiment \
+  --outdir /tmp/mansio-bg-swarm-sigkill --lease-ms 1200 --timeout 30
 ```
 
 Predeclared scope: 3 separate OS worker processes; controller publishes only
