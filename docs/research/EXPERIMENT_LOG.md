@@ -417,8 +417,64 @@ Every experiment entry must record, or explicitly mark unavailable:
   CPU-overhead source but not profiled in isolation. PostgreSQL loopback PR
   #611 remains separate and does not establish multi-host behavior.
 
+### 2026-12-21 — RQ3 background literature/repository self-organizing swarm experiment (branch `research/background-swarm`)
+
+- **Status:** bounded live experiment completed; 3 Claude Code headless CLI
+  worker processes using real Mansio v1 SQLite WAL `Mailbox`, typed `Envelope`,
+  leases/renew/fence/ACK, atomic `ack_with_messages`, and `LocalCas` artifacts;
+  isolated worktree `/home/pding/projects/mansio-v1-background-swarm`; PR
+  pending independent review. Run code commit
+  `1acfa4e312b49ddc5417456de0d06e8c13a0a6e0`; results exported clean at
+  `e5afcac7117a059f314973284694e9a3aeb19374`; baseline code commit
+  `85c754ca60256708993e3b48087961c3f60937fd`. Single host `pding-x1` (Linux
+  6.18.68, Python 3.14.10); no Lambda10 load/multi-host claim.
+- **Objective/task flow:** one objective published by coordinator; worker-2
+  autonomously decomposed into 7 literature tasks (`durable-execution`,
+  `message-brokers`, `distributed-actors`, `multi-agent-frameworks`,
+  `swarm-comparators`, `agent-protocols`, `durability-primitives`) + `synthesis`
+  depending on all 7. All 9 tasks acked; owners worker-1 (4 claims), worker-2
+  (3), worker-3 (2); fences=1, attempts=1, revisions=4; 9/9 model calls
+  succeeded; 0 stale-fence/validation errors. 9 LocalCas artifacts; 9
+  coordinator envelope messages; synthesis draft 27,697 chars.
+- **Model/cost/truth labels:** real Claude Code CLI `2.1.352` (`claude -p`,
+  restricted Bash tool); requested `sonnet` alias reported `muse-spark-open`
+  for all 9 calls (gateway-mapped; not claimed Anthropic model); 352,116
+  gateway tokens, `$2.4325` gateway cost, 374.7 s wall (54 turns). Initial
+  objective enqueue and final audit/citation-path corrections were scripted/
+  auditor actions; decomposition/research/claiming/ACK/artifact handoff were
+  autonomous worker actions; final `LITERATURE_REVIEW.md` not purely autonomous.
+- **Audit/failures:** all 27 worker finding URLs returned HTTP 200; 12 repo
+  pins verified; corrected worker Temporal/CrewAI paths and HEAD-vs-tag
+  conflations; GitHub unauth API rate limited late in audit (raw/git ls-remote
+  used). Two aborted attempts preserved (`aborted_attempt_permission_denied`,
+  `aborted_attempt_validation_rule`); baseline prompt KeyError fixed before
+  success; clean run has no failures.
+- **Manual baseline:** single Claude CLI baseline (same objective, no Mansio):
+  1 call/4 turns, 26,709 tokens, `$0.237345`, 258.3 s wall, 8 findings, 5,985
+  chars; n=1 feasibility comparison, not a performance claim; shallower and
+  included stale/misdirected repo references.
+- **Artifacts:** `research/background/LITERATURE_REVIEW.md`,
+  `research/background/SELF_ORGANIZING_SWARM_REPORT.md`,
+  `research/background/results/run_summary.json` sha256
+  `2d78dd612868caec0fbe68eff496f0acd6c42971a13fa76961e5e47945b421a1`
+  (includes restored `config` and `config.run_source`),
+  `events.jsonl` sha256
+  `70094f689f8c38f9ec57c02c04848d17936e334e08cc274300bee2a3779dae04`,
+  synthesis artifact sha256
+  `2eea1bd9598568e9829a99907b21a5f9f2c3f6a6e0d1d7a3db5583a527ac3338`;
+  `results/SHA256SUMS` (39 files) sha256
+  `f9a9b54ad202b55aff205b0e62be134aff899bd54c1c65d9ea652b1e5e9edf98`.
+- **RQ3 interpretation:** bounded support for durable task publication,
+  worker claiming, lease/renew/fence/ACK, dependency-gated synthesis, CAS
+  artifact handoff, and message logging. Gaps: dependency DAG/next-ready
+  gating is harness-side (no first-class core API); no live crash/fault
+  injection; no live peer-to-peer agent exchange (all messages to coordinator);
+  no background lease heartbeat during long calls; no dynamic core worker
+  spawning/multi-host; final review auditor-edited.
+
 ## Change log for this file
 
+- 2026-12-21: added RQ3 background literature/repository self-organizing swarm entry (branch `research/background-swarm`, run commit `1acfa4e`, 3 Claude Code CLI workers via Mansio mailbox/Envelope/LocalCas, 9/9 tasks acked, 9 calls/352,116 tokens/$2.4325/374.7 s, bounded RQ3 support with harness-side dependency/audit caveats; baseline and failures preserved; SHA256SUMS 39 files).
 - 2026-12-21: added bounded RQ2 overlap-contention scaling entry (branch `research/rq2-contention-scaling`, run commit `20f0859`: 4 shapes x 2 overlap densities x 3 seeds x 2 protocols x 2 hosts = 96 trials, 2688 tasks/1344 chains exact-oracle verified; H1 verified, H2 not supported/mixed, robust Mansio CPU overhead, mixed tails/starvation, matched tokens/budget; raw/summary hashes and scope limits recorded).
 - 2026-12-21: added bounded RQ2 arrival/skew/overlap discrimination entry (branch `research/rq2-arrival-skew`, run commit `5fde11a`: 2x2x2 factors x 3 seeds x 2 protocols x 2 hosts, 96 trials, 2304 tasks/1152 chains verified; H1 verified, H2 not supported, robust CPU overhead; provider-stall caveat and post-hoc sensitivity preserved; raw/summary hashes recorded).
 - 2026-12-21: recorded PR #623 merge `13fa074` (final head `47ea90a`; independent review PASS; GitHub Actions `CI / verify` PASS; GitGuardian skipping/NEUTRAL not counted as success); CI workflow/verifiers from merged PR #625 `10641fa`; main #624 merged without conflicts; arrival-skew results/hashes unchanged.

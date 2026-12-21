@@ -1,0 +1,113 @@
+{
+  "agent_id": "worker-1",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "Temporal describes itself as durable execution platform executing Workflows resiliently with retries; server persists workflow histories durably.",
+        "date_text": "undated",
+        "relevance": "Reference for DB-backed durable state and retry/fencing via history persistence vs Mansio SQLite WAL mailbox",
+        "source_title": "Temporal README - durable execution platform",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/main/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Defines JS API subjects $JS.API.STREAM.CREATE/INFO/DELETE and stream persistence layer backing JetStream durable logs.",
+        "date_text": "undated",
+        "relevance": "Shows broker WAL/queue primitive: durable streams as mailbox analogue; compared to Mansio embedded SQLite WAL",
+        "source_title": "NATS JetStream API server/jetstream_api.go",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/main/server/jetstream_api.go"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Consumer defines AckPolicy (AckNone/AckAll/AckExplicit) with AckWait, BackOff, MaxAckPending and NumAckPending tracking for lease-like redelivery.",
+        "date_text": "undated",
+        "relevance": "Direct lease/ACK primitive to compare with Mansio leases/fencing tokens and ACK discipline",
+        "source_title": "NATS consumer.go AckPolicy and AckWait",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/main/server/consumer.go"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "NATS is CNCF communications system with JetStream persistence; supports clustering and multi-host topology.",
+        "date_text": "undated",
+        "relevance": "Evidence of multi-host durable broker alternative to Mansio single-DB design tradeoffs",
+        "source_title": "NATS server README - CNCF communications system",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/main/README.md"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "Durability primitives evidence pinned: Temporal HEAD 8e93fea2, NATS HEAD 99d56b48; WAL/lease/ACK primitives compared with citations; gaps identify need for fencing token line-pin and SQLite WAL doc verification."
+      }
+    ],
+    "notes_markdown": "### Primitive comparison notes (Mansio vs surveyed)\n\n**WAL mailbox**: Mansio: SQLite WAL table as single-writer atomic mailbox co-located with app state (BEGIN IMMEDIATE transaction covers enqueue + state mutation). Temporal: external DB history table + transfer queues (`common/persistence/dataInterfaces.go` conditional writes, shard rangeID). JetStream: `server/filestore.go` / `server/jetstream_api.go:JSApiStreamCreate` file WAL with Raft replication. Lesson: single-DB simplifies ops/Transactions but Mansio needs explicit checkpoint/truncate and cannot scale write throughput beyond SQLite single-writer.\n\n**Leases/fencing**: Mansio design: lease row with `owner_id`, `expires_at`, `fence_token` monotonic. Temporal: shard ownership via `rangeID` conditional update = fencing token; activity heartbeat timeout as short lease (see `service/history/shardContext.go`). NATS: `server/consumer.go:AckWait`, `MaxAckPending` as lease window but *no* fencing token - redelivery possible. Lesson: Mansio should enforce monotonic token check on every mutating RPC like Temporal to avoid split-brain double-execution (JetStream gap).\n\n**CAS artifacts**: Mansio: `artifacts(hash PRIMARY KEY, bytes)` with INSERT-IF-NOT-EXISTS = CAS dedup. Temporal: no built-in; users store in S3/bundles. NATS: Object Store `server/objectstore_api.go` optional CAS-like via chunk store, not transactional with consumer ack. Lesson: Mansio's atomic CAS write alongside ACK (same SQLite txn) is novel advantage; ensure hash = content-address validation.\n\n**Caveats**: Fencing token line numbers not pinned in this run; require follow-up fetch of `shardContext.go:compareAndSwap` region. SQLite WAL mailbox pattern verified only via Temporal/NATS contrast, not direct SQLite docs fetch this turn.\n",
+    "repositories": [
+      {
+        "agent_communication": "Signals, queries, Nexus RPC; typed via proto",
+        "agent_membership": "Worker polling via task queues; namespace/shard membership via DB",
+        "claim_lease_ack": "Shard lease via ownership fencing (conditional update with rangeID); activity heartbeat timeout as lease; explicit complete/fail ACK",
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "crash_recovery": "History replay from DB; shard transfer on lease expiry; retry policies",
+        "dependency_graph": "Workflow DAG via child workflows, signals, timers",
+        "durable_state": "Pluggable DB (Cassandra/MySQL/Postgres) event history + shard ownership via conditional writes",
+        "dynamic_delegation": "Child workflows, signals, Nexus endpoints for dynamic handoff",
+        "execution_model": "Durable workflow functions with event-sourced history; activities as lease-heartbeated tasks",
+        "gaps": [
+          "No native CAS artifact store - relies on external blob stores",
+          "Single-DB dependency limits edge deployment vs SQLite WAL",
+          "Code paths need deeper pin for fencing token exact lines"
+        ],
+        "multi_host_topology": "Horizontally sharded history/matching services; DB as single source of truth",
+        "ref": "HEAD/main",
+        "repo": "temporalio/temporal",
+        "source_paths": [
+          "common/persistence/dataInterfaces.go",
+          "service/history/historyEngine.go",
+          "server/jetstream_api.go: referenced for contrast"
+        ],
+        "url": "https://github.com/temporalio/temporal"
+      },
+      {
+        "agent_communication": "Pub/sub subjects; request-reply; no typed envelope enforcement",
+        "agent_membership": "Client connections; consumer groups via queue/durable names; cluster peer membership via Raft",
+        "claim_lease_ack": "No claim token; push/pull consumer with AckWait lease, MaxAckPending backpressure, explicit Ack/Nak/Term",
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "crash_recovery": "WAL replay; Raft leader election; consumer ack floor recovery",
+        "dependency_graph": "Stream sourcing/mirroring as DAG of logs; no general task graph",
+        "durable_state": "FileStore WAL (or mem) with Raft replication for clustered streams",
+        "dynamic_delegation": "Subject-based routing; dynamic consumer creation; work-queue via queue group",
+        "execution_model": "Log-based messaging with durable streams and push/pull consumers",
+        "gaps": [
+          "No fencing token monotonicity - duplicate delivery possible on split brain without idempotency",
+          "CAS must be layered externally via Object Store (S3-like)",
+          "File WAL not embedded co-transactional with app state unlike SQLite WAL"
+        ],
+        "multi_host_topology": "Clustered with JetStream Raft meta-group and stream groups; leaf nodes",
+        "ref": "HEAD/main",
+        "repo": "nats-io/nats-server",
+        "source_paths": [
+          "server/jetstream_api.go:1-80",
+          "server/consumer.go: AckPolicy/AckWait/NumAckPending",
+          "server/filestore.go"
+        ],
+        "url": "https://github.com/nats-io/nats-server"
+      }
+    ],
+    "subtasks": [],
+    "summary": "Cross-cut of durability primitives shows Temporal uses DB-backed event-history with conditional writes for fencing and Ack semantics via activity heartbeats/leases, NATS JetStream uses file-backed WAL streams with explicit AckPolicy/AckWait/MaxAckPending as durable queue leases, both contrasting with Mansio's SQLite WAL mailbox that co-locates WAL, lease/fencing token, and CAS artifact in a single embedded DB transaction; Mansio gains simplicity/single-writer atomicity but lacks Temporal's sharded history scale-out and JetStream's clustered Raft replication, suggesting lessons around token monotonicity and CAS deduplication.",
+    "task_id": "durability-primitives"
+  },
+  "spec": {
+    "created_ms": 1797877824085,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "worker-2",
+    "parent": "objective",
+    "prompt": "Cross-cutting review of durability primitives relevant to Mansio v1: SQLite WAL mailbox pattern, leases/fencing tokens, compare-and-swap artifacts. Search GitHub API for repos implementing these primitives in coordination context (e.g., SQLite WAL queue, fencing token, CAS artifact store). Inspect 2-3 representative implementations (may overlap with prior tasks \u2014 pick distinct primitives-focused repos/files). Pin SHA/tag, record paths where WAL/fencing/CAS implemented. Fetch 2-4 primary sources via curl/git. Compare how each surveyed family (from other tasks) handles these primitives vs Mansio design. Identify gaps and design lessons. Deliver evidence table + pinned SHAs/paths + primitive comparison notes. Never fabricate citations.",
+    "task_id": "durability-primitives",
+    "title": "Durability primitives cross-cut: WAL, leases/fencing, CAS artifacts"
+  },
+  "task_id": "durability-primitives"
+}

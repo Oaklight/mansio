@@ -1,0 +1,75 @@
+{
+  "messages": [
+    {
+      "recipient": "coordinator",
+      "text": "Decomposed into 7 deep-dive literature tasks + synthesis: durable execution (Temporal/Cadence), brokers (NATS JetStream/RabbitMQ), actors (Ray/Akka), frameworks (AutoGen/LangGraph), minimalist swarms (CrewAI+discovered), Swarm verification, protocols (MCP/A2A with canonical verification). Each task requires pinned SHA/tag, code paths, 9-dimension comparison, and fetched citations; synthesis produces matrix, lessons, and Related Work notes."
+    }
+  ],
+  "subtasks": [
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Inspect temporalio/temporal and uber/cadence (or cadence-workflow/cadence \u2014 verify canonical org via GitHub API/search). For each: pin verified commit SHA and/or release tag via git ls-remote or API, record GitHub URL, and inspect specific code paths for workflow history/event-sourcing, durable timers, task queues, matching service, shard ownership/leases, workflow/activity retry and fencing. Compare: execution model, durable state (history DB), claim/lease/ack semantics, agent/worker membership, dynamic delegation (child workflows, continue-as-new), dependency graph, crash recovery/replay, multi-host topology, and A2A communication. Fetch and verify 2-4 primary sources (GitHub repo, docs/, design docs) via curl/git; record URL + date or commit + precise claim + relevance. Identify evidence gaps and Mansio-relevant lessons. Never fabricate URLs, commits, paths, or claims.",
+      "task_id": "durable-execution-temporal-cadence",
+      "title": "Durable execution: Temporal and Cadence architecture deep-dive"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Inspect nats-io/nats-server (JetStream subsystem) and rabbitmq/rabbitmq-server. Pin each to verified commit SHA/tag via git ls-remote or API, record GitHub URL and specific code paths (e.g., JetStream stream/consumer, ack policy, work-queue; RabbitMQ queue types, ack/nack, quorum queues, federation). Compare: execution model (push/pull, consumer groups), durable state (WAL/persistence), claim/lease/ack (deliver/ack, redelivery, fencing), agent membership (consumer groups, clustering), dynamic delegation, dependency graph, crash recovery, multi-host topology (clustering, RAFT), and agent-to-agent communication patterns. Fetch and verify 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps vs Mansio mailbox/leases/CAS. Never fabricate.",
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "title": "Message brokers: NATS JetStream and RabbitMQ durability and ack models"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Inspect ray-project/ray and akka/akka. Pin each to verified commit SHA/tag, record GitHub URL and specific code paths (Ray: GCS, object store/Plasma, actor lifecycle, placement groups; Akka: Akka Cluster, Cluster Sharding, Persistence, At-Least-Once delivery). Compare: execution model, durable state (object lineage vs event persistence), claim/lease/ack, agent/actor membership and failure detection, dynamic delegation (actor spawning, supervision), dependency graph (task DAG vs actor messages), crash recovery (lineage replay vs persistence), multi-host topology, and A2A communication. Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps and design lessons for Mansio. Never fabricate.",
+      "task_id": "actor-systems-ray-akka",
+      "title": "Distributed actor systems: Ray and Akka durability and coordination"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Inspect microsoft/autogen and langchain-ai/langgraph. Pin each to verified commit SHA/tag, record GitHub URL and specific code paths (AutoGen: agent runtime, group chat, handoffs; LangGraph: state graph, checkpointing, interrupts, durable execution). Compare: execution model (graph vs conversational loop), durable state (checkpointer, persistence), claim/lease/ack equivalents, agent membership and lifecycle, dynamic delegation/handoffs, dependency graph (state graph edges), crash recovery (checkpoint resume, human-in-loop), multi-host topology (single-process vs distributed), and agent-to-agent communication (messages, typed state). Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps and Mansio lessons. Never fabricate.",
+      "task_id": "agent-frameworks-autogen-langgraph",
+      "title": "Multi-agent frameworks: AutoGen and LangGraph deep-dive"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Inspect crewAIInc/crewAI and discover 1-2 additional shared-queue/minimalist swarm comparators via GitHub API search (e.g., topics: agent-swarm, shared-queue, multi-agent; candidates: openai/swarm or verified successor, smolagents, other). Verify each repo name/org/tag/availability via API \u2014 record if unavailable/archived. Pin each verified repo to commit SHA/tag, record URL and specific code paths (task queue, crew/process orchestration, memory, tools, delegation). Compare: execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph (task dependencies), crash recovery, multi-host topology, and A2A communication. Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps vs Mansio SQLite WAL mailbox. Never fabricate.",
+      "task_id": "minimalist-swarms-crewai-discovery",
+      "title": "Shared-queue and minimalist swarms: CrewAI plus discovered comparators"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Verify availability of OpenAI Swarm (openai/swarm): query GitHub API for repo existence, archive status, tags, latest commit SHA; check README for deprecation/successor pointers (e.g., OpenAI Agents SDK). If archived/unavailable, pin last verified commit SHA and successor repo if any. Inspect code paths for swarm orchestration model, handoffs, statelessness. Compare across Mansio dimensions: execution model, durable state (none vs intended), claim/lease/ack, agent membership, dynamic delegation (handoff primitives), dependency graph, crash recovery, multi-host topology, A2A communication. Fetch 2-4 primary sources via curl/git with URL+date/commit+claim. Explicitly record evidence limits and non-durability gaps. Never fabricate.",
+      "task_id": "openai-swarm-availability",
+      "title": "Verification: OpenAI Swarm availability and successor analysis"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Inspect modelcontextprotocol/specification (MCP) and google-a2a/A2A \u2014 verify canonical org/name for A2A via GitHub API/search (candidates: google/A2A, a2aproject/A2A, google-a2a/A2A; record verified canonical URL). Pin each to verified commit SHA/tag, record GitHub URL and specific code paths/spec files (MCP: transports, tools/resources, JSON-RPC envelopes; A2A: agent cards, task/status, artifacts). Compare: execution model, durable state (out-of-scope vs implied), claim/lease/ack, agent membership/discovery, dynamic delegation, dependency graph, crash recovery, multi-host topology, and A2A communication (typed envelopes, streaming). Assess complementarity vs Mansio coordination layer. Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps. Never fabricate.",
+      "task_id": "agent-protocols-mcp-a2a",
+      "title": "Agent protocols: MCP (modelcontextprotocol/specification) and A2A canonical verification"
+    },
+    {
+      "dependencies": [
+        "durable-execution-temporal-cadence",
+        "message-brokers-nats-jetstream-rabbitmq",
+        "actor-systems-ray-akka",
+        "agent-frameworks-autogen-langgraph",
+        "minimalist-swarms-crewai-discovery",
+        "openai-swarm-availability",
+        "agent-protocols-mcp-a2a"
+      ],
+      "kind": "synthesis",
+      "prompt": "Aggregate evidence artifacts from all 7 literature tasks into: (1) a cited comparison matrix rows=systems, columns= execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, A2A communication \u2014 every cell cites verified evidence (URL+commit/tag+code path); (2) 5-8 design lessons for Mansio v1 (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts) grounded in gaps found; (3) concise Related Work notes suitable for mansio-paper LaTeX (paragraph + itemized citations). Explicitly list evidence limits, unverified claims, and open questions. Do not fabricate URLs, commits, or claims; mark missing evidence as such. Budget: reuse fetched evidence, fetch only to resolve conflicts.",
+      "task_id": "synthesis",
+      "title": "Synthesis: comparison matrix, design lessons, and Related Work notes"
+    }
+  ],
+  "summary": "Decompose Mansio v1 background review into 7 deep-dive literature tasks grouped by system class (durable execution, message brokers, actor systems, agent frameworks, minimalist swarms, agent protocols) plus synthesis; each pins repos to verified SHA/tag and compares across Mansio's 9 architectural dimensions."
+}
