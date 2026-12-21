@@ -138,15 +138,18 @@ Every experiment entry must record, or explicitly mark unavailable:
   docs-only changes; `git diff 9d601b4..b96a209 -- src/mansio_v1/scheduler.py`
   is empty, so the drain BLOCK is inherited unchanged (reviewer reproduced at
   b96a209: 139 tests pass, Ruff clean, manifest sha256 unchanged `71b924ba...`,
-  reproduction still returns only `['P1-t0','P2-t1']`). Model-backed run was
+  reproduction still returns only `['P1-t0','P2-t1']`). Fix head
+  `6b4fc9ade5456d68d0e45f285b7ea3e742c817c5` marks workers busy immediately
+  when claiming and is pending independent re-review. Model-backed run was
   blocked at PR time and remains not claimed. Do not merge until drain fix +
-  re-review.
-- **#603 runtime E2E** (`v1/runtime-e2e` current head
-  `b48cd1baeab56105e1511c6252d9f8e9f2df5945`, merged main+`8dad557`): open
-  draft; adapted worker journal uses `fenced_transaction` (prior adaptation
-  head `a2b4e57`); independent review at b48cd1b pending; sanitized smoke
-  evidence preserved under `results/runtime-e2e/`. Live Rosetta tests remain
-  opt-in and are not a CI gate.
+  re-review PASS.
+- **#603 runtime E2E** (`v1/runtime-e2e`, reviewed head
+  `bb7c49755e4902156b21fdd659017ad73154afac`, merged main
+  `2f5597331de6d42a9e7436f70df25dc1b1464b35`): merged; independent review
+  PASS at bb7c497 (150 passed, 1 skipped, ruff clean); adapted worker journal
+  uses `fenced_transaction`; sanitized smoke evidence preserved under
+  `results/runtime-e2e/`. Live Rosetta tests remain opt-in and are not a CI
+  gate.
 - **New model E2E experiments:** planned on **buttercup** with an independent
   repeat on **monolith**; no new model trials run on Lambda10; existing
   Lambda10 evidence under `results/` and `research/` is preserved unchanged.
@@ -203,8 +206,9 @@ Every experiment entry must record, or explicitly mark unavailable:
   falsification criteria, and validity threats.
 - **Evidence status preserved:** #606 merged evidence and negative no-benefit
   finding; #604 merged main `16f9516` (negative steady-state result preserved);
-  #608 merged `8dad557`; #603/#605 open; #607 merged architecture guards;
-  long-horizon/self-hosting marked PLANNED.
+  #608 merged `8dad557`; #603 merged `2f55973`; #605 open fix pending review;
+  #607 merged architecture guards; #609 log merged `9190dc1`; long-horizon/
+  self-hosting marked PLANNED.
 - **Key wording constraints added:** no exactly-once side effects (at-least-once
   before journal commit, idempotent after commit); no universal central-free
   claim (scoped local SQLite design); union oracle upper bound distinct from
