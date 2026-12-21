@@ -22,9 +22,8 @@
 ## 0. Purpose and non-goals
 
 The current work has one shared durable mailbox core (SQLite WAL is the
-reference backend implementation), two open implementation
-slices (runtime worker, scheduler), and two bounded research harnesses. The
-risk is architectural drift: a second queue core, direct SQL against another
+reference backend implementation), merged runtime worker (#603) and scheduler
+(#605) slices, and bounded research harnesses. The risk is architectural drift: a second queue core, direct SQL against another
 layer's tables, or research comparators becoming production modules.
 
 This document fixes three independently testable layers with explicit module
