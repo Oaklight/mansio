@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mansio v1 — Database-First Agent Coordination: A Systems Research Manuscript</title>
-<meta name="description" content="Mansio v1 research manuscript: database-first many-to-many agent coordination, SQLite WAL mailbox, evidence and limitations.">
+<meta name="description" content="Mansio v1 systems research manuscript: three-layer database-first agent coordination, overlapping agent-project membership, evidence status and research questions.">
 <style>
 :root{--bg:#fcfcfa;--fg:#1a1a1e;--muted:#5b5b66;--accent:#1a4d7a;--border:#e2e2de;--card:#fff;--code:#f2f2ef;--warn:#7a4a00;--warnbg:#fef6e6}
 :root[data-theme=dark]{--bg:#121214;--fg:#e8e8ea;--muted:#9a9aa3;--accent:#6aa6e0;--border:#2a2a30;--card:#1c1c20;--code:#25252b;--warnbg:#2a2210}
@@ -23,6 +23,7 @@ main{max-width:900px;margin:1.5rem auto;padding:0 1rem}
 section{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem 1.4rem;margin:1.2rem 0}
 h2{font-size:1.25rem;margin:0 0 .6rem;border-bottom:1px solid var(--border);padding-bottom:.35rem}
 h3{font-size:1.05rem;margin:1rem 0 .4rem}
+h4{font-size:.98rem;margin:.8rem 0 .25rem}
 p{margin:.6rem 0}
 table{width:100%;border-collapse:collapse;font-size:.9rem;margin:.6rem 0}
 th,td{border:1px solid var(--border);padding:.45rem .6rem;text-align:left;vertical-align:top}
@@ -31,7 +32,11 @@ code,pre{font-family:ui-monospace,Menlo,monospace;font-size:.88em}
 code{background:var(--code);padding:.1em .35em;border-radius:6px}
 pre{background:var(--code);padding:.8rem;border-radius:8px;overflow:auto}
 .badge{display:inline-block;font-size:.72rem;padding:.15rem .45rem;border-radius:999px;border:1px solid var(--border);background:var(--code);color:var(--muted)}
+.tested{border-color:#2a6b2a;color:#2a6b2a}
+.open{border-color:#8a5a00;color:#8a5a00}
+.planned{border-color:#5a3d8a;color:#5a3d8a}
 .callout{border-left:4px solid #b78a1a;background:var(--warnbg);padding:.7rem .9rem;border-radius:8px;margin:.8rem 0;font-size:.93rem}
+.rq{border-top:2px solid var(--border);padding-top:.8rem;margin-top:1rem}
 figure{margin:.8rem 0;text-align:center}
 figure svg{max-width:100%;height:auto}
 figcaption{font-size:.85rem;color:var(--muted);margin-top:.3rem}
@@ -41,10 +46,11 @@ footer{max-width:900px;margin:1rem auto 3rem;padding:0 1rem;color:var(--muted);f
 </head>
 <body>
 <header class="hero">
-<h1>Mansio v1: Database-First Coordination for Many-to-Many Agent Collaboration</h1>
+<h1>Mansio v1: Three Layers for Database-First Agent Coordination</h1>
 <div class="subtitle">A systems research manuscript — evolving draft, evidence-grounded, no production-readiness claims</div>
 <div class="meta">
-Draft 2026-12-19 · Branch <code>research/mansio-v1-manuscript</code> · Base <code>main@633ee6a</code><br>
+Draft 2026-12-21 · Branch <code>research/mansio-paper-rqs</code> (from <code>research/mansio-v1-manuscript</code>)<br>
+Evidence baseline: <code>origin/main@06dd0b7</code> (#606 merged; #607 merged at <code>cd459f9</code>); <code>main</code> evidence only where explicitly marked<br>
 Authors: Mansio v1 contributors · License: same as repository · <span class="badge">DRAFT</span> <span class="badge">NOT PRODUCTION READY</span>
 </div>
 </header>
@@ -56,9 +62,10 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 <li><a href="#motivation">Motivation &amp; Problem Definition</a></li>
 <li><a href="#model">System Model: Many-to-Many Membership</a></li>
 <li><a href="#architecture">Architecture &amp; Semantics</a></li>
-<li><a href="#rqs">Research Questions &amp; Hypotheses</a></li>
-<li><a href="#methods">Methods &amp; Baselines</a></li>
-<li><a href="#evidence">Evidence (verified only)</a></li>
+<li><a href="#outline">Paper Outline (Systems Research Structure)</a></li>
+<li><a href="#rqs">Research Questions &amp; Hypotheses (RQ1–RQ3)</a></li>
+<li><a href="#methods">Methods &amp; Fair Baselines</a></li>
+<li><a href="#evidence">Evidence — Tested vs Open vs Planned</a></li>
 <li><a href="#findings">Findings, Negative Results &amp; Limitations</a></li>
 <li><a href="#related">Related Work: Minimal Queue Baseline (SWE-sweep / mini-swarm)</a></li>
 <li><a href="#threats">Threats to Validity</a></li>
@@ -72,16 +79,23 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 
 <section id="abstract">
 <h2>1. Abstract</h2>
-<p>Mansio v1 explores <strong>database-first</strong> coordination for LLM agents: the durable database is the source of truth for messages, task leases, cursors, revisions, and acknowledgements. Runtime adapters decide when to wake a live agent; notification is a hint, not delivery proof. We study many-to-many membership (agents work on multiple concurrent projects; projects have many agents) over SQLite WAL with single-flight inbox delivery, leases/fencing, idempotency, and artifact references decoupled from transport.</p>
-<p>This manuscript reports the current state as of 2026-12-19 on <code>main@633ee6a</code> plus two open PRs: <a href="https://github.com/Oaklight/mansio/pull/603">PR #603</a> (crash-safe worker / two-agent handoff) and <a href="https://github.com/Oaklight/mansio/pull/604">PR #604</a> (dependent collaboration harness). Only verified, committed artifacts are cited. Planned work is explicitly marked <span class="badge">PLANNED</span>.</p>
+<p>Mansio v1 studies <strong>database-first coordination</strong> for LLM agents as a systems problem with three independently testable layers: (L1) a minimal reliable SQLite core for claim, lease, fence, ACK, and recovery; (L2) delivery and scheduling with dependencies, routing, fairness, mailbox semantics, and overlapping agent–project membership; and (L3) collaboration semantics beyond queues — identity, causality, context, artifacts, and multi-turn work. The durable database is the source of truth; a wake hint is never delivery proof.</p>
+<p>We report only grounded status. On the evidence baseline (<code>origin/main@06dd0b7</code>), the deterministic #606 study finds <strong>no demonstrated steady-state benefit</strong> for the Mailbox over minimal SQLite queues on a bounded workload, while fencing and lease recovery matter under crash/stale fault injection. #607 contributes architecture ownership guards; the L1 additive API is under open PR #608. #604 (model-backed dependent chains) and #603 (runtime worker) are open research/implementation PRs, and #605's overlapping project scheduler is a draft with its model-backed run blocked. Long-horizon and self-hosting claims remain <span class="badge planned">PLANNED</span>.</p>
+<p>We do not claim exactly-once side effects: runtime invocation is at-least-once if a crash occurs before journal commit; after commit, effect/ACK/reply replay is idempotent. We also do not claim “central-free” universally: the tested design has no mandatory always-on application orchestrator in the local SQLite configuration, which is a scoped property, not a theorem for all deployments or workloads.</p>
 </section>
 
 <section id="motivation">
 <h2>2. Motivation &amp; Problem Definition</h2>
-<h3>Novelty</h3>
-<p>Prior Mansio v0 was server-centric. v1 inverts this: no mandatory central write queue or always-on orchestrator; SQLite locally, with other backends validated empirically per <code>MIGRATION.md</code> gates. Artifact references are independent of Git/filesystem/object-store. The research contribution is the coordination semantics under overlapping groups and long-horizon, potentially self-hosting workloads.</p>
-<h3>Problem</h3>
-<p>How to provide exactly-once-per-recipient delivery, crash recovery, stale-task fencing, bounded wake coalescing, and artifact integrity without a central coordinator, while allowing an agent to participate in multiple projects concurrently?</p>
+<h3>2.1 Motivation and novelty</h3>
+<p>Prior Mansio v0 was server-centric. v1 inverts the default: the durable database is the coordination point, with no mandatory central application write queue or always-on orchestration server in the tested local design; SQLite is used locally, and other backends must be validated empirically per <code>MIGRATION.md</code>. Artifact references are independent of transport and of the underlying Git/filesystem/object-store. The research contribution is a layered semantics for overlapping groups and long-horizon work, with honest evidence about when that semantics pays for its complexity.</p>
+<h3>2.2 Problem statement</h3>
+<p>Given agents that concurrently belong to multiple projects and projects that have many agents, how can a local durable coordination substrate provide fenced single-flight claims, crash recovery, atomic successor/release transitions, project-isolated scheduling, typed causality, and artifact integrity — and under which workloads do these mechanisms improve correctness or fairness enough to justify their additional surface compared with minimal shared queues and fair polling? The problem is not “eliminate coordination” or “guarantee exactly-once”; it is to specify observable failure semantics, falsifiable benefits, and boundary conditions.</p>
+<h3>2.3 Scope and non-claims</h3>
+<ul>
+<li><strong>No exactly-once side effects:</strong> the worker contract is at-least-once before the effect journal commit; idempotent replay applies after a committed effect/ACK.</li>
+<li><strong>No universal central-free claim:</strong> “no mandatory central application orchestrator” is scoped to the local SQLite architecture studied here, not all topologies, multi-host deployments, or failure models.</li>
+<li><strong>No production-readiness claim:</strong> local SQLite/WAL only, no cross-host lease, no server, no model manager, and no benchmark result generalized beyond its stated bounds.</li>
+</ul>
 </section>
 
 <section id="model">
@@ -90,7 +104,6 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 <svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t1">
 <title id="t1">Agents and projects as bipartite membership</title>
 <rect width="700" height="260" rx="12" fill="none" stroke="#ddd"/>
-<!-- agents -->
 <g font-family="sans-serif" font-size="13">
 <circle cx="120" cy="60" r="28" fill="#e8eef6" stroke="#1a4d7a"/><text x="120" y="65" text-anchor="middle">A1</text>
 <circle cx="120" cy="130" r="28" fill="#e8eef6" stroke="#1a4d7a"/><text x="120" y="135" text-anchor="middle">A2</text>
@@ -104,110 +117,228 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 </g>
 </g>
 </svg>
-<figcaption>Fig. 1 — Agents may belong to multiple projects; projects have many agents. Overlapping groups share leases, cursors, and artifact namespaces per-project.</figcaption>
+<figcaption>Fig. 1 — Agents may belong to multiple projects; projects have many agents. Overlapping groups share leases, cursors, and artifact namespaces per project, not via a global lock.</figcaption>
 </figure>
-<p>Membership is a bipartite relation. Scheduling is per-project isolated; cross-project contention is handled by per-project leases and idempotency keys, not global locks.</p>
+<p>The model is a bipartite relation <code>Agent × Project</code>: an agent may hold concurrent assignments in multiple projects, and each project has many agents. Work items are project-scoped states with dependencies, attempts, leases, fences, revisions, and results. Scheduling and fairness are policy decisions at L2; L1 owns the durable state transition machine.</p>
 </section>
 
 <section id="architecture">
 <h2>4. Architecture &amp; Semantics</h2>
-<h3>Components</h3>
+<h3>4.1 Three independently testable layers</h3>
+<table>
+<tr><th>Layer</th><th>Owned modules</th><th>Core semantics</th><th>Explicit non-claims</th></tr>
+<tr><td><strong>L1 — Minimal Reliable SQLite Core</strong></td><td><code>db.py</code>, <code>mailbox.py</code> (sole owner of <code>mailbox_meta</code>/<code>mailbox_messages</code>)</td><td>Atomic claim/lease/fence/ACK/recovery; atomic release, ACK+successor commit, and fenced transaction (open PR #608)</td><td>No exactly-once side effects; no scheduling, fairness, artifacts, or model behavior</td></tr>
+<tr><td><strong>L2 — Delivery/Scheduling</strong></td><td><code>scheduler.py</code> (after refactor of PR #605)</td><td>Dependencies, project routing/isolation, worker assignment, round-robin fairness, mailbox routing semantics</td><td>No direct mailbox SQL or second queue core; no fairness or throughput claim without measurement</td></tr>
+<tr><td><strong>L3 — Collaboration</strong></td><td><code>envelope.py</code>, <code>runtime.py</code>, <code>worker.py</code>, adapters, existing <code>artifacts.py</code></td><td>Identity/ownership, causality/hop/revise/retract, context, effect journal, multi-turn replay, artifact references/CAS, safe points/budgets</td><td>At-least-once invocation before journal commit; breaker state per worker; no model routing or production guarantee</td></tr>
+</table>
+<h3>4.2 Boundary rules (merged in #607)</h3>
 <ul>
-<li><strong>SQLite WAL mailbox</strong> — durable source of truth for messages, cursors, ACKs, revisions. Node-local ext4 only for WAL (no NFS WAL).</li>
-<li><strong>Mailbox &amp; Worker</strong> — <code>Mailbox</code> (PR #594) + <code>AgentWorker</code> (PR #603): claim/renew/fenced ACK, namespaced <code>runtime_meta</code>/<code>runtime_effects</code> journal (<code>schema_version=1</code>, never touches <code>PRAGMA user_version</code>), replay/idempotency, hop/revision/retraction/cycle validation.</li>
-<li><strong>Runtime adapters</strong> — <code>RuntimeAdapter</code> protocol, <code>RuntimeCapabilities</code> (agentabi-shaped), <code>SafePoint</code> S0/S1/S2 only, sliding-window <code>WakeBudget</code> + circuit breaker.</li>
-<li><strong>Artifacts</strong> — immutable content digest/size/type/reference; optional local CAS after integrity/lifecycle tests. Decoupled from transport.</li>
-<li><strong>Project isolation &amp; scheduling</strong> — per-project namespaces; delivery is polling (wake is hint); bounded coalescing.</li>
+<li>Only <code>mailbox.py</code> names or queries <code>mailbox_meta</code>/<code>mailbox_messages</code>; only <code>artifacts.py</code> owns <code>artifact_*</code>; only <code>worker.py</code> owns <code>runtime_*</code>.</li>
+<li>L2 calls L1 public APIs only; no <code>fcntl</code>, <code>FlockQueue</code>, or <code>research.*</code> imports in <code>src/mansio_v1</code>; research comparators stay in <code>research/</code>.</li>
+<li>Each component owns a namespaced metadata/schema version; <code>PRAGMA user_version</code> is never read or written.</li>
 </ul>
 <figure>
 <svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg">
-<rect x="20" y="30" width="140" height="60" rx="8" fill="#eef6ee" stroke="#2a6b2a"/><text x="90" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Agents / Runtimes</text><text x="90" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">wake hint</text>
-<rect x="200" y="30" width="140" height="60" rx="8" fill="#e8eef6" stroke="#1a4d7a"/><text x="270" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Mailbox (SQLite WAL)</text><text x="270" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">single-flight</text>
-<rect x="380" y="30" width="140" height="60" rx="8" fill="#fef6e6" stroke="#b78a1a"/><text x="450" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Leases / Fencing</text><text x="450" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">claim/renew/ACK</text>
-<rect x="560" y="30" width="140" height="60" rx="8" fill="#f2eef8" stroke="#5a3d8a"/><text x="630" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Artifacts (CAS)</text><text x="630" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">digest ref</text>
-<g stroke="#888" fill="none" stroke-width="1.6" marker-end="url(#a)"><defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#888"/></marker></defs>
-<line x1="160" y1="60" x2="200" y2="60"/><line x1="340" y1="60" x2="380" y2="60"/><line x1="520" y1="60" x2="560" y2="60"/>
-</g>
-<text x="360" y="150" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#5b5b66">Notification = hint · Delivery proof = DB ACK · No central write queue</text>
+<rect x="20" y="30" width="140" height="60" rx="8" fill="#eef6ee" stroke="#2a6b2a"/><text x="90" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">L3 Collaboration</text><text x="90" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">envelope · worker · CAS</text>
+<rect x="200" y="30" width="140" height="60" rx="8" fill="#fef6e6" stroke="#b78a1a"/><text x="270" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">L2 Scheduling</text><text x="270" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">deps · projects · fairness</text>
+<rect x="380" y="30" width="140" height="60" rx="8" fill="#e8eef6" stroke="#1a4d7a"/><text x="450" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">L1 SQLite Core</text><text x="450" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">claim/lease/fence/ack</text>
+<rect x="560" y="30" width="140" height="60" rx="8" fill="#f2f2ef" stroke="#888"/><text x="630" y="55" text-anchor="middle" font-size="12" font-family="sans-serif">Durable DB</text><text x="630" y="72" text-anchor="middle" font-size="10" font-family="sans-serif">source of truth</text>
+<text x="360" y="145" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#5b5b66">wake is a hint · delivery proof is DB state · no mandatory always-on app orchestrator (local scope)</text>
 </svg>
-<figcaption>Fig. 2 — Data plane: polling mailbox with lease/fencing; wake hints do not imply delivery.</figcaption>
+<figcaption>Fig. 2 — Layered ownership: higher layers depend on lower public APIs, never on each other's tables.</figcaption>
 </figure>
+</section>
+
+<section id="outline">
+<h2>5. Paper Outline (Systems Research Structure)</h2>
+<p>This manuscript is structured as a systems research paper, not a benchmark catalog. Each empirical claim must map to a layer, a falsifiable hypothesis, a fair baseline, and a provenance artifact.</p>
+<ol>
+<li><strong>Introduction.</strong> Many-to-many agent–project membership; failure modes (duplicate/stale work, lost replies, cross-project leakage, artifact corruption); contributions of the L1/L2/L3 decomposition; explicit non-claims (no exactly-once side effects, no universal central-free theorem, no production readiness).</li>
+<li><strong>Background &amp; related work.</strong> Server-centric v0 vs database-first v1; durable queues and leases/fencing; minimal shared-queue swarms (SWE-sweep/mini-swarm) and their union-oracle vs merged-patch distinction; runtime capability/safe-point adapters; content-addressed artifacts; fairness and scheduling literature; how this differs from transactional RPC/workflow engines.</li>
+<li><strong>System model &amp; semantics.</strong> Bipartite agent–project graph; durable state machine (pending/claimed/acked/dead); failure model (crash before/after commit, lease expiry, takeover, supersession, hard kill); consistency contract (at-least-once delivery; at-least-once invocation before journal commit; idempotent committed effect/ACK/reply replay; stale-fence rejection); scoped claims.</li>
+<li><strong>Architecture.</strong> Three layers, module/API ownership, namespaced schema, transaction boundaries, compatibility and migration rules, boundary guards from #607.</li>
+<li><strong>Research questions and hypotheses.</strong> RQ1 minimal reliable core; RQ2 overlapping agent–project scheduling, fairness, and isolation; RQ3 long-horizon collaboration semantics beyond queues; each with explicit falsification criteria.</li>
+<li><strong>Evaluation methodology.</strong> Deterministic correctness/fault studies vs model-backed and long-horizon studies; fair baselines; matched budgets (wall, token/$, calls, concurrency, compaction); metrics; statistical treatment; oracle recomputation; provenance; safety and host constraints.</li>
+<li><strong>Results.</strong> Separate tested evidence by layer and status: merged main evidence (#606, #607), open PR evidence (#603, #604, #605, #608), and planned experiments. Report negative results and timing/assignment confounds prominently.</li>
+<li><strong>Discussion.</strong> When does added semantics pay for itself? What minimal queue baselines already achieve? Where do fencing, atomic transitions, project isolation, causality, and artifacts matter? Cost/complexity trade-offs; deployment boundaries.</li>
+<li><strong>Threats to validity.</strong> Construct, internal, external, and conclusion-validity threats across deterministic, model-backed, and planned long-horizon studies.</li>
+<li><strong>Planned long-horizon and self-hosting study.</strong> Pre-registered multi-project (≥3 projects), 8+ agents, multi-hour tasks; buttercup runs with independent monolith repeat; no new Lambda10 model load; human review criteria; explicit stop conditions.</li>
+<li><strong>Reproducibility &amp; artifact availability.</strong> Commands, commits, seeds, raw JSONs, checksums, manifest schema, host constraints, and what cannot be reproduced without tunnel/key access.</li>
+<li><strong>Conclusion.</strong> Falsifiable systems contributions and open questions, not production guidance. Appendices: full API/schema contracts, benchmark protocols, provenance tables.</li>
+</ol>
 </section>
 
 <section id="rqs">
-<h2>5. Research Questions &amp; Hypotheses</h2>
-<p>Per PR #604 predeclared RQs (README at <code>88c6761</code>): H1a steady-state benefit, H1b crash recovery, H2 token/wall overhead vs fair SQLite polling, H3 model/pipeline effects, H4 retry on 521, H5 stale fencing, H6 cost. Negative-outcome criteria predeclared. Only H1-H6 as stated in #604 are treated as tested; others are <span class="badge">PLANNED</span>.</p>
+<h2>6. Research Questions &amp; Hypotheses (RQ1–RQ3)</h2>
+<p>Status legend: <span class="badge tested">TESTED / MERGED</span> main evidence; <span class="badge open">TESTED / OPEN</span> branch/PR evidence not merged or independently unconfirmed on main; <span class="badge planned">PLANNED</span> not run. Negative outcomes are valid results. No claim is promoted from an open branch to a merged finding without review.</p>
+
+<div class="rq" id="rq1">
+<h3>RQ1 — Minimal reliable core (L1): when is a durable state machine justified over a minimal SQLite queue?</h3>
+<p><strong>Question.</strong> Can one SQLite WAL state machine provide atomic claim/lease/fence/ACK/recovery and additive atomic release, ACK-plus-successor, and fenced-transaction operations without weakening correctness or compatibility — and when does its extra surface outperform or lose to minimal single-table queues?</p>
+<h4>Hypotheses</h4>
+<ul>
+<li><strong>H1.1 (safety).</strong> Under deterministic thread/multiprocess races, lease expiry, takeover, supersession, and SIGKILL recovery, the core rejects stale ACKs/releases, commits bounded attempts, preserves idempotent replay, and leaves no duplicate effects or leaked threads.</li>
+<li><strong>H1.2 (atomicity/compatibility).</strong> Additive <code>claim_specific</code>, <code>release</code>, <code>ack_with_messages</code>, and <code>fenced_transaction</code> close non-atomic windows without changing schema v1, existing method signatures, error classes, or public exports.</li>
+<li><strong>H1.3 (performance, negative allowed).</strong> On bounded deterministic workloads, the full Mailbox will <em>not</em> show a universal performance advantage over fair minimal queues; any difference is small and sensitive to contention, timing region, filesystem, and scheduling. A negative or inconclusive result is expected and reportable.</li>
+</ul>
+<h4>Existing evidence (status-labeled)</h4>
+<ul>
+<li><span class="badge tested">TESTED / MERGED</span> <strong>#606</strong> (main <code>06dd0b7</code>; run commit <code>5f09736</code>): 45/45 DAG trials, 567/567 verified, 0 wrong/duplicate/incomplete/live threads; 9/9 SIGKILL crash trials, 18/18 tasks verified; 9/9 stale trials. Negative finding: A − Mansio wall median −1.37 ms (CI −1.81 to −0.21), B − Mansio −4.23 ms (CI −4.91 to −2.56), tiny absolute differences; no Mansio benefit demonstrated. Caveats: 1 CPU/btrfs, 3 seeds, 2 ms simulated work, B pre-enqueue timing asymmetry (documented in #606 README), release used non-atomic pre-check + <code>supersede</code>, ACK→successor was two steps, no model/network load.</li>
+<li><span class="badge open">TESTED / OPEN</span> <strong>#608</strong> (branch <code>v1/l1-reliable-core</code>, <code>3a2257d</code>): additive L1 APIs implemented; 122 pytest tests pass locally including 12 extension tests and #607 boundary tests; ruff clean; independent review pending at time of writing. Not merged into main.</li>
+<li><span class="badge tested">TESTED / MERGED</span> <strong>#607</strong> (main <code>cd459f9</code>): static architecture guard and ownership docs; 110 tests passed at merge review; no runtime behavior.</li>
+<li><span class="badge open">TESTED / OPEN</span> <strong>#604</strong> branch: 96/96 core jobs oracle-verified; 0 duplicate/stale completions; crash recovery 4/4 for Mansio and fair polling, naive 2/4; stale rejected 4/4; no steady-state benefit (wall p50 within 14.1%, tokens/verified within 0.79%). Pending merge/evidence review.</li>
+</ul>
+<h4>Required fair baselines</h4>
+<p>Minimal queue A (single table: atomic claim, expiring lease, fence, idempotency), minimal queue B (A + dependencies/project column), POSIX file+flock shared queue as a distinct comparator, and fair SQLite polling with leases/fences; naive no-fence ablation only to demonstrate failure modes. Match WAL/<code>synchronous=FULL</code>, busy-lock retry, poll interval, lease, payloads, simulated work, worker count, pre-enqueue vs timed-enqueue regions, and assignment; report setup separately.</p>
+<h4>Metrics</h4>
+<p>Oracle verification; wrong/duplicate/stale/incomplete tasks; accepted stale ACKs/releases; attempt inflation; recovery/drain p50/p95; matched wall/task latency with paired effect sizes and bootstrap CIs; CPU, write bytes, DB bytes; code lines/methods/imports; schema/API compatibility and boundary-test pass/fail.</p>
+<h4>Missing experiments</h4>
+<ul>
+<li>Re-run the A/B/Mansio/POSIX matrix after the #608 API lands, with <em>identical</em> timed successor-enqueue regions and assignment matching (remove #606 B timing asymmetry), more seeds, larger task counts, multi-process stress, lease/poll sweeps, and ext4 vs btrfs host comparison.</li>
+<li>Fault injection at every boundary: crash before/after effect commit, between ACK and successor enqueue (now atomic via <code>ack_with_messages</code>), during release/reclaim race, and during <code>fenced_transaction</code> callback; verify no partial writes and bounded recovery.</li>
+<li>Independent replication on a second host by another operator; report full provenance and any divergence.</li>
+</ul>
+<h4>Falsification criteria</h4>
+<ul>
+<li>Falsify H1.1 if any stale receipt ACKs/releases/renews after takeover, any wrong or duplicate result occurs, recovery dead-letters incorrectly, or a blocked/non-pending <code>claim_specific</code> inflates attempts.</li>
+<li>Falsify H1.2 if a transaction partially commits on conflict/expiry/exception, replay duplicates successors, or schema v1/public API compatibility breaks.</li>
+<li>Falsify any “Mansio performance benefit” claim if matched minimal queues are equal or faster; do not convert equivalence/noise into superiority. Do not claim exactly-once side effects under any result.</li>
+</ul>
+<h4>Validity threats</h4>
+<p>Deterministic simulated work (not model quality); single CPU/filesystem; limited seeds; timing noise and timing-region asymmetry; in-process threads vs subprocess crash; baseline implementation effort bias; host-specific fsync/scheduling; unmerged #608 evidence; differences between local SQLite and other backends/hosts.</p>
+</div>
+
+<div class="rq" id="rq2">
+<h3>RQ2 — Overlapping agent–project scheduling: fairness and isolation beyond a single queue</h3>
+<p><strong>Question.</strong> Under many-to-many membership (agents in multiple projects; projects with many agents), does dependency-aware, project-isolated scheduling with atomic successor/release transitions improve isolation and fairness without duplicate claims or starvation — relative to a global minimal queue, POSIX flock queue, and fair SQLite polling?</p>
+<h4>Hypotheses</h4>
+<ul>
+<li><strong>H2.1 (isolation/correctness).</strong> Project-scoped recipients/assignments prevent cross-project claims; dependency-blocked tasks are never claimed, never inflate attempts, and never stall/dead-letter all-blocked projects; dependent order is preserved with 100% oracle verification.</li>
+<li><strong>H2.2 (fairness, measured).</strong> Assignment-aware round-robin scheduling reduces completion Gini, zero-work agents, and starvation relative to an unisolated global queue or unconstrained flock queue under matched worker/project budgets and balanced assignments. Fairness is not assumed; if measurements are noisy or assignments unbalanced, no superiority is claimed.</li>
+<li><strong>H2.3 (overhead trade-off).</strong> Dependency isolation and scheduling add measurable overhead versus a minimal global queue; the benefit must be shown in correctness/fairness under the same workload, not inferred from one seed or blocked model run.</li>
+</ul>
+<h4>Existing evidence (status-labeled)</h4>
+<ul>
+<li><span class="badge open">TESTED / OPEN</span> <strong>#605</strong> (draft <code>research/v1-overlap-baseline</code>, <code>02d2e3b</code>): deterministic 8-agent/3-project proof (3 projects × 3 stages = 9 tasks) and FlockQueue/Mailbox tests; manifest and tests in branch; <strong>model-backed run blocked</strong> (gateway tunnel refused at run time) so no model/fairness claim. Implementation still has direct mailbox SQL and a production-located FlockQueue, so architecture refactor to L1 APIs is required before merge.</li>
+<li><span class="badge tested">TESTED / MERGED</span> <strong>#606</strong> (main <code>06dd0b7</code>): deterministic 8 workers/3 projects, 27 tasks (3 chains × 3 stages × 3 projects), 81/81 verified per config; Gini varies (final rerun 8w/3p: A 0.153, B 0.097, Mansio 0.088) with only 3 seeds, unbalanced 3/3/2 assignment, effective active workers 7–8, and B timing asymmetry; <strong>no fairness superiority claimed</strong>. Earlier reruns showed different Gini magnitudes, confirming noise.</li>
+<li><span class="badge open">TESTED / OPEN</span> <strong>#604</strong> branch: 3-stage dependent chains with real model agents at 2/4/8/16; 0 duplicate/stale completions; no steady-state benefit; pending merge review; not a multi-project fairness experiment.</li>
+<li><span class="badge planned">PLANNED</span> fair multi-project model-backed and refactored scheduler experiments.</li>
+</ul>
+<h4>Required fair baselines</h4>
+<p>(i) Minimal global SQLite queue A (no project isolation/dependencies), (ii) minimal B with dependency/project gating, (iii) POSIX file+flock shared queue (mini-swarm style; no lease expiry, no per-project namespace, crash-release semantics documented), (iv) fair SQLite polling with leases/fences, (v) Mansio L2 scheduler on L1 public APIs, and (vi) fixed-assignment and unconstrained variants to separate assignment effects from protocol effects. Match projects/tasks, workers, assignment matrix, task work, poll, lease, fault injection, pre-enqueue/timed region, and failure/stop conditions.</p>
+<h4>Metrics</h4>
+<p>Correctness/isolation: verified tasks, cross-project claims (target 0), blocked-task claims/attempt inflation (target 0), duplicate claims, unexpected dead-letters, all-blocked progress, stale/release rejection, drain time. Fairness: completion Gini, min/max/zero-work agents, per-project completion, starvation duration, active workers, assignment balance, seed distribution. Cost: wall/task p50/p95, CPU, write/DB bytes, overhead vs baselines; model-backed add tokens/verified, wall/verified, calls, cost proxy (USD unavailable if no pricing), oracle outcomes.</p>
+<h4>Missing experiments</h4>
+<ul>
+<li>Refactor #605 scheduler onto L1 public APIs (no direct SQL, no FlockQueue in <code>src</code>), then run matched multi-seed sweeps across 2/4/8/16 agents, 1/2/3/4 projects, balanced vs unbalanced memberships, blocked-dependency bursts, lease expiry, SIGKILL, stale takeover, release/reclaim races, and all-blocked scenarios.</li>
+<li>Compare POSIX flock queue under hard kill: claims are not released on hard kill and no lease recovery; measure stalled work and manual recovery vs fenced takeover. Report that this is a mechanism trade-off, not proof of universal superiority.</li>
+<li>Model-backed overlapping-project experiments on <strong>buttercup</strong> with an independent repeat on <strong>monolith</strong>; no new Lambda10 model load. Predeclare budgets, compaction settings, retry limits, and stop conditions.</li>
+</ul>
+<h4>Falsification criteria</h4>
+<ul>
+<li>Falsify H2.1 if any cross-project claim/leak, blocked-task claim or attempt inflation, duplicate claim/effect, silent dead-letter, or permanent all-blocked stall occurs.</li>
+<li>Falsify H2.2 if Gini/zero-work/starvation does not improve over matched baselines beyond seed/assignment noise, or if improvement disappears when assignment is matched; do not claim fairness from a model-blocked run or 3 seeds.</li>
+<li>Falsify H2.3 if a minimal baseline matches correctness/fairness with lower complexity/cost; report the negative trade-off.</li>
+</ul>
+<h4>Validity threats</h4>
+<p>#605 unrefactored/preliminary and model-blocked; deterministic simulated work; 3 seeds and unbalanced assignments; active-worker differences; single CPU/btrfs; assignment/protocol confound; external SWE-sweep results have limited reruns, budget mismatch, and compaction confounds; no long-horizon/LLM claim from deterministic DAG results.</p>
+</div>
+
+<div class="rq" id="rq3">
+<h3>RQ3 — Long-horizon collaboration semantics beyond queues: when do causality, context, artifacts, and multi-turn work justify their complexity?</h3>
+<p><strong>Question.</strong> Beyond queue correctness, do typed envelopes, bounded causality/hop/revision/retraction, ownership and fenced effect journals, safe-point/budget controls, artifact references/CAS, and multi-turn replay improve verified collaboration outcomes or reduce lost/duplicate work on long-horizon multi-project tasks — compared with queue-only and fair-polling baselines at matched budgets?</p>
+<h4>Hypotheses</h4>
+<ul>
+<li><strong>H3.1 (semantic safety).</strong> Typed envelopes reject malformed/unknown fields, control characters, invalid hops, cycles, and invalid retractions; fencing/renew-before-commit prevents stale workers from committing effects or replies; committed effects/replies replay idempotently after crash.</li>
+<li><strong>H3.2 (context/artifact integrity).</strong> Artifact publish/resolve/access verification and multi-turn reply chains remain correct across crash/restart with deterministic ids; no secrets are persisted; no mandatory third-party dependency is introduced.</li>
+<li><strong>H3.3 (benefit, negative allowed).</strong> On bounded 2–3 stage chains, L3 semantics may not outperform queue-only/fair baselines in steady state; benefits must be demonstrated under failure, artifact handoff, long-horizon, or multi-project conditions, or the negative result must be reported.</li>
+</ul>
+<h4>Existing evidence (status-labeled)</h4>
+<ul>
+<li><span class="badge open">TESTED / OPEN</span> <strong>#603</strong> (draft <code>v1/runtime-e2e</code>, <code>9e2560d</code>): deterministic worker/envelope/runtime tests (PR body reports 121 passed, 1 skipped); namespaced <code>runtime_meta</code>/<code>runtime_effects</code>; live opt-in Rosetta two-agent smoke: 3 turns, 4 mailbox rows, final hop 3, artifact resolved, ~2.5 s (model outputs not reproducible; sanitized manifest; tunnel/key required). Worker journal currently reads mailbox SQL directly and must adapt to L1 <code>fenced_transaction</code> before merge.</li>
+<li><span class="badge open">TESTED / OPEN</span> <strong>#604</strong> branch: model-backed 3-stage dependent chain; 96/96 core jobs oracle-verified, 0 duplicate/stale; models 47/48 (one truncated empty response <code>finish_reason=length</code> at 1024 cap); synthetic 521 retries 8/8; crash/stale results as above; <code>cost_usd=null</code> (gateway no pricing), tokens as proxy; steady-state negative result. Pending merge review.</li>
+<li><span class="badge tested">TESTED / MERGED</span> <strong>#595/#594</strong> artifact contract/LocalCas and mailbox foundations; <strong>#606</strong> negative queue-only baseline shows minimal queues match Mailbox on bounded DAGs, so L3 must show value beyond queues.</li>
+<li><span class="badge planned">PLANNED</span> long-horizon multi-project and self-hosting studies; no such completed results exist yet.</li>
+</ul>
+<h4>Required fair baselines</h4>
+<p>Queue-only minimal swarm / minimal SQLite A/B sharing the same tasks and model endpoint; fair SQLite polling with leases/fences (#604 baseline); Mansio L1+L2 queue with L3 semantics (full) and ablations removing one element at a time (no effect journal, no typed envelope, no artifact CAS, no safe-point/budget, no fencing) to attribute benefit. Match wall-clock, token/$ budget (or token proxy when pricing unavailable), model calls, concurrency caps, retries, compaction, hidden-test/oracle suite, crash/stale injection, and task set. Where SWE-sweep-like scoring is used, distinguish a <strong>union oracle upper bound</strong> from an executable <strong>merged patch</strong>.</p>
+<h4>Metrics</h4>
+<p>Semantic safety: invalid envelope/cycle/hop/retraction rejections; stale commits/replies (target 0); artifact integrity/access errors; duplicate committed effects/replies; replay outcomes; audit/provenance completeness. Collaboration outcomes: oracle-verified tasks/stages, duplicate/stale completions, lost replies, artifact handoff success, recovery time/attempts, per-agent/per-project fairness, tokens/verified, wall/verified, calls, cost proxy, human interventions/escalations. Long-horizon: state/DB growth, GC/lease behavior, crash frequency, context/compaction effects, tail degradation, self-hosting review metrics (if attempted). Always state the consistency boundary: at-least-once before journal commit; idempotent after commit — not exactly-once.</p>
+<h4>Missing experiments</h4>
+<ul>
+<li>Long-horizon, multi-project (≥3 projects), 8+ concurrent agents, multi-hour tasks with self-hosting variant (agents edit repository/manuscript under fencing and review); predeclare protocol, budgets, failure injection, human review, and stop conditions.</li>
+<li>Crash injection before/after effect commit, during artifact publish/resolve/GC, during multi-turn reply delivery; stale takeover with differing payloads and no premature side effect; hop/cycle/retraction adversarial inputs; budget exhaustion and half-open breaker behavior; artifact unpublish/GC during replay.</li>
+<li>Model-backed trials on <strong>buttercup</strong> with independent repeat on <strong>monolith</strong>; preserve all Lambda10 evidence; do not run new model load on Lambda10.</li>
+<li>Ablation matrix to determine whether L3 features improve outcomes relative to queue-only and minimal swarm at matched budgets, including compaction on/off and equal-time vs equal-cost comparisons.</li>
+</ul>
+<h4>Falsification criteria</h4>
+<ul>
+<li>Falsify H3.1 if a stale/fenced worker commits an effect or delivers a reply, invalid envelopes/hops/cycles are accepted, artifact integrity/access fails, or a committed effect is duplicated/lost on replay after the journal commit point. (At-least-once before commit is expected and not by itself falsification unless exactly-once is claimed, which we do not claim.)</li>
+<li>Falsify H3.2 if artifact/multi-turn replay fails across crash or leaks secrets/unauthorized access.</li>
+<li>Falsify H3.3 if full L3 shows no improvement over matched queue-only/fair baselines in failures/verified outcomes at matched budgets, or if added complexity/cost is not offset; negative findings must be reported. Falsify any long-horizon claim if runs cannot sustain bounded resources/clean joins or require unsafe manual intervention.</li>
+</ul>
+<h4>Validity threats</h4>
+<p>Open/unmerged #603/#604 evidence; model non-stationarity and provider/gateway availability; missing USD pricing; token proxy imperfect; truncation/429/521 retries; compaction confound (SWE-sweep reports 10-agent swarm 51 with vs 33 without compaction); limited seeds/repos; live tunnel/key dependence; human review subjectivity; absence of completed long-horizon/self-hosting results; single-node SQLite and host affinity constraints.</p>
+</div>
 </section>
 
 <section id="methods">
-<h2>6. Methods &amp; Baselines</h2>
-<h3>Suites (PR #604)</h3>
+<h2>7. Methods &amp; Fair Baselines</h2>
+<h3>7.1 Layer-specific study design</h3>
 <table>
-<tr><th>Suite</th><th>Config</th><th>Status</th></tr>
-<tr><td>core</td><td>2 protocols × agents 2/4/8/16 × 2 seeds; 3-stage dependency chain</td><td>16/16 trials complete (2026-12-19)</td></tr>
-<tr><td>models</td><td>5 homogeneous + 3 mixed-role × 4 agents × 2 seeds</td><td>47/48 jobs verified (1 truncated)</td></tr>
-<tr><td>fault521</td><td>synthetic HTTP 521 injection</td><td>8/8 retried, 0 real 521 observed</td></tr>
-<tr><td>crash / stale</td><td>SIGKILL before/after model; lease takeover with stale payload</td><td>verified (see Evidence)</td></tr>
+<tr><th>Layer / study type</th><th>Status</th><th>Baselines</th><th>Primary checks</th></tr>
+<tr><td>L1 deterministic core/matrix</td><td><span class="badge tested">#606 merged</span>; <span class="badge open">#608 open</span></td><td>Minimal A/B; POSIX flock queue; Mailbox; naive ablation for failure modes</td><td>DAG/oracle, crash SIGKILL, stale fence, release/reclaim, atomic ACK+successor, fenced transaction, timing/CPU/IO, complexity</td></tr>
+<tr><td>L2 overlapping scheduling</td><td><span class="badge open">#605 draft</span>; <span class="badge tested">#606 merged deterministic subtest</span></td><td>Global A, dependency/project B, POSIX flock queue, fair polling, L2 scheduler; fixed vs round-robin assignment</td><td>Cross-project leakage, dependency order, attempt inflation, all-blocked progress, Gini/zero-work/starvation, drain</td></tr>
+<tr><td>L3 collaboration semantics</td><td><span class="badge open">#603/#604 open</span>; <span class="badge planned">long-horizon planned</span></td><td>Queue-only minimal swarm, fair polling, full L3 and ablations; union oracle vs merged patch where applicable</td><td>Envelope/causality safety, stale fencing, artifact integrity/access, replay/idempotency, oracle verification, tokens/wall/cost proxy</td></tr>
+<tr><td>Model E2E (new)</td><td><span class="badge planned">PLANNED</span></td><td>Same model/task set on queue-only/polling/Mansio with matched time and cost/token budgets</td><td>Run on buttercup + independent repeat on monolith; preserve Lambda10 evidence; no new Lambda10 model load</td></tr>
 </table>
-<h3>Baselines</h3>
-<p><strong>Fair SQLite polling</strong> with leases/fences (independent implementation, not Mansio code) vs Mansio <code>mansio_v1.mailbox.Mailbox</code> (PR #594 blob <code>6484414f…</code>) vs <code>sqlite_polling_naive</code> ablation (no lease recovery/fencing). WAL on node-local ext4; results/logs on NFS; 1 CPU, nice 19, ulimits, bounded rate limits.</p>
-<p>Deterministic local tests: PR #603 <code>pytest tests -o addopts="" -q → 121 passed, 1 skipped</code>; PR #604 <code>research/collab/tests/test_collab.py → 13 passed</code>.</p>
+<h3>7.2 Budget matching and confounds</h3>
+<p>Comparisons require matched budgets before causal language: same wall-clock, token/$ budget (or token proxy if pricing absent), number of calls, concurrency limits, retry rules, compaction settings, hidden-test/oracle suite, crash/stale injection, assignment matrix, and timed region. Report agent-hours, idle/wait, tokens, steps, active workers, Gini, and host/process constraints separately. Timing differences from setup vs timed enqueue must be disclosed; B pre-enqueues tasks during setup in #606 while A/Mansio enqueue successors inside timed <code>complete()</code>, so B−Mansio is not a pure queue comparison.</p>
+<h3>7.3 Standing evidence commands</h3>
+<pre># deterministic main suite (boundary tests included)
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest tests -o addopts="" -q -p no:cacheprovider
+ruff check src tests
+# #606 merged deterministic matrix (from docs/research/EXPERIMENT_LOG.md)
+PYTHONPATH=src:. python3 research/minqueue_baseline/run_matrix.py --out research/minqueue_baseline/results \
+  --seeds 20261220,20261221,20261222 --workers 1,2,4,8 --projects-multi 3 --work-ms 2 \
+  --poll-ms 5 --lease-ms 5000 --crash-lease-ms 2000 --stale-lease-ms 1000 --timeout-s 30
+PYTHONPATH=src:. python3 research/minqueue_baseline/analyze.py --results research/minqueue_baseline/results</pre>
 </section>
 
 <section id="evidence">
-<h2>7. Evidence — Verified Only</h2>
-<div class="callout"><strong>Provenance rule:</strong> Numbers below are from PR #604 body citing HEAD <code>232b1f6</code>, script <code>2026dd7</code>, window 2026-12-19T16:55–17:07Z. No values are invented. Where pricing is unavailable, cost is reported as <code>null</code>.</div>
-<ul>
-<li><strong>Core (H1a/H2):</strong> 96/96 jobs oracle-verified; 0 duplicates/stale/protocol errors/retries/429/521. Both protocols 100%. Tokens/verified within 0.79%; wall p50 within 14.1% with inconsistent sign — below predeclared 20% materiality → <em>negative for steady-state Mansio benefit on this bounded workload</em>. <code>in_flight_calls_at_timeout=0</code>, <code>threads_alive_after_join=0</code>.</li>
-<li><strong>Models (H3):</strong> cheap/mixed-cheap 6/6 (e.g. flash 262.0, nano 284.8 tokens/verified); homogeneous_muse 6/6 at 1138.3 tokens/verified; mixed_inkling_muse_flash 5/6 (muse stage returned empty <code>finish_reason=length</code> at 1024 cap).</li>
-<li><strong>Fault521 (H4):</strong> 8/8 synthetic retries succeeded; 0 real 521 observed.</li>
-<li><strong>Crash/stale (H1b/H5):</strong> Mansio and fair polling each 4/4 verified after SIGKILL, recovery p50 7.49 s / 7.42 s (6 s lease included); naive 2/4. Stale completion rejected 4/4 with no premature next-stage side effect; naive accepted 2/2 with wrong input.</li>
-<li><strong>Cost (H6):</strong> <code>cost_usd</code> null / unavailable — gateway exposes no pricing; tokens used as proxy.</li>
-<li><strong>Runtime E2E (PR #603):</strong> live opt-in via <code>127.0.0.1:18443</code> SNI <code>rosetta.service.oaklight.top</code> through stdlib <code>http.client/ssl/socket</code>; <code>e2e_two_agent.py</code> 3 turns, 4 mailbox rows, final hop 3, artifact sha256 resolved, ~2.5 s; <code>ruff check → All checks passed</code>.</li>
-</ul>
+<h2>8. Evidence — Tested vs Open vs Planned</h2>
+<div class="callout"><strong>Provenance rule:</strong> no invented numbers. Merged main evidence is tied to main commit/sha; open PR evidence is tied to branch head and is not promoted to merged findings without review/merge. Planned work is marked <span class="badge planned">PLANNED</span>. Numbers below are copied from committed branch/main artifacts; see <a href="methodology.html">methodology</a> and <code>docs/research/EXPERIMENT_LOG.md</code> (canonical log on main branch).</div>
+<table>
+<tr><th>Source / state</th><th>What is tested</th><th>Key results</th><th>Caveats</th></tr>
+<tr><td><strong>#606</strong> <span class="badge tested">TESTED / MERGED</span> main <code>06dd0b7</code>, run <code>5f09736</code></td><td>Deterministic A/B minimal SQLite queues vs Mansio Mailbox, 3 seeds, workers 1/2/4/8, projects 1/3; DAG, crash, stale</td><td>45/45 DAG, 567/567 verified; 9/9 crash, 18/18 tasks; 9/9 stale; A−Mansio wall median −1.37 ms (CI −1.81..−0.21), B−Mansio −4.23 ms (CI −4.91..−2.56); <strong>no Mansio benefit demonstrated</strong></td><td>2 ms simulated work, 1 CPU/btrfs, 3 seeds, timing asymmetry, no model/network; release non-atomic legacy; see canonical log</td></tr>
+<tr><td><strong>#607</strong> <span class="badge tested">TESTED / MERGED</span> main <code>cd459f9</code></td><td>Static architecture boundary guards and ownership doc</td><td>110 tests passed at merge review; boundary tests enforce imports/table ownership/no FlockQueue/research imports</td><td>No runtime behavior; top-level static AST scope only</td></tr>
+<tr><td><strong>#608</strong> <span class="badge open">TESTED / OPEN</span> branch <code>3a2257d</code></td><td>L1 additive APIs: claim_specific, release, ack_with_messages, fenced_transaction, OutgoingMessage</td><td>122 tests passed locally, ruff clean; schema v1 unchanged; independent review pending</td><td>Not merged; must not be cited as main behavior until reviewed/merged</td></tr>
+<tr><td><strong>#604</strong> <span class="badge open">TESTED / OPEN</span> branch <code>16d2aa8</code></td><td>Dependent 3-stage chains with real model agents 2/4/8/16; fair SQLite polling baseline; crash/stale/521</td><td>96/96 core jobs verified; 0 duplicates/stale; crash 4/4 vs naive 2/4; stale rejected 4/4; models 47/48; fault521 8/8; tokens/verified within 0.79%, wall p50 within 14.1% (below 20% materiality) → <strong>negative steady-state benefit</strong>; <code>cost_usd=null</code></td><td>Open PR; model outputs/non-stationarity, gateway pricing absent, truncation at 1024 cap, bounded 6/3-job workloads; pending merge review</td></tr>
+<tr><td><strong>#605</strong> <span class="badge open">TESTED / OPEN</span> draft <code>02d2e3b</code></td><td>Deterministic 8 agents × 3 projects × 3-stage proof; FlockQueue/Mailbox adapters</td><td>Manifest count 9 tasks; branch tests; <strong>model-backed run blocked (gateway refused)</strong></td><td>Unrefactored direct mailbox SQL and FlockQueue in <code>src</code>; no fairness/model claim; requires L1 API refactor</td></tr>
+<tr><td><strong>#603</strong> <span class="badge open">TESTED / OPEN</span> draft <code>9e2560d</code></td><td>Crash-safe worker, envelope, safe-point/budget, artifact handoff; live opt-in Rosetta E2E</td><td>Deterministic tests per PR body 121 passed, 1 skipped; live smoke 3 turns, 4 mailbox rows, hop 3, artifact resolved, ~2.5 s; sanitized manifest</td><td>Open draft; worker journal direct mailbox SQL to be replaced by fenced_transaction; live model values not reproducible; at-least-once before journal commit</td></tr>
+<tr><td><strong>#594/#595</strong> <span class="badge tested">TESTED / MERGED</span> main</td><td>Mailbox foundation, artifact contract/LocalCas</td><td>Existing deterministic tests; schema namespaces; <code>PRAGMA user_version</code> untouched</td><td>Foundation only; not production-ready</td></tr>
+<tr><td><strong>Bounded live smoke</strong> <span class="badge open">TESTED / OPEN</span> buttercup + monolith 2026-12-21, PR604 harness copy, head <code>16d2aa8</code></td><td>1 job × 3 stages, 2 agents, seed 20261220, 2 protocols, max_tokens 256; buttercup + independent monolith repeat</td><td>2/2 trials each; oracle 1/1 each; 3 calls/395 tokens per trial; HTTP 200 3/3; 0 retries/failures; wall single trial Mansio 1788.3 ms vs sqlite 1339.9 ms (buttercup), 1346.0 vs 1318.7 ms (monolith)</td><td>n=1 per protocol per host; not #604 committed matrix; patched FS guard; buttercup /v1/models capture failed; cost null; no ranking/generalization claim; local artifacts only; see experiment log</td></tr>
+<tr><td><strong>Long-horizon/self-hosting</strong> <span class="badge planned">PLANNED</span></td><td>Multi-project ≥3, 8+ agents, multi-hour; self-hosting</td><td>No completed results</td><td>Pre-registration, buttercup+monolith, no Lambda10 model load</td></tr>
+</table>
 </section>
 
 <section id="findings">
-<h2>8. Findings, Negative Results &amp; Limitations</h2>
+<h2>9. Findings, Negative Results &amp; Limitations</h2>
 <ul>
-<li>No measurable steady-state benefit of Mansio over fair polling on the tested 3-stage chain at 2–16 agents — negative result, valuable for scoping.</li>
-<li>Fencing/lease recovery matters: naive ablation fails crash/stale cases; correct fencing prevents wrong next-stage inputs.</li>
-<li>Model choice dominates tokens/verified (cheap pipelines ~260–470 vs muse ~1138); truncation at token caps can break pipelines.</li>
-<li>Limits: single-node SQLite only; no cross-backend comparison; bounded chain length; 1-CPU lambda10; no production readiness; at-least-once invocation if crash before journal commit; no lease heartbeat (set <code>lease_ms</code> &gt; adapter timeout); breaker per worker instance.</li>
+<li><strong>Negative result (#606, merged):</strong> no Mansio advantage demonstrated on the bounded deterministic queue workload; minimal queues match or are modestly faster in tiny absolute milliseconds. This scopes the core: correctness/fencing may matter more than raw queue speed, and any higher-layer benefit must be shown separately.</li>
+<li><strong>Negative result (#604, open branch):</strong> no steady-state benefit over fair SQLite polling on bounded 3-stage chains; tokens/verified and wall p50 differences below predeclared materiality. Model choice dominates token efficiency; truncation at token caps can break chains.</li>
+<li><strong>Fencing/lease recovery matters:</strong> naive ablation fails crash/stale cases (#604 naive 2/4 crash; accepted stale 2/2), while fenced protocols reject stale results and recover.</li>
+<li><strong>L4/L3 complexity:</strong> the runtime worker provides at-least-once invocation before journal commit and idempotent commit/ACK/reply after; it does not provide exactly-once side effects. Breaker state is per worker, delivery is polling, no lease heartbeat.</li>
+<li><strong>Scope limits:</strong> local SQLite only; single-node; no cross-backend comparison yet; bounded chain lengths; 1-CPU/btrfs host; no completed long-horizon or self-hosting study; no production-readiness claim.</li>
 </ul>
 </section>
 
-
 <section id="related">
-<h2>9. Related Work: Minimal Queue Baseline — SWE-sweep &amp; mini-swarm</h2>
-<div class="callout"><strong>Grounded only in cited sources.</strong> No invented numbers. See <a href="https://swesweep.com/multi-agent/">swesweep.com/multi-agent</a>, <a href="https://github.com/Awayfaring/mini-swarm">Awayfaring/mini-swarm</a> and <a href="https://github.com/Awayfaring/mini-swarm/blob/main/docs/QUEUE.md">docs/QUEUE.md</a> (accessed 2026-12-19). Some SWE-sweep runs were still in progress at publication.</div>
-
-<h3>9.1 What the baseline is</h3>
-<p>SWE-sweep challenges an agent to find and fix bugs in a real repository (thousands of LOC) without hints, graded on hidden tests; a single broken test can wipe a repo result. <strong>mini-swarm</strong> is a minimal agent swarm: N stock <code>mini-swe-agent</code> loops share one checkout and one <strong>shared work queue</strong>. Agents add units, <em>atomically claim</em> one, and mark it done. No hierarchy or roles are imposed.</p>
-
-<h3>9.2 The queue mechanism (POSIX file + flock)</h3>
-<p>Implementation is deliberately small: <code>units.sh</code> — a POSIX shell script over plain files under <code>flock</code> (requires <code>sh, flock, awk, grep, tail, mv, rm, mkdir, mktemp, chmod, cat, date</code>). Commands behave as if serialized: one winner per claim, claim limit holds (default <code>max_claims=2</code>), ids have no gaps, titles are deduplicated case-insensitively. When an agent ends, its claims are released (logged as <code>units_released</code> in <code>events.jsonl</code>); if the swarm is killed hard, claims are not released. The queue lives at <code>&lt;run&gt;/queue/</code> (mounted at same path in containers), with <code>open.txt / claimed.txt / done.txt / events.log</code>. A lock holder that stalls blocks others; agents may still edit queue files directly — the harness treats the queue as untrusted.</p>
-<figure>
-<svg viewBox="0 0 720 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rq1">
-<title id="rq1">Shared queue on one worktree</title>
-<rect width="720" height="180" rx="12" fill="none" stroke="#ddd"/>
-<g font-family="sans-serif" font-size="12">
-<rect x="30" y="50" width="100" height="40" rx="8" fill="#eef6ee" stroke="#2a6b2a"/><text x="80" y="74" text-anchor="middle">A0</text>
-<rect x="30" y="105" width="100" height="40" rx="8" fill="#eef6ee" stroke="#2a6b2a"/><text x="80" y="129" text-anchor="middle">A4 (×5)</text>
-<rect x="260" y="35" width="200" height="110" rx="10" fill="#f2f2ef" stroke="#888"/><text x="360" y="55" text-anchor="middle" font-weight="600">queue/ (flock)</text><text x="360" y="75" text-anchor="middle" font-size="11">open / claimed / done</text><text x="360" y="92" text-anchor="middle" font-size="11">units add / claim / done</text><text x="360" y="110" text-anchor="middle" font-size="11">atomic claim, max 2/agent</text>
-<rect x="560" y="50" width="130" height="70" rx="8" fill="#e8eef6" stroke="#1a4d7a"/><text x="625" y="80" text-anchor="middle">One worktree</text><text x="625" y="98" text-anchor="middle" font-size="11">submission.diff</text>
-<g stroke="#888" fill="none" stroke-width="1.5" marker-end="url(#a2)"><defs><marker id="a2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#888"/></marker></defs>
-<line x1="130" y1="70" x2="260" y2="70"/><line x1="130" y1="125" x2="260" y2="110"/><line x1="460" y1="80" x2="560" y2="80"/>
-</g>
-</g>
-</svg>
-<figcaption>Fig. 3 — mini-swarm minimal coordination: shared POSIX queue, no hierarchy, one checkout.</figcaption>
-</figure>
-
-<h3>9.3 Experimental setup in the source study</h3>
-<p>Experiments reported for SWE-sweep use 5 repos (v, pandas, nim, symfony, rails; 948 bugs total per Luna 5.6 table), 2-hour limit (swarm), same initial prompt per model, and a 1-hour minimum before submit to avoid early-submission noise. Models reported include Luna 5.6 (xhigh), Sonnet 5.5 (xhigh), Sol 6.1 (xhigh), Argon (high). The page notes <em>some runs still in progress</em>.</p>
-
-<h3>9.4 Baselines compared on SWE-sweep</h3>
+<h2>10. Related Work: Minimal Queue Baseline — SWE-sweep &amp; mini-swarm</h2>
+<div class="callout"><strong>Grounded only in cited sources.</strong> See <a href="https://swesweep.com/multi-agent/">swesweep.com/multi-agent</a>, <a href="https://github.com/Awayfaring/mini-swarm">Awayfaring/mini-swarm</a> and <a href="https://github.com/Awayfaring/mini-swarm/blob/main/docs/QUEUE.md">docs/QUEUE.md</a> (accessed 2026-12-19). Some SWE-sweep runs were still in progress at publication; limited reruns and budget/compaction confounds are explicit.</div>
+<h3>10.1 Minimal swarm design</h3>
+<p>SWE-sweep gives an agent a real repository and asks it to find/fix bugs without hints, graded on hidden tests; a single broken test can wipe a repo result. <strong>mini-swarm</strong> runs N stock <code>mini-swe-agent</code> loops on one shared checkout through a shared POSIX file+flock work queue (<code>units.sh</code>): atomic claim, max 2/agent, no hierarchy/roles, claim release on agent exit, but no lease expiry or per-project isolation and no release on hard kill. This is a distinct comparator from fair SQLite polling with leases/fences and must not be conflated with it.</p>
+<h3>10.2 Baselines and scoring distinction</h3>
 <table>
 <tr><th>System</th><th>What it does</th><th>What its score means</th></tr>
 <tr><td>Single-agent</td><td>One mini-swe-agent loop</td><td>Hidden-test bugs fixed by one run</td></tr>
@@ -215,107 +346,84 @@ Authors: Mansio v1 contributors · License: same as repository · <span class="b
 <tr><td>Union multi-agent (N)</td><td>N independent agents, same task, no communication</td><td><strong>Oracle upper bound</strong>: union of bugs fixed by <em>any</em> run. <em>Not</em> an executable merged patch — patches may conflict.</td></tr>
 <tr><td>Agent swarm (mini-swarm, N)</td><td>N agents on one worktree via shared queue</td><td>One joint <code>submission.diff</code></td></tr>
 </table>
-<p class="callout"><strong>Union ≠ merge.</strong> The source defines union scoring explicitly as “a best-case upper bound for independent runs, not a merged patch.” Conflating the union count with a runnable patch overstates it; Mansio treats this distinction as load-bearing for its own merge/fencing work.</p>
-
-<h3>9.5 What the source reports (and does not claim)</h3>
-<p>We cite only page-level comparisons as phrased there; for exact per-N counts see the page tables (cost/steps/agent-hours cumulative):</p>
+<p class="callout"><strong>Union ≠ merge.</strong> The source defines union scoring explicitly as “a best-case upper bound for independent runs, not a merged patch.” Mansio treats this distinction as load-bearing for artifact/merge/fencing semantics; it never reports union as a deployable result.</p>
+<h3>10.3 What the source reports (and confounds)</h3>
 <ul>
 <li>One stock agent → 5-agent swarm: <em>about twice the bugs</em> for Luna 5.6 and Sonnet 5.5; <em>more</em> for Sol 6.1 and Argon.</li>
-<li>Swarm vs union (5 agents): swarm resolved more bugs for every model.</li>
-<li>Swarm vs sequential (5 agents): clearly ahead for Argon; within rerun noise for Luna 5.6 and Sol 6.1; Sonnet 5.5 sequential did better but took 6–10 h/repo vs swarm’s 2 h.</li>
-<li>Same wall-time (Luna 5.6, 2 h): 5 independent agents did as well as the 5-agent swarm (22 vs 18.5); at 10 agents only the swarm <em>with compaction</em> pulled clearly ahead (51 vs 26; 33 without compaction).</li>
-<li>Best configuration still resolved only ~11% of bugs.</li>
+<li>Swarm vs union (5 agents): swarm resolved more bugs for every model. Swarm vs sequential: clearly ahead for Argon; within rerun noise for Luna 5.6 and Sol 6.1; Sonnet 5.5 sequential did better but took 6–10 h/repo vs swarm’s 2 h.</li>
+<li>Same wall-time (Luna 5.6, 2 h): 5 independent agents did as well as the 5-agent swarm (22 vs 18.5); at 10 agents only the swarm <em>with compaction</em> pulled clearly ahead (51 vs 26; 33 without compaction). Best configuration still resolved only ~11% of bugs.</li>
+<li><strong>Confounds:</strong> limited reruns (tables show <code>Runs=1</code>); some figures still filling in; sequential accumulates N× time/cost while swarm is capped at 2 h; compaction changes the 10-agent result; harness/1-hour early-submit guard shapes scores; 5 repos (v, pandas, nim, symfony, rails; 948 bugs in Luna 5.6 table), 2-hour limit, same initial prompt, some runs still in progress.</li>
 </ul>
-
-<h3>9.6 Confounds and limits stated or implied</h3>
-<ul>
-<li><strong>Limited reruns:</strong> many points are single runs (tables show <code>Runs=1</code>); some figures still filling in; “within rerun noise” noted explicitly.</li>
-<li><strong>Budget matching:</strong> sequential accumulates N× wall-time and cost; swarm is bounded by a 2 h limit. Same-time vs same-cost comparisons differ (see 2 h same-time result above).</li>
-<li><strong>Compaction:</strong> at 10 agents, swarm advantage depends on compaction (51 with vs 33 without); compaction is thus a confound, not just “more agents.”</li>
-<li><strong>Harness &amp; early-submit guard:</strong> 1-hour minimum submit, harness limits, and “single broken test wipes a repo” all shape scores.</li>
-</ul>
-
-<h3>9.7 What this baseline means for Mansio research questions</h3>
-<p>mini-swarm is the <em>minimal coordination</em> point in the design space: shared POSIX queue + atomic claim, no mailbox, no leases/fencing beyond claim limits, no per-project isolation. Mansio v1 asks the next questions for <strong>overlapping project membership</strong> (agent works on multiple concurrent projects; project has many agents):</p>
-<ul>
-<li>When does adding durable mailbox, lease/fencing/idempotency, and artifact CAS help beyond a POSIX queue — i.e., when does the swarm-vs-union gap require fencing/merging vs just claim serialization?</li>
-<li>How to schedule an agent across overlapping projects with per-project namespaces, bounded coalescing, and backpressure without a central orchestrator — and what failure modes (crash before commit, stale takeover, hard kill) the POSIX queue leaves open that Mansio’s fencing must close?</li>
-<li>Cost model: with matched time <em>and</em> matched cost, does swarm advantage persist without compaction, and does it generalize beyond the 5 repos / 2 h / 5-agent point?</li>
-</ul>
-<div class="callout"><strong>MINIMAL SWARM BASELINE — distinct from fair SQLite polling.</strong> In Mansio research, <em>mini-swarm (POSIX file+flock shared queue, one worktree)</em> is a separate <strong>minimal swarm baseline</strong>: N agents, shared queue, atomic claim, no mailbox leases/fencing, no per-project isolation, no artifact CAS. This is <em>not</em> conflated with PR #604's <code>sqlite_polling</code> (fair SQLite polling with leases/fences) or <code>sqlite_polling_naive</code> (ablation without fencing). Future comparisons will run all three at matched budgets.</div>
-<p>We will use the minimal queue as an explicit comparator in future Mansio multi-project experiments, keeping the union-oracle vs merged-patch distinction and reporting wall-time, cost, steps, and agent-hours separately.</p>
-
-<h3>9.8 Budget-matched comparison plan (required before causal claims)</h3>
-<p><strong>Do not claim swarm gains are causal until budgets are matched.</strong> The source itself shows budget sensitivity: sequential accumulates N× time/cost; swarm is capped at 2 h; compaction changes the 10-agent result (51 with vs 33 without). Mansio's plan for a minimal-swarm vs Mansio comparison is:</p>
-<table>
-<tr><th>Dimension</th><th>Matched</th><th>Reported separately</th></tr>
-<tr><td>Time</td><td>Same wall-clock limit (e.g. 2 h)</td><td>Agent-hours (N × active time), idle/wait</td></tr>
-<tr><td>Cost</td><td>Same token/$ budget</td><td>Tokens, steps, #calls, cost/agent</td></tr>
-<tr><td>Quality</td><td>Same hidden-test/regression suite</td><td>Bugs fixed, regressions, zeroing single-test rule</td></tr>
-<tr><td>Failure</td><td>Same crash/stale injection</td><td>Compaction on/off, claim/stale behavior</td></tr>
-</table>
-<p>Systems to compare at same N: (i) single-agent, (ii) sequential N, (iii) independent union (oracle upper bound, not deployable), (iv) mini-swarm shared-queue, (v) Mansio shared-project, (vi) Mansio overlapping multi-project. Report high variance explicitly (5 repos, 2 h, single broken test zeroes result, limited reruns, no hierarchy/roles).</p>
+<h3>10.4 Implications for Mansio RQs</h3>
+<p>The minimal swarm queue is the minimal-coordination point in the design space. Mansio's RQ1–RQ3 must show where durable leases/fencing/atomic transitions (L1), project isolation/fairness (L2), and causality/artifacts/multi-turn semantics (L3) change failure or verified outcomes relative to this baseline under matched budgets. Budget-matched comparison must match time, token/$ cost, model calls, hidden-test suite, crash/stale injection, and compaction setting; report agent-hours, cost, steps, and fairness separately. Union oracle and executable patch are always reported distinctly.</p>
 </section>
 
 <section id="threats">
-<h2>10. Threats to Validity</h2>
+<h2>11. Threats to Validity</h2>
 <ul>
-<li>Single hardware profile (lambda10, 1 CPU, nice 19) — generalization untested.</li>
-<li>Synthetic dependency chain may not reflect real overlapping-group contention.</li>
-<li>No adversarial load or multi-datacenter latency; polling interval not varied systematically.</li>
-<li>Model behavior non-stationary; gateway pricing absent; token proxy imperfect for cost.</li>
+<li><strong>Construct:</strong> simulated 2 ms work, deterministic DAGs, and oracle arithmetic are not model quality, long-horizon collaboration, or hidden-test SWE outcomes; deterministic B pre-enqueue timing region differs from A/Mansio timed enqueue.</li>
+<li><strong>Internal:</strong> single CPU/btrfs, 3 seeds, assignment imbalance (3/3/2), active-worker variation, scheduling/fsync noise, baseline implementation effort asymmetry, release/ACK legacy non-atomicity, counter IO noise.</li>
+<li><strong>External:</strong> single-node local SQLite; no cross-host/backend; no production load; #603/#604/#605/#608 open/unmerged; model/gateway non-stationarity; no new buttercup/monolith runs yet; no long-horizon/self-hosting run.</li>
+<li><strong>Conclusion:</strong> no universal equivalence or performance law from #606; no fairness superiority from 3 seeds or blocked #605 model run; no exactly-once side effects; no universal central-free theorem; external SWE-sweep limits (limited reruns, budget/compaction confounds, single broken test zeroing) prevent direct transfer.</li>
 </ul>
 </section>
 
 <section id="planned">
-<h2>11. Planned Multi-Project 8+ Agent Long-Horizon / Self-Hosting Study — <span class="badge">PLANNED — NOT COMPLETED</span></h2>
-<div class="callout">This section describes <strong>planned</strong> work only. No results are claimed. It will require predeclared protocol, independent review, and gated integration per MIGRATION.md.</div>
-<p>Planned: multi-project (≥3 projects), 8+ concurrent agents, long-horizon tasks with overlapping membership, self-hosting variant where agents contribute to the manuscript/repo under fencing and review. Pre-registration, failure injection, and human-in-the-loop checks to be specified. Coordination with PR #604 agent for updates when results land, without blocking.</p>
+<h2>12. Planned Long-Horizon / Self-Hosting Study — <span class="badge planned">PLANNED — NOT COMPLETED</span></h2>
+<div class="callout">This section describes <strong>planned</strong> work only. No results are claimed. Pre-registered protocol, independent review, and gated integration per <code>MIGRATION.md</code> are required.</div>
+<ul>
+<li>Multi-project (≥3 projects), 8+ concurrent agents, long-horizon tasks with overlapping agent–project membership; dependency chains, backpressure, fairness, starvation, and cross-project isolation.</li>
+<li>Self-hosting variant where agents edit this manuscript/repository under fencing, artifact CAS, and human review; predeclare review criteria, stop conditions, artifact retention, and failure accounting.</li>
+<li>New model E2E runs on <strong>buttercup</strong> with independent repeat on <strong>monolith</strong>; preserve all Lambda10 evidence; no new Lambda10 model load. Predeclare wall, token/$ budget, calls, concurrency, compaction, retry and crash injection.</li>
+<li>Report RQ1–RQ3 separately; include negative results, timing/assignment confounds, and explicit consistency boundary (at-least-once before commit, idempotent after).</li>
+</ul>
 </section>
 
 <section id="repro">
-<h2>12. Reproducibility &amp; Provenance</h2>
+<h2>13. Reproducibility &amp; Provenance</h2>
 <ul>
-<li>Base: <code>main@633ee6a</code> — <code>README.md</code> + <code>MIGRATION.md</code> only.</li>
-<li>Evidence branches: <code>v1/runtime-e2e</code> (PR #603), <code>research/v1-dependent-collab</code> (PR #604).</li>
-<li>PR #604 artifacts: scripts, result JSONs, manifests with parameter maps, logs, <code>summary.json</code> with oracle recomputation, <code>SHA256SUMS</code>; API keys never recorded; WAL on node-local ext4, NFS only for results.</li>
-<li>Verification: deterministic pytest suites (121+13 passed), ruff, independent re-review PASS on both PRs, oracle recomputation.</li>
-<li>Chronology: 2026-12-19 foundation → PR #603 E2E → PR #604 suites (16:55–17:07Z) → this manuscript draft.</li>
+<li><strong>Evidence baseline:</strong> <code>origin/main@06dd0b7</code> (#606 merged; #607 merged at <code>cd459f9</code>); manuscript branch base <code>633ee6a</code> plus this paper-planning update.</li>
+<li><strong>Merged evidence:</strong> <code>research/minqueue_baseline/</code> (README, raw JSONs, `SHA256SUMS`; canonical log <code>docs/research/EXPERIMENT_LOG.md</code>); <code>docs/architecture/v1-layer-convergence.md</code> and boundary tests from #607.</li>
+<li><strong>Open evidence:</strong> #603 (<code>v1/runtime-e2e</code> <code>9e2560d</code>), #604 (<code>research/v1-dependent-collab</code> <code>16d2aa8</code>), #605 (<code>research/v1-overlap-baseline</code> <code>02d2e3b</code>), #608 (<code>v1/l1-reliable-core</code> <code>3a2257d</code>).</li>
+<li><strong>Chronology:</strong> 2026-12-19 foundation and #594/#595; 2026-12-19 #603/#604 runs; 2026-12-20/21 #606 deterministic reruns and merge; 2026-12-21 #607 merge, #608 L1 API open, bounded buttercup/monolith smoke; paper RQ rewrite.</li>
 </ul>
-<pre>git fetch origin main research/v1-dependent-collab v1/runtime-e2e
-git show 633ee6a:README.md
-gh pr view 603 --json title,body,headRefName
-gh pr view 604 --json title,body,headRefName
-# reproduce deterministic tests
-python3 -m pytest tests -o addopts="" -q
-python3 -m pytest research/collab/tests/test_collab.py -q</pre>
+<pre>git fetch origin main research/v1-dependent-collab v1/runtime-e2e \
+  research/v1-overlap-baseline research/minimal-reliable-queue v1/l1-reliable-core
+# main deterministic suite + boundary guards
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest tests -o addopts="" -q -p no:cacheprovider
+ruff check src tests
+# canonical experiment log and #606 artifacts
+git show origin/main:docs/research/EXPERIMENT_LOG.md
+(cd research/minqueue_baseline &amp;&amp; sha256sum -c SHA256SUMS)
+# deterministic #606 matrix command is in docs/research/EXPERIMENT_LOG.md and methodology.html</pre>
 </section>
 
 <section id="refs">
-<h2>13. References</h2>
+<h2>14. References</h2>
 <ol>
-<li>Mansio v1 — <code>README.md</code>, <code>MIGRATION.md</code> at <code>633ee6a</code>.</li>
-<li>Mailbox WAL — PR #594 / <code>e8c6b84</code>, blob <code>6484414f…</code>.</li>
-<li>Artifact contract / LocalCas — PR #595.</li>
-<li>Runtime &amp; worker — PR #603 (<code>v1/runtime-e2e</code>), docs/runtime.md.</li>
-<li>Dependent collaboration harness — PR #604 (<code>research/v1-dependent-collab</code>).</li>
-<li>Issue #602 — migration/experiment tracking.</li>
-<li>agentabi 0.5.0, toolregistry, llm-rosetta — as cited in PR #603 comparison table.</li>
+<li>Mansio v1 — <code>README.md</code>, <code>MIGRATION.md</code> at <code>633ee6a</code>; architecture convergence draft <code>docs/architecture/v1-layer-convergence.md</code> (PR #607, merged <code>cd459f9</code>).</li>
+<li>Mailbox WAL — PR #594 / <code>e8c6b84</code>, blob <code>6484414f…</code>; additive L1 APIs — PR #608 open (branch <code>v1/l1-reliable-core</code>, <code>3a2257d</code>).</li>
+<li>Artifact contract / LocalCas — PR #595; design/ARTIFACT_CONTRACT.md.</li>
+<li>Runtime &amp; worker — PR #603 (<code>v1/runtime-e2e</code>, <code>9e2560d</code>), docs/runtime.md (open draft).</li>
+<li>Dependent collaboration harness — PR #604 (<code>research/v1-dependent-collab</code>, <code>16d2aa8</code>) (open).</li>
+<li>Overlapping scheduler proof — PR #605 (<code>research/v1-overlap-baseline</code>, <code>02d2e3b</code>) (open draft).</li>
+<li>Minimal reliable SQLite queue baseline — PR #606, merged main <code>06dd0b7</code>; <code>research/minqueue_baseline/README.md</code> and <code>results/</code>; canonical log <code>docs/research/EXPERIMENT_LOG.md</code>.</li>
+<li>Issue #602 — migration/experiment tracking; agentabi 0.5.0, toolregistry, llm-rosetta — as cited in PR #603 comparison table.</li>
 <li>SWE-sweep multi-agent — <a href="https://swesweep.com/multi-agent/">swesweep.com/multi-agent</a> (accessed 2026-12-19): single/sequential/union/swarm definitions, 5 repos (v, pandas, nim, symfony, rails), union as oracle upper bound, 5-agent swarm vs baselines, 2-hour limit, limited reruns; some runs still in progress.</li>
 <li>mini-swarm — <a href="https://github.com/Awayfaring/mini-swarm">Awayfaring/mini-swarm</a> and <a href="https://github.com/Awayfaring/mini-swarm/blob/main/docs/QUEUE.md">docs/QUEUE.md</a> (accessed 2026-12-19): POSIX file+flock queue (units.sh), atomic claim, max_claims, no hierarchy, one worktree.</li>
 </ol>
-<p>Source files for this manuscript: <code>docs/research/manuscript/index.html</code> (this file). Optional companion: <code>docs/research/manuscript/methodology.html</code>.</p>
+<p>Source files for this manuscript: <code>docs/research/manuscript/index.html</code> (this file) and <code>docs/research/manuscript/methodology.html</code>; canonical experiment log in the paper worktree: <code>docs/research/EXPERIMENT_LOG.md</code>.</p>
 </section>
 
 </main>
 
 <footer>
-<p>Mansio v1 research manuscript — draft. Content is research documentation, not marketing. No fabricated measurements, citations, or production-readiness claims. Validate links and rendering locally before PR.</p>
+<p>Mansio v1 research manuscript — draft. Content is systems research documentation, not marketing. No fabricated measurements, citations, exactly-once claims, universal central-free claims, or production-readiness claims. Validate links and rendering locally before PR.</p>
 <p><a href="methodology.html">Methodology companion →</a> · <a href="https://github.com/Oaklight/mansio">Repository</a></p>
 </footer>
 
 <script>
-// minimal: theme toggle, no deps
+// minimal: persist theme, no deps
 (function(){
   const k='mansio-theme';
   function apply(t){ document.documentElement.setAttribute('data-theme', t); try{localStorage.setItem(k,t);}catch(e){} }
