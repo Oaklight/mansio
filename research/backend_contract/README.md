@@ -20,6 +20,14 @@ backend implementing the same contract. See `docs/architecture/storage-contract.
   release/reclaim/fence; recipient isolation; max-attempt dead recovery.
 - `run_study.py`: bounded runner recording host/commit/version/hashes/results
   to `results/contract_study.json`.
+- `test_additive_contract.py`, `additive_client.py`, `run_additive_study.py`:
+  H3.6 additive subset (`release`, `ack_with_messages`, `fenced_transaction`)
+  and cross-host failure study.
+- `test_lease_revision_contract.py`, `lease_client.py`, `run_lease_study.py`:
+  H3.7 `claim_specific`, `renew`, and `supersede` parity plus cross-host
+  lease/takeover/supersession/ambiguous-commit study.
+- `tests/`: pure orchestration/validator tests for the cross-host studies.
+- `results/`: raw JSON artifacts and `SHA256SUMS` manifest.
 
 ## Bounded run
 
@@ -256,3 +264,178 @@ recovery, and both committed/uncommitted uncertain-commit outcomes. It does
 not establish full L1 API parity, L2/L3/CAS/effect-journal multi-host
 integration, network partition/failover/replication/split-brain behavior,
 clock-skew injection, sustained load, or production readiness.
+
+## RQ1/RQ3 H3.7 — predeclared cross-host lease-maintenance and revision-supersession study
+
+Status: **predeclared before implementation/live; bounded live result recorded below.**
+
+### Gap selected
+
+Merged #619/#621 cover the core contract and the additive subset `release`,
+`ack_with_messages`, and `fenced_transaction`. The evidence matrix and
+`docs/architecture/storage-contract.md` still list the remaining mutating L1
+APIs as untested on PostgreSQL: `claim_specific`, `renew`, and `supersede`.
+This study chooses the smallest next bounded extension: implement those three
+mutating APIs on the PostgreSQL experiment backend and SQLite reference
+adapter, test contract parity, and exercise lease renewal, takeover fencing,
+supersession, and ambiguous commit across the two hosts.
+
+Not covered here: `list_messages`/scan queries, explicit `recover_expired`,
+schema migrations, L2/L3/CAS/effect-journal multi-host integration, network
+partitions/failover/replication/split-brain, clock-skew injection, sustained
+load, or production readiness.
+
+### Predeclared hypotheses
+
+1. **H3.7a (contract parity):** SQLite WAL local reference and PostgreSQL
+   remote backend pass the same six `claim_specific` / `renew` / `supersede`
+   contract tests with matching state transitions and rejection classes.
+2. **H3.7b (renewal fencing):** a live `renew` extends the lease and advances
+   only `revision`; the pre-renew receipt is rejected for `renew`, `ack`,
+   `release`, and `ack_with_messages`; expiry/takeover fences the old receipt
+   even when the same owner id reclaims.
+3. **H3.7c (supersession fencing):** `supersede` requires
+   `expected_revision`, replaces the body, reopens the message, advances
+   `revision` and `fence`, resets `attempt` and claim fields, and fences the
+   previous holder; wrong-revision and terminal-state calls reject without
+   mutation.
+4. **H3.7d (cross-host race and ambiguous commit):** concurrent
+   `claim_specific` from both hosts has exactly one winner and leaves an older
+   decoy message untouched. A committed `renew` or `supersede` followed
+   immediately by `SIGKILL` before client output is visible from the other
+   host; retrying the old receipt/expected revision is rejected instead of
+   duplicating a mutation; state observed from the shared backend permits
+   normal recovery.
+5. **H3.7e (negative/equivalence):** no performance, availability, or
+   superiority claim is made. If all invariants hold, the result is bounded
+   parity/equivalence only; any failure or unexpected rejection class is a
+   preserved negative finding.
+
+### Fair baseline
+
+The baseline is the real local SQLite WAL `Mailbox` reference on each host
+(`SqliteReferenceBackend`) exercised by the same test suite and equivalent
+state checks. The PostgreSQL candidate uses one temporary shared PostgreSQL 16
+container over LAN TCP. SQLite is never shared over a network filesystem. No
+latency superiority is claimed; timing values are descriptive only.
+
+### Workload, seeds, and provenance
+
+- Seeds: `20261224`, `20261225`, `20261226` (one deterministic round per seed;
+  seeds set message/recipient identifiers and operation order only; no random
+  outcome oracle).
+- Cross-host failure scenarios: `claim_specific` race (8 claimers per host x 2
+  hosts = 16 claimers per round), cross-host `renew`, expiry/takeover
+  `renew`, ambiguous-commit `renew`, cross-host `supersede`, and
+  ambiguous-commit `supersede`.
+- Fixed resources: `oaklight.monolith` (PG server + client) and
+  `oaklight.buttercup` (client only); one `postgres:16-alpine` container bound
+  to `192.168.99.1:55433` with `--cpus 1 --memory 256m`; temporary per-host
+  `psycopg[binary]==3.3.10` and `pytest==9.2.0` venvs; unique remote `/tmp`
+  roots removed in `finally`.
+- Budget/stop conditions: 3 rounds per cross-host scenario, lease durations
+  1200–8000 ms, per-command timeouts ≤45 s, no sustained load, no Lambda10,
+  no model calls. Abort/preserve failure if a host is unreachable, the image
+  is missing, PG does not become ready, source is dirty, or cleanup/secret
+  checks fail. Any failed assertion is preserved; only a documented harness
+  bug may trigger a rerun with both attempts retained.
+- Result artifact: `research/backend_contract/results/lease_study.json`, with
+  `script_sha256` for every study file, remote pinned commit and
+  `remote_dirty=false`, cleanup presence checks, secret scan refusal, and a
+  `SHA256SUMS` manifest updated after the run. The controller refuses to write
+  JSON if the ephemeral PostgreSQL password appears.
+- Predeclared negative criteria: study fails or is reported negative if any
+  backend suite fails; any stale pre-renew/pre-supersede/takeover receipt is
+  accepted; `renew` changes `fence`/`attempt` or fails to extend the lease;
+  `supersede` mutates on a wrong expected revision; a race has not exactly one
+  winner or touches the decoy; either ambiguous-commit scenario loses the
+  committed state or applies a duplicate mutation; cleanup or secret checks
+  fail; or any result is hidden/overridden after seeing it.
+
+### Live result (clean commit `70020e8e2792a08d25025900d1c5959a542d604d`)
+
+Raw result: `results/lease_study.json` sha256
+`e1d5c4575f8fc2876aafc78fa5ac6833aaa96ee7f00c817703dcfa7f13398a21`;
+`SHA256SUMS` verifies 20/20 files. Controller ran from `pding-x1`; both
+remote checkouts at the same commit reported `remote_dirty=false`; temporary
+PostgreSQL 16.16 container on monolith bound to `192.168.99.1:55433`
+(`--cpus 1 --memory 256m`); cleanup checks `container_absent=true`,
+`host_a_work_root_absent=true`, `host_b_work_root_absent=true`;
+`password_recorded=false`, secret scan clean. Remote hosts were monolith
+(Linux 7.2.15, Python 3.14.10, psycopg 3.3.10) and buttercup (Linux 7.3.4,
+Python 3.13.5, psycopg 3.3.10). Recorded reference source hash:
+`src/mansio_v1/mailbox.py` sha256
+`358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd`.
+
+**Review fix before this final run:** an earlier clean run at `e584761`
+(result sha256 `77636ab7...`) passed 10/10, but independent review found a
+PostgreSQL clock-ordering bug: `PgBackend.renew` (and pre-existing `ack`,
+`release`, `ack_with_messages`, `fenced_transaction`) read the server clock
+before waiting on row locks, so a lease that expired while a transaction held
+the row could still be renewed/ACKed after the wait. The SQLite reference
+reads its clock after acquiring the write lock. Commit `70020e8` reads
+PostgreSQL `clock_timestamp()` after row-lock acquisition and revalidates
+`ack_with_messages` after successor advisory locks; the test suite now holds a
+row across lease expiry while a blocked `renew`/`ack` waits and asserts
+`ContractStale`. That commit also adds the SQLite reference source hash/dirty
+gate, aligns the suite command timeout budget to the predeclaration, enforces
+the predeclared 8-claimers/host budget, adds dead-status/input-validation
+coverage, and lets the SQLite adapter use reconstructed field-only receipts.
+The earlier run is superseded and remains in git history; the final clean
+rerun at `70020e8` passed 10/10.
+
+Implementation notes: `PgBackend` implements `claim_specific`, `renew`, and
+`supersede`; lazy recovery increments `revision` to match the SQLite
+reference; `get` exposes `body`, `sender`, `claim_owner`, and `lease_until_ms`
+for cross-host assertions. `SqliteReferenceBackend` delegates to the real
+`Mailbox`, maps errors, and reconstructs `MailboxClaim` from field-only
+receipts. `test_lease_revision_contract.py` has 6 parameterized tests (SQLite
+local + PostgreSQL) plus the blocked-clock regression inside the expiry test.
+
+| Scenario | Result | Observed |
+| --- | --- | --- |
+| SQLite lease suite (monolith) | PASS | 6/6 tests on local file only (3.89 s) |
+| SQLite lease suite (buttercup) | PASS | 6/6 tests on local file only (4.14 s) |
+| PostgreSQL lease suite (monolith) | PASS | 6/6 tests against shared remote DB (4.83 s) |
+| PostgreSQL lease suite (buttercup) | PASS | 6/6 tests against shared remote DB (5.35 s) |
+| Cross-host `claim_specific` race (3 seeds) | PASS | 16 claimers/round (8/host, 48 claims total); exactly 1 winner and ACK per round (fence=1, attempt=1, revision=2 then acked revision=3); decoy pending untouched on both hosts |
+| Cross-host `renew` (3 seeds) | PASS | claim rev2/lease +4000 -> cross-host renew rev3/lease extended by observed 4472–4520 ms; both hosts observe same lease/revision; pre-renew receipt rejected `ContractStale` for renew/ack/release/ack_with_messages with no successor; renewed receipt ACK commits rev4 + successor pending |
+| Expiry/takeover `renew` (3 seeds) | PASS | same-owner `claim_specific` reclaim after expiry returns fence2/attempt2/rev4; old receipt all four operations rejected `ContractStale`; renew on reclaim -> rev5, both hosts observe lease; ACK commits rev6 + successor pending |
+| Ambiguous-commit `renew` (3 seeds) | PASS | 3/3 SIGKILL markers written after commit before kill; both hosts observe claimed rev3 and extended lease; retry with old receipt rejected `ContractStale` without advancing revision; receipt reconstructed from observed state ACKs to rev4 + successor pending |
+| Cross-host `supersede` (3 seeds) | PASS | wrong expected_revision rejected `ContractStale` with no mutation; supersede from other host updates body to v2, status pending, fence2/attempt0/rev3 on both hosts; old holder renew/ack/release/ack_with_messages rejected `ContractStale` with no successor; `claim_specific` gets fence3/attempt1/rev4; ACK commits rev5 + successor pending |
+| Ambiguous-commit `supersede` (3 seeds) | PASS | 3/3 SIGKILL markers; both hosts observe pending v2 fence1/attempt0/rev2; retry with old expected_revision rejected `ContractStale` without duplicate mutation; `claim_specific` gets fence2/attempt1/rev3; ACK commits rev4 + successor pending |
+
+All 10/10 scenarios passed: 4 suites (6 tests each) plus 6 cross-host
+scenarios x 3 seeds; 48 `claim_specific` race claims; 6 SIGKILL injections
+with 6 verified commit-before-kill markers; no failed assertion suppressed.
+No failed invariant was observed in the final clean run.
+
+### Reproduce
+
+```bash
+PYTHONPATH=src:. python3 -m pytest \
+  research/backend_contract/test_lease_revision_contract.py \
+  research/backend_contract/tests/test_lease_helpers.py -q
+PYTHONPATH=src:. python3 -m research.backend_contract.run_lease_study \
+  --out research/backend_contract/results/lease_study.json \
+  --host-a oaklight.monolith --host-a-ip 192.168.99.1 \
+  --host-b oaklight.buttercup --host-b-ip 192.168.99.2 \
+  --pg-port 55433 --seeds 20261224,20261225,20261226 \
+  --claimers-per-host 8
+```
+
+PostgreSQL contract tests skip without `MANSIO_PG_DSN`; the controller starts
+and removes its own temporary container and pinned remote checkouts.
+
+**Caveats / negative-equivalence result:** this is bounded contract
+parity/equivalence only. All three claim-race winners (host A owners `A-7`,
+`A-0`, `A-5`) were on host A, which also hosts the PostgreSQL container; the
+race validates single-winner and decoy-isolation correctness, not cross-host
+latency fairness. `lease_wait_ms` is measured inside the reclaim client after
+`connect_backend()` (observed 591.9–782.8 ms for a 1200 ms lease), so it
+excludes SSH, Python startup, and database connection setup and starts after
+the initial claim command has returned; no latency claim is made. No network
+partition, failover, replication, split-brain, clock-skew injection, sustained
+load, list/scan/recovery-scan query API, schema migration, or
+L2/L3/CAS/effect-journal multi-host support is tested or claimed. The result
+adds no performance or availability superiority claim.
