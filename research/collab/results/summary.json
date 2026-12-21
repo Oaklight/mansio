@@ -1,0 +1,654 @@
+{
+  "checks": {
+    "core": {
+      "details": [],
+      "duplicate_stage_completions_total": 0,
+      "incomplete_jobs": 0,
+      "inconsistent_completed_dependency_chains": 0,
+      "job_replicates_checked": 96,
+      "jobs_total": 96,
+      "observed_http_521_total": 0,
+      "oracle_recompute_checked": 96,
+      "oracle_recompute_mismatches": 0,
+      "oracle_success_total": 96,
+      "stale_completions_total": 0,
+      "trials": 16
+    },
+    "crash": {
+      "crash_observed_trials": 6,
+      "details": [],
+      "duplicate_stage_completions_total": 0,
+      "jobs_total": 12,
+      "oracle_recompute_checked": 12,
+      "oracle_recompute_mismatches": 0,
+      "oracle_success_total": 10,
+      "trials": 6
+    },
+    "fault521": {
+      "details": [],
+      "jobs_total": 8,
+      "oracle_recompute_checked": 8,
+      "oracle_recompute_mismatches": 0,
+      "oracle_success_total": 8,
+      "synthetic_521_attempts_total": 8,
+      "trials": 4
+    },
+    "models": {
+      "details": [],
+      "duplicate_stage_completions_total": 0,
+      "incomplete_jobs": 0,
+      "inconsistent_completed_dependency_chains": 1,
+      "job_replicates_checked": 48,
+      "jobs_total": 48,
+      "oracle_recompute_checked": 48,
+      "oracle_recompute_mismatches": 0,
+      "oracle_success_total": 47,
+      "trials": 16
+    },
+    "stale": {
+      "naive_accepted_stale_trials": 2,
+      "next_stage_input_correct_trials": 4,
+      "second_complete_ok_trials": 4,
+      "stale_rejected_trials": 4,
+      "stale_side_effect_prevented_trials": 4,
+      "takeover_trials": 4
+    }
+  },
+  "generated_at": "2026-12-19T17:09:31Z",
+  "generated_from_sha256": {
+    "core.json": "0a8084d614810eae286d05e905f1746372407c4bc05200c1db107946508b7ddc",
+    "crash.json": "28df50f6b62aa617e675c8d8c4e2a59c6c3b68519dd9826fa5328453fb3c9c4d",
+    "fault521.json": "b78f7f9a003e14b40254367f5f2494abae4e9957511c029f7cbddef2be886d3b",
+    "models.json": "df917492b1087b883f963cad1cd4833df1798bedaad8bba2c993e121d2126d41",
+    "stale.json": "11c2f995fbb77d76c51eac3ede51cd74c251e479ba16b525b494119313ed247b"
+  },
+  "global_totals": {
+    "cost_status": "unavailable",
+    "empty_content_attempts": 0,
+    "http_429_attempts": 0,
+    "http_status_counts": {
+      "200": 492,
+      "synthetic_521": 8
+    },
+    "logical_calls": 489,
+    "observed_http_521": 0,
+    "synthetic_521": 8,
+    "tokens_total": 69925,
+    "truncated_response_attempts": 4
+  },
+  "suites_present": [
+    "core",
+    "crash",
+    "fault521",
+    "models",
+    "stale"
+  ],
+  "tables": {
+    "core": [
+      {
+        "agents": 2,
+        "attempt_latency_ms_p50": 676.542,
+        "attempt_latency_ms_p95": 1308.2281,
+        "completion_gini_mean": 0.0,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "mansio_v1",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 0.013,
+        "queue_wait_ms_p95": 48.121,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 370.5833,
+        "tokens_total": 4447,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 6499.412,
+        "wall_ms_p95": 7385.513,
+        "zero_completion_agent_total": 0
+      },
+      {
+        "agents": 4,
+        "attempt_latency_ms_p50": 664.5613,
+        "attempt_latency_ms_p95": 1094.3789,
+        "completion_gini_mean": 0.055556,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "mansio_v1",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 660.363,
+        "queue_wait_ms_p95": 1058.628,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 370.8333,
+        "tokens_total": 4450,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 5983.92,
+        "wall_ms_p95": 7035.187,
+        "zero_completion_agent_total": 0
+      },
+      {
+        "agents": 8,
+        "attempt_latency_ms_p50": 677.0839,
+        "attempt_latency_ms_p95": 1117.2537,
+        "completion_gini_mean": 0.25,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "mansio_v1",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 1317.613,
+        "queue_wait_ms_p95": 1809.015,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 371.25,
+        "tokens_total": 4455,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 6229.957,
+        "wall_ms_p95": 6744.747,
+        "zero_completion_agent_total": 4
+      },
+      {
+        "agents": 16,
+        "attempt_latency_ms_p50": 670.0744,
+        "attempt_latency_ms_p95": 4031.728,
+        "completion_gini_mean": 0.625,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "mansio_v1",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 1346.89,
+        "queue_wait_ms_p95": 2125.875,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 368.5,
+        "tokens_total": 4422,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 6799.036,
+        "wall_ms_p95": 10264.003,
+        "zero_completion_agent_total": 20
+      },
+      {
+        "agents": 2,
+        "attempt_latency_ms_p50": 692.0753,
+        "attempt_latency_ms_p95": 1235.8198,
+        "completion_gini_mean": 0.0,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "sqlite_polling",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 0.025,
+        "queue_wait_ms_p95": 48.28,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 368.0833,
+        "tokens_total": 4417,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 7168.348,
+        "wall_ms_p95": 7466.709,
+        "zero_completion_agent_total": 0
+      },
+      {
+        "agents": 4,
+        "attempt_latency_ms_p50": 676.3267,
+        "attempt_latency_ms_p95": 1338.4375,
+        "completion_gini_mean": 0.055556,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "sqlite_polling",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 659.248,
+        "queue_wait_ms_p95": 1335.68,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 369.75,
+        "tokens_total": 4437,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 6827.071,
+        "wall_ms_p95": 7486.14,
+        "zero_completion_agent_total": 0
+      },
+      {
+        "agents": 8,
+        "attempt_latency_ms_p50": 686.0475,
+        "attempt_latency_ms_p95": 1229.1075,
+        "completion_gini_mean": 0.25,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "sqlite_polling",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 1381.76,
+        "queue_wait_ms_p95": 1958.552,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 368.3333,
+        "tokens_total": 4420,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 6313.827,
+        "wall_ms_p95": 7347.919,
+        "zero_completion_agent_total": 4
+      },
+      {
+        "agents": 16,
+        "attempt_latency_ms_p50": 659.1162,
+        "attempt_latency_ms_p95": 865.505,
+        "completion_gini_mean": 0.625,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 36
+        },
+        "jobs_total": 12,
+        "logical_calls": 36,
+        "observed_http_521": 0,
+        "oracle_success": 12,
+        "oracle_success_rate": 1.0,
+        "protocol": "sqlite_polling",
+        "protocol_errors": 0,
+        "queue_wait_ms_p50": 1289.0,
+        "queue_wait_ms_p95": 1541.683,
+        "retries": 0,
+        "stale_completions": 0,
+        "tokens_per_oracle_success": 371.3333,
+        "tokens_total": 4456,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "wall_ms_p50": 6342.787,
+        "wall_ms_p95": 6397.925,
+        "zero_completion_agent_total": 20
+      }
+    ],
+    "crash": [
+      {
+        "completed_jobs": 4,
+        "crash_observed_trials": 2,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "jobs_total": 4,
+        "oracle_success": 4,
+        "protocol": "mansio_v1",
+        "protocol_errors": 0,
+        "recovery_wall_ms_max": 8231.905,
+        "recovery_wall_ms_p50": 7493.193,
+        "stale_completions": 0,
+        "tokens_total": 1647,
+        "trials": 2,
+        "wasted_calls_before_crash": 1
+      },
+      {
+        "completed_jobs": 4,
+        "crash_observed_trials": 2,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "jobs_total": 4,
+        "oracle_success": 4,
+        "protocol": "sqlite_polling",
+        "protocol_errors": 0,
+        "recovery_wall_ms_max": 7984.971,
+        "recovery_wall_ms_p50": 7415.727,
+        "stale_completions": 0,
+        "tokens_total": 1647,
+        "trials": 2,
+        "wasted_calls_before_crash": 1
+      },
+      {
+        "completed_jobs": 2,
+        "crash_observed_trials": 2,
+        "duplicate_stage_completions": 0,
+        "http_429_attempts": 0,
+        "jobs_total": 4,
+        "oracle_success": 2,
+        "protocol": "sqlite_polling_naive",
+        "protocol_errors": 0,
+        "recovery_wall_ms_max": 25034.862,
+        "recovery_wall_ms_p50": 25034.269,
+        "stale_completions": 0,
+        "tokens_total": 868,
+        "trials": 2,
+        "wasted_calls_before_crash": 1
+      }
+    ],
+    "fault521": [
+      {
+        "jobs_total": 4,
+        "observed_http_521": 0,
+        "oracle_success": 4,
+        "protocol": "mansio_v1",
+        "protocol_errors": 0,
+        "retries": 4,
+        "synthetic_521_attempts": 4,
+        "tokens_total": 1510,
+        "trials": 2
+      },
+      {
+        "jobs_total": 4,
+        "observed_http_521": 0,
+        "oracle_success": 4,
+        "protocol": "sqlite_polling",
+        "protocol_errors": 0,
+        "retries": 4,
+        "synthetic_521_attempts": 4,
+        "tokens_total": 1503,
+        "trials": 2
+      }
+    ],
+    "models": [
+      {
+        "attempt_p50_ms": 1696.9267,
+        "attempt_p95_ms": 5253.2633,
+        "config": "homogeneous_ergo",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 18
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 6,
+        "oracle_success_rate": 1.0,
+        "retries": 0,
+        "stage_models": [
+          "ergo",
+          "ergo",
+          "ergo"
+        ],
+        "tokens_per_oracle_success": 471.8333,
+        "tokens_total": 2831,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "type": "homogeneous",
+        "wall_ms_max": 12458.579,
+        "wall_ms_p50": 9035.575
+      },
+      {
+        "attempt_p50_ms": 759.9628,
+        "attempt_p95_ms": 1093.2943,
+        "config": "homogeneous_flash",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 18
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 6,
+        "oracle_success_rate": 1.0,
+        "retries": 0,
+        "stage_models": [
+          "nemochonk-flash",
+          "nemochonk-flash",
+          "nemochonk-flash"
+        ],
+        "tokens_per_oracle_success": 262.0,
+        "tokens_total": 1572,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "type": "homogeneous",
+        "wall_ms_max": 4508.496,
+        "wall_ms_p50": 3735.373
+      },
+      {
+        "attempt_p50_ms": 691.5386,
+        "attempt_p95_ms": 988.3267,
+        "config": "homogeneous_inkling",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 18
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 6,
+        "oracle_success_rate": 1.0,
+        "retries": 0,
+        "stage_models": [
+          "inkling-2-small",
+          "inkling-2-small",
+          "inkling-2-small"
+        ],
+        "tokens_per_oracle_success": 380.6667,
+        "tokens_total": 2284,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "type": "homogeneous",
+        "wall_ms_max": 4021.354,
+        "wall_ms_p50": 3314.689
+      },
+      {
+        "attempt_p50_ms": 3972.1812,
+        "attempt_p95_ms": 7202.8297,
+        "config": "homogeneous_muse",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 18
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 6,
+        "oracle_success_rate": 1.0,
+        "retries": 0,
+        "stage_models": [
+          "muse-spark-open",
+          "muse-spark-open",
+          "muse-spark-open"
+        ],
+        "tokens_per_oracle_success": 1138.3333,
+        "tokens_total": 6830,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "type": "homogeneous",
+        "wall_ms_max": 29425.597,
+        "wall_ms_p50": 15904.648
+      },
+      {
+        "attempt_p50_ms": 764.2551,
+        "attempt_p95_ms": 1431.5007,
+        "config": "homogeneous_nano",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 18
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 6,
+        "oracle_success_rate": 1.0,
+        "retries": 0,
+        "stage_models": [
+          "nemochonk-nano",
+          "nemochonk-nano",
+          "nemochonk-nano"
+        ],
+        "tokens_per_oracle_success": 284.8333,
+        "tokens_total": 1709,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "type": "homogeneous",
+        "wall_ms_max": 4413.391,
+        "wall_ms_p50": 4394.869
+      },
+      {
+        "attempt_p50_ms": 846.7419,
+        "attempt_p95_ms": 6619.6996,
+        "config": "mixed_flash_inkling_ergo",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 18
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 6,
+        "oracle_success_rate": 1.0,
+        "retries": 0,
+        "stage_models": [
+          "nemochonk-flash",
+          "inkling-2-small",
+          "ergo"
+        ],
+        "tokens_per_oracle_success": 366.6667,
+        "tokens_total": 2200,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "type": "mixed_role",
+        "wall_ms_max": 9428.658,
+        "wall_ms_p50": 4505.869
+      },
+      {
+        "attempt_p50_ms": 1785.4512,
+        "attempt_p95_ms": 14582.4389,
+        "config": "mixed_inkling_muse_flash",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 21
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 2,
+        "observed_http_521": 0,
+        "oracle_success": 5,
+        "oracle_success_rate": 0.833333,
+        "retries": 3,
+        "stage_models": [
+          "inkling-2-small",
+          "muse-spark-open",
+          "nemochonk-flash"
+        ],
+        "tokens_per_oracle_success": 1591.8,
+        "tokens_total": 7959,
+        "trials": 2,
+        "truncated_response_attempts": 4,
+        "type": "mixed_role",
+        "wall_ms_max": 70648.082,
+        "wall_ms_p50": 9381.616
+      },
+      {
+        "attempt_p50_ms": 732.0068,
+        "attempt_p95_ms": 869.5768,
+        "config": "mixed_nano_inkling_flash",
+        "http_429_attempts": 0,
+        "http_status_counts": {
+          "200": 18
+        },
+        "jobs_total": 6,
+        "logical_calls": 18,
+        "model_failures": 0,
+        "observed_http_521": 0,
+        "oracle_success": 6,
+        "oracle_success_rate": 1.0,
+        "retries": 0,
+        "stage_models": [
+          "nemochonk-nano",
+          "inkling-2-small",
+          "nemochonk-flash"
+        ],
+        "tokens_per_oracle_success": 310.1667,
+        "tokens_total": 1861,
+        "trials": 2,
+        "truncated_response_attempts": 0,
+        "type": "mixed_role",
+        "wall_ms_max": 2996.259,
+        "wall_ms_p50": 2930.608
+      }
+    ],
+    "stale": [
+      {
+        "naive_accepted": 0,
+        "next_input_correct": 2,
+        "protocol": "mansio_v1",
+        "second_ok": 2,
+        "side_effect_prevented": 2,
+        "stale_rejected": 2,
+        "takeover": 2,
+        "trials": 2
+      },
+      {
+        "naive_accepted": 0,
+        "next_input_correct": 2,
+        "protocol": "sqlite_polling",
+        "second_ok": 2,
+        "side_effect_prevented": 2,
+        "stale_rejected": 2,
+        "takeover": 2,
+        "trials": 2
+      },
+      {
+        "naive_accepted": 2,
+        "next_input_correct": 0,
+        "protocol": "sqlite_polling_naive",
+        "second_ok": 0,
+        "side_effect_prevented": 0,
+        "stale_rejected": 0,
+        "takeover": 0,
+        "trials": 2
+      }
+    ]
+  }
+}
