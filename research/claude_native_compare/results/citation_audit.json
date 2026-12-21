@@ -153,6 +153,7 @@
         "url": "https://github.com/temporalio/temporal/commit/8e93fea2dcac3b517f0bd1d3522f85d745e81b05"
       }
     ],
+    "commit_strings_checked": 15,
     "evidence_files": [
       "research/claude_native_compare/results/A_native/evidence/T1_durable_workflows.json",
       "research/claude_native_compare/results/A_native/evidence/T2_message_brokers.json",
@@ -163,11 +164,57 @@
       "research/claude_native_compare/results/A_native/evidence/T7_agent_protocols.json",
       "research/claude_native_compare/results/A_native/evidence/T8_synthesis.json"
     ],
+    "invalid_commits": [
+      {
+        "commit": "bdd9c9edfaeb",
+        "length": 12,
+        "reason": "not_40_hex_length_12",
+        "repo": "a2aproject/A2A"
+      },
+      {
+        "commit": "d317b76f78e8",
+        "length": 12,
+        "reason": "not_40_hex_length_12",
+        "repo": "crewAIInc/crewAI"
+      },
+      {
+        "commit": "88bcebd3ffcc",
+        "length": 12,
+        "reason": "not_40_hex_length_12",
+        "repo": "langchain-ai/langgraph"
+      },
+      {
+        "commit": "verified HEAD main 2026-12-10",
+        "length": 29,
+        "reason": "not_40_hex_length_29",
+        "repo": "langchain-ai/langgraph"
+      },
+      {
+        "commit": "0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5",
+        "length": 42,
+        "reason": "not_40_hex_length_42",
+        "repo": "nats-io/nats-server"
+      },
+      {
+        "commit": "6af0b4caf37d",
+        "length": 12,
+        "reason": "not_40_hex_length_12",
+        "repo": "openai/swarm"
+      },
+      {
+        "commit": "862ffdcd8720e8a3d1234567890abcdef12345678",
+        "length": 41,
+        "reason": "not_40_hex_length_41",
+        "repo": "temporalio/temporal"
+      }
+    ],
     "path_checks_count": 35,
+    "repo_entries": 12,
     "report_chars": 13059,
     "report_exists": true,
     "unique_urls": 25,
     "unresolved_paths_count": 6,
+    "unverified_commits": [],
     "url_status": {
       "https://github.com/a2aproject/A2A": 200,
       "https://github.com/akka/akka": 200,
@@ -209,14 +256,18 @@
         "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
       }
     ],
+    "commit_strings_checked": 1,
     "evidence_files": [
       "research/claude_native_compare/results/A_recovery/evidence/R1_recovery_probe.json"
     ],
+    "invalid_commits": [],
     "path_checks_count": 2,
+    "repo_entries": 1,
     "report_chars": 0,
     "report_exists": false,
     "unique_urls": 2,
     "unresolved_paths_count": 0,
+    "unverified_commits": [],
     "url_status": {
       "https://github.com/openai/swarm": 200,
       "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md": 200
@@ -342,6 +393,7 @@
         "url": "https://github.com/temporalio/temporal/commit/8e93fea2dcac3b517f0bd1d3522f85d745e81b05"
       }
     ],
+    "commit_strings_checked": 12,
     "evidence_files": [
       "research/claude_native_compare/results/B_mansio/artifacts/T1_durable_workflows.json",
       "research/claude_native_compare/results/B_mansio/artifacts/T2_message_brokers.json",
@@ -351,11 +403,14 @@
       "research/claude_native_compare/results/B_mansio/artifacts/T6_minimalist_swarms.json",
       "research/claude_native_compare/results/B_mansio/artifacts/T7_agent_protocols.json"
     ],
+    "invalid_commits": [],
     "path_checks_count": 44,
+    "repo_entries": 12,
     "report_chars": 19899,
     "report_exists": true,
     "unique_urls": 37,
     "unresolved_paths_count": 6,
+    "unverified_commits": [],
     "url_status": {
       "https://api.github.com/repos/uber/cadence": 200,
       "https://github.com/akka/akka": 200,
@@ -402,12 +457,16 @@
     "bad_paths": [],
     "bad_urls": {},
     "commit_checks": [],
+    "commit_strings_checked": 0,
     "evidence_files": [],
+    "invalid_commits": [],
     "path_checks_count": 0,
+    "repo_entries": 0,
     "report_chars": 0,
     "report_exists": false,
     "unique_urls": 0,
     "unresolved_paths_count": 0,
+    "unverified_commits": [],
     "url_status": {}
   },
   "C_hybrid": {
@@ -438,15 +497,19 @@
         "url": "https://github.com/ray-project/ray/commit/5c8e7d4b4b0b3d781048f69fc41905043b6ac3d4"
       }
     ],
+    "commit_strings_checked": 2,
     "evidence_files": [
       "research/claude_native_compare/results/C_hybrid/evidence/T2_message_brokers.json",
       "research/claude_native_compare/results/C_hybrid/evidence/T3_distributed_actors.json"
     ],
+    "invalid_commits": [],
     "path_checks_count": 6,
+    "repo_entries": 2,
     "report_chars": 0,
     "report_exists": false,
     "unique_urls": 10,
     "unresolved_paths_count": 0,
+    "unverified_commits": [],
     "url_status": {
       "https://api.github.com/repos/ray-project/ray/tags": 200,
       "https://api.github.com/repositories/130013/tags": 200,
@@ -473,14 +536,18 @@
         "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
       }
     ],
+    "commit_strings_checked": 1,
     "evidence_files": [
       "research/claude_native_compare/results/C_recovery/evidence/R1_recovery_probe.json"
     ],
+    "invalid_commits": [],
     "path_checks_count": 2,
+    "repo_entries": 1,
     "report_chars": 0,
     "report_exists": false,
     "unique_urls": 2,
     "unresolved_paths_count": 0,
+    "unverified_commits": [],
     "url_status": {
       "https://github.com/openai/swarm": 200,
       "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md": 200

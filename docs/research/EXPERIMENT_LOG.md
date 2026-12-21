@@ -1295,3 +1295,36 @@ Every experiment entry must record, or explicitly mark unavailable:
   mismatch must be fixed before any comparison claim; citation audit not a full
   pass (A/B/C source-path 404s recorded; no silent rewriting); independent
   auditor final classification pending; no Mansio superiority claim.
+
+### 2026-12-21 — Independent audit corrections for Claude-native three-arm results (A FAILED, B PARTIAL, C FAILED)
+
+- **Independent audit:** verdict PR #631 comment `7925693124`; report
+  `research/claude_native_semantics/AUDIT.md` on PR #630 head `15712cd`
+  (CI verify+GitGuardian pass). Final classifications: A FAILED, B PARTIAL,
+  C FAILED; R1 A incomplete/budget-exceeded, B failed (task dead/no ACK), C
+  failed/budget-exceeded. PR #631 remains draft/unmerged.
+- **A fabricated/invalid commit correction:** `citation_audit.py` now flags
+  non-40-hex/invalid commit strings instead of silently checking only 40-hex.
+  Rerun finds A **7 invalid commit strings of 15 checked across 12 unique repo
+  entries** (including T4 placeholders `862ffdcd8720e8a3d1234567890abcdef12345678`
+  41 chars and `0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5` 42 chars, plus
+  12-char prefixes/free text), B/C 0 invalid. A report also falsely claims all
+  commits pinned/paths curl-verified despite 1 404 URL + 12 404 source paths.
+  Raw evidence preserved; `citation_audit.json`, `analysis.json`, `REPORT.md`,
+  matrix, and paper draft PR #17 updated.
+- **Recovery budget propagation correction:** raw A/C recovery summaries record
+  top-level `budget_exceeded=false` from the initial-phase flag while
+  `resume_wait.budget_exceeded=true` (tokens >150,000); raw summaries preserved
+  unchanged, analysis/report annotate overall `budget_exceeded=true` with
+  initial/resume phase fields.
+- **Harness/validation disclosure:** frozen `OUTPUT_SCHEMA` recipient
+  `lead|coordinator|peer` conflicts with shared `validate_result` whitelist
+  (formal validation affects A T1-T4, C T3/R1); C T2 is separately an invalid
+  wrapper (only evidence/findings keys). C sanitized `prompt.txt` SHA
+  (`b5dd7865...`) differs from config/raw SHA (`93e80234...`) because home
+  redaction replaced a path; manifest records both; A raw/sanitized prompt SHA
+  matches config.
+- **Verification:** 115/115 redaction hashes match raw+sanitized; secret scan
+  tracked files OK; no absolute user-home path leaks; revised citation audit
+  `results/citation_audit.json`; paper docs draft PR #17 updated (manuscript
+  arxiv untouched).

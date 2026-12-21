@@ -73,13 +73,33 @@ def extract_evidence(paths: list[Path]) -> dict[str, Any]:
                 name = str(repo.get("repo") or "").strip()
                 if not name:
                     continue
-                entry = repos.setdefault(name, {"commits": set(), "paths": set(), "urls": set()})
+                entry = repos.setdefault(
+                    name,
+                    {
+                        "commits": set(),
+                        "invalid_commits": set(),
+                        "unverified_commits": set(),
+                        "paths": set(),
+                        "urls": set(),
+                    },
+                )
                 if isinstance(repo.get("url"), str):
                     entry["urls"].add(repo["url"].strip())
                     urls.add(repo["url"].strip())
-                commit = str(repo.get("commit") or "").strip()
+                raw_commit = repo.get("commit")
+                commit = str(raw_commit).strip() if isinstance(raw_commit, str) else ""
                 if COMMIT_RE.fullmatch(commit):
                     entry["commits"].add(commit)
+                elif not commit or commit.lower() in {
+                    "unverified",
+                    "unknown",
+                    "none",
+                    "n/a",
+                    "na",
+                }:
+                    entry["unverified_commits"].add(commit or "(empty)")
+                else:
+                    entry["invalid_commits"].add(commit)
                 for sp in repo.get("source_paths") or []:
                     if isinstance(sp, str) and sp.strip():
                         entry["paths"].add(sp.strip())
@@ -106,11 +126,33 @@ def audit_dir(arm_dir: Path) -> dict[str, Any]:
         url_status = {url: fut.result() for url, fut in url_results.items()}
 
     commit_checks: list[dict[str, Any]] = []
+    invalid_commits: list[dict[str, Any]] = []
+    unverified_commits: list[dict[str, Any]] = []
     path_checks: list[dict[str, Any]] = []
+    repo_entries = len(extracted["repos"])
     for name, info in sorted(extracted["repos"].items()):
         for commit in sorted(info["commits"]):
             url = f"https://github.com/{name}/commit/{commit}"
             commit_checks.append({"repo": name, "commit": commit, "url": url, "status": curl_status(url)})
+        for commit in sorted(info["invalid_commits"]):
+            if COMMIT_RE.fullmatch(commit):
+                reason = "valid_40hex_but_not_checked_unexpected"
+            elif len(commit) != 40:
+                reason = f"not_40_hex_length_{len(commit)}"
+            elif not re.fullmatch(r"[0-9a-f]{40}", commit):
+                reason = "non_lowercase_hex"
+            else:
+                reason = "invalid_commit_format"
+            invalid_commits.append(
+                {
+                    "repo": name,
+                    "commit": commit,
+                    "length": len(commit),
+                    "reason": reason,
+                }
+            )
+        for commit in sorted(info["unverified_commits"]):
+            unverified_commits.append({"repo": name, "commit": commit})
         for sp in sorted(info["paths"]):
             matches = [c for c in sorted(info["commits"])]
             token = sp.strip().split()[0] if sp.strip() else sp
@@ -152,8 +194,14 @@ def audit_dir(arm_dir: Path) -> dict[str, Any]:
         "unique_urls": len(all_urls),
         "url_status": url_status,
         "bad_urls": bad_urls,
+        "repo_entries": repo_entries,
         "commit_checks": commit_checks,
+        "commit_strings_checked": len(commit_checks)
+        + len(invalid_commits)
+        + len(unverified_commits),
         "bad_commits": bad_commits,
+        "invalid_commits": invalid_commits,
+        "unverified_commits": unverified_commits,
         "path_checks_count": len(path_checks),
         "bad_paths": bad_paths,
         "unresolved_paths_count": len(unresolved_paths),
@@ -174,7 +222,7 @@ def main() -> int:
             continue
         out[arm_dir.name] = audit_dir(arm_dir)
     Path(args.out).write_text(json.dumps(out, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({k: {"unique_urls": v["unique_urls"], "bad_urls": len(v["bad_urls"]), "bad_commits": len(v["bad_commits"]), "bad_paths": len(v["bad_paths"])} for k, v in out.items()}, sort_keys=True))
+    print(json.dumps({k: {"unique_urls": v["unique_urls"], "bad_urls": len(v["bad_urls"]), "bad_commits": len(v["bad_commits"]), "invalid_commits": len(v["invalid_commits"]), "bad_paths": len(v["bad_paths"])} for k, v in out.items()}, sort_keys=True))
     return 0
 
 

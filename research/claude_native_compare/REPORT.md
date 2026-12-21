@@ -1,4 +1,4 @@
-# Claude-native vs Mansio vs hybrid matched study — results (draft for independent audit)
+# Claude-native vs Mansio vs hybrid matched study — results (independently audited; corrections applied)
 
 Date: 2026-12-21. Protocol: [`PROTOCOL.md`](PROTOCOL.md) v2.
 Harness freeze: `7ed88c586d435a8eb5ecc9b9711f8ce420cee4ad`.
@@ -9,6 +9,43 @@ unmerged; CI verify + GitGuardian pass).
 
 **No Mansio-superiority claim is made.** All results below are bounded,
 single-host, n=1 task suite per arm, same model/requested alias/tools/caps.
+
+## 0. Independent live audit verdict and corrections (2026-12-21)
+
+Independent audit verdict: PR #631 comment `7925693124`; full report
+`research/claude_native_semantics/AUDIT.md` on PR #630 head `15712cd`
+(CI verify + GitGuardian pass). Final classification: **A = FAILED**, **B =
+PARTIAL**, **C = FAILED**. R1: A incomplete/budget-exceeded; B failed (task
+dead/no ACK); C failed/budget-exceeded. PR #631 remains draft/unmerged.
+
+Audit corrections applied here without altering raw evidence:
+1. **A fabricated/invalid commit strings:** T4 contains placeholder commits
+   `862ffdcd8720e8a3d1234567890abcdef12345678` (41 chars) and
+   `0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5` (42 chars), plus 12-char
+   prefixes/free text in other A repo entries; the A report also falsely
+   claims commits were pinned and paths curl-verified despite a 404 URL and 12
+   404 source paths. `citation_audit.py` now flags all invalid/short/free-text
+   commit strings (A: 7 invalid out of 15 commit strings across 12 unique repo
+   entries; B: 0 invalid out of 12; C: 0 invalid out of 2). A is recorded as
+   **FAILED** under the strict rubric.
+2. **Recovery budget propagation:** harness recovery summaries recorded
+   top-level `budget_exceeded=false` from the initial-phase variable even
+   though `resume_wait.budget_exceeded=true` (tokens >150,000) for A and C.
+   Raw summaries are preserved unchanged; `results/analysis.json` and this
+   report annotate overall `budget_exceeded=true` for A/C with explicit
+   initial/resume phase fields.
+3. **Schema/validator harness defect:** frozen `OUTPUT_SCHEMA` allowed
+   `messages[].recipient="lead|coordinator|peer"` while shared
+   `validate_result` accepts only coordinator/worker-1..3/auditor. This affects
+   formal validation of A T1–T4, C T3, and R1 evidence; C T2 is separately an
+   invalid wrapper (only `evidence`/`findings` keys, missing required schema
+   fields). Disclosed as a harness defect and a C failure cause; raw evidence
+   is not rewritten.
+4. **Prompt SHA:** C raw `prompt.txt` SHA matches config `prompt_sha256`
+   (`93e80234…`); sanitized committed `prompt.txt` SHA differs
+   (`b5dd7865…`) because redaction replaced a home path with `$HOME`. A raw and
+   sanitized prompt SHA both match config (`55d6107f…`). Manifest records both
+   hashes.
 
 ## 1. Matched configuration
 
@@ -52,7 +89,8 @@ single-host, n=1 task suite per arm, same model/requested alias/tools/caps.
 | Stale fences / validation errors | n/a / n/a | 0 / 0 | 1 / **4** |
 | SendMessage / harness nudges | 1 / 0 | n/a / 0 | 0 / 0 |
 | Workers completing P1 and P2 | 0/3 | 3/3 | 0/3 |
-| Citation audit: bad URLs / bad commits / bad source paths / unresolved paths | 1 / 0 / 12 / 6 | 0 / 0 / 5 / 6 | 0 / 0 / 1 / 0 |
+| Citation audit: bad URLs / bad commits / invalid commit strings / bad source paths / unresolved paths | 1 / 0 / **7** / 12 / 6 | 0 / 0 / 0 / 5 / 6 | 0 / 0 / 0 / 1 / 0 |
+| Final independent-audit classification | **FAILED** | **PARTIAL** | **FAILED** |
 
 Per-arm detail and structured metrics: `results/analysis.json`,
 `results/citation_audit.json`, and each `results/<arm>/run_summary.json`.
@@ -81,6 +119,15 @@ Per-arm detail and structured metrics: `results/analysis.json`,
   (`raw.githubusercontent.com/temporalio/temporal/v1.34.0-170.0/service/history/historyEngine.go`);
   12 cited source paths returned 404 at pinned commits (Cadence 3, AutoGen 1,
   MCP 2, Ray 2, Temporal 4); 6 paths unresolved (no commit or directory).
+  **Independent audit additionally found 7 invalid commit strings out of 15
+  checked across 12 unique repo entries**: T4 placeholder commits
+  `862ffdcd8720e8a3d1234567890abcdef12345678` (41 chars) and
+  `0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5` (42 chars), plus 12-char
+  prefixes and free text (`verified HEAD main 2026-12-10`) in T4–T7. The A
+  report's claim that all commits were pinned via GitHub API and code paths
+  curl-verified is contradicted by these entries and the 404 URL/paths. The
+  independent audit classifies A **FAILED** under the strict rubric; raw
+  evidence is preserved.
 - Native advantages observed: simple native task creation/assignment and
   in-process teammate spawning; native shared task board; 1 SendMessage
   delivered. Limitations observed: token burn > cap, lead fallback work,
@@ -118,10 +165,14 @@ Per-arm detail and structured metrics: `results/analysis.json`,
   others pending.
 - Failure causes (all recorded): (a) token cap breach; (b) interface/schema
   friction — `messages[].recipient="lead"` (permitted by frozen OUTPUT_SCHEMA)
-  rejected by shared `validate_result` used by `hybrid_cli`; (c) missing
+  rejected by shared `validate_result` used by `hybrid_cli` (formal validation
+  affects C T3 and R1; A T1–T4 are affected in the same way); (c) missing
   required finding fields in a teammate submission; (d) lease expiry
   (`stale_fence` for beta T2) while working; (e) only 1 TaskUpdate / 0
-  SendMessage native coordination.
+  SendMessage native coordination. In addition, C T2's evidence file is an
+  invalid wrapper (only `evidence`/`findings` keys, missing required
+  `task_id`/`kind`/`project`/`summary`/`repositories` schema fields), which is
+  separate from the recipient-whitelist harness defect.
 - This is a `failed` run under the rubric (fewer than 7 valid evidence tasks,
   no report); it is not evidence that Mansio durable state is useless — it
   exposes integration friction between the fixed native prompt schema and the
@@ -145,7 +196,12 @@ shorter than a model call and the worker only renews after the call, so the
 reclaimed task died by stale fence rather than completing; C did not show a
 claim before the 60 s fallback kill, so this run did not exercise mid-claim
 kill for C. Reassignment/ownership/fence/attempt changes are recorded in the
-run summaries/events.
+run summaries/events. **Harness propagation note:** raw A/C recovery summaries
+record top-level `budget_exceeded=false` from the initial-phase variable while
+`resume_wait.budget_exceeded=true` (tokens >150,000); raw summaries are
+preserved, and `results/analysis.json` plus this report annotate overall
+`budget_exceeded=true` for A/C. Independent audit R1 classification: A
+incomplete/budget-exceeded; B failed (task dead/no ACK); C failed/budget-exceeded.
 
 ## 4. Cap calibration and cost-enforcement asymmetry
 
@@ -162,12 +218,16 @@ run summaries/events.
 ## 5. Citations and provenance
 
 - Citation audit command/output: `results/citation_audit.json`; all URLs
-  fetched with `curl -L --max-time 20 -w %{http_code}`; GitHub commit pins
-  checked via commit URL HTTP status; cited source paths checked via
-  `raw.githubusercontent.com/<repo>/<commit>/<path>` where derivable. No
-  commits failed; source-path 404s and unresolved paths are counted honestly,
-  not silently corrected. The independent auditor must sample claims and decide
-  the final success classification.
+  fetched with `curl -L --max-time 20 -w %{http_code}`; 40-hex GitHub commit
+  pins checked via commit URL HTTP status; cited source paths checked via
+  `raw.githubusercontent.com/<repo>/<commit>/<path>` where derivable. The
+  revised script also flags non-40-hex/invalid commit strings (previously it
+  silently ignored 41/42-char placeholders and 12-char prefixes; A now shows
+  7 invalid out of 15 commit strings across 12 unique repo entries, B/C 0).
+  40-hex commit checks returned 200; invalid commits, source-path 404s, and
+  unresolved paths are counted honestly, not silently corrected. The
+  independent auditor has sampled claims and issued final classifications in
+  §0.
 - Sanitized transcript trees and SHA-256 manifests: `results/<arm>/`.
   Raw local archive: `/tmp/mansio-claude-native-raw/arms/<arm>/` (mode 0700).
 - Recovery events: `results/<arm>/recovery_events.jsonl` for A/C;
@@ -175,11 +235,13 @@ run summaries/events.
 - No secrets/API keys were printed or committed; secret scan mode `tracked
   files`: OK. No Lambda10 load; no multi-host claim.
 
-## 6. Audit handoff
+## 6. Audit handoff (independent audit completed)
 
-Independent auditor should inspect raw local archive + sanitized
+Independent auditor inspected the raw local archive + sanitized
 `results/<arm>/`, `results/analysis.json`, `results/citation_audit.json`, and
-this report; check budgets/overruns, transcription fidelity, citation samples,
-recovery/overlap/reassignment evidence, schema/validator mismatch, and write
-`AUDIT.md` (or PR comment) with agreement/disagreements and final
-full/partial/failed classification. Draft PR #631 remains unmerged.
+this report; audit verdict is PR #631 comment `7925693124` and full report
+`research/claude_native_semantics/AUDIT.md` on PR #630 head `15712cd`.
+Final classifications: A **FAILED**, B **PARTIAL**, C **FAILED**; R1 A
+incomplete/budget-exceeded, B failed, C failed/budget-exceeded. Corrections
+are in §0. Draft PR #631 remains unmerged; paper docs stay draft in
+Oaklight/mansio-paper#17 with no manuscript claim pending merge.

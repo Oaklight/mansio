@@ -1,5 +1,25 @@
 {
   "harness_freeze_commit": "7ed88c586d435a8eb5ecc9b9711f8ce420cee4ad",
+  "independent_audit": {
+    "audit_report": "research/claude_native_semantics/AUDIT.md on PR #630 head 15712cd",
+    "corrections_integrated": [
+      "A T4 fabricated placeholder commits (41-char and 42-char) and other invalid/short/free-text commits flagged by citation_audit.py; A report also falsely claims commits pinned and paths verified; A classified FAILED.",
+      "Recovery summary top-level budget_exceeded=false was initial-phase flag not propagated from resume_wait.budget_exceeded=true; raw summaries preserved; analysis/report annotate overall true for A/C.",
+      "Frozen OUTPUT_SCHEMA allowed messages recipient lead but shared validate_result rejects it (A T1-T4, C T3/R1); C T2 file is an invalid wrapper separately; disclosed as harness defect and C failure cause.",
+      "C sanitized prompt.txt SHA differs from config because redaction replaced a home path; raw prompt SHA matches config; both documented."
+    ],
+    "final_classifications": {
+      "A_native": "FAILED",
+      "B_mansio": "PARTIAL",
+      "C_hybrid": "FAILED"
+    },
+    "recovery_classifications": {
+      "A_recovery": "incomplete/budget-exceeded",
+      "B_recovery": "failed (task dead/no ACK)",
+      "C_recovery": "failed/budget-exceeded"
+    },
+    "verdict_pr_comment": "https://github.com/Oaklight/mansio/pull/631#issuecomment-7925693124"
+  },
   "main_arms": {
     "A_native": {
       "api_turns": 51,
@@ -7,7 +27,7 @@
         "tokens 759485 > 750000"
       ],
       "budget_exceeded": true,
-      "candidate_classification": "partial (all 7 evidence tasks + report 5 elements; budget_exceeded tokens 759485>750000; citation audit 1 404 URL + 12 404 source paths + 6 unresolved paths)",
+      "candidate_classification": "FAILED (independent audit; fabricated placeholder/invalid commit strings in T4 plus 12 invalid/short/free-text commits; report falsely claims commits pinned/paths verified; 1 404 URL + 12 404 source paths; budget_exceeded tokens 759485>750000)",
       "citations": {
         "bad_commits": [],
         "bad_paths": [
@@ -111,8 +131,56 @@
         "bad_urls": {
           "https://raw.githubusercontent.com/temporalio/temporal/v1.34.0-170.0/service/history/historyEngine.go": 404
         },
+        "commit_strings_checked": 15,
+        "invalid_commits": [
+          {
+            "commit": "bdd9c9edfaeb",
+            "length": 12,
+            "reason": "not_40_hex_length_12",
+            "repo": "a2aproject/A2A"
+          },
+          {
+            "commit": "d317b76f78e8",
+            "length": 12,
+            "reason": "not_40_hex_length_12",
+            "repo": "crewAIInc/crewAI"
+          },
+          {
+            "commit": "88bcebd3ffcc",
+            "length": 12,
+            "reason": "not_40_hex_length_12",
+            "repo": "langchain-ai/langgraph"
+          },
+          {
+            "commit": "verified HEAD main 2026-12-10",
+            "length": 29,
+            "reason": "not_40_hex_length_29",
+            "repo": "langchain-ai/langgraph"
+          },
+          {
+            "commit": "0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5",
+            "length": 42,
+            "reason": "not_40_hex_length_42",
+            "repo": "nats-io/nats-server"
+          },
+          {
+            "commit": "6af0b4caf37d",
+            "length": 12,
+            "reason": "not_40_hex_length_12",
+            "repo": "openai/swarm"
+          },
+          {
+            "commit": "862ffdcd8720e8a3d1234567890abcdef12345678",
+            "length": 41,
+            "reason": "not_40_hex_length_41",
+            "repo": "temporalio/temporal"
+          }
+        ],
+        "repo_entries": 12,
         "unique_urls": 25,
-        "unresolved_paths_count": 6
+        "unresolved_paths_count": 6,
+        "unverified_commits": [],
+        "valid_commit_checks": 8
       },
       "cli_invocations": 1,
       "evidence_tasks_schema_ok": 7,
@@ -154,7 +222,7 @@
       "api_turns": 49,
       "budget_breaches": [],
       "budget_exceeded": false,
-      "candidate_classification": "partial (all 7 evidence tasks + report 5 elements; within caps; citation audit 0 bad URLs, 5 404 source paths, 6 unresolved paths)",
+      "candidate_classification": "PARTIAL (independent audit; all 7 evidence + report 5 elements, 8/8 ACK, within caps; 0 404 URLs/0 bad/invalid commits; 5 404 source paths + 6 unresolved paths)",
       "citations": {
         "bad_commits": [],
         "bad_paths": [
@@ -200,8 +268,13 @@
           }
         ],
         "bad_urls": {},
+        "commit_strings_checked": 12,
+        "invalid_commits": [],
+        "repo_entries": 12,
         "unique_urls": 37,
-        "unresolved_paths_count": 6
+        "unresolved_paths_count": 6,
+        "unverified_commits": [],
+        "valid_commit_checks": 12
       },
       "cli_invocations": 8,
       "evidence_tasks_schema_ok": 7,
@@ -238,7 +311,7 @@
         "tokens 771112 > 750000"
       ],
       "budget_exceeded": true,
-      "candidate_classification": "failed (7 evidence tasks missing/invalid; no report; tokens 771112>750000; validation_errors=4 incl messages recipient lead and missing required finding fields; stale_fence=1)",
+      "candidate_classification": "FAILED (independent audit; 5 evidence tasks missing, C T2 invalid wrapper, C T3 recipient mismatch, 0 ACK/0 artifacts/no report; tokens 771112>750000; 4 validation errors + 1 stale fence)",
       "citations": {
         "bad_commits": [],
         "bad_paths": [
@@ -252,8 +325,13 @@
           }
         ],
         "bad_urls": {},
+        "commit_strings_checked": 2,
+        "invalid_commits": [],
+        "repo_entries": 2,
         "unique_urls": 10,
-        "unresolved_paths_count": 0
+        "unresolved_paths_count": 0,
+        "unverified_commits": [],
+        "valid_commit_checks": 2
       },
       "cli_invocations": 1,
       "evidence_tasks_schema_ok": 1,
@@ -271,6 +349,8 @@
       "report_exists": false,
       "send_messages": 0,
       "stale_fence_events": 1,
+      "t2_invalid_wrapper": true,
+      "t2_note": "C T2 evidence file keys are evidence/findings only (missing task_id/kind/project/summary/repositories wrapper); invalid schema wrapper.",
       "task_ops": 9,
       "tasks": [
         [
@@ -326,11 +406,29 @@
     }
   },
   "preflight_commit": "ee1ebe3cbb5419390da94f01eea1c80f41684edf",
+  "prompt_hash_annotations": {
+    "A_native": {
+      "config_prompt_sha256": "55d6107fd6a60969cf2900f07d49692ce078f93564b6103eb9d10fd596914aaf",
+      "matches": true,
+      "raw_prompt_sha256": "55d6107fd6a60969cf2900f07d49692ce078f93564b6103eb9d10fd596914aaf",
+      "sanitized_prompt_sha256": "55d6107fd6a60969cf2900f07d49692ce078f93564b6103eb9d10fd596914aaf"
+    },
+    "C_hybrid": {
+      "config_prompt_sha256": "93e80234923769998418540257e9d1ea5ddb0b374ef4e0c508715dfdc1e454c3",
+      "matches": false,
+      "note": "Redaction replaced a home path in prompt.txt with $HOME; raw prompt SHA matches config prompt_sha256; manifest records both hashes.",
+      "raw_prompt_sha256": "93e80234923769998418540257e9d1ea5ddb0b374ef4e0c508715dfdc1e454c3",
+      "sanitized_prompt_sha256": "b5dd78659ed9c248c0f714013c504f2895211031e549ef29da3ea4a9a0cc14aa"
+    }
+  },
   "protocol": "PROTOCOL.md v2",
   "raw_local_archive_root": "/tmp/mansio-claude-native-raw/arms (mode 0700)",
   "recovery": {
     "A_recovery": {
-      "budget_exceeded": false,
+      "budget_exceeded": true,
+      "budget_exceeded_initial_phase_raw_summary": false,
+      "budget_exceeded_note": "Harness recovery summary top-level budget_exceeded recorded only initial-phase variable (false); resume_wait.budget_exceeded=true (tokens >150000). Raw summary preserved unchanged; overall annotated true here and in REPORT.",
+      "budget_exceeded_resume_phase": true,
       "claimed_before_kill": true,
       "evidence_exists": true,
       "kill": {
@@ -376,6 +474,7 @@
       "all_tasks_acked": false,
       "budget_exceeded": false,
       "claimed_before_kill": true,
+      "classification": "failed (task dead/no ACK; two stale fences with 10s lease)",
       "gateway_cost_usd": 0.345295,
       "model_calls": 2,
       "stale_fence_events": 2,
@@ -400,7 +499,10 @@
       "wall_s": 252.363
     },
     "C_recovery": {
-      "budget_exceeded": false,
+      "budget_exceeded": true,
+      "budget_exceeded_initial_phase_raw_summary": false,
+      "budget_exceeded_note": "Harness recovery summary top-level budget_exceeded recorded only initial-phase variable (false); resume_wait.budget_exceeded=true (tokens >150000). Raw summary preserved unchanged; overall annotated true here and in REPORT.",
+      "budget_exceeded_resume_phase": true,
       "claimed_before_kill": false,
       "evidence_exists": true,
       "kill": {
@@ -450,6 +552,9 @@
       "validation_errors": 1,
       "wait_after_kill_s": 12.0
     }
+  },
+  "schema_validator_defect": {
+    "detail": "Frozen workload.OUTPUT_SCHEMA allowed messages[].recipient=\"lead|coordinator|peer\", while shared research.background.swarm.validate_result accepts only coordinator/worker-1..3/auditor. Affected formal validation of A T1-T4, C T3, and both R1 evidence files; C T2 additionally has an invalid wrapper missing required schema fields. Not silently rewritten; raw evidence preserved."
   },
   "source_head": "ee1ebe3cbb5419390da94f01eea1c80f41684edf"
 }
