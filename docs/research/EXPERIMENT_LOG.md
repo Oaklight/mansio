@@ -24,6 +24,14 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Safety**: no secrets/API keys in records; no Lambda10 model load without
   site/owner approval; new model E2E experiments move to buttercup with an
   independent repeat on monolith; preserve existing Lambda10 evidence.
+- **Design correction (2026-12-21):** SQLite WAL is the simplest reference
+  implementation for validating coordination semantics, not a single-host-only
+  product requirement. Keep the normative storage contract (atomic
+  claim/lease/fencing/ACK/recovery), backend implementation, and deployment
+  topology separate; never equate local SQLite WAL limits with Mansio
+  architectural limits. Paper working title: **MANSIO: Reliable Coordination
+  for Overlapping Multi-Agent Workloads** (RQ1 minimal reliable core, RQ2
+  overlapping projects, RQ3 long-horizon collaboration).
 
 ## Entries
 
@@ -187,11 +195,78 @@ Every experiment entry must record, or explicitly mark unavailable:
   PR #604 committed matrix; one job/seed/2 agents/2 protocols; no model/token
   ranking or full-matrix claim; local artifacts only (not yet committed).
 
+### 2026-12-21 — L2 scheduler and L3 runtime adapted to L1 APIs (#603, #605 merged)
+
+- **Status:** both merged to main with independent review **PASS** at exact
+  heads. #605 merge `8ef791e58bf4a8e16bd48301beba98cb0bd0eabf` (PR head
+  `6b4fc9ade5456d68d0e45f285b7ea3e742c817c5`); #603 merge
+  `2f5597331de6d42a9e7436f70df25dc1b1464b35` (PR head
+  `bb7c49755e4902156b21fdd659017ad73154afac`).
+- **L2 (#605):** `src/mansio_v1/scheduler.py` now uses only public L1 APIs
+  (`recover_expired`, `list_messages`, `claim_specific`, `ack`, `release`);
+  `Task.claim` holds the immutable Claim receipt; `done`/`release` require the
+  receipt; `FlockQueue` moved to `research/flock_comparator.py`; dependency
+  blocking leaves rows untouched; round-robin fairness and busy-aware drain
+  stop verified. Tests: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m
+  pytest tests -o addopts="" -q` -> **140 passed**; literal `pytest tests` rc 0;
+  `ruff check --no-cache src tests scripts research/flock_comparator.py` ->
+  All checks passed; `git diff --check` clean; boundary tests 6 passed;
+  `results/manifest.json` regenerated twice byte-identical
+  (`sha256=71b924bab2a7c78cf8122baea7ae69d6ba27d91a39d08e4fb83093f6683721b6`,
+  stable-events hash `81ad55dbec42...`). No model-backed scheduler E2E run.
+- **L3 (#603):** `src/mansio_v1/worker.py` commits the effect journal through
+  `Mailbox.fenced_transaction(claim)` (single BEGIN IMMEDIATE; no direct
+  `mailbox_*` SQL in L3; `NotFound` treated as stale); `docs/runtime.md`
+  updated. Tests: full suite **150 passed, 1 skipped** (skip = opt-in live);
+  `ruff check --no-cache src tests scripts` -> All checks passed; boundary tests
+  6 passed. Bounded live two-agent E2E on healthy public Rosetta endpoint
+  (`MANSIO_ROSETTA_CONNECT_TO=rosetta.service.oaklight.top:443`, model
+  `inkling-2-small`, max_tokens 512): `ok: true`, 3 turns / 4 responses, 2.648 s,
+  artifacts `sha256:9d13dafc...` and `sha256:f0bdd81e...`, final hop 3 `OK`,
+  no API key recorded; workdir `/tmp/mansio-l3-live-1` local/session-only
+  (not committed); no Lambda10 load. The bounded buttercup + monolith smokes
+  remain the earlier n=1/host records above.
+
+### 2026-12-21 — Storage contract / backend / topology separation + portability study
+
+- **Design correction:** see `docs/architecture/storage-contract.md` and
+  `docs/research/EVIDENCE_MATRIX.md`; SQLite WAL is reference implementation,
+  storage contract is backend-neutral, remote/shared DB and multi-host
+  topology are separate deployment choices (currently PLANNED/unverified).
+- **Code SHA:** study commit
+  `59558ce0d6fb9fb1a3fb847f41d4f09a2275250e` on branch
+  `research/storage-contract` (based on main `8ef791e`).
+- **Study scope:** 8 portable coordination checks (enqueue idempotency/conflict,
+  FIFO claim + fenced ACK replay, lease expiry fencing/recovery, release
+  requeue + stale receipt rejection, `claim_specific` no attempt inflation,
+  dead-letter threshold, wrong-owner rejection, concurrent single-winner claim)
+  run against real SQLite WAL `Mailbox` and a process-local non-durable
+  `MemoryMailbox` alternative backend.
+- **Command:** `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python3 -m pytest
+  research/storage_contract/test_contract.py -o addopts="" -q -p no:cacheprovider`
+  -> **16 passed** (8 checks x 2 backends).
+- **Raw artifacts/checksums:** `research/storage_contract/results/pytest.txt`
+  (`d8801bae6559019a0a1679a355f602b67dbf530166df2374d6890fc2d1117341`),
+  `memory_backend.py`
+  (`4fbd74a1e9d40a42e4fe341d8dd09c233d052560e675a586d759747337176714`),
+  `test_contract.py`
+  (`a72d6d7bd281e6a580f39b85961440211d950671626e19eb131a2528083dc6c0`),
+  `README.md`
+  (`41b2955d532ca760f3531d3173803cfe11c939f92903cb6414befc2066a974aa`); checksum
+  file `research/storage_contract/SHA256SUMS`.
+- **Honest limits / blockers:** `MemoryMailbox` is non-durable and
+  process-local; it proves semantic portability only, not durability or
+  multi-host deployment. No PostgreSQL/remote/shared DB server or client
+  driver was available on the host, so remote/shared-DB and multi-host
+  topologies remain **PLANNED/unverified**; no Lambda10 or network load.
+
 ## Change log for this file
 
 - 2026-12-21: initial canonical log created after #606 merge; records #606
   merged evidence and integration milestones #607/#608; paper RQ rewrite and
-  bounded buttercup/monolith smoke entry added in paper branch.
+  bounded buttercup/monolith smoke entry added in paper branch. Updated with
+  merged #603/#605 L2/L3 adaptation evidence, storage-contract/backend/topology
+  separation design, and the 16-pass portable contract study.
 
 ### 2026-12-21 — Paper RQ rewrite / manuscript planning (no new experiments)
 
