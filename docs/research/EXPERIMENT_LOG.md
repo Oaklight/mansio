@@ -421,6 +421,7 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 - 2026-12-21: added bounded RQ2 overlap-contention scaling entry (branch `research/rq2-contention-scaling`, run commit `20f0859`: 4 shapes x 2 overlap densities x 3 seeds x 2 protocols x 2 hosts = 96 trials, 2688 tasks/1344 chains exact-oracle verified; H1 verified, H2 not supported/mixed, robust Mansio CPU overhead, mixed tails/starvation, matched tokens/budget; raw/summary hashes and scope limits recorded).
 - 2026-12-21: added bounded RQ2 arrival/skew/overlap discrimination entry (branch `research/rq2-arrival-skew`, run commit `5fde11a`: 2x2x2 factors x 3 seeds x 2 protocols x 2 hosts, 96 trials, 2304 tasks/1152 chains verified; H1 verified, H2 not supported, robust CPU overhead; provider-stall caveat and post-hoc sensitivity preserved; raw/summary hashes recorded).
+- 2026-12-21: recorded PR #623 merge `13fa074` (final head `47ea90a`; independent review PASS; GitHub Actions `CI / verify` PASS; GitGuardian skipping/NEUTRAL not counted as success); CI workflow/verifiers from merged PR #625 `10641fa`; main #624 merged without conflicts; arrival-skew results/hashes unchanged.
 
 - 2026-12-21: added bounded real-model RQ2 H2.1-H2.3 overlap entry (corrected 4-chain design after independent-review block: buttercup 18 trials/432 calls + monolith seed subset 12 trials/288 calls, all 720 tasks exact-oracle verified; mixed/inconclusive fairness, clear Mansio CPU overhead, raw/summary hashes and superseded diagnostics recorded).
 
@@ -902,9 +903,16 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Status:** bounded live experiment completed on Buttercup and Monolith with
   provider-stall caveat; isolated worktree
   `/home/pding/projects/mansio-v1-rq2-arrival-skew`, branch
-  `research/rq2-arrival-skew` from main `33f22ca`; PR #623 draft; independent
-  review PASS WITH FIXES (no blocking data/claim defect; docs/sensitivity/
-  caveat follow-ups applied). Run code commit
+  `research/rq2-arrival-skew` from main `33f22ca`; PR #623 merged as
+  `13fa074ffd8b872c520b81bc5b8266b6eef81616` (final head
+  `47ea90af43e9c7ff8fda2c12203a69fb4ff97f86`). Independent review PASS at
+  `d25c5ee` and `47ea90a`; earlier review follow-ups (docs/sensitivity/caveat)
+  applied. GitHub Actions `CI / verify` PASS at `47ea90a` (run 50860295173:
+  repository tests, targeted contention+arrival tests, scoped Ruff, artifact
+  checksums/provenance, secret scan; workflow/verifiers added by merged PR #625
+  `10641fade092df66c2b4ed88babb847a3ab2e832`). GitGuardian reported
+  `NEUTRAL`/skipping because the PR is too large to scan; it is not counted as
+  a success. Run code commit
   `5fde11a5210aa31b17a415d10a1c3c31a51ed6bb` (`source_dirty=false` both hosts).
   No Lambda10 load; local SQLite WAL reference only; no multi-host claim.
 - **Question/hypotheses:** target #617's null/mixed overlap result with a
