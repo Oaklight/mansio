@@ -1,0 +1,17 @@
+{
+  "agentType": "beta",
+  "color": "yellow",
+  "description": "spawn beta",
+  "isBuiltIn": false,
+  "model": "sonnet",
+  "name": "beta",
+  "permissionMode": "default",
+  "pickedEffortModel": "sonnet",
+  "planModeRequired": false,
+  "requestNonInteractive": true,
+  "requestShape": "background",
+  "spawnDepth": 0,
+  "spawnedAgentType": "general-purpose",
+  "taskKind": "in_process_teammate",
+  "teamName": "session-1faf3e78"
+}

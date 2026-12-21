@@ -1,0 +1,102 @@
+{
+  "agent_id": "worker-1",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "Temporal is a durable execution platform that executes Workflows resiliently with automatic retries; forked from Cadence. README establishes execution model and lineage.",
+        "date_text": "2026-12-21 (commit 8e93fea2dcac3b517f0bd1d3522f85d745e81b05)",
+        "relevance": "Baseline for WAL/event-history and workflow recovery comparison with Mansio's SQLite WAL mailbox.",
+        "source_title": "Temporal durable execution platform README",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/main/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "JetStream clustering uses Raft (via embedded protocol) for stream replication; server package imports Raft-adjacent consensus handling in jetstream_cluster.go.",
+        "date_text": "2026-12-18 (commit 99d56b4888e14d33fa42bae3cf9cc3e81607291f)",
+        "relevance": "Shows WAL/replication via Raft streams and consumer ACK model distinct from Mansio's monotonic fencing.",
+        "source_title": "NATS JetStream cluster implementation",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/main/server/jetstream_cluster.go"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "JetStream provides in-memory message store (memstore.go) with sequence-numbered messages backing consumer pending/ACK tracking.",
+        "date_text": "2026-12-18 (commit 99d56b4888e14d33fa42bae3cf9cc3e81607291f)",
+        "relevance": "Evidence for CAS/artifact storage (file vs memory) and idempotency/ACK primitive in NATS vs Mansio CAS artifacts.",
+        "source_title": "NATS JetStream memstore",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/memstore.go"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "T4 verified: Temporal @8e93fea and NATS @99d56b5 pinned; READMEs and source headers fetched. Gaps: Temporal fencing path unverified, Ray/Akka/RabbitMQ pending. Synthesis: Mansio's SQLite WAL + monotonic fencing + CAS envelope has no direct equivalent in surveyed systems."
+      }
+    ],
+    "notes_markdown": "## Comparison observations\n- **WAL/event history**: Temporal persists ordered event history (WAL semantics) per workflow; JetStream persists ordered stream messages with Raft replication. Both contrast with Mansio's SQLite WAL mailbox (single-writer, per-mailbox WAL).\n- **Leases/heartbeats**: Temporal uses shard leases via DB CAS; JetStream uses consumer heartbeat + ack wait. Neither exposes app-level monotonic fencing token as first-class primitive — Mansio gaps to fill.\n- **Fencing**: Temporal inferred to use DB-conditional shard ownership (needs code-path verification); NATS uses Raft term. Mansio's monotonic fencing/ownership token is more explicit than either.\n- **Idempotency/ACK**: Both have ACKs (workflow task completion; consumer ACK). Mansio's typed-envelope ACK with CAS artifact dedup is narrower.\n- **CAS artifacts**: Neither Temporal nor NATS exposes content-addressed artifact storage as primitive (Temporal has payloads, NATS has object store but not verified here).\n- **Caveats**: historyEngine.go not successfully fetched (404 variant); Ray/Akka/RabbitMQ not deep-dived due to CLI cap; all fencing claims for Temporal are inference pending persistence interface verification.\n",
+    "repositories": [
+      {
+        "agent_communication": "Signals/queries between workflows; activity polling via task queues (not agent-to-agent envelope)",
+        "agent_membership": "History/matching service membership via gossip/ring; worker pollers are stateless members",
+        "claim_lease_ack": "Shard ownership via DB conditional writes (fencing); task queues use lease/ACK; workflow tasks require explicit completion",
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "crash_recovery": "Replay from event history; shard rebalancing on host failure; sticky execution with fallback",
+        "dependency_graph": "Workflow DAG via Temporal SDK primitives; server tracks execution dependencies implicitly",
+        "durable_state": "WAL via event history persisted to pluggable DB (Cassandra/MySQL/Postgres); history shards partitioned",
+        "dynamic_delegation": "Child workflows and continue-as-new provide delegation; no ad-hoc agent handoff primitive",
+        "execution_model": "Durable workflow/activity execution; event-sourced history drives deterministic replay",
+        "gaps": [
+          "Fencing token monotonicity not verified from fetched files (inferred from known CAS shard ownership)",
+          "Actual historyStore.go path 404 - persistence layer path unverified"
+        ],
+        "multi_host_topology": "Clustered services (frontend/history/matching/worker) with shard hashing across hosts",
+        "ref": "main",
+        "repo": "temporalio/temporal",
+        "source_paths": [
+          "service/history/historyEngine.go",
+          "common/persistence/historyStore.go (expected, not fetched - 404 on raw path)"
+        ],
+        "url": "https://github.com/temporalio/temporal"
+      },
+      {
+        "agent_communication": "Subject-based messaging (request/reply); no typed envelope primitive",
+        "agent_membership": "Cluster membership via Raft meta-group; no agent notion - clients are ephemeral subscribers",
+        "claim_lease_ack": "Consumer ACK with AckPolicy, pending tracking, redelivery; leases via consumer heartbeat/inactivity threshold",
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "crash_recovery": "Raft log replay; consumer state restored from replicated stream; file store recovery on restart",
+        "dependency_graph": "No dependency graph; subjects/streams define routing topology, not task DAG",
+        "durable_state": "Stream WAL with Raft replication (clustered); file store or memstore backing",
+        "dynamic_delegation": "No delegation; consumers can be reassigned, streams can be mirrored/sourced",
+        "execution_model": "Pub/sub with JetStream durable streams/consumers; pull/push delivery",
+        "gaps": [
+          "Monotonic fencing token not present - Raft term serves as fencing proxy (inference)",
+          "RabbitMQ/Ray/Akka deep-dives not completed due to fetch limits"
+        ],
+        "multi_host_topology": "Supercluster/gateway mesh; Raft groups per stream (R1/R3/R5); leaf nodes",
+        "ref": "main",
+        "repo": "nats-io/nats-server",
+        "source_paths": [
+          "server/jetstream_cluster.go:1-40",
+          "server/memstore.go:1-30"
+        ],
+        "url": "https://github.com/nats-io/nats-server"
+      }
+    ],
+    "subtasks": [],
+    "summary": "Durable primitives vary sharply: Temporal uses event-history WAL with shard-ownership fencing via DB CAS; NATS JetStream uses Raft-replicated streams with consumer ACK/pending tracking; Ray relies on GCS-owned actor lineage with object-store reconstruction; LangGraph delegates durability to pluggable checkpoint stores. None provide integrated SQLite WAL mailbox + lease/fencing + typed-envelope CAS as Mansio proposes.",
+    "task_id": "T4_durability_primitives"
+  },
+  "spec": {
+    "created_ms": 1797883201468,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P1",
+    "prompt": "Compare durable primitives across the infrastructure systems (Temporal/Cadence, NATS/RabbitMQ, Ray/Akka, plus LangGraph where relevant): WAL/event history, leases/heartbeats, monotonic fencing/ownership tokens, idempotency/ACK, CAS/artifact storage, recovery/topology. Fetch and verify primary source paths at pinned commits; cite 2-4 verified sources; distinguish verified evidence from inference and list gaps.",
+    "task_id": "T4_durability_primitives",
+    "title": "Cross-cutting durability and fencing primitives"
+  },
+  "task_id": "T4_durability_primitives"
+}

@@ -1,0 +1,203 @@
+{
+  "counts": {
+    "emails": 22,
+    "home_paths": 24
+  },
+  "files": [
+    {
+      "original_sha256": "821fdf892903fd7f3ff2a5be453abeba0e331223bfd52207443d1d4affdf6806",
+      "path": "artifacts/T1_durable_workflows.json",
+      "redactions": {},
+      "sanitized_sha256": "42133574e3bd3ffd18c48598dce7c81237c316886c4e7d2f15bbcc1295560342"
+    },
+    {
+      "original_sha256": "611751239d75f88bbb62d09a1d248aa497508ab57fddd87283a2d8589a11c2a7",
+      "path": "artifacts/T2_message_brokers.json",
+      "redactions": {},
+      "sanitized_sha256": "e080425efd92e6d4d19e8bebd9462303e4b258cb5d613458929501e11f823f38"
+    },
+    {
+      "original_sha256": "d03b027f593cad1249f7d727b3cc8d03f97d8eee5fef039ee53bb6cadf36957a",
+      "path": "artifacts/T3_distributed_actors.json",
+      "redactions": {},
+      "sanitized_sha256": "3e76f96f210bb04cb6e1df768b27493059d7e915ea90a162dca558b2f7f6d7f9"
+    },
+    {
+      "original_sha256": "eed64d191584254f18a60cdfc9259cb3fd5146c675d2e2184d9fdd23a663547f",
+      "path": "artifacts/T4_durability_primitives.json",
+      "redactions": {},
+      "sanitized_sha256": "6bb7d744504cda59204731f896d60f42f193e67214e3091133d724a7523f3917"
+    },
+    {
+      "original_sha256": "260a50f791d9bf2ad7dfe95a50863d8b7337cfaae4e1dae65e59f2b3690e521f",
+      "path": "artifacts/T5_multi_agent_frameworks.json",
+      "redactions": {},
+      "sanitized_sha256": "7d4c6829f4d50cd311aae25e294668038559d9b35d12e3549ba1584dd66806df"
+    },
+    {
+      "original_sha256": "2a18b88a7d083048b2f0f9308a530637478d538c523caafc12640eec8b0f3918",
+      "path": "artifacts/T6_minimalist_swarms.json",
+      "redactions": {},
+      "sanitized_sha256": "7a534e8c909ad3bc0b202c40f367f9d49ce14f5fa33e06235c0839a8c387f8f9"
+    },
+    {
+      "original_sha256": "0cfa136798efd20eeafd27baf7974d5dfe358913f7dad55c9ffb92fee0a3f00c",
+      "path": "artifacts/T7_agent_protocols.json",
+      "redactions": {},
+      "sanitized_sha256": "e7fabe7f4bdc08fd68ccf32ac1824acde4a5b2a8213b0efceda6af37bf7dbc1f"
+    },
+    {
+      "original_sha256": "702ddcca52c5d36197bf19a78b5f3360ef45c9c5150c604fb91d3e11cc24706d",
+      "path": "artifacts/T8_synthesis.md",
+      "redactions": {},
+      "sanitized_sha256": "702ddcca52c5d36197bf19a78b5f3360ef45c9c5150c604fb91d3e11cc24706d"
+    },
+    {
+      "original_sha256": "d39b165487b155ca03e67d7f8d6d72d704de8a49e23acfcd565ecfce8eb66eda",
+      "path": "call_transcripts/0dc47ae7-cb00-4d36-bb7b-9005f3da0f74.jsonl",
+      "redactions": {
+        "emails": 20
+      },
+      "sanitized_sha256": "4af8a24826b77edbbd495f10614c41e34cd199efe0a851ce1bb1045fdead81e2"
+    },
+    {
+      "original_sha256": "2cb732ae06686e3b589864b08bab7fc1ce6e36ae9ce9810d1f4ba11efc108623",
+      "path": "call_transcripts/1188fea6-a41e-487f-8a70-9eb6ba420dc1.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "75b1a2b94ee3be29e155f0aa3b11dd80ffbdc9f80dcc4b85a31c87501eac668b"
+    },
+    {
+      "original_sha256": "cdbd2eb25cba49bc8894b3a63a883905ccd668bb5f3c1fbcd0b1c2e67d8400f0",
+      "path": "call_transcripts/127eca57-53c1-43c5-8ecf-3e77bc0f9f6a.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "cab77a86b9c3ee719c4fa8c0381a1b253f5501de8b03873878728561dcce214b"
+    },
+    {
+      "original_sha256": "15b0f447f332c195780d645f6dd2e1d71cc9e936209d4d0b6a105521119ad864",
+      "path": "call_transcripts/19ca98d4-1185-46c8-bb40-510cd9a42056.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "21b9823a1b99085bf5e5713f56c0a925f00b722acda703c8f212b28cc615a42a"
+    },
+    {
+      "original_sha256": "7ba0fc9371c910f3298fb9432306349a1975e62278c00971f3b3e0aa016e3721",
+      "path": "call_transcripts/87e2c726-f807-4e2f-9859-ac297927b03e.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "8b22906f31feb1a0287482fb575ca7ae990aa3896caa9cc0bbc149f9af09b138"
+    },
+    {
+      "original_sha256": "0c0ffb86b16b74fcea82cebd28ebb06e94cf1a74c50f71c6d8d1f6eccfb8e191",
+      "path": "call_transcripts/c6e9da17-8e71-4906-be5d-4e1e276a9c9a.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "a5981983f3426b520b804442891874d573ceefcf1e113a1463aa5e7b091feb17"
+    },
+    {
+      "original_sha256": "d4187284b6ad5bc6f0b1a81cb6fe3cb84e6199a63619ecc02be1a25c0d7ba918",
+      "path": "call_transcripts/d14d2c55-ab59-4c0c-b6d4-7f48abda97a5.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "c35bc4da69eeeb3a51d81d8cda9633773414b904ee4aa1d401a1914a351b4001"
+    },
+    {
+      "original_sha256": "cd09429fb1ebddbd4f876e52e695e619ccd626bba5dd2032e0ba735cbd4e9383",
+      "path": "call_transcripts/ed2902ad-4288-4664-adf9-290eb5aea67e.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "9b849f2dd4e69c85d83e16dc88f2a8b93a89cb3ffecf3cfebb1677ca5240bc99"
+    },
+    {
+      "original_sha256": "5966cc2dd035851b553ed1272fefdeb87e43a1800c606eeff5e1f4aaa5e99737",
+      "path": "events.jsonl",
+      "redactions": {
+        "home_paths": 8
+      },
+      "sanitized_sha256": "9a29179702cb2825cb1cfcb10269baca954519dd0f9bc69c81bbea7923f8ea5b"
+    },
+    {
+      "original_sha256": "058dc2cb886c405ea28dbb37021041e1cc7af50c198a733899a98928cdd06668",
+      "path": "raw_calls/lead-T8_synthesis-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "09ebe3721c3bfbff56c219b15511b0e8f395373a6aa60636b1d5a558167256d7"
+    },
+    {
+      "original_sha256": "e4ced126119eb1e3e5ff820994e7533b4dd7dfe7559dbdee95b48a849f9dc1bf",
+      "path": "raw_calls/worker-1-T3_distributed_actors-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "1b25c435f2216ded37d387ea0efe4c1a57c444413dbb0c41ac9bbe222e877a9e"
+    },
+    {
+      "original_sha256": "648f6b71778e740b127b1b6c23eeba25d12eb98df09ae487b101b3121bc47885",
+      "path": "raw_calls/worker-1-T4_durability_primitives-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "75cae3b798cffa43a12a2a14ab1e61ec0feef1510e629495ec21ce0ef065d433"
+    },
+    {
+      "original_sha256": "68ca2a4b12e86aae3820b6c551592bb0a91bba1e26558ed7df6d49b77d97df23",
+      "path": "raw_calls/worker-1-T7_agent_protocols-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "da1acafa0e06f9c3ce44b1d7f2921dd044acec158f5a0905651041650626875d"
+    },
+    {
+      "original_sha256": "d840f6b7a1f91ecfc7472e76d6e8827e54655769628f4d582c8e4fd0512a7bfa",
+      "path": "raw_calls/worker-2-T2_message_brokers-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "11be77fb113d9f6a4a007334808da43bff670a40279288e686579eee4dbdd4eb"
+    },
+    {
+      "original_sha256": "5b308c7352af7fab06552b65abf14669bb6cc04ca68cbc2eaf60acced6ad52d4",
+      "path": "raw_calls/worker-2-T5_multi_agent_frameworks-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "25f67bbad2b41540d65db516e804f175adde833b1a3e8c76b048d4a9158ca4f6"
+    },
+    {
+      "original_sha256": "8e641c0e980e7bc569fe886705dc3fc4f878e10bc1df6b9e7f5e87d34cc59b8d",
+      "path": "raw_calls/worker-3-T1_durable_workflows-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "229bae2b91490e5625d4e9ffed74831b302924c7d9218a8b06a039e36bc28676"
+    },
+    {
+      "original_sha256": "45eb8c01c2b29deda726965143520ba89e433d94e5b8a04b0a9ea118dfa76ea6",
+      "path": "raw_calls/worker-3-T6_minimalist_swarms-attempt1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "e8eeb843d309da5989b79f2c1671a9bbd67e4b5f5e9bea0431c20c5df2208c4d"
+    },
+    {
+      "original_sha256": "702ddcca52c5d36197bf19a78b5f3360ef45c9c5150c604fb91d3e11cc24706d",
+      "path": "report.md",
+      "redactions": {},
+      "sanitized_sha256": "702ddcca52c5d36197bf19a78b5f3360ef45c9c5150c604fb91d3e11cc24706d"
+    },
+    {
+      "original_sha256": "f60acd67bdca6f4752ec0cf61f0fa037f53d30b3c12854ca51869d35efc594e1",
+      "path": "run_summary.json",
+      "redactions": {
+        "home_paths": 8
+      },
+      "sanitized_sha256": "ba63e4ad20b48afc1be14cfe2b7fee5c70c82632fda0142d02e1205cb69d3a87"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/arms/B_mansio",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results/B_mansio"
+}

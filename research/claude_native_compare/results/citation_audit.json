@@ -1,0 +1,489 @@
+{
+  "A_native": {
+    "arm_dir": "research/claude_native_compare/results/A_native",
+    "bad_commits": [],
+    "bad_paths": [
+      {
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "normalized_path": "common/persistence/dataInterfaces.go",
+        "repo": "cadence-workflow/cadence",
+        "source_path": "common/persistence/dataInterfaces.go",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/common/persistence/dataInterfaces.go"
+      },
+      {
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "normalized_path": "service/history/execution/historyManager.go",
+        "repo": "cadence-workflow/cadence",
+        "source_path": "service/history/execution/historyManager.go",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/service/history/execution/historyManager.go"
+      },
+      {
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "normalized_path": "service/history/queue/queue.go",
+        "repo": "cadence-workflow/cadence",
+        "source_path": "service/history/queue/queue.go",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/service/history/queue/queue.go"
+      },
+      {
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "normalized_path": "autogen/agentchat/groupchat.py",
+        "repo": "microsoft/autogen",
+        "source_path": "autogen/agentchat/groupchat.py",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/autogen/agentchat/groupchat.py"
+      },
+      {
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "normalized_path": "docs/specification",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "source_path": "docs/specification",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/docs/specification"
+      },
+      {
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "normalized_path": "schema/schema.json",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "source_path": "schema/schema.json",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/schema/schema.json"
+      },
+      {
+        "commit": "57eb4449db0fd947ffd304817e4e063bcf7adeb3",
+        "normalized_path": "doc/source/ray-core/actors.rst",
+        "repo": "ray-project/ray",
+        "source_path": "doc/source/ray-core/actors.rst",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/ray-project/ray/57eb4449db0fd947ffd304817e4e063bcf7adeb3/doc/source/ray-core/actors.rst"
+      },
+      {
+        "commit": "57eb4449db0fd947ffd304817e4e063bcf7adeb3",
+        "normalized_path": "src/ray/gcs/gcs_server/gcs_actor_manager.cc",
+        "repo": "ray-project/ray",
+        "source_path": "src/ray/gcs/gcs_server/gcs_actor_manager.cc (verified absent at this SHA, GCS actor scheduling in gcs_server/)",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/ray-project/ray/57eb4449db0fd947ffd304817e4e063bcf7adeb3/src/ray/gcs/gcs_server/gcs_actor_manager.cc"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "normalized_path": "common/persistence/dataInterfaces.go",
+        "repo": "temporalio/temporal",
+        "source_path": "common/persistence/dataInterfaces.go",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/common/persistence/dataInterfaces.go"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "normalized_path": "service/history/historyEngine.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/history/historyEngine.go:1-80",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/service/history/historyEngine.go"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "normalized_path": "service/matching/matchingEngine.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/matching/matchingEngine.go",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/service/matching/matchingEngine.go"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "normalized_path": "service/matching/taskQueueManager.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/matching/taskQueueManager.go:1-100",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/service/matching/taskQueueManager.go"
+      }
+    ],
+    "bad_urls": {
+      "https://raw.githubusercontent.com/temporalio/temporal/v1.34.0-170.0/service/history/historyEngine.go": 404
+    },
+    "commit_checks": [
+      {
+        "commit": "a7ebe0ca46a55d62270b959942e6698727e400aa",
+        "repo": "akka/akka",
+        "status": 200,
+        "url": "https://github.com/akka/akka/commit/a7ebe0ca46a55d62270b959942e6698727e400aa"
+      },
+      {
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "repo": "cadence-workflow/cadence",
+        "status": 200,
+        "url": "https://github.com/cadence-workflow/cadence/commit/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c"
+      },
+      {
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "repo": "microsoft/autogen",
+        "status": 200,
+        "url": "https://github.com/microsoft/autogen/commit/8390985108cb1e3881f5f7297765758d8ad2540c"
+      },
+      {
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "status": 200,
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/4f01812225e7f3862d9ebf19de6b8e173e253102"
+      },
+      {
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "repo": "nats-io/nats-server",
+        "status": 200,
+        "url": "https://github.com/nats-io/nats-server/commit/99d56b4888e14d33fa42bae3cf9cc3e81607291f"
+      },
+      {
+        "commit": "c10021686a2dd7ea2b55800da1906cfe8065fcfc",
+        "repo": "rabbitmq/rabbitmq-server",
+        "status": 200,
+        "url": "https://github.com/rabbitmq/rabbitmq-server/commit/c10021686a2dd7ea2b55800da1906cfe8065fcfc"
+      },
+      {
+        "commit": "57eb4449db0fd947ffd304817e4e063bcf7adeb3",
+        "repo": "ray-project/ray",
+        "status": 200,
+        "url": "https://github.com/ray-project/ray/commit/57eb4449db0fd947ffd304817e4e063bcf7adeb3"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "repo": "temporalio/temporal",
+        "status": 200,
+        "url": "https://github.com/temporalio/temporal/commit/8e93fea2dcac3b517f0bd1d3522f85d745e81b05"
+      }
+    ],
+    "evidence_files": [
+      "research/claude_native_compare/results/A_native/evidence/T1_durable_workflows.json",
+      "research/claude_native_compare/results/A_native/evidence/T2_message_brokers.json",
+      "research/claude_native_compare/results/A_native/evidence/T3_distributed_actors.json",
+      "research/claude_native_compare/results/A_native/evidence/T4_durability_primitives.json",
+      "research/claude_native_compare/results/A_native/evidence/T5_multi_agent_frameworks.json",
+      "research/claude_native_compare/results/A_native/evidence/T6_minimalist_swarms.json",
+      "research/claude_native_compare/results/A_native/evidence/T7_agent_protocols.json",
+      "research/claude_native_compare/results/A_native/evidence/T8_synthesis.json"
+    ],
+    "path_checks_count": 35,
+    "report_chars": 13059,
+    "report_exists": true,
+    "unique_urls": 25,
+    "unresolved_paths_count": 6,
+    "url_status": {
+      "https://github.com/a2aproject/A2A": 200,
+      "https://github.com/akka/akka": 200,
+      "https://github.com/cadence-workflow/cadence": 200,
+      "https://github.com/crewAIInc/crewAI": 200,
+      "https://github.com/langchain-ai/langgraph": 200,
+      "https://github.com/microsoft/autogen": 200,
+      "https://github.com/modelcontextprotocol/modelcontextprotocol": 200,
+      "https://github.com/nats-io/nats-server": 200,
+      "https://github.com/nats-io/nats-server/blob/main/server/consumer.go": 200,
+      "https://github.com/nats-io/nats-server/blob/main/server/jetstream_cluster.go": 200,
+      "https://github.com/openai/swarm": 200,
+      "https://github.com/rabbitmq/rabbitmq-server": 200,
+      "https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbit/src/rabbit_queue_type.erl": 200,
+      "https://github.com/ray-project/ray": 200,
+      "https://github.com/temporalio/temporal": 200,
+      "https://github.com/temporalio/temporal/blob/main/common/persistence/data_interfaces.go": 200,
+      "https://github.com/temporalio/temporal/tree/main/service/history": 200,
+      "https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-actor/src/main/scala/akka/actor/Actor.scala": 200,
+      "https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-cluster/src/main/scala/akka/cluster/Cluster.scala": 200,
+      "https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-persistence/src/main/scala/akka/persistence/PersistentActor.scala": 200,
+      "https://raw.githubusercontent.com/langchain-ai/langgraph/main/libs/checkpoint/langgraph/checkpoint/base/__init__.py": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/v2.15.4/server/jetstream_api.go": 200,
+      "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/v4.1.0/deps/rabbit/src/rabbit_quorum_queue.erl": 200,
+      "https://raw.githubusercontent.com/ray-project/ray/57eb4449db0fd947ffd304817e4e063bcf7adeb3/python/ray/actor.py": 200,
+      "https://raw.githubusercontent.com/temporalio/temporal/v1.34.0-170.0/service/history/historyEngine.go": 404
+    }
+  },
+  "A_recovery": {
+    "arm_dir": "research/claude_native_compare/results/A_recovery",
+    "bad_commits": [],
+    "bad_paths": [],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "repo": "openai/swarm",
+        "status": 200,
+        "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
+      }
+    ],
+    "evidence_files": [
+      "research/claude_native_compare/results/A_recovery/evidence/R1_recovery_probe.json"
+    ],
+    "path_checks_count": 2,
+    "report_chars": 0,
+    "report_exists": false,
+    "unique_urls": 2,
+    "unresolved_paths_count": 0,
+    "url_status": {
+      "https://github.com/openai/swarm": 200,
+      "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md": 200
+    }
+  },
+  "B_mansio": {
+    "arm_dir": "research/claude_native_compare/results/B_mansio",
+    "bad_commits": [],
+    "bad_paths": [
+      {
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "normalized_path": "common/persistence/dataInterfaces.go",
+        "repo": "cadence-workflow/cadence",
+        "source_path": "common/persistence/dataInterfaces.go: shard/lease interfaces",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/common/persistence/dataInterfaces.go"
+      },
+      {
+        "commit": "d317b76f78e86e071d00c4f4f8b76932b851ada4",
+        "normalized_path": "src/crewai/crew.py",
+        "repo": "crewAIInc/crewAI",
+        "source_path": "src/crewai/crew.py:1-60 (Crew orchestration)",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/crewAIInc/crewAI/d317b76f78e86e071d00c4f4f8b76932b851ada4/src/crewai/crew.py"
+      },
+      {
+        "commit": "d317b76f78e86e071d00c4f4f8b76932b851ada4",
+        "normalized_path": "src/crewai/flow/flow.py",
+        "repo": "crewAIInc/crewAI",
+        "source_path": "src/crewai/flow/flow.py (Flow event-driven control)",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/crewAIInc/crewAI/d317b76f78e86e071d00c4f4f8b76932b851ada4/src/crewai/flow/flow.py"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "normalized_path": "common/persistence/historyStore.go",
+        "repo": "temporalio/temporal",
+        "source_path": "common/persistence/historyStore.go (expected, not fetched - 404 on raw path)",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/common/persistence/historyStore.go"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "normalized_path": "service/history/historyEngine.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/history/historyEngine.go",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/service/history/historyEngine.go"
+      }
+    ],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "repo": "akka/akka",
+        "status": 200,
+        "url": "https://github.com/akka/akka/commit/5766a34d1b2ed71805f2f518db03836a205a6749"
+      },
+      {
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "repo": "cadence-workflow/cadence",
+        "status": 200,
+        "url": "https://github.com/cadence-workflow/cadence/commit/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c"
+      },
+      {
+        "commit": "d317b76f78e86e071d00c4f4f8b76932b851ada4",
+        "repo": "crewAIInc/crewAI",
+        "status": 200,
+        "url": "https://github.com/crewAIInc/crewAI/commit/d317b76f78e86e071d00c4f4f8b76932b851ada4"
+      },
+      {
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "repo": "google-a2a/A2A",
+        "status": 200,
+        "url": "https://github.com/google-a2a/A2A/commit/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9"
+      },
+      {
+        "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "repo": "langchain-ai/langgraph",
+        "status": 200,
+        "url": "https://github.com/langchain-ai/langgraph/commit/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e"
+      },
+      {
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "repo": "microsoft/autogen",
+        "status": 200,
+        "url": "https://github.com/microsoft/autogen/commit/8390985108cb1e3881f5f7297765758d8ad2540c"
+      },
+      {
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "status": 200,
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/4f01812225e7f3862d9ebf19de6b8e173e253102"
+      },
+      {
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "repo": "nats-io/nats-server",
+        "status": 200,
+        "url": "https://github.com/nats-io/nats-server/commit/99d56b4888e14d33fa42bae3cf9cc3e81607291f"
+      },
+      {
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "repo": "openai/swarm",
+        "status": 200,
+        "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
+      },
+      {
+        "commit": "c10021686a2dd7ea2b55800da1906cfe8065fcfc",
+        "repo": "rabbitmq/rabbitmq-server",
+        "status": 200,
+        "url": "https://github.com/rabbitmq/rabbitmq-server/commit/c10021686a2dd7ea2b55800da1906cfe8065fcfc"
+      },
+      {
+        "commit": "51c296bc06bfd21bae23eb716e5464387d5fc282",
+        "repo": "ray-project/ray",
+        "status": 200,
+        "url": "https://github.com/ray-project/ray/commit/51c296bc06bfd21bae23eb716e5464387d5fc282"
+      },
+      {
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "repo": "temporalio/temporal",
+        "status": 200,
+        "url": "https://github.com/temporalio/temporal/commit/8e93fea2dcac3b517f0bd1d3522f85d745e81b05"
+      }
+    ],
+    "evidence_files": [
+      "research/claude_native_compare/results/B_mansio/artifacts/T1_durable_workflows.json",
+      "research/claude_native_compare/results/B_mansio/artifacts/T2_message_brokers.json",
+      "research/claude_native_compare/results/B_mansio/artifacts/T3_distributed_actors.json",
+      "research/claude_native_compare/results/B_mansio/artifacts/T4_durability_primitives.json",
+      "research/claude_native_compare/results/B_mansio/artifacts/T5_multi_agent_frameworks.json",
+      "research/claude_native_compare/results/B_mansio/artifacts/T6_minimalist_swarms.json",
+      "research/claude_native_compare/results/B_mansio/artifacts/T7_agent_protocols.json"
+    ],
+    "path_checks_count": 44,
+    "report_chars": 19899,
+    "report_exists": true,
+    "unique_urls": 37,
+    "unresolved_paths_count": 6,
+    "url_status": {
+      "https://api.github.com/repos/uber/cadence": 200,
+      "https://github.com/akka/akka": 200,
+      "https://github.com/cadence-workflow/cadence": 200,
+      "https://github.com/crewAIInc/crewAI": 200,
+      "https://github.com/google-a2a/A2A": 200,
+      "https://github.com/langchain-ai/langgraph": 200,
+      "https://github.com/microsoft/autogen": 200,
+      "https://github.com/modelcontextprotocol/modelcontextprotocol": 200,
+      "https://github.com/nats-io/nats-server": 200,
+      "https://github.com/openai/swarm": 200,
+      "https://github.com/rabbitmq/rabbitmq-server": 200,
+      "https://github.com/ray-project/ray": 200,
+      "https://github.com/temporalio/temporal": 200,
+      "https://raw.githubusercontent.com/akka/akka/5766a34d1b2ed71805f2f518db03836a205a6749/akka-actor/src/main/scala/akka/actor/Actor.scala": 200,
+      "https://raw.githubusercontent.com/akka/akka/main/README.md": 200,
+      "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/README.md": 200,
+      "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/service/history/shard/context.go": 200,
+      "https://raw.githubusercontent.com/google-a2a/A2A/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9/README.md": 200,
+      "https://raw.githubusercontent.com/google-a2a/A2A/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9/specification/a2a.proto": 200,
+      "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/README.md": 200,
+      "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/graph/state.py": 200,
+      "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/README.md": 200,
+      "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-core/src/autogen_core/_agent_runtime.py": 200,
+      "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/README.md": 200,
+      "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/schema/2026-07-28/schema.ts": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/consumer.go": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/jetstream_api.go": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/memstore.go": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/stream.go": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/main/server/jetstream_cluster.go": 200,
+      "https://raw.githubusercontent.com/openai/swarm/main/README.md": 200,
+      "https://raw.githubusercontent.com/openai/swarm/main/swarm/core.py": 200,
+      "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/c10021686a2dd7ea2b55800da1906cfe8065fcfc/deps/rabbit/src/rabbit_quorum_queue.erl": 200,
+      "https://raw.githubusercontent.com/ray-project/ray/51c296bc06bfd21bae23eb716e5464387d5fc282/python/ray/actor.py": 200,
+      "https://raw.githubusercontent.com/ray-project/ray/master/README.md": 200,
+      "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/README.md": 200,
+      "https://raw.githubusercontent.com/temporalio/temporal/main/README.md": 200
+    }
+  },
+  "B_recovery": {
+    "arm_dir": "research/claude_native_compare/results/B_recovery",
+    "bad_commits": [],
+    "bad_paths": [],
+    "bad_urls": {},
+    "commit_checks": [],
+    "evidence_files": [],
+    "path_checks_count": 0,
+    "report_chars": 0,
+    "report_exists": false,
+    "unique_urls": 0,
+    "unresolved_paths_count": 0,
+    "url_status": {}
+  },
+  "C_hybrid": {
+    "arm_dir": "research/claude_native_compare/results/C_hybrid",
+    "bad_commits": [],
+    "bad_paths": [
+      {
+        "commit": "5c8e7d4b4b0b3d781048f69fc41905043b6ac3d4",
+        "normalized_path": "src/ray/gcs/gcs_server/gcs_actor_manager.cc",
+        "repo": "ray-project/ray",
+        "source_path": "src/ray/gcs/gcs_server/gcs_actor_manager.cc",
+        "status": 404,
+        "url": "https://raw.githubusercontent.com/ray-project/ray/5c8e7d4b4b0b3d781048f69fc41905043b6ac3d4/src/ray/gcs/gcs_server/gcs_actor_manager.cc"
+      }
+    ],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "repo": "akka/akka",
+        "status": 200,
+        "url": "https://github.com/akka/akka/commit/5766a34d1b2ed71805f2f518db03836a205a6749"
+      },
+      {
+        "commit": "5c8e7d4b4b0b3d781048f69fc41905043b6ac3d4",
+        "repo": "ray-project/ray",
+        "status": 200,
+        "url": "https://github.com/ray-project/ray/commit/5c8e7d4b4b0b3d781048f69fc41905043b6ac3d4"
+      }
+    ],
+    "evidence_files": [
+      "research/claude_native_compare/results/C_hybrid/evidence/T2_message_brokers.json",
+      "research/claude_native_compare/results/C_hybrid/evidence/T3_distributed_actors.json"
+    ],
+    "path_checks_count": 6,
+    "report_chars": 0,
+    "report_exists": false,
+    "unique_urls": 10,
+    "unresolved_paths_count": 0,
+    "url_status": {
+      "https://api.github.com/repos/ray-project/ray/tags": 200,
+      "https://api.github.com/repositories/130013/tags": 200,
+      "https://github.com/akka/akka": 200,
+      "https://github.com/nats-io/nats-server/blob/v2.15.4/server/jetstream_api.go": 200,
+      "https://github.com/nats-io/nats-server/blob/v2.15.4/server/jetstream_cluster.go": 200,
+      "https://github.com/rabbitmq/rabbitmq-server/blob/v4.4.2/deps/rabbit/src/rabbit_queue_type.erl": 200,
+      "https://github.com/rabbitmq/rabbitmq-server/blob/v4.4.2/deps/rabbit/src/rabbit_quorum_queue.erl": 200,
+      "https://github.com/ray-project/ray": 200,
+      "https://raw.githubusercontent.com/akka/akka/main/akka-actor/src/main/scala/akka/actor/Actor.scala": 200,
+      "https://raw.githubusercontent.com/ray-project/ray/ray-2.61.0/python/ray/actor.py": 200
+    }
+  },
+  "C_recovery": {
+    "arm_dir": "research/claude_native_compare/results/C_recovery",
+    "bad_commits": [],
+    "bad_paths": [],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "repo": "openai/swarm",
+        "status": 200,
+        "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
+      }
+    ],
+    "evidence_files": [
+      "research/claude_native_compare/results/C_recovery/evidence/R1_recovery_probe.json"
+    ],
+    "path_checks_count": 2,
+    "report_chars": 0,
+    "report_exists": false,
+    "unique_urls": 2,
+    "unresolved_paths_count": 0,
+    "url_status": {
+      "https://github.com/openai/swarm": 200,
+      "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md": 200
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "evidence": {
+    "agent": "beta",
+    "comparison": {
+      "ack_redelivery_backpressure": "NATS AckPolicy (Explicit/None/All), MaxDeliver + JSAdvisoryConsumerMaxDeliveryExceed, flow control; RabbitMQ ackRequired, x-delivery-limit (default 20), prefetch QoS backpressure.",
+      "clustering": "NATS supercluster leaf nodes + JetStream clustering; RabbitMQ Erlang clustering, quorum queues require odd majority.",
+      "crash_recovery": "NATS filestore replay + consumer state snapshots; RabbitMQ quorum log replay via Ra.",
+      "durable_streams_queues": "NATS JetStream streams persisted to file store (memstore.go + filestore.go), consumers durable/ephemeral; RabbitMQ quorum queues Ra-replicated, classic queues deprecated.",
+      "gaps": "NATS lacks transactions; RabbitMQ lacks global ordering across queues.",
+      "lease_fencing": "NATS JetStream RAFT leader fencing via jetstream_cluster.go; RabbitMQ quorum queue leader via Ra, no external fencing token."
+    },
+    "repos": [
+      {
+        "code_paths": [
+          "server/jetstream_api.go",
+          "server/jetstream_cluster.go",
+          "server/memstore.go"
+        ],
+        "evidence": "JetStream durable consumer, AckPolicy/MaxDeliver, clustering via jetstream_cluster.go; memstore=file+memory stores",
+        "repo": "nats-io/nats-server",
+        "sha": "0045630c9d65e23d6173642b071d4c5d78d0de87",
+        "tag": "v2.15.4"
+      },
+      {
+        "code_paths": [
+          "deps/rabbit/src/rabbit_quorum_queue.erl",
+          "deps/rabbit/src/rabbit_queue_type.erl"
+        ],
+        "evidence": "Quorum queues with delivery_limit, ackRequired, recovery via Ra log; classic mirrored removal in 4.x",
+        "repo": "rabbitmq/rabbitmq-server",
+        "sha": "9ece0b3d054e805f36f769de1b0412b94cdc7244",
+        "tag": "v4.4.2"
+      }
+    ],
+    "sources": [
+      "https://github.com/nats-io/nats-server/tree/v2.15.4/server/jetstream_api.go",
+      "https://github.com/nats-io/nats-server/tree/v2.15.4/server/jetstream_cluster.go",
+      "https://github.com/rabbitmq/rabbitmq-server/tree/v4.4.2/deps/rabbit/src/rabbit_quorum_queue.erl",
+      "https://github.com/rabbitmq/rabbitmq-server/tree/v4.4.2/deps/rabbit/src/rabbit_queue_type.erl"
+    ],
+    "task_id": "T2_message_brokers",
+    "verified_at": "2026-12-21"
+  },
+  "findings": [
+    {
+      "claim": "AckPolicy/MaxDeliver/durable endpoints verified",
+      "date_text": "2026-12-21",
+      "observed_at": "2026-12-21",
+      "relevance": "Direct code evidence for durable messaging/ACK/clustering",
+      "source_title": "NATS JetStream durable consumers",
+      "summary": "AckPolicy/MaxDeliver/durable endpoints verified",
+      "title": "NATS JetStream durable consumers",
+      "url": "https://github.com/nats-io/nats-server/blob/v2.15.4/server/jetstream_api.go"
+    },
+    {
+      "claim": "Raft clustering and fencing",
+      "date_text": "2026-12-21",
+      "observed_at": "2026-12-21",
+      "relevance": "Direct code evidence for durable messaging/ACK/clustering",
+      "source_title": "NATS JetStream clustering",
+      "summary": "Raft clustering and fencing",
+      "title": "NATS JetStream clustering",
+      "url": "https://github.com/nats-io/nats-server/blob/v2.15.4/server/jetstream_cluster.go"
+    },
+    {
+      "claim": "delivery_limit, recovery, quorum via Ra",
+      "date_text": "2026-12-21",
+      "observed_at": "2026-12-21",
+      "relevance": "Direct code evidence for durable messaging/ACK/clustering",
+      "source_title": "RabbitMQ quorum queues",
+      "summary": "delivery_limit, recovery, quorum via Ra",
+      "title": "RabbitMQ quorum queues",
+      "url": "https://github.com/rabbitmq/rabbitmq-server/blob/v4.4.2/deps/rabbit/src/rabbit_quorum_queue.erl"
+    },
+    {
+      "claim": "queue type abstraction",
+      "date_text": "2026-12-21",
+      "observed_at": "2026-12-21",
+      "relevance": "Direct code evidence for durable messaging/ACK/clustering",
+      "source_title": "RabbitMQ queue types",
+      "summary": "queue type abstraction",
+      "title": "RabbitMQ queue types",
+      "url": "https://github.com/rabbitmq/rabbitmq-server/blob/v4.4.2/deps/rabbit/src/rabbit_queue_type.erl"
+    }
+  ]
+}

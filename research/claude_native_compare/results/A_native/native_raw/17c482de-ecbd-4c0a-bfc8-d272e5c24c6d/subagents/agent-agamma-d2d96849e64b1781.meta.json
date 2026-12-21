@@ -1,0 +1,17 @@
+{
+  "agentType": "gamma",
+  "color": "green",
+  "description": "Spawn gamma P2 tasks",
+  "isBuiltIn": false,
+  "model": "sonnet",
+  "name": "gamma",
+  "permissionMode": "default",
+  "pickedEffortModel": "sonnet",
+  "planModeRequired": false,
+  "requestNonInteractive": true,
+  "requestShape": "background",
+  "spawnDepth": 0,
+  "spawnedAgentType": "general-purpose",
+  "taskKind": "in_process_teammate",
+  "teamName": "session-17c482de"
+}

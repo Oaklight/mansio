@@ -1,0 +1,540 @@
+{
+  "checks": {
+    "agents_claimed": [
+      "worker-1",
+      "worker-2"
+    ],
+    "all_tasks_acked": false,
+    "message_send_events": 0,
+    "model_call_errors": 0,
+    "stale_fence_events": 2,
+    "task_decompose_events": 0,
+    "tasks_by_status": {
+      "acked": 1,
+      "dead": 1
+    }
+  },
+  "config": {
+    "arm": "B_mansio_recovery",
+    "budget_exceeded": false,
+    "caps": {
+      "api_turns": 20,
+      "cli_invocations": 4,
+      "cost_usd": 2.0,
+      "tokens": 150000,
+      "wall_s": 300
+    },
+    "concurrency_research_workers": 1,
+    "lead_result": null,
+    "lease_ms": 10000,
+    "matched_constraints_sha256": "ddc7f9f04f0d65b34d6de6130d7005e28023bd121c61076f6aa8a7d87b750e6d",
+    "max_budget_usd_per_invocation": 0.8,
+    "max_turns_per_invocation": 12,
+    "model_contexts": 1,
+    "model_requested": "sonnet",
+    "recovery_probe": true,
+    "run_source": {
+      "branch": "research/claude-native-three-arm",
+      "dirty": false,
+      "head": "ee1ebe3cbb5419390da94f01eea1c80f41684edf"
+    },
+    "scripted_workload": true,
+    "tools": [
+      "Bash"
+    ],
+    "unknown_cost": true,
+    "unknown_cost_reason": "SIGKILL during recovery probe may interrupt an in-flight model call; killed attempt usage/cost is unknown",
+    "unknown_tokens": true,
+    "wall_s": 252.363,
+    "worker_returncodes": {
+      "worker-1": -9,
+      "worker-2": 0
+    }
+  },
+  "events": [
+    {
+      "agent_id": "coordinator",
+      "host": "pding-x1",
+      "kind": "objective",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2169890,
+      "setup_context_only": true,
+      "task_id": "objective",
+      "ts_ms": 1797884008176
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "R1_recovery_probe",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2169890,
+      "project": "P2",
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884008176
+    },
+    {
+      "agent_id": "worker-1",
+      "command": [
+        "/usr/bin/python",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-1",
+        "--db",
+        "/tmp/mansio-arm-runs/B_recovery/run/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-arm-runs/B_recovery/run/cas",
+        "--events",
+        "/tmp/mansio-arm-runs/B_recovery/run/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-arm-runs/B_recovery/run/calls",
+        "--lease-ms",
+        "10000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "12",
+        "--max-budget-usd",
+        "0.8",
+        "--call-timeout-s",
+        "300",
+        "--worker-timeout-s",
+        "120",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-1-pid-2169894",
+      "pid": 2169894,
+      "ts_ms": 1797884008177
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "lease_ms": 10000,
+      "op": "worker_start",
+      "owner": "worker-1-2169894-ed650272",
+      "pid": 2169894,
+      "requested_model": "sonnet",
+      "ts_ms": 1797884008226
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797884018226,
+      "message_id": "R1_recovery_probe",
+      "op": "claim",
+      "owner": "worker-1-2169894-ed650272",
+      "parent_task_id": null,
+      "pid": 2169894,
+      "revision": 2,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884008227
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-1-2169894-ed650272",
+      "pid": 2169894,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884008227
+    },
+    {
+      "host": "pding-x1",
+      "killed_at_claim": true,
+      "op": "intervention_kill",
+      "partial_call_files": [],
+      "partial_transcript_files": [],
+      "pid": 2169894,
+      "signal": "SIGKILL",
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884008229,
+      "unknown_cost": true,
+      "unknown_cost_reason": "SIGKILL during recovery probe may interrupt an in-flight model call; killed attempt usage/cost is unknown",
+      "unknown_tokens": true
+    },
+    {
+      "agent_id": "worker-2",
+      "command": [
+        "/usr/bin/python",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-2",
+        "--db",
+        "/tmp/mansio-arm-runs/B_recovery/run/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-arm-runs/B_recovery/run/cas",
+        "--events",
+        "/tmp/mansio-arm-runs/B_recovery/run/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-arm-runs/B_recovery/run/calls",
+        "--lease-ms",
+        "10000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "12",
+        "--max-budget-usd",
+        "0.8",
+        "--call-timeout-s",
+        "300",
+        "--worker-timeout-s",
+        "180",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-2-pid-2170025",
+      "pid": 2170025,
+      "ts_ms": 1797884020231
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "lease_ms": 10000,
+      "op": "worker_start",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "requested_model": "sonnet",
+      "ts_ms": 1797884020294
+    },
+    {
+      "agent_id": "worker-2",
+      "dead": 0,
+      "host": "pding-x1",
+      "op": "recover_expired",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "requeued": 1,
+      "ts_ms": 1797884020294
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 2,
+      "dependencies": [],
+      "fence": 2,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797884030294,
+      "message_id": "R1_recovery_probe",
+      "op": "claim",
+      "owner": "worker-2-2170025-3bf47132",
+      "parent_task_id": null,
+      "pid": 2170025,
+      "revision": 4,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884020294
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884020294
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "cost_usd": 0.16932,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 4,
+      "op": "model_call",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "prompt_sha256": "90a63e60d786b4621cbf2fb5724f9fa151097655eebbb794414cc40c5f439cfc",
+      "raw_path": "/tmp/mansio-arm-runs/B_recovery/run/calls/worker-2-R1_recovery_probe-attempt1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "bbcf65de-34f3-4631-80bb-4da0e13a58fb",
+      "subtype": "success",
+      "task_id": "R1_recovery_probe",
+      "timed_out": false,
+      "tokens_total": 23988,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-arm-runs-B-recovery-run-calls-worker-2-R1-recovery-probe-1/bbcf65de-34f3-4631-80bb-4da0e13a58fb.jsonl",
+      "transcript_sha256": "557463fe60d9f12fbd73a5b545ead3507c4374e693de8a1cb2fac4379445af85",
+      "ts_ms": 1797884085779,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 21519,
+        "iterations": [],
+        "output_tokens": 2469,
+        "output_tokens_details": {
+          "thinking_tokens": 150
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 65482.585
+    },
+    {
+      "agent_id": "worker-2",
+      "error": "stale claim on 'R1_recovery_probe': lease_expired",
+      "fence": 2,
+      "host": "pding-x1",
+      "op": "stale_fence",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "revision": 4,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884085779
+    },
+    {
+      "agent_id": "worker-2",
+      "dead": 0,
+      "host": "pding-x1",
+      "op": "recover_expired",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "requeued": 1,
+      "ts_ms": 1797884085980
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 3,
+      "dependencies": [],
+      "fence": 3,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797884095980,
+      "message_id": "R1_recovery_probe",
+      "op": "claim",
+      "owner": "worker-2-2170025-3bf47132",
+      "parent_task_id": null,
+      "pid": 2170025,
+      "revision": 6,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884085980
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884085980
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "cost_usd": 0.175975,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 3,
+      "op": "model_call",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "prompt_sha256": "90a63e60d786b4621cbf2fb5724f9fa151097655eebbb794414cc40c5f439cfc",
+      "raw_path": "/tmp/mansio-arm-runs/B_recovery/run/calls/worker-2-R1_recovery_probe-attempt1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "cfa951b3-6858-4fdc-8bea-e2b7b3203d3b",
+      "subtype": "success",
+      "task_id": "R1_recovery_probe",
+      "timed_out": false,
+      "tokens_total": 26283,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-arm-runs-B-recovery-run-calls-worker-2-R1-recovery-probe-1/cfa951b3-6858-4fdc-8bea-e2b7b3203d3b.jsonl",
+      "transcript_sha256": "96de16d93ddbbb7f174ef8550b9ecbf1dab8a73df1f54e88794a4a88858d12ba",
+      "ts_ms": 1797884150970,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 24055,
+        "iterations": [],
+        "output_tokens": 2228,
+        "output_tokens_details": {
+          "thinking_tokens": 91
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 64987.243
+    },
+    {
+      "agent_id": "worker-2",
+      "error": "stale claim on 'R1_recovery_probe': lease_expired",
+      "fence": 3,
+      "host": "pding-x1",
+      "op": "stale_fence",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "revision": 6,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884150970
+    },
+    {
+      "agent_id": "worker-2",
+      "dead": 1,
+      "host": "pding-x1",
+      "op": "recover_expired",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "requeued": 0,
+      "ts_ms": 1797884151171
+    },
+    {
+      "agent_id": "worker-2",
+      "claims_made": 2,
+      "host": "pding-x1",
+      "op": "worker_exit",
+      "owner": "worker-2-2170025-3bf47132",
+      "pid": 2170025,
+      "ts_ms": 1797884151371
+    }
+  ],
+  "generated_at": "2026-12-21T20:17:40.551859+00:00",
+  "host": "pding-x1",
+  "inbox": [],
+  "model_calls": 2,
+  "model_cost_usd": 0.345295,
+  "model_tokens_total": 50271,
+  "partial_call_files": [],
+  "partial_transcript_files": [],
+  "platform": "Linux-6.18.68-2-lts-x86_64-with-glibc2.44",
+  "python": "3.14.10",
+  "raw_calls": [
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "file": "worker-2-R1_recovery_probe-attempt1.json",
+      "prompt_sha256": "90a63e60d786b4621cbf2fb5724f9fa151097655eebbb794414cc40c5f439cfc",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "56744742529d87fe643fe31aa42e5e3b1e9075bf775e86096e264059de32d483",
+      "task_id": "R1_recovery_probe",
+      "timed_out": false,
+      "wall_ms": 64987.243
+    }
+  ],
+  "schema_version": 1,
+  "source": {
+    "branch": "research/claude-native-three-arm",
+    "dirty": false,
+    "head": "ee1ebe3cbb5419390da94f01eea1c80f41684edf"
+  },
+  "task_count": 2,
+  "tasks": [
+    {
+      "acked_at_ms": 1797884008176,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "coordinator-setup",
+      "claimed_at_ms": 1797884008176,
+      "created_at_ms": 1797884008175,
+      "fence": 1,
+      "lease_until_ms": 1797884013176,
+      "recipient": "board",
+      "result": {
+        "status": "setup-context-only"
+      },
+      "revision": 3,
+      "sender": "coordinator",
+      "spec": {
+        "dependencies": [],
+        "kind": "objective",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "prompt": "Conduct a bounded, evidence-based background literature and open-source architecture review for Mansio v1, a database-first durable multi-agent coordination layer (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts). Investigate actual open-source GitHub repositories, not only product docs or papers: temporalio/temporal, Cadence, nats-io/nats-server (JetStream), rabbitmq/rabbitmq-server, ray-project/ray, akka/akka, microsoft/autogen, langchain-ai/langgraph, OpenAI Swarm (verify availability), crewAIInc/crewAI, google-a2a/A2A (verify canonical org/name), and modelcontextprotocol/specification. Prioritize 5-8 high-value deep dives over a broad superficial list; use GitHub searches/API to discover additional direct comparators and verify repository names/tags/availability. For each repository, pin the verified commit SHA and/or tag, record GitHub URL and specific code paths, and compare: execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, and agent-to-agent communication. Identify gaps and evidence limits; avoid marketing claims. Produce a cited comparison matrix, design lessons for Mansio, and concise Related Work notes suitable for the mansio-paper. Every citation must be fetched and verified during the run; do not fabricate URLs, commits, paths, dates, or claims.",
+        "task_id": "objective",
+        "title": "Fixed matched objective context"
+      },
+      "status": "acked",
+      "task_id": "objective",
+      "updated_at_ms": 1797884008176
+    },
+    {
+      "acked_at_ms": null,
+      "artifact": null,
+      "attempt": 3,
+      "claim_owner": null,
+      "claimed_at_ms": null,
+      "created_at_ms": 1797884008176,
+      "fence": 3,
+      "lease_until_ms": null,
+      "recipient": "board",
+      "result": null,
+      "revision": 7,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797884008176,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P2",
+        "prompt": "Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether the repo is archived/deprecated, verify the commit exists, and return the literature JSON using the standard output schema with one finding and one repository entry.",
+        "task_id": "R1_recovery_probe",
+        "title": "Recovery probe: verify OpenAI Swarm repository availability/commit"
+      },
+      "status": "dead",
+      "task_id": "R1_recovery_probe",
+      "updated_at_ms": 1797884151171
+    }
+  ],
+  "unknown_cost": true,
+  "unknown_cost_reason": "SIGKILL during recovery probe may interrupt an in-flight model call; killed attempt usage/cost is unknown",
+  "unknown_tokens": true
+}
