@@ -67,6 +67,7 @@ events, final values `P1=95`, `P2=155`, no errors):
 - Correctness delta (`queue - L3`): 0.0; model calls delta 0; token delta 0
   (both 852 prompt + 960 completion; reasoning tokens included by the gateway
   metadata are part of completion totals as reported).
+- Call p50/p95 differ by <2 ms between protocols (n=2; raw per-call ranges overlap).
 - Wall mean delta (`queue - L3`): +21.820 ms; ranges nearly coincide (queue
   trial range is 6734.618–6743.650 ms) and the difference is tiny relative to
   per-call network/model variance. Not evidence of a latency difference.

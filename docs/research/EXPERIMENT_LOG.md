@@ -310,7 +310,7 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Results (4/4 trials ok):** both protocols 2/2 correct, 12 calls/trial,
   2 crash events/trial, final values `P1=95`/`P2=155`, 1812 tokens per protocol
   (906/trial; 852 prompt + 960 completion per protocol); wall mean 6717.314 ms (L3) vs 6739.134 ms
-  (queue+app), nearly identical ranges; call p50/p95 overlap. Cost unavailable (`cost_usd=null`). Code lines: L3 production
+  (queue+app), nearly identical ranges; call p50/p95 differ by <2 ms. Cost unavailable (`cost_usd=null`). Code lines: L3 production
   stack 2709 (workflow-specific 1218) vs baseline 1172 (queue 182 + app 279
   + shared artifacts 711). **Negative/equivalence result: no correctness,
   token, call, or material latency benefit shown for L3 on this bounded
