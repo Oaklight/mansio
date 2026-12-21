@@ -205,12 +205,70 @@ class MailboxQueue:
         finally:
             con.close()
 
-    def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
+    def _claim_specific(self, pid: str, agent_id: str, tid: str) -> Any:
+        """Claim one pending message by id in a single transaction.
+
+        Preserves mailbox invariants (attempt/fence/revision/timestamps) and
+        never touches blocked messages. Used only after a satisfiable pending
+        task has been identified by peeking.
+        """
         import sqlite3 as _sql
+        import time as _time
+
+        con = _sql.connect(str(self.db_path), timeout=10.0, isolation_level=None)
+        con.row_factory = _sql.Row
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            row = con.execute(
+                "SELECT * FROM mailbox_messages WHERE id=? AND recipient=? AND status='pending'",
+                (tid, pid),
+            ).fetchone()
+            if row is None:
+                con.execute("ROLLBACK")
+                return None
+            now = int(_time.time() * 1000)
+            cur = con.execute(
+                "UPDATE mailbox_messages SET status='claimed', attempt=attempt+1, "
+                "fence=fence+1, revision=revision+1, claim_owner=?, claimed_at_ms=?, "
+                "lease_until_ms=?, updated_at_ms=? WHERE id=? AND status='pending'",
+                (agent_id, now, now + self.lease_ms, now, tid),
+            )
+            if cur.rowcount != 1:
+                con.execute("ROLLBACK")
+                return None
+            con.execute("COMMIT")
+            r = con.execute("SELECT * FROM mailbox_messages WHERE id=?", (tid,)).fetchone()
+            from mansio_v1.mailbox import Claim as _Claim
+
+            return _Claim(
+                message_id=r["id"],
+                recipient=r["recipient"],
+                sender=r["sender"],
+                body=r["body"],
+                owner=r["claim_owner"],
+                fence=r["fence"],
+                revision=r["revision"],
+                attempt=r["attempt"],
+                claimed_at_ms=r["claimed_at_ms"],
+                lease_until_ms=r["lease_until_ms"],
+            )
+        except Exception:
+            try:
+                if con.in_transaction:
+                    con.execute("ROLLBACK")
+            except Exception:
+                pass
+            return None
+        finally:
+            con.close()
+
+    def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
         projects = [project_id] if project_id else ["P1", "P2", "P3"]
         for pid in projects:
-            # peek: find first pending task whose requires are satisfied, without claiming
-            done = self._done_ids(self._mbox())
+            mbox = self._mbox()
+            # Requeue expired claims without consuming a delivery attempt.
+            mbox.recover_expired(recipient=pid)
+            done = self._done_ids(mbox)
             pending = self._peek_pending(pid)
             target_id = None
             for row in pending:
@@ -218,80 +276,24 @@ class MailboxQueue:
                 if all(d in done for d in body.get("requires", [])):
                     target_id = row["id"]
                     break
-            mbox = self._mbox()
             if target_id is None:
-                c = mbox.claim(pid, agent_id, lease_ms=self.lease_ms)
-                if not c:
-                    continue
-                # reclaimed expired task: check if now satisfiable
-                body2 = __import__('json').loads(c.body)
-                done2 = self._done_ids(mbox)
-                if any(d not in done2 for d in body2.get('requires', [])):
-                    import sqlite3 as _sqx
-                    _con = _sqx.connect(str(self.db_path))
-                    try:
-                        _con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL WHERE id=? AND claim_owner=? AND fence=?", (c.message_id, agent_id, c.fence))
-                        _con.commit()
-                    finally:
-                        _con.close()
-                    continue
-                body = body2
-                with self._leases_lock:
-                    self._leases[c.message_id] = c
-                return __import__('mansio_v1.scheduler', fromlist=['Task']).Task(id=c.message_id, project_id=pid, title=body['title'], payload=body['payload'], requires=body['requires'], fence=c.fence)
-            c = mbox.claim(pid, agent_id, lease_ms=self.lease_ms)
-            if not c:
+                # Every pending task is dependency-blocked: leave all rows
+                # untouched (no claim, no attempt increment, no dead-letter).
                 continue
-            # if claimed task is not the satisfiable one, release it and retry
-            if c.message_id != target_id:
-                # release without attempt inflation via direct reset (only if we hold it)
-                con = _sql.connect(str(self.db_path))
-                try:
-                    con.execute("UPDATE mailbox_messages SET status='pending', claim_owner=NULL, fence=fence, attempt=attempt-1 WHERE id=? AND claim_owner=?", (c.message_id, agent_id))
-                    con.commit()
-                finally:
-                    con.close()
-                # retry same pid: attempt to claim the satisfiable target again
-                import sqlite3 as _sq3
-                # Instead, loop again - set up retry by trying targeted claim
-                # targeted claim via direct SQL for tid
-                try:
-                    _con2 = _sq3.connect(str(self.db_path))
-                    _con2.execute("BEGIN IMMEDIATE")
-                    _r = _con2.execute("SELECT * FROM mailbox_messages WHERE id=? AND status='pending'", (target_id,)).fetchone()
-                    if _r:
-                        import time as _t2
-                        _now = int(_t2.time()*1000)
-                        _con2.execute("UPDATE mailbox_messages SET status='claimed', attempt=attempt+1, fence=fence+1, revision=revision+1, claim_owner=?, claimed_at_ms=?, lease_until_ms=?, updated_at_ms=? WHERE id=? AND status='pending'", (agent_id, _now, _now+self.lease_ms, _now, target_id))
-                        if _con2.total_changes:
-                            _con2.execute("COMMIT")
-                            _con2b = _sq3.connect(str(self.db_path))
-                            _con2b.row_factory = __import__("sqlite3").Row
-                            _r2 = _con2b.execute("SELECT * FROM mailbox_messages WHERE id=?", (target_id,)).fetchone()
-                            _con2b.close()
-                            from mansio_v1.mailbox import Claim as _Cl2
-                            c2 = _Cl2(message_id=_r2["id"], recipient=_r2["recipient"], sender=_r2["sender"], body=_r2["body"], owner=_r2["claim_owner"], fence=_r2["fence"], revision=_r2["revision"], attempt=_r2["attempt"], claimed_at_ms=_r2["claimed_at_ms"], lease_until_ms=_r2["lease_until_ms"])
-                            body = json.loads(c2.body)
-                            with self._leases_lock:
-                                self._leases[c2.message_id] = c2
-                            _con2.close()
-                            return Task(id=c2.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"], fence=c2.fence)
-                    _con2.execute("ROLLBACK")
-                except Exception:
-                    try:
-                        _con2.execute("ROLLBACK")
-                    except Exception:
-                        pass
-                finally:
-                    try:
-                        _con2.close()
-                    except Exception:
-                        pass
+            c = self._claim_specific(pid, agent_id, target_id)
+            if c is None:
                 continue
             body = json.loads(c.body)
             with self._leases_lock:
                 self._leases[c.message_id] = c
-            return Task(id=c.message_id, project_id=pid, title=body["title"], payload=body["payload"], requires=body["requires"], fence=c.fence)
+            return Task(
+                id=c.message_id,
+                project_id=pid,
+                title=body["title"],
+                payload=body["payload"],
+                requires=body["requires"],
+                fence=c.fence,
+            )
         return None
 
     def done(self, agent_id: str, task_id: str, outcome: str, fence: int) -> None:
@@ -345,6 +347,9 @@ class BipartiteScheduler:
     """Agents as threads, round-robin across projects, single-flight per agent."""
 
     def __init__(self, queue: Any, agents: list[AgentSpec]) -> None:
+        ids = [a.id for a in agents]
+        if len(ids) != len(set(ids)):
+            raise ValueError("duplicate AgentSpec ids are not allowed (single-flight per agent)")
         self.q = queue
         self.agents = agents
         self.results: list[RunResult] = []
@@ -354,12 +359,17 @@ class BipartiteScheduler:
         stop = threading.Event()
 
         def worker(spec: AgentSpec) -> None:
+            rotation = 0
+            projects = list(spec.projects)
             while not stop.is_set():
                 claimed = False
-                for proj in spec.projects:
+                n = len(projects)
+                for k in range(n):
+                    proj = projects[(rotation + k) % n]
                     t = self.q.claim(spec.id, proj)
                     if t:
                         claimed = True
+                        rotation = (rotation + k + 1) % n
                         start = time.monotonic()
                         try:
                             out = spec.fn(t)

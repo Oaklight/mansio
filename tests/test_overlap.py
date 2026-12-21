@@ -194,3 +194,97 @@ def test_dependency_head_of_line_no_livelock() -> None:
     row = con.execute("SELECT status, attempt FROM mailbox_messages WHERE id='blocked'").fetchone()
     assert row[0] == "pending"
     assert row[1] == 0
+
+
+def test_all_blocked_polls_no_attempt_inflation() -> None:
+    """All-blocked dependency polling must not claim, inflate attempts, or dead-letter."""
+    from mansio_v1.scheduler import MailboxQueue
+    import sqlite3
+    import time
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db", lease_ms=1000)
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="s0", project_id="P1", title="s0"))
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="s1", project_id="P1", title="s1", requires=["s0"]))
+    c0 = q.claim("A", "P1")
+    assert c0 is not None and c0.id == "s0"
+    for _ in range(3):
+        assert q.claim("B", "P1") is None
+    con = sqlite3.connect(str(tmp / "mbox.db"))
+    row = con.execute("SELECT status, attempt, fence FROM mailbox_messages WHERE id='s1'").fetchone()
+    assert row == ("pending", 0, 0)
+    con.close()
+    # Consumer A's lease expires: next poll must recover s0, not dead-letter s1.
+    time.sleep(1.2)
+    c_recover = q.claim("B", "P1")
+    assert c_recover is not None and c_recover.id == "s0"
+    fence0 = q._leases["s0"].fence
+    q.done("B", "s0", "ok", fence=fence0)
+    c1 = q.claim("B", "P1")
+    assert c1 is not None and c1.id == "s1"
+    con = sqlite3.connect(str(tmp / "mbox.db"))
+    row = con.execute("SELECT status, attempt FROM mailbox_messages WHERE id='s1'").fetchone()
+    assert row == ("claimed", 1)
+    con.close()
+
+
+def test_mailbox_fence_is_mandatory() -> None:
+    """done/release without a fence token must be rejected (no None bypass)."""
+    from mansio_v1.scheduler import MailboxQueue
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db", lease_ms=1000)
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T1", project_id="P1", title="t1"))
+    q.claim("A", "P1")
+    for call in (lambda: q.done("A", "T1", "x"), lambda: q.release("A", "T1")):
+        try:
+            call()
+            raise AssertionError("omitted fence must not be accepted")
+        except TypeError:
+            pass
+
+
+def test_same_agent_stale_release_rejected() -> None:
+    from mansio_v1.scheduler import MailboxQueue
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db", lease_ms=1000)
+    q.add(__import__("mansio_v1.scheduler", fromlist=["Task"]).Task(id="T3", project_id="P1", title="t3"))
+    q.claim("A", "P1")
+    fence1 = q._leases["T3"].fence
+    import time
+
+    time.sleep(1.3)
+    c2 = q.claim("A", "P1")
+    assert c2 is not None
+    fence2 = q._leases["T3"].fence
+    assert fence2 != fence1
+    # stale release with old fence is a no-op; live claim remains
+    q.release("A", "T3", fence=fence1)
+    assert "T3" in q._leases
+    q.done("A", "T3", "ok", fence=fence2)
+
+
+def test_duplicate_agent_ids_rejected_for_single_flight() -> None:
+    from mansio_v1.scheduler import AgentSpec, BipartiteScheduler, FlockQueue
+
+    tmp = Path(tempfile.mkdtemp())
+    q = FlockQueue(tmp / "queue")
+    try:
+        BipartiteScheduler(q, [AgentSpec("A", ["P1"], lambda t: "x"), AgentSpec("A", ["P2"], lambda t: "x")])
+        raise AssertionError("duplicate agent id must be rejected")
+    except ValueError:
+        pass
+
+
+def test_flock_crash_recovery_requeues() -> None:
+    from mansio_v1.scheduler import FlockQueue, Task
+
+    tmp = Path(tempfile.mkdtemp())
+    q = FlockQueue(tmp / "queue")
+    q.add(Task(id="P1-t1", project_id="P1", title="t1"))
+    t = q.claim("A", "P1")
+    assert t is not None and t.id == "P1-t1"
+    q.crash_release("A")
+    t2 = q.claim("B", "P1")
+    assert t2 is not None and t2.id == "P1-t1"
