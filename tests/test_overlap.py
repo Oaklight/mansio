@@ -1,5 +1,10 @@
 from pathlib import Path
+import sys
 import tempfile
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 
 def test_flock_overlap_8x3() -> None:
@@ -327,3 +332,28 @@ def test_mailbox_overlap_8x3_full_e2e() -> None:
     for proj in ["P1", "P2", "P3"]:
         stages = [r.task_id for r in sorted(res, key=lambda x: x.ts) if r.project_id == proj]
         assert stages == [f"{proj}-stage0", f"{proj}-stage1", f"{proj}-stage2"]
+
+
+def test_drain_does_not_stop_with_busy_worker() -> None:
+    """Drain heuristic must not stop while a worker is still running a task."""
+    from mansio_v1.scheduler import AgentSpec, BipartiteScheduler, MailboxQueue, Task
+    import threading
+    import time
+
+    tmp = Path(tempfile.mkdtemp())
+    q = MailboxQueue(tmp / "mbox.db", lease_ms=5000)
+
+    def add_later() -> None:
+        time.sleep(0.05)
+        q.add(Task(id="P1-slow", project_id="P1", title="slow"))
+
+    threading.Thread(target=add_later, daemon=True).start()
+    specs = [
+        AgentSpec("A", ["P1"], lambda t: (time.sleep(0.35), "done")[1]),
+        AgentSpec("B", ["P2"], lambda t: "done"),
+    ]
+    res = BipartiteScheduler(q, specs).run(timeout_s=5, drain_idle_s=0.1)
+    assert len(res) == 1
+    assert res[0].task_id == "P1-slow"
+    msg = q._mbox().get("P1-slow")
+    assert msg is not None and msg.status == "acked"

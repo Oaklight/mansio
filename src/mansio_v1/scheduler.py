@@ -204,6 +204,9 @@ class BipartiteScheduler:
                     task = self.q.claim(spec.id, proj)
                     if task:
                         claimed = True
+                        # Mark the worker busy immediately so a long task cannot
+                        # be mistaken for idle while all peers are drained.
+                        _check_idle(spec.id, True)
                         rotation = (rotation + k + 1) % n
                         start = time.monotonic()
                         try:
