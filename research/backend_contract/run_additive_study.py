@@ -48,6 +48,8 @@ SCRIPT_FILES = [
     "run_multihost_study.py",
     "additive_client.py",
     "run_additive_study.py",
+    "tests/test_additive_helpers.py",
+    "tests/test_multihost_helpers.py",
 ]
 
 

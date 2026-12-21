@@ -506,10 +506,14 @@ def validate_reclaim_flow(
         errors.append("post-ack stale-ops call failed")
     if post.get("ack_rejected") is not True or post.get("release_rejected") is not True:
         errors.append("stale receipt ack/release were not both rejected after ack")
-    if post.get("ack_error_type") != "ContractInvalid" or post.get("release_error_type") != "ContractInvalid":
+    allowed_post = {"ContractInvalid", "ContractStale"}
+    if (
+        post.get("ack_error_type") not in allowed_post
+        or post.get("release_error_type") not in allowed_post
+    ):
         errors.append(
             f"stale post-ack error types {post.get('ack_error_type')!r}/"
-            f"{post.get('release_error_type')!r} != ContractInvalid"
+            f"{post.get('release_error_type')!r} not in {sorted(allowed_post)}"
         )
     for label, final in (("B", status.get("json") or {}), ("A", status_a.get("json") or {})):
         row = final.get("row") or {}

@@ -184,6 +184,13 @@ def test_validate_reclaim_flow_rejects_stale_success_or_wrong_fence() -> None:
     assert result["ok"] is False
     assert any("final host A" in e for e in result["errors"])
 
+    # After the additive-study error-order parity fix, a stale old receipt after
+    # another owner's ACK may report ContractStale instead of ContractInvalid.
+    fixture = _reclaim_fixture()
+    fixture["post_stale"]["json"]["ack_error_type"] = "ContractStale"
+    fixture["post_stale"]["json"]["release_error_type"] = "ContractStale"
+    assert validate_reclaim_flow(**fixture)["ok"] is True
+
 
 def test_parse_and_receipt_helpers_redact_secret(monkeypatch) -> None:
     monkeypatch.setenv("MANSIO_PG_PASSWORD", "super-secret-value")
