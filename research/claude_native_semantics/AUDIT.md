@@ -224,3 +224,15 @@ Minor documentation corrections still required before paper integration/merge:
    sections; update those lines to audit-complete / `a980302` before merging
    paper docs.
 
+**Resolution (final quick check):** engineering `becca755` changes only the
+`analysis.json` A classification string to “7 invalid/short/free-text commit
+strings of 15 checked across 12 unique repo entries”; paper draft PR #17
+`ae4a6c2` updates `CLAUDE_NATIVE_THREE_ARM_RESULTS.md` title/status to
+independently audited (raw results `898decb`, corrections `a980302`),
+`NATIVE_HYBRID_EVALUATION_FRAMING.md` to audited/audit complete, and
+`RQ_EVIDENCE_MATRIX.md` §6; historical pre-audit EXPERIMENT_LOG entries remain
+as chronology. Engineering CI `verify` pass (52s) + GitGuardian pass; tests 7
+passed, ruff clean, secret scan OK (488), artifact verification OK (13);
+PR #631 draft/unmerged; manuscript `arxiv/` untouched. Both minor corrections
+resolved; classifications remain **A FAILED, B PARTIAL, C FAILED**.
+
