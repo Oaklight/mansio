@@ -84,9 +84,12 @@ def verify_sensitivity(directory: Path, root: Path) -> list[str]:
         return errors
     data = json.loads(path.read_text(encoding="utf-8"))
     inputs = data.get("inputs")
-    if isinstance(inputs, dict):
+    if not isinstance(inputs, dict) or not inputs:
+        errors.append(f"{path}: missing inputs provenance map")
+    else:
         for host, meta in inputs.items():
             if not isinstance(meta, dict):
+                errors.append(f"{path}: malformed raw provenance for {host}")
                 continue
             raw_name = meta.get("raw_file")
             expected = meta.get("raw_sha256")
@@ -100,7 +103,9 @@ def verify_sensitivity(directory: Path, root: Path) -> list[str]:
                 errors.append(f"{path}: raw input hash mismatch for {host}")
     script_path = data.get("script_path")
     script_sha = data.get("script_sha256")
-    if script_path and script_sha:
+    if not script_path or not script_sha:
+        errors.append(f"{path}: missing script_path/script_sha256 provenance")
+    else:
         script = root / str(script_path)
         if not script.is_file():
             errors.append(f"{path}: missing sensitivity script {script_path}")
@@ -111,20 +116,21 @@ def verify_sensitivity(directory: Path, root: Path) -> list[str]:
 
 def verify_raw_script_hashes(directory: Path, root: Path) -> list[str]:
     errors: list[str] = []
-    for path in sorted(directory.glob("*-arrival_skew.json")):
-        if path.name.endswith("_summary.json"):
-            continue
-        data = json.loads(path.read_text(encoding="utf-8"))
-        hashes = data.get("script_sha256")
-        if not isinstance(hashes, dict):
-            errors.append(f"{path}: missing script_sha256 map")
-            continue
-        for rel, expected in hashes.items():
-            target = root / str(rel)
-            if not target.is_file():
-                errors.append(f"{path}: missing dependency {rel}")
-            elif sha256_file(target) != expected:
-                errors.append(f"{path}: dependency hash mismatch for {rel}")
+    for pattern in ("*-arrival_skew.json", "*-contention.json"):
+        for path in sorted(directory.glob(pattern)):
+            if path.name.endswith("_summary.json"):
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            hashes = data.get("script_sha256")
+            if not isinstance(hashes, dict):
+                errors.append(f"{path}: missing script_sha256 map")
+                continue
+            for rel, expected in hashes.items():
+                target = root / str(rel)
+                if not target.is_file():
+                    errors.append(f"{path}: missing dependency {rel}")
+                elif sha256_file(target) != expected:
+                    errors.append(f"{path}: dependency hash mismatch for {rel}")
     return errors
 
 
@@ -140,6 +146,25 @@ def verify_all(root: Path = ROOT) -> list[str]:
         if directory.is_dir():
             errors.extend(verify_sensitivity(directory, root))
             errors.extend(verify_raw_script_hashes(directory, root))
+            manifest = directory / "SHA256SUMS"
+            if manifest.is_file():
+                listed = set()
+                for raw_line in manifest.read_text(encoding="utf-8").splitlines():
+                    parts = raw_line.strip().split(None, 1)
+                    if len(parts) != 2:
+                        continue
+                    name = parts[1].lstrip("*").strip()
+                    for candidate in (directory / name, root / name):
+                        if candidate.is_file():
+                            listed.add(candidate.resolve())
+                            break
+                actual = {
+                    p.resolve()
+                    for p in directory.rglob("*")
+                    if p.is_file() and p.name != "SHA256SUMS"
+                }
+                for extra in sorted(actual - listed):
+                    errors.append(f"{manifest}: unlisted artifact {extra.relative_to(root)}")
     return errors
 
 

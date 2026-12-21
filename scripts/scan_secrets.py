@@ -26,9 +26,21 @@ PATTERNS = {
     "slack-token": re.compile(r"(?<![A-Za-z0-9])xox[baprs]-[A-Za-z0-9-]{10,}"),
     "google-api-key": re.compile(r"(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9])"),
     "bearer-token": re.compile(r"Bearer\s+[A-Za-z0-9._-]{20,}"),
+    "jwt": re.compile(
+        r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+    ),
     "credential-assignment": re.compile(
-        r"(?i)(?:api[_-]?key|secret|password|token)\s*[:=]\s*"
-        r"['\"][A-Za-z0-9._-]{16,}['\"]"
+        r"(?i)\b[A-Za-z0-9_-]*(?:api[_-]?key|secret|password|token|access[_-]?key)"
+        r"[A-Za-z0-9_-]*\s*[:=]\s*['\"][A-Za-z0-9._/+=-]{12,}['\"]"
+    ),
+    "unquoted-credential-assignment": re.compile(
+        r"(?i)\b[A-Za-z0-9_-]*(?:api[_-]?key|secret|token|access[_-]?key)"
+        r"[A-Za-z0-9_-]*\s*[:=]\s*"
+        r"(?=[A-Za-z0-9._/+=-]*\d)[A-Za-z0-9._/+=-]{12,}(?![A-Za-z0-9_])"
+    ),
+    "password-assignment": re.compile(
+        r"(?i)\b(?:password|passwd|pwd)\s*[:=]\s*"
+        r"(?:['\"][^'\"]{6,}['\"]|(?=[A-Za-z0-9._/+-]*\d)[A-Za-z0-9._/+-]{6,})"
     ),
 }
 

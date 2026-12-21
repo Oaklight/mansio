@@ -12,6 +12,10 @@ def test_secret_scanner_flags_common_tokens_but_not_boolean_metadata() -> None:
     assert scan_text("api_key = " + chr(34) + "abcdefghijklmnopqrstuvwxyz" + chr(34))
     assert scan_text("ghp_" + "a" * 36)
     assert scan_text("-----BEGIN " + "PRIVATE KEY-----")
+    assert scan_text("API_KEY=" + "abcdef1234567890abcdef")
+    assert scan_text("api_secret = " + chr(34) + "abcd/efgh+ijkl==" + chr(34))
+    assert scan_text("password: " + "hunter2pass")
+    assert scan_text("eyJ" + "a" * 12 + "." + "b" * 12 + "." + "c" * 12)
 
 
 def test_manifest_verifier_accepts_manifest_relative_and_root_relative(
