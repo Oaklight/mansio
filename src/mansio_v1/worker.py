@@ -781,7 +781,7 @@ class AgentWorker:
                 )
         try:
             claim = self._mailbox.renew(claim, lease_ms=self._lease_ms)
-        except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+        except (StaleFence, RevisionConflict, InvalidTransition, NotFound) as exc:
             return RunResult(
                 status="stale",
                 message_id=claim.message_id,
@@ -852,7 +852,7 @@ class AgentWorker:
                     reply_message_id=reply_message_id,
                     reply_body=reply_body,
                 )
-            except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+            except (StaleFence, RevisionConflict, InvalidTransition, NotFound) as exc:
                 return RunResult(
                     status="stale",
                     message_id=claim.message_id,
@@ -879,7 +879,7 @@ class AgentWorker:
                     reply_message_id=reply_message_id,
                     reply_body=effect_row_reply_body,
                 )
-            except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+            except (StaleFence, RevisionConflict, InvalidTransition, NotFound) as exc:
                 return RunResult(
                     status="stale",
                     message_id=claim.message_id,
@@ -891,7 +891,7 @@ class AgentWorker:
         self._on_stage("after_effect_commit", effect_key=effect_key, claim=claim)
         try:
             self._mailbox.ack(claim, result=result_json)
-        except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+        except (StaleFence, RevisionConflict, InvalidTransition, NotFound) as exc:
             return RunResult(
                 status="stale",
                 message_id=claim.message_id,
