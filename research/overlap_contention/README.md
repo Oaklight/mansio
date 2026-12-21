@@ -51,10 +51,9 @@ shape has at least one initially claimable root chain per agent
   share the same global/per-model concurrency and rate controls so pending
   roots/agent demand varies against a fixed service cap.
 - **Seeds:** `20261221,20261222,20261223` (3 seeds). Protocol execution order
-  rotates deterministically across cells so baseline/Mansio order is balanced
-  (6/6 first-position per shape over 12 cells/shape when all shapes/seeds/
-  ratios/protocols are run: 6 paired `(seed, ratio)` cells or 12 protocol
-  trials per shape, with 6/6 trial order balance per shape).
+  rotates deterministically across the six paired `(seed, ratio)` analysis
+  cells (12 protocol trials) per shape, yielding 6 baseline-first and 6
+  Mansio-first trials per shape (3/3 paired cells per shape).
 - **Protocols (matched):** `minimal_queue_app` (#606 independent single-table
   `MinimalQueueB` queue + application-level `BipartiteScheduler` dependency/
   project protocol) vs `mansio` (real `MailboxQueue` over public L1 Mailbox +
