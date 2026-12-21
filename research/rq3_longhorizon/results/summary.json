@@ -1,0 +1,123 @@
+{
+  "code_sizes": {
+    "baseline_app_lines": 281,
+    "baseline_queue_a_lines": 182,
+    "baseline_total_lines": 1174,
+    "l3_files": {
+      "artifacts.py": 711,
+      "db.py": 57,
+      "envelope.py": 128,
+      "mailbox.py": 723,
+      "runtime.py": 275,
+      "worker.py": 815
+    },
+    "l3_production_stack_lines": 2709,
+    "l3_workflow_specific_lines": 1218,
+    "note": "Code lines are non-blank, non-comment, docstring-excluded source lines. L3 includes mailbox/db/artifacts/envelope/runtime/worker; baseline includes BaseQueue+MinimalQueueA subset, explicit app protocol, and shared artifacts.py. Excludes tests, harness, and L1/L2 production modules not used by this workload.",
+    "shared_artifact_lines": 711
+  },
+  "comparison": {
+    "queue_minus_l3": {
+      "correctness_rate_delta": 0.0,
+      "model_calls_total_delta": 0,
+      "tokens_total_delta": 0,
+      "wall_ms_mean_delta": -177.547
+    }
+  },
+  "host": "pding-x1",
+  "model": "inkling-2-small",
+  "oracle_semantics": "Two projects x 6 causal turns; each artifact records value, step, project, producer, prev_digest, final; every reply revises predecessor message id; artifacts resolved by intended recipient and rejected for mallory; one crash injected after ACK per project and resumed without duplicate model calls.",
+  "protocols": {
+    "mansio_l3": {
+      "call_duration_ms_p50": [
+        542.487,
+        527.623
+      ],
+      "call_duration_ms_p95": [
+        604.065,
+        613.728
+      ],
+      "completion_tokens_total": 960,
+      "correctness_rate": 1.0,
+      "cost_status": "unavailable: gateway exposes no pricing fields",
+      "cost_usd": null,
+      "crash_events_total": 4,
+      "errors": [],
+      "model_calls_per_trial": {
+        "max": 12.0,
+        "mean": 12.0,
+        "min": 12.0,
+        "n": 2,
+        "p50": 12.0,
+        "p95": 12.0
+      },
+      "model_calls_total": 24,
+      "ok_trials": 2,
+      "prompt_tokens_total": 852,
+      "tokens_per_trial": {
+        "max": 906.0,
+        "mean": 906.0,
+        "min": 906.0,
+        "n": 2,
+        "p50": 906.0,
+        "p95": 906.0
+      },
+      "tokens_total": 1812,
+      "trials": 2,
+      "wall_ms": {
+        "max": 7454.519,
+        "mean": 7224.899,
+        "min": 6995.28,
+        "n": 2,
+        "p50": 6995.28,
+        "p95": 7454.519
+      }
+    },
+    "queue_plus_app_protocol": {
+      "call_duration_ms_p50": [
+        517.11,
+        569.886
+      ],
+      "call_duration_ms_p95": [
+        545.144,
+        733.865
+      ],
+      "completion_tokens_total": 960,
+      "correctness_rate": 1.0,
+      "cost_status": "unavailable: gateway exposes no pricing fields",
+      "cost_usd": null,
+      "crash_events_total": 4,
+      "errors": [],
+      "model_calls_per_trial": {
+        "max": 12.0,
+        "mean": 12.0,
+        "min": 12.0,
+        "n": 2,
+        "p50": 12.0,
+        "p95": 12.0
+      },
+      "model_calls_total": 24,
+      "ok_trials": 2,
+      "prompt_tokens_total": 852,
+      "tokens_per_trial": {
+        "max": 906.0,
+        "mean": 906.0,
+        "min": 906.0,
+        "n": 2,
+        "p50": 906.0,
+        "p95": 906.0
+      },
+      "tokens_total": 1812,
+      "trials": 2,
+      "wall_ms": {
+        "max": 7365.254,
+        "mean": 7047.352,
+        "min": 6729.45,
+        "n": 2,
+        "p50": 6729.45,
+        "p95": 7365.254
+      }
+    }
+  },
+  "raw_generated_at": "2026-12-21T11:39:04Z"
+}

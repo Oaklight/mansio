@@ -286,3 +286,41 @@ Every experiment entry must record, or explicitly mark unavailable:
   `docs/research/manuscript/index.html`, `methodology.html`, and this log copy;
   canonical log is now on main (`docs/research/EXPERIMENT_LOG.md`, #609),
   updated with the design correction and merged PR #611 evidence.
+
+### 2026-12-21 — RQ3 H3.3 bounded long-horizon collaboration vs minimal queue + explicit protocol
+
+- **Status:** bounded live experiment completed and committed; no distributed
+  or multi-host claim; no Lambda10 load; no API key recorded.
+- **Code/artifacts:** `research/rq3_longhorizon/` (host `pding-x1`, temp DB on
+  `/var/tmp` btrfs, removed after run). Code commit
+  `e72322764360ec8683a7e36e6fcda17268730f09`; raw run `results/run.json`
+  sha256 `12711b2d509d7260742d11a1f3bd74cd805f63aa53797b654cddb9f3c181a7cf`,
+  summary `results/summary.json` sha256
+  `c11102e1fae841db267aa1faad770ce2be0730eeb5f8c0bfe9fa50a4799f20d0`.
+- **Method:** 3 overlapping agents (`alice`,`bob`,`carol`), 2 projects (`P1`,
+  `P2`), 6 causal turns/project (12 model calls/trial), digest-chained
+  artifacts and `revises` causal links, crash injected after ACK once per
+  project with resume; seeds `20261220,20261221`; both protocols share
+  `prompt_builder`/`response_builder`, `RosettaChatAdapter`
+  (`inkling-2-small`, temperature 0, max_tokens 128, timeout 20 s) and
+  `LocalCas`. Baseline = `MinimalQueueA` + explicit app protocol
+  (`queue_baseline_app.py`: typed envelope validation, causal chain, outbox).
+  Oracle verifies causality, hop, no retraction, digest, artifact JSON,
+  recipient-only CAS access, and final values.
+- **Results (4/4 trials ok):** both protocols 2/2 correct, 12 calls/trial,
+  2 crash events/trial, final values `P1=95`/`P2=155`, 1812 tokens each
+  (852 prompt + 960 completion); wall mean 7224.899 ms (L3) vs 7047.352 ms
+  (queue+app), overlapping ranges and inconsistent sign; call p50/p95
+  overlap. Cost unavailable (`cost_usd=null`). Code lines: L3 production
+  stack 2709 (workflow-specific 1218) vs baseline 1174 (queue 182 + app 281
+  + shared artifacts 711). **Negative/equivalence result: no correctness,
+  token, call, or material latency benefit shown for L3 on this bounded
+  workload; baseline uses explicit application protocol and same CAS.**
+- **Confounds/limits:** 6-turn chain, 2 seeds, one model, simulated in-process
+  crash at one stage; not multi-hour/self-hosting; full-module LOC includes
+  unused features; single-host SQLite WAL + local CAS only.
+- **Storage portability gaps / plan:** documented in
+  `research/rq3_longhorizon/README.md` and
+  `docs/architecture/storage-contract.md`; additive L1 API parity, clock
+  authority, network failure/failover/partition tests, shared CAS/journal,
+  and deadlock/retry tests remain before any remote/multi-host claim.

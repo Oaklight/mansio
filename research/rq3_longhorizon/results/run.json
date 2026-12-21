@@ -1,0 +1,1448 @@
+{
+  "connect_to": [
+    "rosetta.service.oaklight.top",
+    443
+  ],
+  "db_root": "temporary /var/tmp directory removed after run",
+  "db_root_fs": "btrfs",
+  "generated_at": "2026-12-21T11:39:04Z",
+  "git_head": "e72322764360ec8683a7e36e6fcda17268730f09",
+  "host": "pding-x1",
+  "host_gateway": "rosetta.service.oaklight.top",
+  "lease_ms": 25000,
+  "model": "inkling-2-small",
+  "oracle_semantics": "Two projects x 6 causal turns; each artifact records value, step, project, producer, prev_digest, final; every reply revises predecessor message id; artifacts resolved by intended recipient and rejected for mallory; one crash injected after ACK per project and resumed without duplicate model calls.",
+  "platform": {
+    "machine": "x86_64",
+    "python": "3.14.10",
+    "release": "6.18.68-2-lts",
+    "system": "Linux"
+  },
+  "probe": {
+    "duration_ms": 848.813,
+    "error": null,
+    "metadata": {
+      "finish_reason": "stop",
+      "http_status": 200,
+      "model": "inkling-2-small",
+      "usage": {
+        "completion_tokens": 40,
+        "prompt_tokens": 20,
+        "reasoning_tokens": 32,
+        "total_tokens": 60
+      }
+    },
+    "ok": true,
+    "safe_point_capability": "verified"
+  },
+  "projects": [
+    "P1",
+    "P2"
+  ],
+  "protocols": [
+    "mansio_l3",
+    "queue_plus_app_protocol"
+  ],
+  "seeds": [
+    20261220,
+    20261221
+  ],
+  "source_dirty": false,
+  "summary": {
+    "code_sizes": {
+      "baseline_app_lines": 281,
+      "baseline_queue_a_lines": 182,
+      "baseline_total_lines": 1174,
+      "l3_files": {
+        "artifacts.py": 711,
+        "db.py": 57,
+        "envelope.py": 128,
+        "mailbox.py": 723,
+        "runtime.py": 275,
+        "worker.py": 815
+      },
+      "l3_production_stack_lines": 2709,
+      "l3_workflow_specific_lines": 1218,
+      "note": "Code lines are non-blank, non-comment, docstring-excluded source lines. L3 includes mailbox/db/artifacts/envelope/runtime/worker; baseline includes BaseQueue+MinimalQueueA subset, explicit app protocol, and shared artifacts.py. Excludes tests, harness, and L1/L2 production modules not used by this workload.",
+      "shared_artifact_lines": 711
+    },
+    "comparison": {
+      "queue_minus_l3": {
+        "correctness_rate_delta": 0.0,
+        "model_calls_total_delta": 0,
+        "tokens_total_delta": 0,
+        "wall_ms_mean_delta": -177.547
+      }
+    },
+    "host": "pding-x1",
+    "model": "inkling-2-small",
+    "oracle_semantics": "Two projects x 6 causal turns; each artifact records value, step, project, producer, prev_digest, final; every reply revises predecessor message id; artifacts resolved by intended recipient and rejected for mallory; one crash injected after ACK per project and resumed without duplicate model calls.",
+    "protocols": {
+      "mansio_l3": {
+        "call_duration_ms_p50": [
+          542.487,
+          527.623
+        ],
+        "call_duration_ms_p95": [
+          604.065,
+          613.728
+        ],
+        "completion_tokens_total": 960,
+        "correctness_rate": 1.0,
+        "cost_status": "unavailable: gateway exposes no pricing fields",
+        "cost_usd": null,
+        "crash_events_total": 4,
+        "errors": [],
+        "model_calls_per_trial": {
+          "max": 12.0,
+          "mean": 12.0,
+          "min": 12.0,
+          "n": 2,
+          "p50": 12.0,
+          "p95": 12.0
+        },
+        "model_calls_total": 24,
+        "ok_trials": 2,
+        "prompt_tokens_total": 852,
+        "tokens_per_trial": {
+          "max": 906.0,
+          "mean": 906.0,
+          "min": 906.0,
+          "n": 2,
+          "p50": 906.0,
+          "p95": 906.0
+        },
+        "tokens_total": 1812,
+        "trials": 2,
+        "wall_ms": {
+          "max": 7454.519,
+          "mean": 7224.899,
+          "min": 6995.28,
+          "n": 2,
+          "p50": 6995.28,
+          "p95": 7454.519
+        }
+      },
+      "queue_plus_app_protocol": {
+        "call_duration_ms_p50": [
+          517.11,
+          569.886
+        ],
+        "call_duration_ms_p95": [
+          545.144,
+          733.865
+        ],
+        "completion_tokens_total": 960,
+        "correctness_rate": 1.0,
+        "cost_status": "unavailable: gateway exposes no pricing fields",
+        "cost_usd": null,
+        "crash_events_total": 4,
+        "errors": [],
+        "model_calls_per_trial": {
+          "max": 12.0,
+          "mean": 12.0,
+          "min": 12.0,
+          "n": 2,
+          "p50": 12.0,
+          "p95": 12.0
+        },
+        "model_calls_total": 24,
+        "ok_trials": 2,
+        "prompt_tokens_total": 852,
+        "tokens_per_trial": {
+          "max": 906.0,
+          "mean": 906.0,
+          "min": 906.0,
+          "n": 2,
+          "p50": 906.0,
+          "p95": 906.0
+        },
+        "tokens_total": 1812,
+        "trials": 2,
+        "wall_ms": {
+          "max": 7365.254,
+          "mean": 7047.352,
+          "min": 6729.45,
+          "n": 2,
+          "p50": 6729.45,
+          "p95": 7365.254
+        }
+      }
+    },
+    "raw_generated_at": "2026-12-21T11:39:04Z"
+  },
+  "trials": [
+    {
+      "calls": [
+        {
+          "duration_ms": 604.065,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 33,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 25,
+              "total_tokens": 61
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 511.258,
+          "error": null,
+          "hop": 1,
+          "message_id": "reply-8c80a1cc929b56d9c3e51783",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 552.616,
+          "error": null,
+          "hop": 2,
+          "message_id": "reply-e5421360070a29be536fa32e",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 503.888,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 34,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 26,
+              "total_tokens": 62
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 492.083,
+          "error": null,
+          "hop": 1,
+          "message_id": "reply-9f97b6c9028b635a84a96944",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 514.397,
+          "error": null,
+          "hop": 2,
+          "message_id": "reply-2a64f1f30a742a34694ead12",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 1279.449,
+          "error": null,
+          "hop": 3,
+          "message_id": "reply-90aaafd4f019724ebf3f35fd",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 558.907,
+          "error": null,
+          "hop": 4,
+          "message_id": "reply-60681b90f45c309263dc7dee",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 518.537,
+          "error": null,
+          "hop": 5,
+          "message_id": "reply-be51d0c696b67333f6e6ad5e",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 512.821,
+          "error": null,
+          "hop": 3,
+          "message_id": "reply-ff4042174a3f419a82bf61a5",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 37,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 29,
+              "total_tokens": 74
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 542.487,
+          "error": null,
+          "hop": 4,
+          "message_id": "reply-9dbd82ab83cbbdc6879df6d5",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 543.839,
+          "error": null,
+          "hop": 5,
+          "message_id": "reply-b7df6c6d8372426b7eee3157",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        }
+      ],
+      "crash_events": 2,
+      "errors": [],
+      "final_values": {
+        "P1": 95,
+        "P2": 155
+      },
+      "model_calls": 12,
+      "ok": true,
+      "oracle": {
+        "duplicate_ids": 0,
+        "projects": {
+          "P1": {
+            "final_message_id": "reply-fa10eab870d292831a736fdc",
+            "final_recipient": "user",
+            "final_value": 95,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "P2": {
+            "final_message_id": "reply-f7f00c9849c2ff7fb84c0b07",
+            "final_recipient": "user",
+            "final_value": 155,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        }
+      },
+      "projects": [
+        "P1",
+        "P2"
+      ],
+      "protocol": "mansio_l3",
+      "seed": 20261220,
+      "tokens": {
+        "call_duration_ms_p50": 542.487,
+        "call_duration_ms_p95": 604.065,
+        "calls": 12,
+        "completion_tokens": 480,
+        "cost_status": "unavailable: gateway exposes no pricing fields",
+        "cost_usd": null,
+        "failed_calls": 0,
+        "models": [
+          "inkling-2-small"
+        ],
+        "ok_calls": 12,
+        "prompt_tokens": 426,
+        "reasoning_tokens": 384,
+        "total_tokens": 906
+      },
+      "wall_ms": 7454.519
+    },
+    {
+      "calls": [
+        {
+          "duration_ms": 506.853,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 34,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 26,
+              "total_tokens": 62
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 517.496,
+          "error": null,
+          "hop": 1,
+          "message_id": "reply-9f97b6c9028b635a84a96944",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 596.336,
+          "error": null,
+          "hop": 2,
+          "message_id": "reply-2a64f1f30a742a34694ead12",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 569.528,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 33,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 25,
+              "total_tokens": 61
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 516.917,
+          "error": null,
+          "hop": 1,
+          "message_id": "reply-8c80a1cc929b56d9c3e51783",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 535.082,
+          "error": null,
+          "hop": 2,
+          "message_id": "reply-e5421360070a29be536fa32e",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 515.766,
+          "error": null,
+          "hop": 3,
+          "message_id": "reply-ff4042174a3f419a82bf61a5",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 37,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 29,
+              "total_tokens": 74
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 527.623,
+          "error": null,
+          "hop": 4,
+          "message_id": "reply-9dbd82ab83cbbdc6879df6d5",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 678.341,
+          "error": null,
+          "hop": 5,
+          "message_id": "reply-b7df6c6d8372426b7eee3157",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 512.699,
+          "error": null,
+          "hop": 3,
+          "message_id": "reply-90aaafd4f019724ebf3f35fd",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 513.088,
+          "error": null,
+          "hop": 4,
+          "message_id": "reply-60681b90f45c309263dc7dee",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 613.728,
+          "error": null,
+          "hop": 5,
+          "message_id": "reply-be51d0c696b67333f6e6ad5e",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        }
+      ],
+      "crash_events": 2,
+      "errors": [],
+      "final_values": {
+        "P1": 95,
+        "P2": 155
+      },
+      "model_calls": 12,
+      "ok": true,
+      "oracle": {
+        "duplicate_ids": 0,
+        "projects": {
+          "P1": {
+            "final_message_id": "reply-fa10eab870d292831a736fdc",
+            "final_recipient": "user",
+            "final_value": 95,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "P2": {
+            "final_message_id": "reply-f7f00c9849c2ff7fb84c0b07",
+            "final_recipient": "user",
+            "final_value": 155,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        }
+      },
+      "projects": [
+        "P2",
+        "P1"
+      ],
+      "protocol": "mansio_l3",
+      "seed": 20261221,
+      "tokens": {
+        "call_duration_ms_p50": 527.623,
+        "call_duration_ms_p95": 613.728,
+        "calls": 12,
+        "completion_tokens": 480,
+        "cost_status": "unavailable: gateway exposes no pricing fields",
+        "cost_usd": null,
+        "failed_calls": 0,
+        "models": [
+          "inkling-2-small"
+        ],
+        "ok_calls": 12,
+        "prompt_tokens": 426,
+        "reasoning_tokens": 384,
+        "total_tokens": 906
+      },
+      "wall_ms": 6995.28
+    },
+    {
+      "calls": [
+        {
+          "duration_ms": 517.11,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 33,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 25,
+              "total_tokens": 61
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 509.388,
+          "error": null,
+          "hop": 1,
+          "message_id": "P1-s0",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 505.618,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 34,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 26,
+              "total_tokens": 62
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 521.066,
+          "error": null,
+          "hop": 1,
+          "message_id": "P2-s0",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 517.875,
+          "error": null,
+          "hop": 2,
+          "message_id": "P1-s1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 504.15,
+          "error": null,
+          "hop": 3,
+          "message_id": "P1-s2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 507.961,
+          "error": null,
+          "hop": 4,
+          "message_id": "P1-s3",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 538.543,
+          "error": null,
+          "hop": 2,
+          "message_id": "P2-s1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 636.721,
+          "error": null,
+          "hop": 3,
+          "message_id": "P2-s2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 37,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 29,
+              "total_tokens": 74
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 545.144,
+          "error": null,
+          "hop": 4,
+          "message_id": "P2-s3",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 510.462,
+          "error": null,
+          "hop": 5,
+          "message_id": "P1-s4",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 497.924,
+          "error": null,
+          "hop": 5,
+          "message_id": "P2-s4",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        }
+      ],
+      "crash_events": 2,
+      "errors": [],
+      "final_values": {
+        "P1": 95,
+        "P2": 155
+      },
+      "model_calls": 12,
+      "ok": true,
+      "oracle": {
+        "duplicate_ids": 0,
+        "projects": {
+          "P1": {
+            "final_message_id": "P1-s5",
+            "final_recipient": "user",
+            "final_value": 95,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "P2": {
+            "final_message_id": "P2-s5",
+            "final_recipient": "user",
+            "final_value": 155,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        }
+      },
+      "projects": [
+        "P1",
+        "P2"
+      ],
+      "protocol": "queue_plus_app_protocol",
+      "seed": 20261220,
+      "tokens": {
+        "call_duration_ms_p50": 517.11,
+        "call_duration_ms_p95": 545.144,
+        "calls": 12,
+        "completion_tokens": 480,
+        "cost_status": "unavailable: gateway exposes no pricing fields",
+        "cost_usd": null,
+        "failed_calls": 0,
+        "models": [
+          "inkling-2-small"
+        ],
+        "ok_calls": 12,
+        "prompt_tokens": 426,
+        "reasoning_tokens": 384,
+        "total_tokens": 906
+      },
+      "wall_ms": 6729.45
+    },
+    {
+      "calls": [
+        {
+          "duration_ms": 620.353,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 34,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 26,
+              "total_tokens": 62
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 490.448,
+          "error": null,
+          "hop": 1,
+          "message_id": "P2-s0",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 478.481,
+          "error": null,
+          "hop": 0,
+          "message_id": "task-P1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 33,
+              "prompt_tokens": 28,
+              "reasoning_tokens": 25,
+              "total_tokens": 61
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "user"
+        },
+        {
+          "duration_ms": 497.483,
+          "error": null,
+          "hop": 1,
+          "message_id": "P1-s0",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 45,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 37,
+              "total_tokens": 82
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 743.19,
+          "error": null,
+          "hop": 2,
+          "message_id": "P2-s1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 587.714,
+          "error": null,
+          "hop": 3,
+          "message_id": "P2-s2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 37,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 29,
+              "total_tokens": 74
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 549.512,
+          "error": null,
+          "hop": 4,
+          "message_id": "P2-s3",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 585.146,
+          "error": null,
+          "hop": 2,
+          "message_id": "P1-s1",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 733.865,
+          "error": null,
+          "hop": 3,
+          "message_id": "P1-s2",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "alice",
+          "role": "alice",
+          "sender": "carol"
+        },
+        {
+          "duration_ms": 548.149,
+          "error": null,
+          "hop": 4,
+          "message_id": "P1-s3",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 49,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 41,
+              "total_tokens": 86
+            }
+          },
+          "ok": true,
+          "recipient": "bob",
+          "role": "bob",
+          "sender": "alice"
+        },
+        {
+          "duration_ms": 536.612,
+          "error": null,
+          "hop": 5,
+          "message_id": "P2-s4",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 40,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 32,
+              "total_tokens": 77
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        },
+        {
+          "duration_ms": 569.886,
+          "error": null,
+          "hop": 5,
+          "message_id": "P1-s4",
+          "metadata": {
+            "finish_reason": "stop",
+            "http_status": 200,
+            "model": "inkling-2-small",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 37,
+              "reasoning_tokens": 28,
+              "total_tokens": 73
+            }
+          },
+          "ok": true,
+          "recipient": "carol",
+          "role": "carol",
+          "sender": "bob"
+        }
+      ],
+      "crash_events": 2,
+      "errors": [],
+      "final_values": {
+        "P1": 95,
+        "P2": 155
+      },
+      "model_calls": 12,
+      "ok": true,
+      "oracle": {
+        "duplicate_ids": 0,
+        "projects": {
+          "P1": {
+            "final_message_id": "P1-s5",
+            "final_recipient": "user",
+            "final_value": 95,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "P2": {
+            "final_message_id": "P2-s5",
+            "final_recipient": "user",
+            "final_value": 155,
+            "steps": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        }
+      },
+      "projects": [
+        "P2",
+        "P1"
+      ],
+      "protocol": "queue_plus_app_protocol",
+      "seed": 20261221,
+      "tokens": {
+        "call_duration_ms_p50": 569.886,
+        "call_duration_ms_p95": 733.865,
+        "calls": 12,
+        "completion_tokens": 480,
+        "cost_status": "unavailable: gateway exposes no pricing fields",
+        "cost_usd": null,
+        "failed_calls": 0,
+        "models": [
+          "inkling-2-small"
+        ],
+        "ok_calls": 12,
+        "prompt_tokens": 426,
+        "reasoning_tokens": 384,
+        "total_tokens": 906
+      },
+      "wall_ms": 7365.254
+    }
+  ]
+}
