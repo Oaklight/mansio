@@ -589,3 +589,111 @@ sustained load, list/scan/recovery-scan query API, schema migration, or
 L2/L3/CAS/effect-journal multi-host support is tested or claimed. No network
 filesystem SQLite WAL or full distributed guarantee is implied.
 
+## RQ1/RQ3 H3.9 — predeclared ambiguous-commit replay, fencing races, and bounded TCP-cut study with separated server/client hosts
+
+Status: **predeclared before implementation and live execution.**
+
+### Gap selected beyond #621/#622/#624
+
+Merged #621 tested committed-then-SIGKILL `ack_with_messages` with immediate
+idempotent replay, #622 covered lease/supersession replay, and #624 covered
+lost-response `release`/FIFO `claim`, successor-lock expiry contention, and
+release-vs-ACK mutual exclusion. H3.9 targets the remaining replay and
+separation gaps:
+
+- idempotent ACK/ACK+successor replay **after the original lease has expired**
+  following a lost response, plus conflicting/missing replay and stale
+  `release`/`renew` rejection;
+- replay of a committed `fenced_transaction` after lost response with both
+  application-idempotent upsert and plain unique-key insert (negative
+  conflict) semantics;
+- `claim_specific` max-attempt dead-letter parity;
+- concurrent `renew` versus `ack_with_messages` on one live receipt;
+- a bounded **TCP connection cut** before commit via a separate client-host
+  proxy process during an open fenced transaction;
+- explicit host/process separation: PostgreSQL server container on
+  `oaklight.monolith`; all PostgreSQL client processes on
+  `oaklight.buttercup` over LAN TCP; controller on `pding-x1`; no PostgreSQL
+  client process on the server host. SQLite reference processes run locally
+  on each host only as the independent semantic baseline.
+
+Not covered here: query/recovery APIs, schema migration, L2/L3/CAS/effect
+journal multi-host integration, network partitions, packet loss/blackhole or
+timeout injection, firewall/NAT mutation, server crash/failover/replication/
+split-brain, clock-skew injection, sustained load, or production readiness.
+
+### Predeclared hypotheses
+
+1. **H3.9a (post-expiry ACK replay):** after a committed `ack_with_messages`
+   loses its response and the original lease expires, replaying the same
+   receipt/successors is idempotent, leaves the stored result and single
+   successor unchanged, rejects conflicting successor replay with
+   `ContractConflict` and missing-successor replay with `ContractInvalid`,
+   and rejects old-receipt `release`/`renew` without mutation.
+2. **H3.9b (fenced replay):** after a committed fenced transaction loses its
+   response, replaying it with an application-idempotent upsert leaves
+   exactly one journal row; replaying a plain duplicate key fails and rolls
+   back without changing the row; the original claim remains usable for
+   `ack_with_messages`.
+3. **H3.9c (claim/renew/ACK fencing parity):** `claim_specific` dead-letters
+   at the attempt limit on both backends; concurrent `renew` vs
+   `ack_with_messages` has exactly one winner, with renew-wins implying
+   revision/lease advance and ACK loser `ContractStale`, and ACK-wins implying
+   acked state with renew loser `ContractInvalid`; final state is coherent on
+   the shared backend.
+4. **H3.9d (bounded TCP cut):** killing a separate client-host TCP proxy
+   process while a fenced transaction holds a journal write and row lock
+   causes the holder to observe connection loss, the server to roll back the
+   journal row, and a later `claim_specific` reclaim after lease expiry to
+   advance fence/attempt and complete ACK+successor; stale old receipt
+   operations reject with no successor.
+5. **H3.9e (negative/equivalence):** SQLite WAL reference is an independent
+   implementation baseline, not a shared multi-host or fault-topology
+   baseline; bounded parity/equivalence only, with no performance,
+   availability, partition-tolerance, or superiority claim. Any failed
+   assertion, unexpected error class, cleanup/secret failure, or negative
+   finding is preserved.
+
+### Independent baseline, seeds, budget, and provenance
+
+- **Independent baseline:** `SqliteReferenceBackend` over the real
+  `src/mansio_v1/mailbox.py` `Mailbox`, run as separate local-file processes
+  on monolith and buttercup. It is a different implementation and no
+  PostgreSQL state is shared with it. It is not a cross-host topology
+  comparator; cross-host fault scenarios are PostgreSQL-only and no
+  network-filesystem SQLite WAL is attempted.
+- **Seeds:** `20261230`, `20261231`, `20270101` (one deterministic round per
+  seed; seeds select identifiers and race direction only).
+- **Contract tests (`test_replay_fencing_contract.py`):** 4 tests, expected
+  SQLite 4 passed and PostgreSQL 4 passed.
+- **Cross-host scenarios (3 seeds each, all PostgreSQL client processes on
+  buttercup against server on monolith):** post-expiry ACK replay after lost
+  response, fenced replay after lost commit, renew-vs-ACK race (server-clock
+  synchronized +4000 ms), and TCP-proxy cut during open fenced transaction.
+- **Resources/stops:** one `postgres:16-alpine` container on monolith bound to
+  `192.168.99.1:55433` with `--cpus 1 --memory 256m`; temporary per-host
+  `psycopg[binary]==3.3.10`/`pytest==9.2.0` venvs; unique remote
+  `/tmp/mansio-rq3-replay-*` roots removed in `finally`; leases 1200–15000 ms;
+  TCP proxy listens only on buttercup loopback `127.0.0.1:55440` and forwards
+  to monolith; per-command timeouts ≤45 s; no Lambda10, model calls, or
+  sustained load. Abort/preserve failure on unreachable host, missing image,
+  PG readiness failure, dirty study source, cleanup failure, or secret leak.
+- **Network fault limits:** only one abrupt loopback-proxy process kill
+  closing one open fenced-transaction connection is injected. No packet
+  loss/corruption, blackhole, timeout/retry, firewall/NAT mutation, partition,
+  split-brain, server crash/failover/replication, or concurrent multi-cut is
+  tested or claimed.
+- **Artifact/hashes:** `research/backend_contract/results/replay_fault_study.json`
+  with pinned remote commits, `remote_dirty=false`, host/client role metadata,
+  seeds, script/reference hashes, cleanup and secret checks, and
+  `SHA256SUMS` updated after the run. Controller refuses to write JSON if the
+  ephemeral password appears.
+- **Negative criteria:** study fails or is reported negative if suite counts
+  mismatch; post-expiry replay is not idempotent, duplicates successors, or
+  accepts conflicting/missing replay as success; stale release/renew mutates;
+  fenced replay duplicates or overwrites the journal row or succeeds on a
+  plain duplicate key; renew-vs-ACK has zero/two winners, wrong loser class,
+  or torn state; TCP cut leaves a committed journal row, fails to report
+  connection loss, or blocks reclaim/fencing; cleanup/secret checks fail; or
+  any failure is hidden/suppressed after observation.
+
