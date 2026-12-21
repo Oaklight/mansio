@@ -1,8 +1,9 @@
 # RQ3 H3.4 — multi-round agent dialogue with causal revision, artifact handoff, and real SIGKILL/resume
 
-Status: predeclared harness and method; live results appended after clean-commit
-runs on monolith and buttercup. Single-host SQLite WAL + local CAS only; no
-distributed guarantee, no Lambda10/high-load load, no API key stored.
+Status: bounded live runs completed on monolith and buttercup at clean commit
+`eb6801e91bbe21094356c23d79626513c12d14bf`; results and SHA-256 manifest
+committed. Single-host SQLite WAL + local CAS per trial only; no distributed
+guarantee, no Lambda10/high-load load, no API key stored.
 
 ## Predeclared hypotheses
 
@@ -84,6 +85,84 @@ Seeds `20261221,20261222,20261223` (seeds vary project order only; temperature
 0 and deterministic prompts). Each protocol/seed is one trial; per host 2
 protocols x 3 seeds = 6 trials; monolith and buttercup run independently.
 
+## Live results (clean commit `eb6801e91bbe21094356c23d79626513c12d14bf`)
+
+Both hosts ran independent `git init` + pinned commit checkout (`source_dirty=false`
+on both), identical CLI arguments, temp DB root `/tmp` (tmpfs), and the same
+API key supplied only through process stdin/environment (never written to
+disk). Monolith ran first; buttercup then independently reproduced the exact
+source commit. Remote temp directories were copied back and removed. No secret
+or API key appears in committed results.
+
+| Host | Protocol | Trials | Correct | Calls/trial | Tokens/trial | SIGKILL/trial | Wall mean (ms) | Wall range (ms) | Call p50/p95 (ms) |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | --- | --- |
+| monolith (Linux 7.2.15, Python 3.14.10) | `mansio_l3` | 3 | 3/3 | 27 | 7059–7278 | 3 | 18536.067 | 18081.469–19198.371 | 659.168 / 783.493 |
+| monolith | `queue_plus_app_protocol` | 3 | 3/3 | 27 | 7066–7133 | 3 | 19069.870 | 17784.302–21364.820 | 638.848 / 810.356 |
+| buttercup (Linux 7.3.4, Python 3.13.5) | `mansio_l3` | 3 | 3/3 | 27 | 7133 | 3 | 18817.340 | 18716.146–18982.616 | 664.344 / 783.637 |
+| buttercup | `queue_plus_app_protocol` | 3 | 3/3 | 27 | 7133 | 3 | 19245.026 | 18969.083–19426.505 | 667.872 / 838.194 |
+
+- **Oracle/correctness:** 12/12 trials passed (`ok=true`), all final values
+  `P1=197`, `P2=317`, `P3=425`, 27 causal dialogue messages per trial,
+  digest-chained history and review prefixes verified, unauthorized `mallory`
+  CAS resolve rejected, final user messages pending. Model calls: 324 total
+  (12 trials x 27), exactly matched; no duplicate model call after any SIGKILL.
+- **Real SIGKILL evidence:** 36 SIGKILL events total (3 per trial); every
+  harness kill appears in `child_runs` with `killed_by_harness=true` and
+  `exit_code=-9` (observed signal termination), followed by a fresh child
+  process that completed without a second model call. Marker files were written
+  after ACK (L3 `after_ack`; baseline after ACK + outbox row), so this tests
+  after-ACK durability, not before-ACK at-least-once behavior.
+- **Budgets:** all 12 trials `within_budget=true`: max 27 model calls
+  (used 27), max 40000 gateway tokens (max used 7278), max 240000 ms wall (max
+  used 21364.820), max 512 tokens/call, 3 agents, 3 projects, 9 turns/project,
+  seeds `20261221,20261222,20261223`. Cost unavailable (`cost_usd=null`), no
+  pricing fields from gateway.
+- **Protocol comparison (negative/equivalence):** correctness delta 0.0,
+  model-call delta 0, SIGKILL-event delta 0 on both hosts. Token deltas were
+  0 on buttercup and -278 over 162 calls on monolith (L3 slightly higher total;
+  per-call prompts/budgets are identical, this is model-output variation, not
+  a protocol effect). Wall mean deltas (`queue - L3`) were +533.803 ms
+  monolith and +427.686 ms buttercup; ranges overlap or nearly touch, call
+  p50/p95 differences are small and sign-mixed across hosts (n=3 each); this is
+  not a material latency advantage. The explicit minimal-queue baseline
+  implements the same semantics in 1152 code lines (queue 182 + app protocol
+  259 + shared `artifacts.py` 711) vs L3 production stack 2712 lines
+  (workflow-specific 1221; separate L3 crash-seam harness 133).
+- **Concrete semantic finding (defect fixed):** real SIGKILL validation
+  exposed a shared-journal defect in `AgentWorker.flush_pending_effects`: with
+  multiple agents sharing one runtime journal database, a worker polling first
+  could deliver another agent's pending reply with the wrong sender identity.
+  Fixed in commit `e6e4fc7` by scoping pending-effect reconciliation to the
+  mailbox recipient, with regression test
+  `tests/test_worker.py::test_flush_pending_effects_scoped_to_recipient_agent`.
+  The live results use the fixed runtime; this is a Mansio defect found and
+  fixed, not a comparative baseline advantage.
+- **Manifest:** `results/MANIFEST.json` and `results/SHA256SUMS` list hashes
+  for both hosts' raw `*-run.json` and `*-summary.json`; both host runs record
+  the same `git_head`, `source_dirty=false`, probe success, and budgets.
+
+## Caveats and limits
+
+- Bounded workload: 3 projects x 3 rounds x 3 agents = 27 calls/trial, 3 seeds
+  per protocol per host, one model (`inkling-2-small`), temperature 0,
+  seeds vary only project order. Not a multi-hour or large-agent study.
+- Real OS `SIGKILL` is injected at one deterministic point per project (after
+  ACK on `bob`'s first reply); power loss, partial disk writes, and crash
+  before ACK are covered by other unit tests, not by this live run.
+- Dialogue quality is verified structurally (causal `revises` chain, addressed
+  `@speaker:` review prefix, non-empty critique, exact ledger history), not by
+  an open-ended semantic judge.
+- Both protocols share `LocalCas`, prompt/response builders, fake/real model
+  adapter settings, budgets, and the same child-process parent harness; the
+  baseline is deliberately given the explicit application protocol needed for
+  a fair comparison, not a strawman.
+- Model token usage varies slightly due to nondeterministic reasoning output;
+  cost is unavailable.
+- Single-host SQLite WAL + local CAS per trial; no multi-host/distributed
+  claim. Storage contract portability gaps and the remote/multi-host plan
+  remain as documented in `research/rq3_longhorizon/README.md` and
+  `docs/architecture/storage-contract.md`.
+
 ## Reproduce
 
 ```bash
@@ -91,14 +170,15 @@ PYTHONPATH=src:. python -m pytest research/rq3_dialogue/tests/test_dialogue.py -
 PYTHONPATH=src:. python -m research.rq3_dialogue.runner \
   --out research/rq3_dialogue/results/run.json --db-root /tmp \
   --adapter rosetta --model inkling-2-small \
-  --seeds 20261221,20261222,20261223 --projects P1,P2,P3
+  --seeds 20261221,20261222,20261223 --projects P1,P2,P3 \
+  --max-call-tokens 512 --max-total-tokens 40000 --max-wall-ms 240000 \
+  --worker-max-turns 100
 PYTHONPATH=src:. python -m research.rq3_dialogue.analyze \
   --results research/rq3_dialogue/results
+PYTHONPATH=src:. python -m research.rq3_dialogue.make_manifest \
+  --results-dir research/rq3_dialogue/results
 ```
 
-The Rosetta API key is read from the process environment only and is never
-written into results, logs, or committed files.
-
-## Live results (filled after clean-commit runs)
-
-Pending clean-commit runs on monolith and buttercup.
+`analyze.py` expects `run.json` in `--results`; the committed per-host files
+are `monolith-run.json`/`monolith-summary.json` and
+`buttercup-run.json`/`buttercup-summary.json`.

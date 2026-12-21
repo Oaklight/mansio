@@ -82,8 +82,11 @@ New stdlib modules:
    after commit does not break replay.
 9. `Mailbox.ack` is fenced. After ACK, the deterministic reply is enqueued
    (`sender=worker`, `revises=trigger id`, `hop=trigger hop + 1`). A crash
-   between ACK and reply is repaired by `flush_pending_effects()`. Replies are
-   idempotent because the message id and body are deterministic.
+   between ACK and reply is repaired by `flush_pending_effects()`. When
+   multiple agents share one runtime journal database, pending-effect
+   reconciliation is scoped to mailbox messages addressed to the calling
+   `agent_id` so another worker cannot enqueue a reply with the wrong sender.
+   Replies are idempotent because the message id and body are deterministic.
 10. Supersession gives the new body a different digest and therefore a
     different effect key; stale journal rows are marked `stale` and never sent.
 11. Every admitted circuit-breaker trial reports exactly once: uncaught

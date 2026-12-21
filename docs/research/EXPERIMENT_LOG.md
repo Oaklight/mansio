@@ -495,3 +495,72 @@ Every experiment entry must record, or explicitly mark unavailable:
   `docs/architecture/storage-contract.md`; additive L1 API parity, clock
   authority, network failure/failover/partition tests, shared CAS/journal,
   and deadlock/retry tests remain before any remote/multi-host claim.
+
+### 2026-12-21 — RQ3 H3.4 multi-round dialogue with causal revisions, real SIGKILL/resume, cross-host replication
+
+- **Status:** bounded live experiment completed on monolith and buttercup with
+  independent pinned-commit runs; results/manifests committed; no distributed
+  or multi-host claim; no Lambda10/high-load load; no API key recorded.
+- **Code/artifacts:** `research/rq3_dialogue/`; live source commit
+  `eb6801e91bbe21094356c23d79626513c12d14bf` (`source_dirty=false` on both
+  hosts). Raw/summary files and checksums in
+  `research/rq3_dialogue/results/`: `monolith-run.json` sha256
+  `78bb8df1f21f88f1ed2210a1abff372571b82ecbbdf686aa025f50e03647d133`,
+  `monolith-summary.json` sha256
+  `f1deef3841e0eecb69fbcbbd89463a3c04f49b7cd314adf2687e707c0bf9c3e1`,
+  `buttercup-run.json` sha256
+  `a0bf87527811c04be5299a08a84ac2bd56ae4b8dd716c5f7dbf7708db2eba90d`,
+  `buttercup-summary.json` sha256
+  `a52c689de76268a4735cc64e6f5eef0052fe12e9762bcd29d5038b4ae5125789`,
+  `MANIFEST.json` sha256
+  `42d1c681b3feb11cc068b6094f344fc94ee2cd566fca21ac8ad47d2e261c7af3`,
+  `SHA256SUMS` sha256
+  `7694e10d7f8bd951821a1629a48d4c51981547fadb40684ea169a2c39fff3b56`.
+- **Runtime defect found/fixed:** real SIGKILL validation exposed
+  `AgentWorker.flush_pending_effects` delivering another agent's pending reply
+  with the wrong sender when multiple workers share one runtime journal file.
+  Commit `e6e4fc7` scopes pending-effect reconciliation to the mailbox
+  recipient; regression test
+  `tests/test_worker.py::test_flush_pending_effects_scoped_to_recipient_agent`
+  added. Live runs use the fixed runtime.
+- **Method:** 3 agents (`alice`,`bob`,`carol`), 3 projects (`P1`,`P2`,`P3`),
+  3 rounds x 3 agents = 9 causal turns/project (27 model calls/trial); each
+  turn is a dialogue message addressed `@<previous-speaker>:` and revises a
+  digest-chained JSON ledger artifact with full history; oracle verifies
+  causality, hop, no retraction, ledger/history, review prefixes, recipient-only
+  CAS access, `mallory` rejection, and final values (`P1=197`, `P2=317`,
+  `P3=425`). Real OS `SIGKILL` sent by parent after ACK once per project
+  (3/trial; `exit_code=-9` recorded) with fresh child-process resume.
+  Protocols: `mansio_l3` (real `AgentWorker`/`Envelope`/`LocalCas`/effect
+  journal) vs `queue_plus_app_protocol` (`MinimalQueueA` + explicit typed
+  envelope/causal reply/CAS/outbox-before-ACK application protocol). Matched
+  budgets: model `inkling-2-small`, temperature 0, max 512 tokens/call,
+  timeout 20 s, lease 25000 ms, L3 worker wake `max_turns=100` (non-binding),
+  max 27 calls/trial, max 40000 gateway tokens/trial, max 240000 ms wall/trial;
+  seeds `20261221,20261222,20261223`; 3 trials/protocol/host.
+- **Results:** 12/12 trials ok across both hosts; 324 model calls total (27 per
+  trial, no duplicates after SIGKILL); 36 real SIGKILL events total; all
+  budgets `within_budget=true`; oracle 100%; cost unavailable (`cost_usd=null`).
+  Monolith: L3 3/3, tokens 21610 (7059–7278/trial), wall mean 18536.067 ms
+  (range 18081.469–19198.371), call p50/p95 659.168/783.493 ms; baseline 3/3,
+  tokens 21332 (7066–7133/trial), wall mean 19069.870 ms
+  (17784.302–21364.820), call p50/p95 638.848/810.356 ms; queue-minus-L3 wall
+  +533.803 ms, token -278. Buttercup: both 3/3, tokens 21399 (7133/trial);
+  L3 wall mean 18817.340 ms (18716.146–18982.616), call p50/p95
+  664.344/783.637 ms; baseline wall mean 19245.026 ms
+  (18969.083–19426.505), call p50/p95 667.872/838.194 ms; queue-minus-L3 wall
+  +427.686 ms, token 0. Code lines: L3 production stack 2712
+  (workflow-specific 1221) vs baseline 1152 (queue 182 + app protocol 259 +
+  shared artifacts 711); L3 crash-seam harness 133 separate. **Negative/
+  equivalence result: same correctness, durability, calls, tokens, and no
+  material latency advantage shown for L3; latency n=3 exploratory and slightly
+  favors L3 in wall mean on both hosts (ranges overlap/nearly touch), so no
+  latency superiority claim.**
+- **Confounds/limits:** bounded 27-call/trial workload, 3 seeds, one model,
+  deterministic project-order seeds, SIGKILL injected only after ACK on `bob`
+  turn 1, dialogue quality verified structurally (not open-ended semantic
+  judge), shared local CAS and single-host SQLite WAL per trial; not multi-hour
+  or multi-host/distributed. Remaining storage portability gaps and remote
+  multi-host plan remain as documented in
+  `research/rq3_longhorizon/README.md` and
+  `docs/architecture/storage-contract.md`.
