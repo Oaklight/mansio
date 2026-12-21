@@ -14,8 +14,8 @@ Message state machine::
                          |
                          +--expiry--> dead  (attempt >= max_attempts)
 
-``revision`` increases on every mutation. ``fence`` increases on every claim
-and on ``supersede``. ``ack`` and ``renew`` require the exact owner, fence,
+``revision`` increases on every mutation. ``fence`` increases on every claim,
+release, and ``supersede``. ``ack`` and ``renew`` require the exact owner, fence,
 revision, and an unexpired lease, so a stale worker cannot commit after its
 lease expired, was reclaimed, or was superseded.
 Schema coordination: all mailbox tables are namespaced ``mailbox_*`` and the
@@ -34,10 +34,11 @@ import random
 import sqlite3
 import time
 import uuid
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Iterable, Iterator
+from typing import Self
 
 MAILBOX_SCHEMA_VERSION = 1
 
@@ -492,7 +493,7 @@ class Mailbox:
     def close(self) -> None:
         self._conn.close()
 
-    def __enter__(self) -> Mailbox:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc: object) -> None:

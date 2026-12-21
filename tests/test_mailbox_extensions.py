@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 
 import pytest
@@ -125,16 +125,17 @@ def test_claim_specific_recovers_expired_and_respects_max_attempts(
 
 
 def test_claim_specific_race_has_one_winner(box_path: Path) -> None:
-    with Mailbox(box_path) as setup:
+    fixed_clock = Clock()
+    with Mailbox(box_path, clock=fixed_clock) as setup:
         setup.enqueue("work", "payload", message_id="race")
     barrier = threading.Barrier(2)
     results: list[object] = []
     lock = threading.Lock()
 
     def worker(owner: str) -> None:
-        with Mailbox(box_path) as mailbox:
+        with Mailbox(box_path, clock=fixed_clock) as mailbox:
             barrier.wait()
-            claim = mailbox.claim_specific("race", "work", owner, lease_ms=100)
+            claim = mailbox.claim_specific("race", "work", owner, lease_ms=1000)
             with lock:
                 results.append(claim)
 
@@ -364,10 +365,9 @@ def test_fenced_transaction_commits_rolls_back_and_rechecks(
         row = box.get("m1")
         assert row is not None and row.status == "claimed"
 
-        with pytest.raises(RuntimeError):
-            with box.fenced_transaction(claim) as conn:
-                conn.execute("INSERT INTO caller_journal VALUES ('rolled-back')")
-                raise RuntimeError("boom")
+        with pytest.raises(RuntimeError), box.fenced_transaction(claim) as conn:
+            conn.execute("INSERT INTO caller_journal VALUES ('rolled-back')")
+            raise RuntimeError("boom")
         with sqlite3.connect(box_path) as check:
             assert check.execute(
                 "SELECT value FROM caller_journal"
@@ -376,10 +376,12 @@ def test_fenced_transaction_commits_rolls_back_and_rechecks(
         assert row is not None and row.status == "claimed"
 
         # Lease expiry while inside the callback fences and rolls back.
-        with pytest.raises(StaleFence) as excinfo:
-            with box.fenced_transaction(claim) as conn:
-                conn.execute("INSERT INTO caller_journal VALUES ('late')")
-                clock.advance(100)
+        with (
+            pytest.raises(StaleFence) as excinfo,
+            box.fenced_transaction(claim) as conn,
+        ):
+            conn.execute("INSERT INTO caller_journal VALUES ('late')")
+            clock.advance(100)
         assert excinfo.value.reason == "lease_expired"
         with sqlite3.connect(box_path) as check:
             assert check.execute(
@@ -388,12 +390,13 @@ def test_fenced_transaction_commits_rolls_back_and_rechecks(
 
         second = box.claim("work", "w2", lease_ms=100)
         assert second is not None
-        with pytest.raises(StaleFence):
-            with box.fenced_transaction(claim):
-                pass
-        with pytest.raises(RevisionConflict):
-            with box.fenced_transaction(replace(second, revision=second.revision + 1)):
-                pass
+        with pytest.raises(StaleFence), box.fenced_transaction(claim):
+            pass
+        with (
+            pytest.raises(RevisionConflict),
+            box.fenced_transaction(replace(second, revision=second.revision + 1)),
+        ):
+            pass
         # The live receipt still works after validation failures.
         with box.fenced_transaction(second) as conn:
             conn.execute("INSERT INTO caller_journal VALUES ('live')")
@@ -403,7 +406,7 @@ def test_fenced_transaction_commits_rolls_back_and_rechecks(
 def test_outgoing_message_is_frozen_and_requires_fields() -> None:
     draft = OutgoingMessage(recipient="work", body="x", message_id="m2")
     assert draft.sender == ""
-    with pytest.raises(Exception):
+    with pytest.raises(FrozenInstanceError):
         draft.body = "changed"  # type: ignore[misc]
     with pytest.raises(TypeError):
         OutgoingMessage(recipient="work", body="x")  # type: ignore[call-arg]
