@@ -1104,3 +1104,60 @@ def test_rosetta_records_sanitized_model_and_usage_metadata(monkeypatch) -> None
             "reasoning_tokens": 5,
         },
     }
+
+
+def test_flush_pending_effects_scoped_to_recipient_agent(tmp_path: Path) -> None:
+    clock = Clock()
+    db, cas, box = _make(tmp_path, clock, lease_ms=100)
+
+    def alice_handler(request, safe_point):
+        return TurnResult(text="42", reply_to="bob")
+
+    def bob_handler(request, safe_point):
+        return TurnResult(text="done", reply_to="carol")
+
+    alice = AgentWorker(
+        "alice", box, FakeAdapter(alice_handler), db_path=db, cas=cas, clock=clock, lease_ms=100
+    )
+    bob = CrashWorker(
+        "bob",
+        box,
+        FakeAdapter(bob_handler),
+        db_path=db,
+        cas=cas,
+        clock=clock,
+        lease_ms=100,
+        crash_stages={"after_ack"},
+    )
+    alice2 = None
+    bob2 = None
+    try:
+        box.enqueue("alice", _envelope_body("compute"), sender="user", message_id="task-1")
+        first = alice.poll_once()
+        assert first.status == "acked"
+        bob_msg_id = first.reply_message_id
+        assert bob_msg_id is not None
+        with pytest.raises(SimulatedCrash):
+            bob.poll_once()
+        bob.close()
+        # Another worker sharing the journal must not deliver bob's pending reply.
+        alice2 = AgentWorker(
+            "alice", box, FakeAdapter(alice_handler), db_path=db, cas=cas, clock=clock, lease_ms=100
+        )
+        assert alice2.poll_once().status == "idle"
+        assert box.list_messages(recipient="carol") == []
+        # The replacement bob worker flushes its own pending effect with its identity.
+        bob2 = AgentWorker(
+            "bob", box, FakeAdapter(bob_handler), db_path=db, cas=cas, clock=clock, lease_ms=100
+        )
+        assert bob2.poll_once().status == "idle"
+        carol_msgs = box.list_messages(recipient="carol")
+        assert len(carol_msgs) == 1
+        assert carol_msgs[0].sender == "bob"
+    finally:
+        for worker in (alice, bob, alice2, bob2):
+            if worker is not None:
+                try:
+                    worker.close()
+                except Exception:
+                    pass

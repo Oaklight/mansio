@@ -1,0 +1,160 @@
+{
+  "budgets": {
+    "agents": [
+      "alice",
+      "bob",
+      "carol"
+    ],
+    "l3_worker_wake_budget_max_turns": 100,
+    "lease_ms": 25000,
+    "max_call_tokens": 512,
+    "max_model_calls_per_trial": 27,
+    "max_total_tokens_per_trial": 40000,
+    "max_wall_ms_per_trial": 240000,
+    "projects": [
+      "P1",
+      "P2",
+      "P3"
+    ],
+    "request_timeout_s": 20.0,
+    "temperature": 0.0,
+    "turns_per_project": 9
+  },
+  "code_sizes": {
+    "baseline_dialogue_protocol_lines": 259,
+    "baseline_queue_a_lines": 182,
+    "baseline_total_lines": 1152,
+    "l3_dialogue_harness_lines": 139,
+    "l3_files": {
+      "artifacts.py": 711,
+      "db.py": 57,
+      "envelope.py": 128,
+      "mailbox.py": 723,
+      "runtime.py": 275,
+      "worker.py": 818
+    },
+    "l3_production_stack_lines": 2712,
+    "l3_workflow_specific_lines": 1221,
+    "note": "Non-blank, non-comment, docstring-excluded lines. L3 counts production mailbox/db/artifacts/envelope/runtime/worker modules; baseline counts BaseQueue+MinimalQueueA, the explicit dialogue application protocol in baseline_child.py, and shared artifacts.py. l3_child.py is the crash seam harness for L3 and is reported separately. Excludes tests and runner.",
+    "shared_artifact_lines": 711
+  },
+  "comparison": {
+    "queue_minus_l3": {
+      "correctness_rate_delta": 0.0,
+      "crash_events_total_delta": 0,
+      "model_calls_total_delta": 0,
+      "tokens_total_delta": -278,
+      "wall_ms_mean_delta": 533.803
+    }
+  },
+  "generated_at": "2026-12-21T12:46:10Z",
+  "git_head": "eb6801e91bbe21094356c23d79626513c12d14bf",
+  "host": "monolith",
+  "protocols": {
+    "mansio_l3": {
+      "call_duration_ms": {
+        "max": 903.283,
+        "mean": 669.866,
+        "min": 539.357,
+        "n": 81,
+        "p50": 659.168,
+        "p95": 783.493
+      },
+      "correctness_rate": 1.0,
+      "cost_status": "unavailable: gateway exposes no pricing fields",
+      "cost_usd": null,
+      "crash_events_per_trial": {
+        "max": 3.0,
+        "mean": 3.0,
+        "min": 3.0,
+        "n": 3,
+        "p50": 3.0,
+        "p95": 3.0
+      },
+      "crash_events_total": 9,
+      "errors": [],
+      "model_calls_per_trial": {
+        "max": 27.0,
+        "mean": 27.0,
+        "min": 27.0,
+        "n": 3,
+        "p50": 27.0,
+        "p95": 27.0
+      },
+      "model_calls_total": 81,
+      "ok_trials": 3,
+      "tokens_per_trial": {
+        "max": 7278.0,
+        "mean": 7203.333,
+        "min": 7059.0,
+        "n": 3,
+        "p50": 7273.0,
+        "p95": 7278.0
+      },
+      "tokens_total": 21610,
+      "trials": 3,
+      "wall_ms": {
+        "max": 19198.371,
+        "mean": 18536.067,
+        "min": 18081.469,
+        "n": 3,
+        "p50": 18328.36,
+        "p95": 19198.371
+      },
+      "within_budget_trials": 3
+    },
+    "queue_plus_app_protocol": {
+      "call_duration_ms": {
+        "max": 3777.474,
+        "mean": 689.868,
+        "min": 546.912,
+        "n": 81,
+        "p50": 638.848,
+        "p95": 810.356
+      },
+      "correctness_rate": 1.0,
+      "cost_status": "unavailable: gateway exposes no pricing fields",
+      "cost_usd": null,
+      "crash_events_per_trial": {
+        "max": 3.0,
+        "mean": 3.0,
+        "min": 3.0,
+        "n": 3,
+        "p50": 3.0,
+        "p95": 3.0
+      },
+      "crash_events_total": 9,
+      "errors": [],
+      "model_calls_per_trial": {
+        "max": 27.0,
+        "mean": 27.0,
+        "min": 27.0,
+        "n": 3,
+        "p50": 27.0,
+        "p95": 27.0
+      },
+      "model_calls_total": 81,
+      "ok_trials": 3,
+      "tokens_per_trial": {
+        "max": 7133.0,
+        "mean": 7110.667,
+        "min": 7066.0,
+        "n": 3,
+        "p50": 7133.0,
+        "p95": 7133.0
+      },
+      "tokens_total": 21332,
+      "trials": 3,
+      "wall_ms": {
+        "max": 21364.82,
+        "mean": 19069.87,
+        "min": 17784.302,
+        "n": 3,
+        "p50": 18060.489,
+        "p95": 21364.82
+      },
+      "within_budget_trials": 3
+    }
+  },
+  "source_dirty": false
+}
