@@ -42,7 +42,6 @@ from research.minqueue_baseline.protocols import (  # noqa: E402
     setup_database,
 )
 from research.minqueue_baseline.workload import (  # noqa: E402
-    Task,
     build_dag,
     execute,
     verify,
@@ -405,7 +404,6 @@ def run_crash_trial(
     t_kill = time.perf_counter()
     os.kill(marker["pid"], signal.SIGKILL)
     proc.wait(timeout=5)
-    kill_ms = time.time() * 1000.0
 
     handle = WorkerHandle(protocol, db_path, owner, ["p0"], lease_ms, tasks)
     try:
@@ -580,7 +578,10 @@ def _process_constraints() -> dict:
     def rlimit(name: str, kind: int) -> list[int | str]:
         try:
             soft, hard = resource.getrlimit(kind)
-            conv = lambda v: v if isinstance(v, int) else str(v)
+
+            def conv(v: object) -> object:
+                return v if isinstance(v, int) else str(v)
+
             return [conv(soft), conv(hard)]
         except Exception:
             return ["unknown", "unknown"]

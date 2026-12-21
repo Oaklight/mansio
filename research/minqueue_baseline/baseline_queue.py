@@ -130,7 +130,7 @@ class BaseQueue:
         ).fetchone()
 
     def recover_expired(self) -> int:
-        with self._tx() as conn:
+        with self._tx():
             return self._recover_expired_in_tx(_now_ms())
 
     def get(self, task_id: str) -> dict | None:

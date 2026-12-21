@@ -21,7 +21,6 @@ if str(SRC) not in sys.path:
 
 from mansio_v1.mailbox import IdConflict, InvalidTransition, Mailbox, RevisionConflict, StaleFence  # noqa: E402
 from research.minqueue_baseline.baseline_queue import (  # noqa: E402
-    IdempotencyConflict,
     MinimalQueueA,
     MinimalQueueB,
     StaleClaim,
@@ -190,7 +189,7 @@ class WorkerHandle:
         # Mansio
         before = self.m.get(claim.task_id)
         try:
-            msg = self.m.ack(claim.raw, result=result)
+            self.m.ack(claim.raw, result=result)
         except (StaleFence, RevisionConflict) as exc:
             raise StaleClaim(claim.task_id) from exc
         # Distinguish replay from a real transition without an extra write.
