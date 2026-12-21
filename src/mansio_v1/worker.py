@@ -264,12 +264,10 @@ class _EffectJournal:
     def save_result(
         self,
         *,
+        mailbox: Mailbox,
+        claim: Claim,
         effect_key: str,
-        message_id: str,
         content_sha256: str,
-        owner: str,
-        fence: int,
-        revision: int,
         result_json: str,
         reply_to: str | None,
         reply_message_id: str | None,
@@ -277,31 +275,14 @@ class _EffectJournal:
     ) -> None:
         """Commit a computed result only while its mailbox claim is live.
 
-        The lease/fence check runs in the same ``BEGIN IMMEDIATE`` transaction
-        as the journal write, so a slow artifact publication or a lease expiry
-        after ``renew`` cannot persist an authoritative effect row.  Replaying
-        a crash after a valid commit keeps the stored result and reply payload;
-        only the current owner/fence/revision change.
+        Uses the L1 ``Mailbox.fenced_transaction(claim)`` seam: the claim
+        owner/fence/revision/lease check and the runtime_effects write run in
+        the same ``BEGIN IMMEDIATE`` transaction, without L3 reading mailbox
+        tables directly. Replaying a crash after a valid commit keeps the
+        stored result and reply payload; only owner/fence/revision change.
         """
-        conn = self._conn
-        conn.execute("BEGIN IMMEDIATE")
-        try:
+        with mailbox.fenced_transaction(claim) as conn:
             now = self._clock()
-            claim = conn.execute(
-                "SELECT status, claim_owner, fence, revision, lease_until_ms "
-                "FROM mailbox_messages WHERE id = ?",
-                (message_id,),
-            ).fetchone()
-            if claim is None:
-                raise StaleFence(message_id, "missing")
-            if claim["status"] != "claimed":
-                raise StaleFence(message_id, "fenced")
-            if claim["lease_until_ms"] is None or now >= claim["lease_until_ms"]:
-                raise StaleFence(message_id, "lease_expired")
-            if claim["claim_owner"] != owner or claim["fence"] != fence:
-                raise StaleFence(message_id, "fenced")
-            if claim["revision"] != revision:
-                raise RevisionConflict(message_id, revision, claim["revision"])
             existing = conn.execute(
                 "SELECT content_sha256, result_json, state FROM runtime_effects "
                 "WHERE effect_key = ?",
@@ -318,7 +299,7 @@ class _EffectJournal:
                 conn.execute(
                     "UPDATE runtime_effects SET owner = ?, fence = ?, revision = ?, "
                     "state = 'computed', updated_at_ms = ? WHERE effect_key = ?",
-                    (owner, fence, revision, now, effect_key),
+                    (claim.owner, claim.fence, claim.revision, now, effect_key),
                 )
             elif existing is not None:
                 conn.execute(
@@ -328,9 +309,9 @@ class _EffectJournal:
                     "updated_at_ms = ? WHERE effect_key = ?",
                     (
                         content_sha256,
-                        owner,
-                        fence,
-                        revision,
+                        claim.owner,
+                        claim.fence,
+                        claim.revision,
                         result_json,
                         reply_to,
                         reply_message_id,
@@ -348,11 +329,11 @@ class _EffectJournal:
                     ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'computed', ?, ?)",
                     (
                         effect_key,
-                        message_id,
+                        claim.message_id,
                         content_sha256,
-                        owner,
-                        fence,
-                        revision,
+                        claim.owner,
+                        claim.fence,
+                        claim.revision,
                         result_json,
                         reply_to,
                         reply_message_id,
@@ -361,11 +342,6 @@ class _EffectJournal:
                         now,
                     ),
                 )
-            conn.execute("COMMIT")
-        except BaseException:
-            if conn.in_transaction:
-                conn.execute("ROLLBACK")
-            raise
 
     def set_state(self, effect_key: str, state: str) -> None:
         now = self._clock()
@@ -867,18 +843,16 @@ class AgentWorker:
             reply_message_id = validated.reply_message_id
             try:
                 self._journal.save_result(
+                    mailbox=self._mailbox,
+                    claim=claim,
                     effect_key=effect_key,
-                    message_id=claim.message_id,
                     content_sha256=content_sha256,
-                    owner=claim.owner,
-                    fence=claim.fence,
-                    revision=claim.revision,
                     result_json=result_json,
                     reply_to=reply_to,
                     reply_message_id=reply_message_id,
                     reply_body=reply_body,
                 )
-            except (StaleFence, RevisionConflict) as exc:
+            except (StaleFence, RevisionConflict, InvalidTransition) as exc:
                 return RunResult(
                     status="stale",
                     message_id=claim.message_id,
@@ -896,18 +870,16 @@ class AgentWorker:
             effect_row_reply_body = existing["reply_body"]
             try:
                 self._journal.save_result(
+                    mailbox=self._mailbox,
+                    claim=claim,
                     effect_key=effect_key,
-                    message_id=claim.message_id,
                     content_sha256=content_sha256,
-                    owner=claim.owner,
-                    fence=claim.fence,
-                    revision=claim.revision,
                     result_json=result_json,
                     reply_to=reply_to,
                     reply_message_id=reply_message_id,
                     reply_body=effect_row_reply_body,
                 )
-            except (StaleFence, RevisionConflict) as exc:
+            except (StaleFence, RevisionConflict, InvalidTransition) as exc:
                 return RunResult(
                     status="stale",
                     message_id=claim.message_id,

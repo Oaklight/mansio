@@ -70,13 +70,16 @@ New stdlib modules:
    with an `invalid_output` error result instead of escaping `poll_once` or
    being retried on every lease.
 8. The result and deterministic reply body/id are committed to
-   `runtime_effects` in a `BEGIN IMMEDIATE` transaction that also checks the
-   mailbox claim is still live (`status=claimed`, matching owner/fence/
-   revision, and `now < lease_until_ms`). A lease expiry during artifact
-   publication therefore cannot persist a reusable effect row. A crash before
-   ACK with a validly committed effect replays the stored result without a
-   second model call; the journal is checked before resolving an input
-   artifact, so an artifact unpublished after commit does not break replay.
+   `runtime_effects` through the L1 public seam
+   `Mailbox.fenced_transaction(claim)`: one `BEGIN IMMEDIATE` transaction
+   validates the live claim (matching owner/fence/revision and
+   `now < lease_until_ms`) before and after the callback and commits the
+   journal write, without L3 naming or querying `mailbox_*` tables directly.
+   A lease expiry during artifact publication therefore cannot persist a
+   reusable effect row. A crash before ACK with a validly committed effect
+   replays the stored result without a second model call; the journal is
+   checked before resolving an input artifact, so an artifact unpublished
+   after commit does not break replay.
 9. `Mailbox.ack` is fenced. After ACK, the deterministic reply is enqueued
    (`sender=worker`, `revises=trigger id`, `hop=trigger hop + 1`). A crash
    between ACK and reply is repaired by `flush_pending_effects()`. Replies are
