@@ -3,9 +3,15 @@
 import hashlib
 import json
 import pathlib
+import sys
 import tempfile
 
-from mansio_v1.scheduler import FlockQueue, Task
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from mansio_v1.scheduler import Task  # noqa: E402
+from research.flock_comparator import FlockQueue  # noqa: E402
 
 
 def main() -> None:
