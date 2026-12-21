@@ -16,7 +16,8 @@ agents belonging to two projects (**overlap ratio**):
 - `mansio`: real `MailboxQueue` over the public L1 Mailbox API + same
   `BipartiteScheduler`.
 
-Both use the same agent membership, tasks, prompts, model, rate limiter, lease,
+Both use the same agent membership, tasks, prompts, model, rate limiter, lease
+(120000 ms: model calls can exceed a 5 s lease; no lease expiry is injected),
 timeout, warmup barrier, and simulated control flow. Only the queue/adapter
 changes. No protocol is intentionally weakened.
 
@@ -46,7 +47,7 @@ changes. No protocol is intentionally weakened.
   model client.
 - Real model: `inkling-2-small` at the public Rosetta gateway
   `https://rosetta.service.oaklight.top`, `temperature=0`,
-  `reasoning_effort=low`, `max_tokens=128`, seed per task derived from trial
+  `reasoning_effort=low`, `max_tokens=512`, seed per task derived from trial
   seed and task id. No model prompt/output is fabricated; raw JSON stores each
   task's prompt, expected/outcome, verified flag, attempts, usage, and latency.
 - Seeds: buttercup `20261221,20261222,20261223` (3 seeds x 3 overlap ratios x 2
