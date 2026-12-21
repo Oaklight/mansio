@@ -73,6 +73,50 @@ class SqliteReferenceBackend:
             raw=c,
         )
 
+    def claim_specific(
+        self, message_id: str, recipient: str, owner: str, *, lease_ms: int
+    ) -> LeaseClaim | None:
+        c = self.mb.claim_specific(message_id, recipient, owner, lease_ms=lease_ms)
+        if c is None:
+            return None
+        return LeaseClaim(
+            message_id=c.message_id,
+            recipient=recipient,
+            owner=c.owner,
+            fence=c.fence,
+            revision=c.revision,
+            attempt=c.attempt,
+            lease_until_ms=c.lease_until_ms,
+            raw=c,
+        )
+
+    def renew(self, claim: LeaseClaim, *, lease_ms: int) -> LeaseClaim:
+        if not isinstance(claim, LeaseClaim):
+            raise TypeError("claim must be a LeaseClaim")
+        try:
+            c = self.mb.renew(claim.raw, lease_ms=lease_ms)
+        except MailboxError as exc:
+            _raise_contract(exc)
+            raise AssertionError("unreachable")
+        return LeaseClaim(
+            message_id=c.message_id,
+            recipient=c.recipient,
+            owner=c.owner,
+            fence=c.fence,
+            revision=c.revision,
+            attempt=c.attempt,
+            lease_until_ms=c.lease_until_ms,
+            raw=c,
+        )
+
+    def supersede(
+        self, message_id: str, body: str, *, expected_revision: int
+    ) -> None:
+        try:
+            self.mb.supersede(message_id, body, expected_revision=expected_revision)
+        except MailboxError as exc:
+            _raise_contract(exc)
+
     def ack(self, claim: LeaseClaim, *, result: str = "") -> None:
         try:
             self.mb.ack(claim.raw, result=result)
@@ -131,10 +175,14 @@ class SqliteReferenceBackend:
         return {
             "id": m.id,
             "recipient": m.recipient,
+            "sender": m.sender,
+            "body": m.body,
             "status": m.status,
             "fence": m.fence,
             "attempt": m.attempt,
             "revision": m.revision,
+            "claim_owner": m.claim_owner,
+            "lease_until_ms": m.lease_until_ms,
             "result": m.result,
         }
 

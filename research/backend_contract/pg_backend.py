@@ -93,7 +93,8 @@ class PgBackend:
             now = self._now_ms()
             self.conn.execute(
                 "UPDATE contract_messages SET status = CASE WHEN attempt >= %s THEN 'dead' ELSE 'pending' END, "
-                "claim_owner = NULL, claimed_at_ms = NULL, lease_until_ms = NULL, updated_at_ms = %s "
+                "revision = revision + 1, claim_owner = NULL, claimed_at_ms = NULL, "
+                "lease_until_ms = NULL, updated_at_ms = %s "
                 "WHERE recipient = %s AND status = 'claimed' AND lease_until_ms <= %s",
                 (self.max_attempts, now, recipient, now),
             )
@@ -126,6 +127,115 @@ class PgBackend:
                 revision=revision,
                 attempt=attempt,
                 lease_until_ms=lease_until,
+            )
+
+    def claim_specific(
+        self, message_id: str, recipient: str, owner: str, *, lease_ms: int
+    ) -> LeaseClaim | None:
+        if not isinstance(message_id, str) or not message_id:
+            raise ValueError("message_id must be a non-empty str")
+        if not isinstance(recipient, str) or not recipient:
+            raise ValueError("recipient must be a non-empty str")
+        if not isinstance(owner, str) or not owner:
+            raise ValueError("owner must be a non-empty str")
+        if lease_ms <= 0:
+            raise ValueError("lease_ms must be positive")
+        with self.conn.transaction():
+            self.conn.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s)::bigint)", (f"claim:{recipient}",)
+            )
+            now = self._now_ms()
+            self.conn.execute(
+                "UPDATE contract_messages SET status = CASE WHEN attempt >= %s THEN 'dead' ELSE 'pending' END, "
+                "revision = revision + 1, claim_owner = NULL, claimed_at_ms = NULL, "
+                "lease_until_ms = NULL, updated_at_ms = %s "
+                "WHERE recipient = %s AND status = 'claimed' AND lease_until_ms <= %s",
+                (self.max_attempts, now, recipient, now),
+            )
+            row = self.conn.execute(
+                "SELECT * FROM contract_messages WHERE id = %s FOR UPDATE",
+                (message_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            cols = [d.name for d in self.conn.execute(
+                "SELECT * FROM contract_messages WHERE false"
+            ).description]
+            r = dict(zip(cols, row))
+            if r["recipient"] != recipient or r["status"] != "pending":
+                return None
+            fence = r["fence"] + 1
+            revision = r["revision"] + 1
+            attempt = r["attempt"] + 1
+            lease_until = now + lease_ms
+            self.conn.execute(
+                "UPDATE contract_messages SET status = 'claimed', claim_owner = %s, "
+                "claimed_at_ms = %s, lease_until_ms = %s, attempt = %s, fence = %s, "
+                "revision = %s, updated_at_ms = %s WHERE id = %s",
+                (owner, now, lease_until, attempt, fence, revision, now, message_id),
+            )
+            return LeaseClaim(
+                message_id=message_id,
+                recipient=recipient,
+                owner=owner,
+                fence=fence,
+                revision=revision,
+                attempt=attempt,
+                lease_until_ms=lease_until,
+            )
+
+    def renew(self, claim: LeaseClaim, *, lease_ms: int) -> LeaseClaim:
+        if not isinstance(claim, LeaseClaim):
+            raise TypeError("claim must be a LeaseClaim")
+        if lease_ms <= 0:
+            raise ValueError("lease_ms must be positive")
+        with self.conn.transaction():
+            now = self._now_ms()
+            row = self._row(claim.message_id)
+            self._validate_live(claim, row, now=now)
+            assert row is not None
+            new_revision = row["revision"] + 1
+            new_lease_until = now + lease_ms
+            self.conn.execute(
+                "UPDATE contract_messages SET revision = %s, lease_until_ms = %s, "
+                "updated_at_ms = %s WHERE id = %s",
+                (new_revision, new_lease_until, now, claim.message_id),
+            )
+            return LeaseClaim(
+                message_id=claim.message_id,
+                recipient=claim.recipient,
+                owner=claim.owner,
+                fence=claim.fence,
+                revision=new_revision,
+                attempt=claim.attempt,
+                lease_until_ms=new_lease_until,
+            )
+
+    def supersede(
+        self, message_id: str, body: str, *, expected_revision: int
+    ) -> None:
+        if not isinstance(message_id, str) or not message_id:
+            raise ValueError("message_id must be a non-empty str")
+        if not isinstance(body, str):
+            raise TypeError("body must be str")
+        with self.conn.transaction():
+            now = self._now_ms()
+            row = self._row(message_id)
+            if row is None:
+                raise ContractNotFound(message_id)
+            if row["revision"] != expected_revision:
+                raise ContractStale(
+                    f"revision conflict on {message_id!r}: "
+                    f"expected {expected_revision}, actual {row['revision']}"
+                )
+            if row["status"] in ("acked", "dead"):
+                raise ContractInvalid(row["status"])
+            self.conn.execute(
+                "UPDATE contract_messages SET body = %s, status = 'pending', "
+                "revision = revision + 1, fence = fence + 1, attempt = 0, "
+                "claim_owner = NULL, claimed_at_ms = NULL, lease_until_ms = NULL, "
+                "updated_at_ms = %s WHERE id = %s",
+                (body, now, message_id),
             )
 
     def _row(self, message_id: str) -> dict | None:
@@ -276,15 +386,25 @@ class PgBackend:
     def get(self, message_id: str) -> dict | None:
         with self.conn.transaction():
             row = self.conn.execute(
-                "SELECT id, recipient, status, fence, attempt, revision, result "
+                "SELECT id, recipient, sender, body, status, fence, attempt, revision, "
+                "claim_owner, lease_until_ms, result "
                 "FROM contract_messages WHERE id = %s",
                 (message_id,),
             ).fetchone()
         if row is None:
             return None
         return {
-            "id": row[0], "recipient": row[1], "status": row[2], "fence": row[3],
-            "attempt": row[4], "revision": row[5], "result": row[6],
+            "id": row[0],
+            "recipient": row[1],
+            "sender": row[2],
+            "body": row[3],
+            "status": row[4],
+            "fence": row[5],
+            "attempt": row[6],
+            "revision": row[7],
+            "claim_owner": row[8],
+            "lease_until_ms": row[9],
+            "result": row[10],
         }
 
     def status(self, message_id: str) -> str | None:
