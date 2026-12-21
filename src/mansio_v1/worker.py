@@ -524,9 +524,18 @@ class AgentWorker:
     # -- reply recovery ---------------------------------------------------
 
     def flush_pending_effects(self) -> int:
-        """Deliver replies for effects whose ACK committed before a crash."""
+        """Deliver replies for effects whose ACK committed before a crash.
+
+        When several agent workers share one runtime journal database, each
+        worker may only reconcile effects for mailbox messages addressed to its
+        own ``agent_id``; otherwise another worker could enqueue the reply with
+        the wrong sender identity.
+        """
         delivered = 0
         for effect in self._journal.pending():
+            row = self._mailbox.get(str(effect["message_id"]))
+            if row is not None and row.recipient != self.agent_id:
+                continue
             if self._reconcile_effect(effect):
                 delivered += 1
         return delivered
