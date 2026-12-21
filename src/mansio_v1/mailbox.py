@@ -34,8 +34,8 @@ import random
 import sqlite3
 import time
 import uuid
-from contextlib import contextmanager
 from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Self
