@@ -1,0 +1,131 @@
+{
+  "authoritative_message_models": {
+    "equal": true,
+    "interactive": [
+      "muse-spark-bf16"
+    ],
+    "persistent_worker": [
+      "muse-spark-bf16"
+    ],
+    "print": [
+      "muse-spark-bf16"
+    ]
+  },
+  "banner_identity_fields": {
+    "interactive_transcript_message_models": [
+      "muse-spark-bf16"
+    ],
+    "print_model_usage": [
+      "muse-spark-open"
+    ]
+  },
+  "contract_hashes": {
+    "evidence_contract_sha256": "e415d1bff12eb14481e67d504cd7679439afce484d91abc019d953eafd7760f6",
+    "output_schema_sha256": "da1ceabe9a8b6700f07d8ebdbe4b42d1e95fd8bb4c8839db3536aabe79000021",
+    "protocol_v3_sha256": "5f176dd5ec30226264c5de6f39038e03881782fca076f5182ff851b66a0389b9"
+  },
+  "interactive": {
+    "alpha_bash_observed": true,
+    "api_turns": 3,
+    "gateway_cost_usd": null,
+    "lead_bash_observed": true,
+    "message_models": [
+      "muse-spark-bf16"
+    ],
+    "per_file_tools": {
+      "672cb882-e380-413b-a823-cf0325a23b43.jsonl": {
+        "Agent": 1,
+        "Bash": 1
+      },
+      "agent-a7db4f594af2d72ad.jsonl": {
+        "Bash": 1
+      }
+    },
+    "send_message_count": 0,
+    "session_id": "672cb882-e380-413b-a823-cf0325a23b43",
+    "tokens_total": 23971,
+    "tool_calls": {
+      "Agent": 1,
+      "Bash": 2
+    },
+    "trust_dialog_seen": false,
+    "wait": {
+      "budget_breaches": [],
+      "budget_exceeded": false,
+      "pane_tail": "\n ▐▛███▛█   Claude Code v2.1.352\n▝▜██████▀  muse-spark-open with low effort · API Usage Billing\n ▝▝   ▝▝   /tmp/mansio-preflight-80efb84b/native_run/work\n\n⚠ Safe mode: all customizations are off (CLAUDE.md, skills, plugins, hooks, MCP, agents, and more)\n  Restart without --safe-mode to turn customizations back on\n\n❯ First run a Bash command yourself: echo lead-preflight-ok. Then use the Agent tool with name alpha to spawn one native teammate. Ask alpha to run the Bash command: curl -sS --max-time 20 -o /dev/null -w '%{http_code}'\n  https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md and report the status code to you via SendMessage. Then reply with one short JSON object containing lead_ok, alpha_status and stop.\n\n  Thought for 4s\n\n● Lead check started - spawning alpha to fetch remote status.\n\n  Ran 1 shell command\n\n● Agent(Spawn alpha teammate)\n  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)\n\n  Thought for 6s\n\n● {\"lead_ok\": true, \"alpha_status\": \"pending\", \"stop\": false}\n\n✻ Waiting for 1 background agent to finish\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ don't ask on (shift+tab to cycle) · ← 1 agent · ↓ to manage\n\n  ● main\n  ◯ general-purpose  Spawn alpha teammate                                                                                                                                                                                  33s · ↓ 5.7k tokens\n",
+      "reasons": [
+        "idle_stable"
+      ],
+      "timeout": false,
+      "wall_s": 70.09
+    }
+  },
+  "interactive_gate_pass": true,
+  "pass": true,
+  "permission_gate_pass": true,
+  "persistent_session": {
+    "first": {
+      "cost_usd": 0.01529,
+      "cost_usd_cumulative": 0.01529,
+      "is_error": false,
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "raw_path": "/tmp/mansio-preflight-80efb84b/persistent_calls/worker-1-preflight-1-attempt1-a824c581.json",
+      "returncode": 0,
+      "session_id": "6dff14f6-4239-4663-a5cf-513061462e75",
+      "session_mode": "new",
+      "subtype": "success",
+      "transcript_exists": true
+    },
+    "pass": true,
+    "second": {
+      "cost_usd": 0.01471,
+      "cost_usd_cumulative": 0.03,
+      "is_error": false,
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "raw_path": "/tmp/mansio-preflight-80efb84b/persistent_calls/worker-1-preflight-2-attempt1-1f7c070a.json",
+      "returncode": 0,
+      "session_id": "6dff14f6-4239-4663-a5cf-513061462e75",
+      "session_mode": "resume",
+      "subtype": "success",
+      "transcript_exists": true
+    },
+    "transcript_path": "$HOME/.claude/projects/-tmp-mansio-preflight-80efb84b-persistent-calls-worker-1-session/6dff14f6-4239-4663-a5cf-513061462e75.jsonl"
+  },
+  "persistent_session_gate_pass": true,
+  "preflight_date": "2026-12-21",
+  "print": {
+    "assistant_turns": 1,
+    "banner_model_usage": [
+      "muse-spark-open"
+    ],
+    "is_error": false,
+    "message_models": [
+      "muse-spark-bf16"
+    ],
+    "permission_denials": [],
+    "raw_stdout": "{\"duration_api_ms\":4002,\"stop_reason\":\"end_turn\",\"session_id\":\"0f5ad5a3-c390-4775-b85b-2629fa0d2939\",\"total_cost_usd\":0.014129999999999998,\"usage\":{\"input_tokens\":2721,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":21,\"output_tokens_details\":{\"thinking_tokens\":10},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":0,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"\",\"iterations\":[],\"speed\":\"standard\",\"fallback_credit\":null},\"modelUsage\":{\"muse-spark-open\":{\"inputTokens\":2721,\"outputTokens\":21,\"cacheReadInputTokens\":0,\"cacheCreationInputTokens\":0,\"webSearchRequests\":0,\"costUSD\":0.014129999999999998,\"contextWindow\":1000000,\"maxOutputTokens\":32000,\"thinkingTokens\":10,\"cacheCreationEphemeral5mInputTokens\":0,\"cacheCreationEphemeral1hInputTokens\":0,\"canonicalModel\":\"muse-spark-open\",\"provider\":\"firstParty\",\"costBasis\":\"unknown\"}},\"permission_denials\":[],\"terminal_reason\":\"completed\",\"fast_mode_state\":\"off\",\"fast_mode_disabled_reason\":\"sdk_opt_in_required\",\"subagent_stats\":{\"spawned\":0,\"requested\":{\"background\":0,\"foreground\":0,\"unset\":0},\"started_in_background\":0,\"max_depth\":0,\"spawned_by_subagents\":0,\"completed\":0,\"failed\":0,\"killed\":{\"parent\":0,\"user\":0,\"system\":0},\"refused\":{\"depth_limit\":0,\"concurrency_limit\":0,\"budget\":0},\"by_type\":{}},\"safety_stops\":0,\"is_error\":false,\"num_turns\":1,\"subtype\":\"success\",\"api_error_status\":null,\"result\":\"OK\",\"ttft_ms\":3804,\"type\":\"result\",\"duration_ms\":4036,\"uuid\":\"ba84874b-e157-429c-85c5-370d3c99cdad\",\"ttft_stream_ms\":1379,\"time_to_request_ms\":34,\"first_content_frame_ms\":1536,\"queued_turn_count\":0,\"result_index\":0}\n",
+    "returncode": 0,
+    "session_id": "0f5ad5a3-c390-4775-b85b-2629fa0d2939",
+    "stderr": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+    "subtype": "success",
+    "tokens_total": 2742,
+    "transcript_exists": true,
+    "transcript_path": "$HOME/.claude/projects/-tmp-mansio-preflight-80efb84b-print-work/0f5ad5a3-c390-4775-b85b-2629fa0d2939.jsonl",
+    "wall_ms": 4284.73
+  },
+  "print_gate_pass": true,
+  "raw_local_root": "/tmp/mansio-claude-native-raw/iteration2/preflight/dae4f20d",
+  "redaction_counts": {},
+  "sanitized_files": 7,
+  "source_state": {
+    "dirty": false,
+    "head": "7bfddfb6616846f180d5074333e1ca59f685bae6",
+    "status": ""
+  },
+  "tree_clean_gate_pass": true,
+  "trust_dialog_seen": false
+}
