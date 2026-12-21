@@ -14,6 +14,7 @@ from contextlib import contextmanager  # noqa: E402
 from typing import Any, Iterable, Iterator  # noqa: E402
 
 from mansio_v1.mailbox import (  # noqa: E402
+    Claim as MailboxClaim,
     IdConflict,
     InvalidTransition,
     Mailbox,
@@ -45,6 +46,23 @@ def _raise_contract(exc: MailboxError) -> None:
     raise ContractInvalid(str(exc)) from exc
 
 
+def _mailbox_claim(claim: LeaseClaim) -> MailboxClaim:
+    if isinstance(claim.raw, MailboxClaim):
+        return claim.raw
+    return MailboxClaim(
+        message_id=claim.message_id,
+        recipient=claim.recipient,
+        sender="",
+        body="",
+        owner=claim.owner,
+        fence=claim.fence,
+        revision=claim.revision,
+        attempt=claim.attempt,
+        claimed_at_ms=0,
+        lease_until_ms=claim.lease_until_ms,
+    )
+
+
 class SqliteReferenceBackend:
     name = "sqlite_wal_mailbox_reference"
 
@@ -73,15 +91,59 @@ class SqliteReferenceBackend:
             raw=c,
         )
 
+    def claim_specific(
+        self, message_id: str, recipient: str, owner: str, *, lease_ms: int
+    ) -> LeaseClaim | None:
+        c = self.mb.claim_specific(message_id, recipient, owner, lease_ms=lease_ms)
+        if c is None:
+            return None
+        return LeaseClaim(
+            message_id=c.message_id,
+            recipient=recipient,
+            owner=c.owner,
+            fence=c.fence,
+            revision=c.revision,
+            attempt=c.attempt,
+            lease_until_ms=c.lease_until_ms,
+            raw=c,
+        )
+
+    def renew(self, claim: LeaseClaim, *, lease_ms: int) -> LeaseClaim:
+        if not isinstance(claim, LeaseClaim):
+            raise TypeError("claim must be a LeaseClaim")
+        try:
+            c = self.mb.renew(_mailbox_claim(claim), lease_ms=lease_ms)
+        except MailboxError as exc:
+            _raise_contract(exc)
+            raise AssertionError("unreachable")
+        return LeaseClaim(
+            message_id=c.message_id,
+            recipient=c.recipient,
+            owner=c.owner,
+            fence=c.fence,
+            revision=c.revision,
+            attempt=c.attempt,
+            lease_until_ms=c.lease_until_ms,
+            raw=c,
+        )
+
+    def supersede(
+        self, message_id: str, body: str, *, expected_revision: int
+    ) -> None:
+        try:
+            self.mb.supersede(message_id, body, expected_revision=expected_revision)
+        except MailboxError as exc:
+            _raise_contract(exc)
+
     def ack(self, claim: LeaseClaim, *, result: str = "") -> None:
         try:
-            self.mb.ack(claim.raw, result=result)
+            self.mb.ack(_mailbox_claim(claim), result=result)
         except MailboxError as exc:
             _raise_contract(exc)
 
     def release(self, claim: LeaseClaim) -> None:
         try:
-            self.mb.release(claim.raw)
+            self.mb.release(_mailbox_claim(claim))
         except MailboxError as exc:
             _raise_contract(exc)
 
@@ -109,7 +171,7 @@ class SqliteReferenceBackend:
         ]
         try:
             self.mb.ack_with_messages(
-                claim.raw, result=result, next_messages=converted
+                _mailbox_claim(claim), result=result, next_messages=converted
             )
         except MailboxError as exc:
             _raise_contract(exc)
@@ -119,7 +181,7 @@ class SqliteReferenceBackend:
         if not isinstance(claim, LeaseClaim):
             raise TypeError("claim must be a LeaseClaim")
         try:
-            with self.mb.fenced_transaction(claim.raw) as conn:
+            with self.mb.fenced_transaction(_mailbox_claim(claim)) as conn:
                 yield conn
         except MailboxError as exc:
             _raise_contract(exc)
@@ -131,10 +193,14 @@ class SqliteReferenceBackend:
         return {
             "id": m.id,
             "recipient": m.recipient,
+            "sender": m.sender,
+            "body": m.body,
             "status": m.status,
             "fence": m.fence,
             "attempt": m.attempt,
             "revision": m.revision,
+            "claim_owner": m.claim_owner,
+            "lease_until_ms": m.lease_until_ms,
             "result": m.result,
         }
 
