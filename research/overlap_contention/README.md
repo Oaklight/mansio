@@ -1,7 +1,7 @@
 # RQ2 overlap-contention scaling experiment (bounded, real model)
 
-Status: predeclared design and harness; final results are filled from committed
-raw JSON after bounded Buttercup and Monolith live runs. This study extends
+Status: completed bounded live study; results verified on Buttercup and
+Monolith (PR #620 draft). Predeclared design retained below; this study extends
 #617 (whose corrected 8x3 single-shape result was mixed/inconclusive) to vary
 agent/project scale, queue depth/backlog, and overlap density.
 
@@ -53,7 +53,8 @@ shape has at least one initially claimable root chain per agent
 - **Seeds:** `20261221,20261222,20261223` (3 seeds). Protocol execution order
   rotates deterministically across cells so baseline/Mansio order is balanced
   (6/6 first-position per shape over 12 cells/shape when all shapes/seeds/
-  ratios/protocols are run).
+  ratios/protocols are run: 6 paired `(seed, ratio)` cells or 12 protocol
+  trials per shape, with 6/6 trial order balance per shape).
 - **Protocols (matched):** `minimal_queue_app` (#606 independent single-table
   `MinimalQueueB` queue + application-level `BipartiteScheduler` dependency/
   project protocol) vs `mansio` (real `MailboxQueue` over public L1 Mailbox +
@@ -267,6 +268,13 @@ cleaned.
 
 - Two-stage modular arithmetic exact oracle is not SWE task quality or
   long-horizon collaboration; shapes are bounded to <=48 tasks/trial.
+- Completion fairness has a ceiling effect because tasks/agent is integral for
+  `small`/`medium`/`wide` (2/3/6), reducing fairness sensitivity; only `large`
+  has fractional 2.67 tasks/agent.
+- Zero-work absence depends on nonzero model-call latency (real calls ~0.5 s);
+  roots >= agents is necessary but synthetic instantaneous tasks can still be
+  re-claimed by one fast worker before others wake (covered by a simulated-
+  latency regression test; live raw runs had zero work agents 0/96).
 - 3 seeds and 2 overlap densities per shape; paired strata have small cell
   counts (3-24 cells), shared provider/gateway variance, and descriptive CIs.
 - Queue depth, agent/project scale, and pending-root contention are varied via

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -121,10 +122,13 @@ def test_planned_bounds_and_protocol_order_balance() -> None:
 
 
 @pytest.mark.parametrize("shape_name", ["small", "medium", "wide", "large"])
-def test_fake_model_exact_oracle_all_shapes(shape_name: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize("protocol", ["minimal_queue_app", "mansio"])
+def test_fake_model_exact_oracle_all_shapes(
+    shape_name: str, protocol: str, tmp_path: Path
+) -> None:
     shape = get_shape(shape_name)
     trial = _run_trial(
-        protocol="mansio",
+        protocol=protocol,
         seed=20261221,
         overlap_ratio=0.25,
         config=_trial_config(shape),
@@ -190,6 +194,9 @@ def test_analyzer_p99_pooled_waits_budget_and_pairs(tmp_path: Path) -> None:
     assert summary["pooled_wait_ms"]["mansio"]["all"]["count"] == 16
     assert summary["pooled_wait_ms"]["mansio"]["by_shape"]["small"]["all"]["p99_ms"] is not None
     assert summary["per_protocol"]["mansio"]["by_shape"]["small"]["by_ratio"]["0.25"]["metrics"]["wait_p99_ms"]["median"] is not None
+    assert summary["paired_vs_baseline"]["by_shape_ratio"]["small:0.25"]["n_pairs"] == 2
+    assert summary["paired_vs_baseline"]["by_shape"]["small"]["n_pairs"] == 2
+    assert summary["paired_vs_baseline"]["by_ratio"]["0.25"]["n_pairs"] == 2
     assert summary["correctness"]["trials_within_budget"] == 4
 
 
@@ -207,3 +214,45 @@ def test_main_rejects_planned_budget_exceeded_without_network(tmp_path: Path) ->
             "--global-max-calls", "1",
             "--global-max-tokens", "100000",
         ])
+
+
+def test_membership_has_no_zero_work_agents_for_all_shapes_ratios() -> None:
+    from research.model_overlap.workload import membership_for_overlap
+
+    for shape in SHAPES.values():
+        for ratio in (0.25, 1.0):
+            membership, actual = membership_for_overlap(
+                20261221,
+                agents=shape.agents,
+                projects=shape.projects,
+                overlap_ratio=ratio,
+            )
+            assert len(membership) == shape.agents
+            assert actual == ratio
+            assert all(projects for projects in membership.values())
+            project_roots = {f"p{p}": shape.chains for p in range(shape.projects)}
+            assert shape.projects * shape.chains >= len(membership)
+            assert len(project_roots) == shape.projects
+
+
+def test_zero_work_absent_with_simulated_model_latency(tmp_path: Path) -> None:
+    def slow_generate(prompt: str, seed: int) -> dict:
+        time.sleep(0.02)
+        return _correct_generate(prompt, seed)
+
+    for shape in SHAPES.values():
+        config = _trial_config(shape)
+        for ratio in (0.25, 1.0):
+            for protocol in ("minimal_queue_app", "mansio"):
+                trial = _run_trial(
+                    protocol=protocol,
+                    seed=20261221,
+                    overlap_ratio=ratio,
+                    config=config,
+                    work_root=tmp_path,
+                    trial_index=0,
+                    generate=slow_generate,
+                )
+                m = trial["metrics"]
+                assert m["tasks_verified"] == shape.tasks
+                assert m["zero_work_agents"] == 0

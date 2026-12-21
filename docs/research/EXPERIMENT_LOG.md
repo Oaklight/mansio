@@ -733,8 +733,9 @@ Every experiment entry must record, or explicitly mark unavailable:
 
 - **Status:** bounded live experiment completed on both hosts; isolated
   worktree `/home/pding/projects/mansio-v1-rq2-contention`, branch
-  `research/rq2-contention-scaling` from main `b43d0c0`; PR not opened yet
-  pending docs/tests/independent review. Run code commit
+  `research/rq2-contention-scaling` from main `b43d0c0`; PR #620 draft; independent review
+  PASS WITH FIXES (no blocking bug/false claim; docs/tests cleanup applied,
+  run scripts unchanged for provenance). Run code commit
   `20f0859913d39150b64abffab7f337af1f8818f8` (`source_dirty=false` on both
   hosts). No Lambda10 load; no API key recorded; local SQLite WAL only; no
   multi-host topology claim.
