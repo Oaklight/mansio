@@ -11,10 +11,18 @@
 - Non-interference: this change adds documentation and a static boundary test.
   It does not merge, delete, rewrite, or force-push any branch, and does not
   edit the four research/implementation PR branches.
+- 2026-12-21 storage-contract correction (PR #611): L1 is a backend-neutral
+  durable storage contract. SQLite WAL is the current reference implementation,
+  not an architectural limit. Backend implementation and deployment topology
+  are separate concerns; see `docs/architecture/storage-contract.md` and the
+  bounded SQLite WAL + PostgreSQL 16 loopback contract study in
+  `research/backend_contract/` (12/12 tests combined; loopback container, not a
+  multi-host load test).
 
 ## 0. Purpose and non-goals
 
-The current work has one shared SQLite mailbox core, two open implementation
+The current work has one shared durable mailbox core (SQLite WAL is the
+reference backend implementation), two open implementation
 slices (runtime worker, scheduler), and two bounded research harnesses. The
 risk is architectural drift: a second queue core, direct SQL against another
 layer's tables, or research comparators becoming production modules.
@@ -31,7 +39,7 @@ this document.
 
 | Module on `origin/main@8c1635c` | Current responsibility | Namespaced state |
 | --- | --- | --- |
-| `src/mansio_v1/db.py` | SQLite WAL connections, `synchronous=FULL`, busy retry, owner-only `0600` files | none (`PRAGMA user_version` untouched) |
+| `src/mansio_v1/db.py` | Reference SQLite WAL backend helper: connections, `synchronous=FULL`, busy retry, owner-only `0600` files | none (`PRAGMA user_version` untouched) |
 | `src/mansio_v1/mailbox.py` | Durable mailbox: enqueue, claim/lease, renew, fenced ACK, supersede, recovery, bounded reads | `mailbox_meta`, `mailbox_messages` |
 | `src/mansio_v1/artifacts.py` | Immutable artifact reference contract and `LocalCas` access/lifecycle | `artifact_meta`, `artifact_refs`, `artifact_leases` |
 
@@ -45,8 +53,9 @@ Main already separates schema namespaces and never reads/writes
      `mailbox_messages` (including a custom claim path and a raw-SQL release).
    - PR #603 `worker._EffectJournal` reads `mailbox_messages` directly inside
      its own transaction to check the live claim.
-   - PR #604 and PR #606 contain independent SQLite implementations only as
-     research baselines; they must remain outside `src/mansio_v1`.
+   - PR #604 and PR #606 contain independent research baselines on the
+     reference SQLite backend; they must remain outside `src/mansio_v1` and do
+     not define the product's backend or topology requirement.
 
 The boundary test in this change (`tests/test_architecture_boundaries.py`)
 encodes these rules on main: no module other than `mailbox.py` may contain the
@@ -60,14 +69,25 @@ extend the scanner before being added.
 
 ## 2. Layer ownership
 
-### Layer 1 — Minimal Reliable SQLite Core (claim, lease, fence, ACK, recovery)
+### Layer 1 — Minimal Reliable Core (backend-neutral storage contract; SQLite WAL reference)
 
 **Owned modules**
 
-- `src/mansio_v1/db.py`: connection/WAL/durability/permissions helper. No
-  tables and no layer imports.
+- `src/mansio_v1/db.py`: reference SQLite WAL connection/WAL/durability/
+  permissions helper. No tables and no layer imports.
 - `src/mansio_v1/mailbox.py`: the **only** durable queue core and the only
   writer/reader of `mailbox_meta` and `mailbox_messages`.
+
+**Contract/backend/topology separation:** L1 owns the backend-neutral storage
+contract: atomic claim with lease, monotonic fencing, fenced ACK/release,
+idempotent replay, recovery/dead-letter, and per-recipient isolation. Current
+`mailbox.py` + `db.py` implement that contract on local SQLite WAL as the
+simplest reference implementation. Another backend must supply equivalent
+atomicity and fencing; deployment topology is a separate choice, not fixed by
+the contract. `docs/architecture/storage-contract.md` defines this split, and
+`research/backend_contract/` tests SQLite WAL and PostgreSQL 16 loopback against
+the same six contract cases (12/12 combined). That loopback study is bounded
+evidence, not a multi-host latency, failover, or production-load claim.
 
 **Connection-policy note (M1 decision):** `mailbox.py` currently implements
 its own `_connect`/WAL/bounded-retry logic instead of importing `mansio_v1.db`;
