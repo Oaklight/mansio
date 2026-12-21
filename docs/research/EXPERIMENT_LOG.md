@@ -208,10 +208,14 @@ Every experiment entry must record, or explicitly mark unavailable:
   thread is docs only; four stores/verification grades/escalation adapters/
   token buckets not implemented. Current L3 tests cover envelope/hops/revises/
   retracts, safe points, effect journal, artifacts, 3-turn two-agent handoff.
-- **Not cited / still missing:** no RQ2 L2 overlapping fairness experiment
-  completed (worktree `research/v1-fairness-overlap` not implemented/run);
-  no multi-turn long-horizon study; no multi-host topology; PG loopback is not
-  multi-host; SQLite limits are backend/topology scope, not architecture.
+- **Not cited / still missing at #613 audit time:** no RQ2 L2 overlapping
+  fairness experiment was completed then (worktree
+  `research/v1-fairness-overlap` was not implemented/run); subsequently draft
+  PR #614 records one bounded deterministic 8x3 overlap-fairness experiment
+  (negative Mansio fairness result; pending independent review/merge, not yet
+  merged evidence). Still missing: multi-turn long-horizon study, multi-host
+  topology, full PG cluster; PG loopback is not multi-host; SQLite limits are
+  backend/topology scope, not architecture.
 - **Paper:** focused update in `Oaklight/mansio-paper` PR #4 based on merged
   master `3e8fa3f`; exact hashes in its `docs/RQ_EVIDENCE_MATRIX.md`.
 
@@ -297,6 +301,123 @@ Every experiment entry must record, or explicitly mark unavailable:
   `OK`, no API key recorded; workdir `/tmp/mansio-l3-live-1` session-only (not
   committed); no Lambda10 load.
 
+### 2026-12-21 — RQ2/H2.2 controlled overlap fairness (8 agents x 3 projects; PR #614 draft)
+
+- **Status:** harness/final results committed in **draft** PR #614 (branch
+  `research/v1-fairness-overlap`); exact code tree commit
+  `99f8be840e34e30b6e64570054c686b54611ad41` (`source_dirty=false`) on all
+  three runs (includes provenance/timing fixes `f2f0b41`/`5dddd47`; earlier
+  `0adc18a` run superseded). Independent review requested; no model calls,
+  token/gateway load, Lambda10 load, or production/runtime change.
+- **Questions/hypotheses:** RQ2 overlap fairness/isolation. H2.1: isolated
+  dependency-aware protocols verify all tasks with 0 cross-project claims,
+  definite dependency violations, duplicates/dead letters; H2.2 (predeclared
+  against unisolated global queue) assignment-aware round-robin improves
+  Gini/Jain/zero-work/starvation/p95 wait; H2.3 overhead trade-off measured.
+  Negative/noisy outcomes preserved.
+- **Hosts/toolchain/process:** `pding-x1` Linux 6.18.68-2-lts x86_64, Python
+  3.14.10, SQLite 3.55.0, 22 CPU, `/tmp` tmpfs; `buttercup` Linux
+  7.3.4+deb13-amd64 x86_64, Python 3.13.5, SQLite 3.46.1, 16 CPU, tmpfs;
+  `monolith` Linux 7.2.15-arch1-1 x86_64, Python 3.14.10, SQLite 3.54.1,
+  12 CPU, tmpfs. All used `taskset -c 0 nice -n 19` (raw `cpu_affinity=[0]`,
+  `process_nice=19`), fresh temp DB per trial, and a warmup barrier completing
+  worker-local queue initialization before the timed region (startup recorded
+  separately). Raw JSON records host/platform/fs, source commit/dirty flag,
+  command argv, script SHA-256 (including `fair_sqlite.py`), protocol order,
+  per-trial config/metrics/events, and per-task expected/outcome oracle values.
+- **Workload/seeds/protocols:** 8 agents x 3 projects; each agent in 2 projects
+  (pair counts 3/3/2; project member counts 5/6/5); 3 projects x 8 chains x 4
+  dependent stages = 96 tasks (32/project); seed-shuffled pre-enqueue; 10 ms
+  simulated work + deterministic hash oracle; seeds
+  `20261221,20261222,20261223,20261224,20261225` (5). Protocols through real
+  `BipartiteScheduler`: `minimal_global` (single-table deps/lease/fence,
+  ignores project request), `minimal_project` (#606 `MinimalQueueB` adapter),
+  `fair_sqlite` (independent shared-table lease/fence/revision/deps/project
+  baseline), `mansio` (real `MailboxQueue` + Mailbox WAL). `lease_ms=5000`,
+  `max_attempts=3`, `timeout_s=20`, `drain_idle_s=0.2`; no faults injected.
+- **Commands:**
+  - Local: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. taskset -c 0 nice -n 19 python3 research/overlap_fairness/run_matrix.py --out research/overlap_fairness/results/fairness.json --seeds 20261221,20261222,20261223,20261224,20261225 --protocols minimal_global,minimal_project,fair_sqlite,mansio --agents 8 --projects 3 --chains 8 --stages 4 --work-ms 10 --lease-ms 5000 --timeout-s 20`
+  - Analysis: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python3 research/overlap_fairness/analyze.py --in <raw.json> --out <summary.json>`
+  - Tests: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python3 -m pytest research/overlap_fairness/tests/test_overlap_fairness.py -q` -> **13 passed**; full repo `python3 -m pytest -o addopts='' -q` -> **168 passed, 1 skipped**; `ruff check research/overlap_fairness` clean.
+  - Remote (buttercup `/tmp/mansio-rq2-fairness-OBfBBW`, monolith
+    `/tmp/mansio-rq2-fairness-JCyxzp`): `git init` + pinned `git fetch
+    --depth=1 origin 99f8be840e34e30b6e64570054c686b54611ad41` + checkout
+    FETCH_HEAD, identical run_matrix args to `$base/fairness.json`, copy JSON
+    back, remove temp dir. buttercup rc=0 (8.4 s), monolith rc=0 (7.6 s);
+    local rc=0 (7.6 s); 20 trials each. No secret/API data.
+- **Metrics/timing definitions:** membership cross-project claim = actual
+  project outside agent's allowed projects; requested-project mismatch =
+  requested vs actual project (reported separately). Dependency violation =
+  successor claim *returned* before dependency ACK call even started; return
+  timestamp intervals that overlap within the ACK window are counted
+  separately as `dependency_order_overlaps`, not violations. Waiting =
+  claim-return minus max dependency ACK-return (roots ready at post-warmup
+  timed start), zero-clamped; post-return timestamps, so ACK commit cost is not
+  charged as successor wait. Claim-return includes protocol claim-path
+  execution. Starvation = max gap without verified completion from timed start;
+  zero-work agent gets wall duration. Seed-level trials are the inferential
+  unit; n=5 bootstrap median intervals are descriptive.
+- **Results (seed-level medians; all hosts/protocols 480/480 verified, 5/5
+  trials all-verified, 0 missing/wrong/unknown, 0 duplicates, 0 done errors, 0
+  dead letters, 0 redelivered, 0 definite dependency violations; buttercup
+  return-overlaps: fair_sqlite 1, minimal_global 2; all other cells 0):**
+  - `pding-x1`: minimal_global Jain 0.9948/Gini 0.0391, wait95 73.14 ms,
+    starvation_max 12.24 ms, 268.67 tasks/s, CPU 25.11 ms, 150 membership
+    leaks, 314 request mismatches; minimal_project 0.9931/0.0417, 70.91 ms,
+    12.45 ms, 268.63 tasks/s, CPU 24.02 ms, 0/0; fair_sqlite 0.9948/0.0391,
+    65.99 ms, 12.21 ms, 262.70 tasks/s, CPU 23.25 ms, 0/0; mansio
+    0.9948/0.0391, 73.33 ms, 14.12 ms, 259.20 tasks/s, CPU 115.18 ms, 0/0.
+  - `buttercup`: minimal_global 0.9948/0.0391, wait95 84.42 ms, starve 17.71
+    ms, 259.53 tasks/s, CPU 98.93 ms, 173/324 leaks/mismatches; minimal_project
+    0.9931/0.0417, 77.39 ms, 15.20 ms, 252.28 tasks/s, CPU 102.82 ms, 0/0;
+    fair_sqlite 0.9931/0.0443, 72.82 ms, 18.01 ms, 254.41 tasks/s, CPU
+    106.48 ms, 0/0; mansio 0.9914/0.0495, 83.33 ms, 23.62 ms, 238.30 tasks/s,
+    CPU 263.38 ms, 0/0.
+  - `monolith`: minimal_global 0.9948/0.0391, wait95 74.22 ms, starve 12.61
+    ms, 269.74 tasks/s, CPU 29.51 ms, 150/309 leaks/mismatches;
+    minimal_project 0.9948/0.0391, 71.39 ms, 12.47 ms, 268.86 tasks/s, CPU
+    28.28 ms, 0/0; fair_sqlite 0.9931/0.0443, 64.57 ms, 12.45 ms, 262.72
+    tasks/s, CPU 28.35 ms, 0/0; mansio 0.9931/0.0443, 68.82 ms, 14.80 ms,
+    255.11 tasks/s, CPU 143.01 ms, 0/0. Zero-work agents = 0 everywhere;
+    per-agent verified counts 10-14.
+  - **Negative finding / falsification:** H2.1 holds for isolated protocols
+    (minimal_global leaks as expected). H2.2 is falsified for Mansio
+    superiority on this bounded workload: paired median Jain/Gini deltas vs
+    minimal_project were zero or mixed (unpaired local medians slightly favor
+    Mansio 0.9948/0.0391 vs 0.9931/0.0417; buttercup/monolith equal or baseline
+    favored) and vs fair_sqlite Mansio was equal/worse; Mansio had higher median wait95 and
+    starvation than fair_sqlite on all hosts, higher median starvation than
+    minimal_project on all hosts (buttercup starvation_max +8.68 ms
+    [3.66,34.07]), lower verified throughput on all hosts, and much higher CPU
+    (paired local +92.03 ms [88.90,94.70]; buttercup +157.39 [145.02,171.12];
+    monolith +114.79 [112.00,116.19] vs minimal_project). Against
+    minimal_global (predeclared H2.2 comparator), Mansio was not fairer on
+    Jain/Gini/starvation (wait95 mixed: monolith -5.62 ms [-15.75,5.11],
+    local +0.19 [-14.25,4.50], buttercup +3.42 [-10.72,15.56]); minimal_global
+    remains non-compliant on isolation. H2.3 overhead trade-off favors
+    minimal/fair baselines at matched correctness/isolation. Host tails:
+    buttercup Mansio starvation_max 23.6/48.6/40.5 ms on 3 seeds and
+    fair_sqlite 28.1 ms on one; monolith Mansio 32.7 ms on one; no universal
+    fairness or multi-host claim.
+- **Raw artifacts (committed in branch; SHA-256):**
+  `research/overlap_fairness/results/fairness.json` `6cc7d3a19e4436efb7937950f9f3e20f17c29a8f0418566a6c478b9f53bdb001`;
+  `summary.json` `8b4c06c9e2787bb7eb9a72e48df01280d50383b04f19665f5ec25c89b94a8d20`;
+  `buttercup-fairness.json` `871acda08ba7a7c440a5652c103a5e3a5fad97d2cd44ae7ad0fd6d8d42df14aa`;
+  `buttercup-summary.json` `399f6d56c7ce66173bce8ad883d20c3fbbf4b984e3edb62ed1bba7c055ca9a67`;
+  `monolith-fairness.json` `804d1552478339e66eb5b1a5ba8c27bcf0428c75e0bbb5e51f31aa23f56d8538`;
+  `monolith-summary.json` `00d10a673a76874bfa7e3c7c65417e8f562b5df0604bf030f1ec86888b4e6621`;
+  `SHA256SUMS` `05512c53674de12519a168a65a962a1058fda90ffb8ee8b0e5abd5933591e607`
+  (6/6 OK).
+- **Failures/blockers/caveats:** no run failures (all rc 0); no model calls,
+  no secrets, no Lambda10 load; remote only exact git fetch + cleanup. One
+  initial buttercup SSH connect timed out before execution and was retried
+  successfully. Deterministic simulated work, single CPU/nice 19/tmpfs, 5
+  seeds; bootstrap CIs descriptive (n=5), not significance tests; starvation is
+  a completion-gap proxy; return-timestamp overlaps are observation-window
+  overlaps, not queue violations; mailbox per-claim list scans are a plausible
+  CPU-overhead source but not profiled in isolation. PostgreSQL loopback PR
+  #611 remains separate and does not establish multi-host behavior.
+
 ## Change log for this file
 
 - 2026-12-21: initial canonical log created after #606 merge; records #606
@@ -307,6 +428,11 @@ Every experiment entry must record, or explicitly mark unavailable:
   merged PR #611 evidence added; stale pending #603/#605 bullets cleaned up;
   2026-12-21 RQ2/RQ3 merged-evidence audit added (#593/#598-#601), fairness
   README stale script hash corrected.
+- 2026-12-21: added RQ2/H2.2 controlled overlap-fairness entry (PR #614 draft,
+  final code tree `99f8be8`; local pding-x1 + buttercup + monolith replication;
+  negative Mansio fairness/overhead result; post-return timing/warmup
+  definitions, raw JSON hashes and limitations; reconciled with #613 audit note
+  that no experiment was completed at audit time).
 
 ### 2026-12-21 — Paper RQ rewrite / manuscript planning (no new experiments)
 
