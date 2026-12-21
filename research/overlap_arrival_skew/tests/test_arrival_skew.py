@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -12,7 +13,10 @@ from research.overlap_arrival_skew.conditions import (
     service_hold_ms,
     task_arrival_offsets,
 )
+from research.overlap_arrival_skew.outlier_sensitivity import compute_sensitivity
+from research.overlap_arrival_skew.outlier_sensitivity import main as sensitivity_main
 from research.overlap_arrival_skew.run_arrival import (
+    _balanced_protocol_order,
     _planned_bounds,
     _run_trial,
     main,
@@ -129,20 +133,26 @@ def test_planned_bounds_for_full_factorial() -> None:
 
 @pytest.mark.parametrize("protocol", ["minimal_queue_app", "mansio"])
 @pytest.mark.parametrize(
-    ("arrival_mode", "service_mode"),
-    [("burst", "uniform"), ("staggered", "skewed")],
+    ("arrival_mode", "service_mode", "overlap_ratio"),
+    [
+        ("burst", "uniform", 0.25),
+        ("burst", "skewed", 1.0),
+        ("staggered", "uniform", 1.0),
+        ("staggered", "skewed", 0.25),
+    ],
 )
 def test_fake_model_trial_arrival_and_skew(
     protocol: str,
     arrival_mode: str,
     service_mode: str,
+    overlap_ratio: float,
     tmp_path: Path,
     fast_schedule: None,
 ) -> None:
     trial = _run_trial(
         protocol=protocol,
         seed=20261221,
-        overlap_ratio=0.25,
+        overlap_ratio=overlap_ratio,
         arrival_mode=arrival_mode,
         service_mode=service_mode,
         config=_trial_config(),
@@ -301,3 +311,75 @@ def test_main_rejects_planned_bounds_before_network(tmp_path: Path) -> None:
             "--global-max-calls", "1",
             "--global-max-tokens", "100000",
         ])
+
+
+def test_balanced_order_and_outlier_sensitivity_provenance(tmp_path: Path) -> None:
+    orders = [
+        _balanced_protocol_order(["minimal_queue_app", "mansio"], i)
+        for i in range(24)
+    ]
+    assert sum(o[0] == "minimal_queue_app" for o in orders) == 12
+    assert sum(o[0] == "mansio" for o in orders) == 12
+
+    def make_raw(api_p95: float) -> dict:
+        trials = []
+        for arrival in ("burst", "staggered"):
+            for service in ("uniform", "skewed"):
+                for ratio in (0.25, 1.0):
+                    for protocol in ("minimal_queue_app", "mansio"):
+                        for seed in (1, 2):
+                            trials.append(
+                                {
+                                    "arrival_mode": arrival,
+                                    "service_mode": service,
+                                    "overlap_ratio_requested": ratio,
+                                    "seed": seed,
+                                    "protocol": protocol,
+                                    "metrics": {
+                                        "jain_completions": 0.9,
+                                        "gini_completions": 0.1,
+                                        "wait_p95_ms": 5.0,
+                                        "starvation_gap_max_ms": 10.0,
+                                        "starvation_gap_mean_ms": 7.0,
+                                        "tasks_per_s": 4.0,
+                                        "cpu_ms": 50.0,
+                                        "tokens_total": 100.0,
+                                        "model_api_latency_p95_ms": api_p95,
+                                    },
+                                    "tasks": [{"wait_ms": 1.0}, {"wait_ms": 2.0}],
+                                }
+                            )
+        return {
+            "config": {
+                "arrival_modes": ["burst", "staggered"],
+                "service_modes": ["uniform", "skewed"],
+                "overlap_ratios": [0.25, 1.0],
+                "seeds": [1, 2],
+            },
+            "trials": trials,
+        }
+
+    raw = make_raw(1000.0)
+    clean = compute_sensitivity(raw, 5000.0, boot_samples=20)
+    assert clean["kept_pairs"] == 16
+    assert clean["dropped_pairs"] == 0
+    assert clean["interaction_contrasts"]["skewed_minus_uniform"]["n_contrast_pairs"] == 8
+    assert "wait_p99_ms" in clean["interaction_contrasts"]["staggered_minus_burst"]["metrics"]
+    high = make_raw(9000.0)
+    dropped = compute_sensitivity(high, 5000.0, boot_samples=20)
+    assert dropped["kept_pairs"] == 0
+    assert dropped["dropped_pairs"] == 16
+    assert dropped["interaction_contrasts"]["skewed_minus_uniform"]["metrics"]["wait_p95_ms"]["n"] == 0
+    high_path = tmp_path / "high.json"
+    high_path.write_text(json.dumps(high), encoding="utf-8")
+    out = tmp_path / "sensitivity.json"
+    sensitivity_main([
+        "--buttercup", str(high_path),
+        "--monolith", str(high_path),
+        "--out", str(out),
+        "--thresholds-ms", "5000",
+    ])
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert len(payload["script_sha256"]) == 64
+    assert len(payload["inputs"]["buttercup"]["raw_sha256"]) == 64
+    assert payload["hosts"]["buttercup"]["sensitivity"]["5000"]["dropped_pairs"] == 16

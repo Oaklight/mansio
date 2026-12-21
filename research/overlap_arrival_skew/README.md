@@ -152,10 +152,21 @@ SQLite 3.54.1, 12 CPU; both CPU 0, `nice 19`, `/tmp` tmpfs.
 **Correctness (H1 verified):** all 2304 tasks / 1152 chains across hosts passed
 the exact oracle; 0 wrong/missing/unknown/invalid, membership leaks, requested-
 project mismatches, duplicate claims/completions/done, definite dependency
-violations, observation overlaps, done errors, or dead letters; all 96 trials
-within per-trial budget (48 attempts / 4,800 tokens). Host totals 1153/2400
-attempts and 143,931/145,385 of 240,000 tokens; `cost_usd=null`; no API key
-recorded; remote key files and temp dirs removed.
+violations, observation overlaps, done errors, or dead letters; raw snapshots
+show `dead_letters=0`, `redelivered_tasks=0`, and all tasks acked in all 96
+trials (summary does not aggregate snapshot fields). All 96 trials were within
+per-trial budget (48 attempts / 4,800 tokens). Host totals 1153/2400 attempts
+and 143,931/145,385 of 240,000 tokens; `cost_usd=null`; no API key recorded;
+remote key files and temp dirs removed.
+
+**Starvation metric definition/caveat:** `starvation_gap_max_ms` and mean are
+**pre-completion gaps** (start to first verified completion and between
+successive verified completions; zero-work agents receive wall time); they omit
+the trailing idle interval after an agent's last completion. Recomputing with
+the trailing gap adds >1 ms to the max metric in 15/48 Buttercup and 12/48
+Monolith trials, with largest increases 1520.28 ms and 3784.99 ms; overall
+medians/H2 interpretation are unchanged. Raw data allow recomputation; committed
+summary metrics retain the predeclared pre-completion-gap proxy.
 
 **Factor realization (manipulation check):** burst trials had arrival span 0
 and added timing 0; staggered trials had planned/project-balanced waves and
@@ -257,24 +268,33 @@ this provider-variance caveat.
     [-12296.09, 9980.98] (4/8), CPU +163.36 ms [30.97, 602.56] (2/10).
 
 **Post-hoc outlier sensitivity (`results/outlier_sensitivity.json`, not
-predeclared):** dropping paired cells where either protocol has model API p95
-`>5000 ms` removes 2/24 Buttercup cells and 11/24 Monolith cells (thresholds
-10000/20000 leave 22/2 and 17/7 or 21/3 respectively). Remaining medians remain
-mixed: Buttercup Jain/Gini delta 0 (M4/B6/ties12), wait99 +1.28 ms (11/11),
-starvation max -146.92 ms (13/9), throughput +0.0692 (15/7), CPU +734.47 ms
-(0/22); Monolith Jain -0.0231 (5/7/1), wait95 +0.538 ms (6/7), wait99
--130.14 ms (8/5), starvation max -35.74 ms (8/5), throughput +0.155 (7/6),
-CPU +242.46 ms (0/13). The large Monolith interaction tail deltas above are
-therefore not robust to provider-stall exclusion.
+predeclared; includes input raw SHA-256s and script hash):** dropping paired
+cells where either protocol has model API p95 `>5000 ms` removes 2/24
+Buttercup cells and 11/24 Monolith cells; thresholds 10000/20000 leave 22/2
+and 17/7 or 21/3. Pooled overall paired medians remain mixed: Buttercup
+Jain/Gini delta 0 (M4/B6/ties12), wait95 -1.73 ms (14/8), wait99 +1.28 ms
+(11/11), starvation max -146.92 ms (13/9), throughput +0.0692 (15/7), CPU
++734.47 ms (0/22); Monolith Jain -0.0231 (5/7/1), wait95 +0.538 ms (6/7),
+wait99 -130.14 ms (8/5), starvation max -35.74 ms (8/5), throughput +0.155
+(7/6), CPU +242.46 ms (0/13). Interaction sensitivity at >5000 ms (n=4 matched
+contrast groups on Monolith; n=10 on Buttercup): Buttercup wait95 contrasts
+all CIs span zero (skew-uniform -0.30 ms [-959,278], staggered-burst +102.5
+[-173.8,540.5]); Monolith skew-uniform wait95 -777.3 ms [-2813.2,-145.5]
+(n=4) and staggered-burst -111.0 ms [-252.6,1989.0] (CI spans zero). At
+threshold 10000/20000, Monolith skew-uniform wait95 CIs span zero (-599
+[-2813,11593], n=5; -956 [-6691,5137], n=9), staggered-burst remains
+CI-spanning, and wait99/starvation interactions have wide CIs. Thus apparent
+Monolith tail interaction signals are not robust across thresholds/small n,
+do not replicate on Buttercup, and cannot support H2.
 
 **Interpretation (no unsupported claim):** H1 verified and H3 matched-budget
 plus CPU overhead replicated (Buttercup CPU baseline 23/24, Monolith 22/24).
 H2 is **not supported**: predeclared fairness interactions are zero/mixed and
-CI-spanning; isolated apparent tail/starvation interaction benefits on
-Monolith are driven by provider-stall outliers and do not replicate in
-sensitivity or Buttercup; CPU overhead is consistently against Mansio. The run
-cannot establish a Mansio fairness/tail advantage, and provider variability is
-an explicit confounding threat rather than protocol behavior.
+CI-spanning; isolated apparent Monolith tail/starvation interactions are not
+robust across provider-stall exclusion thresholds (small n, wide CIs) and do
+not replicate on Buttercup; CPU overhead is consistently against Mansio. The
+run cannot establish a Mansio fairness/tail advantage, and provider variability
+is an explicit confounding threat rather than protocol behavior.
 
 **Artifacts (`research/overlap_arrival_skew/results/`):**
 
@@ -282,8 +302,8 @@ an explicit confounding threat rather than protocol behavior.
 - `buttercup-arrival_skew_summary.json` sha256 `2e721bfe0a54ea14b682c848ee84ca397f04170f52282f471fd6a6dae4d46cd6`
 - `monolith-arrival_skew.json` sha256 `889a2617f77ebb86800f316edb560c8b3fb1c44f055ec5060dd4ddb94fedd8ac`
 - `monolith-arrival_skew_summary.json` sha256 `8069bacb3c8fb3bff6489bb3a47040eba7922f007c3abd862f1aa0857604702d`
-- `outlier_sensitivity.json` sha256 `2be8e14a726529ca5032a7ee0b406f2618be838abc6edc6b9cfffc82f195dcd7`
-- `SHA256SUMS` sha256 `8db3067cccabc968309d6bd0230e1814ccda29f0623f7a823bb4d0b8346baa8e` (5/5 verified)
+- `outlier_sensitivity.json` sha256 `4dbe0b1210080f1166a3a85a5e0fa341c62ef02fbd22884e6ba6afc116b73a85`
+- `SHA256SUMS` sha256 `d54cebd1bd0ce31163599af060764b88e1b3c0ee8f45dab6cd646a3f2d59df27` (5/5 verified)
 
 
 ## Limitations
@@ -298,6 +318,12 @@ an explicit confounding threat rather than protocol behavior.
   all-or-nothing per chain.
 - 3 seeds x 2x2x2 conditions; per-condition n=3 paired cells, interaction n=12;
   shared provider/gateway variance; descriptive bootstrap CIs.
+- Starvation metrics are pre-completion-gap proxies and exclude trailing idle
+  after the last completion (see caveat above); raw data permit recomputation.
+- `run_arrival.py` preserves the run-commit source bytes for provenance; newer
+  PATH Ruff 0.15.20 flags E402 on intentional post-`sys.path` imports whereas
+  repo `python3 -m ruff` 0.17.8 passes. Formatting/lint-only changes were not
+  applied post-run to avoid invalidating recorded script SHA-256s.
 - Custom common worker loop replaces BipartiteScheduler drain for both
   protocols; absolute metrics may differ from #620, comparisons are matched
   within this run.

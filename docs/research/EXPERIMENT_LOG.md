@@ -789,8 +789,9 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Status:** bounded live experiment completed on Buttercup and Monolith with
   provider-stall caveat; isolated worktree
   `/home/pding/projects/mansio-v1-rq2-arrival-skew`, branch
-  `research/rq2-arrival-skew` from main `33f22ca`; results committed, PR not
-  yet opened pending tests/independent review. Run code commit
+  `research/rq2-arrival-skew` from main `33f22ca`; PR #623 draft; independent
+  review PASS WITH FIXES (no blocking data/claim defect; docs/sensitivity/
+  caveat follow-ups applied). Run code commit
   `5fde11a5210aa31b17a415d10a1c3c31a51ed6bb` (`source_dirty=false` both hosts).
   No Lambda10 load; local SQLite WAL reference only; no multi-host claim.
 - **Question/hypotheses:** target #617's null/mixed overlap result with a
@@ -837,9 +838,10 @@ Every experiment entry must record, or explicitly mark unavailable:
   summary `2e721bfe...` (`2e721bfe0a54ea14b682c848ee84ca397f04170f52282f471fd6a6dae4d46cd6`);
   `monolith-arrival_skew.json` sha256 `889a2617...` (`889a2617f77ebb86800f316edb560c8b3fb1c44f055ec5060dd4ddb94fedd8ac`),
   summary `8069bacb...` (`8069bacb3c8fb3bff6489bb3a47040eba7922f007c3abd862f1aa0857604702d`);
-  post-hoc `outlier_sensitivity.json` sha256 `2be8e14a...`; `SHA256SUMS`
-  `8db3067c...` (5/5 verified; 13 dependency hashes match tree). `analyze_arrival.py`
-  and runner unchanged since run commit; sensitivity script added post-hoc.
+  post-hoc `outlier_sensitivity.json` sha256 `4dbe0b12...` (includes raw
+  input hashes and script hash); `SHA256SUMS` `d54cebd1...` (5/5 verified;
+  13 dependency hashes match tree). `analyze_arrival.py`, runner and tests
+  unchanged since run commit; sensitivity script extended post-hoc.
 - **Correctness/manipulation:** both hosts 48/48 trials all-verified and within
   budget; 1152/1152 tasks, 576/576 chains each; 0 failures/invalid/wrong/
   missing/unknown/leaks/mismatches/duplicates/dependency violations/overlap/
@@ -872,17 +874,33 @@ Every experiment entry must record, or explicitly mark unavailable:
     Buttercup staggered−burst throughput −0.129 [−0.339,−0.052] favors baseline
     and CPU +497 ms [126,1172] baseline-favoring. Monolith skewed−uniform
     starvation max −12.5 s CI [−28.4,−1.8 s] and staggered−burst wait95
-    −5.5 s CI [−10.4,−0.24 s] appear favorable, but post-hoc exclusion of
-    provider-stall cells flips wait95 to +0.54 ms; not robust/replicated.
+    −5.5 s CI [−10.4,−0.24 s] appear favorable, but post-hoc interaction
+    sensitivity is not robust: at >5 s exclusion skew−uniform wait95 is
+    −777.3 ms [−2813.2,−145.5] (n=4) while staggered−burst is −111.0 ms
+    [−252.6,1989.0] (CI spans zero), and at 10/20 s all skew wait95 CIs span
+    zero; no Buttercup replication.
   - Post-hoc sensitivity (drop pair if either API p95 >5000 ms): Buttercup
-    keeps22/24, Monolith13/24; Buttercup Jain/Gini 0 (4/6/12), wait99 +1.28
-    (11/11), CPU +734 (0/22); Monolith Jain −0.023 (5/7/1), wait95 +0.54
-    (6/7), wait99 −130 (8/5), CPU +242 (0/13). No stable fairness/tail
-    superiority; CPU overhead robust.
+    keeps22/24, Monolith13/24; Buttercup Jain/Gini 0 (4/6/12), wait95 −1.73
+    (14/8), wait99 +1.28 (11/11), CPU +734 (0/22); Monolith Jain −0.023
+    (5/7/1), wait95 +0.54 (6/7), wait99 −130 (8/5), CPU +242 (0/13).
+    Interaction sensitivity (Monolith n=4 kept contrast groups at 5 s,
+    Buttercup n=10): Buttercup wait95 contrasts all CI-span zero; Monolith
+    skew−uniform wait95 −777.3 ms [−2813.2,−145.5] and staggered−burst −111.0
+    ms [−252.6,1989.0]; at 10/20 s thresholds Monolith skew−uniform CIs span
+    zero (−599 [−2813,11593], n=5; −956 [−6691,5137], n=9) and staggered
+    CIs remain wide/spanning. No stable fairness/tail superiority; CPU
+    overhead robust.
+- **Starvation metric caveat:** gap metric is a pre-completion-gap proxy
+  (start-to-first and between-successive verified completions; zero-work gets
+  wall) and omits trailing idle after last completion. Adding trailing gap
+  changes max by >1 ms in 15/48 Buttercup and 12/48 Monolith trials (max
+  increases 1520.28/3784.99 ms); H2 interpretation unchanged, raw data allow
+  recomputation.
 - **Interpretation:** H1 verified; H3 matched budgets/CPU overhead replicated;
   **H2 not supported** (fairness interactions null/mixed; apparent Monolith
-  tail gains provider-outlier-driven; no Buttercup replication). Worker-hold
-  skew and staggered arrival realized but live run is provider-confounded;
+  tail gains not robust across provider-stall exclusion thresholds/small n,
+  no Buttercup replication). Worker-hold skew and staggered arrival realized
+  but live run is provider-confounded;
   report as mixed/negative bounded evidence, not a failure to detect a
   proven effect nor evidence of universal equivalence.
 - **Limitations:** 24 tasks/trial, two-stage arithmetic, 3 seeds, condition n=3,
