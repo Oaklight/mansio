@@ -1,0 +1,385 @@
+{
+ "arm": "par8_nano",
+ "rep": 1,
+ "agents_launched": 8,
+ "models": [
+  "nemochonk-nano",
+  "nemochonk-nano",
+  "nemochonk-nano",
+  "nemochonk-nano",
+  "nemochonk-nano",
+  "nemochonk-nano",
+  "nemochonk-nano",
+  "nemochonk-nano"
+ ],
+ "end_reason": "all_acked",
+ "wall_s": 10.033939123153687,
+ "wall_to_last_ack_s": 9.844687223434448,
+ "tasks": 48,
+ "acked": 48,
+ "dead": 0,
+ "verified_e2e": 48,
+ "verified_given_upstream": 48,
+ "calls": 48,
+ "repair_calls": 0,
+ "retries": 0,
+ "non200": 0,
+ "http_429": 0,
+ "per_model": {
+  "nemochonk-nano": {
+   "calls": 48,
+   "prompt": 9063,
+   "completion": 13507,
+   "non200": 0
+  }
+ },
+ "tokens_total": 22570,
+ "inflight_max": 8,
+ "inflight_time_weighted_mean": 6.967406857646939,
+ "claimed_max": 8,
+ "extra_claim_events": 0,
+ "critical_path_s_observed": 6.418619871139526,
+ "s3_duration_share": 0.2885615032895249,
+ "faults": [],
+ "reclaims": [],
+ "stale_acks": 0,
+ "per_task": {
+  "j0-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j0-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j0-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j0-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j1-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j1-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j1-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j1-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j2-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j2-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j2-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j2-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j3-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j3-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j3-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j3-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j4-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j4-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j4-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j4-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j5-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j5-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j5-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j5-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j6-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j6-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j6-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j6-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j7-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j7-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j7-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j7-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j8-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j8-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j8-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j8-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j9-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j9-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j9-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j9-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j10-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j10-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j10-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j10-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j11-s0": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j11-s1": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j11-s2": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  },
+  "j11-s3": {
+   "status": "acked",
+   "verified": true,
+   "attempt": 1,
+   "why": ""
+  }
+ },
+ "series": [
+  [
+   0.0,
+   48,
+   0,
+   0,
+   0
+  ],
+  [
+   2.0,
+   32,
+   8,
+   8,
+   0
+  ],
+  [
+   4.0,
+   21,
+   8,
+   19,
+   0
+  ],
+  [
+   6.0,
+   10,
+   8,
+   30,
+   0
+  ],
+  [
+   8.0,
+   1,
+   7,
+   40,
+   0
+  ],
+  [
+   10.0,
+   0,
+   0,
+   48,
+   0
+  ]
+ ],
+ "provenance": {
+  "git_head": "1cb08bc4c345c7b4b099aa4d4aa118848eb5f4ce",
+  "host": "lambda10",
+  "python": "3.12.16"
+ }
+}
