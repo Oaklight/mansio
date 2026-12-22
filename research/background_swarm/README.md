@@ -52,9 +52,13 @@ not change `src/mansio_v1` or add a new architecture layer.
 - `cli.py`: `publish`, `run-agent`, `collect`, `run-bounded`.
 - `experiment.py`: bounded static/self-organizing multi-process runner.
 - `model_handler.py` + `model_experiment.py`: real `claude -p` worker handler and
-  bounded open-ended 3-process live runner.
+  bounded 3-process live runner (bounded model-authored decomposition:
+  harness-prescribed 4-literature + 1-synthesis topology; model chooses
+  repositories, task IDs, titles, prompts).
 - `sigkill_resume_experiment.py`: scripted-handler SIGKILL/lease-reclaim
   evidence runner.
+- `model_recovery_experiment.py` + `MODEL_RECOVERY_TASK.md`: live model-worker
+  in-flight SIGKILL/lease-expiry/reclaim runner.
 - `tests/`: real subprocess end-to-end, dependency-gating, model usage/cost
   logging, SIGKILL lease-reclaim tests.
 
@@ -184,13 +188,24 @@ PYTHONPATH=src:. python -m research.background_swarm.model_experiment \
 # Scripted SIGKILL lease-reclaim evidence (no model calls):
 PYTHONPATH=src:. python -m research.background_swarm.sigkill_resume_experiment \
   --outdir /tmp/mansio-bg-swarm-sigkill --lease-ms 1200 --timeout 30
+
+# Live model-worker SIGKILL/lease-reclaim evidence (real claude -p):
+PYTHONPATH=src:. python -m research.background_swarm.model_recovery_experiment \
+  --outdir /tmp/mansio-bg-swarm-recovery-live \
+  --task-file research/background_swarm/MODEL_RECOVERY_TASK.md \
+  --lease-ms 180000 --timeout 600 --model sonnet --model-max-turns 8 \
+  --max-budget-usd 0.8 --call-timeout-s 180 --parse-retries 2 --seed 20261221
 ```
 
 Predeclared scope: 3 separate OS worker processes; controller publishes only
-the one `objective` task to `board`; model chooses exactly 4 literature tasks
-plus 1 synthesis task (6 tasks, one model call per task attempt, retries
-bounded by `--parse-retries`); caps wall 900 s, lease 600 s, per-call max 18
-turns / $1.2, single host.  Static orchestration is distinct and tested via
+the one `objective` task to `board`; bounded model-authored decomposition
+prescribes 4 literature tasks plus 1 synthesis task (6 tasks, one model call
+per task attempt, retries bounded by `--parse-retries`) and the model chooses
+the repositories, task IDs, titles, and prompts; caps wall 900 s, lease 600 s,
+per-call max 18 turns / $1.2, single host.  `--seed` is recorded for harness
+bookkeeping only (model sampling/timing are nondeterministic); raw output dirs
+are restricted to owner-only 0700/0600 permissions.  `run-bounded --agents`
+accepts only 3 and rejects other counts explicitly.  Static orchestration is distinct and tested via
 `run-bounded --mode static`: the controller publishes the complete fixed plan,
 `task_decompose_count == 0`, and `agent_created_task_ids == []`; the live model
 run has `controller_enqueued_task_ids == ["objective"]` and worker-created
@@ -212,3 +227,9 @@ distributed-systems claim.
 - The bounded `static` and `self-organizing` plans are small coordination
   smoke tests, not a matched-budget performance study; experiment budgets and
   seeds remain the caller's responsibility.
+- Live model recovery uses one host and sequential/competing local processes;
+  it demonstrates Mansio lease expiry, fence/attempt increment, LocalCas
+  publish, and single ACK after SIGKILL of a worker and its in-flight CLI
+  child.  It is not distributed consensus, network partition, or failover
+  evidence; artifact `base_revision` intentionally records
+  `claim.message_id` in this adapter.

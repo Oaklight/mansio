@@ -1,0 +1,68 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Swarm is an experimental, educational framework for ergonomic lightweight multi-agent orchestration, now replaced by the production-ready OpenAI Agents SDK.",
+      "date_text": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 (HEAD of main, verified 2026-12-21)",
+      "relevance": "Establishes the non-durable, educational baseline for multi-agent handoffs that Mansio's durable coordination (leases, crash recovery, persistent state) must extend or replace.",
+      "source_title": "openai/swarm README",
+      "url": "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Verified openai/swarm HEAD 6af0b4c on main (not archived); README confirms experimental educational multi-agent framework superseded by Agents SDK - no durable state/recovery, baseline for Mansio gaps."
+    }
+  ],
+  "notes_markdown": "Verified via `git ls-remote --symref https://github.com/openai/swarm HEAD` (ref: refs/heads/main, SHA 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22) and `curl` to GitHub API (archived:false, default_branch:main) and raw.githubusercontent.com for README.md (HTTP 200, 357 lines) and swarm/core.py / swarm/__init__.py (both HTTP 200) at that commit. README caveat: project is experimental/educational and officially superseded by openai/openai-agents-python. No durable coordination features present.\n\nCitations:\n- Repo: https://github.com/openai/swarm\n- HEAD README: https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md\n- API: https://api.github.com/repos/openai/swarm",
+  "raw_calls": [
+    {
+      "cost_usd": 0.19848,
+      "num_turns": 6,
+      "raw_file": "01-agent-2-recovery-live-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 32848,
+      "wall_ms": 78607
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "direct function-call handoff and shared context_variables dict",
+      "agent_membership": "static registry of Agent objects passed to Swarm client",
+      "claim_lease_ack": "none - no claim/lease/ack mechanism",
+      "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+      "crash_recovery": "none - process crash loses all state",
+      "dependency_graph": "implicit sequential turn chain, no DAG scheduler",
+      "durable_state": "none - in-memory conversation history only, no checkpointing or journaling",
+      "dynamic_delegation": "handoff via returning next Agent from tool function",
+      "execution_model": "stateless client-driven loop; agent handoffs via function return, no persistent workflow engine",
+      "gaps": [
+        "No durable state or crash recovery - primary gap Mansio addresses",
+        "No multi-host or distributed coordination",
+        "No lease/ack or dependency graph scheduling"
+      ],
+      "multi_host_topology": "single-process, single-host only",
+      "ref": "main",
+      "repo": "openai/swarm",
+      "source_paths": [
+        "README.md:1-10",
+        "swarm/core.py:1-50",
+        "swarm/__init__.py:1-20"
+      ],
+      "url": "https://github.com/openai/swarm"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "Verified openai/swarm exists (not archived, default branch main, HEAD 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22) and its README at that commit declares it an experimental, educational multi-agent orchestration framework now superseded by the OpenAI Agents SDK. The stateless handoff-based execution model provides a baseline for contrasting durable coordination requirements in Mansio.",
+  "task_id": "recovery-live"
+}

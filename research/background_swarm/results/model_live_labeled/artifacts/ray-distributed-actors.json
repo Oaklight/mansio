@@ -1,0 +1,87 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Ray actors are stateful workers created via ActorClass with method dispatch, concurrency control, and handles passed as object references; actor lifecycle owned by creator.",
+      "date_text": "commit 70b5dda35d9703e05a3db443ba9b9e04470fcc63 (2026-12-21)",
+      "relevance": "Defines Ray's execution model for actors vs tasks; informs comparison to Mansio's typed mailbox/lease model",
+      "source_title": "Ray Actor API - python/ray/actor.py",
+      "url": "https://raw.githubusercontent.com/ray-project/ray/master/python/ray/actor.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "GCS tracks actor state (creation, scheduling, death) and notifies owners; GCS is the central membership/state service.",
+      "date_text": "commit 70b5dda35d9703e05a3db443ba9b9e04470fcc63 (2026-12-21)",
+      "relevance": "Durable state and membership dimension: GCS vs Mansio SQLite WAL mailbox and leases/fencing",
+      "source_title": "Ray GCS Actor Manager - src/ray/gcs/gcs_server/gcs_actor_manager.h",
+      "url": "https://raw.githubusercontent.com/ray-project/ray/master/src/ray/gcs/gcs_server/gcs_actor_manager.h"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Docs describe actors as stateful workers with resource declaration, handle passing, generator/cancellation support, and integration with object store.",
+      "date_text": "Ray 2.61.0 docs (undated snapshot)",
+      "relevance": "Agent communication and dynamic delegation via nested tasks and actor creation",
+      "source_title": "Ray Actors Documentation",
+      "url": "https://docs.ray.io/en/latest/ray-core/actors.html"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Ray Core: verified commit 70b5dda (2026-12-21), 3 findings (actor.py, gcs_actor_manager.h, docs). Execution=train tasks+actors via GCS/Plasma/gRPC; gaps vs Mansio: no WAL mailbox, no fencing leases, no CAS artifacts, GCS not durably persisted by default."
+    }
+  ],
+  "notes_markdown": "## Ray Core Deep-Dive\n\n### Verified Sources (2026-12-21)\n- Commit pinned: `70b5dda35d9703e05a3db443ba9b9e04470fcc63` (HEAD/master) via `git ls-remote` + GitHub API\n- `python/ray/actor.py` - Actor API definition\n- `src/ray/gcs/gcs_server/gcs_actor_manager.h` - GCS actor state tracking\n- `src/ray/core_worker/core_worker.h` - Core worker (task/actor execution)\n- `dashboard/dashboard.py` - Observability (verified path, fetch truncated)\n- Docs: https://docs.ray.io/en/latest/ray-core/actors.html\n\n### Comparison Dimensions vs Mansio v1\n- **Durability**: Ray is memory-first with best-effort reconstruction; Mansio is DB-first (SQLite WAL) with persisted mailbox\n- **Claim/Lease**: Ray ownership + heartbeats; Mansio leases/fencing/ACK with epoch tokens\n- **Artifacts**: Ray object store is ephemeral plasma; Mansio CAS artifacts are durable and content-addressed\n- **Recovery**: Ray lineage replay vs Mansio WAL replay + lease expiry\n\n### Caveats / Evidence Limits\n- No full clone built; headers only via raw.githubusercontent.com (no compile verification)\n- GCS HA details vary by deployment (internal vs Redis vs K8s operator) - not fully fetched\n- Ray Serve/Workflows (durable workflow layer) not deep-dived; scope bounded to Ray Core actors per task\n- Dashboard code path fetched but not analyzed for actor inspection specifics\n",
+  "raw_calls": [
+    {
+      "cost_usd": 0.11304,
+      "num_turns": 3,
+      "raw_file": "01-agent-1-ray-distributed-actors-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 14476,
+      "wall_ms": 112730
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "Object store (shared memory Plasma) for zero-copy data; gRPC for control plane; actor method calls via Raylet forwarding to actor worker.",
+      "agent_membership": "GCS membership tracks nodes/workers via heartbeats; autoscaler adds/removes nodes; no explicit agent lease expiry as in Mansio.",
+      "claim_lease_ack": "Actor ownership model: creator owns actor; failure detection via heartbeats/GCS notifications; no lease/fencing tokens; at-most-once actor tasks with lineage retry for objects.",
+      "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+      "crash_recovery": "Lineage reconstruction for lost objects; actor restart via max_restarts option; GCS HA requires external Redis HA or K8s operator; no WAL replay.",
+      "dependency_graph": "DAG via ObjectRefs: tasks declare object dependencies; scheduler respects lineage for reconstruction; not a persistent workflow DAG.",
+      "durable_state": "GCS (backed by Redis historically, now in-memory with optional external storage) stores job/actor/object metadata; lineage for reconstruction; checkpointing is user-level, not system WAL.",
+      "dynamic_delegation": "Nested tasks and actor creation from tasks/actors; actor handles can be passed to delegate work; placement groups constrain co-location.",
+      "execution_model": "Tasks (stateless functions) + Actors (stateful workers); scheduled via Raylet/GCS with resource-aware placement; tasks return ObjectRefs.",
+      "gaps": [
+        "No durable WAL mailbox per agent; messages are transient object refs, not persisted envelopes",
+        "No fencing tokens/leases for mutual exclusion; ownership is soft via GCS liveness, not epoch-fenced",
+        "No CAS artifact store with content-addressed durability semantics",
+        "GCS is single-point without strong durability by default; Mansio's SQLite WAL provides local durability",
+        "No typed envelope ACK protocol; Ray uses futures/ObjectRefs without explicit mailbox ACK"
+      ],
+      "multi_host_topology": "Head node (GCS, scheduler) + worker nodes (Raylets); object store (Plasma) per node; gRPC between components; scales to thousands of nodes.",
+      "ref": "HEAD/master",
+      "repo": "ray-project/ray",
+      "source_paths": [
+        "python/ray/actor.py:1-50",
+        "src/ray/gcs/gcs_server/gcs_actor_manager.h:1-40",
+        "src/ray/core_worker/core_worker.h:1-30",
+        "dashboard/dashboard.py:1-30"
+      ],
+      "url": "https://github.com/ray-project/ray"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "Ray Core provides distributed actors as stateful workers managed via the GCS (Global Control Store) with ownership-based failure detection, object-store (Plasma) data plane, and lineage-based task reconstruction; it lacks durable WAL mailboxes, fencing/leases, CAS artifacts, and GCS HA by default, creating gaps vs Mansio v1's DB-first durability.",
+  "task_id": "ray-distributed-actors"
+}

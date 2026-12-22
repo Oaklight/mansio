@@ -1,9 +1,20 @@
-# Mansio-backed open-ended literature swarm — live model run report
+# Mansio-backed bounded literature swarm — live model run report
+
+> **Terminology (updated after independent review):** the live model workflow
+> uses real 3-process Mansio self-claim, lease/fence/ACK coordination and
+> **bounded model-authored decomposition**. The harness prescribes the
+> 4-literature + 1-synthesis topology and synthesis dependencies; the worker
+> model authors the repositories, task IDs, titles, prompts, and messages.
+> It is not unconstrained open-ended decomposition.
 
 **Date:** 2026-12-21
 **Branch / PR:** `research/background-swarm-adapter` (draft PR #628)
-**Run source:** `affaec4777f9d965dec2216089cb98552a60bf09`
-(clean tree at start and end; recorded in `results/model_live/summary.json`).
+**Initial live run source:** `affaec4777f9d965dec2216089cb98552a60bf09`
+(clean tree at start and end; `results/model_live/summary.json`).
+**Latest clean labeled run source:** `d7c84e4231382eb5311d40037c48c5fb0e4e2bba`
+(clean tree at start and end; `results/model_live_labeled/summary.json`).
+**Latest live model-worker SIGKILL recovery source:** same `d7c84e4`
+(clean tree at start and end; `results/model_recovery_live/summary.json`).
 **Live output archive:** `results/model_live/` in this branch; raw local run at
 `/tmp/mansio-bg-swarm-adapter-live-20261221/`.
 **Static orchestration control:** `results/static_control/` (deterministic
@@ -20,13 +31,14 @@ Lambda10 load; no API keys recorded.
   mailbox and LocalCas.  All three processes claimed work and performed real
   Claude Code CLI model calls: `agent-1` 1 task, `agent-2` 1 task, `agent-3`
   4 tasks (objective, temporal, hatchet, synthesis).
-- **Dynamic self-claim and decomposition:** the controller enqueued **only**
-  one `objective` task (`controller_enqueued_task_ids == ["objective"]`);
-  the worker claiming the objective autonomously chose the repositories and
-  emitted 4 literature subtasks plus one dependency-gated synthesis subtask
+- **Bounded model-authored decomposition and self-claim:** the controller
+  enqueued **only** one `objective` task
+  (`controller_enqueued_task_ids == ["objective"]`); the worker claiming it
+  authored the repositories, task IDs, titles, and prompts within the
+  harness-prescribed 4-literature + 1-synthesis topology
   (`task_decompose_count == 1`; `agent_created_task_ids` = 5 tasks) through
-  `ack_with_messages`.  No subtask IDs or repository decomposition were
-  pre-published by the controller.
+  `ack_with_messages`.  No subtask IDs or repository choices were
+  pre-published by the controller; topology/count are bounded by the harness.
 - **Dependency-gated aggregation:** synthesis was claimed only after all 4
   literature dependencies were ACKed (claim event index 42 > last dependency
   ACK index 39), resolved dependency artifacts via LocalCas, and emitted a
@@ -56,7 +68,7 @@ Lambda10 load; no API keys recorded.
 | Component | Label | Evidence |
 |---|---|---|
 | Initial objective publication | **Scripted by controller harness** | one `enqueue` event for `objective` to `board` |
-| Objective decomposition | **Autonomous worker model** | `task_decompose` event from `agent-3`; 4 literature + 1 synthesis task chosen by model |
+| Objective decomposition | **Bounded model-authored (harness-prescribed 4+1 topology)** | `task_decompose` event from `agent-3`; harness fixes 4 literature + 1 synthesis; model chooses repositories, task IDs, titles, prompts |
 | Task discovery and self-claim | **Autonomous competing workers** | all 3 OS worker processes poll `board`, use `list_messages` + dependency check + `claim_specific`; task distribution 1/1/4 |
 | Research and citations | **Real model workers via `claude -p`** | 6 raw call files under `run/calls/`; raw stdout JSON, usage, cost, stderr preserved |
 | Messages / artifacts | **Mansio Envelope + LocalCas** | `message_send` 17; `artifact_publish` 6 with SHA-256 digests matching exported artifacts |
@@ -86,7 +98,9 @@ deep-dives).
 
 - **Live self-organizing model run:** controller published only `objective`;
   `task_decompose_count == 1`; `agent_created_task_ids` contains 5 worker-made
-  tasks; 3 real model worker processes each executed model calls.
+  tasks; 3 real model worker processes each executed model calls.  The
+  decomposition is bounded model-authored (harness-prescribed 4+1 topology;
+  model authors repositories, task IDs, titles, prompts).
 - **Separate deterministic static control** (`results/static_control/`):
   `run-bounded --mode static` published the complete fixed plan
   `leaf-0`, `leaf-1`, `synth-0`; `task_decompose_count == 0`;
@@ -179,11 +193,13 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m research.background_swarm.c
   Bash runs with invoking-user permissions.
 - Live worker messages went to the collector, not peer-to-peer replies;
   messages, artifacts, and synthesis remain inspectable in raw events/CAS.
-- No crash/fault injection in this live model run (deterministic crash/restart
-  test covers lease reclaim in `tests/test_swarm_crash_restart.py`).
-- Independent peer audit of the live model run completed on 2026-12-21
-  (verdict: PASS, no blockers; see Section 9).  This report records
-  implementer verification, raw evidence, and the audit verdict.
+- The initial/replication main live runs had no crash/fault injection;
+  deterministic scripted SIGKILL evidence is in Section 11 and a real
+  model-worker SIGKILL/reclaim run is in Section 15.
+- Independent peer audit of the initial live model run completed on 2026-12-21
+  (verdict: PASS, no blockers; see Section 9).  A later independent review at
+  `a979b35` raised method/adapter blockers that were addressed in `d7c84e4`
+  and the new clean labeled run/recovery evidence in Sections 14–15.
 
 
 ## 9. Independent audit (read-only, 2026-12-21)
@@ -326,12 +342,12 @@ SHA-256 `b7122e263c789dd49f460cc574993e5cc49eb5620004c19cefa51c99d59ee391`.
 It is a deterministic static-orchestration control, not a matched model
 baseline.
 
-**Manual/scripted versus autonomous in the replication run:**
+**Manual/scripted versus bounded model-authored in the replication run:**
 
-| Component | Manual/scripted by harness | Autonomous by model workers |
+| Component | Manual/scripted by harness | Bounded model-authored / worker action |
 |---|---|---|
 | Initial work plan | controller manually enqueued only `objective` | controller did not publish subtask IDs or repositories |
-| Decomposition | none beyond publishing objective | agent-1 model called `task_decompose`, chose 4 repos + synthesis and dependencies |
+| Decomposition | harness prescribes 4 literature + 1 synthesis topology; controller publishes only objective | agent-1 model called `task_decompose`, chose repositories, task IDs, titles, prompts within that topology |
 | Claiming | harness spawned 3 OS processes and board | all 3 workers polled shared `board`, raced `claim_specific` with leases/fences |
 | Research/messages/artifacts | harness provided prompts, LocalCas, collector | workers called `claude -p`, produced JSON/markdown artifacts, sent 6 messages + 6 reports |
 | Aggregation | none | synthesis worker consumed 4 ACKed dependency artifacts after ACK event 39, claimed at event 42 |
@@ -363,3 +379,126 @@ baseline.
 - This replication run is implementer verification plus these checks; the
   independent peer audit in Section 9 covered the initial live run at
   `0dcb37e`, not this fresh replication.
+
+
+## 14. Clean labeled 3-worker live run (`results/model_live_labeled/`)
+
+Run on clean `d7c84e4231382eb5311d40037c48c5fb0e4e2bba` (`source_at_start`
+and `source_at_end` both clean; seed `20261221` recorded for harness
+bookkeeping only, not deterministic replay; `decomposition_mode =
+bounded-model-authored`; raw output root created mode 0700, files 0600).
+This is a third live 3-worker run after the review-blocker fixes and is the
+authoritative clean labeled run (earlier runs are retained as history).
+
+- **Result:** `ok=true`, `quiescent=true`, no failure; 49 events: 1 enqueue,
+  6 claims, 6 `model_call`, 6 renews, 6 artifact publishes, 6 ACKs, 17
+  `message_send` (5 task enqueues, 6 messages, 6 reports), 1
+  `task_decompose`; 0 error/stale-fence events; all `EVENT_FIELDS` present.
+- **Processes/workers:** controller pid `2937607`; three distinct spawned OS
+  worker PIDs `2937631` (agent-1), `2937632` (agent-2), `2937633` (agent-3),
+  all returncode 0 and matching event `pid`/`owner` fields.  Model calls and
+  ACKed tasks: agent-1 = 3, agent-2 = 1, agent-3 = 2.
+- **Bounded model-authored decomposition:** controller enqueued only
+  `objective`; agent-3 model emitted `task_decompose` with four literature
+  subtasks (`temporal-durable-execution`, `nats-jetstream-broker`,
+  `ray-distributed-actors`, `langgraph-agent-workflows`) plus dependency-gated
+  `synthesis`.  Harness prescribes the 4+1 topology; model chose repositories,
+  task IDs, titles/prompts.  Synthesis claim event index 42 follows last
+  dependency ACK index 39; report equals synthesis artifact and is 17,666
+  characters (17,698 UTF-8 bytes).
+- **Usage/cost:** 6 real `claude -p` calls, 19 turns, 131,337 tokens,
+  `$0.963145`, 414.005 s wall; requested `sonnet`, gateway-reported
+  `muse-spark-open`; no timeout/error/permission denials.  Raw calls:
+  `01-agent-3-objective-a1.json` (1 turn, 4,919 tok, $0.054215, 130.25 s),
+  `01-agent-1-ray-distributed-actors-a1.json` (3, 14,476, $0.11304, 112.73 s),
+  `01-agent-2-nats-jetstream-broker-a1.json` (5, 31,168, $0.20894, 137.04 s),
+  `02-agent-3-temporal-durable-execution-a1.json` (5, 48,373, $0.291825,
+  132.99 s), `02-agent-1-langgraph-agent-workflows-a1.json` (4, 16,890,
+  $0.12753, 63.96 s), `03-agent-1-synthesis-a1.json` (1, 15,511, $0.167595,
+  106.97 s).
+- **Known limitations:** with `--no-session-persistence`, only gateway
+  `modelUsage` (`muse-spark-open`) is captured, not an authoritative
+  per-response `message.model`; artifact `base_revision` uses
+  `claim.message_id`; `run_config.objective_sha256` hashes the stripped
+  objective text (raw `objective.txt` includes trailing newline).
+
+### Full coordination table (clean labeled run)
+
+Each task has fence 1, attempt 1, lease 600,000 ms, revision sequence 1
+(enqueue) -> 2 (claim) -> 3 (renew/artifact publish) -> 4 (ACK), with
+deterministic task/message ID and owner including PID.  Full event stream:
+`results/model_live_labeled/run/events.jsonl`.
+
+| Task | Task/message ID | Worker owner (agent:pid:owner) | Claim rev / lease_until_ms | Renew rev / lease_until_ms | ACK rev / fence / attempt | Artifact digest | Dependencies |
+|---|---|---|---|---|---|---|---|
+| `objective` | `task-59b6c229c18f25af6d449f5d` | `agent-3:2937633:794ce8ec` | rev 2, `1797899953220` | rev 3, `1797900083473` | rev 4 / 1 / 1 | `sha256:0e3817beb371d76e2cbde7782f28214b59a83b4f3329f77b782ce131e818b73a` | `[]` |
+| `temporal-durable-execution` | `task-5ae17be561f81d0dca2a83bb` | `agent-3:2937633:794ce8ec` | rev 2, `1797900083476` | rev 3, `1797900216469` | rev 4 / 1 / 1 | `sha256:b981b6cfdc618de1efb02f7b74a5e2fe89ed27d878b21bb7f4abb3e400e29772` | `[]` |
+| `nats-jetstream-broker` | `task-c5dd36693983eb7c609bebcc` | `agent-2:2937632:15813782` | rev 2, `1797900083488` | rev 3, `1797900220530` | rev 4 / 1 / 1 | `sha256:910f8193893b6a626d67d994b9c1f0e56c1fee15e43342dfbb719fea6d1aa22b` | `[]` |
+| `ray-distributed-actors` | `task-36b96e3bcb23dda0c6ff3ab8` | `agent-1:2937631:8d116a94` | rev 2, `1797900083488` | rev 3, `1797900196221` | rev 4 / 1 / 1 | `sha256:860f81871a4effbe7ae04b7f5b3942d2e8c5fa483293ffbbe7182fa69b206f1a` | `[]` |
+| `langgraph-agent-workflows` | `task-e2168ee850caace8a618a81e` | `agent-1:2937631:8d116a94` | rev 2, `1797900196224` | rev 3, `1797900260181` | rev 4 / 1 / 1 | `sha256:7031e4dfa3cd5d21576917875c32d42cd520b076d779eab41766c5b7331e8bca` | `[]` |
+| `synthesis` | `task-7250585c7737c2a8526d17be` | `agent-1:2937631:8d116a94` | rev 2, `1797900260184` | rev 3, `1797900367159` | rev 4 / 1 / 1 | `sha256:127a4ef2527c2fb005e4320ea9e37d02dd460eb27c7747145f42bfff40bffba1` | 4 literature IDs |
+
+Citation audit of this clean run (live `curl -L` on 2026-12-21): 12 unique
+URLs, 11 HTTP 200 and 1 HTTP 404
+(`raw.githubusercontent.com/ray-project/ray/master/src/ray/gcs/gcs_server/gcs_actor_manager.h`);
+5/5 full 40-hex commit tokens HTTP 200 (Temporal `bfe4c247...`, NATS
+`99d56b48...`, Ray `70b5dda3...`, LangGraph `88bcebd3...`, Temporal SDK Go
+`b0f5397c...`).  The one 404 is disclosed as a worker path-precision defect.
+
+## 15. Live model-worker SIGKILL recovery (`results/model_recovery_live/`)
+
+A real model-worker crash/recovery run was executed on clean `d7c84e4`
+(`source_at_start`/`source_at_end` clean; seed `20261221`; raw root mode 0700,
+files 0600) using `model_recovery_experiment.py` and predeclared
+`MODEL_RECOVERY_TASK.md` (verify `openai/swarm`).  Sequence:
+
+- Enqueue: `task-ca7223f26e139aa3cf27e6df` (`recovery-live`, rev 1, controller
+  pid `2959596`).
+- Attempt 1 claim: agent-1 pid `2959600`, owner
+  `agent-1:2959600:6d1c36f0`, fence 1, attempt 1, revision 2, lease
+  `1797899978770`.  The harness observed the in-flight real `claude -p`
+  descendant process, then sent SIGKILL to the worker process group
+  (`returncode=-9`).  The killed in-flight call's usage/cost are unknown
+  (`unknown_cost=true`, `unknown_tokens=true`), never zero.
+- Lease wait: 181.438 s until expiry.  Two fresh OS workers (`agent-2` pid
+  `2975564`, `agent-3` pid `2975565`) polled the shared board; agent-2 emitted
+  `release` `outcome=expired_recovered` `requeued=1`, then claimed attempt 2,
+  fence 2, revision 4, lease `1797900160341`, owner
+  `agent-2:2975564:171c25cd`.
+- Reclaiming model call: `model_call` event rev 4, 32,848 tokens, `$0.19848`,
+  78.607 s, model `muse-spark-open`; raw call
+  `run/calls/01-agent-2-recovery-live-a1.json` (6 turns, returncode 0,
+  requested `sonnet`).  Renew rev 5, lease `1797900238953`; artifact publish
+  digest `sha256:66b25692d08c86753f7e2450d22e257e941b25443362260595a02a090e54330f`
+  (artifact `artifacts/recovery-live.json`); ACK rev 6 / fence 2 / attempt 2;
+  message `message-cfdada04b2e316061f1f9491`, report
+  `report-55e71162e05c07b5325a3ee3`.  Collection `ok=true`; agent-3 idle and
+  exited returncode 0; 0 error/stale-fence events; all `EVENT_FIELDS` present;
+  10 events total; events SHA-256
+  `1020c964052ad87c145c076b6008ba8691dd6d15acabef3f25c2332a48416aed`.
+- Recovered artifact cites `openai/swarm` commit
+  `6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22` and README URL; live check
+  returned HTTP 200 for both the GitHub commit API and raw README.
+- Label: **real model-worker in-flight SIGKILL + Mansio lease expiry +
+  attempt-2/fence-2 reclaim + real model call + LocalCas artifact + ACK**
+  (single host, bounded one-task run).  This is not a multi-host/distributed
+  failover or consensus claim; deterministic scripted SIGKILL evidence remains
+  separately in `results/sigkill_resume/`.
+
+## 16. Final verification notes
+
+- `results/SHA256SUMS` verifies all committed result files (76 entries at this
+  revision), including historical dirs plus `model_live_labeled` and
+  `model_recovery_live`.
+- `pytest research/background_swarm/tests -o addopts='' -q`: 11 passed
+  (includes binary LocalCas artifact collection, agents!=3 rejection, fake-CLI
+  live recovery kill/reclaim, SIGKILL scripted resume, shared-board model
+  experiment); ruff clean; secret scan clean; artifact verification OK.
+- Review-blocker resolution: bounded decomposition labeling (Sections 1–2, 12,
+  14), live model-worker recovery (Section 15), binary artifact handling
+  (`collect_reports`), `run-bounded --agents != 3` explicit rejection, seed
+  recording + 0700/0600 raw output permissions.  Raw archive permissions for
+  earlier `/tmp/mansio-bg-swarm-adapter-*` dirs were also restricted to 0700.
+- Limits remain single-host, bounded n=1 per run, nondeterministic model
+  outputs, no network-filesystem SQLite WAL, no distributed consensus,
+  partition, failover, or production guarantee.

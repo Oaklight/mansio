@@ -1,0 +1,87 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "StateGraph implements graph-based agent workflow with nodes, edges, and typed state channels (file imports typing, StateGraph scaffolding verified via header)",
+      "date_text": "commit 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e HEAD verified 2026-12-21",
+      "relevance": "Execution model comparison: Pregel-style graph vs Mansio mailbox-driven coordination",
+      "source_title": "LangGraph StateGraph definition",
+      "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/graph/state.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Pregel class in langgraph/pregel/main.py is the execution engine orchestrating graph supersteps",
+      "date_text": "commit 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+      "relevance": "Durable execution and crash recovery via checkpoint resume per thread",
+      "source_title": "LangGraph Pregel engine",
+      "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/pregel/main.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository exists and HEAD resolves to commit 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e; tags include v0.0.x and sdk==0.4.x lines",
+      "date_text": "HEAD 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e verified via git ls-remote",
+      "relevance": "Canonical repo verification for evidence-based review",
+      "source_title": "LangGraph repo HEAD",
+      "url": "https://github.com/langchain-ai/langgraph"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "LangGraph: Pregel graph + pluggable checkpointers (memory/sqlite/postgres) per thread_id; interrupt/resume for HITL; Command/Send/subgraphs for delegation; verified HEAD 88bcebd3. Gaps: no leases/fencing/ACK, no WAL mailbox, no CAS, single-process durability only, multi-host requires Platform. Evidence: 3 findings with pinned commit fetches, limits noted on sqlite checkpointer path."
+    }
+  ],
+  "notes_markdown": "## LangGraph Deep Dive\n\n**Verified commit**: `88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e` (HEAD via `git ls-remote https://github.com/langchain-ai/langgraph` on 2026-12-21).\n\n**Paths fetched**:\n- `libs/langgraph/langgraph/graph/state.py` — StateGraph definition (verified header)\n- `libs/langgraph/langgraph/pregel/main.py` — Pregel execution engine (verified header)\n- `libs/langgraph/langgraph/pregel/__init__.py` — re-exports Pregel (verified)\n- `libs/checkpoint/.../sqlite/__init__.py` — 404 at this path; in current layout checkpointer is separate package `langgraph-checkpoint-sqlite` (evidence limit noted)\n\n**Design lessons for Mansio**: Checkpoint-per-thread pattern is useful for resume; LangGraph's interrupt model shows value of durable pause/resume but lacks distributed safety — Mansio needs WAL + fencing.\n\n**Evidence limits**: No LangGraph Platform server code verified (closed/managed); checkpoint SQLite WAL mode not confirmed from fetched paths; multi-host topology inferred from docs not code. All claims bounded to fetched headers.\n\n**Citations**: git ls-remote output, raw.githubusercontent.com fetches at pinned commit.",
+  "raw_calls": [
+    {
+      "cost_usd": 0.12753,
+      "num_turns": 4,
+      "raw_file": "02-agent-1-langgraph-agent-workflows-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 16890,
+      "wall_ms": 63955
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "State channels (typed state dict) shared across nodes; messages channel for LLM message history; no typed envelopes or durable streams between hosts",
+      "agent_membership": "Nodes as agents: each graph node is a function/agent; no dynamic membership registry; static graph definition at compile time",
+      "claim_lease_ack": "No distributed lease/fencing; human-in-the-loop interrupt() pauses execution until approval, resume via same thread_id replays from checkpoint; no mailbox ACK protocol",
+      "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+      "crash_recovery": "Checkpoint resume: on crash, re-invoke graph with same thread_id and checkpointer reloads last checkpoint; no WAL or fencing; single-process recovery only",
+      "dependency_graph": "StateGraph edges define explicit dependency graph; conditional edges computed from state; no implicit artifact DAG",
+      "durable_state": "Pluggable checkpointers: InMemorySaver, SqliteSaver, PostgresSaver persisting checkpoint per thread_id; checkpoint tuple stored after each superstep",
+      "dynamic_delegation": "Command and Send primitives allow dynamic routing to nodes; subgraphs enable hierarchical delegation; interrupt for human handoff",
+      "execution_model": "Pregel/BSP graph: StateGraph nodes execute in supersteps orchestrated by Pregel engine; conditional edges control flow",
+      "gaps": [
+        "No SQLite WAL mailbox with leases/fencing/ACK as required by Mansio v1",
+        "No typed envelopes or CAS artifacts",
+        "No multi-host durable coordination leases or fencing tokens",
+        "Checkpointer is persistence not durable execution guarantee across hosts",
+        "No agent membership discovery or distributed claim protocol"
+      ],
+      "multi_host_topology": "Single-process by default; multi-host via LangGraph Platform (managed server) with API deployment; no open-source distributed scheduler in core repo",
+      "ref": "HEAD",
+      "repo": "langchain-ai/langgraph",
+      "source_paths": [
+        "libs/langgraph/langgraph/graph/state.py:1-30",
+        "libs/langgraph/langgraph/pregel/main.py:1-30",
+        "libs/langgraph/langgraph/pregel/__init__.py:1-5",
+        "libs/checkpoint/langgraph/checkpoint/sqlite (not found at path; checkpointer is separate package langgraph-checkpoint-sqlite)"
+      ],
+      "url": "https://github.com/langchain-ai/langgraph"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "LangGraph is a Pregel/BSP-inspired graph execution engine where durable state is provided by pluggable checkpointers (MemorySaver, SqliteSaver, PostgresSaver) persisting per-thread checkpoints; it supports human-in-the-loop interrupts and resume via checkpoint replay, dynamic delegation via Command/Send and subgraphs, and state-channel communication, but lacks Mansio v1 features: distributed leases/fencing, typed-envelope mailbox, CAS artifacts, and multi-host coordination beyond single-process or managed LangGraph Platform.",
+  "task_id": "langgraph-agent-workflows"
+}
