@@ -57,10 +57,19 @@ class Cell:
     @property
     def id(self) -> str:
         mode = "perproc" if self.shards == 0 else f"k{self.k}"
-        return (
+        base = (
             f"{self.system}-n{self.n}-h{self.hist_per_agent}-{self.arrival}-{mode}-"
             f"{self.fault or 'nofault'}-s{self.seed}"
         )
+        # non-default parameters get a suffix so work dirs/event archives cannot collide
+        # (default-parameter ids are unchanged, so original data keeps its names)
+        d = Cell.__dataclass_fields__
+        extra = [
+            f"{tag}{getattr(self, f)}"
+            for tag, f in (("p", "poll_s"), ("w", "work_mean_s"), ("W", "window_s"), ("L", "lease_ms"), ("C", "cap_s"))
+            if getattr(self, f) != d[f].default
+        ]
+        return base + ("-" + "-".join(extra) if extra else "")
 
     def params(self) -> Params:
         return Params(
