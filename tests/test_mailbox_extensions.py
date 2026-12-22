@@ -403,6 +403,38 @@ def test_fenced_transaction_commits_rolls_back_and_rechecks(
         assert box.ack(second).status == "acked"
 
 
+def test_fenced_transaction_denies_callback_commit_rollback_and_savepoint(
+    box_path: Path, clock: Clock
+) -> None:
+    raw = sqlite3.connect(box_path)
+    try:
+        raw.execute("CREATE TABLE caller_journal (value TEXT NOT NULL)")
+        raw.commit()
+    finally:
+        raw.close()
+    with Mailbox(box_path, clock=clock) as box:
+        box.enqueue("work", "trigger", message_id="m1")
+        claim = box.claim("work", "w1", lease_ms=100)
+        assert claim is not None
+        for value, command in (
+            ("commit-attempt", "COMMIT"),
+            ("rollback-attempt", "ROLLBACK"),
+            ("savepoint-attempt", "SAVEPOINT callback_sp"),
+        ):
+            with pytest.raises(MailboxError), box.fenced_transaction(claim) as conn:
+                conn.execute("INSERT INTO caller_journal VALUES (?)", (value,))
+                conn.execute(command)
+            with sqlite3.connect(box_path) as check:
+                assert check.execute("SELECT value FROM caller_journal").fetchall() == []
+            row = box.get("m1")
+            assert row is not None and row.status == "claimed"
+        with box.fenced_transaction(claim) as conn:
+            conn.execute("INSERT INTO caller_journal VALUES ('live')")
+        assert box.ack(claim).status == "acked"
+    with sqlite3.connect(box_path) as check:
+        assert check.execute("SELECT value FROM caller_journal").fetchall() == [("live",)]
+
+
 def test_outgoing_message_is_frozen_and_requires_fields() -> None:
     draft = OutgoingMessage(recipient="work", body="x", message_id="m2")
     assert draft.sender == ""
