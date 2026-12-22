@@ -1439,3 +1439,48 @@ Every experiment entry must record, or explicitly mark unavailable:
   audit PASS at HEAD `5d3db72` (classifications agreed; 108/108 live-arm
   manifest hashes and 7/7 current preflight hashes verified; superseded
   preflight manifests noted as relocated historical records).
+
+
+### 2026-12-22 — Post-merge audit corrections for merged #631/#632 (derived; no rerun)
+
+- **Scope:** corrective follow-up branch from `main` (`9479dde`); raw archives
+  and old `results/` / `results_iteration2/` files preserved byte-identical.
+  No live model arm rerun; derived artifacts under
+  `research/claude_native_compare/corrections/`, details in
+  `corrections/AUDIT_CORRECTIONS.md` and `corrections/corrections.json`.
+- **Per-entry citation binding fixed:** `citation_audit.py` now binds each
+  repository entry's own commit to its own source_paths instead of merging by
+  repo name and checking cross-commit products; commit HTTP checks dedupe by
+  `(repo, commit)` retaining entry bindings. Corrected audits written as new
+  `corrections/citation_audit_iteration{1,2}_per_entry.json`. Counts change,
+  e.g. iteration-1 A entries 12→15 (12 unique), bad paths 12→9, unresolved
+  6→13; iteration-2 A entries 12→14, bad paths 4→2, unresolved 23→27;
+  iteration-2 B entries 12→14, path checks 34→29; iteration-2 C entries 4→5.
+  Invalid commits remain 7 in iteration-1 A and 0 elsewhere, now entry-bound.
+- **Model provenance:** requested alias `sonnet`; authoritative transcript
+  `message.model=muse-spark-bf16` across all arms/recoveries/preflight; banner
+  `modelUsage=muse-spark-open`; B raw stderr `unrecognized_model` warnings
+  counted separately (8 B main raw files + 1 B recovery per iteration).
+- **Synthetic skip scope:** iteration-1 main arms had 0 `<synthetic>` events;
+  iteration-1 A_recovery/C_recovery each had 1 zero-usage `<synthetic>` event
+  counted as one turn/model by old harness (tokens unaffected); iteration-2
+  harness skipped and recorded 0 main / 1 each recovery; B pipeline N/A.
+- **Budget/unknown cost:** documented per-arm known/unknown/flagged cost and
+  budget fields; iteration-2 A `$3.91851` reported with
+  `has_unknown_model_cost=true`, B `$4.59696` model_cost (gateway null) with
+  `budget_exceeded=true` tokens 764,452>750,000, C cost unknown with
+  `budget_exceeded=true`; recovery killed-phase cost/tokens unknown, partial
+  resumed costs A 0.24277, B 0.23014, C unknown; iteration-1 raw phase-level
+  budget flags vs annotated overall preserved/disclosed.
+- **Relocated manifests:** `verify_manifests.py` applies explicit relocation
+  map without rewriting historical manifests; all 8 iteration-1 and 7 current
+  iteration-2 manifests verified; both superseded preflights
+  `verified_relocated` with 8/8 raw + 8/8 sanitized SHA-256 matches; missing
+  raw would be explicit and never reconstructed (`raw_fabricated=false`).
+- **Final classifications:** deterministic rule (failure clauses take
+  precedence): iteration-1 A FAILED / B PARTIAL / C FAILED (immutable audit);
+  iteration-2 A PARTIAL / B FAILED (7/7 evidence valid but no report; strict
+  no-report clause) / C FAILED; recovery A FAILED / B PASS / C FAILED.
+- **Tests/verification:** new `test_citation_audit.py`, `test_verify_manifests.py`,
+  `test_corrections.py`; targeted suite + repo tests, ruff, secret scan;
+  independent exact-head review pending before merge.
