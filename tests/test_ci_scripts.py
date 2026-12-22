@@ -117,6 +117,28 @@ def test_raw_script_hashes_accepts_known_historical_source_hash(tmp_path: Path) 
     assert any("dependency hash mismatch" in error for error in errors)
 
 
+def test_raw_script_hashes_accepts_known_historical_scheduler_hash(tmp_path: Path) -> None:
+    directory = tmp_path / "results"
+    directory.mkdir()
+    target = tmp_path / "src" / "mansio_v1" / "scheduler.py"
+    target.parent.mkdir(parents=True)
+    target.write_text("# current scheduler source\n", encoding="utf-8")
+    historical = "ecb527e0f0e02801d022343873529dbe6befac42f1e4ff8958cc8aa762bc5383"
+    raw = directory / "buttercup-contention.json"
+    raw.write_text(
+        json.dumps({"script_sha256": {"src/mansio_v1/scheduler.py": historical}}),
+        encoding="utf-8",
+    )
+    assert verify_raw_script_hashes(directory, tmp_path) == []
+    unknown = "0" * 64
+    raw.write_text(
+        json.dumps({"script_sha256": {"src/mansio_v1/scheduler.py": unknown}}),
+        encoding="utf-8",
+    )
+    errors = verify_raw_script_hashes(directory, tmp_path)
+    assert any("dependency hash mismatch" in error for error in errors)
+
+
 def test_verify_all_rejects_unlisted_artifact_files(tmp_path: Path) -> None:
     directory = tmp_path / "research" / "overlap_arrival_skew" / "results"
     directory.mkdir(parents=True)

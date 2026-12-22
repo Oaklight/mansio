@@ -21,7 +21,7 @@ from mansio_v1.mailbox import (
     OutgoingMessage,
 )
 from mansio_v1.runtime import RuntimeCapabilities, SafePoint, TurnResult
-from mansio_v1.scheduler import MailboxQueue, Task
+from mansio_v1.scheduler import AgentSpec, BipartiteScheduler, MailboxQueue, Task
 from mansio_v1.worker import (
     AgentWorker,
     RuntimeSchemaMismatch,
@@ -237,6 +237,29 @@ def test_l2_mailbox_queue_rejects_wrong_receipt_and_acked_release(
     q.done("A", "T1", "outcome", claim=receipt)
     with pytest.raises(PermissionError):
         q.release("A", "T1", claim=receipt)
+
+
+def test_l2_mailbox_queue_requires_explicit_project_id(tmp_path: Path) -> None:
+    q = MailboxQueue(tmp_path / "mbox.db", lease_ms=1_000)
+    q.add(Task(id="P1-t1", project_id="P1", title="p1 task"))
+    with pytest.raises(ValueError, match="project_id is required"):
+        q.claim("A")
+    with pytest.raises(ValueError, match="project_id is required"):
+        q.claim("A", "")
+    claimed = q.claim("A", "P1")
+    assert claimed is not None and claimed.id == "P1-t1"
+
+
+def test_l2_scheduler_requires_workers_at_least_projects() -> None:
+    too_few = [AgentSpec("A", ["P1", "P2"], lambda task: "ok")]
+    with pytest.raises(ValueError, match="workers >= projects"):
+        BipartiteScheduler(object(), too_few)
+    enough = [
+        AgentSpec("A", ["P1"], lambda task: "ok"),
+        AgentSpec("B", ["P2"], lambda task: "ok"),
+    ]
+    scheduler = BipartiteScheduler(object(), enough)
+    assert [spec.id for spec in scheduler.agents] == ["A", "B"]
 
 
 # -- L3 worker ------------------------------------------------------------

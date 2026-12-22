@@ -31,6 +31,9 @@ HISTORICAL_SOURCE_SHA256: dict[str, frozenset[str]] = {
     "src/mansio_v1/mailbox.py": frozenset(
         {"358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd"}
     ),
+    "src/mansio_v1/scheduler.py": frozenset(
+        {"ecb527e0f0e02801d022343873529dbe6befac42f1e4ff8958cc8aa762bc5383"}
+    ),
 }
 
 

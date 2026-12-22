@@ -59,7 +59,9 @@ class MailboxQueue:
         return task.id
 
     def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
-        projects = [project_id] if project_id else ["P1", "P2", "P3"]
+        if not project_id:
+            raise ValueError("project_id is required for MailboxQueue.claim")
+        projects = [project_id]
         for pid in projects:
             mbox = self._mbox()
             # Requeue expired claims in L1 without consuming a new attempt.
@@ -168,6 +170,12 @@ class BipartiteScheduler:
         ids = [a.id for a in agents]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate AgentSpec ids are not allowed (single-flight per agent)")
+        projects = {project for agent in agents for project in agent.projects}
+        if len(agents) < len(projects):
+            raise ValueError(
+                "workers >= projects is required "
+                f"(got {len(agents)} workers for {len(projects)} projects)"
+            )
         self.q = queue
         self.agents = agents
         self.results: list[RunResult] = []
