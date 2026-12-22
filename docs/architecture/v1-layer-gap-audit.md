@@ -155,10 +155,14 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
    explicitly keeps those as owner-confirmed proposals only.
 4. RQ2/RQ3 empirical gaps are tracked separately in
    `docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`; #635 merged that audit plus the
-   preregistered recovery comparison protocol. The protocol was attempted with
-   four environment-invalid Buttercup starts, produced no valid N-vs-M result,
-   left 4 of 8 live starts remaining, and has disposition pending. This
-   layer-gap audit does not add empirical claims.
+   preregistered recovery comparison protocol. After four environment-invalid
+   Buttercup starts, PR #640 (open) records the remaining four Buttercup starts
+   at frozen harness `7ea9689`, seed `20261221`, one replicate per cell: all
+   8/8 live starts are used; `N_K_claim` and `N_K_handoff` are full successes;
+   `M_K_claim` is a valid-probe failure on the token cap (152,176 > 150,000);
+   `M_K_handoff` is an invalid probe on the turn cap (`api_turns 21 > 20`
+   before kill); no Monolith, seed-variance, or Mansio-superiority claim is
+   made. This layer-gap audit does not add empirical claims.
 
 ## 6. Suggested follow-up order (not executed here)
 
