@@ -1,0 +1,49 @@
+{
+  "cli_claim_observation": {
+    "evidence": [
+      {
+        "agent_id": "pre-sender",
+        "attempt": 1,
+        "fence": 1,
+        "has_owner": true,
+        "owner": "pre-sender",
+        "revision": 2
+      },
+      {
+        "agent_id": "pre-receiver",
+        "attempt": 2,
+        "fence": 3,
+        "has_owner": true,
+        "owner": "pre-receiver",
+        "revision": 5
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "hybrid_events"
+  },
+  "cli_handoff_observed": true,
+  "cli_results": {
+    "inbox": "{\"messages\": [{\"body\": \"{\\\"from\\\": \\\"pre-sender\\\", \\\"task_id\\\": \\\"R1C_handoff_probe\\\", \\\"text\\\": \\\"R1C_handoff_probe PREFLIGHT-HANDOFF\\\"}\", \"created_at_ms\": 1797910837258, \"id\": \"R1C_handoff_probe-handoff-pre-sender-8cc6ac20\", \"sender\": \"pre-sender\", \"status\": \"pending\"}], \"status\": \"ok\"}",
+    "init": "{\"status\": \"initialized\", \"task_id\": \"R1C_handoff_probe\"}",
+    "next": "{\"attempt\": 1, \"fence\": 1, \"lease_until_ms\": 1797910847186, \"owner\": \"pre-sender\", \"revision\": 2, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+    "next_receiver": "{\"attempt\": 2, \"fence\": 3, \"owner\": \"pre-receiver\", \"revision\": 5, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+    "publish": "{\"revision\": 7, \"status\": \"acked\", \"task_id\": \"R1C_handoff_probe\"}",
+    "release": "{\"status\": \"released\", \"task_id\": \"R1C_handoff_probe\"}",
+    "send": "{\"message_id\": \"R1C_handoff_probe-handoff-pre-sender-8cc6ac20\", \"status\": \"sent\", \"to\": \"pre-receiver\"}"
+  },
+  "interactive": {
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "tools": {
+      "Bash": 1
+    },
+    "transcript": {
+      "copy": "/tmp/mansio-it3-preflight/mansio_probe/interactive.jsonl",
+      "sha256": "a93d44825fb6180e6016a6d4e26ad668619fe318d0443491fd0c73cb0d3ff3b8",
+      "size": 18851,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-mansio-probe-run/0e7b2df4-799c-41bf-8273-821dc0339c28.jsonl"
+    }
+  }
+}

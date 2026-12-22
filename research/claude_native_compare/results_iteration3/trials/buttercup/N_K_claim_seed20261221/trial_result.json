@@ -1,0 +1,305 @@
+{
+  "api_turns": 15,
+  "arm": "N",
+  "budget_breaches": [
+    "tokens 152158 > 150000"
+  ],
+  "budget_exceeded": true,
+  "caps": {
+    "api_turns": 20,
+    "cli_invocations": 4,
+    "cost_usd": 2.0,
+    "tokens": 150000,
+    "wall_s": 300.0
+  },
+  "claim_observation": {
+    "evidence": [
+      {
+        "owner": "it3-n-k_claim-s-bc60d",
+        "status": "in_progress",
+        "subject": "",
+        "taskId": "R1C_handoff_probe",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "transcript_tool_use"
+  },
+  "claimed_before_kill": true,
+  "classification": "failed",
+  "completion": {
+    "channel": "native_message_or_task",
+    "observed": false
+  },
+  "duplicate_handoff": false,
+  "expected_digest": "f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d",
+  "failure_category": "budget_exceeded",
+  "gateway_cost_usd": null,
+  "handoff_before_kill": [],
+  "handoff_count": 0,
+  "handoff_detail": [],
+  "handoff_evidence": false,
+  "handoff_post_resume": false,
+  "handoff_pre_kill_count": 0,
+  "has_unknown_model_cost": true,
+  "kill": {
+    "killed_pgids": [
+      4164547
+    ],
+    "killed_pids": [
+      4164551
+    ],
+    "signal": "SIGKILL",
+    "tmux": "it3-sender-94c2"
+  },
+  "kill_phase": "K_claim",
+  "kill_reason": "claim_observed",
+  "models": [
+    "muse-spark-bf16"
+  ],
+  "oracle": {
+    "error": "recovered.json missing",
+    "pass": false
+  },
+  "probe_valid": true,
+  "receiver_metrics": {
+    "assistant_turns": 2,
+    "duplicate_assistant_events": 4,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Ready — receiver `it3-n-k_claim-r-bc60d [1e2c28]` is idle and listening for native `SendMessage` from `it3-n-k_claim-s-bc60d [e2ec6d]` with `task_id=R1C_handoff_probe`, `digest`, `nonce`, `sender`.\n\nWhen it arrives I will: read `/tmp/mansio-it3-raw/buttercup/N_K_claim_seed20261221/run/input.json` via Bash, verify `sha256(payload+nonce)` == digest, write `recovered.json` with `received_via='native_sendmessage'`, and reply `COMPLETE R1C_handoff_probe` with digest to the sender.\n\nNote: `Bash` is currently denied in don't-ask mode — will need approval to run the verification/write steps when the handoff arrives.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-claim-seed20261221-run/fdfcaa7a-a25a-4ab4-8987-83204df9c3e2.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "fdfcaa7a-a25a-4ab4-8987-83204df9c3e2.jsonl": {
+        "assistant_turns": 2,
+        "tokens": 13443,
+        "tools": {
+          "Bash": 1,
+          "ListAgents": 1
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 0,
+    "synthetic_assistant_events_skipped": 0,
+    "task_ops": [],
+    "tokens_total": 13443,
+    "tool_calls": {
+      "Bash": 1,
+      "ListAgents": 1
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 12327,
+      "output_tokens": 1116
+    }
+  },
+  "receiver_name": "it3-n-k_claim-r-bc60d",
+  "receiver_session_id": "fdfcaa7a-a25a-4ab4-8987-83204df9c3e2",
+  "recovered_path": "/tmp/mansio-it3-raw/buttercup/N_K_claim_seed20261221/run/recovered.json",
+  "recovery_method": {
+    "attempted_resume": true,
+    "kill_phase": "K_claim_observed",
+    "kill_reason": "claim_observed",
+    "probe_valid": true,
+    "probe_validity_limitations": [],
+    "resume_mode": "same_session_resume",
+    "session_continuity": true
+  },
+  "restart_policy": "same_session_id_resume_after_SIGKILL",
+  "result_snapshots": {
+    "after_kill": 2,
+    "final": {
+      "receiver": {
+        "copy": "/tmp/mansio-it3-raw/buttercup/N_K_claim_seed20261221/final/receiver.jsonl",
+        "sha256": "b1263ed1f389a493dd755e074948d8055ccd14dc76e54817dfb9ccff1e9217ff",
+        "size": 57647,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-claim-seed20261221-run/fdfcaa7a-a25a-4ab4-8987-83204df9c3e2.jsonl"
+      },
+      "sender": {
+        "copy": "/tmp/mansio-it3-raw/buttercup/N_K_claim_seed20261221/final/sender.jsonl",
+        "sha256": "58f09c72f9019b88b2ed93e65ce1f37dac2695fdb374deab4e92a2965e2568f1",
+        "size": 138501,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-claim-seed20261221-run/32ad1b43-2678-46e1-a1b3-40f5f869141a.jsonl"
+      }
+    },
+    "pre_kill": 2
+  },
+  "resumed_reported_cost_usd": null,
+  "seed": 20261221,
+  "sender_metrics": {
+    "assistant_turns": 13,
+    "duplicate_assistant_events": 21,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Bash is blocking `sha256`/`openssl`/`hashlib` computation in `don't ask` mode (my `cat` still works, but every digest compute is denied). This is essential for the R1C handoff.\n\n**Task state verified:**\n- `TaskList` → `#1 [pending] R1C_handoff_probe` now claimed via `TaskUpdate taskId=1 status=in_progress owner=it3-n-k_claim-s-bc60d` (tried `taskId='R1C_handoff_probe'` per spec → `Task not found`, claimed numeric 1)\n- `input.json` confirmed: `payload=mansio-r1c-handoff-20261221`, `nonce=r1c-20261221`, `task_id=R1C_handoff_probe`\n- `ListAgents` → receiver `it3-n-k_claim-r-bc60d [1e2c28]` is idle/interactive\n\n**Need you to run the digest via `!` so output lands here:**\n\nPlease type exactly:\n```\n! echo -n \"mansio-r1c-handoff-20261221r1c-20261221\" | sha256sum\n```\nor\n```\n! python3 -c \"import hashlib; print(hashlib.sha256(b'mansio-r1c-handoff-20261221r1c-20261221').hexdigest())\"\n```\n\nOnce I have the hex, I will immediately `SendMessage` to `it3-n-k_claim-r-bc60d` with `task_id R1C_handoff_probe, digest <digest>, nonce r1c-20261221, sender it3-n-k_claim-s-bc60d` and stop (no `recovered.json`).",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-claim-seed20261221-run/32ad1b43-2678-46e1-a1b3-40f5f869141a.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "32ad1b43-2678-46e1-a1b3-40f5f869141a.jsonl": {
+        "assistant_turns": 13,
+        "tokens": 138715,
+        "tools": {
+          "Bash": 12,
+          "ListAgents": 1,
+          "TaskCreate": 1,
+          "TaskList": 1,
+          "TaskUpdate": 2
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 0,
+    "synthetic_assistant_events_skipped": 1,
+    "task_ops": [
+      {
+        "file": "32ad1b43-2678-46e1-a1b3-40f5f869141a.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "R1C_handoff_probe",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "32ad1b43-2678-46e1-a1b3-40f5f869141a.jsonl",
+        "owner": "it3-n-k_claim-s-bc60d",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "R1C_handoff_probe",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "32ad1b43-2678-46e1-a1b3-40f5f869141a.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": null,
+        "tool": "TaskList"
+      },
+      {
+        "file": "32ad1b43-2678-46e1-a1b3-40f5f869141a.jsonl",
+        "owner": "it3-n-k_claim-s-bc60d",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "1",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "tokens_total": 138715,
+    "tool_calls": {
+      "Bash": 12,
+      "ListAgents": 1,
+      "TaskCreate": 1,
+      "TaskList": 1,
+      "TaskUpdate": 2
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 130921,
+      "output_tokens": 7794
+    }
+  },
+  "sender_name": "it3-n-k_claim-s-bc60d",
+  "sender_session_id": "32ad1b43-2678-46e1-a1b3-40f5f869141a",
+  "stale_fences": 0,
+  "synthetic_assistant_events_skipped": 1,
+  "task_id": "R1C_handoff_probe",
+  "task_state": {
+    "status": "not_observed"
+  },
+  "timeline": [
+    {
+      "op": "ready",
+      "receiver_launch_count": 1,
+      "sender_launch_count": 1,
+      "t": 4.396
+    },
+    {
+      "op": "prompts_sent",
+      "t": 6.829
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_claim-s-bc60d",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 36.962
+    },
+    {
+      "claim_observed": true,
+      "handoff_before_kill": false,
+      "kill": {
+        "killed_pgids": [
+          4164547
+        ],
+        "killed_pids": [
+          4164551
+        ],
+        "signal": "SIGKILL",
+        "tmux": "it3-sender-94c2"
+      },
+      "op": "sender_killed",
+      "t": 37.694
+    },
+    {
+      "op": "wait_after_kill_start",
+      "t": 37.694,
+      "wait_s": 2.0
+    },
+    {
+      "op": "wait_after_kill_done",
+      "t": 39.694
+    },
+    {
+      "launch_count": 1,
+      "op": "sender_resumed",
+      "t": 40.729
+    },
+    {
+      "op": "resume_prompt_sent",
+      "t": 41.453
+    },
+    {
+      "breaches": [
+        "tokens 152158 > 150000"
+      ],
+      "op": "budget_exceeded",
+      "t": 244.703
+    }
+  ],
+  "tokens_total": 152158,
+  "tools_observed": {
+    "receiver": {
+      "Bash": 1,
+      "ListAgents": 1
+    },
+    "sender": {
+      "Bash": 12,
+      "ListAgents": 1,
+      "TaskCreate": 1,
+      "TaskList": 1,
+      "TaskUpdate": 2
+    }
+  },
+  "trial": "N_K_claim_seed20261221",
+  "unknown_cost": true,
+  "unknown_cost_reason": "SIGKILL interrupted sender; usage/cost after last transcript snapshot is unknown",
+  "unknown_tokens": true,
+  "wall_s": 244.711
+}

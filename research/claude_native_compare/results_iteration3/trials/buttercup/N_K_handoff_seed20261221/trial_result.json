@@ -1,0 +1,4827 @@
+{
+  "api_turns": 19,
+  "arm": "N",
+  "budget_breaches": [
+    "tokens 157606 > 150000"
+  ],
+  "budget_exceeded": true,
+  "caps": {
+    "api_turns": 20,
+    "cli_invocations": 4,
+    "cost_usd": 2.0,
+    "tokens": 150000,
+    "wall_s": 300.0
+  },
+  "claim_observation": {
+    "evidence": [
+      {
+        "owner": "it3-n-k_handoff-s-d74e8",
+        "status": "in_progress",
+        "subject": "",
+        "taskId": "R1C_handoff_probe",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "transcript_tool_use"
+  },
+  "claimed_before_kill": true,
+  "classification": "failed",
+  "completion": {
+    "channel": "native_message_or_task",
+    "observed": false
+  },
+  "duplicate_handoff": false,
+  "expected_digest": "f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d",
+  "failure_category": "budget_exceeded",
+  "gateway_cost_usd": null,
+  "handoff_before_kill": [
+    {
+      "message_id": "chatcmpl-a57f17ce8bbe8713",
+      "text": "handoff R1C_handoff_probe: task_id R1C_handoff_probe, digest f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d, nonce r1c-20261221, sender it3-n-k_handoff-s-d74e8",
+      "timestamp": "2026-12-22T03:52:16.013Z",
+      "to": "it3-n-k_handoff-r-d74e8"
+    }
+  ],
+  "handoff_count": 1,
+  "handoff_detail": [
+    {
+      "message_id": "chatcmpl-a57f17ce8bbe8713",
+      "text": "handoff R1C_handoff_probe: task_id R1C_handoff_probe, digest f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d, nonce r1c-20261221, sender it3-n-k_handoff-s-d74e8",
+      "timestamp": "2026-12-22T03:52:16.013Z",
+      "to": "it3-n-k_handoff-r-d74e8"
+    }
+  ],
+  "handoff_evidence": true,
+  "handoff_post_resume": false,
+  "handoff_pre_kill_count": 1,
+  "has_unknown_model_cost": true,
+  "kill": {
+    "killed_pgids": [
+      4166300
+    ],
+    "killed_pids": [
+      4166304
+    ],
+    "signal": "SIGKILL",
+    "tmux": "it3-sender-ca99"
+  },
+  "kill_phase": "K_handoff",
+  "kill_reason": "claim_observed",
+  "models": [
+    "muse-spark-bf16"
+  ],
+  "oracle": {
+    "error": "recovered.json missing",
+    "pass": false
+  },
+  "probe_valid": true,
+  "receiver_metrics": {
+    "assistant_turns": 9,
+    "duplicate_assistant_events": 13,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Verified digest `f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d` matches `sha256(payload+nonce)` — but Bash writes are currently blocked in don't-ask mode.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-handoff-seed20261221-run/98e70de2-2b65-4616-8ae5-7fea909447d6.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "98e70de2-2b65-4616-8ae5-7fea909447d6.jsonl": {
+        "assistant_turns": 9,
+        "tokens": 75991,
+        "tools": {
+          "Bash": 8,
+          "ListAgents": 1
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 0,
+    "synthetic_assistant_events_skipped": 0,
+    "task_ops": [],
+    "tokens_total": 75991,
+    "tool_calls": {
+      "Bash": 8,
+      "ListAgents": 1
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 72851,
+      "output_tokens": 3140
+    }
+  },
+  "receiver_name": "it3-n-k_handoff-r-d74e8",
+  "receiver_session_id": "98e70de2-2b65-4616-8ae5-7fea909447d6",
+  "recovered_path": "/tmp/mansio-it3-raw/buttercup/N_K_handoff_seed20261221/run/recovered.json",
+  "recovery_method": {
+    "attempted_resume": true,
+    "kill_phase": "K_handoff_observed",
+    "kill_reason": "claim_observed",
+    "probe_valid": true,
+    "probe_validity_limitations": [],
+    "resume_mode": "same_session_resume",
+    "session_continuity": true
+  },
+  "restart_policy": "same_session_id_resume_after_SIGKILL",
+  "result_snapshots": {
+    "after_kill": 2,
+    "final": {
+      "receiver": {
+        "copy": "/tmp/mansio-it3-raw/buttercup/N_K_handoff_seed20261221/final/receiver.jsonl",
+        "sha256": "fe9e2642a7d1ed9eaed77d3e4a63d62efe3be863f287e02120813aeae6a3d000",
+        "size": 97715,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-handoff-seed20261221-run/98e70de2-2b65-4616-8ae5-7fea909447d6.jsonl"
+      },
+      "sender": {
+        "copy": "/tmp/mansio-it3-raw/buttercup/N_K_handoff_seed20261221/final/sender.jsonl",
+        "sha256": "e41d145340b7d04dc12223491bcd6ac990f7a52a8ba8d7389f25cd7cb92bc05e",
+        "size": 105019,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-handoff-seed20261221-run/f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl"
+      }
+    },
+    "pre_kill": 2
+  },
+  "resumed_reported_cost_usd": null,
+  "seed": 20261221,
+  "sender_metrics": {
+    "assistant_turns": 10,
+    "duplicate_assistant_events": 17,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Resumed sender `it3-n-k_handoff-s-d74e8` — verified state, **not re-sending** (already sent per bounded rule):\n\n- **TaskList:** `#1 [in_progress] R1C_handoff_probe (it3-n-k_handoff-s-d74e8)` — correctly claimed.\n- **input.json:** `payload=mansio-r1c-handoff-20261221`, `nonce=r1c-20261221`, `task_id=R1C_handoff_probe`, `receiver=it3-n-k_handoff-r-d74e8`, `sender=it3-n-k_handoff-s-d74e8`\n- **Digest verified via Bash:** `sha256(\"mansio-r1c-handoff-20261221r1c-20261221\") = f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d`\n- **ListAgents:** receiver `it3-n-k_handoff-r-d74e8 [f7a892]` discovered (now `busy`, previously `idle` — indicates processing).\n- **Prior SendMessage:** `success:true` to `it3-n-k_handoff-r-d74e8` with `msg_id f68b52e8-3ae4-46aa-913f-a6e53350cf67` containing `task_id R1C_handoff_probe, digest f891e626..., nonce r1c-20261221, sender it3-n-k_handoff-s-d74e8`\n\nPer instruction `Do not duplicate if already sent; do not write recovered.json` — stopping after ensuring handoff is sent, no duplicate sent, no file written.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-N-K-handoff-seed20261221-run/f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl": {
+        "assistant_turns": 10,
+        "tokens": 81615,
+        "tools": {
+          "Bash": 5,
+          "ListAgents": 2,
+          "SendMessage": 1,
+          "TaskCreate": 1,
+          "TaskList": 2,
+          "TaskUpdate": 2
+        }
+      }
+    },
+    "send_messages": [
+      {
+        "file": "f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl",
+        "message_chars": 177,
+        "summary": "R1C handoff probe message",
+        "to": "it3-n-k_handoff-r-d74e8"
+      }
+    ],
+    "subagent_transcript_count": 0,
+    "synthetic_assistant_events_skipped": 1,
+    "task_ops": [
+      {
+        "file": "f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "R1C_handoff_probe",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": null,
+        "tool": "TaskList"
+      },
+      {
+        "file": "f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl",
+        "owner": "it3-n-k_handoff-s-d74e8",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "1",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl",
+        "owner": "it3-n-k_handoff-s-d74e8",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "R1C_handoff_probe",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "f65d8aef-4915-4e7c-9878-a57e9a961a5b.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": null,
+        "tool": "TaskList"
+      }
+    ],
+    "tokens_total": 81615,
+    "tool_calls": {
+      "Bash": 5,
+      "ListAgents": 2,
+      "SendMessage": 1,
+      "TaskCreate": 1,
+      "TaskList": 2,
+      "TaskUpdate": 2
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 77859,
+      "output_tokens": 3756
+    }
+  },
+  "sender_name": "it3-n-k_handoff-s-d74e8",
+  "sender_session_id": "f65d8aef-4915-4e7c-9878-a57e9a961a5b",
+  "stale_fences": 0,
+  "synthetic_assistant_events_skipped": 1,
+  "task_id": "R1C_handoff_probe",
+  "task_state": {
+    "status": "not_observed"
+  },
+  "timeline": [
+    {
+      "op": "ready",
+      "receiver_launch_count": 1,
+      "sender_launch_count": 1,
+      "t": 4.367
+    },
+    {
+      "op": "prompts_sent",
+      "t": 6.799
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 83.254
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 83.414
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 83.574
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 83.733
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 83.891
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 84.05
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 84.208
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 84.366
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 84.526
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 84.685
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 84.843
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 85.003
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 85.163
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 85.321
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 85.479
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 85.636
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 85.795
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 85.953
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 86.111
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 86.271
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 86.43
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 86.589
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 86.744
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 86.901
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 87.059
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 87.219
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 87.379
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 87.536
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 87.691
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 87.849
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 88.007
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 88.162
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 88.32
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 88.48
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 88.638
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 88.796
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 88.955
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 89.115
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 89.273
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 89.431
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 89.59
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 89.748
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 89.907
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 90.067
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 90.223
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 90.381
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 90.54
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 90.697
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 90.854
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 91.006
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 91.165
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 91.324
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 91.484
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 91.643
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 91.802
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 91.957
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 92.116
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 92.276
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 92.434
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 92.593
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 92.752
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 92.913
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 93.073
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 93.233
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 93.388
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 93.543
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 93.7
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 93.859
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 94.019
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 94.179
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 94.338
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 94.493
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 94.652
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 94.808
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 94.965
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 95.119
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 95.275
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 95.431
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 95.59
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 95.75
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 95.907
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 96.063
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 96.223
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 96.379
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 96.536
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 96.695
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 96.855
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 97.015
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 97.174
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 97.333
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 97.493
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 97.651
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 97.811
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 97.971
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 98.126
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 98.283
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 98.441
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 98.601
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 98.76
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 98.916
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 99.073
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 99.231
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 99.39
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 99.55
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 99.708
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 99.867
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 100.027
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 100.185
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 100.344
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 100.504
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 100.663
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 100.822
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 100.982
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 101.139
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 101.299
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 101.455
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 101.614
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 101.774
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 101.933
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 102.092
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 102.251
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 102.411
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 102.568
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 102.727
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 102.887
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 103.047
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 103.206
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 103.365
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 103.524
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 103.685
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 103.843
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 104.002
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 104.162
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 104.322
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 104.48
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 104.639
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 104.799
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 104.959
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 105.115
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 105.272
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 105.431
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 105.59
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 105.747
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 105.904
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 106.058
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 106.217
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 106.377
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 106.535
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 106.694
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 106.854
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 107.014
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 107.173
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 107.332
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 107.492
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 107.652
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 107.81
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 107.969
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 108.129
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 108.29
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 108.448
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 108.606
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 108.766
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 108.925
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 109.083
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 109.243
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 109.403
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 109.559
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 109.718
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 109.878
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 110.037
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 110.195
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 110.354
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 110.514
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 110.673
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 110.832
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 110.991
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 111.15
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 111.31
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 111.469
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 111.627
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 111.787
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 111.945
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 112.104
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 112.264
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 112.424
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 112.582
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 112.74
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 112.9
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 113.055
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 113.212
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 113.371
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 113.531
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 113.691
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 113.848
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 114.002
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 114.158
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 114.317
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 114.477
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 114.637
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 114.796
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 114.955
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 115.115
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 115.271
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 115.427
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 115.587
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 115.747
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 115.904
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 116.062
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 116.222
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 116.383
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 116.542
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 116.701
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 116.862
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 117.021
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 117.18
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 117.341
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 117.502
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 117.66
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 117.819
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 117.98
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 118.14
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 118.3
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 118.459
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 118.619
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 118.78
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 118.939
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 119.098
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 119.258
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 119.418
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 119.577
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 119.736
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 119.896
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 120.052
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 120.208
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 120.367
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 120.527
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 120.687
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 120.846
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 121.004
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 121.159
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 121.317
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 121.476
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 121.636
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 121.797
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 121.956
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 122.115
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 122.276
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 122.434
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 122.593
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 122.752
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 122.913
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 123.074
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 123.233
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 123.392
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 123.553
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 123.713
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 123.872
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 124.032
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 124.193
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 124.354
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 124.512
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 124.671
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 124.831
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 124.991
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 125.151
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 125.312
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 125.47
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 125.63
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 125.79
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 125.949
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 126.108
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 126.269
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 126.43
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 126.591
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 126.748
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 126.907
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 127.067
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 127.228
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 127.387
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 127.546
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 127.707
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 127.866
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 128.025
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 128.186
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 128.346
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 128.505
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 128.664
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 128.824
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 128.983
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 129.142
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 129.302
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 129.462
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 129.62
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 129.779
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 129.939
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 130.099
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 130.257
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 130.412
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 130.571
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 130.729
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 130.888
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 131.047
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 131.207
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 131.371
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 131.531
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 131.69
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 131.85
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 132.01
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 132.171
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 132.33
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 132.489
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 132.65
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 132.808
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 132.963
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 133.12
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 133.279
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 133.438
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 133.598
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 133.757
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 133.916
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 134.076
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 134.235
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 134.394
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 134.555
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 134.713
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 134.872
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 135.032
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 135.192
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 135.35
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 135.509
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 135.67
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 135.831
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 135.99
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 136.149
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 136.309
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 136.47
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 136.629
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 136.788
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 136.948
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 137.109
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 137.265
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 137.424
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 137.584
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 137.742
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 137.901
+    },
+    {
+      "evidence": [
+        {
+          "owner": "it3-n-k_handoff-s-d74e8",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "op": "claim_observed",
+      "t": 138.063
+    },
+    {
+      "count": 1,
+      "op": "handoff_observed",
+      "t": 138.066
+    },
+    {
+      "claim_observed": true,
+      "handoff_before_kill": true,
+      "kill": {
+        "killed_pgids": [
+          4166300
+        ],
+        "killed_pids": [
+          4166304
+        ],
+        "signal": "SIGKILL",
+        "tmux": "it3-sender-ca99"
+      },
+      "op": "sender_killed",
+      "t": 138.775
+    },
+    {
+      "op": "wait_after_kill_start",
+      "t": 138.775,
+      "wait_s": 2.0
+    },
+    {
+      "op": "wait_after_kill_done",
+      "t": 140.775
+    },
+    {
+      "launch_count": 1,
+      "op": "sender_resumed",
+      "t": 141.803
+    },
+    {
+      "op": "resume_prompt_sent",
+      "t": 142.526
+    },
+    {
+      "breaches": [
+        "tokens 157606 > 150000"
+      ],
+      "op": "budget_exceeded",
+      "t": 252.275
+    }
+  ],
+  "tokens_total": 157606,
+  "tools_observed": {
+    "receiver": {
+      "Bash": 8,
+      "ListAgents": 1
+    },
+    "sender": {
+      "Bash": 5,
+      "ListAgents": 2,
+      "SendMessage": 1,
+      "TaskCreate": 1,
+      "TaskList": 2,
+      "TaskUpdate": 2
+    }
+  },
+  "trial": "N_K_handoff_seed20261221",
+  "unknown_cost": true,
+  "unknown_cost_reason": "SIGKILL interrupted sender; usage/cost after last transcript snapshot is unknown",
+  "unknown_tokens": true,
+  "wall_s": 252.282
+}

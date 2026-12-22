@@ -1,41 +1,61 @@
 {
-  "protocol": "iteration3/RECOVERY_COMPARISON_PROTOCOL.md v4 (preregistered only; not run)",
-  "status": "preregistered_not_run_pending_independent_review",
   "arms": {
-    "N": {
-      "name": "native_cross_session",
-      "channel": "native ListAgents/SendMessage + native session Task tools",
-      "tools": ["Bash", "ListAgents", "SendMessage", "TaskCreate", "TaskGet", "TaskList", "TaskUpdate"]
-    },
     "M": {
-      "name": "mansio_mailbox",
       "channel": "Mansio v1 SQLite WAL Mailbox/Envelope/lease/fence/ACK + LocalCas via CLI",
-      "tools": ["Bash"]
+      "name": "mansio_mailbox",
+      "tools": [
+        "Bash"
+      ]
+    },
+    "N": {
+      "channel": "native ListAgents/SendMessage + native session Task tools",
+      "name": "native_cross_session",
+      "tools": [
+        "Bash",
+        "ListAgents",
+        "SendMessage",
+        "TaskCreate",
+        "TaskGet",
+        "TaskList",
+        "TaskUpdate"
+      ]
     }
   },
-  "task_id": "R1C_handoff_probe",
-  "kill_phases": ["K_claim", "K_handoff"],
-  "replicates_per_cell": 2,
-  "max_trials": 8,
-  "caps": {
-    "wall_s": 300.0,
-    "api_turns": 20,
-    "tokens": 150000,
-    "cost_usd": 2.0,
-    "cli_invocations": 4,
-    "model_contexts": 2
-  },
-  "restart_policy": "same_session_id_resume_after_SIGKILL",
-  "kill_wait_s": {"N": 2.0, "M": 12.0},
-  "claim_timeout_s": 60.0,
-  "no_fallback_kill_without_claim": true,
-  "model_requested": "sonnet",
   "authoritative_model_field": "assistant transcript message.model",
-  "external_network_required": false,
-  "classification": {
-    "full": "oracle passes + probe_valid + post-crash handoff evidence + ACK/complete + no duplicate/stale corruption",
-    "partial": "oracle/task completes with missing evidence, duplicate/stale note, or residual capability limitation",
-    "failed": "oracle fails/no completion/invalid probe (invalid probe not counted as success)"
+  "caps": {
+    "api_turns": 20,
+    "cli_invocations": 4,
+    "cost_usd": 2.0,
+    "model_contexts": 2,
+    "tokens": 150000,
+    "wall_s": 300.0
   },
-  "old_results_immutable": ["research/claude_native_compare/results", "research/claude_native_compare/results_iteration2"]
+  "claim_timeout_s": 60.0,
+  "classification": {
+    "failed": "oracle fails/no completion/invalid probe (invalid probe not counted as success)",
+    "full": "oracle passes + probe_valid + post-crash handoff evidence + ACK/complete + no duplicate/stale corruption",
+    "partial": "oracle/task completes with missing evidence, duplicate/stale note, or residual capability limitation"
+  },
+  "execution_note": "See results_iteration3/ITERATION3_REPORT.md and RUN_DISPOSITION_ADDENDUM.md; no valid comparison result; no further live trial until budget/disposition decision.",
+  "external_network_required": false,
+  "kill_phases": [
+    "K_claim",
+    "K_handoff"
+  ],
+  "kill_wait_s": {
+    "M": 12.0,
+    "N": 2.0
+  },
+  "max_trials": 8,
+  "model_requested": "sonnet",
+  "no_fallback_kill_without_claim": true,
+  "old_results_immutable": [
+    "research/claude_native_compare/results",
+    "research/claude_native_compare/results_iteration2"
+  ],
+  "protocol": "iteration3/RECOVERY_COMPARISON_PROTOCOL.md v4 (preregistered; live run attempted and blocked; no valid comparison)",
+  "replicates_per_cell": 2,
+  "restart_policy": "same_session_id_resume_after_SIGKILL",
+  "status": "live_run_attempted_blocked_all_4_buttercup_starts_environment_invalid_4_of_8_live_starts_remain",
+  "task_id": "R1C_handoff_probe"
 }

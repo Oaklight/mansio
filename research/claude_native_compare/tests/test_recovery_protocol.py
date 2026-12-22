@@ -10,11 +10,11 @@ ITER3 = ROOT / "research" / "claude_native_compare" / "iteration3"
 def test_recovery_comparison_preregistered_not_run_and_cross_session() -> None:
     protocol = (ITER3 / "RECOVERY_COMPARISON_PROTOCOL.md").read_text(encoding="utf-8")
     config = json.loads((ITER3 / "analysis_config.json").read_text(encoding="utf-8"))
-    assert "PREREGISTERED ONLY — NOT RUN" in protocol
+    assert "PREREGISTERED" in protocol and "BLOCKED" in protocol
     assert "ListAgents" in protocol and "SendMessage" in protocol
     assert "native_cross_session" in config["arms"]["N"]["name"]
     assert config["arms"]["M"]["name"] == "mansio_mailbox"
-    assert config["status"] == "preregistered_not_run_pending_independent_review"
+    assert config["status"].startswith("live_run_attempted_blocked")
     assert config["caps"] == {
         "wall_s": 300.0,
         "api_turns": 20,

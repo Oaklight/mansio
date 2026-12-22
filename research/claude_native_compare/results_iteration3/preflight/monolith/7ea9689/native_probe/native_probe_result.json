@@ -1,0 +1,61 @@
+{
+  "claim_observation": {
+    "evidence": [
+      {
+        "owner": "it3-pre-s-27f46",
+        "status": "in_progress",
+        "subject": "",
+        "taskId": "R1C_handoff_probe",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "transcript_tool_use"
+  },
+  "cleanup": {
+    "it3-pre-r-4d7bc": {
+      "remaining_pids": [],
+      "signal": "SIGTERM_then_SIGKILL",
+      "signaled_pids": [
+        1859637
+      ],
+      "tmux": "it3-npre_r-cc53"
+    },
+    "it3-pre-s-27f46": {
+      "remaining_pids": [],
+      "signal": "SIGTERM_then_SIGKILL",
+      "signaled_pids": [
+        1859728
+      ],
+      "tmux": "it3-npre_s-d7a8"
+    }
+  },
+  "receiver_models": [
+    "muse-spark-bf16"
+  ],
+  "receiver_tools": {},
+  "receiver_transcript": {
+    "copy": "/tmp/mansio-it3-preflight-7ea9689/native_probe/receiver.jsonl",
+    "sha256": "cb9ff5126d7b543b33b3ea40ef8dd494d289e6d651215c78115d9b94d857f4e4",
+    "size": 47156,
+    "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-7ea9689-native-probe-run/c0d97254-06fd-4e46-b13d-70c5dbc951d0.jsonl"
+  },
+  "send_message_observed": true,
+  "sender_models": [
+    "muse-spark-bf16"
+  ],
+  "sender_tools": {
+    "ListAgents": 1,
+    "SendMessage": 1,
+    "TaskCreate": 1,
+    "TaskList": 1,
+    "TaskUpdate": 2
+  },
+  "sender_transcript": {
+    "copy": "/tmp/mansio-it3-preflight-7ea9689/native_probe/sender.jsonl",
+    "sha256": "27cf1e1cc337dce6b93dfeafa83154cb10b1268ff6e348cb2be82c39493dddcd",
+    "size": 64238,
+    "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-7ea9689-native-probe-run/9048b7ce-fc9f-4c19-9291-6f5b694af33f.jsonl"
+  }
+}

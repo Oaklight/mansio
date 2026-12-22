@@ -13,6 +13,7 @@ from typing import Any
 from scripts.scan_secrets import PATTERNS as SECRET_PATTERNS
 
 HOME_PATTERN = re.compile(rf"(?:{re.escape(str(Path.home()))})")
+REMOTE_HOME_PATTERN = re.compile(r"(?<![A-Za-z0-9_])/root/")
 SOCKET_PATTERN = re.compile(r"(?:uds:|/run/user/\d+/cc-socks/)[^\s\"'\\]+")
 EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 ENV_SECRET_PATTERN = re.compile(
@@ -31,6 +32,9 @@ def sanitize_text(text: str, counts: dict[str, int] | None = None) -> str:
     text, n = HOME_PATTERN.subn("$HOME", text)
     if n:
         _count("home_paths", n)
+    text, n = REMOTE_HOME_PATTERN.subn("$HOME/", text)
+    if n:
+        _count("remote_home_paths", n)
     text, n = SOCKET_PATTERN.subn("[REDACTED_SOCKET]", text)
     if n:
         _count("sockets", n)
@@ -182,6 +186,7 @@ def redact_tree(raw_dir: Path, out_dir: Path, manifest_path: Path) -> dict[str, 
     manifest = {
         "rules": [
             "sanitize_text: replace home directory with $HOME",
+            "sanitize_text: replace remote /root/ home paths with $HOME/",
             "redact sockets (uds:/run/user/*/cc-socks)",
             "redact emails",
             "redact env secret assignments and scan_secrets patterns",

@@ -1,10 +1,14 @@
 # Preregistered protocol v4 — small matched recovery comparison with native cross-session messaging
 
-Status: **PREREGISTERED ONLY — NOT RUN.** No live model trial may start until
-this protocol and harness are frozen, reviewed independently (exact-head PASS),
-and preflighted. This is a small follow-up to close R1 methodological gaps; it
-does not replace or modify merged iteration-1/iteration-2 results and does not
-authorize another expensive full A/B/C rerun.
+Status: **PREREGISTERED — LIVE RUN ATTEMPTED AND BLOCKED.** Four Buttercup
+live starts were environment-invalid (Bash permission misconfiguration; see
+`RUN_DISPOSITION_ADDENDUM.md` and `results_iteration3/ITERATION3_REPORT.md`);
+4 of 8 live trial starts remain and further runs are blocked pending an
+explicit budget/disposition decision. The frozen harness `7ea9689` passed
+both-host preflight; no valid comparison result exists yet. This is a small
+follow-up to close R1 methodological gaps; it does not replace or modify
+merged iteration-1/iteration-2 results and does not authorize another
+expensive full A/B/C rerun.
 
 ## Motivation and remaining R1 methodological defects
 

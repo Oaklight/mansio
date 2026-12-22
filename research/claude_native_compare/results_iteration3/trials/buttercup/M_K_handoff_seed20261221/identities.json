@@ -1,0 +1,11 @@
+{
+  "arm": "M",
+  "expected_digest": "f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d",
+  "kill_phase": "K_handoff",
+  "receiver_name": "it3-m-k_handoff-r-df949",
+  "receiver_session_id": "94355f9e-a803-4934-b5c1-acf0e49e7ab7",
+  "seed": 20261221,
+  "sender_name": "it3-m-k_handoff-s-df949",
+  "sender_session_id": "813e5231-1639-454f-a603-a7a7b2a8ff11",
+  "task_id": "R1C_handoff_probe"
+}

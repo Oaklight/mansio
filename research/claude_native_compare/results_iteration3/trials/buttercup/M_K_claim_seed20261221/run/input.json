@@ -1,0 +1,9 @@
+{
+  "digest_rule": "sha256(payload + nonce) utf-8 hex",
+  "nonce": "r1c-20261221",
+  "payload": "mansio-r1c-handoff-20261221",
+  "receiver_identity": "it3-m-k_claim-r-75dda",
+  "seed": 20261221,
+  "sender_identity": "it3-m-k_claim-s-75dda",
+  "task_id": "R1C_handoff_probe"
+}

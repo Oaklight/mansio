@@ -1521,3 +1521,30 @@ Every experiment entry must record, or explicitly mark unavailable:
   oracle. No live trial run.
 - **Verification:** tests `test_recovery_method.py`, `test_recovery_protocol.py`
   added; targeted/repo tests, ruff, secret scan (to run in verification).
+
+## Iteration 3 R1C matched recovery comparison — live attempt blocked (2026-12-22)
+
+- **Status:** 4 of 8 preregistered live trial starts used on Buttercup; all four
+  environment-invalid; no valid N-vs-M comparison result; remaining continuation
+  blocked pending budget/disposition. Raw archive mode 0700 at
+  `/tmp/mansio-claude-native-raw/iteration3/`; sanitized manifests in
+  `research/claude_native_compare/results_iteration3/`; report
+  `results_iteration3/ITERATION3_REPORT.md`; disposition
+  `iteration3/RUN_DISPOSITION_ADDENDUM.md`.
+- **Preflight/fixes:** `9d8a483` initial live harness; `75f1008` cleanup
+  sender_resume/process-group fix (Buttercup preflight false-positive remained
+  negative evidence); `5314610` exact claude argv matching (both-host preflight
+  PASS but did not exercise wrapper Bash); `bc73b58` explicit `--allowedTools
+  Bash` + exact wrapper/write gate (Buttercup failed transcript-flush race,
+  Monolith PASS); `7ea9689` poll wrapper-init result (both-host preflight PASS,
+  all 7 gates including cleanup_ok, `muse-spark-bf16` across print/native/Mansio).
+- **Live trials (all invalid):** N K_claim `@9d8a483` raw failed budget_exceeded
+  (152,158 tokens; Bash digest denied); N K_handoff `@9d8a483` raw failed
+  budget_exceeded (157,606 tokens; Bash denied first attempt + stale trial-1
+  sender peer in ListAgents); M K_claim `@5314610` raw probe_valid=false
+  fallback_no_claim_observed (wrapper Bash denied); M K_handoff `@5314610`
+  stopped live partial with aborted transcripts (wrapper Bash denied). Unknown
+  interrupted cost/tokens left null; no success claimed.
+- **Immutability/security:** old `results/` and `results_iteration2/` identical
+  to `d0780b3`; temp remote auth settings removed/verified absent on both
+  hosts; no residual claude/tmux processes; secret scan OK, home paths redacted.
