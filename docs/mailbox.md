@@ -88,7 +88,7 @@ an advanced revision and fence, and `attempt` reset to zero. `acked` and
 | `ack(claim, *, result=None)` | Requires the exact owner, fence, revision, and an unexpired lease. Moves to `acked`, revision + 1. Replaying the ack from the claim that committed it is idempotent. |
 | `release(claim)` | Requires the exact owner, fence, revision, and an unexpired lease. Returns the row to `pending`, clears claim fields, advances revision and fence, and preserves the attempt count. A released receipt cannot later ACK. |
 | `ack_with_messages(claim, *, result=None, next_messages=())` | One `BEGIN IMMEDIATE` transaction: validates the claim as `ack` does, inserts deterministic `OutgoingMessage` successors, and moves the claim to `acked`. Conflicting ids/bodies roll back the whole transaction; replay with the same successors is idempotent. |
-| `fenced_transaction(claim)` | Context manager yielding the connection inside `BEGIN IMMEDIATE` after validating the live claim, revalidating before COMMIT. Caller-owned namespaced tables can commit atomically with the claim check; callbacks must not call `Mailbox` methods, commit, or roll back. |
+| `fenced_transaction(claim)` | Context manager yielding the connection inside `BEGIN IMMEDIATE` after validating the live claim, revalidating before COMMIT. Caller-owned namespaced tables can commit atomically with the claim check; callbacks must not call `Mailbox` methods, and callback-issued transaction control (`COMMIT`, `ROLLBACK`, savepoints) is denied with `MailboxError`. |
 | `supersede(id, body, *, expected_revision)` | Requires the current revision. Rejects terminal states. Advances revision and fence, clears the claim, reopens as `pending`. |
 | `recover_expired(*, recipient=None)` | Requeues or dead-letters all expired claims; returns counts. |
 | `get(id)`, `list_messages(*, recipient=None, status=None)` | Read-only lookups ordered by insertion. |
@@ -115,6 +115,9 @@ Errors: `NotFound`, `InvalidTransition`, `RevisionConflict`, `StaleFence`
   `ack`/`renew` with `StaleFence` even though the row is pending again.
 - `fenced_transaction` validates before the callback and again before COMMIT,
   so a lease expiry during the callback rolls back the caller's writes.
+  Callback-issued transaction-control statements (`COMMIT`, `ROLLBACK`,
+  savepoints) are denied by the SQLite authorizer and raise `MailboxError`;
+  the outer transaction rolls back any callback writes.
 
 ## Crash recovery
 
