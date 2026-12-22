@@ -1,0 +1,100 @@
+{
+  "counts": {
+    "home_paths": 8
+  },
+  "files": [
+    {
+      "original_sha256": "222a4ab275db761c0b6860bae7de332db957184af10aa8a529b385bdd1bd2ea1",
+      "path": "native_raw/bb460c84-0cda-45c5-bfca-a4a52507b5ea/tool-results/byfpp6al0.txt",
+      "redactions": {},
+      "sanitized_sha256": "222a4ab275db761c0b6860bae7de332db957184af10aa8a529b385bdd1bd2ea1"
+    },
+    {
+      "original_sha256": "1cd83208fe0226cd8b3b86c07316dca94dac0e7d7a39241ae99e838537f23aee",
+      "path": "native_raw/bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+      "redactions": {
+        "home_paths": 2
+      },
+      "sanitized_sha256": "7f538605681871ab06b68111eeab7a2be2da9f54eae74c15ec4d43b69d1e0db0"
+    },
+    {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "native_raw/tasks/.lock",
+      "redactions": {},
+      "sanitized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_sha256": "ae4241ade66d9ff8f310bb5b9888290ec5fb3052fd3ccfbc073b08785af5bc77",
+      "path": "native_raw/tasks/1.json",
+      "redactions": {},
+      "sanitized_sha256": "84edcdcbb836c41655f34587cf5072ca170839cec196cce7b44627aed3d00282"
+    },
+    {
+      "original_sha256": "ea41a0ac6a3dad875c9452d205df063851601b4db9c0c64beea26f35a63ccaa5",
+      "path": "native_raw/team/config.json",
+      "redactions": {},
+      "sanitized_sha256": "91280273df8a4b6a266bba2a95f7ba2e68a0b214004c8c81ca751e6454848a05"
+    },
+    {
+      "original_sha256": "2b29aac020d0cae150a524773efd9d54e372cfee9520df2528d9318bb5cd0fca",
+      "path": "native_raw/tmux_capture.txt",
+      "redactions": {},
+      "sanitized_sha256": "2b29aac020d0cae150a524773efd9d54e372cfee9520df2528d9318bb5cd0fca"
+    },
+    {
+      "original_sha256": "b7da6f467366f21e02b6493cd1ad2df91e37736128591be62aa7572a92ad43a3",
+      "path": "postrun_validation.json",
+      "redactions": {},
+      "sanitized_sha256": "b7da6f467366f21e02b6493cd1ad2df91e37736128591be62aa7572a92ad43a3"
+    },
+    {
+      "original_sha256": "37aad470b617fae5035261b52bf9da4c77f600c2e8b25e3269ffc285ec2c45df",
+      "path": "pre_kill_raw/bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "9d5ab56cf0be3d9182c216bc71d9ce9e2b17cc6f653ff087d51bf90893a374c8"
+    },
+    {
+      "original_sha256": "4a566432aa28cdae79d1bb6417421107a67ad5f0efa828da172b2e098a18de27",
+      "path": "pre_kill_raw/team/config.json",
+      "redactions": {},
+      "sanitized_sha256": "86eb338b515a7a35d84d7e9692a57e727c4a18c56b34402d728a7a007ea4b480"
+    },
+    {
+      "original_sha256": "87feae6e2b32e655272e93ae78162fc31d2697022f25b434cdd34dae0d7046a1",
+      "path": "pre_kill_raw/tmux_capture.txt",
+      "redactions": {},
+      "sanitized_sha256": "87feae6e2b32e655272e93ae78162fc31d2697022f25b434cdd34dae0d7046a1"
+    },
+    {
+      "original_sha256": "0a775fdba7f4a321014efb0ac93c95e70855c1d7487608b9fa183ea3ec3c85af",
+      "path": "recovery_events.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "0a775fdba7f4a321014efb0ac93c95e70855c1d7487608b9fa183ea3ec3c85af"
+    },
+    {
+      "original_sha256": "e4382f72b24b1d2e00e33ca1afa6216e9825c4aa0a384bf948200ba8efce590e",
+      "path": "recovery_summary.json",
+      "redactions": {
+        "home_paths": 3
+      },
+      "sanitized_sha256": "4ca608ce4bf9efb053f00ace52d006e7b9b53e4079b7db561c08a43382b2a0a1"
+    },
+    {
+      "original_sha256": "1054d6e1cf6a15591621c0c8b83533b6246c216edbeeeef5279ed9a7c70d68f7",
+      "path": "run_summary.json",
+      "redactions": {
+        "home_paths": 3
+      },
+      "sanitized_sha256": "b3198efb8dd98194c20c783d60e525ce2afeb2d69b7ae6777fa4446557459a5b"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration2/A_recovery",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration2/A_recovery"
+}

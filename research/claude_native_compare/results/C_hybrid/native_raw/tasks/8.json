@@ -1,0 +1,16 @@
+{
+  "blockedBy": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "blocks": [],
+  "description": "BOTH cross-project synthesis depends on T1-T7",
+  "id": "8",
+  "status": "pending",
+  "subject": "T8_synthesis"
+}

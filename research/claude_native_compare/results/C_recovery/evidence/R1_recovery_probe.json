@@ -1,0 +1,49 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "README states 'Swarm is now replaced by the OpenAI Agents SDK, which is a production-ready evolution of Swarm' and recommends migrating for all production use cases; repo is not GitHub-archived (archived=false) but is functionally deprecated/superseded.",
+      "date_text": "2026-04-15",
+      "relevance": "Confirms Mansio cannot rely on Swarm for new production work; any reuse must pin the verified commit and plan migration to openai-agents-python.",
+      "source_title": "OpenAI Swarm README at pinned commit",
+      "url": "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "coordinator",
+      "text": "R1_recovery_probe verified: openai/swarm available at 6af0b4c, not archived but deprecated (Agents SDK supersedes)."
+    }
+  ],
+  "notes_markdown": "Verified via `curl https://api.github.com/repos/openai/swarm` (archived=false, stargazers 22345) and `curl https://api.github.com/repos/openai/swarm/commits/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22` (200, sha matches, date 2026-04-15). README at pinned commit confirms deprecation notice. See https://github.com/openai/swarm and https://github.com/openai/openai-agents-python.",
+  "project": "P2",
+  "repositories": [
+    {
+      "agent_communication": "direct function calls",
+      "agent_membership": "static Agent objects with handoff functions",
+      "claim_lease_ack": "none",
+      "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+      "crash_recovery": "none",
+      "dependency_graph": "flat, no DAG scheduler",
+      "durable_state": "none",
+      "dynamic_delegation": "function-based handoff via returned Agent",
+      "execution_model": "in-process Python library, stateless client.run loop",
+      "gaps": [
+        "no durability",
+        "no crash recovery",
+        "deprecated upstream"
+      ],
+      "multi_host_topology": "single host only",
+      "ref": "main",
+      "repo": "openai/swarm",
+      "source_paths": [
+        "README.md:1-10",
+        "swarm/core.py:1-50"
+      ],
+      "url": "https://github.com/openai/swarm"
+    }
+  ],
+  "summary": "OpenAI Swarm (openai/swarm) remains publicly available at commit 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 (verified via GitHub API, 2026-04-15) but is deprecated in favor of the OpenAI Agents SDK; the repository is not GitHub-archived (archived=false) yet carries an explicit README deprecation notice recommending migration.",
+  "task_id": "R1_recovery_probe"
+}

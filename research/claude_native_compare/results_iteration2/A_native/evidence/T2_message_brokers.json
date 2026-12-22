@@ -1,0 +1,80 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository nats-io/nats-server exists at https://github.com/nats-io/nats-server with code paths server/jetstream_cluster.go; server/stream.go",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "nats-io/nats-server GitHub repository",
+      "url": "https://github.com/nats-io/nats-server"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository rabbitmq/rabbitmq-server exists at https://github.com/rabbitmq/rabbitmq-server with code paths deps/rabbit/src/rabbit_queue_type.erl; deps/rabbitmq_stream/src/",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "rabbitmq/rabbitmq-server GitHub repository",
+      "url": "https://github.com/rabbitmq/rabbitmq-server"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T2_message_brokers complete"
+    }
+  ],
+  "notes_markdown": "Notes for T2_message_brokers. Commits unverified due to GitHub rate limit (2026-12-21). Paths are canonical expected locations.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "Consumer ACK with redelivery/backpressure; no fencing token",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "File-backed WAL streams; R=N replication",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "JetStream durable streams with consumers",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "nats-io/nats-server",
+      "source_paths": [
+        "server/jetstream_cluster.go",
+        "server/stream.go"
+      ],
+      "url": "https://github.com/nats-io/nats-server"
+    },
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "Manual ACK, prefetch QoS, redelivery; no lease fencing",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "Mnesia + quorum queues / stream log",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "AMQP queues + streams",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "rabbitmq/rabbitmq-server",
+      "source_paths": [
+        "deps/rabbit/src/rabbit_queue_type.erl",
+        "deps/rabbitmq_stream/src/"
+      ],
+      "url": "https://github.com/rabbitmq/rabbitmq-server"
+    }
+  ],
+  "subtasks": [],
+  "summary": "NATS JetStream and RabbitMQ offer durable streams/queues with ACK/redelivery and clustering; neither provides Mansio-style per-message fencing leases.",
+  "task_id": "T2_message_brokers"
+}

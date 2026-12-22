@@ -1,0 +1,60 @@
+ ▝▝   ▝▝   /tmp/mansio-arm-runs/A_recovery/run/work
+
+⚠ Safe mode: all customizations are off (CLAUDE.md, skills, plugins, hooks, MCP, agents, and more)
+  Restart without --safe-mode to turn customizations back on
+
+❯ You are the team lead in the bounded recovery probe for Arm A.
+  Workload (one short task):
+  {
+    "task_id": "R1_recovery_probe",
+    "project": "P2",
+    "kind": "literature",
+    "title": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+    "dependencies": [],
+    "prompt": "Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether the repo is archived/deprecated, verify the
+  commit exists, and return the literature JSON using the standard output schema with one finding and one repository entry."
+  }
+  Matched constraints for this arm: requested model sonnet; context has no CLAUDE.md/skills/MCP (--safe-mode --strict-mcp-config); research tool is Bash (use curl/git to fetch and verify primary sources; no web-search tool); one research
+  worker/teammate plus one lead context; wall <= 300s; total budget <= 20 API turns, <= 150,000 tokens, <= $2.00 gateway-reported cost, <= 4 CLI invocations; stop and summarize if near a cap. Access date is 2026-12-21. Never fabricate
+  URLs, commits, paths, dates, or claims. Work only inside the assigned run directory; do not edit repository files or other worktrees. Fetch actual GitHub source/docs; do not rely on memory for pinned commits/code paths.
+  Coordination requirements:
+  - Arm A: create one native shared task R1_recovery_probe (TaskCreate), spawn exactly one named teammate alpha via Agent with name field, assign/let alpha claim it with TaskUpdate, and have alpha fetch/verify the repo with Bash and write
+  evidence JSON to /tmp/mansio-arm-runs/A_recovery/run/evidence/R1_recovery_probe.json and final report to /tmp/mansio-arm-runs/A_recovery/run/report.md. Wait for alpha and finish.
+  - Arm C hybrid: create one native shared task R1_recovery_probe, spawn one named teammate alpha, and have alpha claim/publish via the hybrid CLI (same --agent alpha, same db/cas/events/claims dirs under
+  /tmp/mansio-arm-runs/A_recovery/run) plus native SendMessage. Write report.md at the end.
+    Evidence JSON schema:
+    Return ONLY one JSON object (no markdown fence, no extra prose):
+    {
+    "task_id": "<task_id>",
+    "kind": "literature" | "synthesis",
+    "project": "P1" | "P2" | "BOTH",
+    "summary": "one-paragraph synthesis for this task",
+    "findings": [
+      {"source_title": "...", "url": "https://...", "date_text": "...",
+       "claim": "precise claim supported by the fetched source/code path",
+       "relevance": "why it matters for Mansio", "accessed": "2026-12-21"}
+    ],
+    "repositories": [
+      {"repo": "owner/name", "url": "https://github.com/owner/name",
+       "commit": "verified full commit SHA or unverified", "ref": "tag/branch",
+       "source_paths": ["path:lines"], "execution_model": "...",
+       "durable_state": "...", "claim_lease_ack": "...",
+       "agent_membership": "...", "dynamic_delegation": "...",
+       "dependency_graph": "...", "crash_recovery": "...",
+       "multi_host_topology": "...", "agent_communication": "...",
+       "gaps": ["..."]}
+    ],
+    "notes_markdown": "markdown notes with citations and caveats",
+    "messages": [{"recipient": "lead|coordinator|peer", "text": "short update"}]
+    }
+    For synthesis tasks include report_markdown with the full review.
+
+  Each evidence JSON must contain at least one finding with a real fetched GitHub/docs URL and at least one repository entry when the task names repositories. Synthesis output must contain report_markdown.
+  Run directory: /tmp/mansio-arm-runs/A_recovery/run
+
+✢ Brewing…
+                                                                                                                                                                                                                               ○ low · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ← 1 agent

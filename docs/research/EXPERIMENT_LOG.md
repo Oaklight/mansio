@@ -1229,3 +1229,151 @@ Every experiment entry must record, or explicitly mark unavailable:
   failover, replication, split-brain, clock-skew injection, sustained load,
   remaining list/scan/recover/schema APIs, or L2/L3/CAS/effect-journal
   multi-host integration. No failed invariant in final clean run.
+
+### 2026-12-21 — Claude-native Agent Teams vs Mansio vs hybrid matched literature/repository study (bounded n=1, pre-audit)
+
+- **Status:** predeclared protocol v2 (`PROTOCOL.md`), frozen harness commit
+  `7ed88c586d435a8eb5ecc9b9711f8ce420cee4ad`; exact-HEAD preflight +
+  live source `ee1ebe3cbb5419390da94f01eea1c80f41684edf` (`dirty=false`);
+  independent protocol re-audit PASS (draft PR #631; CI verify + GitGuardian
+  pass; unmerged). Earlier failed preflight attempt preserved as failed
+  evidence in `research/claude_native_compare/results/preflight_failed_attempt_04016f47/`
+  (`counted_as_success=false`). No Lambda10 load; single host `pding-x1`; no
+  multi-host claim.
+- **Setup:** installed Claude Code `2.1.352`; four model contexts per arm
+  (3 research workers T1..T7 + 1 lead/synthesis T8); requested `--model
+  sonnet`; `--safe-mode --strict-mcp-config`; Bash tool (native team also
+  Agent/Task/SendMessage); fixed workload in `workload.py`; caps 900 s / 80 API
+  turns / 750,000 tokens / $8.00 / 12 CLI invocations (recovery 300 s / 20 /
+  150,000 / $2.00 / 4), watchdog kills on breach. Authoritative
+  `message.model=muse-spark-bf16` verified in preflight for `claude -p` and
+  interactive; banner/modelUsage `muse-spark-open` recorded separately.
+- **Artifacts:** `research/claude_native_compare/REPORT.md`,
+  `results/analysis.json`, `results/citation_audit.json`, sanitized per-arm
+  results with `redaction_manifest.json` (original/sanitized SHA-256), raw
+  local archive `/tmp/mansio-claude-native-raw/arms/<arm>/` mode 0700; no
+  absolute user-home path in committed results; secret scan tracked files OK.
+- **Results (bounded n=1):**
+  - **A Claude-native Agent Teams:** 51 API turns / 759,485 tokens
+    (**`budget_exceeded`: tokens > 750,000**) / 375.8 s; native TaskCreate 8,
+    TaskUpdate 17, Agent 3, SendMessage 1; 7/7 evidence JSONs + report with all
+    five elements; lead pane reports fallback evidence after teammate timeout;
+    worker P1+P2 overlap 0/3 (alpha/beta P1, gamma P2); citation audit 25 URLs,
+    1 HTTP 404 URL in report, 12 404 source paths, 6 unresolved paths; gateway
+    cost null/unknown (shutdown-only cost-state).
+  - **B Mansio mailbox/leases/artifacts:** 49 API turns (sum `num_turns`) /
+    278,164 tokens / $1.96486 / 521.0 s; 8 tasks + objective ACKed, 0 stale
+    fence, 0 validation errors, 8 artifacts, 3/3 workers completed both P1 and
+    P2; 37 URLs, 0 404 URLs, 0 bad commits, 5 404 source paths, 6 unresolved
+    paths; all caps respected.
+  - **C hybrid (one native team + Mansio cross-project state):** 50 API turns
+    / 771,112 tokens (**`budget_exceeded`: tokens > 750,000**) / 170.4 s; 4
+    validation errors, 1 stale fence, 0 ACKed tasks/artifacts, only T2/T3
+    evidence written (T3 valid; T2 repositories empty), no report; SendMessage
+    0, TaskUpdate 1; failed rubric (fewer than 7 valid evidence tasks, no
+    report). Observed causes include frozen `OUTPUT_SCHEMA` allowing
+    `messages[].recipient="lead"` while shared `validate_result` rejects it,
+    missing finding fields in a submission, lease expiry, and token cap.
+- **R1 recovery probes:** all record `unknown_cost=true`,
+  `unknown_tokens=true` + reason and partial raw/call hashes. A: claim observed,
+  SIGKILL, wait 2 s, resume 80.2 s, 16 turns / 179,158 tokens >150,000 cap =>
+  `budget_exceeded`, R1 evidence exists, report missing. B: killed worker-1 at
+  claim, wait 12 s, worker-2 reclaim attempt2/fence2 call 23,988 tokens then
+  stale fence (10 s lease expired), attempt3/fence3 26,283 tokens then stale;
+  task `dead`, no ACK, wall 252.4 s, 2 calls / 50,271 tokens / $0.345295. C:
+  no claim observed before 60 s fallback kill (recorded), wait 12 s, resume
+  95.2 s / 157,289 tokens >150,000 cap => `budget_exceeded`; hybrid claim by
+  alpha then validation recipient error + stale fence; evidence exists, report
+  missing, task still claimed.
+- **Limits/findings:** single host, n=1 fixed suite (decomposition scripted
+  across arms; not autonomous open-ended decomposition), small sample, model
+  variance; A/C cost-cap enforcement is prompt-level/watchdog token-based
+  because native cost-state arrives at shutdown (B print cost available);
+  preflight tiny probe used 8–9 turns / 73,875–85,783 tokens so main 750k cap
+  is tight (disclosed in protocol); B recovery raw call filename can overwrite
+  on same-task re-claim and worker lacks mid-call lease renew; C interface
+  mismatch must be fixed before any comparison claim; citation audit not a full
+  pass (A/B/C source-path 404s recorded; no silent rewriting); independent
+  auditor final classification pending; no Mansio superiority claim.
+
+### 2026-12-21 — Independent audit corrections for Claude-native three-arm results (A FAILED, B PARTIAL, C FAILED)
+
+- **Independent audit:** verdict PR #631 comment `7925693124`; report
+  `research/claude_native_semantics/AUDIT.md` on PR #630 head `15712cd`
+  (CI verify+GitGuardian pass). Final classifications: A FAILED, B PARTIAL,
+  C FAILED; R1 A incomplete/budget-exceeded, B failed (task dead/no ACK), C
+  failed/budget-exceeded. PR #631 remains draft/unmerged.
+- **A fabricated/invalid commit correction:** `citation_audit.py` now flags
+  non-40-hex/invalid commit strings instead of silently checking only 40-hex.
+  Rerun finds A **7 invalid commit strings of 15 checked across 12 unique repo
+  entries** (including T4 placeholders `862ffdcd8720e8a3d1234567890abcdef12345678`
+  41 chars and `0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5` 42 chars, plus
+  12-char prefixes/free text), B/C 0 invalid. A report also falsely claims all
+  commits pinned/paths curl-verified despite 1 404 URL + 12 404 source paths.
+  Raw evidence preserved; `citation_audit.json`, `analysis.json`, `REPORT.md`,
+  matrix, and paper draft PR #17 updated.
+- **Recovery budget propagation correction:** raw A/C recovery summaries record
+  top-level `budget_exceeded=false` from the initial-phase flag while
+  `resume_wait.budget_exceeded=true` (tokens >150,000); raw summaries preserved
+  unchanged, analysis/report annotate overall `budget_exceeded=true` with
+  initial/resume phase fields.
+- **Harness/validation disclosure:** frozen `OUTPUT_SCHEMA` recipient
+  `lead|coordinator|peer` conflicts with shared `validate_result` whitelist
+  (formal validation affects A T1-T4, C T3/R1); C T2 is separately an invalid
+  wrapper (only evidence/findings keys). C sanitized `prompt.txt` SHA
+  (`b5dd7865...`) differs from config/raw SHA (`93e80234...`) because home
+  redaction replaced a path; manifest records both; A raw/sanitized prompt SHA
+  matches config.
+- **Verification:** 115/115 redaction hashes match raw+sanitized; secret scan
+  tracked files OK; no absolute user-home path leaks; revised citation audit
+  `results/citation_audit.json`; paper docs draft PR #17 updated (manuscript
+  arxiv untouched).
+
+### 2026-12-21 — Claude-native three-arm iteration 2 (harness fixes; attempt 2 on frozen 7bfddfb / e087f70)
+
+- **Scope:** preregistered v3 protocol (`research/claude_native_compare/iteration2/PROTOCOL.md`),
+  diagnosis (`iteration2/DIAGNOSIS.md`), peer-audited PASS at harness
+  `7bfddfb` after fixing two blockers (`ee2abe6`: postrun report.md no longer
+  substitutes for literature evidence; contract enforces wrapper kind and
+  messages/subtasks). Attempt 1 at `6516248` superseded after a B per-call
+  300 s timeout vs 80-turn/900 s wall defect was found; raw attempt-1 archive
+  preserved local mode 0700, note in `iteration2/ATTEMPT1_SUPERSEDED.md`.
+  Preflights `preflight_superseded_7e01402`, `preflight_superseded_6516248`,
+  final pass `results_iteration2/preflight` at exact clean HEAD `7bfddfb`
+  (source head recorded `7bfddfb`; print/interactive/persistent-worker
+  `message.model=muse-spark-bf16`, all gates true, contract hashes recorded).
+- **Main results (bounded n=1, clean source head `e087f70`):**
+  A 45 turns / 703,436 tokens / $3.91851 reported (`has_unknown_model_cost=true`)
+  / 441.6 s, 8/8 evidence valid, report 4,778 chars; citation audit 12 URLs 0 bad,
+  14 commit strings 0 invalid (6 valid HTTP 200 + 8 `unverified`), 31 paths
+  (4 HTTP 404, 23 unresolved) => proposed **PARTIAL** (quality/fidelity defects,
+  no fabricated commit strings).
+  B 56 turns / 764,452 tokens / $4.59696 / 412.6 s, T1–T7 7/7 ACKed valid via
+  Mansio mailbox with persistent worker sessions (8 calls, 4 contexts);
+  lead T8 call pushed tokens over 750,000 cap and watchdog blocked publish;
+  no report => **FAILED** (strict no-report clause; evidence stage valid).
+  C 46 turns / 756,822 tokens (budget_exceeded) / cost unknown / 657.3 s,
+  2/7 evidence valid, 6 hybrid claims, 0 ACK/publish, 0 artifacts, 1 stale
+  fence, no report => **FAILED**.
+- **Recovery R1:** A claimed before kill true, resume timeout 240 s with
+  API/network retry in pane, 4 turns / 45,274 tokens / $0.24277 reported,
+  no R1 evidence => FAILED. B worker-1 killed at claim, worker-2 reclaimed
+  fence 2 and ACKed valid R1 (5 turns / 32,296 tokens / $0.23014, wall 218.4 s;
+  killed-attempt cost/tokens unknown) => PASS. C claimed_before_kill false
+  (kill before hybrid claim observed), resumed R1 evidence valid/ACKed but
+  session total 150,522 tokens >150,000 cap (resume_wait budget_exceeded) =>
+  FAILED.
+- **Separation:** schema/recipient/wrapper mismatches from iteration 1 are
+  fixed by one shared contract + postrun gate; B persistent sessions, cost
+  delta, unique raw names, caps/timeout alignment, heartbeat, recovery flag
+  propagation, synthetic skip, and C prompt wrapper are fixed. Remaining
+  failures are protocol/quality/environment outcomes (B cap breach before
+  report; C non-use of durable publish/ACK; A report misstates all commits
+  unverified and has 404 paths; A recovery API retry timeout; C recovery
+  kill-before-claim and token cap). No invalid commit strings in any
+  delivered evidence; sanitized results + manifests under
+  `research/claude_native_compare/results_iteration2/`; raw local archive
+  `/tmp/mansio-claude-native-raw/iteration2/` mode 0700; independent peer live
+  audit PASS at HEAD `5d3db72` (classifications agreed; 108/108 live-arm
+  manifest hashes and 7/7 current preflight hashes verified; superseded
+  preflight manifests noted as relocated historical records).

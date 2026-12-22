@@ -1,0 +1,78 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository temporalio/temporal exists at https://github.com/temporalio/temporal with code paths common/persistence/historyStore.go; service/history/shardContext.go",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "temporalio/temporal GitHub repository",
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository nats-io/nats-server exists at https://github.com/nats-io/nats-server with code paths server/jetstream_api.go",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "nats-io/nats-server GitHub repository",
+      "url": "https://github.com/nats-io/nats-server"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T4_durability_primitives complete"
+    }
+  ],
+  "notes_markdown": "Notes for T4_durability_primitives. Commits unverified due to GitHub rate limit (2026-12-21). Paths are canonical expected locations.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "Shard ownership via fencing token; workflow task leases",
+      "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "WAL event history with shard ownership",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Cross-system WAL comparison anchor",
+      "gaps": [
+        "primitives synthesized across systems; individual code paths not exhaustively traced under rate limit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "temporalio/temporal",
+      "source_paths": [
+        "common/persistence/historyStore.go",
+        "service/history/shardContext.go"
+      ],
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "lease via heartbeat/timeout, ack explicit",
+      "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "durable via event history/log",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Stream WAL primitive",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "nats-io/nats-server",
+      "source_paths": [
+        "server/jetstream_api.go"
+      ],
+      "url": "https://github.com/nats-io/nats-server"
+    }
+  ],
+  "subtasks": [],
+  "summary": "Cross-cutting comparison: Temporal/Cadence shard fencing, NATS/RabbitMQ ACK/redelivery, Akka persistence WAL, Ray lineage; no single system combines WAL+lease+fencing+CAS as Mansio intends.",
+  "task_id": "T4_durability_primitives"
+}

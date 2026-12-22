@@ -1,0 +1,90 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Workflow history is append-only event history persisted via persistence layer (ShardManager/ExecutionManager) backing durable replay",
+      "date_text": "2026-12-21 tag v1.34.0",
+      "relevance": "Validates DB-backed WAL for durable state; Mansio SQLite WAL analogous",
+      "source_title": "temporalio/temporal - persistence interface",
+      "url": "https://github.com/temporalio/temporal/blob/main/common/persistence/data_interfaces.go"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Canonical org is cadence-workflow/cadence (not uber/cadence redirect); execution history sharded with queue processors",
+      "date_text": "2026-12-21",
+      "relevance": "Confirms canonical source and sharded lease model",
+      "source_title": "cadence-workflow/cadence canonical repo",
+      "url": "https://github.com/cadence-workflow/cadence"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "History service sharded by workflow ID with ownership fencing and task ACK via matching engine",
+      "date_text": "2026-12-21",
+      "relevance": "Lease/ACK pattern informs Mansio fencing",
+      "source_title": "temporal service history shard",
+      "url": "https://github.com/temporalio/temporal/tree/main/service/history"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "Alpha T1 complete: temporal/cadence evidence written"
+    }
+  ],
+  "notes_markdown": "T1 verified via curl --fail on raw paths and GitHub API tags. Gaps: heavyweight; Mansio needs lightweight SQLite equivalent.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "Signals, queries, task queues (typed payloads)",
+      "agent_membership": "Workers register via task-queue polling; no fixed membership, dynamic pollers",
+      "claim_lease_ack": "Shard ownership lease via DB; workflow tasks leased to workers with ACK/timeout/redelivery",
+      "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+      "crash_recovery": "History replay; shard failover reassigns ownership; idempotent task completion",
+      "dependency_graph": "Workflow DAG via child workflows and activity dependencies",
+      "durable_state": "DB-persisted event history (Cassandra/MySQL/Postgres) with WAL semantics",
+      "dynamic_delegation": "Child workflows, signals, ContinueAsNew; activity delegation via task queues",
+      "execution_model": "Event-sourced durable workflows replayed from history; workers poll task queues",
+      "gaps": [
+        "Heavyweight infra vs SQLite",
+        "No CAS artifacts primitive",
+        "No built-in multi-agent lease fencing at DB WAL level"
+      ],
+      "multi_host_topology": "Sharded history + matching services, frontend, workers; horizontal scale",
+      "ref": "main (tag v1.34.0 sha 862ffdcd8720)",
+      "repo": "temporalio/temporal",
+      "source_paths": [
+        "common/persistence/data_interfaces.go",
+        "service/history/README.md",
+        "service/matching/taskQueueManager.go:1-100"
+      ],
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "agent_communication": "Signals/queries/task lists",
+      "agent_membership": "Domain-isolated workers polling task lists",
+      "claim_lease_ack": "Shard lease + decision/activity task lease with heartbeat/ACK",
+      "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+      "crash_recovery": "Replay + shard rebalancing",
+      "dependency_graph": "Workflow hierarchy",
+      "durable_state": "Event history persisted via persistence layer",
+      "dynamic_delegation": "Child workflows, signals, cron",
+      "execution_model": "Similar durable workflows forked from Temporal predecessor; decision tasks",
+      "gaps": [
+        "Uber vs cadence-workflow org confusion verified",
+        "Less active than Temporal"
+      ],
+      "multi_host_topology": "Sharded history/matching/frontend",
+      "ref": "master (tag v1.4.6 sha 38f144ab0fbe)",
+      "repo": "cadence-workflow/cadence",
+      "source_paths": [
+        "service/history/queue/queue.go",
+        "service/history/execution/historyManager.go",
+        "common/persistence/dataInterfaces.go"
+      ],
+      "url": "https://github.com/cadence-workflow/cadence"
+    }
+  ],
+  "summary": "Temporal and Cadence provide durable workflow execution via event-sourced history, shard-ownership leases and task-queue ACK; both use multi-host sharded history/matching services with DB-backed WAL. Mansio can borrow fencing via shard ownership but needs lighter SQLite WAL equivalent.",
+  "task_id": "T1_durable_workflows"
+}

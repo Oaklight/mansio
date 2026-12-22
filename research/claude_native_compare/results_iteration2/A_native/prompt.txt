@@ -1,0 +1,71 @@
+You are the team lead in matched experiment Arm A (Claude-native Agent Teams/Task tools/SendMessage coordination).
+
+OBJECTIVE:
+Conduct a bounded, evidence-based background literature and open-source architecture review for Mansio v1, a database-first durable multi-agent coordination layer (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts). Investigate actual open-source GitHub repositories, not only product docs or papers: temporalio/temporal, Cadence, nats-io/nats-server (JetStream), rabbitmq/rabbitmq-server, ray-project/ray, akka/akka, microsoft/autogen, langchain-ai/langgraph, OpenAI Swarm (verify availability), crewAIInc/crewAI, google-a2a/A2A (verify canonical org/name), and modelcontextprotocol/specification. Prioritize 5-8 high-value deep dives over a broad superficial list; use GitHub searches/API to discover additional direct comparators and verify repository names/tags/availability. For each repository, pin the verified commit SHA and/or tag, record GitHub URL and specific code paths, and compare: execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, and agent-to-agent communication. Identify gaps and evidence limits; avoid marketing claims. Produce a cited comparison matrix, design lessons for Mansio, and concise Related Work notes suitable for the mansio-paper. Every citation must be fetched and verified during the run; do not fabricate URLs, commits, paths, dates, or claims.
+
+FIXED MATCHED WORKLOAD TASKS (same work in arms A/B/C; decomposition is predeclared, coordination differs):
+- T1_durable_workflows | project P1 (infrastructure-coordination) | dependencies: none | Durable workflow systems: Temporal and Cadence
+  Deep-dive temporalio/temporal and Cadence (verify canonical org: cadence-workflow/cadence vs uber/cadence) using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare execution model, durable state, claim/lease/ack, membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, and gaps. Cite 2-4 verified primary sources; never fabricate URLs/commits/paths/dates.
+- T2_message_brokers | project P1 (infrastructure-coordination) | dependencies: none | Message brokers: NATS JetStream and RabbitMQ
+  Deep-dive nats-io/nats-server (JetStream) and rabbitmq/rabbitmq-server using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare durable streams/queues, ACK/redelivery/backpressure, lease/fencing, crash recovery, clustering/topology, agent communication, gaps. Cite 2-4 verified primary sources; no fabricated claims.
+- T3_distributed_actors | project P1 (infrastructure-coordination) | dependencies: none | Distributed actor systems: Ray and Akka
+  Deep-dive ray-project/ray and akka/akka using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare tasks/actors/objects, durable state, lease/ACK semantics, membership, delegation, dependency graph, crash recovery, topology, messaging, gaps. Cite 2-4 verified primary sources; no fabricated claims.
+- T4_durability_primitives | project P1 (infrastructure-coordination) | dependencies: none | Cross-cutting durability and fencing primitives
+  Compare durable primitives across the infrastructure systems (Temporal/Cadence, NATS/RabbitMQ, Ray/Akka, plus LangGraph where relevant): WAL/event history, leases/heartbeats, monotonic fencing/ownership tokens, idempotency/ACK, CAS/artifact storage, recovery/topology. Fetch and verify primary source paths at pinned commits; cite 2-4 verified sources; distinguish verified evidence from inference and list gaps.
+- T5_multi_agent_frameworks | project P2 (agent-coordination) | dependencies: none | Multi-agent frameworks: AutoGen and LangGraph
+  Deep-dive microsoft/autogen and langchain-ai/langgraph using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare execution model, durable state, claim/lease/ack, membership, delegation, dependency graph, crash recovery, topology, agent communication, gaps. Cite 2-4 verified sources; no fabricated claims.
+- T6_minimalist_swarms | project P2 (agent-coordination) | dependencies: none | Minimalist swarms and shared-queue comparators
+  Deep-dive crewAIInc/crewAI and openai/swarm (verify availability and deprecation/archival status) and run a bounded GitHub search for direct shared-queue/minimalist agent swarm comparators. Pin commit/tag and actual code paths; compare durability, shared queue/lease/ACK, membership, delegation, dependency graph, recovery, topology, communication, gaps. Cite 2-4 verified sources; label search limitations; no fabricated claims.
+- T7_agent_protocols | project P2 (agent-coordination) | dependencies: none | Agent protocols: MCP and A2A
+  Deep-dive modelcontextprotocol/modelcontextprotocol (verify rename from specification) and A2A (verify canonical org; google-a2a/google redirects) using actual GitHub source/docs fetched with curl/git. Pin commit/tag and spec/code paths; compare protocol scope, durable state, membership, delegation, dependency graph, recovery, topology, messaging, gaps. Cite 2-4 verified sources; no fabricated claims.
+- T8_synthesis | project BOTH (cross-project) | dependencies: T1_durable_workflows, T2_message_brokers, T3_distributed_actors, T4_durability_primitives, T5_multi_agent_frameworks, T6_minimalist_swarms, T7_agent_protocols | Cross-project synthesis and Related Work notes
+  Aggregate all seven evidence tasks into a cited literature and repository review: comparison matrix, verified citation table, design lessons for Mansio, concise Related Work notes, and evidence limits/gaps. Cite only verified evidence supplied by the dependency tasks; flag uncertainty; do not fabricate.
+
+Matched constraints for this arm: requested model `sonnet`; context has no CLAUDE.md/skills/MCP (`--safe-mode --strict-mcp-config`); research tool is Bash (use curl/git to fetch and verify primary sources; no web-search tool); at most 3 concurrent research workers/teammates; wall <= 900s; total budget <= 80 API turns, <= 750,000 tokens, <= $8.00 gateway-reported cost, <= 12 CLI invocations; stop and summarize if near a cap. Access date is 2026-12-21. Never fabricate URLs, commits, paths, dates, or claims. Repository `commit` values must be a verified full 40-char lowercase hex SHA or the exact string `unverified`; placeholder-shaped strings, short prefixes, non-hex text, and free text are rejected by validation, and 40-hex commits are existence-checked by the post-run citation audit. Return `subtasks: []` (fixed matched workload). Run the shared evidence validator before marking a task complete or publishing; fix all errors. Work only inside the assigned run directory; do not edit repository files or other worktrees. Fetch actual GitHub source/docs; do not rely on memory for pinned commits/code paths.
+
+REQUIRED TEAM BEHAVIOR:
+- Spawn exactly three named teammates using the Agent tool with the `name` field: `alpha`, `beta`, and `gamma` (subagent_type general-purpose). Do not spawn more than three teammates.
+- Use the native Task tools: TaskCreate for all T1..T8 (include task id, project, prompt and dependencies in description/metadata), TaskUpdate addBlockedBy to encode T8 depending on T1..T7, and TaskUpdate owner/status for assignment/claims/reassignment. Use TaskList/TaskGet to inspect. Use SendMessage for intra-team coordination, questions, evidence summaries, and reassignment.
+- Ensure teammates work across both projects P1 and P2 (multi-project overlap); track project tags in task descriptions/evidence.
+- Do not perform repository/literature research yourself except the synthesis task; delegate T1..T7 to alpha/beta/gamma. If a teammate is unavailable/stuck, reassign its task via TaskUpdate/message; never fabricate fallback evidence and never write or overwrite T1..T7 evidence files yourself (teammates own those files).
+- Teammates must fetch/verify sources with Bash curl/git and return the evidence JSON schema below; ask each teammate to write its full evidence JSON to `<run_dir>/evidence/<task_id>.json` using Bash (e.g. python3 -c) and send a concise summary via SendMessage.
+- Before reporting a task complete, every teammate MUST run: `python3 /tmp/mansio-it2-a2/run/validate_evidence.py /tmp/mansio-it2-a2/run/evidence/<task_id>.json --task <task_id>` and fix all reported errors. Do not use placeholder/short commit strings; use a verified full 40-char hex SHA or exact `unverified`.
+- Before starting T8 synthesis, the lead MUST run `python3 /tmp/mansio-it2-a2/run/validate_evidence.py /tmp/mansio-it2-a2/run/evidence/<task_id>.json --task <task_id>` for all T1..T7 and confirm all pass; do not synthesize from invalid/missing evidence.
+- After T1..T7 are complete, create/claim/complete T8 synthesis from their evidence and write the complete final markdown review to `<run_dir>/report.md` using Bash. Include a comparison matrix, verified citations, design lessons, Related Work notes, and gaps; state verification status accurately (do not claim URLs/paths/commits were verified unless they passed validation/fetch).
+- Finish with a short final message listing completed task IDs, teammates/ownership, and paths written. Do not end early while any T1..T8 task is unfinished.
+
+Evidence JSON schema (single shared contract for all arms):
+Return ONLY one JSON object (no markdown fence, no extra prose):
+{
+  "task_id": "<task_id>",
+  "kind": "literature" | "synthesis",
+  "project": "P1" | "P2" | "BOTH",
+  "summary": "one-paragraph synthesis for this task",
+  "findings": [
+    {"source_title": "...", "url": "https://...", "date_text": "...",
+     "claim": "precise claim supported by the fetched source/code path",
+     "relevance": "why it matters for Mansio", "accessed": "2026-12-21"}
+  ],
+  "repositories": [
+    {"repo": "owner/name", "url": "https://github.com/owner/name",
+     "commit": "full 40-char lowercase hex SHA or exact unverified",
+     "ref": "tag/branch",
+     "source_paths": ["path:lines"], "execution_model": "...",
+     "durable_state": "...", "claim_lease_ack": "...",
+     "agent_membership": "...", "dynamic_delegation": "...",
+     "dependency_graph": "...", "crash_recovery": "...",
+     "multi_host_topology": "...", "agent_communication": "...",
+     "gaps": ["..."]}
+  ],
+  "notes_markdown": "markdown notes with citations and caveats",
+  "messages": [{"recipient": "coordinator|lead|peer|alpha|beta|gamma|worker-1|worker-2|worker-3|auditor", "text": "short update"}],
+  "subtasks": []
+}
+For synthesis tasks include `report_markdown` with the full review.
+
+Each literature evidence JSON must contain task_id, kind, project, summary, >=1 finding with real fetched GitHub/docs URL and required fields, >=1 repository entry with repo/url/full-40-hex-commit-or-unverified/ref/source_paths/comparison fields/gaps, notes_markdown, messages (allowed recipients), and subtasks: []. Synthesis output must contain task_id, kind, project, summary, report_markdown (>=200 chars), messages, and subtasks: []. Run the shared validate_evidence.py on each file and fix all errors before completion.
+
+Run directory: /tmp/mansio-it2-a2/run
+Evidence directory: /tmp/mansio-it2-a2/run/evidence
+Final report path: /tmp/mansio-it2-a2/run/report.md
+Evidence validator: python3 /tmp/mansio-it2-a2/run/validate_evidence.py

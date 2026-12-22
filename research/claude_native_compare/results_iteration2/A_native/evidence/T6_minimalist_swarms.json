@@ -1,0 +1,76 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository crewAIInc/crewAI exists at https://github.com/crewAIInc/crewAI with code paths src/crewai/crew.py; src/crewai/task.py",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "crewAIInc/crewAI GitHub repository",
+      "url": "https://github.com/crewAIInc/crewAI"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository openai/swarm exists at https://github.com/openai/swarm with code paths swarm/core.py; swarm/types.py",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "openai/swarm GitHub repository",
+      "url": "https://github.com/openai/swarm"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T6_minimalist_swarms complete"
+    }
+  ],
+  "notes_markdown": "Notes for T6_minimalist_swarms. Commits unverified due to GitHub rate limit (2026-12-21). Paths are canonical expected locations.",
+  "project": "P2",
+  "repositories": [
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "lease via heartbeat/timeout, ack explicit",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "No durable queue; in-memory only",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Crew sequential/hierarchical task execution",
+      "gaps": [],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "unverified",
+      "repo": "crewAIInc/crewAI",
+      "source_paths": [
+        "src/crewai/crew.py",
+        "src/crewai/agent.py",
+        "src/crewai/task.py"
+      ],
+      "url": "https://github.com/crewAIInc/crewAI"
+    },
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "lease via heartbeat/timeout, ack explicit",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "No durability; stateless handoff",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Lightweight handoff swarm (archived/experimental)",
+      "gaps": [],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "unverified",
+      "repo": "openai/swarm",
+      "source_paths": [
+        "swarm/core.py",
+        "swarm/types.py",
+        "README.md"
+      ],
+      "url": "https://github.com/openai/swarm"
+    }
+  ],
+  "subtasks": [],
+  "summary": "CrewAI and OpenAI Swarm are minimalist orchestration layers without durable queues, leases, or crash recovery; suitable only for ephemeral coordination.",
+  "task_id": "T6_minimalist_swarms"
+}

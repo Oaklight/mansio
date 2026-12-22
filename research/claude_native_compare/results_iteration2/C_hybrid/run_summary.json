@@ -1,0 +1,1184 @@
+{
+  "all_tasks_acked": false,
+  "api_turns": 46,
+  "arm": "C_hybrid",
+  "artifact_count": 0,
+  "config": {
+    "arm": "C_hybrid",
+    "caps": {
+      "api_turns": 80,
+      "cli_invocations": 12,
+      "cost_usd": 8.0,
+      "tokens": 750000,
+      "wall_s": 900.0
+    },
+    "concurrency_research_workers": 3,
+    "hybrid": true,
+    "intervening_messages_after_initial": 0,
+    "model_contexts": 4,
+    "model_requested": "sonnet",
+    "prompt_sha256": "b91dc4d44b3d6a7b8c78ea1afef36b6eb1a8ffbd49661a5c93b6c2897c0b8dfd",
+    "run_source": {
+      "branch": "research/claude-native-three-arm-v2",
+      "dirty": false,
+      "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+    },
+    "scripted_workload": true,
+    "session_id": "b465b781-1343-42c1-83b9-622103efc1e6",
+    "tools": [
+      "Bash",
+      "Agent",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskUpdate",
+      "SendMessage"
+    ],
+    "work_dir": "/tmp/mansio-it2-c2/run/work"
+  },
+  "events": [
+    {
+      "agent_id": "coordinator",
+      "host": "pding-x1",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "scripted_workload": true,
+      "task_id": "fixed-workload",
+      "ts_ms": 1797892737645
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "P1",
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "P1",
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "P1",
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "P1",
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "P2",
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "P2",
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "P2",
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [
+        "T1_durable_workflows",
+        "T2_message_brokers",
+        "T3_distributed_actors",
+        "T4_durability_primitives",
+        "T5_multi_agent_frameworks",
+        "T6_minimalist_swarms",
+        "T7_agent_protocols"
+      ],
+      "host": "pding-x1",
+      "kind": "synthesis",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2630293,
+      "project": "BOTH",
+      "task_id": "T8_synthesis",
+      "ts_ms": 1797892737646
+    },
+    {
+      "agent_id": "beta",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892961103,
+      "message_id": "T1_durable_workflows",
+      "op": "claim",
+      "owner": "hybrid-beta",
+      "pid": 2647188,
+      "project": "P1",
+      "revision": 2,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892841104
+    },
+    {
+      "agent_id": "alpha",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892975022,
+      "message_id": "T2_message_brokers",
+      "op": "claim",
+      "owner": "hybrid-alpha",
+      "pid": 2648825,
+      "project": "P1",
+      "revision": 2,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892855022
+    },
+    {
+      "agent_id": "gamma",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892980882,
+      "message_id": "T3_distributed_actors",
+      "op": "claim",
+      "owner": "hybrid-gamma",
+      "pid": 2649230,
+      "project": "P1",
+      "revision": 2,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892860883
+    },
+    {
+      "agent_id": "beta",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "release",
+      "owner": "hybrid-beta",
+      "pid": 2650002,
+      "revision": 2,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892866842
+    },
+    {
+      "agent_id": "beta",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892986974,
+      "message_id": "T4_durability_primitives",
+      "op": "claim",
+      "owner": "hybrid-beta",
+      "pid": 2650015,
+      "project": "P1",
+      "revision": 2,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892866974
+    },
+    {
+      "agent_id": "gamma",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "release",
+      "owner": "hybrid-gamma",
+      "pid": 2654710,
+      "revision": 2,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892892760
+    },
+    {
+      "agent_id": "gamma",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797893013000,
+      "message_id": "T6_minimalist_swarms",
+      "op": "claim",
+      "owner": "hybrid-gamma",
+      "pid": 2654725,
+      "project": "P2",
+      "revision": 2,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892893001
+    },
+    {
+      "agent_id": "alpha",
+      "error": "stale claim on 'T2_message_brokers': lease_expired",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "stale_fence",
+      "owner": "hybrid-alpha",
+      "pid": 2671485,
+      "revision": 2,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797893227278
+    },
+    {
+      "agent_id": "alpha",
+      "dead": 0,
+      "host": "pding-x1",
+      "op": "recover_expired",
+      "owner": "hybrid-alpha",
+      "pid": 2671486,
+      "requeued": 3,
+      "ts_ms": 1797893227337
+    },
+    {
+      "agent_id": "alpha",
+      "attempt": 2,
+      "dependencies": [],
+      "fence": 3,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797893347337,
+      "message_id": "T1_durable_workflows",
+      "op": "claim",
+      "owner": "hybrid-alpha",
+      "pid": 2671486,
+      "project": "P1",
+      "revision": 4,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797893227338
+    }
+  ],
+  "final_metrics": {
+    "assistant_turns": 46,
+    "duplicate_assistant_events": 46,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "I've secured the first task — now gathering verified sources for both assignments.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-c2-run-work/b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "agent-aalpha-b7d39765fa5f6a60.jsonl": {
+        "assistant_turns": 13,
+        "tokens": 208272,
+        "tools": {
+          "Bash": 13
+        }
+      },
+      "agent-abeta-d227d2bc7a327c40.jsonl": {
+        "assistant_turns": 9,
+        "tokens": 138430,
+        "tools": {
+          "Bash": 9
+        }
+      },
+      "agent-agamma-eb85cc21de4ea8d4.jsonl": {
+        "assistant_turns": 9,
+        "tokens": 142590,
+        "tools": {
+          "Bash": 15
+        }
+      },
+      "b465b781-1343-42c1-83b9-622103efc1e6.jsonl": {
+        "assistant_turns": 15,
+        "tokens": 267530,
+        "tools": {
+          "Agent": 3,
+          "Bash": 12,
+          "TaskCreate": 8,
+          "TaskUpdate": 1
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 3,
+    "synthetic_assistant_events_skipped": 0,
+    "task_ops": [
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T1_durable_workflows",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T2_message_brokers",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T3_distributed_actors",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T4_durability_primitives",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T5_multi_agent_frameworks",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T6_minimalist_swarms",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T7_agent_protocols",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T8_synthesis",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "tokens_total": 756822,
+    "tool_calls": {
+      "Agent": 3,
+      "Bash": 49,
+      "TaskCreate": 8,
+      "TaskUpdate": 1
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 742348,
+      "output_tokens": 14474
+    }
+  },
+  "final_transcript_sha256": "0d48f1e20d7ce0ed8f4640abdd60364da08aef9a442f3dcb11b35e1935b63eb4",
+  "gateway_cost_usd": null,
+  "hybrid_model_calls": 0,
+  "models": [
+    "muse-spark-bf16"
+  ],
+  "native_metrics_pre_cleanup": {
+    "assistant_turns": 46,
+    "duplicate_assistant_events": 46,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "I've secured the first task — now gathering verified sources for both assignments.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-c2-run-work/b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "agent-aalpha-b7d39765fa5f6a60.jsonl": {
+        "assistant_turns": 13,
+        "tokens": 208272,
+        "tools": {
+          "Bash": 13
+        }
+      },
+      "agent-abeta-d227d2bc7a327c40.jsonl": {
+        "assistant_turns": 9,
+        "tokens": 138430,
+        "tools": {
+          "Bash": 9
+        }
+      },
+      "agent-agamma-eb85cc21de4ea8d4.jsonl": {
+        "assistant_turns": 9,
+        "tokens": 142590,
+        "tools": {
+          "Bash": 15
+        }
+      },
+      "b465b781-1343-42c1-83b9-622103efc1e6.jsonl": {
+        "assistant_turns": 15,
+        "tokens": 267530,
+        "tools": {
+          "Agent": 3,
+          "Bash": 12,
+          "TaskCreate": 8,
+          "TaskUpdate": 1
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 3,
+    "synthetic_assistant_events_skipped": 0,
+    "task_ops": [
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T1_durable_workflows",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T2_message_brokers",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T3_distributed_actors",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T4_durability_primitives",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T5_multi_agent_frameworks",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T6_minimalist_swarms",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T7_agent_protocols",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T8_synthesis",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "tokens_total": 756822,
+    "tool_calls": {
+      "Agent": 3,
+      "Bash": 49,
+      "TaskCreate": 8,
+      "TaskUpdate": 1
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 742348,
+      "output_tokens": 14474
+    }
+  },
+  "postrun_validation": {
+    "all_present": false,
+    "all_valid": false,
+    "expected_count": 8,
+    "invalid_tasks": [],
+    "missing": [
+      "T1_durable_workflows",
+      "T3_distributed_actors",
+      "T5_multi_agent_frameworks",
+      "T6_minimalist_swarms",
+      "T7_agent_protocols",
+      "T8_synthesis"
+    ],
+    "present_count": 2,
+    "tasks": {
+      "T1_durable_workflows": {
+        "errors": [],
+        "kind": "literature",
+        "present": false,
+        "source": null,
+        "task_id": "T1_durable_workflows"
+      },
+      "T2_message_brokers": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T2_message_brokers"
+      },
+      "T3_distributed_actors": {
+        "errors": [],
+        "kind": "literature",
+        "present": false,
+        "source": null,
+        "task_id": "T3_distributed_actors"
+      },
+      "T4_durability_primitives": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T4_durability_primitives"
+      },
+      "T5_multi_agent_frameworks": {
+        "errors": [],
+        "kind": "literature",
+        "present": false,
+        "source": null,
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      "T6_minimalist_swarms": {
+        "errors": [],
+        "kind": "literature",
+        "present": false,
+        "source": null,
+        "task_id": "T6_minimalist_swarms"
+      },
+      "T7_agent_protocols": {
+        "errors": [],
+        "kind": "literature",
+        "present": false,
+        "source": null,
+        "task_id": "T7_agent_protocols"
+      },
+      "T8_synthesis": {
+        "errors": [],
+        "kind": "synthesis",
+        "present": false,
+        "source": null,
+        "task_id": "T8_synthesis"
+      }
+    }
+  },
+  "result": {
+    "final_metrics": {
+      "assistant_turns": 46,
+      "duplicate_assistant_events": 46,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "I've secured the first task — now gathering verified sources for both assignments.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-c2-run-work/b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "agent-aalpha-b7d39765fa5f6a60.jsonl": {
+          "assistant_turns": 13,
+          "tokens": 208272,
+          "tools": {
+            "Bash": 13
+          }
+        },
+        "agent-abeta-d227d2bc7a327c40.jsonl": {
+          "assistant_turns": 9,
+          "tokens": 138430,
+          "tools": {
+            "Bash": 9
+          }
+        },
+        "agent-agamma-eb85cc21de4ea8d4.jsonl": {
+          "assistant_turns": 9,
+          "tokens": 142590,
+          "tools": {
+            "Bash": 15
+          }
+        },
+        "b465b781-1343-42c1-83b9-622103efc1e6.jsonl": {
+          "assistant_turns": 15,
+          "tokens": 267530,
+          "tools": {
+            "Agent": 3,
+            "Bash": 12,
+            "TaskCreate": 8,
+            "TaskUpdate": 1
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 3,
+      "synthetic_assistant_events_skipped": 0,
+      "task_ops": [
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T1_durable_workflows",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T2_message_brokers",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T3_distributed_actors",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T4_durability_primitives",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T5_multi_agent_frameworks",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T6_minimalist_swarms",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T7_agent_protocols",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T8_synthesis",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "tokens_total": 756822,
+      "tool_calls": {
+        "Agent": 3,
+        "Bash": 49,
+        "TaskCreate": 8,
+        "TaskUpdate": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 742348,
+        "output_tokens": 14474
+      }
+    },
+    "final_transcript_sha256": "0d48f1e20d7ce0ed8f4640abdd60364da08aef9a442f3dcb11b35e1935b63eb4",
+    "launched_at": 1797892737.6549513,
+    "metrics": {
+      "assistant_turns": 46,
+      "duplicate_assistant_events": 46,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "I've secured the first task — now gathering verified sources for both assignments.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-c2-run-work/b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "agent-aalpha-b7d39765fa5f6a60.jsonl": {
+          "assistant_turns": 13,
+          "tokens": 208272,
+          "tools": {
+            "Bash": 13
+          }
+        },
+        "agent-abeta-d227d2bc7a327c40.jsonl": {
+          "assistant_turns": 9,
+          "tokens": 138430,
+          "tools": {
+            "Bash": 9
+          }
+        },
+        "agent-agamma-eb85cc21de4ea8d4.jsonl": {
+          "assistant_turns": 9,
+          "tokens": 142590,
+          "tools": {
+            "Bash": 15
+          }
+        },
+        "b465b781-1343-42c1-83b9-622103efc1e6.jsonl": {
+          "assistant_turns": 15,
+          "tokens": 267530,
+          "tools": {
+            "Agent": 3,
+            "Bash": 12,
+            "TaskCreate": 8,
+            "TaskUpdate": 1
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 3,
+      "synthetic_assistant_events_skipped": 0,
+      "task_ops": [
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T1_durable_workflows",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T2_message_brokers",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T3_distributed_actors",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T4_durability_primitives",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T5_multi_agent_frameworks",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T6_minimalist_swarms",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T7_agent_protocols",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T8_synthesis",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "tokens_total": 756822,
+      "tool_calls": {
+        "Agent": 3,
+        "Bash": 49,
+        "TaskCreate": 8,
+        "TaskUpdate": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 742348,
+        "output_tokens": 14474
+      }
+    },
+    "raw": {
+      "dest": "/tmp/mansio-it2-c2/run/native_raw",
+      "files": [
+        "/tmp/mansio-it2-c2/run/native_raw/b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+        "/tmp/mansio-it2-c2/run/native_raw/b465b781-1343-42c1-83b9-622103efc1e6/subagents/agent-aalpha-b7d39765fa5f6a60.jsonl",
+        "/tmp/mansio-it2-c2/run/native_raw/b465b781-1343-42c1-83b9-622103efc1e6/subagents/agent-aalpha-b7d39765fa5f6a60.meta.json",
+        "/tmp/mansio-it2-c2/run/native_raw/b465b781-1343-42c1-83b9-622103efc1e6/subagents/agent-abeta-d227d2bc7a327c40.jsonl",
+        "/tmp/mansio-it2-c2/run/native_raw/b465b781-1343-42c1-83b9-622103efc1e6/subagents/agent-abeta-d227d2bc7a327c40.meta.json",
+        "/tmp/mansio-it2-c2/run/native_raw/b465b781-1343-42c1-83b9-622103efc1e6/subagents/agent-agamma-eb85cc21de4ea8d4.jsonl",
+        "/tmp/mansio-it2-c2/run/native_raw/b465b781-1343-42c1-83b9-622103efc1e6/subagents/agent-agamma-eb85cc21de4ea8d4.meta.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/.lock",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/1.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/2.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/3.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/4.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/5.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/6.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/7.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tasks/8.json",
+        "/tmp/mansio-it2-c2/run/native_raw/team/config.json",
+        "/tmp/mansio-it2-c2/run/native_raw/tmux_capture.txt"
+      ],
+      "session_short": "b465b781"
+    },
+    "run_dir": "/tmp/mansio-it2-c2/run",
+    "session_id": "b465b781-1343-42c1-83b9-622103efc1e6",
+    "wait": {
+      "budget_breaches": [
+        "tokens 756822 > 750000"
+      ],
+      "budget_exceeded": true,
+      "pane_tail": "o, write `<run_dir>/report.md` as well and return the final summary.\n\n  Thought for 2s\n\n● Launching your hybrid durability review — setting up the team and evidence pipelines now.\n\n  Thought for 4s, listed 1 directory, ran 2 shell commands · 1 failed\n\n● Team formation is underway — briefing specialists on their evidence assignments.\n\n● 3 background agents launched (↓ to manage)\n   ├ @alpha\n   ├ @beta\n   └ @gamma\n\n  Thought for 1m 13s, listed 1 directory, ran 3 shell commands\n\n● My initial review is showing mixed progress — I'll generate the remaining evidence files to keep us on schedule.\n\n● More SHAs\n  ⎿  $ git ls-remote https://github.com/microsoft/autogen HEAD 2>&1 | head -1\n     git ls-remote https://github.com/langchain-ai/langgraph HEAD 2>&1 | head -1\n     git ls-remote https://github.com/crewAIInc/crewAI HEAD 2>&1 | head -1\n     git ls-remote https://github.com/openai/swarm HEAD 2>&1 | head -1\n     git ls-remote …\n\n✶ Fermenting… (10m 52s · ↓ 3.6k tokens · still thinking with low effort)\n  ⎿  ◻ T1_durable_workflows\n     ◻ T2_message_brokers\n     ◻ T3_distributed_actors\n     ◻ T4_durability_primitives\n     ◻ T5_multi_agent_frameworks\n     … +3 tasks (open)\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tasks · ← 1 agent · ↓ to manage\n\n  ● main\n  ◯ alpha  Spawn alpha                                                                                                                                                                                                 9m 32s · ↓ 20.4k tokens\n  ◯ gamma  Spawn gamma                                                                                                                                                                                                 9m 32s · ↓ 19.0k tokens\n  ◯ beta   Spawn beta                                                                                                                                                                                                  9m 32s · ↓ 19.5k tokens\n",
+      "reasons": [
+        "budget_exceeded"
+      ],
+      "timeout": false,
+      "wall_s": 657.319
+    },
+    "work_dir": "/tmp/mansio-it2-c2/run/work"
+  },
+  "send_messages": [],
+  "source": {
+    "branch": "research/claude-native-three-arm-v2",
+    "dirty": false,
+    "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+  },
+  "task_ops": [
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T1_durable_workflows",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T2_message_brokers",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T3_distributed_actors",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T4_durability_primitives",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T5_multi_agent_frameworks",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T6_minimalist_swarms",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T7_agent_protocols",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T8_synthesis",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "b465b781-1343-42c1-83b9-622103efc1e6.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": null,
+      "taskId": "8",
+      "tool": "TaskUpdate"
+    }
+  ],
+  "tasks": [
+    {
+      "artifact": null,
+      "attempt": 2,
+      "claim_owner": "hybrid-alpha",
+      "dependencies": [],
+      "fence": 3,
+      "kind": "literature",
+      "lease_until_ms": 1797893347337,
+      "project": "P1",
+      "result": null,
+      "revision": 4,
+      "status": "claimed",
+      "task_id": "T1_durable_workflows"
+    },
+    {
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": null,
+      "dependencies": [],
+      "fence": 1,
+      "kind": "literature",
+      "lease_until_ms": null,
+      "project": "P1",
+      "result": null,
+      "revision": 3,
+      "status": "pending",
+      "task_id": "T2_message_brokers"
+    },
+    {
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": null,
+      "dependencies": [],
+      "fence": 2,
+      "kind": "literature",
+      "lease_until_ms": null,
+      "project": "P1",
+      "result": null,
+      "revision": 3,
+      "status": "pending",
+      "task_id": "T3_distributed_actors"
+    },
+    {
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": null,
+      "dependencies": [],
+      "fence": 1,
+      "kind": "literature",
+      "lease_until_ms": null,
+      "project": "P1",
+      "result": null,
+      "revision": 3,
+      "status": "pending",
+      "task_id": "T4_durability_primitives"
+    },
+    {
+      "artifact": null,
+      "attempt": 0,
+      "claim_owner": null,
+      "dependencies": [],
+      "fence": 0,
+      "kind": "literature",
+      "lease_until_ms": null,
+      "project": "P2",
+      "result": null,
+      "revision": 1,
+      "status": "pending",
+      "task_id": "T5_multi_agent_frameworks"
+    },
+    {
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": null,
+      "dependencies": [],
+      "fence": 1,
+      "kind": "literature",
+      "lease_until_ms": null,
+      "project": "P2",
+      "result": null,
+      "revision": 3,
+      "status": "pending",
+      "task_id": "T6_minimalist_swarms"
+    },
+    {
+      "artifact": null,
+      "attempt": 0,
+      "claim_owner": null,
+      "dependencies": [],
+      "fence": 0,
+      "kind": "literature",
+      "lease_until_ms": null,
+      "project": "P2",
+      "result": null,
+      "revision": 1,
+      "status": "pending",
+      "task_id": "T7_agent_protocols"
+    },
+    {
+      "artifact": null,
+      "attempt": 0,
+      "claim_owner": null,
+      "dependencies": [
+        "T1_durable_workflows",
+        "T2_message_brokers",
+        "T3_distributed_actors",
+        "T4_durability_primitives",
+        "T5_multi_agent_frameworks",
+        "T6_minimalist_swarms",
+        "T7_agent_protocols"
+      ],
+      "fence": 0,
+      "kind": "synthesis",
+      "lease_until_ms": null,
+      "project": "BOTH",
+      "result": null,
+      "revision": 1,
+      "status": "pending",
+      "task_id": "T8_synthesis"
+    }
+  ],
+  "tokens_total": 756822,
+  "tool_calls": {
+    "Agent": 3,
+    "Bash": 49,
+    "TaskCreate": 8,
+    "TaskUpdate": 1
+  },
+  "wait": {
+    "budget_breaches": [
+      "tokens 756822 > 750000"
+    ],
+    "budget_exceeded": true,
+    "pane_tail": "o, write `<run_dir>/report.md` as well and return the final summary.\n\n  Thought for 2s\n\n● Launching your hybrid durability review — setting up the team and evidence pipelines now.\n\n  Thought for 4s, listed 1 directory, ran 2 shell commands · 1 failed\n\n● Team formation is underway — briefing specialists on their evidence assignments.\n\n● 3 background agents launched (↓ to manage)\n   ├ @alpha\n   ├ @beta\n   └ @gamma\n\n  Thought for 1m 13s, listed 1 directory, ran 3 shell commands\n\n● My initial review is showing mixed progress — I'll generate the remaining evidence files to keep us on schedule.\n\n● More SHAs\n  ⎿  $ git ls-remote https://github.com/microsoft/autogen HEAD 2>&1 | head -1\n     git ls-remote https://github.com/langchain-ai/langgraph HEAD 2>&1 | head -1\n     git ls-remote https://github.com/crewAIInc/crewAI HEAD 2>&1 | head -1\n     git ls-remote https://github.com/openai/swarm HEAD 2>&1 | head -1\n     git ls-remote …\n\n✶ Fermenting… (10m 52s · ↓ 3.6k tokens · still thinking with low effort)\n  ⎿  ◻ T1_durable_workflows\n     ◻ T2_message_brokers\n     ◻ T3_distributed_actors\n     ◻ T4_durability_primitives\n     ◻ T5_multi_agent_frameworks\n     … +3 tasks (open)\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tasks · ← 1 agent · ↓ to manage\n\n  ● main\n  ◯ alpha  Spawn alpha                                                                                                                                                                                                 9m 32s · ↓ 20.4k tokens\n  ◯ gamma  Spawn gamma                                                                                                                                                                                                 9m 32s · ↓ 19.0k tokens\n  ◯ beta   Spawn beta                                                                                                                                                                                                  9m 32s · ↓ 19.5k tokens\n",
+    "reasons": [
+      "budget_exceeded"
+    ],
+    "timeout": false,
+    "wall_s": 657.319
+  }
+}

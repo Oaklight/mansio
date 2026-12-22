@@ -1,0 +1,178 @@
+{
+  "counts": {
+    "emails": 2,
+    "home_paths": 334
+  },
+  "files": [
+    {
+      "original_sha256": "7f4d1e73da8a8cce4535d102db95388a057912b215fc5c4919d7d4d9853a3eec",
+      "path": "arm_result.json",
+      "redactions": {
+        "home_paths": 4
+      },
+      "sanitized_sha256": "a97ea9c47e1631e1fe06784027d7df9028d91d6a958861856291b9dc07d1a7e0"
+    },
+    {
+      "original_sha256": "43d351d04521f0f85173aed890a30fce02e9a4fd4ee5d18044ed1025c30cc1ad",
+      "path": "evidence/T2_message_brokers.json",
+      "redactions": {},
+      "sanitized_sha256": "b6a467e05863003a20cd3a9ca68d605eb005143dae7c689fb5a87fbc7158c887"
+    },
+    {
+      "original_sha256": "d2db3e7801c2b8a604dae856c2644cedd2a8512ceaa306db8a547e867068ebe0",
+      "path": "evidence/T3_distributed_actors.json",
+      "redactions": {},
+      "sanitized_sha256": "b48605b3caeae5a9b5c8df5a7b3e59e27438b7f8ebec47f68bcae58e0e755950"
+    },
+    {
+      "original_sha256": "6a83c791ed21d2552fe5dc98959e70a467679f63d6ee846673810af0080a19aa",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7/subagents/agent-aalpha-54e6cfb46efe861c.jsonl",
+      "redactions": {
+        "home_paths": 108
+      },
+      "sanitized_sha256": "d7e4957d5d58d0f4c91615ff691c57f6cd42445c26493c27e2feec67cc56ff1c"
+    },
+    {
+      "original_sha256": "da7cd1a64dd47a4909ac3eec84598838c36e0e8f34155d0694f17b8bcb83cda6",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7/subagents/agent-aalpha-54e6cfb46efe861c.meta.json",
+      "redactions": {},
+      "sanitized_sha256": "22bc44682761474ec24a68c2469af51403eabbc09d815f98f50bb0ab61e9ce5f"
+    },
+    {
+      "original_sha256": "f2735d30a6f134d5c6690d1a2e7070908eee94800ddb47ee7472501605d0d333",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7/subagents/agent-abeta-f1f1e3b534b90360.jsonl",
+      "redactions": {
+        "home_paths": 75
+      },
+      "sanitized_sha256": "8f8b452142566a3d08af5e8095d6dba5d4e7ac95de2c9cecba445bca7b9d5266"
+    },
+    {
+      "original_sha256": "4813bca41e176345ce08a6948e771f81935014c52070e3695b08b6f4a1cb5708",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7/subagents/agent-abeta-f1f1e3b534b90360.meta.json",
+      "redactions": {},
+      "sanitized_sha256": "137c6b0b990ffad8fb8f2d92570269880c294b32b9edfa813f4ecf055ef5c4e9"
+    },
+    {
+      "original_sha256": "7956a7846c22aba1e4f027e0455f425d4dc4823857c5e1e5d29228a60b64df3a",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7/subagents/agent-agamma-74c1d06647431429.jsonl",
+      "redactions": {
+        "emails": 2,
+        "home_paths": 60
+      },
+      "sanitized_sha256": "df80c20d6c345829617eb95fc5ab984e1d1922b69e6db06e57369bba5d54efde"
+    },
+    {
+      "original_sha256": "77881d7ea132553d4c05e68b55ad7879ea283383831faa5a534d68060a766f66",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7/subagents/agent-agamma-74c1d06647431429.meta.json",
+      "redactions": {},
+      "sanitized_sha256": "ebe6a752032a1392c59dcd2841b8a3eea68bb61c74a1eeab8afa657c27542c52"
+    },
+    {
+      "original_sha256": "ae008cff4c2d7e4851977459bbfbea592219900084b90e566de8821052370e6e",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7/tool-results/b3e6qziqt.txt",
+      "redactions": {
+        "home_paths": 25
+      },
+      "sanitized_sha256": "f26122d00d73d3329e95e98fad8ef5ec0393ed2629b3103d8c913a9ba1369170"
+    },
+    {
+      "original_sha256": "6405462b619c51d527f5cb302215e37735761cb9a8800e5eb9121f3a8cf6a209",
+      "path": "native_raw/1faf3e78-7829-407a-bbe0-e4b421813da7.jsonl",
+      "redactions": {
+        "home_paths": 42
+      },
+      "sanitized_sha256": "c5441fb2abd19e4cb16e22293d895fcb9331900cc57fe3e6c4d29fb4060f2128"
+    },
+    {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "native_raw/tasks/.lock",
+      "redactions": {},
+      "sanitized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_sha256": "0c7c9aba659309fb995458d94a0e5cc6a84d17e14f4b0c928cdbe1545630912e",
+      "path": "native_raw/tasks/1.json",
+      "redactions": {},
+      "sanitized_sha256": "460662ea3cdc55eec0c6c9d224cbcec1c8c7a5c0006becfa651683b545c88856"
+    },
+    {
+      "original_sha256": "0264e3944275278b6fff2c5df00994ddf00c9b75d4f7c2cb19313dcebd65c79c",
+      "path": "native_raw/tasks/2.json",
+      "redactions": {},
+      "sanitized_sha256": "4188d68868320c60257e099250f7185c6a128160fcd634cae7645368b31f871c"
+    },
+    {
+      "original_sha256": "27585dc427ac8ed1a185d30a392816cc4918e7d0bd82d5fb21ae9fab12aca544",
+      "path": "native_raw/tasks/3.json",
+      "redactions": {},
+      "sanitized_sha256": "d1fa7f7fd46772fe008436e5612b5828e3138722699665946da563d1e009b04c"
+    },
+    {
+      "original_sha256": "d45c980fd2c3c50aa7e6416efa6e86305d3f1445eb41b77bcc1303aedbdb8218",
+      "path": "native_raw/tasks/4.json",
+      "redactions": {},
+      "sanitized_sha256": "624e50cf3387262ee79bf677841efbe40d6096c5c3a76130b6bfc73b3c5a49ff"
+    },
+    {
+      "original_sha256": "04a2cb3ad906e42c2f3b2fe5f54cfdf0c8a8c2f3660a365c470bf8c57655f24d",
+      "path": "native_raw/tasks/5.json",
+      "redactions": {},
+      "sanitized_sha256": "65b976094e39fbee03109df3b139e57c38faf517f6963b328af08d89b889bfdb"
+    },
+    {
+      "original_sha256": "13f567a697d9bbd7b6c1933c9a1dc7d323cc4d08c0c9f6607a5591c3e547a5a0",
+      "path": "native_raw/tasks/6.json",
+      "redactions": {},
+      "sanitized_sha256": "9a45aa324c4e533749207280b435b2db7ac140cf540bdbee999530731db5db4e"
+    },
+    {
+      "original_sha256": "415af693204bb9d3575b49e0f832e41e459c7a0135e08d3154c510d5939cdc83",
+      "path": "native_raw/tasks/7.json",
+      "redactions": {},
+      "sanitized_sha256": "f567e211dc69f2506bfb0f723203173a0449f6f66959655c45932fa7002b318c"
+    },
+    {
+      "original_sha256": "551345bc40c794e651dc06859160cc67f58018c0ae47c9a5cc98fc5c50d237ec",
+      "path": "native_raw/tasks/8.json",
+      "redactions": {},
+      "sanitized_sha256": "206bb80fb0931c3f80d0aba62af11f59ed798bcd600e5458c9ea9c0c761074bc"
+    },
+    {
+      "original_sha256": "702c88359123f6b137d3fa80c2c98d8a14aadf26bda90f0dee5f9dab4e9a925c",
+      "path": "native_raw/team/config.json",
+      "redactions": {},
+      "sanitized_sha256": "f8ee29465df69078b45668bcc747ceed0b8745ba80845a5472f3f9b8c0090ade"
+    },
+    {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "native_raw/tmux_capture.txt",
+      "redactions": {},
+      "sanitized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_sha256": "93e80234923769998418540257e9d1ea5ddb0b374ef4e0c508715dfdc1e454c3",
+      "path": "prompt.txt",
+      "redactions": {
+        "home_paths": 12
+      },
+      "sanitized_sha256": "b5dd78659ed9c248c0f714013c504f2895211031e549ef29da3ea4a9a0cc14aa"
+    },
+    {
+      "original_sha256": "5b031c01eb78358d90e6d6f061c64518d0fa1404a36b74346f35e6dd83c46611",
+      "path": "run_summary.json",
+      "redactions": {
+        "home_paths": 8
+      },
+      "sanitized_sha256": "fb7574df0a13c98a50dc548431bfde42a22ac6df0e2401a958ba59a5885c3cc1"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/arms/C_hybrid",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results/C_hybrid"
+}

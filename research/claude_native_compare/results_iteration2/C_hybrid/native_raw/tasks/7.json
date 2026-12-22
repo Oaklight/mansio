@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "Project P2 agent-coordination. Agent protocols: MCP and A2A. Dependencies: none",
+  "id": "7",
+  "status": "pending",
+  "subject": "T7_agent_protocols"
+}

@@ -1,0 +1,50 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository openai/swarm has archived=false, disabled=false, default_branch main, and description noting it is managed by OpenAI Solution team; README states Swarm is now replaced by the OpenAI Agents SDK and recommends migration for production use",
+      "date_text": "2026-04-15",
+      "relevance": "Establishes deprecation/supersession status critical for Mansio framework selection - Swarm is educational not production",
+      "source_title": "OpenAI Swarm GitHub repository metadata",
+      "url": "https://api.github.com/repos/openai/swarm"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "R1 recovery probe complete - repo verified deprecated via README, commit 6af0b confirmed"
+    }
+  ],
+  "notes_markdown": "Verified via curl on 2026-12-21. `archived` field is `false` but README IMPORTANT admonition says replaced by openai-agents-python. Commit 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 verified via `GET /repos/openai/swarm/commits/{sha}` returning matching SHA with message 'Pin pre-commit hook revisions to immutable commits (#83)'. Sources: https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md",
+  "project": "P2",
+  "repositories": [
+    {
+      "agent_communication": "Direct function-call handoff within single process",
+      "agent_membership": "Static in-process Agent objects with handoff functions; no dynamic membership protocol",
+      "claim_lease_ack": "No claim/lease/ack mechanism",
+      "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+      "crash_recovery": "No crash recovery; ephemeral client execution",
+      "dependency_graph": "No dependency graph; linear agent handoff chain",
+      "durable_state": "No durable state - stateless between calls, no persistence layer",
+      "dynamic_delegation": "Handoff via returning Agent from function tool; client-side only",
+      "execution_model": "Synchronous client-side orchestration via Swarm.run() over Chat Completions API; no server/distributed execution",
+      "gaps": [
+        "No durability or fault tolerance",
+        "No multi-host support",
+        "Not production maintained - superseded by Agents SDK"
+      ],
+      "multi_host_topology": "Single-host client library only",
+      "ref": "main",
+      "repo": "openai/swarm",
+      "source_paths": [
+        "swarm/core.py:1-50",
+        "README.md:1-30"
+      ],
+      "url": "https://github.com/openai/swarm"
+    }
+  ],
+  "subtasks": [],
+  "summary": "OpenAI Swarm (openai/swarm) is publicly accessible but functionally deprecated: the GitHub API reports archived=false yet the README declares Swarm is replaced by the production OpenAI Agents SDK and recommends migration, with commit 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 verified via the commits API.",
+  "task_id": "R1_recovery_probe"
+}
