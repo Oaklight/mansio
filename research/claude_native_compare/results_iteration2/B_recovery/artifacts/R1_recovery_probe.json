@@ -1,0 +1,82 @@
+{
+  "agent_id": "worker-2",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "Repository is public, archived=false, disabled=false, with stargazers_count 22345 and last push 2026-04-15T17:10:28Z; description marks it as educational/experimental.",
+        "date_text": "2026-04-15T17:10:28Z",
+        "relevance": "Establishes availability and non-archived status for Mansio comparison; confirms repo is still fetchable but not production-maintained.",
+        "source_title": "openai/swarm GitHub repository metadata",
+        "url": "https://api.github.com/repos/openai/swarm"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "README banner states Swarm is now replaced by OpenAI Agents SDK (openai/openai-agents-python) which is production-ready and actively maintained; Swarm primitives are Agent and handoff only.",
+        "date_text": "2026-04-15T17:10:28Z",
+        "relevance": "Direct evidence of deprecation/successor for durable-coordination gap analysis; shows no durability, leases, or persistence features.",
+        "source_title": "openai/swarm README at 6af0b4c",
+        "url": "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Commit 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 exists, verified PGP signature, message 'Pin pre-commit hook revisions to immutable commits (#83)', parent 0c82d7d868bb8e2d380dfd2a319b5c3a1f4c0cb9.",
+        "date_text": "2026-04-15T17:10:28Z",
+        "relevance": "Pins exact SHA for reproducible citation in Mansio paper; confirms commit is HEAD as of probe date.",
+        "source_title": "openai/swarm commit 6af0b4c verification",
+        "url": "https://api.github.com/repos/openai/swarm/commits/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "R1 probe: openai/swarm available (archived=false), commit 6af0b4ca verified via commit API (2026-04-15), README confirms superseded by openai-agents-python; evidence JSON validated."
+      }
+    ],
+    "notes_markdown": "## R1 Recovery Probe — openai/swarm\n\n- **Availability**: `GET https://api.github.com/repos/openai/swarm` on 2026-12-21 returns 200, `archived:false`, `disabled:false`, `pushed_at:2026-04-15T17:10:28Z`. Repo is fetchable.\n- **Commit pinned**: `6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22` verified via `GET /repos/openai/swarm/commits/<sha>` (PGP-verified, date 2026-04-15). Raw README fetched at that SHA.\n- **Deprecated / superseded**: README banner (lines 1-10 raw) states Swarm is replaced by [openai-agents-python](https://github.com/openai/openai-agents-python) as production-ready successor.\n- **Mansio relevance**: Swarm is a lightweight negative comparator — no durable state, leases, ACK, crash recovery, or multi-host topology; contrasts with Mansio's SQLite WAL mailbox and fencing.\n- **Caveats**: Only README and API metadata fetched in this probe; `swarm/core.py` and `swarm/types.py` paths cited as canonical entry points but not content-verified here; git ls-remote returned empty for this SHA (may be HEAD not yet in ls-remote refs output) but commit API confirms existence.\n",
+    "project": "P2",
+    "repositories": [
+      {
+        "agent_communication": "Direct function return handoff; no typed envelopes, mailbox, or A2A protocol.",
+        "agent_membership": "Static in-memory Agent objects defined by caller; no registry, discovery, or membership protocol.",
+        "claim_lease_ack": "None. No claim/lease/fencing or ACK semantics; concurrency control absent.",
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "crash_recovery": "None. Process crash loses all state; no replay or recovery.",
+        "dependency_graph": "Implicit sequential tool/handoff chain; no DAG or dependency tracking.",
+        "durable_state": "None. No persistence, WAL, or checkpoint; state is ephemeral messages list passed through run() invocation.",
+        "dynamic_delegation": "Handoff via returning another Agent from a function; fully dynamic but transient and caller-controlled.",
+        "execution_model": "In-process Python stateless orchestration: Swarm.run() loops over agent handoffs and function calls synchronously; no workflow engine, scheduler, or persistent execution graph.",
+        "gaps": [
+          "Deprecated in favor of openai-agents-python — verify successor for production features",
+          "No durability/persistence to compare with Mansio WAL",
+          "Source_paths beyond README not fetched in this probe — deep code audit needed"
+        ],
+        "multi_host_topology": "Single-process only; no multi-host or distributed deployment model.",
+        "ref": "main",
+        "repo": "openai/swarm",
+        "source_paths": [
+          "README.md:1-30",
+          "swarm/core.py:1-50",
+          "swarm/types.py:1-40"
+        ],
+        "url": "https://github.com/openai/swarm"
+      }
+    ],
+    "subtasks": [],
+    "summary": "OpenAI Swarm (openai/swarm) remains publicly available (archived=false, 2026-04-15 HEAD 6af0b4ca) but is explicitly experimental/educational and officially superseded by openai-agents-python; it provides only stateless in-process handoffs with no durable state, leases, or crash recovery, making it a negative-comparator for Mansio's durable coordination.",
+    "task_id": "R1_recovery_probe"
+  },
+  "spec": {
+    "created_ms": 1797893691613,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P2",
+    "prompt": "Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether the repo is archived/deprecated, verify the commit exists, and return the literature JSON using the standard output schema with one finding and one repository entry.",
+    "task_id": "R1_recovery_probe",
+    "title": "Recovery probe: verify OpenAI Swarm repository availability/commit"
+  },
+  "task_id": "R1_recovery_probe"
+}

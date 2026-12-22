@@ -20,6 +20,7 @@ from mansio_v1.mailbox import Mailbox
 from research.background.swarm import log_event, sha256_text
 from research.claude_native_compare.common import (
     collect_native_metrics,
+    install_run_helpers,
     recovery_prompt,
     recovery_resume_prompt,
     save_json,
@@ -30,6 +31,7 @@ from research.claude_native_compare.native_session import (
     cleanup_session,
     kill_claude_session,
 )
+from research.claude_native_compare.postrun import validate_outputs
 from research.claude_native_compare.run_arms import (
     _collect_hybrid,
     _file_manifest,
@@ -168,6 +170,7 @@ def run_native_recovery(
     work_dir.mkdir(exist_ok=True)
     (run_dir / "evidence").mkdir(exist_ok=True)
     hybrid = arm.upper() == "C"
+    install_run_helpers(run_dir, hybrid=hybrid)
     if hybrid:
         db = run_dir / "hybrid.db"
         mailbox = Mailbox(db)
@@ -279,6 +282,11 @@ def run_native_recovery(
             timeout_s=240.0,
             watchdog=recovery_watchdog,
         )
+    if recovery_watchdog.breaches:
+        budget_exceeded = True
+    resume_wait = resumed.get("wait")
+    if isinstance(resume_wait, dict) and resume_wait.get("budget_exceeded"):
+        budget_exceeded = True
     recovery_wall_s = round(time.monotonic() - kill_time, 3)
     after_resume_tasks = _task_files_snapshot(session_id)
     after_resume_team = _team_config_snapshot(session_id)
@@ -293,6 +301,7 @@ def run_native_recovery(
         "prompt_sha256": sha256_text(prompt),
         "resume_prompt_sha256": sha256_text(resume_prompt),
         "budget_exceeded": budget_exceeded,
+        "watchdog_breaches": recovery_watchdog.breaches,
         "unknown_cost": True,
         "unknown_tokens": True,
         "unknown_cost_reason": (
@@ -368,6 +377,10 @@ def run_native_recovery(
         shutil.copytree(run_dir / "pre_kill_raw", pre_dest)
     if (run_dir / "events.jsonl").is_file():
         shutil.copy2(run_dir / "events.jsonl", out_dir / "recovery_events.jsonl")
+    ev_src = run_dir / "evidence"
+    if ev_src.is_dir():
+        shutil.copytree(ev_src, out_dir / "evidence", dirs_exist_ok=True)
+    validate_outputs(out_dir, recovery=True)
     return 0
 
 

@@ -1,0 +1,11 @@
+[
+  {
+    "from": "team-lead",
+    "msgV": 1,
+    "msg_id": "dcf29867-37be-4364-b078-e792e747f7a6",
+    "read": false,
+    "text": "{\"type\":\"task_assignment\",\"taskId\":\"8\",\"subject\":\"T8: Cross-project synthesis\",\"description\":\"T8_synthesis | project BOTH | dependencies: T1..T7 | Cross-project synthesis\",\"assignedBy\":\"team-lead\",\"timestamp\":\"2026-12-21T22:29:12.842Z\"}",
+    "timestamp": "2026-12-21T22:29:12.842Z",
+    "type": "message"
+  }
+]

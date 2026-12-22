@@ -26,6 +26,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -124,6 +125,7 @@ Return ONLY one JSON object (no markdown fence, no prose):
 {{
   "task_id": "{task_id}",
   "kind": "literature",
+  "project": "{project}",
   "summary": "one-paragraph synthesis for this task",
   "findings": [
     {{"source_title": "...", "url": "https://github.com/... or docs URL",
@@ -134,7 +136,7 @@ Return ONLY one JSON object (no markdown fence, no prose):
   ],
   "repositories": [
     {{"repo": "owner/name", "url": "https://github.com/owner/name",
-      "commit": "verified full commit SHA or 'unverified'",
+      "commit": "verified full 40-char lowercase hex SHA or exact 'unverified'",
       "ref": "tag/branch if verified",
       "source_paths": ["path/to/file:lines"],
       "execution_model": "...", "durable_state": "...",
@@ -149,9 +151,9 @@ Return ONLY one JSON object (no markdown fence, no prose):
   "messages": [{{"recipient": "coordinator", "text": "evidence summary"}}]
 }}
 Include 2-4 verified findings and at least one verified repository deep-dive
-when your task names GitHub repos.  You may add 0-2 follow-up `subtasks` (same
-schema as literature tasks, with dependencies) if a concrete verification gap
-should be delegated; otherwise leave `subtasks` empty.
+when your task names GitHub repos.  This is a fixed matched workload: do not
+create follow-up subtasks; return `"subtasks": []` and put remaining
+verification gaps in the repository `gaps` field and `notes_markdown`.
 """
 
 SYNTHESIS_PROMPT = """\
@@ -178,9 +180,11 @@ Return ONLY one JSON object (no markdown fence, no prose):
 {{
   "task_id": "{task_id}",
   "kind": "synthesis",
+  "project": "BOTH",
   "summary": "short executive summary",
   "report_markdown": "# ... full markdown review with sections, repository comparison matrix (repo, pinned commit/tag, execution model, durable state, claim/lease/ack, membership, delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps), citation table (URL, date/commit, precise claim, relevance), design lessons for Mansio, Related Work notes for mansio-paper, gaps and caveats ...",
-  "messages": [{{"recipient": "coordinator", "text": "synthesis complete"}}]
+  "messages": [{{"recipient": "coordinator", "text": "synthesis complete"}}],
+  "subtasks": []
 }}
 """
 
@@ -282,7 +286,26 @@ def validate_subtask_entries(
     return errors
 
 
-def validate_result(kind: str, result: dict[str, Any]) -> list[str]:
+def validate_result(
+    kind: str,
+    result: dict[str, Any],
+    *,
+    expected_task_id: str | None = None,
+    strict_contract: bool | None = None,
+) -> list[str]:
+    if strict_contract is None:
+        strict_contract = os.environ.get("MANSIO_EVIDENCE_CONTRACT_V2", "") in (
+            "1",
+            "true",
+            "TRUE",
+            "yes",
+        )
+    if strict_contract and kind in ("literature", "synthesis"):
+        from research.claude_native_compare.evidence_contract import (
+            validate_evidence,
+        )
+
+        return validate_evidence(kind, result, expected_task_id=expected_task_id)
     errors: list[str] = []
     if kind == "objective":
         subtasks = result.get("subtasks")
@@ -489,6 +512,7 @@ def build_prompt(
                 objective=objective,
                 inbox=inbox,
                 access_date=access_date,
+                project=str(spec.get("project") or ""),
             )
     extra = constraints or os.environ.get("MANSIO_B_CONSTRAINTS", "")
     if extra.strip():
@@ -496,10 +520,14 @@ def build_prompt(
     return prompt
 
 
+def _session_transcript_path(work_dir: Path, session_id: str) -> Path:
+    slug = re.sub(r"[^A-Za-z0-9]", "-", str(work_dir.resolve()))
+    return Path.home() / ".claude" / "projects" / slug / f"{session_id}.jsonl"
+
+
 def _transcript_message_models(work_dir: Path, session_id: str) -> dict[str, Any]:
     """Read authoritative message.model values from a persisted CLI transcript."""
-    slug = re.sub(r"[^A-Za-z0-9]", "-", str(work_dir.resolve()))
-    path = Path.home() / ".claude" / "projects" / slug / f"{session_id}.jsonl"
+    path = _session_transcript_path(work_dir, session_id)
     if not path.is_file():
         return {
             "transcript_path": str(path),
@@ -519,6 +547,8 @@ def _transcript_message_models(work_dir: Path, session_id: str) -> dict[str, Any
             continue
         message = event.get("message") or {}
         if not isinstance(message, dict):
+            continue
+        if message.get("model") == "<synthetic>":
             continue
         key = (
             message.get("id")
@@ -559,7 +589,30 @@ def real_claude_call(
             "TRUE",
             "yes",
         )
-    session_id = str(uuid.uuid4()) if persist_session else None
+    session_id: str | None = None
+    session_mode = "none"
+    if persist_session:
+        work_dir = calls_dir / f"{agent_id}-session"
+        work_dir.mkdir(parents=True, exist_ok=True)
+        session_file = calls_dir / f"{agent_id}.session_id"
+        existing_id = (
+            session_file.read_text(encoding="utf-8").strip()
+            if session_file.is_file()
+            else ""
+        )
+        transcript = (
+            _session_transcript_path(work_dir, existing_id) if existing_id else None
+        )
+        if existing_id and transcript is not None and transcript.is_file():
+            session_id = existing_id
+            session_mode = "resume"
+        else:
+            session_id = str(uuid.uuid4())
+            session_mode = "new"
+            session_file.write_text(session_id + "\n", encoding="utf-8")
+    else:
+        work_dir = calls_dir / f"{agent_id}-{task_id}-{attempt}"
+        work_dir.mkdir(parents=True, exist_ok=True)
     cmd = [
         args.claude_bin,
         "-p",
@@ -582,11 +635,25 @@ def real_claude_call(
         str(args.max_budget_usd),
     ]
     if session_id is not None:
-        cmd.extend(["--session-id", session_id])
+        if session_mode == "resume":
+            cmd.extend(["--resume", session_id])
+        else:
+            cmd.extend(["--session-id", session_id])
     else:
         cmd.append("--no-session-persistence")
-    work_dir = calls_dir / f"{agent_id}-{task_id}-{attempt}"
-    work_dir.mkdir(parents=True, exist_ok=True)
+    cost_state_path = calls_dir / f"{agent_id}.cost_state.json"
+    previous_cumulative_cost: float | None = None
+    if cost_state_path.is_file():
+        try:
+            state = json.loads(cost_state_path.read_text(encoding="utf-8"))
+            value = state.get("cumulative_cost_usd")
+            if (
+                state.get("session_id") == session_id
+                and isinstance(value, (int, float))
+            ):
+                previous_cumulative_cost = float(value)
+        except (OSError, json.JSONDecodeError):
+            previous_cumulative_cost = None
     started = time.monotonic()
     timed_out = False
     try:
@@ -623,6 +690,25 @@ def real_claude_call(
             "message_models": [],
         }
     )
+    parsed_total_cost = parsed.get("total_cost_usd") if parsed else None
+    if isinstance(parsed_total_cost, (int, float)):
+        cumulative_cost: float | None = float(parsed_total_cost)
+        prev_for_delta = previous_cumulative_cost or 0.0
+        cost_delta: float | None = round(max(0.0, cumulative_cost - prev_for_delta), 8)
+        cost_state_path.write_text(
+            json.dumps(
+                {
+                    "agent_id": agent_id,
+                    "session_id": session_id,
+                    "cumulative_cost_usd": cumulative_cost,
+                },
+                sort_keys=True,
+            ),
+            encoding="utf-8",
+        )
+    else:
+        cumulative_cost = previous_cumulative_cost
+        cost_delta = None
     raw_record = {
         "agent_id": agent_id,
         "task_id": task_id,
@@ -636,9 +722,16 @@ def real_claude_call(
         "stdout_text": stdout,
         "stderr_text": stderr,
         "session_id": session_id,
+        "session_mode": session_mode,
+        "previous_cumulative_cost_usd": previous_cumulative_cost,
+        "cost_usd_cumulative": cumulative_cost,
+        "cost_usd_delta": cost_delta,
         **transcript_info,
     }
-    raw_path = calls_dir / f"{agent_id}-{task_id}-attempt{attempt}.json"
+    raw_path = (
+        calls_dir
+        / f"{agent_id}-{task_id}-attempt{attempt}-{uuid.uuid4().hex[:8]}.json"
+    )
     raw_path.write_text(json.dumps(raw_record, indent=2, sort_keys=True), encoding="utf-8")
     usage = parsed.get("usage") if parsed else None
     model_usage = parsed.get("modelUsage") if parsed else None
@@ -652,12 +745,15 @@ def real_claude_call(
         "result_text": result_text,
         "usage": usage if isinstance(usage, dict) else {},
         "model_usage": model_usage if isinstance(model_usage, dict) else {},
-        "cost_usd": parsed.get("total_cost_usd") if parsed else None,
+        "cost_usd": cost_delta,
+        "cost_usd_cumulative": cumulative_cost,
+        "previous_cumulative_cost_usd": previous_cumulative_cost,
         "is_error": bool(parsed.get("is_error")) if parsed else True,
         "subtype": parsed.get("subtype") if parsed else "unparsed",
         "num_turns": parsed.get("num_turns") if parsed else None,
         "requested_model": args.model,
         "session_id": session_id,
+        "session_mode": session_mode,
         **transcript_info,
     }
 
@@ -706,7 +802,11 @@ def _make_outgoing(
             continue
         recipient = str(message.get("recipient") or "")
         text = str(message.get("text") or "")
-        if recipient not in (COORDINATOR, *AGENTS, AUDITOR) or not text:
+        from research.claude_native_compare.evidence_contract import (
+            ALLOWED_RECIPIENTS,
+        )
+
+        if recipient not in ALLOWED_RECIPIENTS or not text:
             continue
         msg_id = f"{task_id}-msg-{index}"
         body = Envelope(text=text, artifact=artifact, hop=0).to_body()
@@ -720,6 +820,63 @@ def _make_outgoing(
         )
         message_ids.append(msg_id)
     return outgoing, subtask_ids, message_ids
+
+
+def _start_lease_heartbeat(
+    *,
+    db_path: str,
+    events_path: Path,
+    claim: Claim,
+    lease_ms: int,
+) -> tuple[threading.Event, threading.Thread, dict[str, Any], threading.Lock]:
+    """Renew a claim lease in the background while a model call is in flight."""
+    stop = threading.Event()
+    state: dict[str, Any] = {"claim": claim, "error": None}
+    lock = threading.Lock()
+    interval = max(1.0, min(lease_ms / 3000.0, 30.0))
+
+    def loop() -> None:
+        box = Mailbox(db_path)
+        try:
+            while not stop.wait(interval):
+                with lock:
+                    current = state["claim"]
+                try:
+                    renewed = box.renew(current, lease_ms=lease_ms)
+                except Exception as exc:  # noqa: BLE001
+                    with lock:
+                        state["error"] = str(exc)
+                    log_event(
+                        events_path,
+                        {
+                            "op": "renew_heartbeat_error",
+                            "owner": current.owner,
+                            "task_id": current.message_id,
+                            "fence": current.fence,
+                            "revision": current.revision,
+                            "error": str(exc),
+                        },
+                    )
+                    break
+                with lock:
+                    state["claim"] = renewed
+                log_event(
+                    events_path,
+                    {
+                        "op": "renew_heartbeat",
+                        "owner": renewed.owner,
+                        "task_id": renewed.message_id,
+                        "fence": renewed.fence,
+                        "revision": renewed.revision,
+                        "lease_until_ms": renewed.lease_until_ms,
+                    },
+                )
+        finally:
+            box.close()
+
+    thread = threading.Thread(target=loop, daemon=True)
+    thread.start()
+    return stop, thread, state, lock
 
 
 def run_worker(
@@ -824,6 +981,12 @@ def run_worker(
             result: dict[str, Any] | None = None
             validation_errors: list[str] = []
             working_prompt = prompt
+            hb_stop, hb_thread, hb_state, hb_lock = _start_lease_heartbeat(
+                db_path=args.db,
+                events_path=events_path,
+                claim=claim,
+                lease_ms=args.lease_ms,
+            )
             for attempt in range(1, args.parse_retries + 1):
                 if claude_call is not None:
                     call = claude_call(
@@ -875,6 +1038,11 @@ def run_worker(
                             else 0
                         ),
                         "cost_usd": call.get("cost_usd"),
+                        "cost_usd_cumulative": call.get("cost_usd_cumulative"),
+                        "previous_cumulative_cost_usd": call.get(
+                            "previous_cumulative_cost_usd"
+                        ),
+                        "session_mode": call.get("session_mode"),
                         "raw_path": str(call.get("raw_path", "")),
                         "prompt_sha256": sha256_text(working_prompt),
                     },
@@ -887,7 +1055,9 @@ def run_worker(
                 if candidate_result is None:
                     validation_errors = ["model result is not a JSON object"]
                 else:
-                    validation_errors = validate_result(kind, candidate_result)
+                    validation_errors = validate_result(
+                        kind, candidate_result, expected_task_id=claim.message_id
+                    )
                 if not validation_errors and candidate_result is not None:
                     result = candidate_result
                     break
@@ -907,6 +1077,10 @@ def run_worker(
                     + "; ".join(validation_errors)
                     + "\nReturn ONLY the corrected JSON object."
                 )
+            hb_stop.set()
+            hb_thread.join(timeout=5)
+            if isinstance(hb_state.get("claim"), Claim):
+                claim = hb_state["claim"]
             if result is None:
                 error_result = {
                     "kind": kind,
@@ -1278,7 +1452,7 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
     calls: list[dict[str, Any]] = []
     calls_src = run_dir / "calls"
     if calls_src.is_dir():
-        for path in sorted(calls_src.glob("*.json")):
+        for path in sorted(calls_src.glob("*-attempt*.json")):
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
@@ -1301,7 +1475,7 @@ def export_run(run_dir: Path, out_dir: Path) -> dict[str, Any]:
     raw_dir = out_dir / "raw_calls"
     raw_dir.mkdir(exist_ok=True)
     if calls_src.is_dir():
-        for path in sorted(calls_src.glob("*.json")):
+        for path in sorted(calls_src.glob("*-attempt*.json")):
             shutil.copy2(path, raw_dir / path.name)
     if events_src.is_file():
         shutil.copy2(events_src, out_dir / "events.jsonl")

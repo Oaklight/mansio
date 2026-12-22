@@ -1,0 +1,17 @@
+{
+  "agentType": "gamma",
+  "color": "green",
+  "description": "Spawn gamma",
+  "isBuiltIn": false,
+  "model": "sonnet",
+  "name": "gamma",
+  "permissionMode": "default",
+  "pickedEffortModel": "sonnet",
+  "planModeRequired": false,
+  "requestNonInteractive": true,
+  "requestShape": "background",
+  "spawnDepth": 0,
+  "spawnedAgentType": "general-purpose",
+  "taskKind": "in_process_teammate",
+  "teamName": "session-b465b781"
+}

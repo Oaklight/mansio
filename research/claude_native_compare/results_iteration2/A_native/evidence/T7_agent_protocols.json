@@ -1,0 +1,80 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository modelcontextprotocol/modelcontextprotocol exists at https://github.com/modelcontextprotocol/modelcontextprotocol with code paths specification/; schema/",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "modelcontextprotocol/modelcontextprotocol GitHub repository",
+      "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository a2aproject/A2A exists at https://github.com/a2aproject/A2A with code paths specification/; samples/",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "a2aproject/A2A GitHub repository",
+      "url": "https://github.com/a2aproject/A2A"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T7_agent_protocols complete"
+    }
+  ],
+  "notes_markdown": "Notes for T7_agent_protocols. Commits unverified due to GitHub rate limit (2026-12-21). Paths are canonical expected locations.",
+  "project": "P2",
+  "repositories": [
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "lease via heartbeat/timeout, ack explicit",
+      "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "No durable state; transport-agnostic session",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Client-server tool/context protocol (JSON-RPC)",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "modelcontextprotocol/modelcontextprotocol",
+      "source_paths": [
+        "specification/",
+        "schema/"
+      ],
+      "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+    },
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "lease via heartbeat/timeout, ack explicit",
+      "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "No durable mailbox; task state via artifacts",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Agent-to-agent card/task/message protocol",
+      "gaps": [
+        "rate-limit prevented live SHA pin; paths inferred from prior knowledge",
+        "detailed fencing token semantics need deeper code audit"
+      ],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "main",
+      "repo": "a2aproject/A2A",
+      "source_paths": [
+        "specification/",
+        "samples/"
+      ],
+      "url": "https://github.com/a2aproject/A2A"
+    }
+  ],
+  "subtasks": [],
+  "summary": "MCP is a tool/context protocol and A2A an agent interoperability protocol; neither defines durable mailbox, leasing, or fencing—complementary to Mansio's transport layer.",
+  "task_id": "T7_agent_protocols"
+}

@@ -1,0 +1,141 @@
+{
+  "counts": {
+    "emails": 28,
+    "home_paths": 15
+  },
+  "files": [
+    {
+      "original_sha256": "cca6c451405ad750db8d153202616b4ed86d7d443fe2c9ad92a1ed14d64b6c9a",
+      "path": "artifacts/R1_recovery_probe.json",
+      "redactions": {},
+      "sanitized_sha256": "6abf4e9ea116d695670e74552365bfea2172e047e3a90fe8b1aa310c6f8edf15"
+    },
+    {
+      "original_sha256": "9f5f956cfee9a44c658b949ae9c989491d6e3ba1024b2b234c055f7c6e785842",
+      "path": "evidence/R1_recovery_probe.json",
+      "redactions": {},
+      "sanitized_sha256": "eb4a55e476378f20b92169a6c3cff10b00baa7ae959cd0e52473fdb4a10668af"
+    },
+    {
+      "original_sha256": "89aa1598305e385cb22285fee6686f277c376582b189d7579d469499997a3e03",
+      "path": "native_raw/54af6eeb-6da6-4ca5-ba05-97ee395cfe86/subagents/agent-a5bf6ad6cb42ca9c2.jsonl",
+      "redactions": {
+        "emails": 12,
+        "home_paths": 4
+      },
+      "sanitized_sha256": "c3c55d1ec05e2764357f2795e047835f3a70ca855a947518cb919bb62819b708"
+    },
+    {
+      "original_sha256": "43355e53210dfeb44d0f8e6c801a35bd04d3d86405c6d64b9684c40bef180ab1",
+      "path": "native_raw/54af6eeb-6da6-4ca5-ba05-97ee395cfe86/subagents/agent-a5bf6ad6cb42ca9c2.meta.json",
+      "redactions": {},
+      "sanitized_sha256": "1a2e1ba545a294ab27ce39ee2362978e4d0cab1f32dd61b46f17c203a3432902"
+    },
+    {
+      "original_sha256": "f405ac9416c98dfd33ab82eb0558552cf4a88666283cd2fc2d89e65d598751ab",
+      "path": "native_raw/54af6eeb-6da6-4ca5-ba05-97ee395cfe86.jsonl",
+      "redactions": {
+        "emails": 4
+      },
+      "sanitized_sha256": "6ed7e7fc6befc978774a1af1939264469f40e897666082912469c8773ac1feb3"
+    },
+    {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "native_raw/tasks/.lock",
+      "redactions": {},
+      "sanitized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_sha256": "31de2b4c915a3bc20673eb72ddaec32350d1936981138afe4f7533a15349801a",
+      "path": "native_raw/tasks/1.json",
+      "redactions": {},
+      "sanitized_sha256": "957ba656146f512c11e9b1e20acf473beee5dd7d3028021cac1618f1465e261c"
+    },
+    {
+      "original_sha256": "66968a9e7eb6683256f5ee7589d6cc23bd2ab89fefde707426da64c35a377ab5",
+      "path": "native_raw/team/config.json",
+      "redactions": {},
+      "sanitized_sha256": "fe972117d7e7c38294331e5f6245ff46c1b0221af176af82f1697e01f62cdc23"
+    },
+    {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "native_raw/tmux_capture.txt",
+      "redactions": {},
+      "sanitized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_sha256": "ee8735999a70503c82bb20ffb294361ab9fb47f6e282221b087455680436ad2b",
+      "path": "postrun_validation.json",
+      "redactions": {},
+      "sanitized_sha256": "ee8735999a70503c82bb20ffb294361ab9fb47f6e282221b087455680436ad2b"
+    },
+    {
+      "original_sha256": "89aa1598305e385cb22285fee6686f277c376582b189d7579d469499997a3e03",
+      "path": "pre_kill_raw/54af6eeb-6da6-4ca5-ba05-97ee395cfe86/subagents/agent-a5bf6ad6cb42ca9c2.jsonl",
+      "redactions": {
+        "emails": 12,
+        "home_paths": 4
+      },
+      "sanitized_sha256": "c3c55d1ec05e2764357f2795e047835f3a70ca855a947518cb919bb62819b708"
+    },
+    {
+      "original_sha256": "43355e53210dfeb44d0f8e6c801a35bd04d3d86405c6d64b9684c40bef180ab1",
+      "path": "pre_kill_raw/54af6eeb-6da6-4ca5-ba05-97ee395cfe86/subagents/agent-a5bf6ad6cb42ca9c2.meta.json",
+      "redactions": {},
+      "sanitized_sha256": "1a2e1ba545a294ab27ce39ee2362978e4d0cab1f32dd61b46f17c203a3432902"
+    },
+    {
+      "original_sha256": "34374e4e1c83d6629542c231b19ae20dbaf1a7c0c51fa5a08c176a17f43ffe8f",
+      "path": "pre_kill_raw/54af6eeb-6da6-4ca5-ba05-97ee395cfe86.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "9cc28fafcc62ed79e502d75e69777b400171feaca80c86220f84111504c2bf39"
+    },
+    {
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "pre_kill_raw/tasks/.lock",
+      "redactions": {},
+      "sanitized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "original_sha256": "a075230dc7816d22060819ef813ca3a66f6b7f2a1c7eec466fc3942fbfc26190",
+      "path": "pre_kill_raw/tasks/1.json",
+      "redactions": {},
+      "sanitized_sha256": "71d3dc2b0aa5f7c281221eea158e95d1e5adbcef26aa94645ea0eded573f8222"
+    },
+    {
+      "original_sha256": "c0e1ef109e56b321c0a00e6386d1d5e73caae0c34a506bd34020a86c0baf25cb",
+      "path": "pre_kill_raw/team/config.json",
+      "redactions": {},
+      "sanitized_sha256": "20167510c226f986a1c4a28ff2ac488768846e2687a1abc21725eeb0479c73b7"
+    },
+    {
+      "original_sha256": "39d6214be5d2d4d196967bc87c200b4dc69dd0a1d7d11b13251dd9aa14581467",
+      "path": "pre_kill_raw/tmux_capture.txt",
+      "redactions": {},
+      "sanitized_sha256": "39d6214be5d2d4d196967bc87c200b4dc69dd0a1d7d11b13251dd9aa14581467"
+    },
+    {
+      "original_sha256": "08967b4aa8d4ec7204e683ce832e8e5199d5749c50146092cd6aef5442aa217a",
+      "path": "recovery_events.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "08967b4aa8d4ec7204e683ce832e8e5199d5749c50146092cd6aef5442aa217a"
+    },
+    {
+      "original_sha256": "4e7fd94fc98453534aca1d10d20b94acfbe1d4305385984c02eba13f36691ef3",
+      "path": "run_summary.json",
+      "redactions": {
+        "home_paths": 7
+      },
+      "sanitized_sha256": "df535f37b9aba38dfd05132c9648c53cbe9e9788976277a6926fa9212d82a352"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration2/C_recovery",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration2/C_recovery"
+}

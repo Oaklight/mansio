@@ -1,0 +1,496 @@
+{
+  "attempt1_raw_archive_root": "/tmp/mansio-claude-native-raw/iteration2_attempt1_superseded",
+  "attempt1_superseded": "iteration2/ATTEMPT1_SUPERSEDED.md",
+  "classification_rubric_note": "B_mansio meets the partial clause 'at least T1..T7 complete/valid' and the failure clause 'no report'; the stricter no-report failure clause is applied and both facts are reported.",
+  "diagnosis_separation": {
+    "harness_defects_found_in_attempt1": [
+      "B call_timeout_s stayed 300s after turn limit was aligned to 80 and wall cap to 900s; attempt1 B timed out 6/9 calls at 300s and was superseded"
+    ],
+    "harness_schema_defects_fixed_before_attempt2": [
+      "single shared evidence contract; strict kind/project/messages/subtasks/recipients/commit-shape validation",
+      "postrun requires validated literature/R1 evidence JSON and cannot substitute report.md",
+      "B persistent worker sessions with --session-id/--resume, cost delta accounting, unique raw filenames",
+      "B per-call caps and call timeout aligned to arm totals (80 turns/$8/880s main; 20/$2/300s recovery)",
+      "synthetic native events skipped; recovery budget flag propagated; lease heartbeat during B calls; C hybrid wrapper hides harness paths"
+    ],
+    "measurement_limits": [
+      "A main gateway cost 3.91851 reported with has_unknown_model_cost true; C main cost unknown (null); recovery killed-phase cost/tokens unknown annotated",
+      "Scripted recovery kill cannot guarantee claim observation for every arm; C_recovery claimed_before_kill false",
+      "B per-invocation limits equal arm totals, so concurrent in-flight calls can overshoot before watchdog fires; B_mansio did overshoot at T8 and was blocked"
+    ],
+    "protocol_or_agent_outcomes": [
+      "A_native: 7/7 evidence valid and report delivered but 4 cited source paths 404, 23 unresolved due unverified commits, report inaccurately says all commits unverified; PARTIAL",
+      "B_mansio: 7/7 evidence valid ACKed via Mansio; lead synthesis call pushed total tokens to 764,452 > 750,000 cap and harness refused publish after watchdog breach; no report",
+      "C_hybrid: only 2/7 valid evidence files, 0 Mansio ACKs/publishes, 1 stale fence, token cap exceeded; no report",
+      "A_recovery: claim observed and SIGKILL delivered, but resumed session timed out after 240s with no R1 evidence",
+      "C_recovery: kill fired before hybrid claim was observed; resume completed R1 but exceeded token cap by 522 tokens"
+    ],
+    "quality_problems": [
+      "A report labels citations Verified while commits are unverified/partly valid and 4 paths return 404; report states all commits unverified although evidence has 6 full-SHA entries verified HTTP 200",
+      "B and C delivered no synthesis report; B T8 synthesis response not published due cap enforcement; C teammates wrote 2 valid evidence files directly without durable Mansio publish/ACK"
+    ]
+  },
+  "harness_commit": "7bfddfb6616846f180d5074333e1ca59f685bae6",
+  "independent_live_audit": {
+    "audited_head": "5d3db725c289182060e63f23385417ff35775481",
+    "auditor": "PR #603 crash-safe multi-agent runtime",
+    "nonblocking_notes": [
+      "superseded preflight manifests point to pre-relocation paths; relocated sanitized files match hashes, raw preflight originals partially retained only (print/persistent transcripts)",
+      "synthetic skip wording should be main arms (A_recovery skipped 1)",
+      "B raw stderr contains known muse-spark-open unrecognized_model banner warning; authoritative message.model muse-spark-bf16"
+    ],
+    "verdict": "PASS \u2014 classifications agreed; no blocking corrections",
+    "verified": [
+      "metrics recomputed match analysis/report",
+      "citation audit rerun matches stored citation_audit.json",
+      "postrun contract revalidated independently for all arms and recoveries",
+      "108/108 live-arm redaction manifest entries and 7/7 current preflight entries hash-verified",
+      "raw archive mode 0700; no home paths/secret hits in committed results",
+      "iteration-1 results/PROTOCOL/analysis_config unchanged vs becca75"
+    ]
+  },
+  "live_source_head": "e087f70",
+  "main_arms": {
+    "A_native": {
+      "api_turns": 45,
+      "arm": "A_native_teams",
+      "budget_exceeded": false,
+      "citation_audit": {
+        "bad_commits": [],
+        "bad_paths": [
+          {
+            "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+            "normalized_path": "common/persistence/dataInterfaces.go",
+            "repo": "temporalio/temporal",
+            "source_path": "common/persistence/dataInterfaces.go",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/common/persistence/dataInterfaces.go"
+          },
+          {
+            "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+            "normalized_path": "common/persistence/historyStore.go",
+            "repo": "temporalio/temporal",
+            "source_path": "common/persistence/historyStore.go",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/common/persistence/historyStore.go"
+          },
+          {
+            "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+            "normalized_path": "service/history/historyEngine.go",
+            "repo": "temporalio/temporal",
+            "source_path": "service/history/historyEngine.go",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/service/history/historyEngine.go"
+          },
+          {
+            "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+            "normalized_path": "service/history/shardContext.go",
+            "repo": "temporalio/temporal",
+            "source_path": "service/history/shardContext.go",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/service/history/shardContext.go"
+          }
+        ],
+        "bad_urls": {},
+        "commit_strings_checked": 14,
+        "invalid_commits": [],
+        "path_checks_count": 31,
+        "unique_urls": 12,
+        "unresolved_paths_count": 23,
+        "unverified_commits": [
+          {
+            "commit": "unverified",
+            "repo": "cadence-workflow/cadence"
+          },
+          {
+            "commit": "unverified",
+            "repo": "crewAIInc/crewAI"
+          },
+          {
+            "commit": "unverified",
+            "repo": "langchain-ai/langgraph"
+          },
+          {
+            "commit": "unverified",
+            "repo": "microsoft/autogen"
+          },
+          {
+            "commit": "unverified",
+            "repo": "nats-io/nats-server"
+          },
+          {
+            "commit": "unverified",
+            "repo": "openai/swarm"
+          },
+          {
+            "commit": "unverified",
+            "repo": "rabbitmq/rabbitmq-server"
+          },
+          {
+            "commit": "unverified",
+            "repo": "temporalio/temporal"
+          }
+        ]
+      },
+      "evidence_valid": true,
+      "gateway_cost_usd": 3.918509999999999,
+      "harness_commit": "7bfddfb",
+      "has_unknown_model_cost": true,
+      "invalid_tasks": [],
+      "missing": [],
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "present_count": 8,
+      "prompt_sha256": "e8cad766e619f5483fa69d6c7ecb5f546dfc8f6a84e702639dfb35eb836b5fb8",
+      "prompt_sha256_sanitized": "e8cad766e619f5483fa69d6c7ecb5f546dfc8f6a84e702639dfb35eb836b5fb8",
+      "report_chars": 4778,
+      "report_exists": true,
+      "send_message_count": 2,
+      "source_head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b",
+      "synthetic_assistant_events_skipped": 0,
+      "timeout": false,
+      "tokens_total": 703436,
+      "tool_calls": {
+        "Agent": 3,
+        "Bash": 34,
+        "SendMessage": 2,
+        "TaskCreate": 8,
+        "TaskUpdate": 17
+      },
+      "wall_s": 441.621
+    },
+    "B_mansio": {
+      "ack_ok_count": 7,
+      "ack_ok_tasks": [
+        "T1_durable_workflows",
+        "T2_message_brokers",
+        "T3_distributed_actors",
+        "T4_durability_primitives",
+        "T5_multi_agent_frameworks",
+        "T6_minimalist_swarms",
+        "T7_agent_protocols"
+      ],
+      "api_turns": 56,
+      "arm": "B_mansio",
+      "budget_exceeded": true,
+      "citation_audit": {
+        "bad_commits": [],
+        "bad_paths": [
+          {
+            "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+            "normalized_path": "service/history/historyEngine.go",
+            "repo": "temporalio/temporal",
+            "source_path": "service/history/historyEngine.go:1-30",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/service/history/historyEngine.go"
+          }
+        ],
+        "bad_urls": {},
+        "commit_strings_checked": 13,
+        "invalid_commits": [],
+        "path_checks_count": 34,
+        "unique_urls": 34,
+        "unresolved_paths_count": 1,
+        "unverified_commits": []
+      },
+      "evidence_valid": false,
+      "invalid_tasks": [],
+      "lead_result": {
+        "breaches": [
+          "tokens 764452 > 750000"
+        ],
+        "status": "budget_exceeded"
+      },
+      "missing": [
+        "T8_synthesis"
+      ],
+      "model_calls": 8,
+      "model_cost_usd": 4.59696,
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "present_count": 7,
+      "report_chars": 0,
+      "report_exists": false,
+      "session_modes": [
+        "new",
+        "new",
+        "new",
+        "resume",
+        "resume",
+        "resume",
+        "resume",
+        "new"
+      ],
+      "source_head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b",
+      "tokens_total": 764452,
+      "wall_s": 412.599,
+      "worker_returncodes": {
+        "worker-1": 0,
+        "worker-2": 0,
+        "worker-3": 0
+      }
+    },
+    "C_hybrid": {
+      "api_turns": 46,
+      "arm": "C_hybrid",
+      "budget_exceeded": true,
+      "citation_audit": {
+        "bad_commits": [],
+        "bad_paths": [
+          {
+            "commit": "fdb090184e1f100d68321a3ebbe9f315d55dc362",
+            "normalized_path": "deps/rabbit/docs/quorum-queues.md",
+            "repo": "rabbitmq/rabbitmq-server",
+            "source_path": "deps/rabbit/docs/quorum-queues.md:1-40",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/fdb090184e1f100d68321a3ebbe9f315d55dc362/deps/rabbit/docs/quorum-queues.md"
+          },
+          {
+            "commit": "fdb090184e1f100d68321a3ebbe9f315d55dc362",
+            "normalized_path": "deps/rabbit/src/rabbit_queue.erl",
+            "repo": "rabbitmq/rabbitmq-server",
+            "source_path": "deps/rabbit/src/rabbit_queue.erl:1-60",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/fdb090184e1f100d68321a3ebbe9f315d55dc362/deps/rabbit/src/rabbit_queue.erl"
+          },
+          {
+            "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+            "normalized_path": "common/persistence",
+            "repo": "temporalio/temporal",
+            "source_path": "common/persistence:1-50",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/common/persistence"
+          },
+          {
+            "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+            "normalized_path": "service/history/historyEngine.go",
+            "repo": "temporalio/temporal",
+            "source_path": "service/history/historyEngine.go:1-80",
+            "status": 404,
+            "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/service/history/historyEngine.go"
+          }
+        ],
+        "bad_urls": {
+          "https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbit/docs/quorum-queues.md": 404
+        },
+        "commit_strings_checked": 4,
+        "invalid_commits": [],
+        "path_checks_count": 10,
+        "unique_urls": 10,
+        "unresolved_paths_count": 0,
+        "unverified_commits": []
+      },
+      "evidence_valid": false,
+      "gateway_cost_usd": null,
+      "hybrid_ack_tasks": [],
+      "hybrid_all_tasks_acked": false,
+      "hybrid_artifact_count": 0,
+      "hybrid_claim_tasks": [
+        "T1_durable_workflows",
+        "T2_message_brokers",
+        "T3_distributed_actors",
+        "T4_durability_primitives",
+        "T6_minimalist_swarms",
+        "T1_durable_workflows"
+      ],
+      "hybrid_events_count": 19,
+      "hybrid_ops": {
+        "claim": 6,
+        "enqueue": 9,
+        "recover_expired": 1,
+        "release": 2,
+        "stale_fence": 1
+      },
+      "hybrid_stale_fences": [
+        "T2_message_brokers"
+      ],
+      "invalid_tasks": [],
+      "missing": [
+        "T1_durable_workflows",
+        "T3_distributed_actors",
+        "T5_multi_agent_frameworks",
+        "T6_minimalist_swarms",
+        "T7_agent_protocols",
+        "T8_synthesis"
+      ],
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "present_count": 2,
+      "prompt_sha256": "b91dc4d44b3d6a7b8c78ea1afef36b6eb1a8ffbd49661a5c93b6c2897c0b8dfd",
+      "prompt_sha256_sanitized": "b91dc4d44b3d6a7b8c78ea1afef36b6eb1a8ffbd49661a5c93b6c2897c0b8dfd",
+      "report_chars": 0,
+      "report_exists": false,
+      "source_head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b",
+      "timeout": false,
+      "tokens_total": 756822,
+      "tool_calls": {
+        "Agent": 3,
+        "Bash": 49,
+        "TaskCreate": 8,
+        "TaskUpdate": 1
+      },
+      "wall_s": 657.319
+    }
+  },
+  "preflight_commit": "e087f70",
+  "preflight_result": "results_iteration2/preflight/preflight_result.json",
+  "prompt_hash_annotations": {
+    "A_native": "raw prompt_sha256 equals sanitized prompt.txt sha256",
+    "C_hybrid": "raw prompt_sha256 equals sanitized prompt.txt sha256 (wrapper removed harness module path)",
+    "recovery": "prompt/resume files kept in raw run dirs; raw/sanitized metadata preserved under raw archive"
+  },
+  "proposed_classifications": {
+    "A_native": "PARTIAL",
+    "A_recovery": "FAILED (resume timeout, no R1 evidence)",
+    "B_mansio": "FAILED (no report; T1-T7 evidence 7/7 valid; token cap enforcement blocked T8 publish)",
+    "B_recovery": "PASS (claim observed, fence-2 reclaim, valid R1 ACK; killed-attempt cost unknown)",
+    "C_hybrid": "FAILED (2/7 evidence valid, no report; Mansio publish/ACK not used)",
+    "C_recovery": "FAILED (kill before claim observed; resume budget exceeded 150,522 > 150,000 tokens; R1 evidence valid)"
+  },
+  "protocol": "iteration2/PROTOCOL.md v3",
+  "raw_local_archive_root": "/tmp/mansio-claude-native-raw/iteration2",
+  "recovery": {
+    "A_recovery": {
+      "arm": "A_recovery",
+      "budget_exceeded": false,
+      "citation_audit": {
+        "bad_commits": [],
+        "bad_paths": [],
+        "bad_urls": {},
+        "invalid_commits": [],
+        "unique_urls": 0
+      },
+      "claimed_before_kill": true,
+      "evidence_valid": false,
+      "initial_tokens": 0,
+      "initial_turns": 0,
+      "invalid_tasks": [],
+      "missing": [
+        "R1_recovery_probe"
+      ],
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "resume_final_gateway_cost_usd": 0.24277000000000004,
+      "resume_final_tokens": 45274,
+      "resume_final_turns": 4,
+      "resume_wait": {
+        "budget_breaches": [],
+        "budget_exceeded": false,
+        "pane_tail": "own` with the full review.\n\n  Each literature evidence JSON must contain task_id, kind, project, summary, >=1 finding with real fetched GitHub/docs URL and required fields, >=1 repository entry with\n  repo/url/full-40-hex-commit-or-unverified/ref/source_paths/comparison fields/gaps, notes_markdown, messages (allowed recipients), and subtasks: []. Synthesis output must contain task_id, kind, project, summary, report_markdown (>=200\n  chars), messages, and subtasks: []. Run the shared validate_evidence.py on each file and fix all errors before completion.\n  Run directory: /tmp/mansio-it2-ra2/run\n\n\u276f You are resuming the interrupted Arm A recovery probe after a simulated process/session restart (SIGKILL). Inspect native TaskList and any surviving teammate state; in-process teammates may have stopped. Reassign/respawn a named teammate\n  if needed and complete R1_recovery_probe (verify openai/swarm repo/commit via Bash curl/git, write evidence JSON and report).\n  Run directory: /tmp/mansio-it2-ra2/run\n  Do not perform unrelated work; finish R1_recovery_probe and report.\n  Evidence validator: python3 /tmp/mansio-it2-ra2/run/validate_evidence.py /tmp/mansio-it2-ra2/run/evidence/R1_recovery_probe.json --task R1_recovery_probe (fix all errors before reporting completion).\n\n  Thought for 5s (ctrl+o to expand)\n\n\u25cf Resuming the recovery probe \u2014 I'll inspect the workspace and finish the repository verification.\n\n\u25cf Bash(pwd; ls -R /tmp/mansio-it2-ra2/run 2>&1 | head -n 200\n      echo \"---TASKLIST---\"\u2026)\n  \u23bf \u00a0/tmp/mansio-it2-ra2/run/work\n     /tmp/mansio-it2-ra2/run:\n     events.jsonl\n     \u2026 +25 lines (ctrl+o to expand)\n\n  Thought for 5s, listed 2 directories (ctrl+o to expand)\n\n\u25cf No prior progress survived, so I'll recreate the task and dispatch a researcher to complete it.\n\n\u273b Waiting for API response \u00b7 will retry in 3m 42s \u00b7 check your network\n  \u23bf \u00a0\u25fb R1_recovery_probe: verify OpenAI Swarm repo/commit\n\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\u276f\u00a0\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n  \u23f5\u23f5 don't ask on (shift+tab to cycle) \u00b7 esc to interrupt \u00b7 ctrl+t to hide tasks \u00b7 \u2190 1 agent\n\n\n\n",
+        "reasons": [
+          "timeout"
+        ],
+        "timeout": true,
+        "wall_s": 240.32
+      },
+      "unknown_cost": true,
+      "wall_s": 244.041,
+      "watchdog_breaches": []
+    },
+    "B_recovery": {
+      "ack_ok_tasks": [
+        "R1_recovery_probe"
+      ],
+      "api_turns": 5,
+      "arm": "B_recovery",
+      "budget_exceeded": false,
+      "citation_audit": {
+        "bad_commits": [],
+        "bad_paths": [],
+        "bad_urls": {},
+        "invalid_commits": [],
+        "unique_urls": 4
+      },
+      "claimed_before_kill": [
+        true
+      ],
+      "evidence_valid": true,
+      "invalid_tasks": [],
+      "missing": [],
+      "model_calls": 1,
+      "model_cost_usd": 0.23014,
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "partial_call_files": [
+        {
+          "path": "worker-1.session_id",
+          "sha256": "6be0c01ec650b3fc898fab9df0026d90e04df62ffeb04be21848412eeb3fe464",
+          "size": 37
+        }
+      ],
+      "partial_transcript_files": [],
+      "recover_expired": [
+        {
+          "agent_id": "worker-2",
+          "dead": 0,
+          "host": "pding-x1",
+          "op": "recover_expired",
+          "owner": "worker-2-2715538-7e517130",
+          "pid": 2715538,
+          "requeued": 1,
+          "ts_ms": 1797893703770
+        }
+      ],
+      "session_modes": [
+        "new"
+      ],
+      "tokens_total": 32296,
+      "unknown_cost": true,
+      "unknown_tokens": true,
+      "wall_s": 218.385,
+      "worker_returncodes": {
+        "worker-1": -9,
+        "worker-2": 0
+      }
+    },
+    "C_recovery": {
+      "arm": "C_recovery",
+      "budget_exceeded": true,
+      "citation_audit": {
+        "bad_commits": [],
+        "bad_paths": [],
+        "bad_urls": {},
+        "invalid_commits": [],
+        "unique_urls": 2
+      },
+      "claimed_before_kill": false,
+      "evidence_valid": true,
+      "initial_tokens": 60016,
+      "initial_turns": 6,
+      "invalid_tasks": [],
+      "missing": [],
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "resume_final_gateway_cost_usd": null,
+      "resume_final_tokens": 150522,
+      "resume_final_turns": 12,
+      "resume_wait": {
+        "budget_breaches": [
+          "tokens 150522 > 150000"
+        ],
+        "budget_exceeded": true,
+        "pane_tail": "mmit.\n\n  Listed 1 directory\n\n\u25cf Agent(Spawn alpha teammate)\n  \u23bf \u00a0Backgrounded agent (\u2193 to manage \u00b7 ctrl+o to expand)\n\n  Thought for 2s\n\n\u25cf Lead task created and teammate alpha dispatched \u2014 I'll wait for the verification results.\n\n  Ran 1 shell command\n\n\u25cf Background agent \"Spawn alpha teammate\" didn't finish before the previous session ended\n\n\u276f You are resuming the interrupted Arm C recovery probe after a simulated process/session restart (SIGKILL). Inspect native TaskList and any surviving teammate state; in-process teammates may have stopped. Reassign/respawn a named teammate\n  if needed and complete R1_recovery_probe (verify openai/swarm repo/commit via Bash curl/git, write evidence JSON and report).\n  Run directory: /tmp/mansio-it2-rc2/run\n  Do not perform unrelated work; finish R1_recovery_probe and report.\n  Evidence validator: python3 /tmp/mansio-it2-rc2/run/validate_evidence.py /tmp/mansio-it2-rc2/run/evidence/R1_recovery_probe.json --task R1_recovery_probe (fix all errors before reporting completion).\n  Arm C hybrid durable state: inspect Mansio with bash /tmp/mansio-it2-rc2/run/hybrid_cli.sh --db /tmp/mansio-it2-rc2/run/hybrid.db --cas /tmp/mansio-it2-rc2/run/hybrid_cas --events /tmp/mansio-it2-rc2/run/hybrid_events.jsonl --claims-dir\n  /tmp/mansio-it2-rc2/run/hybrid_claims --lease-ms 10000 status. If R1_recovery_probe is still claimed by a dead owner, wait/reclaim via next --agent <alpha|beta|gamma> --task R1_recovery_probe after lease expiry (or have another agent\n  claim); have the claiming agent publish evidence JSON via publish --agent <alpha|beta|gamma> --task R1_recovery_probe --content-file <file> and confirm status acked.\n\n  Hybrid claim and publish\n  \u23bf  $ TaskUpdate 2>&1 | head\n     # Use python to update task\n     python3 << 'PY'\n     import json, pathlib\n     # Check task system\u2026\n\n* Beaming\u2026 (1m 55s \u00b7 \u2193 2.0k tokens)\n  \u23bf \u00a0\u25fb Recovery probe: verify OpenAI Swarm repository\n\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\u276f\u00a0\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n  \u23f5\u23f5 don't ask on (shift+tab to cycle) \u00b7 esc to interrupt \u00b7 ctrl+t to hide tasks \u00b7 \u2190 1 agent\n",
+        "reasons": [
+          "budget_exceeded"
+        ],
+        "timeout": false,
+        "wall_s": 120.307
+      },
+      "unknown_cost": true,
+      "wall_s": 134.092,
+      "watchdog_breaches": [
+        "tokens 150522 > 150000"
+      ]
+    }
+  },
+  "superseded_preflights": [
+    "results_iteration2/preflight_superseded_7e01402",
+    "results_iteration2/preflight_superseded_6516248"
+  ]
+}

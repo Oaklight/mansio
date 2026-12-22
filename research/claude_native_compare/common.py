@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +21,7 @@ from research.claude_native_compare.workload import (
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = Path(__file__).resolve().parent / "results"
+RESULTS_ITERATION2 = Path(__file__).resolve().parent / "results_iteration2"
 PROJECT_ROOT_PYTHONPATH = f"{ROOT / 'src'}:{ROOT}"
 
 
@@ -53,19 +56,31 @@ def common_rules(*, recovery: bool = False) -> str:
         f"tool is Bash (use curl/git to fetch and verify primary sources; no "
         f"web-search tool); {budget}; stop and summarize if near a cap. "
         f"Access date is {ACCESS_DATE}. Never fabricate URLs, commits, paths, "
-        "dates, or claims. Work only inside the assigned run directory; do not "
-        "edit repository files or other worktrees. Fetch actual GitHub "
-        "source/docs; do not rely on memory for pinned commits/code paths."
+        "dates, or claims. Repository `commit` values must be a verified full "
+        "40-char lowercase hex SHA or the exact string `unverified`; placeholder-"
+        "shaped strings, short prefixes, non-hex text, and free text are rejected "
+        "by validation, and 40-hex commits are existence-checked by the post-run "
+        "citation audit. "
+        "Return `subtasks: []` (fixed matched workload). Run the shared evidence "
+        "validator before marking a task complete or publishing; fix all errors. "
+        "Work only inside the assigned run directory; do not edit repository "
+        "files or other worktrees. Fetch actual GitHub source/docs; do not rely "
+        "on memory for pinned commits/code paths."
     )
 
 
 def output_rules() -> str:
     return (
-        "Evidence JSON schema:\n"
+        "Evidence JSON schema (single shared contract for all arms):\n"
         + OUTPUT_SCHEMA
-        + "\nEach evidence JSON must contain at least one finding with a real "
-        "fetched GitHub/docs URL and at least one repository entry when the "
-        "task names repositories. Synthesis output must contain report_markdown."
+        + "\nEach literature evidence JSON must contain task_id, kind, project, "
+        "summary, >=1 finding with real fetched GitHub/docs URL and required "
+        "fields, >=1 repository entry with repo/url/full-40-hex-commit-or-"
+        "unverified/ref/source_paths/comparison fields/gaps, notes_markdown, "
+        "messages (allowed recipients), and subtasks: []. Synthesis output must "
+        "contain task_id, kind, project, summary, report_markdown (>=200 chars), "
+        "messages, and subtasks: []. Run the shared validate_evidence.py on each "
+        "file and fix all errors before completion."
     )
 
 
@@ -100,15 +115,28 @@ def native_team_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> str:
         "overlap); track project tags in task descriptions/evidence.",
         "- Do not perform repository/literature research yourself except the "
         "synthesis task; delegate T1..T7 to alpha/beta/gamma. If a teammate "
-        "is unavailable/stuck, reassign its task via TaskUpdate/message.",
+        "is unavailable/stuck, reassign its task via TaskUpdate/message; never "
+        "fabricate fallback evidence and never write or overwrite T1..T7 "
+        "evidence files yourself (teammates own those files).",
         "- Teammates must fetch/verify sources with Bash curl/git and return "
         "the evidence JSON schema below; ask each teammate to write its full "
         "evidence JSON to `<run_dir>/evidence/<task_id>.json` using Bash "
         "(e.g. python3 -c) and send a concise summary via SendMessage.",
+        f"- Before reporting a task complete, every teammate MUST run: "
+        f"`python3 {run_dir / 'validate_evidence.py'} "
+        f"{run_dir / 'evidence'}/<task_id>.json --task <task_id>` and fix all "
+        "reported errors. Do not use placeholder/short commit strings; use a "
+        "verified full 40-char hex SHA or exact `unverified`.",
+        f"- Before starting T8 synthesis, the lead MUST run "
+        f"`python3 {run_dir / 'validate_evidence.py'} {run_dir / 'evidence'}/<task_id>.json "
+        f"--task <task_id>` for all T1..T7 and confirm all pass; do not "
+        "synthesize from invalid/missing evidence.",
         "- After T1..T7 are complete, create/claim/complete T8 synthesis from "
         "their evidence and write the complete final markdown review to "
         "`<run_dir>/report.md` using Bash. Include a comparison matrix, "
-        "verified citations, design lessons, Related Work notes, and gaps.",
+        "verified citations, design lessons, Related Work notes, and gaps; "
+        "state verification status accurately (do not claim URLs/paths/commits "
+        "were verified unless they passed validation/fetch).",
         "- Finish with a short final message listing completed task IDs, "
         "teammates/ownership, and paths written. Do not end early while any "
         "T1..T8 task is unfinished.",
@@ -118,6 +146,7 @@ def native_team_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> str:
         f"Run directory: {run_dir}",
         f"Evidence directory: {run_dir / 'evidence'}",
         f"Final report path: {run_dir / 'report.md'}",
+        f"Evidence validator: python3 {run_dir / 'validate_evidence.py'}",
     ]
     if hybrid:
         db = run_dir / "hybrid.db"
@@ -125,8 +154,7 @@ def native_team_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> str:
         events = run_dir / "hybrid_events.jsonl"
         claims = run_dir / "hybrid_claims"
         cli = (
-            f"PYTHONPATH={PROJECT_ROOT_PYTHONPATH} python3 -m "
-            "research.claude_native_compare.hybrid_cli "
+            f"bash {run_dir / 'hybrid_cli.sh'} "
             f"--db {db} --cas {cas} --events {events} --claims-dir {claims}"
         )
         lines.extend(
@@ -184,6 +212,9 @@ def recovery_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> str:
         "one named teammate `alpha`, and have alpha claim/publish via the "
         "hybrid CLI (same `--agent alpha`, same db/cas/events/claims dirs under "
         f"{run_dir}) plus native SendMessage. Write report.md at the end.",
+        f"Before reporting completion, run `python3 {run_dir / 'validate_evidence.py'} "
+        f"{run_dir / 'evidence'}/R1_recovery_probe.json --task R1_recovery_probe` "
+        "and fix all errors; repository commit must be full 40-hex or exact unverified.",
         output_rules(),
         f"Run directory: {run_dir}",
     ]
@@ -193,8 +224,7 @@ def recovery_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> str:
         events = run_dir / "hybrid_events.jsonl"
         claims = run_dir / "hybrid_claims"
         cli = (
-            f"PYTHONPATH={PROJECT_ROOT_PYTHONPATH} python3 -m "
-            "research.claude_native_compare.hybrid_cli "
+            f"bash {run_dir / 'hybrid_cli.sh'} "
             f"--db {db} --cas {cas} --events {events} --claims-dir {claims} "
             "--lease-ms 10000"
         )
@@ -221,10 +251,16 @@ def recovery_resume_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> 
         f"Run directory: {run_dir}",
         "Do not perform unrelated work; finish R1_recovery_probe and report.",
     ]
+    lines.extend(
+        [
+            f"Evidence validator: python3 {run_dir / 'validate_evidence.py'} "
+            f"{run_dir / 'evidence'}/R1_recovery_probe.json --task "
+            "R1_recovery_probe (fix all errors before reporting completion).",
+        ]
+    )
     if hybrid:
         cli = (
-            f"PYTHONPATH={PROJECT_ROOT_PYTHONPATH} python3 -m "
-            "research.claude_native_compare.hybrid_cli "
+            f"bash {run_dir / 'hybrid_cli.sh'} "
             f"--db {run_dir / 'hybrid.db'} --cas {run_dir / 'hybrid_cas'} "
             f"--events {run_dir / 'hybrid_events.jsonl'} "
             f"--claims-dir {run_dir / 'hybrid_claims'} --lease-ms 10000"
@@ -242,6 +278,32 @@ def recovery_resume_prompt(arm: str, run_dir: Path, *, hybrid: bool = False) -> 
             ]
         )
     return "\n".join(lines) + "\n"
+
+
+def install_run_helpers(run_dir: Path, *, hybrid: bool = True) -> dict[str, str]:
+    """Install the shared evidence validator and hybrid CLI wrapper into run_dir.
+
+    The wrapper hides harness/home paths from generated prompts so raw and
+    sanitized prompt hashes match, and sets the strict evidence-contract gate.
+    """
+    run_dir = run_dir.resolve()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    validator_src = Path(__file__).resolve().parent / "evidence_contract.py"
+    validator_dst = run_dir / "validate_evidence.py"
+    shutil.copy2(validator_src, validator_dst)
+    paths = {"validator": str(validator_dst)}
+    wrapper = run_dir / "hybrid_cli.sh"
+    script = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f"export PYTHONPATH={shlex.quote(PROJECT_ROOT_PYTHONPATH)}\n"
+        "export MANSIO_EVIDENCE_CONTRACT_V2=1\n"
+        'exec python3 -m research.claude_native_compare.hybrid_cli "$@"\n'
+    )
+    wrapper.write_text(script, encoding="utf-8")
+    wrapper.chmod(0o755)
+    paths["hybrid_cli"] = str(wrapper)
+    return paths
 
 
 def slug_for_workdir(work_dir: Path) -> str:
@@ -275,6 +337,7 @@ def collect_native_metrics(work_dir: Path, session_id: str) -> dict[str, Any]:
     tool_calls: dict[str, int] = {}
     assistant_turns = 0
     duplicate_assistant_events = 0
+    synthetic_assistant_events = 0
     total_cost_usd: float | None = None
     unknown_cost: bool | None = None
     last_assistant_text = ""
@@ -295,6 +358,9 @@ def collect_native_metrics(work_dir: Path, session_id: str) -> dict[str, Any]:
             if event.get("type") != "assistant":
                 continue
             message = event.get("message") or {}
+            if isinstance(message, dict) and message.get("model") == "<synthetic>":
+                synthetic_assistant_events += 1
+                continue
             message_key = message.get("id") if isinstance(message, dict) else None
             if not isinstance(message_key, str) or not message_key:
                 message_key = str(event.get("uuid") or "")
@@ -381,6 +447,7 @@ def collect_native_metrics(work_dir: Path, session_id: str) -> dict[str, Any]:
         "subagent_transcript_count": len(subagent_files),
         "assistant_turns": assistant_turns,
         "duplicate_assistant_events": duplicate_assistant_events,
+        "synthetic_assistant_events_skipped": synthetic_assistant_events,
         "models": sorted(models),
         "usage": usage_totals,
         "tokens_total": tokens_total,
@@ -423,15 +490,18 @@ __all__ = [
     "OBJECTIVE",
     "PROJECTS",
     "RESULTS",
+    "RESULTS_ITERATION2",
     "ROOT",
     "TASKS",
     "TASK_ORDER",
     "collect_native_metrics",
     "common_rules",
     "env_with_pythonpath",
+    "install_run_helpers",
     "native_team_prompt",
     "output_rules",
     "recovery_prompt",
+    "recovery_resume_prompt",
     "safe_extract_json",
     "save_json",
     "slug_for_workdir",

@@ -1,0 +1,144 @@
+{
+  "counts": {
+    "home_paths": 24
+  },
+  "files": [
+    {
+      "original_sha256": "2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa",
+      "path": "artifacts/T1_durable_workflows.json",
+      "redactions": {},
+      "sanitized_sha256": "c3b9af700d290e49f9c1ed4e4d65b29b2d8214107b69c4eb60f0c5478f72ee98"
+    },
+    {
+      "original_sha256": "c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f",
+      "path": "artifacts/T2_message_brokers.json",
+      "redactions": {},
+      "sanitized_sha256": "9c103953e84b31d6a067a3fa0daa01973a9f92de8b733e890655f49cced283cf"
+    },
+    {
+      "original_sha256": "5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52",
+      "path": "artifacts/T3_distributed_actors.json",
+      "redactions": {},
+      "sanitized_sha256": "144fc918dc8e82cad067725d656679a8473bb0c16239ae4a2e106a11ad24d1cc"
+    },
+    {
+      "original_sha256": "f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5",
+      "path": "artifacts/T4_durability_primitives.json",
+      "redactions": {},
+      "sanitized_sha256": "16f3f8bf7d8f0e00770ce9a72f258da0774522225e2e3ec1c3de0eb2d6f49d03"
+    },
+    {
+      "original_sha256": "2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649",
+      "path": "artifacts/T5_multi_agent_frameworks.json",
+      "redactions": {},
+      "sanitized_sha256": "ad4eabb0b69ba80193e30b86685738bb9a4adeaf7981ec0b1939d2bdf34a6616"
+    },
+    {
+      "original_sha256": "b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315",
+      "path": "artifacts/T6_minimalist_swarms.json",
+      "redactions": {},
+      "sanitized_sha256": "25f8e7d01aa4345fe8c86235dc7a4bd319db8e93fc48f3f8050b57fb5018fa1d"
+    },
+    {
+      "original_sha256": "f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b",
+      "path": "artifacts/T7_agent_protocols.json",
+      "redactions": {},
+      "sanitized_sha256": "77bff989ebab44a4604361f777f2ce54d47474d254eb17d556488c3eedba57b4"
+    },
+    {
+      "original_sha256": "aafe01f792f95132dccdb76f2477d0270d0be1277cd98b1a851bb6cfa0ad58ed",
+      "path": "events.jsonl",
+      "redactions": {
+        "home_paths": 8
+      },
+      "sanitized_sha256": "13ed929d32419fcc72c5b64b58e6b8a3e432a0bd8677606dda89cafc7b72960d"
+    },
+    {
+      "original_sha256": "9d0e7ce8f0d6be5223f717f0ff28e0b5779918bac5715e7ff9089d64cff54d01",
+      "path": "postrun_validation.json",
+      "redactions": {},
+      "sanitized_sha256": "9d0e7ce8f0d6be5223f717f0ff28e0b5779918bac5715e7ff9089d64cff54d01"
+    },
+    {
+      "original_sha256": "cf40716e8f9ab2d0fd852b2328d13389ab1fc5af9bf8fb18aa5561086c8714e7",
+      "path": "raw_calls/lead-T8_synthesis-attempt1-8779c040.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "137810ed8eb9c6e5bebc36afd8540f323beed11b8b9a31fec82e59d5b378a177"
+    },
+    {
+      "original_sha256": "08428c6cc92e5bffa93d09df131950cfb470ab07e286ed73c58928c522d6aed7",
+      "path": "raw_calls/worker-1-T1_durable_workflows-attempt1-ff7abf70.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "ad689070c80ce1151cbf57f4cd1e88beab91dee380774a7a6d76cf07aebdd954"
+    },
+    {
+      "original_sha256": "189b40cdd175beea1057dfa7340af1c9cc1be9cfda7a14dc334600b993d31b3a",
+      "path": "raw_calls/worker-1-T5_multi_agent_frameworks-attempt1-2a8bd63a.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "009cfdd0241c6c140fde6ad34bd6c0e8738e9e1162ce249c37ab880f887fc4b3"
+    },
+    {
+      "original_sha256": "0e8c00e09e87a0457e9325a2acd440f66f50dd516d5a1db6588c77857df95767",
+      "path": "raw_calls/worker-2-T2_message_brokers-attempt1-d483723b.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "85ea43b2661c6b6d6d3722d4b0bc33a158fd0c7f38a3f8fde9581cc57d7148a2"
+    },
+    {
+      "original_sha256": "d8baf9645884447cc88dd3575d5a191f5ac8ac0dd2fff7ad01bb4c292085c4fc",
+      "path": "raw_calls/worker-2-T6_minimalist_swarms-attempt1-a5ec5bc1.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "60338fd685e6e35f173c6acb6ab72f1d2156311e88fcb4e86fa1dd200bbf8009"
+    },
+    {
+      "original_sha256": "328dbc60e6cefa9b4e919b9d317ccb0faba87f68e51402311636aa52e0c25f3e",
+      "path": "raw_calls/worker-3-T3_distributed_actors-attempt1-1dc74765.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "c8a9777fd53396d1d05f499a87d4528e19e061b0fea41096eabc58c645bef797"
+    },
+    {
+      "original_sha256": "02e1253199718ab536ff6522cefbf4ef20894f19e5fa6ec51d86a3259ca5504b",
+      "path": "raw_calls/worker-3-T4_durability_primitives-attempt1-3c97c3b2.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "380ea6ea95da87810dbc48319468d78d333bb86a215bc7c74d4c8f310af21eb2"
+    },
+    {
+      "original_sha256": "4eb1886031312c451e80032d7d23349a233a709beaf5c47b6dcce8bae684abf3",
+      "path": "raw_calls/worker-3-T7_agent_protocols-attempt1-606194eb.json",
+      "redactions": {
+        "home_paths": 1
+      },
+      "sanitized_sha256": "45bcd37072597477d8dc910466397b53c9702a55aa972a9c6c01d7d9676c0391"
+    },
+    {
+      "original_sha256": "9e19716df65d5409810a33aaa39a35178196554b788faf27b66967ad228e04a3",
+      "path": "run_summary.json",
+      "redactions": {
+        "home_paths": 8
+      },
+      "sanitized_sha256": "4d07f4f9a31f5eb400f049491d8fe5dc17f649b1dabfdebf190c77556300606f"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration2/B_mansio",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration2/B_mansio"
+}

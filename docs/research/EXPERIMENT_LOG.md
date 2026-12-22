@@ -1328,3 +1328,52 @@ Every experiment entry must record, or explicitly mark unavailable:
   tracked files OK; no absolute user-home path leaks; revised citation audit
   `results/citation_audit.json`; paper docs draft PR #17 updated (manuscript
   arxiv untouched).
+
+### 2026-12-21 — Claude-native three-arm iteration 2 (harness fixes; attempt 2 on frozen 7bfddfb / e087f70)
+
+- **Scope:** preregistered v3 protocol (`research/claude_native_compare/iteration2/PROTOCOL.md`),
+  diagnosis (`iteration2/DIAGNOSIS.md`), peer-audited PASS at harness
+  `7bfddfb` after fixing two blockers (`ee2abe6`: postrun report.md no longer
+  substitutes for literature evidence; contract enforces wrapper kind and
+  messages/subtasks). Attempt 1 at `6516248` superseded after a B per-call
+  300 s timeout vs 80-turn/900 s wall defect was found; raw attempt-1 archive
+  preserved local mode 0700, note in `iteration2/ATTEMPT1_SUPERSEDED.md`.
+  Preflights `preflight_superseded_7e01402`, `preflight_superseded_6516248`,
+  final pass `results_iteration2/preflight` at exact clean HEAD `7bfddfb`
+  (source head recorded `7bfddfb`; print/interactive/persistent-worker
+  `message.model=muse-spark-bf16`, all gates true, contract hashes recorded).
+- **Main results (bounded n=1, clean source head `e087f70`):**
+  A 45 turns / 703,436 tokens / $3.91851 reported (`has_unknown_model_cost=true`)
+  / 441.6 s, 8/8 evidence valid, report 4,778 chars; citation audit 12 URLs 0 bad,
+  14 commit strings 0 invalid (6 valid HTTP 200 + 8 `unverified`), 31 paths
+  (4 HTTP 404, 23 unresolved) => proposed **PARTIAL** (quality/fidelity defects,
+  no fabricated commit strings).
+  B 56 turns / 764,452 tokens / $4.59696 / 412.6 s, T1–T7 7/7 ACKed valid via
+  Mansio mailbox with persistent worker sessions (8 calls, 4 contexts);
+  lead T8 call pushed tokens over 750,000 cap and watchdog blocked publish;
+  no report => **FAILED** (strict no-report clause; evidence stage valid).
+  C 46 turns / 756,822 tokens (budget_exceeded) / cost unknown / 657.3 s,
+  2/7 evidence valid, 6 hybrid claims, 0 ACK/publish, 0 artifacts, 1 stale
+  fence, no report => **FAILED**.
+- **Recovery R1:** A claimed before kill true, resume timeout 240 s with
+  API/network retry in pane, 4 turns / 45,274 tokens / $0.24277 reported,
+  no R1 evidence => FAILED. B worker-1 killed at claim, worker-2 reclaimed
+  fence 2 and ACKed valid R1 (5 turns / 32,296 tokens / $0.23014, wall 218.4 s;
+  killed-attempt cost/tokens unknown) => PASS. C claimed_before_kill false
+  (kill before hybrid claim observed), resumed R1 evidence valid/ACKed but
+  session total 150,522 tokens >150,000 cap (resume_wait budget_exceeded) =>
+  FAILED.
+- **Separation:** schema/recipient/wrapper mismatches from iteration 1 are
+  fixed by one shared contract + postrun gate; B persistent sessions, cost
+  delta, unique raw names, caps/timeout alignment, heartbeat, recovery flag
+  propagation, synthetic skip, and C prompt wrapper are fixed. Remaining
+  failures are protocol/quality/environment outcomes (B cap breach before
+  report; C non-use of durable publish/ACK; A report misstates all commits
+  unverified and has 404 paths; A recovery API retry timeout; C recovery
+  kill-before-claim and token cap). No invalid commit strings in any
+  delivered evidence; sanitized results + manifests under
+  `research/claude_native_compare/results_iteration2/`; raw local archive
+  `/tmp/mansio-claude-native-raw/iteration2/` mode 0700; independent peer live
+  audit PASS at HEAD `5d3db72` (classifications agreed; 108/108 live-arm
+  manifest hashes and 7/7 current preflight hashes verified; superseded
+  preflight manifests noted as relocated historical records).

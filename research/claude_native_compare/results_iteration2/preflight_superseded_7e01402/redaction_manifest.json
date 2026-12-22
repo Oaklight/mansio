@@ -1,0 +1,62 @@
+{
+  "counts": {},
+  "files": [
+    {
+      "original_sha256": "85551106d751b32676390e318515d2cfc42e0475be3d777de5afc55b5cbac65f",
+      "path": "native_raw/4447c9f6-22a5-4a80-8147-4735008f4d36/subagents/agent-aalpha-d467414d32ebb5b6.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "c7c685151f15f8d408822a5d642e0db27738cfbf8755891eb1c36b4764ec1d72"
+    },
+    {
+      "original_sha256": "7ab15b52b996cddb683cc3dbba0ed53908955d1a5a7e49b23a22e8cc3fa6d42a",
+      "path": "native_raw/4447c9f6-22a5-4a80-8147-4735008f4d36/subagents/agent-aalpha-d467414d32ebb5b6.meta.json",
+      "redactions": {},
+      "sanitized_sha256": "a5f60218bf6488e2f3b4f23a0035dca1698213562cdcb0fe0b118dc34c6c8320"
+    },
+    {
+      "original_sha256": "447f900ccfd7223ead6a50d70cce66988f2e21daeb52c0c9544f8e03d3e8456b",
+      "path": "native_raw/4447c9f6-22a5-4a80-8147-4735008f4d36.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "224c7500dc3882356742554c12dc1b523d79e97461e0138652414b7b727c622a"
+    },
+    {
+      "original_sha256": "c0f726cb7deaae7a3cd742d90a846c987c022de8ccca17dfd5c44a8b397e29d7",
+      "path": "native_raw/team/config.json",
+      "redactions": {},
+      "sanitized_sha256": "8e145db3e5fba26d6a91233dc9727f6527e8155741afc6a95a0e227252ec2b2e"
+    },
+    {
+      "original_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "path": "native_raw/team/inboxes/team-lead.json",
+      "redactions": {},
+      "sanitized_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "original_sha256": "dcee4357c3d3d0f2dec3b636762ed014d9577cfb48a0004e3785d25d832bd87d",
+      "path": "native_raw/tmux_capture.txt",
+      "redactions": {},
+      "sanitized_sha256": "dcee4357c3d3d0f2dec3b636762ed014d9577cfb48a0004e3785d25d832bd87d"
+    },
+    {
+      "original_sha256": "29b25990d4452e6b741f832ea73aa2bc9005929147acf54caa480691bc106358",
+      "path": "persistent_transcript.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "b0ed95cecae1cb703e6fbe9cb9be24bc216b8ca68b3f3848249f1b439ccc7da7"
+    },
+    {
+      "original_sha256": "19e1135a43bf886548dff17366b0768aa36b4a4d258a528ca36a5b09a460bbf8",
+      "path": "print_transcript.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "1d6661e99cadf97154b4c97788a0f77f925fb29eb7bb6c2e8902adf3000a4f57"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration2/preflight/9c080a83",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration2/preflight/sanitized"
+}
