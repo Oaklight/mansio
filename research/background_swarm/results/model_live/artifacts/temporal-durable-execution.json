@@ -1,0 +1,87 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Temporal Server executes Workflows resiliently with automatic retries; forked from Uber Cadence",
+      "date_text": "main branch 8e93fea 2026-12-21",
+      "relevance": "Defines Temporal's durable execution model baseline vs Mansio's durable coordination",
+      "source_title": "Temporal README - durable execution platform intro",
+      "url": "https://raw.githubusercontent.com/temporalio/temporal/main/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Persistence via ExecutionManager/ForkHistoryBranch with HistoryBranch tokens and transactional event storage",
+      "date_text": "main 8e93fea",
+      "relevance": "Shows durable state persistence mechanism contrasting with Mansio SQLite WAL",
+      "source_title": "Temporal persistence layer - ExecutionManager",
+      "url": "https://raw.githubusercontent.com/temporalio/temporal/main/common/persistence/history_manager.go"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Service/matching implements task queue polling, backlog management and eager dispatch for worker claim/lease",
+      "date_text": "main 8e93fea tag v1.33.0",
+      "relevance": "Claim/lease/ACK model comparison point for Mansio leases/fencing",
+      "source_title": "Temporal matching service - task queue dispatch",
+      "url": "https://github.com/temporalio/temporal/tree/main/service/matching"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Temporal 8e93fea main, v1.33.0: event-sourced durable execution with history persistence, matching-service task polling/lease, replay recovery. Gap vs Mansio: no WAL mailbox/fencing/CAS. Verified via git ls-remote and raw GitHub fetches 2026-12-21."
+    }
+  ],
+  "notes_markdown": "## Temporal Deep Dive Notes\n- Verified via `git ls-remote` commit 8e93fea and API tags v1.33.0 (2026-12-17), main default branch.\n- Execution: event sourcing documented in service/history/*.go and docs.temporal.io; historyEngine drives state machines.\n- Persistence: common/persistence/execution_manager.go, history_manager.go - ForkHistoryBranch shows branch-token model.\n- Matching: service/matching/backlog_manager.go, handler.go implement polling/lease dispatch.\n- Lessons for Mansio: replay determinism useful, but Mansio should keep SQLite WAL simplicity; consider lease timeouts similar to matching.\n- Evidence limits: did not deep-read Chasm engine (new workflow state machine) or archival paths; worker SDK not in this repo (temporalio/sdk-go); claim/lease details inferred from matching filenames not line-verified for timeout values.",
+  "raw_calls": [
+    {
+      "cost_usd": 0.120355,
+      "num_turns": 4,
+      "raw_file": "02-agent-3-temporal-durable-execution-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 16499,
+      "wall_ms": 47847
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "gRPC between services; worker SDK long-polls via gRPC; signals/queries as typed payloads (proto) - no direct worker-to-worker mailbox",
+      "agent_membership": "Worker membership via capabilities and task queue polling; no explicit agent registry - workers self-register by polling namespace/taskqueue",
+      "claim_lease_ack": "Polling task queues in matching service; long-poll + eager dispatch; tasks leased to workers with timeout/heartbeat, ACK via CompleteWorkflowTask",
+      "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+      "crash_recovery": "Deterministic replay from history; server retains history, workers stateless - replay rebuilds workflow state after crash",
+      "dependency_graph": "Workflow DAG implicit via awaits on child workflows/activities; history defines total order per workflow, no cross-workflow graph primitive",
+      "durable_state": "Pluggable persistence (Cassandra/MySQL/Postgres/SQLite via execution_manager/history_manager) storing history branches, mutable state, with WAL-like append",
+      "dynamic_delegation": "Child workflows and continue-as-new; activities as delegated units; signals/queries for dynamic routing",
+      "execution_model": "Event-sourced workflow history: workflows emit deterministic history events, server appends to durable log; replay on recovery",
+      "gaps": [
+        "No SQLite WAL per-agent mailbox - server-centric history store",
+        "No fencing tokens/CAS artifacts - history versioning instead",
+        "No typed envelope protocol for agent-to-agent - relies on server-mediated signals",
+        "Heavy operational footprint vs Mansio lightweight SQLite"
+      ],
+      "multi_host_topology": "Clustered services (frontend/history/matching/worker) with sharding by workflowId hash; supports multi-host via membership gossip ring",
+      "ref": "main (latest tag v1.33.0)",
+      "repo": "temporalio/temporal",
+      "source_paths": [
+        "service/history/historyEngine.go",
+        "common/persistence/history_manager.go:1-60",
+        "common/persistence/execution_manager.go",
+        "service/matching/handler.go",
+        "service/matching/backlog_manager.go"
+      ],
+      "url": "https://github.com/temporalio/temporal"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "Temporal (temporalio/temporal, main branch 8e93fea, latest release v1.33.0 2026-12-17) is a durable execution platform forked from Uber Cadence, using event-sourced workflow history persistence, task-queue polling with lease-like dispatch, and replay-based crash recovery. Compared to Mansio's SQLite WAL mailbox + fencing leases + CAS artifacts, Temporal is a heavy multi-service Go cluster (history/matching/frontend) with durable history but without Mansio's database-first mailbox or typed-envelope CAS model.",
+  "task_id": "temporal-durable-execution"
+}

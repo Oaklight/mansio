@@ -1,0 +1,18 @@
+{
+  "all_present": true,
+  "all_valid": true,
+  "expected_count": 1,
+  "invalid_tasks": [],
+  "missing": [],
+  "present_count": 1,
+  "tasks": {
+    "R1_recovery_probe": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "R1_recovery_probe",
+      "unwrapped_result": true
+    }
+  }
+}

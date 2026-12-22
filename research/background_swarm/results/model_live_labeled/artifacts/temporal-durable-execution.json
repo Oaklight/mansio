@@ -1,0 +1,109 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Temporal server executes Workflows resiliently, handling intermittent failures and retries; fork of Uber Cadence.",
+      "date_text": "HEAD bfe4c2477330620d88e02345543117d6bd0757bf",
+      "relevance": "Defines execution model: workflow/activity split, server-managed durability vs Mansio's DB-first mailbox.",
+      "source_title": "Temporal README — durable execution platform",
+      "url": "https://raw.githubusercontent.com/temporalio/temporal/main/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Architecture uses append-only history per workflow execution; state recreated by replay; services: Frontend, History, Matching, Internal Workers; SDK workers are user-hosted.",
+      "date_text": "HEAD bfe4c2477330620d88e02345543117d6bd0757bf",
+      "relevance": "Durable state via event log + replay; claim/lease via Matching task queues; contrasts with SQLite WAL + fencing in Mansio.",
+      "source_title": "Temporal Architecture docs — event sourcing and services",
+      "url": "https://raw.githubusercontent.com/temporalio/temporal/main/docs/architecture/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Worker hosts workflow/activity implementations; Start/Run/Stop lifecycle; Registry for workflows/activities/Nexus services; polls server for tasks.",
+      "date_text": "HEAD b0f5397c4158c6609926c4fabaabd87b3db82fe0",
+      "relevance": "Agent membership = worker registration to task queues; dynamic delegation via child workflows; no CAS artifacts or typed envelopes like Mansio.",
+      "source_title": "Temporal Go SDK worker/worker.go",
+      "url": "https://raw.githubusercontent.com/temporalio/sdk-go/main/worker/worker.go"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Temporal evidence: event-sourced history via History/Matching services (docs/architecture/README.md), server HEAD bfe4c2477, sdk-go HEAD b0f5397; worker poll/ACK model verified; gaps vs Mansio SQLite WAL/CAS/fencing noted."
+    }
+  ],
+  "notes_markdown": "## Temporal Deep-Dive Notes (verified 2026-12-21)\n\n**Sources fetched:** README, docs/architecture/README.md, service/history listing, common/persistence/dataStoreFactory.go (404 on persistence README indicates path moved), worker/worker.go. SHAs via `git ls-remote`.\n\n**Key paths:** `service/history/*` (historyEngine, sharding), `common/persistence/*` (pluggable stores), `docs/architecture/README.md` (event sourcing, Frontend/History/Matching).\n\n**Comparison to Mansio v1:**\n- Temporal heavy: needs Cassandra/Postgres/MySQL cluster; Mansio targets SQLite WAL single-file mailbox.\n- Temporal's durability = server history; Mansio's = WAL + leases/fencing/ACK.\n- Temporal typed envelopes via DataConverter/payloads; Mansio needs explicit CAS artifacts.\n- Lessons: adopt timeout/heartbeat claim pattern; shard-aware matching; deterministic replay caveat for LLM agents.\n\n**Evidence limits:** <20 fetches; did not verify persistence schema details or exact lease timeout values; no load test; tags up to v1.9.3 server / v1.53 sdk-go observed.\n",
+  "raw_calls": [
+    {
+      "cost_usd": 0.291825,
+      "num_turns": 5,
+      "raw_file": "02-agent-3-temporal-durable-execution-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 48373,
+      "wall_ms": 132991
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "Signals, queries, Nexus RPC; typed payloads via DataConverter, not Mansio typed envelopes/CAS.",
+      "agent_membership": "User-hosted SDK workers register workflows/activities to task queues / namespaces; no dynamic swarm join protocol.",
+      "claim_lease_ack": "Matching service dispatches tasks with timeouts/heartbeats; ACK via completion/failure reports; shard ownership via History service; no explicit fencing token like Mansio.",
+      "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+      "crash_recovery": "Replay from history on any worker; server retains state across worker crashes; history immutable.",
+      "dependency_graph": "Workflows compose activities/child workflows; dependencies implicit in code, not explicit DAG mailbox.",
+      "durable_state": "Event-sourced history persisted to pluggable stores (Cassandra/MySQL/Postgres via common/persistence); not SQLite WAL.",
+      "dynamic_delegation": "Child workflows, continue-as-new, signals/queries; dynamic via workflow code but not agent-to-agent delegation.",
+      "execution_model": "Deterministic workflow code + side-effect-free replay on append-only history; activities for non-deterministic I/O; server orchestrates via History/Matching services.",
+      "gaps": [
+        "No embedded SQLite WAL mailbox — requires external DB cluster",
+        "No CAS artifact store or content-addressed outputs",
+        "No lightweight agent fencing/lease for single-node Mansio; heavier operationally",
+        "Agent-to-agent typed envelope + ACK semantics not first-class"
+      ],
+      "multi_host_topology": "Horizontally scalable cluster (Frontend/History/Matching sharded); user workers scale independently.",
+      "ref": "HEAD/main",
+      "repo": "temporalio/temporal",
+      "source_paths": [
+        "docs/architecture/README.md",
+        "service/history/historyEngine.go",
+        "common/persistence/dataStoreFactory.go",
+        "README.md"
+      ],
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "agent_communication": "client.SignalWorkflow, QueryWorkflow, Nexus.",
+      "agent_membership": "Worker registration per task queue.",
+      "claim_lease_ack": "Long-poll + heartbeat timeout; ACK on task completion.",
+      "commit": "b0f5397c4158c6609926c4fabaabd87b3db82fe0",
+      "crash_recovery": "Server-driven replay.",
+      "dependency_graph": "Code-driven.",
+      "durable_state": "Client cache + server history; no local WAL.",
+      "dynamic_delegation": "Workflow APIs for child workflows.",
+      "execution_model": "SDK worker executes workflow/activity functions; deterministic workflow replay enforced client-side.",
+      "gaps": [
+        "No Mansio mailbox/lease primitives",
+        "SDK versioning separate from server — compatibility matrix needed"
+      ],
+      "multi_host_topology": "Many workers per queue.",
+      "ref": "HEAD/main",
+      "repo": "temporalio/sdk-go",
+      "source_paths": [
+        "worker/worker.go",
+        "README.md"
+      ],
+      "url": "https://github.com/temporalio/sdk-go"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "Temporal provides durable execution via event-sourced workflow histories persisted in pluggable backends (Cassandra/MySQL/Postgres), replay-based deterministic recovery, server-side task queues with lease/timeout-driven claims, and SDK workers that poll Matching service; it lacks Mansio's embedded SQLite WAL mailbox, CAS artifacts, and explicit agent fencing, being heavier and workflow-centric.",
+  "task_id": "temporal-durable-execution"
+}

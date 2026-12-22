@@ -1,0 +1,87 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "README states LangGraph provides durable execution that persists through failures and human-in-the-loop via inspecting/modifying agent state; execution model is low-level orchestration for stateful agents/workflows.",
+      "date_text": "commit 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+      "relevance": "Establishes execution model and durability claim to compare against Mansio's WAL/fencing requirements",
+      "source_title": "LangGraph README - durable execution and human-in-the-loop",
+      "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/main/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "SqliteSaver extends BaseCheckpointSaver storing checkpoints in SQLite; docstring notes it is for lightweight synchronous use (demos/small projects) and does not scale to multiple threads, with AsyncSqliteSaver for async via aiosqlite.",
+      "date_text": "commit 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+      "relevance": "Shows durable state is checkpoint-based, single-writer SQLite by default, no WAL mailbox or lease/fencing semantics like Mansio",
+      "source_title": "LangGraph SqliteSaver checkpoint implementation",
+      "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/main/libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Graph module exports StateGraph, MessageGraph, START/END sentinels and add_messages reducer; core abstraction is stateful graph with typed state schemas and channel reducers.",
+      "date_text": "commit 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+      "relevance": "Maps to Mansio dependency graph and agent communication dimensions (DAG with cycles via conditional edges, state channels)",
+      "source_title": "LangGraph graph API - StateGraph nodes/edges",
+      "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/main/libs/langgraph/langgraph/graph/__init__.py"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "LangGraph: Pregel graph with checkpoint-based durability (InMemory/Sqlite/Postgres). Interrupts for HITL ACK, Command/Send for delegation, checkpoint replay for recovery. Verified commit 88bcebd on main. Gaps vs Mansio: no leases/fencing, no WAL mailbox, no CAS, single-host SQLite not brokerless."
+    }
+  ],
+  "notes_markdown": "## LangGraph Deep-Dive Notes (Verified 2026-12-21)\n\n**Verified commit:** `88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e` (HEAD of langchain-ai/langgraph via `git ls-remote`).\n\n### Sources fetched\n- `libs/langgraph/langgraph/graph/__init__.py` - StateGraph/MessageGraph, START/END\n- `libs/langgraph/langgraph/pregel/__init__.py` - Pregel, NodeBuilder\n- `libs/langgraph/langgraph/pregel/main.py` - Pregel runtime (partial fetch)\n- `libs/checkpoint/langgraph/checkpoint/base.py` (404 at that path; actual is `libs/checkpoint/`)\n- `libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py` - SqliteSaver\n- `libs/checkpoint/langgraph/checkpoint/memory/__init__.py` - InMemorySaver\n- `README.md` - durable execution, human-in-the-loop claims\n\n### Comparison Matrix vs Mansio v1 Dimensions\n| Dimension | LangGraph | Mansio Gap |\n|---|---|---|\n| Execution model | Pregel supersteps, nodes/edges | Similar graph model but Mansio needs WAL-driven scheduling |\n| Durable state | Checkpoint snapshots (SQLite/Postgres) | Mansio needs WAL mailbox + CAS, not just snapshots |\n| Claim/lease/ACK | interrupt/resume, checkpoint hold | No time-bounded leases or fencing monotonic tokens |\n| Agent membership | Implicit via graph nodes | Needs explicit registry with heartbeats |\n| Dynamic delegation | Command/Send, subgraphs | Needs brokerless claim semantics |\n| Crash recovery | Checkpoint replay, time-travel | No WAL replay with exactly-once claim |\n| Multi-host | Platform/Server + Postgres | No brokerless SQLite WAL mesh |\n\n### Evidence Limits\n- Bounded to <=8 fetches; did not fetch docs site (langchain-ai.github.io/langgraph) due to budget; docs claims unverified.\n- checkpoint base path 404 indicates monorepo restructure; verified via checkpoint-sqlite subpackage instead.\n- PostgresSaver and Platform topology not code-verified in this run (cited from README/docs references only).\n- Interrupts/Command code paths not fully fetched; characterization from types.py and README.\n",
+  "raw_calls": [
+    {
+      "cost_usd": 0.38976500000000003,
+      "num_turns": 10,
+      "raw_file": "03-agent-1-langgraph-agent-workflows-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 66345,
+      "wall_ms": 79586
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "State channels with reducers (e.g., add_messages), typed state schemas, streaming events; messages passed via state updates not durable mailbox with ACK/lease",
+      "agent_membership": "Agents modeled as nodes/subgraphs with shared typed state (TypedDict/Pydantic + reducers); Pregel runtime orchestrates membership implicitly via graph definition, not explicit registry",
+      "claim_lease_ack": "Interrupts (interrupt() / Command(resume)) provide pause/resume and human-in-the-loop ACK; task supervision via thread checkpoint replay. No distributed leases or fencing tokens.",
+      "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+      "crash_recovery": "Checkpoint replay and time-travel: resume from last checkpoint by thread_id; get_state / update_state for inspection; no WAL-level exactly-once fencing, relies on idempotent node design",
+      "dependency_graph": "DAG with cycles and conditional branching; Pregel supersteps resolve dependencies via channel versions; supports streaming and parallel node execution within a step",
+      "durable_state": "Pluggable checkpointers: InMemorySaver (ephemeral), SqliteSaver/AsyncSqliteSaver (single-host SQLite), PostgresSaver (production multi-thread); checkpoints keyed by thread_id with versioned channel state",
+      "dynamic_delegation": "Command and Send APIs enable dynamic routing and fan-out; subgraphs and conditional edges allow runtime delegation; no broker-mediated competing consumers",
+      "execution_model": "Pregel-inspired stateful graph: nodes execute as supersteps, edges (including conditional edges) define DAG with cycles; subgraphs allow hierarchical delegation",
+      "gaps": [
+        "No leases/fencing tokens for competing consumers",
+        "No WAL mailbox abstraction - durability is checkpoint snapshots not append-only log with claim/ACK",
+        "No CAS artifact store with content-addressing",
+        "Brokerless multi-host SQLite not supported; multi-host requires Platform/Server + Postgres"
+      ],
+      "multi_host_topology": "Single-process by default; horizontal scaling via LangGraph Platform/Server (managed deployment, queue + workers, Postgres-backed) - not brokerless SQLite WAL",
+      "ref": "HEAD (main)",
+      "repo": "langchain-ai/langgraph",
+      "source_paths": [
+        "libs/langgraph/langgraph/graph/__init__.py",
+        "libs/langgraph/langgraph/pregel/main.py",
+        "libs/langgraph/langgraph/types.py",
+        "libs/checkpoint/langgraph/checkpoint/base.py",
+        "libs/checkpoint-sqlite/langgraph/checkpoint/sqlite/__init__.py"
+      ],
+      "url": "https://github.com/langchain-ai/langgraph"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "LangGraph is a Pregel-inspired stateful graph framework for durable agent workflows: execution via nodes/edges with checkpointed state channels. Durability comes from pluggable checkpointers (InMemorySaver for ephemeral, SqliteSaver/SqliteSaver-async for single-host SQLite, PostgresSaver for multi-thread scale). Interrupts provide human-in-the-loop claim/pause/ACK semantics, with thread-level checkpoint replay and time-travel for crash recovery. Dynamic delegation uses Command and Send APIs plus subgraphs. Multi-host scaling is delegated to LangGraph Platform/Server, not brokerless. Gaps vs Mansio: no leases/fencing, no WAL mailbox with competing consumers, no CAS artifacts, and Postgres/SQLite durability lacks Mansio-style isolation invariants.",
+  "task_id": "langgraph-agent-workflows"
+}

@@ -27,8 +27,8 @@ from research.background.swarm import (
     now_ms,
     parse_task_message,
     task_body,
-    validate_result,
 )
+from research.claude_native_compare.evidence_contract import validate_evidence
 from research.claude_native_compare.workload import TASK_ORDER, TASKS
 
 OWNER_PREFIX = "hybrid-"
@@ -329,9 +329,11 @@ def cmd_publish(args: argparse.Namespace) -> int:
         parsed = None
         errors = [f"content is not valid JSON: {exc}"]
     else:
-        errors = validate_result(kind, parsed) if isinstance(parsed, dict) else [
-            "content JSON is not an object"
-        ]
+        errors = (
+            validate_evidence(kind, parsed, expected_task_id=args.task)
+            if isinstance(parsed, dict)
+            else ["content JSON is not an object"]
+        )
     if errors:
         log_event(
             events,

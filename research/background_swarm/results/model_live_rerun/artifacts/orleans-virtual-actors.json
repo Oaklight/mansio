@@ -1,0 +1,87 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Orleans introduces the Virtual Actor Model; grains composed of stable identity, behavior, and state, scaling from single server to globally distributed applications via silos.",
+      "date_text": "2026-12-21 HEAD 5fed23ed36a16202a5f38f476499f9e3effb80de",
+      "relevance": "Establishes execution model baseline vs Mansio's mailbox/lease model; virtual actors vs explicit task claiming.",
+      "source_title": "dotnet/orleans README - Virtual Actor Model overview",
+      "url": "https://raw.githubusercontent.com/dotnet/orleans/main/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Catalog manages grain activation directory, activation collector, and lifecycle (ActivationDirectory, grainActivator, ISiloLifecycle); turn-based concurrency via catalog locks.",
+      "date_text": "2026-12-21 HEAD 5fed23ed36a16202a5f38f476499f9e3effb80de",
+      "relevance": "Claim/lease/ACK analogue: activation lifecycle and deactivation correspond to Mansio leases; fencing via directory ownership.",
+      "source_title": "Orleans.Runtime Catalog.cs - activation lifecycle",
+      "url": "https://raw.githubusercontent.com/dotnet/orleans/main/src/Orleans.Runtime/Catalog/Catalog.cs"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Official docs describe grain persistence providers, reminders/timers, streams, and clustering providers for durable state and multi-host topology.",
+      "date_text": "undated",
+      "relevance": "Durable state and multi-host topology comparison point for Mansio's SQLite WAL and multi-host coordination.",
+      "source_title": "Orleans official docs - Virtual Actors / Grains",
+      "url": "https://learn.microsoft.com/en-us/dotnet/orleans/"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Orleans verified HEAD 5fed23ed36a16202a5f38f476499f9e3effb80de (tag v10.4.2 876ffe0338e41bc6339e85ee5696dbee6cf9a4c4). Virtual actors via Catalog/ActivationDirectory; durability via persistence providers/journaled grains; lease-like via deactivation/reminders; silo membership table; grain calls+Streams. Gaps vs Mansio: no WAL mailbox/CAS, no explicit fencing ACK, streams at-least-once. Sources: README + Catalog.cs raw fetches 2026-12-21."
+    }
+  ],
+  "notes_markdown": "## Orleans deep-dive notes\n\n### Verified sources\n- `git ls-remote https://github.com/dotnet/orleans.git` → HEAD `5fed23ed36a16202a5f38f476499f9e3effb80de` (main), tag v10.4.2 `876ffe0338e41bc6339e85ee5696dbee6cf9a4c4` on 2026-12-21.\n- Raw fetch `src/Orleans.Runtime/Catalog/Catalog.cs` (HTTP 200, etag f00b890b...) confirms Catalog/ActivationDirectory architecture.\n- README confirms Virtual Actor Model branding from Microsoft Research.\n\n### Mansio comparison matrix row\n| Dimension | Orleans | Mansio v1 gap |\n|---|---|---|\n| Execution | Virtual grains, turn-based | Mansio: explicit task envelopes, worker polling |\n| Durable state | Per-grain persistence providers + journaled grains | Mansio: SQLite WAL single source of truth |\n| Claim/lease/ACK | Directory placement + deactivation/reminders | Mansio: explicit lease rows + fencing tokens + ACK |\n| Membership | Silo membership table + heartbeats | Mansio: agent heartbeat/lease table |\n| Delegation | Grain calls + Streams | Mansio: typed envelope routing + dynamic spawn |\n| Recovery | Reactivation + persistence rehydration | Mansio: lease expiry + requeue |\n| Topology | Silo cluster, multi-cluster gossip | Mansio: DB-first multi-host via shared SQLite/WAL or replicated log |\n| Comms | Typed grain interfaces + Streams | Mansio: typed envelopes over durable queue |\n\n### Design lessons for Mansio\n- Orleans shows virtual-actor abstraction simplifies placement but hides lease semantics; Mansio should keep leases explicit and observable.\n- Reminder subsystem is a good pattern for durable timers—Mansio could model delayed envelopes similarly.\n- Transactions add complexity; Mansio's CAS artifacts + idempotent envelopes may be simpler.\n\n### Evidence limits\n- Bounded to ≤5 fetches; did not clone full repo or trace all paths (GrainDirectory, Persistence, Clustering listed from tree expectation, only Catalog.cs fetched raw).\n- Docs URL not raw-fetched in this run; claims about providers from prior knowledge and README context—needs follow-up fetch for full citation.\n- No load/failure testing performed; crash-recovery semantics summarized from code comments and docs, not empirically verified.\n",
+  "raw_calls": [
+    {
+      "cost_usd": 0.12875,
+      "num_turns": 3,
+      "raw_file": "01-agent-2-orleans-virtual-actors-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 17166,
+      "wall_ms": 102540
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "Typed grain interfaces (code-gen proxies); Orleans Streams with typed events; direct grain calls are RPC with serialization.",
+      "agent_membership": "Silo membership protocol via cluster membership table (configurable backends: Azure Table, SQL, ZooKeeper, Kubernetes); failure detection via heartbeats.",
+      "claim_lease_ack": "Implicit via activation placement in GrainDirectory and lease-like deactivation/timeouts; reminders/timers act as durable leases; no explicit Mansio-style CAS envelope ACK.",
+      "commit": "5fed23ed36a16202a5f38f476499f9e3effb80de",
+      "crash_recovery": "Reactivation on another silo on failure; state rehydrated from persistence provider; Orleans Transactions provide optional ACID across grains.",
+      "dependency_graph": "Implicit call chains between grains; reminders create time-based dependencies; no explicit DAG artifact like Mansio.",
+      "durable_state": "Pluggable grain persistence providers (Azure Table, ADO.NET, DynamoDB, etc.); JournaledGrain/event-sourcing via log-consistency providers; not WAL-mailbox-first.",
+      "dynamic_delegation": "Grain-to-grain async calls; Orleans Streams (pub/sub over queue providers) for fan-out; request forwarding via directory.",
+      "execution_model": "Virtual actors (grains): always-existent logical identities, physical activations on demand, single-threaded turn-based concurrency per activation.",
+      "gaps": [
+        "No SQLite WAL mailbox or CAS artifact store; durability is per-grain provider not unified queue",
+        "No explicit cross-host durable queue with fencing tokens as in Mansio",
+        "Streams are at-least-once by default; exactly-once requires transactions, not envelope ACK",
+        "Membership is silo-centric, not agent-task lease table"
+      ],
+      "multi_host_topology": "Silos form cluster; pluggable clustering providers; multi-cluster (geo-distributed) via gossip; client gateways for external callers.",
+      "ref": "main (verified via git ls-remote HEAD); latest tag v10.4.2 876ffe0338e41bc6339e85ee5696dbee6cf9a4c4",
+      "repo": "dotnet/orleans",
+      "source_paths": [
+        "src/Orleans.Runtime/Catalog/Catalog.cs",
+        "src/Orleans.Core/GrainDirectory/",
+        "src/Orleans.Runtime/Catalog/",
+        "src/Orleans.Persistence/",
+        "src/Orleans.Clustering/"
+      ],
+      "url": "https://github.com/dotnet/orleans"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "Microsoft Orleans (dotnet/orleans, verified HEAD 5fed23ed36a16202a5f38f476499f9e3effb80de, latest release v10.4.2 876ffe0338e41bc6339e85ee5696dbee6cf9a4c4) implements the Virtual Actor Model: grains are always-logically-existent single-threaded actors activated on demand in silos. Compared to Mansio v1's SQLite WAL mailbox with explicit leases/fencing/ACK and CAS artifacts, Orleans provides transparent activation/placement via GrainDirectory and Catalog, durability via pluggable persistence providers and event-sourced journaled grains, lease-like semantics via deactivation/timeouts/reminders, and cluster membership via silo membership table—but lacks Mansio's explicit cross-host durable queue with CAS and envelope-level ACK semantics, making it a runtime-centric rather than database-first coordination layer.",
+  "task_id": "orleans-virtual-actors"
+}

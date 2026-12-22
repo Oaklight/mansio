@@ -1,0 +1,2430 @@
+{
+  "checks": {
+    "agents_claimed": [
+      "lead",
+      "worker-1",
+      "worker-2",
+      "worker-3"
+    ],
+    "all_tasks_acked": false,
+    "message_send_events": 7,
+    "model_call_errors": 0,
+    "stale_fence_events": 0,
+    "task_decompose_events": 0,
+    "tasks_by_status": {
+      "acked": 8,
+      "claimed": 1
+    }
+  },
+  "config": {
+    "arm": "B_mansio",
+    "budget_exceeded": true,
+    "call_timeout_s": 880.0,
+    "caps": {
+      "api_turns": 80,
+      "cli_invocations": 12,
+      "cost_usd": 8.0,
+      "tokens": 750000,
+      "wall_s": 900
+    },
+    "concurrency_research_workers": 3,
+    "lead_result": {
+      "breaches": [
+        "tokens 764452 > 750000"
+      ],
+      "status": "budget_exceeded"
+    },
+    "lease_ms": 600000,
+    "matched_constraints_sha256": "360305a424614814082cc6353e91903a818162c712ec8c06034d66c5689e7729",
+    "max_budget_usd_per_invocation": 8.0,
+    "max_turns_per_invocation": 80,
+    "model_contexts": 4,
+    "model_requested": "sonnet",
+    "recovery_probe": false,
+    "run_source": {
+      "branch": "research/claude-native-three-arm-v2",
+      "dirty": false,
+      "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+    },
+    "scripted_workload": true,
+    "tools": [
+      "Bash"
+    ],
+    "unknown_cost": false,
+    "unknown_cost_reason": null,
+    "unknown_tokens": false,
+    "wall_s": 412.599,
+    "worker_returncodes": {
+      "worker-1": 0,
+      "worker-2": 0,
+      "worker-3": 0
+    }
+  },
+  "events": [
+    {
+      "agent_id": "coordinator",
+      "host": "pding-x1",
+      "kind": "objective",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "setup_context_only": true,
+      "task_id": "objective",
+      "ts_ms": 1797892251292
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "T1_durable_workflows",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "P1",
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892251293
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "T2_message_brokers",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "P1",
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892251293
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "T3_distributed_actors",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "P1",
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892251293
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "T4_durability_primitives",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "P1",
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892251293
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "T5_multi_agent_frameworks",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "P2",
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892251293
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "T6_minimalist_swarms",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "P2",
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892251293
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "T7_agent_protocols",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "P2",
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892251294
+    },
+    {
+      "agent_id": "worker-1",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-1",
+        "--db",
+        "/tmp/mansio-it2-b2/run/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-it2-b2/run/cas",
+        "--events",
+        "/tmp/mansio-it2-b2/run/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-it2-b2/run/calls",
+        "--lease-ms",
+        "600000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "80",
+        "--max-budget-usd",
+        "8.0",
+        "--call-timeout-s",
+        "880.0",
+        "--worker-timeout-s",
+        "900",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-1-pid-2589281",
+      "pid": 2589281,
+      "ts_ms": 1797892251294
+    },
+    {
+      "agent_id": "worker-2",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-2",
+        "--db",
+        "/tmp/mansio-it2-b2/run/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-it2-b2/run/cas",
+        "--events",
+        "/tmp/mansio-it2-b2/run/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-it2-b2/run/calls",
+        "--lease-ms",
+        "600000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "80",
+        "--max-budget-usd",
+        "8.0",
+        "--call-timeout-s",
+        "880.0",
+        "--worker-timeout-s",
+        "900",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-2-pid-2589282",
+      "pid": 2589282,
+      "ts_ms": 1797892251295
+    },
+    {
+      "agent_id": "worker-3",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-3",
+        "--db",
+        "/tmp/mansio-it2-b2/run/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-it2-b2/run/cas",
+        "--events",
+        "/tmp/mansio-it2-b2/run/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-it2-b2/run/calls",
+        "--lease-ms",
+        "600000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "80",
+        "--max-budget-usd",
+        "8.0",
+        "--call-timeout-s",
+        "880.0",
+        "--worker-timeout-s",
+        "900",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-3-pid-2589283",
+      "pid": 2589283,
+      "ts_ms": 1797892251296
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "lease_ms": 600000,
+      "op": "worker_start",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "requested_model": "sonnet",
+      "ts_ms": 1797892251356
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892851356,
+      "message_id": "T1_durable_workflows",
+      "op": "claim",
+      "owner": "worker-1-2589281-15ac5eba",
+      "parent_task_id": null,
+      "pid": 2589281,
+      "revision": 2,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892251356
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892251356
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "lease_ms": 600000,
+      "op": "worker_start",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "requested_model": "sonnet",
+      "ts_ms": 1797892251357
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892851357,
+      "message_id": "T2_message_brokers",
+      "op": "claim",
+      "owner": "worker-2-2589282-561583d5",
+      "parent_task_id": null,
+      "pid": 2589282,
+      "revision": 2,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892251357
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892251357
+    },
+    {
+      "agent_id": "worker-3",
+      "host": "pding-x1",
+      "lease_ms": 600000,
+      "op": "worker_start",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "requested_model": "sonnet",
+      "ts_ms": 1797892251358
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892851359,
+      "message_id": "T3_distributed_actors",
+      "op": "claim",
+      "owner": "worker-3-2589283-72253f5d",
+      "parent_task_id": null,
+      "pid": 2589283,
+      "revision": 2,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892251359
+    },
+    {
+      "agent_id": "worker-3",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892251359
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892881358,
+      "op": "renew_heartbeat",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 3,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892281358
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892881358,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 3,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892281359
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892881360,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 3,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892281360
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892911358,
+      "op": "renew_heartbeat",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 4,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892311359
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892911359,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 4,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892311359
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892911361,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 4,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892311361
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892941359,
+      "op": "renew_heartbeat",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 5,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892341359
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892941359,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 5,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892341360
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892941361,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 5,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892341361
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "cost_usd": 0.327715,
+      "cost_usd_cumulative": 0.327715,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 9,
+      "op": "model_call",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "previous_cumulative_cost_usd": null,
+      "prompt_sha256": "377d13f3e936807f852c19233562ea0ca3718fa70f5e24230eaa13fed550ad48",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/worker-3-T3_distributed_actors-attempt1-1dc74765.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "b5268fa0-6a6e-44cd-87ee-f8747230ded1",
+      "session_mode": "new",
+      "subtype": "success",
+      "task_id": "T3_distributed_actors",
+      "timed_out": false,
+      "tokens_total": 49047,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-worker-3-session/b5268fa0-6a6e-44cd-87ee-f8747230ded1.jsonl",
+      "transcript_sha256": "0c06f1de640933c449a1affbd4e55062a59d673d0a400f6f984ed369b307a565",
+      "ts_ms": 1797892364899,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 44923,
+        "iterations": [],
+        "output_tokens": 4124,
+        "output_tokens_details": {
+          "thinking_tokens": 48
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 113536.465
+    },
+    {
+      "agent_id": "worker-3",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892964900,
+      "op": "renew",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 6,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892364900
+    },
+    {
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52",
+      "artifact_size": 6865,
+      "artifact_uri": "cas://sha256/5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52",
+      "base_revision": "6",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "producer": "worker-3",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3",
+        "lead"
+      ],
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892364902
+    },
+    {
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52",
+      "host": "pding-x1",
+      "message_id": "T3_distributed_actors-msg-0",
+      "op": "message_send",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892364902
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 7,
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 6,
+      "status": "acked",
+      "task_id": "T3_distributed_actors",
+      "ts_ms": 1797892364902
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892964902,
+      "message_id": "T4_durability_primitives",
+      "op": "claim",
+      "owner": "worker-3-2589283-72253f5d",
+      "parent_task_id": null,
+      "pid": 2589283,
+      "revision": 2,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892364902
+    },
+    {
+      "agent_id": "worker-3",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892364902
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892971360,
+      "op": "renew_heartbeat",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 6,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892371360
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892971360,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 6,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892371360
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "cost_usd": 0.512075,
+      "cost_usd_cumulative": 0.5120750000000001,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 8,
+      "op": "model_call",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "previous_cumulative_cost_usd": null,
+      "prompt_sha256": "aea115f0183af2ea3fe7779e35523ed497822beb762c828d8b39ef66be94f5d1",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/worker-1-T1_durable_workflows-attempt1-ff7abf70.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "1ddbab41-bcb7-47f6-b8b1-6d39d892369f",
+      "session_mode": "new",
+      "subtype": "success",
+      "task_id": "T1_durable_workflows",
+      "timed_out": false,
+      "tokens_total": 83007,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-worker-1-session/1ddbab41-bcb7-47f6-b8b1-6d39d892369f.jsonl",
+      "transcript_sha256": "e2cdc056b23a2ed4564f87a84216065ec1018e24ba215af8fe371f1956a7d88c",
+      "ts_ms": 1797892381030,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 78155,
+        "iterations": [],
+        "output_tokens": 4852,
+        "output_tokens_details": {
+          "thinking_tokens": 110
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 129665.042
+    },
+    {
+      "agent_id": "worker-1",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892981033,
+      "op": "renew",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 7,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892381033
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa",
+      "artifact_size": 8458,
+      "artifact_uri": "cas://sha256/2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa",
+      "base_revision": "7",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "producer": "worker-1",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3",
+        "lead"
+      ],
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892381036
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa",
+      "host": "pding-x1",
+      "message_id": "T1_durable_workflows-msg-0",
+      "op": "message_send",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892381037
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 8,
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 7,
+      "status": "acked",
+      "task_id": "T1_durable_workflows",
+      "ts_ms": 1797892381037
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892981038,
+      "message_id": "T5_multi_agent_frameworks",
+      "op": "claim",
+      "owner": "worker-1-2589281-15ac5eba",
+      "parent_task_id": null,
+      "pid": 2589281,
+      "revision": 2,
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892381038
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892381039
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "cost_usd": 0.41912,
+      "cost_usd_cumulative": 0.41911999999999994,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 9,
+      "op": "model_call",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "previous_cumulative_cost_usd": null,
+      "prompt_sha256": "e4b75c86af3a4fdfe4f1b4e70f4a0979550ecad4bdef8f707580cc1dd9916866",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/worker-2-T2_message_brokers-attempt1-d483723b.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "ead2af8e-689f-487f-868f-ccabff886cae",
+      "session_mode": "new",
+      "subtype": "success",
+      "task_id": "T2_message_brokers",
+      "timed_out": false,
+      "tokens_total": 64084,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-worker-2-session/ead2af8e-689f-487f-868f-ccabff886cae.jsonl",
+      "transcript_sha256": "6cedea602f80dbbc89c02c15d114d33e45b953f73bb6221364bb01e581d745a8",
+      "ts_ms": 1797892382527,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 59149,
+        "iterations": [],
+        "output_tokens": 4935,
+        "output_tokens_details": {
+          "thinking_tokens": 140
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 131164.07
+    },
+    {
+      "agent_id": "worker-2",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892982529,
+      "op": "renew",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 7,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892382529
+    },
+    {
+      "agent_id": "worker-2",
+      "artifact_digest": "sha256:c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f",
+      "artifact_size": 8010,
+      "artifact_uri": "cas://sha256/c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f",
+      "base_revision": "7",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "producer": "worker-2",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3",
+        "lead"
+      ],
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892382532
+    },
+    {
+      "agent_id": "worker-2",
+      "artifact_digest": "sha256:c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f",
+      "host": "pding-x1",
+      "message_id": "T2_message_brokers-msg-0",
+      "op": "message_send",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892382532
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 8,
+      "agent_id": "worker-2",
+      "artifact_digest": "sha256:c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 7,
+      "status": "acked",
+      "task_id": "T2_message_brokers",
+      "ts_ms": 1797892382532
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797892982533,
+      "message_id": "T6_minimalist_swarms",
+      "op": "claim",
+      "owner": "worker-2-2589282-561583d5",
+      "parent_task_id": null,
+      "pid": 2589282,
+      "revision": 2,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892382533
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892382533
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797892994904,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 3,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892394904
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893011043,
+      "op": "renew_heartbeat",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 3,
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892411043
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893012536,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 3,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892412536
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893024904,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 4,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892424904
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893041043,
+      "op": "renew_heartbeat",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 4,
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892441044
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893042537,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 4,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892442537
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893054905,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 5,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892454905
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "cost_usd": 0.401075,
+      "cost_usd_cumulative": 0.7287899999999999,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 5,
+      "op": "model_call",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "previous_cumulative_cost_usd": 0.327715,
+      "prompt_sha256": "bfc85deaa9a146c749416f98ce2bbf9082ca4142e9ca8469149b6317a4118590",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/worker-3-T4_durability_primitives-attempt1-3c97c3b2.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "b5268fa0-6a6e-44cd-87ee-f8747230ded1",
+      "session_mode": "resume",
+      "subtype": "success",
+      "task_id": "T4_durability_primitives",
+      "timed_out": false,
+      "tokens_total": 65683,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-worker-3-session/b5268fa0-6a6e-44cd-87ee-f8747230ded1.jsonl",
+      "transcript_sha256": "a17ee888244b6aa0c8f6fd959e56094faf5a62872a29c88e7ed5228dbfe1a21d",
+      "ts_ms": 1797892456964,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 62050,
+        "iterations": [],
+        "output_tokens": 3633,
+        "output_tokens_details": {
+          "thinking_tokens": 44
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 92057.164
+    },
+    {
+      "agent_id": "worker-3",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893056964,
+      "op": "renew",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 6,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892456965
+    },
+    {
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5",
+      "artifact_size": 7213,
+      "artifact_uri": "cas://sha256/f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5",
+      "base_revision": "6",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "producer": "worker-3",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3",
+        "lead"
+      ],
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892456966
+    },
+    {
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5",
+      "host": "pding-x1",
+      "message_id": "T4_durability_primitives-msg-0",
+      "op": "message_send",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892456966
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 7,
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 6,
+      "status": "acked",
+      "task_id": "T4_durability_primitives",
+      "ts_ms": 1797892456966
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797893056966,
+      "message_id": "T7_agent_protocols",
+      "op": "claim",
+      "owner": "worker-3-2589283-72253f5d",
+      "parent_task_id": null,
+      "pid": 2589283,
+      "revision": 2,
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892456966
+    },
+    {
+      "agent_id": "worker-3",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892456966
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893071044,
+      "op": "renew_heartbeat",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 5,
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892471044
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893072537,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 5,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892472537
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "cost_usd": 0.754815,
+      "cost_usd_cumulative": 1.26689,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 6,
+      "op": "model_call",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "previous_cumulative_cost_usd": 0.5120750000000001,
+      "prompt_sha256": "9ed475f9a5c822b28427a72f1c4d204e4e6099f5b532ade4f3ea166c9a5d7d3d",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/worker-1-T5_multi_agent_frameworks-attempt1-2a8bd63a.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "1ddbab41-bcb7-47f6-b8b1-6d39d892369f",
+      "session_mode": "resume",
+      "subtype": "success",
+      "task_id": "T5_multi_agent_frameworks",
+      "timed_out": false,
+      "tokens_total": 134171,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-worker-1-session/1ddbab41-bcb7-47f6-b8b1-6d39d892369f.jsonl",
+      "transcript_sha256": "4b492845975ec48de54e18f4847e1ec341175badfd26fd6d5f7431636903e17d",
+      "ts_ms": 1797892483388,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 129973,
+        "iterations": [],
+        "output_tokens": 4198,
+        "output_tokens_details": {
+          "thinking_tokens": 18
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 102342.655
+    },
+    {
+      "agent_id": "worker-1",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893083389,
+      "op": "renew",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 6,
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892483389
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649",
+      "artifact_size": 8173,
+      "artifact_uri": "cas://sha256/2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649",
+      "base_revision": "6",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "producer": "worker-1",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3",
+        "lead"
+      ],
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892483390
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649",
+      "host": "pding-x1",
+      "message_id": "T5_multi_agent_frameworks-msg-0",
+      "op": "message_send",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892483390
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 7,
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "revision": 6,
+      "status": "acked",
+      "task_id": "T5_multi_agent_frameworks",
+      "ts_ms": 1797892483390
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893086968,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 3,
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892486968
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893102538,
+      "op": "renew_heartbeat",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 6,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892502538
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "cost_usd": 1.14147,
+      "cost_usd_cumulative": 1.5605900000000001,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 12,
+      "op": "model_call",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "previous_cumulative_cost_usd": 0.41911999999999994,
+      "prompt_sha256": "1f67844f101b8e0f21c6a293f29a831c9ae1dc4bafd6e5bff8861583b11ae55e",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/worker-2-T6_minimalist_swarms-attempt1-a5ec5bc1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "ead2af8e-689f-487f-868f-ccabff886cae",
+      "session_mode": "resume",
+      "subtype": "success",
+      "task_id": "T6_minimalist_swarms",
+      "timed_out": false,
+      "tokens_total": 207058,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-worker-2-session/ead2af8e-689f-487f-868f-ccabff886cae.jsonl",
+      "transcript_sha256": "699feb9b9c5f556005ce5fa75438e8230cb988746e7208695c90f249af49a294",
+      "ts_ms": 1797892507513,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 201749,
+        "iterations": [],
+        "output_tokens": 5309,
+        "output_tokens_details": {
+          "thinking_tokens": 96
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 124970.386
+    },
+    {
+      "agent_id": "worker-2",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893107514,
+      "op": "renew",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 7,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892507514
+    },
+    {
+      "agent_id": "worker-2",
+      "artifact_digest": "sha256:b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315",
+      "artifact_size": 7465,
+      "artifact_uri": "cas://sha256/b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315",
+      "base_revision": "7",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "producer": "worker-2",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3",
+        "lead"
+      ],
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892507515
+    },
+    {
+      "agent_id": "worker-2",
+      "artifact_digest": "sha256:b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315",
+      "host": "pding-x1",
+      "message_id": "T6_minimalist_swarms-msg-0",
+      "op": "message_send",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892507515
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 8,
+      "agent_id": "worker-2",
+      "artifact_digest": "sha256:b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "revision": 7,
+      "status": "acked",
+      "task_id": "T6_minimalist_swarms",
+      "ts_ms": 1797892507516
+    },
+    {
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893116969,
+      "op": "renew_heartbeat",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 4,
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892516969
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "cost_usd": 0.64335,
+      "cost_usd_cumulative": 1.37214,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 5,
+      "op": "model_call",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "previous_cumulative_cost_usd": 0.7287899999999999,
+      "prompt_sha256": "45577dab6301627ff5f9006a4fd8070b11559ec2b820f9dfafefee305dd26bff",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/worker-3-T7_agent_protocols-attempt1-606194eb.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "b5268fa0-6a6e-44cd-87ee-f8747230ded1",
+      "session_mode": "resume",
+      "subtype": "success",
+      "task_id": "T7_agent_protocols",
+      "timed_out": false,
+      "tokens_total": 114254,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-worker-3-session/b5268fa0-6a6e-44cd-87ee-f8747230ded1.jsonl",
+      "transcript_sha256": "8ca3a8c2595f2efd4d69c715e1fef6d7d2cf7c1d6dd93ae1b261b02561631fcb",
+      "ts_ms": 1797892525024,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 110650,
+        "iterations": [],
+        "output_tokens": 3604,
+        "output_tokens_details": {
+          "thinking_tokens": 55
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 68051.618
+    },
+    {
+      "agent_id": "worker-3",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797893125024,
+      "op": "renew",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 5,
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892525024
+    },
+    {
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b",
+      "artifact_size": 6625,
+      "artifact_uri": "cas://sha256/f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b",
+      "base_revision": "5",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "producer": "worker-3",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3",
+        "lead"
+      ],
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892525025
+    },
+    {
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b",
+      "host": "pding-x1",
+      "message_id": "T7_agent_protocols-msg-0",
+      "op": "message_send",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892525026
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 6,
+      "agent_id": "worker-3",
+      "artifact_digest": "sha256:f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "revision": 5,
+      "status": "acked",
+      "task_id": "T7_agent_protocols",
+      "ts_ms": 1797892525026
+    },
+    {
+      "agent_id": "worker-3",
+      "claims_made": 3,
+      "host": "pding-x1",
+      "op": "worker_exit",
+      "owner": "worker-3-2589283-72253f5d",
+      "pid": 2589283,
+      "ts_ms": 1797892525026
+    },
+    {
+      "agent_id": "worker-1",
+      "claims_made": 2,
+      "host": "pding-x1",
+      "op": "worker_exit",
+      "owner": "worker-1-2589281-15ac5eba",
+      "pid": 2589281,
+      "ts_ms": 1797892525085
+    },
+    {
+      "agent_id": "worker-2",
+      "claims_made": 2,
+      "host": "pding-x1",
+      "op": "worker_exit",
+      "owner": "worker-2-2589282-561583d5",
+      "pid": 2589282,
+      "ts_ms": 1797892525152
+    },
+    {
+      "agent_id": "coordinator",
+      "dependencies": [
+        "T1_durable_workflows",
+        "T2_message_brokers",
+        "T3_distributed_actors",
+        "T4_durability_primitives",
+        "T5_multi_agent_frameworks",
+        "T6_minimalist_swarms",
+        "T7_agent_protocols"
+      ],
+      "host": "pding-x1",
+      "kind": "synthesis",
+      "message_id": "T8_synthesis",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2589274,
+      "project": "BOTH",
+      "task_id": "T8_synthesis",
+      "ts_ms": 1797892525530
+    },
+    {
+      "agent_id": "lead",
+      "attempt": 1,
+      "dependencies": [
+        "T1_durable_workflows",
+        "T2_message_brokers",
+        "T3_distributed_actors",
+        "T4_durability_primitives",
+        "T5_multi_agent_frameworks",
+        "T6_minimalist_swarms",
+        "T7_agent_protocols"
+      ],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "synthesis",
+      "lease_until_ms": 1797893125530,
+      "message_id": "T8_synthesis",
+      "op": "claim",
+      "owner": "lead-2589274-58f200d3",
+      "pid": 2589274,
+      "project": "BOTH",
+      "revision": 2,
+      "task_id": "T8_synthesis",
+      "ts_ms": 1797892525530
+    },
+    {
+      "agent_id": "lead",
+      "attempt": 1,
+      "cost_usd": 0.39734,
+      "cost_usd_cumulative": 0.39734,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "synthesis",
+      "message_models": [
+        "muse-spark-bf16"
+      ],
+      "model": "sonnet",
+      "num_turns": 2,
+      "op": "model_call",
+      "owner": "lead-2589274-58f200d3",
+      "pid": 2589274,
+      "previous_cumulative_cost_usd": null,
+      "prompt_sha256": "7467f7a1c9e20c5f4b8b0c81de55be97699732d641886785142d29f31d9a0e35",
+      "raw_path": "/tmp/mansio-it2-b2/run/calls/lead-T8_synthesis-attempt1-8779c040.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "session_id": "85d777ef-1b17-4911-a9b5-aad49f1db3c6",
+      "session_mode": "new",
+      "subtype": "success",
+      "task_id": "T8_synthesis",
+      "timed_out": false,
+      "tokens_total": 47148,
+      "transcript_path": "$HOME/.claude/projects/-tmp-mansio-it2-b2-run-calls-lead-session/85d777ef-1b17-4911-a9b5-aad49f1db3c6.jsonl",
+      "transcript_sha256": "8d456456d3f78b3d6033ecd5cbb164e0bb88b76407e7936e2a156b1fd5d92e17",
+      "ts_ms": 1797892663890,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 39068,
+        "iterations": [],
+        "output_tokens": 8080,
+        "output_tokens_details": {
+          "thinking_tokens": 23
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 138351.898
+    }
+  ],
+  "generated_at": "2026-12-21T22:37:43.933307+00:00",
+  "host": "pding-x1",
+  "inbox": [
+    {
+      "artifact": {
+        "base_revision": "6",
+        "digest": "sha256:5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52",
+        "media_type": "application/json",
+        "producer": "worker-3",
+        "schema_version": 1,
+        "size": 6865,
+        "task": "T3_distributed_actors",
+        "uri": "cas://sha256/5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52"
+      },
+      "created_at_ms": 1797892364902,
+      "message_id": "T3_distributed_actors-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-3",
+      "status": "pending",
+      "text": "T3 done: Ray HEAD 70b5dda, Akka HEAD 5766a34 verified; 3 findings, 2 repo deep-dives; validator next."
+    },
+    {
+      "artifact": {
+        "base_revision": "7",
+        "digest": "sha256:2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "schema_version": 1,
+        "size": 8458,
+        "task": "T1_durable_workflows",
+        "uri": "cas://sha256/2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa"
+      },
+      "created_at_ms": 1797892381036,
+      "message_id": "T1_durable_workflows-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-1",
+      "status": "pending",
+      "text": "Temporal bfe4c2477330620d88e02345543117d6bd0757bf and Cadence 9a5c0319bb4a8ecd3f41249820e39dc1f113d87c verified via ls-remote; canonical org cadence-workflow/cadence confirmed (uber/cadence mirrors same SHA); architecture docs fetched for comparison matrix"
+    },
+    {
+      "artifact": {
+        "base_revision": "7",
+        "digest": "sha256:c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f",
+        "media_type": "application/json",
+        "producer": "worker-2",
+        "schema_version": 1,
+        "size": 8010,
+        "task": "T2_message_brokers",
+        "uri": "cas://sha256/c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f"
+      },
+      "created_at_ms": 1797892382532,
+      "message_id": "T2_message_brokers-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-2",
+      "status": "pending",
+      "text": "T2 complete: verified NATS v2.12.9 (5919e2b) and RabbitMQ v4.4.2 (9ece0b3); 4 findings from raw GitHub source; gaps note missing fencing/CAS in both brokers."
+    },
+    {
+      "artifact": {
+        "base_revision": "6",
+        "digest": "sha256:f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5",
+        "media_type": "application/json",
+        "producer": "worker-3",
+        "schema_version": 1,
+        "size": 7213,
+        "task": "T4_durability_primitives",
+        "uri": "cas://sha256/f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5"
+      },
+      "created_at_ms": 1797892456966,
+      "message_id": "T4_durability_primitives-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-3",
+      "status": "pending",
+      "text": "T4 done: Temporal bfe4c247, NATS 99d56b48, LangGraph 88bcebd3 verified; 3 findings, 2 repo dives; WAL/lease/ACK comparison complete."
+    },
+    {
+      "artifact": {
+        "base_revision": "6",
+        "digest": "sha256:2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "schema_version": 1,
+        "size": 8173,
+        "task": "T5_multi_agent_frameworks",
+        "uri": "cas://sha256/2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649"
+      },
+      "created_at_ms": 1797892483390,
+      "message_id": "T5_multi_agent_frameworks-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-1",
+      "status": "pending",
+      "text": "AutoGen 8390985108cb1e3881f5f7297765758d8ad2540c (archived) and LangGraph 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e verified; LangGraph durable execution via checkpoints contrasts with ephemeral AutoGen; both lack Mansio WAL/leases/CAS"
+    },
+    {
+      "artifact": {
+        "base_revision": "7",
+        "digest": "sha256:b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315",
+        "media_type": "application/json",
+        "producer": "worker-2",
+        "schema_version": 1,
+        "size": 7465,
+        "task": "T6_minimalist_swarms",
+        "uri": "cas://sha256/b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315"
+      },
+      "created_at_ms": 1797892507515,
+      "message_id": "T6_minimalist_swarms-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-2",
+      "status": "pending",
+      "text": "T6 done: Swarm verified replaced (6af0b4c) with no durability; CrewAI v1.10.0.1 (8df499d) no queue/lease; search found 0 direct shared-queue swarm comparators."
+    },
+    {
+      "artifact": {
+        "base_revision": "5",
+        "digest": "sha256:f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b",
+        "media_type": "application/json",
+        "producer": "worker-3",
+        "schema_version": 1,
+        "size": 6625,
+        "task": "T7_agent_protocols",
+        "uri": "cas://sha256/f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b"
+      },
+      "created_at_ms": 1797892525026,
+      "message_id": "T7_agent_protocols-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-3",
+      "status": "pending",
+      "text": "T7 done: MCP 4f01812 (rename verified), A2A bdd9c9e (a2aproject canonical) — 3 findings, 2 repo dives."
+    }
+  ],
+  "model_calls": 8,
+  "model_cost_usd": 4.59696,
+  "model_tokens_total": 764452,
+  "platform": "Linux-6.18.68-2-lts-x86_64-with-glibc2.44",
+  "postrun_validation": {
+    "all_present": false,
+    "all_valid": false,
+    "expected_count": 8,
+    "invalid_tasks": [],
+    "missing": [
+      "T8_synthesis"
+    ],
+    "present_count": 7,
+    "tasks": {
+      "T1_durable_workflows": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "artifact_json",
+        "task_id": "T1_durable_workflows",
+        "unwrapped_result": true
+      },
+      "T2_message_brokers": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "artifact_json",
+        "task_id": "T2_message_brokers",
+        "unwrapped_result": true
+      },
+      "T3_distributed_actors": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "artifact_json",
+        "task_id": "T3_distributed_actors",
+        "unwrapped_result": true
+      },
+      "T4_durability_primitives": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "artifact_json",
+        "task_id": "T4_durability_primitives",
+        "unwrapped_result": true
+      },
+      "T5_multi_agent_frameworks": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "artifact_json",
+        "task_id": "T5_multi_agent_frameworks",
+        "unwrapped_result": true
+      },
+      "T6_minimalist_swarms": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "artifact_json",
+        "task_id": "T6_minimalist_swarms",
+        "unwrapped_result": true
+      },
+      "T7_agent_protocols": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "artifact_json",
+        "task_id": "T7_agent_protocols",
+        "unwrapped_result": true
+      },
+      "T8_synthesis": {
+        "errors": [],
+        "kind": "synthesis",
+        "present": false,
+        "source": null,
+        "task_id": "T8_synthesis"
+      }
+    }
+  },
+  "python": "3.14.10",
+  "raw_calls": [
+    {
+      "agent_id": "lead",
+      "attempt": 1,
+      "file": "lead-T8_synthesis-attempt1-8779c040.json",
+      "prompt_sha256": "7467f7a1c9e20c5f4b8b0c81de55be97699732d641886785142d29f31d9a0e35",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "8ea5e739197f3520cfdaa3d14d996b801d953d2645c5e944a3423044638a7841",
+      "task_id": "T8_synthesis",
+      "timed_out": false,
+      "wall_ms": 138351.898
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "file": "worker-1-T1_durable_workflows-attempt1-ff7abf70.json",
+      "prompt_sha256": "aea115f0183af2ea3fe7779e35523ed497822beb762c828d8b39ef66be94f5d1",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "f9ee4e50a97e99306a6c64dfde68f5eb50a7accb5bcf5d797ed38decf5a92063",
+      "task_id": "T1_durable_workflows",
+      "timed_out": false,
+      "wall_ms": 129665.042
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "file": "worker-1-T5_multi_agent_frameworks-attempt1-2a8bd63a.json",
+      "prompt_sha256": "9ed475f9a5c822b28427a72f1c4d204e4e6099f5b532ade4f3ea166c9a5d7d3d",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "5097db7f05c7fb829574a0f8ef3e9354ae1e4cfde9cf1c385138092688dc206b",
+      "task_id": "T5_multi_agent_frameworks",
+      "timed_out": false,
+      "wall_ms": 102342.655
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "file": "worker-2-T2_message_brokers-attempt1-d483723b.json",
+      "prompt_sha256": "e4b75c86af3a4fdfe4f1b4e70f4a0979550ecad4bdef8f707580cc1dd9916866",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "b225f1d30db3ec56e2d37bbd8d7faa6a19f159173c8629bedbb0b35e503efc6f",
+      "task_id": "T2_message_brokers",
+      "timed_out": false,
+      "wall_ms": 131164.07
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "file": "worker-2-T6_minimalist_swarms-attempt1-a5ec5bc1.json",
+      "prompt_sha256": "1f67844f101b8e0f21c6a293f29a831c9ae1dc4bafd6e5bff8861583b11ae55e",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "c2e90de8ebbc9d6ed6c0ac5d89000a76ecce8489d90148830d1b12062b2265a8",
+      "task_id": "T6_minimalist_swarms",
+      "timed_out": false,
+      "wall_ms": 124970.386
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "file": "worker-3-T3_distributed_actors-attempt1-1dc74765.json",
+      "prompt_sha256": "377d13f3e936807f852c19233562ea0ca3718fa70f5e24230eaa13fed550ad48",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "6299b4c5f33b9e48a43a84103815499d14cc68fc19f99bef8c5292015a6c7c14",
+      "task_id": "T3_distributed_actors",
+      "timed_out": false,
+      "wall_ms": 113536.465
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "file": "worker-3-T4_durability_primitives-attempt1-3c97c3b2.json",
+      "prompt_sha256": "bfc85deaa9a146c749416f98ce2bbf9082ca4142e9ca8469149b6317a4118590",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "b9fcabde17763a83da90bf61de83b7faa9a121d99ff10479247cda7aefb3f796",
+      "task_id": "T4_durability_primitives",
+      "timed_out": false,
+      "wall_ms": 92057.164
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "file": "worker-3-T7_agent_protocols-attempt1-606194eb.json",
+      "prompt_sha256": "45577dab6301627ff5f9006a4fd8070b11559ec2b820f9dfafefee305dd26bff",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "9827ea2a0f6b1565974b112e403cd1f2c91e52d602f94b38312930b30a9b94f6",
+      "task_id": "T7_agent_protocols",
+      "timed_out": false,
+      "wall_ms": 68051.618
+    }
+  ],
+  "schema_version": 1,
+  "source": {
+    "branch": "research/claude-native-three-arm-v2",
+    "dirty": false,
+    "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+  },
+  "task_count": 9,
+  "tasks": [
+    {
+      "acked_at_ms": 1797892251292,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "coordinator-setup",
+      "claimed_at_ms": 1797892251292,
+      "created_at_ms": 1797892251292,
+      "fence": 1,
+      "lease_until_ms": 1797892256292,
+      "recipient": "board",
+      "result": {
+        "status": "setup-context-only"
+      },
+      "revision": 3,
+      "sender": "coordinator",
+      "spec": {
+        "dependencies": [],
+        "kind": "objective",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "prompt": "Conduct a bounded, evidence-based background literature and open-source architecture review for Mansio v1, a database-first durable multi-agent coordination layer (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts). Investigate actual open-source GitHub repositories, not only product docs or papers: temporalio/temporal, Cadence, nats-io/nats-server (JetStream), rabbitmq/rabbitmq-server, ray-project/ray, akka/akka, microsoft/autogen, langchain-ai/langgraph, OpenAI Swarm (verify availability), crewAIInc/crewAI, google-a2a/A2A (verify canonical org/name), and modelcontextprotocol/specification. Prioritize 5-8 high-value deep dives over a broad superficial list; use GitHub searches/API to discover additional direct comparators and verify repository names/tags/availability. For each repository, pin the verified commit SHA and/or tag, record GitHub URL and specific code paths, and compare: execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, and agent-to-agent communication. Identify gaps and evidence limits; avoid marketing claims. Produce a cited comparison matrix, design lessons for Mansio, and concise Related Work notes suitable for the mansio-paper. Every citation must be fetched and verified during the run; do not fabricate URLs, commits, paths, dates, or claims.",
+        "task_id": "objective",
+        "title": "Fixed matched objective context"
+      },
+      "status": "acked",
+      "task_id": "objective",
+      "updated_at_ms": 1797892251292
+    },
+    {
+      "acked_at_ms": 1797892381036,
+      "artifact": {
+        "base_revision": "7",
+        "digest": "sha256:2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa",
+        "export_path": "artifacts/T1_durable_workflows.json",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "size": 8458,
+        "task": "T1_durable_workflows",
+        "uri": "cas://sha256/2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-1-2589281-15ac5eba",
+      "claimed_at_ms": 1797892251356,
+      "created_at_ms": 1797892251293,
+      "fence": 1,
+      "lease_until_ms": 1797892981033,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"7\",\"digest\":\"sha256:2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa\",\"media_type\":\"application/json\",\"producer\":\"worker-1\",\"schema_version\":1,\"size\":8458,\"task\":\"T1_durable_workflows\",\"uri\":\"cas://sha256/2c2a51497832084179d0d732e250083405d118d7d523c5bcdf763ed5cb8cb9fa\"}",
+        "findings_count": 3,
+        "kind": "literature",
+        "message_ids": [
+          "T1_durable_workflows-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "Temporal (fork of Cadence, temporalio/temporal) and Cadence (canonical cadence-workflow/cadence, mirror uber/cadence same SHA) both use event-sourced durable execution with history service sharding, matching/task-queue dispatch, and worker polling; Temporal refines multi-tenant namespace and Nexus RPC while Cadence retains Cassandra/MySQL/Kafka/ES stack. Both lack Mansio-style SQLite WAL mailbox, CAS artifacts, and agent-membership with dynamic delegation; leases are shard-ownership based."
+      },
+      "revision": 8,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892251293,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P1",
+        "prompt": "Deep-dive temporalio/temporal and Cadence (verify canonical org: cadence-workflow/cadence vs uber/cadence) using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare execution model, durable state, claim/lease/ack, membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, and gaps. Cite 2-4 verified primary sources; never fabricate URLs/commits/paths/dates.",
+        "task_id": "T1_durable_workflows",
+        "title": "Durable workflow systems: Temporal and Cadence"
+      },
+      "status": "acked",
+      "task_id": "T1_durable_workflows",
+      "updated_at_ms": 1797892381036
+    },
+    {
+      "acked_at_ms": 1797892382532,
+      "artifact": {
+        "base_revision": "7",
+        "digest": "sha256:c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f",
+        "export_path": "artifacts/T2_message_brokers.json",
+        "media_type": "application/json",
+        "producer": "worker-2",
+        "size": 8010,
+        "task": "T2_message_brokers",
+        "uri": "cas://sha256/c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-2-2589282-561583d5",
+      "claimed_at_ms": 1797892251357,
+      "created_at_ms": 1797892251293,
+      "fence": 1,
+      "lease_until_ms": 1797892982529,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"7\",\"digest\":\"sha256:c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f\",\"media_type\":\"application/json\",\"producer\":\"worker-2\",\"schema_version\":1,\"size\":8010,\"task\":\"T2_message_brokers\",\"uri\":\"cas://sha256/c8dbef698e721bc32d55dd277a003fee37777cf612bb7cd90268aacf553b959f\"}",
+        "findings_count": 4,
+        "kind": "literature",
+        "message_ids": [
+          "T2_message_brokers-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "NATS JetStream (v2.12.9) provides Raft-replicated streams/consumers with explicit ACK/redelivery and backpressure via MaxAckPending, while RabbitMQ (v4.4.2) offers quorum queues (Raft via ra) and classic mirrored queues with prefetch/flow-control ACK; neither provides built-in fencing/leases—durability is log/queue replication and crash recovery is file-store replay. Mansio can borrow JetStream consumer semantics and RabbitMQ quorum durability but must add own CAS/fencing atop."
+      },
+      "revision": 8,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892251293,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P1",
+        "prompt": "Deep-dive nats-io/nats-server (JetStream) and rabbitmq/rabbitmq-server using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare durable streams/queues, ACK/redelivery/backpressure, lease/fencing, crash recovery, clustering/topology, agent communication, gaps. Cite 2-4 verified primary sources; no fabricated claims.",
+        "task_id": "T2_message_brokers",
+        "title": "Message brokers: NATS JetStream and RabbitMQ"
+      },
+      "status": "acked",
+      "task_id": "T2_message_brokers",
+      "updated_at_ms": 1797892382532
+    },
+    {
+      "acked_at_ms": 1797892364902,
+      "artifact": {
+        "base_revision": "6",
+        "digest": "sha256:5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52",
+        "export_path": "artifacts/T3_distributed_actors.json",
+        "media_type": "application/json",
+        "producer": "worker-3",
+        "size": 6865,
+        "task": "T3_distributed_actors",
+        "uri": "cas://sha256/5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-3-2589283-72253f5d",
+      "claimed_at_ms": 1797892251359,
+      "created_at_ms": 1797892251293,
+      "fence": 1,
+      "lease_until_ms": 1797892964900,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"6\",\"digest\":\"sha256:5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52\",\"media_type\":\"application/json\",\"producer\":\"worker-3\",\"schema_version\":1,\"size\":6865,\"task\":\"T3_distributed_actors\",\"uri\":\"cas://sha256/5a0754ae713a45034e49a687324cd811fca2d48fcafae60e1be7c4693d14de52\"}",
+        "findings_count": 3,
+        "kind": "literature",
+        "message_ids": [
+          "T3_distributed_actors-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "Ray provides tasks/actors/objects over a GCS-coordinated shared-memory object store with best-effort lineage recovery, no durable leases; Akka offers location-transparent actors with cluster membership via gossip and explicit persistence/supervision for crash recovery, but neither provides Mansio-style SQLite-WAL mailbox, fencing leases, or typed CAS artifacts out-of-box."
+      },
+      "revision": 7,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892251293,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P1",
+        "prompt": "Deep-dive ray-project/ray and akka/akka using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare tasks/actors/objects, durable state, lease/ACK semantics, membership, delegation, dependency graph, crash recovery, topology, messaging, gaps. Cite 2-4 verified primary sources; no fabricated claims.",
+        "task_id": "T3_distributed_actors",
+        "title": "Distributed actor systems: Ray and Akka"
+      },
+      "status": "acked",
+      "task_id": "T3_distributed_actors",
+      "updated_at_ms": 1797892364902
+    },
+    {
+      "acked_at_ms": 1797892456966,
+      "artifact": {
+        "base_revision": "6",
+        "digest": "sha256:f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5",
+        "export_path": "artifacts/T4_durability_primitives.json",
+        "media_type": "application/json",
+        "producer": "worker-3",
+        "size": 7213,
+        "task": "T4_durability_primitives",
+        "uri": "cas://sha256/f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-3-2589283-72253f5d",
+      "claimed_at_ms": 1797892364902,
+      "created_at_ms": 1797892251293,
+      "fence": 1,
+      "lease_until_ms": 1797893056964,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"6\",\"digest\":\"sha256:f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5\",\"media_type\":\"application/json\",\"producer\":\"worker-3\",\"schema_version\":1,\"size\":7213,\"task\":\"T4_durability_primitives\",\"uri\":\"cas://sha256/f6b505aed6376e27aaf6b69c65793d0a9e80d37dcf0c6555e5f33fa52d414ee5\"}",
+        "findings_count": 3,
+        "kind": "literature",
+        "message_ids": [
+          "T4_durability_primitives-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "Durability primitives diverge: Temporal persists full event history with timer/lease-driven workflow ownership and fencing via shard ownership; NATS JetStream provides durable stream WAL with consumer ACK/idempotency and monotonic sequence fencing; LangGraph adds checkpoint WAL for graph state recovery. None combine Mansio's SQLite WAL mailbox + lease fencing + CAS artifacts in one layer, highlighting Mansio's niche."
+      },
+      "revision": 7,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892251293,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P1",
+        "prompt": "Compare durable primitives across the infrastructure systems (Temporal/Cadence, NATS/RabbitMQ, Ray/Akka, plus LangGraph where relevant): WAL/event history, leases/heartbeats, monotonic fencing/ownership tokens, idempotency/ACK, CAS/artifact storage, recovery/topology. Fetch and verify primary source paths at pinned commits; cite 2-4 verified sources; distinguish verified evidence from inference and list gaps.",
+        "task_id": "T4_durability_primitives",
+        "title": "Cross-cutting durability and fencing primitives"
+      },
+      "status": "acked",
+      "task_id": "T4_durability_primitives",
+      "updated_at_ms": 1797892456966
+    },
+    {
+      "acked_at_ms": 1797892483390,
+      "artifact": {
+        "base_revision": "6",
+        "digest": "sha256:2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649",
+        "export_path": "artifacts/T5_multi_agent_frameworks.json",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "size": 8173,
+        "task": "T5_multi_agent_frameworks",
+        "uri": "cas://sha256/2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-1-2589281-15ac5eba",
+      "claimed_at_ms": 1797892381038,
+      "created_at_ms": 1797892251293,
+      "fence": 1,
+      "lease_until_ms": 1797893083389,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"6\",\"digest\":\"sha256:2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649\",\"media_type\":\"application/json\",\"producer\":\"worker-1\",\"schema_version\":1,\"size\":8173,\"task\":\"T5_multi_agent_frameworks\",\"uri\":\"cas://sha256/2b361d50f05fa7b3b4fa7ccbb2fa98537804889c80c8856279557319b820c649\"}",
+        "findings_count": 3,
+        "kind": "literature",
+        "message_ids": [
+          "T5_multi_agent_frameworks-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "AutoGen (archived, microsoft/autogen) provides conversational multi-agent teams with round-robin/selector orchestration but no durable state or crash recovery; LangGraph (langchain-ai/langgraph) offers stateful graph orchestration with checkpoint persistence and durable execution/interrupts, yet both lack Mansio's database-first leases, fencing, typed envelopes and CAS artifacts."
+      },
+      "revision": 7,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892251293,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P2",
+        "prompt": "Deep-dive microsoft/autogen and langchain-ai/langgraph using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare execution model, durable state, claim/lease/ack, membership, delegation, dependency graph, crash recovery, topology, agent communication, gaps. Cite 2-4 verified sources; no fabricated claims.",
+        "task_id": "T5_multi_agent_frameworks",
+        "title": "Multi-agent frameworks: AutoGen and LangGraph"
+      },
+      "status": "acked",
+      "task_id": "T5_multi_agent_frameworks",
+      "updated_at_ms": 1797892483390
+    },
+    {
+      "acked_at_ms": 1797892507515,
+      "artifact": {
+        "base_revision": "7",
+        "digest": "sha256:b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315",
+        "export_path": "artifacts/T6_minimalist_swarms.json",
+        "media_type": "application/json",
+        "producer": "worker-2",
+        "size": 7465,
+        "task": "T6_minimalist_swarms",
+        "uri": "cas://sha256/b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-2-2589282-561583d5",
+      "claimed_at_ms": 1797892382533,
+      "created_at_ms": 1797892251293,
+      "fence": 1,
+      "lease_until_ms": 1797893107514,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"7\",\"digest\":\"sha256:b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315\",\"media_type\":\"application/json\",\"producer\":\"worker-2\",\"schema_version\":1,\"size\":7465,\"task\":\"T6_minimalist_swarms\",\"uri\":\"cas://sha256/b1711bcd35f057aa6345ebf8c14b814a4edb4e4028898a3dbfd30cbff5c85315\"}",
+        "findings_count": 4,
+        "kind": "literature",
+        "message_ids": [
+          "T6_minimalist_swarms-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "CrewAI (v1.10.0.1, active) orchestrates role-based sequential/hierarchical crews with in-memory execution and optional SQLite memory—no durable queue/lease/ACK; OpenAI Swarm (experimental, superseded by Agents SDK per README) is stateless handoff-only with no durability. Bounded GitHub search found no dedicated shared-queue minimalist swarm; closest are general multi-agent frameworks. Both lack Mansio's WAL/lease/fencing, highlighting Mansio's gap-fill."
+      },
+      "revision": 8,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892251293,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P2",
+        "prompt": "Deep-dive crewAIInc/crewAI and openai/swarm (verify availability and deprecation/archival status) and run a bounded GitHub search for direct shared-queue/minimalist agent swarm comparators. Pin commit/tag and actual code paths; compare durability, shared queue/lease/ACK, membership, delegation, dependency graph, recovery, topology, communication, gaps. Cite 2-4 verified sources; label search limitations; no fabricated claims.",
+        "task_id": "T6_minimalist_swarms",
+        "title": "Minimalist swarms and shared-queue comparators"
+      },
+      "status": "acked",
+      "task_id": "T6_minimalist_swarms",
+      "updated_at_ms": 1797892507515
+    },
+    {
+      "acked_at_ms": 1797892525026,
+      "artifact": {
+        "base_revision": "5",
+        "digest": "sha256:f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b",
+        "export_path": "artifacts/T7_agent_protocols.json",
+        "media_type": "application/json",
+        "producer": "worker-3",
+        "size": 6625,
+        "task": "T7_agent_protocols",
+        "uri": "cas://sha256/f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-3-2589283-72253f5d",
+      "claimed_at_ms": 1797892456966,
+      "created_at_ms": 1797892251293,
+      "fence": 1,
+      "lease_until_ms": 1797893125024,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"5\",\"digest\":\"sha256:f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b\",\"media_type\":\"application/json\",\"producer\":\"worker-3\",\"schema_version\":1,\"size\":6625,\"task\":\"T7_agent_protocols\",\"uri\":\"cas://sha256/f64c7b8891dbde064b9cf85d797cd240c546f32b999d6f031b980762a535664b\"}",
+        "findings_count": 3,
+        "kind": "literature",
+        "message_ids": [
+          "T7_agent_protocols-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "MCP (now modelcontextprotocol/modelcontextprotocol, formerly specification) standardizes tool/resource context for LLM clients via JSON-RPC/JSON Schema; A2A (canonical a2aproject/A2A, google-a2a redirects) standardizes inter-agent task delegation via Agent Cards. Both are stateless protocol specs with no built-in WAL, leases, or ACK—highlighting Mansio's complementary durable coordination layer atop them."
+      },
+      "revision": 6,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892251293,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "P2",
+        "prompt": "Deep-dive modelcontextprotocol/modelcontextprotocol (verify rename from specification) and A2A (verify canonical org; google-a2a/google redirects) using actual GitHub source/docs fetched with curl/git. Pin commit/tag and spec/code paths; compare protocol scope, durable state, membership, delegation, dependency graph, recovery, topology, messaging, gaps. Cite 2-4 verified sources; no fabricated claims.",
+        "task_id": "T7_agent_protocols",
+        "title": "Agent protocols: MCP and A2A"
+      },
+      "status": "acked",
+      "task_id": "T7_agent_protocols",
+      "updated_at_ms": 1797892525026
+    },
+    {
+      "acked_at_ms": null,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "lead-2589274-58f200d3",
+      "claimed_at_ms": 1797892525530,
+      "created_at_ms": 1797892525530,
+      "fence": 1,
+      "lease_until_ms": 1797893125530,
+      "recipient": "board",
+      "result": null,
+      "revision": 2,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797892525530,
+        "dependencies": [
+          "T1_durable_workflows",
+          "T2_message_brokers",
+          "T3_distributed_actors",
+          "T4_durability_primitives",
+          "T5_multi_agent_frameworks",
+          "T6_minimalist_swarms",
+          "T7_agent_protocols"
+        ],
+        "kind": "synthesis",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "project": "BOTH",
+        "prompt": "Aggregate all seven evidence tasks into a cited literature and repository review: comparison matrix, verified citation table, design lessons for Mansio, concise Related Work notes, and evidence limits/gaps. Cite only verified evidence supplied by the dependency tasks; flag uncertainty; do not fabricate.",
+        "task_id": "T8_synthesis",
+        "title": "Cross-project synthesis and Related Work notes"
+      },
+      "status": "claimed",
+      "task_id": "T8_synthesis",
+      "updated_at_ms": 1797892525530
+    }
+  ]
+}

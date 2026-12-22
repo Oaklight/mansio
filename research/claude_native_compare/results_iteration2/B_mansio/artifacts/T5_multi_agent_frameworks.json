@@ -1,0 +1,105 @@
+{
+  "agent_id": "worker-1",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "AutoGen is archived and no longer maintained; successor is Microsoft Agent Framework; framework creates multi-agent AI applications that act autonomously",
+        "date_text": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "relevance": "Shows AutoGen is research-grade, no durability guarantees - contrasts with Mansio's durable coordination",
+        "source_title": "AutoGen README - archived multi-agent framework",
+        "url": "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "LangGraph provides durable execution persisting through failures, human-in-the-loop interrupts, and comprehensive memory with short/long-term state",
+        "date_text": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "relevance": "Closest comparator for durable state but still lacks mailbox leases and CAS artifacts",
+        "source_title": "LangGraph README - durable execution and stateful agents",
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Checkpoints capture graph state with metadata (source, step) and support serialization; enables resume from last checkpoint",
+        "date_text": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "relevance": "Durable state mechanism differs from Mansio WAL mailbox",
+        "source_title": "LangGraph checkpoint base - checkpoint persistence model",
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/checkpoint/langgraph/checkpoint/base/__init__.py"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "AutoGen 8390985108cb1e3881f5f7297765758d8ad2540c (archived) and LangGraph 88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e verified; LangGraph durable execution via checkpoints contrasts with ephemeral AutoGen; both lack Mansio WAL/leases/CAS"
+      }
+    ],
+    "notes_markdown": "## Comparison: AutoGen vs LangGraph for Mansio\n\n**AutoGen** is now archived (README caution banner, commit 8390985..) — unsuitable for durable production use. Its value is conversational orchestration patterns (RoundRobin/Selector teams). No persistence, leases, or crash recovery.\n\n**LangGraph** adds real durability via checkpointer abstraction (`libs/checkpoint/.../base/__init__.py` — CheckpointMetadata with source/step, resume semantics) and Pregel execution (`libs/langgraph/langgraph/graph/state.py`). This is the stronger comparator: durable state but via checkpoint snapshots, not WAL mailbox.\n\n**Lessons for Mansio**: Adopt LangGraph's graph-DAG expressiveness and checkpoint-resume UX, but replace snapshot checkpointer with SQLite WAL mailbox + leases/fencing/ACK for multi-host exactly-once semantics and CAS artifacts. Citation URLs are commit-pinned raw.githubusercontent.com. Access 2026-12-21.",
+    "project": "P2",
+    "repositories": [
+      {
+        "agent_communication": "Direct in-memory message passing via AgentChat (AssistantMessage, FunctionExecutionResultMessage); optional MCP workbench for tools",
+        "agent_membership": "Static team membership defined at construction; no dynamic join/leave or discovery protocol",
+        "claim_lease_ack": "No claim/lease/ack; messages dispatched via in-process team runtime; no fencing or exactly-once guarantees",
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "crash_recovery": "None - execution is ephemeral; restart loses conversation state unless externally persisted",
+        "dependency_graph": "Implicit sequential turn graph; no explicit dependency graph or parallel fan-out scheduling",
+        "durable_state": "In-memory chat context (UnboundedChatCompletionContext); optional memory store; no checkpoint WAL or durable replay - state lost on crash",
+        "dynamic_delegation": "Selector-based speaker selection and handoffs via tool calls; no lease-gated delegation or typed envelope routing",
+        "execution_model": "Async conversational loops; teams (RoundRobin, Selector) orchestrate turn-taking among AssistantAgents; model clients invoke LLMs; no workflow DAG scheduler",
+        "gaps": [
+          "Archived - no durability or security fixes",
+          "No WAL mailbox, leases, or CAS artifacts",
+          "No crash recovery or fencing"
+        ],
+        "multi_host_topology": "Single-process Python runtime; no distributed sharding or multi-host coordination",
+        "ref": "HEAD",
+        "repo": "microsoft/autogen",
+        "source_paths": [
+          "python/packages/autogen-agentchat/src/autogen_agentchat/agents/_assistant_agent.py:1",
+          "README.md:1"
+        ],
+        "url": "https://github.com/microsoft/autogen"
+      },
+      {
+        "agent_communication": "State channel propagation and Command updates; interrupts for human-in-the-loop; no typed envelope agent-to-agent channel",
+        "agent_membership": "Graph nodes are static; no runtime agent registry; subgraphs allow composition but not dynamic membership",
+        "claim_lease_ack": "No mailbox lease; task execution is single-threaded per thread_id; checkpoint write provides idempotency but no distributed fencing",
+        "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "crash_recovery": "Resume from last checkpoint via checkpointer; durable execution mode retries from checkpoint; not transactionally fenced across hosts",
+        "dependency_graph": "Explicit StateGraph DAG with conditional edges, parallel branches via Send, and subgraph nesting",
+        "durable_state": "Checkpoint-based persistence via BaseCheckpointSaver (e.g., Postgres, SQLite); state reconstructed from checkpoints; supports interrupts and resume",
+        "dynamic_delegation": "Conditional edges and Command routing enable dynamic next-node selection; Send primitive for parallel map; no cross-host delegation",
+        "execution_model": "Pregel-style graph execution; nodes are runnables, edges define control flow; state channels (LastValue, BinaryOperatorAggregate) merge parallel updates",
+        "gaps": [
+          "No SQLite WAL mailbox or lease/fencing/ACK",
+          "No CAS artifact layer",
+          "Checkpointer is generic KV, not WAL with fencing tokens"
+        ],
+        "multi_host_topology": "Single-process graph runner; LangSmith deployment for hosted scaling but no native multi-host mailbox topology",
+        "ref": "HEAD",
+        "repo": "langchain-ai/langgraph",
+        "source_paths": [
+          "libs/langgraph/langgraph/graph/state.py:1",
+          "libs/checkpoint/langgraph/checkpoint/base/__init__.py:1"
+        ],
+        "url": "https://github.com/langchain-ai/langgraph"
+      }
+    ],
+    "subtasks": [],
+    "summary": "AutoGen (archived, microsoft/autogen) provides conversational multi-agent teams with round-robin/selector orchestration but no durable state or crash recovery; LangGraph (langchain-ai/langgraph) offers stateful graph orchestration with checkpoint persistence and durable execution/interrupts, yet both lack Mansio's database-first leases, fencing, typed envelopes and CAS artifacts.",
+    "task_id": "T5_multi_agent_frameworks"
+  },
+  "spec": {
+    "created_ms": 1797892251293,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P2",
+    "prompt": "Deep-dive microsoft/autogen and langchain-ai/langgraph using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare execution model, durable state, claim/lease/ack, membership, delegation, dependency graph, crash recovery, topology, agent communication, gaps. Cite 2-4 verified sources; no fabricated claims.",
+    "task_id": "T5_multi_agent_frameworks",
+    "title": "Multi-agent frameworks: AutoGen and LangGraph"
+  },
+  "task_id": "T5_multi_agent_frameworks"
+}

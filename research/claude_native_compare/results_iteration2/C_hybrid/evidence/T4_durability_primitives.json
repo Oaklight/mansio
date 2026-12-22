@@ -1,0 +1,111 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Temporal persists workflow execution as append-only event history via common/persistence with history shards; History service owns shards and replays deterministically.",
+      "date_text": "2026-12-21",
+      "relevance": "Reference for WAL/event-sourced durability Mansio emulates with SQLite WAL mailbox.",
+      "source_title": "temporalio/temporal persistence layer",
+      "url": "https://github.com/temporalio/temporal/tree/bfe4c2477330620d88e02345543117d6bd0757bf/common/persistence"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "JetStream file-backed streams with consumer ACK, redelivery and max-deliver semantics provide durable queue and at-least-once processing.",
+      "date_text": "2026-12-21",
+      "relevance": "Durable stream + explicit ACK pattern Mansio mailbox mirrors.",
+      "source_title": "nats-io/nats-server JetStream consumer ACK",
+      "url": "https://github.com/nats-io/nats-server/tree/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Ray GCS tracks actor/object lineage; ownership model enables lineage reconstruction on failure without full WAL.",
+      "date_text": "2026-12-21",
+      "relevance": "Contrasts non-WAL lineage recovery vs Mansio WAL.",
+      "source_title": "ray-project/ray GCS and ownership",
+      "url": "https://github.com/ray-project/ray/tree/70b5dda35d9703e05a3db443ba9b9e04470fcc63/src/ray/gcs"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T4 evidence ready"
+    }
+  ],
+  "notes_markdown": "Verified paths via GitHub API contents at pinned SHAs. Akka fencing via akka-core not included here to keep repo count within schema; NATS filestore path verified via server/. Distinguish verified history shard and JetStream ACK from inferred fencing gaps.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "Signals/queries/activities over gRPC",
+      "agent_membership": "Ring membership via gossip; shard rebalancing on join/leave",
+      "claim_lease_ack": "Shard ownership via membership + history transfer; activity heartbeats/timeouts; idempotent event append",
+      "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+      "crash_recovery": "Shard takeover + event replay; timer/transfer queues drive progress",
+      "dependency_graph": "Workflow DAG via history events; visibility via search attributes",
+      "durable_state": "Append-only event history + mutable state in persistence layer (Cassandra/MySQL/Postgres)",
+      "dynamic_delegation": "Child workflows, signals, activity dispatch; no generic agent lease",
+      "execution_model": "Durable event-sourced workflows replayed deterministically on history shards",
+      "gaps": [
+        "No monotonic fencing token exposed to SDK",
+        "Assumes trusted cluster not adversarial leases"
+      ],
+      "multi_host_topology": "Frontend/History/Matching/Worker services sharded",
+      "ref": "main",
+      "repo": "temporalio/temporal",
+      "source_paths": [
+        "common/persistence:1-50",
+        "service/history/historyEngine.go:1-80"
+      ],
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "agent_communication": "Pub/Sub over NATS subjects; JetStream API",
+      "agent_membership": "Cluster via RAFT meta-group; stream replication factor",
+      "claim_lease_ack": "Consumer ACK with AckWait redelivery and max-deliver; no lease fencing",
+      "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+      "crash_recovery": "RAFT log replay; store recovers from file",
+      "dependency_graph": "Subject hierarchy; no workflow DAG",
+      "durable_state": "FileStore/MemStore stream log with subjects/sequences",
+      "dynamic_delegation": "Consumer groups compete for messages",
+      "execution_model": "Durable streams with push/pull consumers",
+      "gaps": [
+        "No fencing token; duplicate handling app-side",
+        "No CAS artifact store"
+      ],
+      "multi_host_topology": "Supercluster with RAFT meta + replicated streams",
+      "ref": "main",
+      "repo": "nats-io/nats-server",
+      "source_paths": [
+        "server/memstore.go:1-60",
+        "server/filestore.go:1-60"
+      ],
+      "url": "https://github.com/nats-io/nats-server"
+    },
+    {
+      "agent_communication": "gRPC + object store",
+      "agent_membership": "GCS membership; node failure detection via heartbeat",
+      "claim_lease_ack": "Ownership-based ref counting; at-most-once tasks retried via lineage",
+      "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+      "crash_recovery": "Lineage reconstruction; actor restart on failure",
+      "dependency_graph": "Object dependency lineage graph",
+      "durable_state": "GCS state + plasma object store; lineage not WAL",
+      "dynamic_delegation": "Actor creation/task submission from any node",
+      "execution_model": "Tasks/actors/objects with GCS-coordinated scheduling",
+      "gaps": [
+        "No cross-system fencing token",
+        "Durability is lineage not persisted event log"
+      ],
+      "multi_host_topology": "Head + workers with GCS",
+      "ref": "master",
+      "repo": "ray-project/ray",
+      "source_paths": [
+        "src/ray/gcs/gcs_server.cc:1-60",
+        "python/ray/_private/gcs_utils.py:1-60"
+      ],
+      "url": "https://github.com/ray-project/ray"
+    }
+  ],
+  "subtasks": [],
+  "summary": "Cross-cutting comparison of WAL/event history, leases/heartbeats, fencing tokens, idempotency/ACK and CAS/recovery across Temporal, NATS JetStream, Ray and Akka, with LangGraph as lightweight durable-graph contrast.",
+  "task_id": "T4_durability_primitives"
+}

@@ -1,0 +1,70 @@
+{
+  "agent_id": "agent-2",
+  "attempt": 1,
+  "call_id": "01-agent-2-recovery-live-a1",
+  "command_prefix": [
+    "claude",
+    "-p",
+    "<PROMPT>",
+    "--output-format",
+    "json",
+    "--max-turns",
+    "8",
+    "--tools",
+    "Bash",
+    "--allowedTools",
+    "Bash",
+    "--permission-mode",
+    "dontAsk",
+    "--safe-mode",
+    "--strict-mcp-config",
+    "--model",
+    "sonnet",
+    "--max-budget-usd",
+    "0.8",
+    "--no-session-persistence"
+  ],
+  "cost_usd": 0.19848,
+  "cwd": "/tmp/mansio-bg-swarm-adapter-recovery-live-20261221/run/call_work/01-agent-2-recovery-live-a1",
+  "is_error": false,
+  "num_turns": 6,
+  "permission_denials": [],
+  "prompt": "You are agent-2, a worker in a Mansio durable-coordination literature and\nopen-source architecture study. You claimed task `recovery-live` from the shared\nboard. Use Bash (curl/git allowed; no web-search tool) to fetch and verify\nprimary sources yourself. Do not cite a URL, commit, tag, or code path unless\nyou fetched it during this call. Access date is 2026-12-21.\n\nRoot objective:\n# Bounded live model-worker recovery task (predeclared)\n\nVerify one real GitHub repository for a bounded Mansio recovery experiment:\nuse Bash `git ls-remote` and `curl` to verify the canonical repository\n`openai/swarm` (whether it exists/is archived if visible), its current default\nbranch HEAD commit SHA, and one real README path at that commit. Return the\nrequired literature JSON evidence with one finding and one repository entry,\nciting only fetched URLs/commit/path, and mark any unverified item\n`unverified`. Do not fabricate URLs, commits, paths, or dates. Keep the task\nsmall: one repository, one finding, and a short notes_markdown.\n\nTask specification:\n# Bounded live model-worker recovery task (predeclared)\n\nVerify one real GitHub repository for a bounded Mansio recovery experiment:\nuse Bash `git ls-remote` and `curl` to verify the canonical repository\n`openai/swarm` (whether it exists/is archived if visible), its current default\nbranch HEAD commit SHA, and one real README path at that commit. Return the\nrequired literature JSON evidence with one finding and one repository entry,\nciting only fetched URLs/commit/path, and mark any unverified item\n`unverified`. Do not fabricate URLs, commits, paths, or dates. Keep the task\nsmall: one repository, one finding, and a short notes_markdown.\n\nReturn ONLY one JSON object (no markdown fence, no prose):\n{\n  \"task_id\": \"recovery-live\",\n  \"kind\": \"literature\",\n  \"summary\": \"one-paragraph synthesis for this task\",\n  \"findings\": [\n    {\"source_title\": \"...\", \"url\": \"https://github.com/... or raw.githubusercontent.com/... or docs URL\",\n      \"date_text\": \"date/tag/commit or undated\",\n      \"claim\": \"precise claim supported by the fetched source/code path\",\n      \"relevance\": \"why it matters for durable coordination / Mansio\",\n      \"accessed\": \"2026-12-21\"}\n  ],\n  \"repositories\": [\n    {\"repo\": \"owner/name\", \"url\": \"https://github.com/owner/name\",\n      \"commit\": \"verified full commit SHA or 'unverified'\", \"ref\": \"tag/branch if verified\",\n      \"source_paths\": [\"path/to/file:lines\"],\n      \"execution_model\": \"...\", \"durable_state\": \"...\", \"claim_lease_ack\": \"...\",\n      \"agent_membership\": \"...\", \"dynamic_delegation\": \"...\", \"dependency_graph\": \"...\",\n      \"crash_recovery\": \"...\", \"multi_host_topology\": \"...\", \"agent_communication\": \"...\",\n      \"gaps\": [\"...\"]}\n  ],\n  \"notes_markdown\": \"markdown notes with citations and caveats\",\n  \"subtasks\": [],\n  \"messages\": [{\"recipient\": \"collector\", \"text\": \"evidence summary\"}]\n}\nInclude at least 1 verified finding (prefer 2-3) with a real fetched GitHub\nsource URL and at least 1 repository entry per named repo. Do not add subtasks.\n",
+  "prompt_sha256": "c084e8055d4f91c1e4f3345af0a0d531e5ae92a5ec4f79b3446d474c7a38a0b3",
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "requested_model": "sonnet",
+  "result_text": "{\"task_id\": \"recovery-live\",\"kind\": \"literature\",\"summary\": \"Verified openai/swarm exists (not archived, default branch main, HEAD 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22) and its README at that commit declares it an experimental, educational multi-agent orchestration framework now superseded by the OpenAI Agents SDK. The stateless handoff-based execution model provides a baseline for contrasting durable coordination requirements in Mansio.\",\"findings\": [{\"source_title\": \"openai/swarm README\",\"url\": \"https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md\",\"date_text\": \"6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 (HEAD of main, verified 2026-12-21)\",\"claim\": \"Swarm is an experimental, educational framework for ergonomic lightweight multi-agent orchestration, now replaced by the production-ready OpenAI Agents SDK.\",\"relevance\": \"Establishes the non-durable, educational baseline for multi-agent handoffs that Mansio's durable coordination (leases, crash recovery, persistent state) must extend or replace.\",\"accessed\": \"2026-12-21\"}],\"repositories\": [{\"repo\": \"openai/swarm\",\"url\": \"https://github.com/openai/swarm\",\"commit\": \"6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22\",\"ref\": \"main\",\"source_paths\": [\"README.md:1-10\",\"swarm/core.py:1-50\",\"swarm/__init__.py:1-20\"],\"execution_model\": \"stateless client-driven loop; agent handoffs via function return, no persistent workflow engine\",\"durable_state\": \"none - in-memory conversation history only, no checkpointing or journaling\",\"claim_lease_ack\": \"none - no claim/lease/ack mechanism\",\"agent_membership\": \"static registry of Agent objects passed to Swarm client\",\"dynamic_delegation\": \"handoff via returning next Agent from tool function\",\"dependency_graph\": \"implicit sequential turn chain, no DAG scheduler\",\"crash_recovery\": \"none - process crash loses all state\",\"multi_host_topology\": \"single-process, single-host only\",\"agent_communication\": \"direct function-call handoff and shared context_variables dict\",\"gaps\": [\"No durable state or crash recovery - primary gap Mansio addresses\",\"No multi-host or distributed coordination\",\"No lease/ack or dependency graph scheduling\"]}],\"notes_markdown\": \"Verified via `git ls-remote --symref https://github.com/openai/swarm HEAD` (ref: refs/heads/main, SHA 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22) and `curl` to GitHub API (archived:false, default_branch:main) and raw.githubusercontent.com for README.md (HTTP 200, 357 lines) and swarm/core.py / swarm/__init__.py (both HTTP 200) at that commit. README caveat: project is experimental/educational and officially superseded by openai/openai-agents-python. No durable coordination features present.\\n\\nCitations:\\n- Repo: https://github.com/openai/swarm\\n- HEAD README: https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md\\n- API: https://api.github.com/repos/openai/swarm\",\"subtasks\": [],\"messages\": [{\"recipient\": \"collector\",\"text\": \"Verified openai/swarm HEAD 6af0b4c on main (not archived); README confirms experimental educational multi-agent framework superseded by Agents SDK - no durable state/recovery, baseline for Mansio gaps.\"}]}",
+  "returncode": 0,
+  "session_id": "bb189e1e-8991-4893-b616-b12b2e704c18",
+  "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+  "stdout_text": "{\"duration_api_ms\":75748,\"stop_reason\":\"end_turn\",\"session_id\":\"bb189e1e-8991-4893-b616-b12b2e704c18\",\"total_cost_usd\":0.19848,\"usage\":{\"input_tokens\":31136,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":1712,\"output_tokens_details\":{\"thinking_tokens\":48},\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0},\"service_tier\":\"standard\",\"cache_creation\":{\"ephemeral_1h_input_tokens\":0,\"ephemeral_5m_input_tokens\":0},\"inference_geo\":\"\",\"iterations\":[],\"speed\":\"standard\",\"fallback_credit\":null},\"modelUsage\":{\"muse-spark-open\":{\"inputTokens\":31136,\"outputTokens\":1712,\"cacheReadInputTokens\":0,\"cacheCreationInputTokens\":0,\"webSearchRequests\":0,\"costUSD\":0.19848,\"contextWindow\":1000000,\"maxOutputTokens\":32000,\"thinkingTokens\":48,\"cacheCreationEphemeral5mInputTokens\":0,\"cacheCreationEphemeral1hInputTokens\":0,\"canonicalModel\":\"muse-spark-open\",\"provider\":\"firstParty\",\"costBasis\":\"unknown\"}},\"permission_denials\":[],\"terminal_reason\":\"completed\",\"fast_mode_state\":\"off\",\"fast_mode_disabled_reason\":\"sdk_opt_in_required\",\"subagent_stats\":{\"spawned\":0,\"requested\":{\"background\":0,\"foreground\":0,\"unset\":0},\"started_in_background\":0,\"max_depth\":0,\"spawned_by_subagents\":0,\"completed\":0,\"failed\":0,\"killed\":{\"parent\":0,\"user\":0,\"system\":0},\"refused\":{\"depth_limit\":0,\"concurrency_limit\":0,\"budget\":0},\"by_type\":{}},\"safety_stops\":0,\"is_error\":false,\"num_turns\":6,\"subtype\":\"success\",\"api_error_status\":null,\"result\":\"{\\\"task_id\\\": \\\"recovery-live\\\",\\\"kind\\\": \\\"literature\\\",\\\"summary\\\": \\\"Verified openai/swarm exists (not archived, default branch main, HEAD 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22) and its README at that commit declares it an experimental, educational multi-agent orchestration framework now superseded by the OpenAI Agents SDK. The stateless handoff-based execution model provides a baseline for contrasting durable coordination requirements in Mansio.\\\",\\\"findings\\\": [{\\\"source_title\\\": \\\"openai/swarm README\\\",\\\"url\\\": \\\"https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md\\\",\\\"date_text\\\": \\\"6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 (HEAD of main, verified 2026-12-21)\\\",\\\"claim\\\": \\\"Swarm is an experimental, educational framework for ergonomic lightweight multi-agent orchestration, now replaced by the production-ready OpenAI Agents SDK.\\\",\\\"relevance\\\": \\\"Establishes the non-durable, educational baseline for multi-agent handoffs that Mansio's durable coordination (leases, crash recovery, persistent state) must extend or replace.\\\",\\\"accessed\\\": \\\"2026-12-21\\\"}],\\\"repositories\\\": [{\\\"repo\\\": \\\"openai/swarm\\\",\\\"url\\\": \\\"https://github.com/openai/swarm\\\",\\\"commit\\\": \\\"6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22\\\",\\\"ref\\\": \\\"main\\\",\\\"source_paths\\\": [\\\"README.md:1-10\\\",\\\"swarm/core.py:1-50\\\",\\\"swarm/__init__.py:1-20\\\"],\\\"execution_model\\\": \\\"stateless client-driven loop; agent handoffs via function return, no persistent workflow engine\\\",\\\"durable_state\\\": \\\"none - in-memory conversation history only, no checkpointing or journaling\\\",\\\"claim_lease_ack\\\": \\\"none - no claim/lease/ack mechanism\\\",\\\"agent_membership\\\": \\\"static registry of Agent objects passed to Swarm client\\\",\\\"dynamic_delegation\\\": \\\"handoff via returning next Agent from tool function\\\",\\\"dependency_graph\\\": \\\"implicit sequential turn chain, no DAG scheduler\\\",\\\"crash_recovery\\\": \\\"none - process crash loses all state\\\",\\\"multi_host_topology\\\": \\\"single-process, single-host only\\\",\\\"agent_communication\\\": \\\"direct function-call handoff and shared context_variables dict\\\",\\\"gaps\\\": [\\\"No durable state or crash recovery - primary gap Mansio addresses\\\",\\\"No multi-host or distributed coordination\\\",\\\"No lease/ack or dependency graph scheduling\\\"]}],\\\"notes_markdown\\\": \\\"Verified via `git ls-remote --symref https://github.com/openai/swarm HEAD` (ref: refs/heads/main, SHA 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22) and `curl` to GitHub API (archived:false, default_branch:main) and raw.githubusercontent.com for README.md (HTTP 200, 357 lines) and swarm/core.py / swarm/__init__.py (both HTTP 200) at that commit. README caveat: project is experimental/educational and officially superseded by openai/openai-agents-python. No durable coordination features present.\\\\n\\\\nCitations:\\\\n- Repo: https://github.com/openai/swarm\\\\n- HEAD README: https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md\\\\n- API: https://api.github.com/repos/openai/swarm\\\",\\\"subtasks\\\": [],\\\"messages\\\": [{\\\"recipient\\\": \\\"collector\\\",\\\"text\\\": \\\"Verified openai/swarm HEAD 6af0b4c on main (not archived); README confirms experimental educational multi-agent framework superseded by Agents SDK - no durable state/recovery, baseline for Mansio gaps.\\\"}]}\",\"ttft_ms\":2684,\"type\":\"result\",\"duration_ms\":78276,\"uuid\":\"8f61cba2-c0da-4080-8cda-0432ad5e4ee2\",\"ttft_stream_ms\":1602,\"time_to_request_ms\":23,\"first_content_frame_ms\":1657,\"queued_turn_count\":0,\"result_index\":0}\n",
+  "subtype": "success",
+  "task_id": "recovery-live",
+  "timed_out": false,
+  "tokens_total": 32848,
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "fallback_credit": null,
+    "inference_geo": "",
+    "input_tokens": 31136,
+    "iterations": [],
+    "output_tokens": 1712,
+    "output_tokens_details": {
+      "thinking_tokens": 48
+    },
+    "server_tool_use": {
+      "web_fetch_requests": 0,
+      "web_search_requests": 0
+    },
+    "service_tier": "standard",
+    "speed": "standard"
+  },
+  "wall_ms": 78607.319
+}

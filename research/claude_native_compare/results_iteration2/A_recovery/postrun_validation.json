@@ -1,0 +1,19 @@
+{
+  "all_present": false,
+  "all_valid": false,
+  "expected_count": 1,
+  "invalid_tasks": [],
+  "missing": [
+    "R1_recovery_probe"
+  ],
+  "present_count": 0,
+  "tasks": {
+    "R1_recovery_probe": {
+      "errors": [],
+      "kind": "literature",
+      "present": false,
+      "source": null,
+      "task_id": "R1_recovery_probe"
+    }
+  }
+}

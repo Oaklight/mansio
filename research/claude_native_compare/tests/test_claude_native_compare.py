@@ -17,6 +17,49 @@ from research.claude_native_compare.redact import redact_tree
 from research.claude_native_compare.workload import TASKS
 
 
+def _valid_repo(commit: str = "a" * 40) -> dict:
+    return {
+        "repo": "example/repo",
+        "url": "https://github.com/example/repo",
+        "commit": commit,
+        "ref": "main",
+        "source_paths": ["README.md:1-10"],
+        "execution_model": "model",
+        "durable_state": "state",
+        "claim_lease_ack": "lease",
+        "agent_membership": "membership",
+        "dynamic_delegation": "delegation",
+        "dependency_graph": "graph",
+        "crash_recovery": "recovery",
+        "multi_host_topology": "topology",
+        "agent_communication": "communication",
+        "gaps": [],
+    }
+
+
+def _valid_literature(task_id: str, project: str, commit: str = "a" * 40) -> dict:
+    return {
+        "task_id": task_id,
+        "kind": "literature",
+        "project": project,
+        "summary": "probe",
+        "findings": [
+            {
+                "source_title": "repo",
+                "url": "https://github.com/example/repo/blob/" + commit + "/README.md",
+                "date_text": "unverified",
+                "claim": "claim",
+                "relevance": "relevance",
+                "accessed": "2026-12-21",
+            }
+        ],
+        "repositories": [_valid_repo(commit)],
+        "notes_markdown": "notes",
+        "messages": [],
+        "subtasks": [],
+    }
+
+
 def test_native_metrics_dedupe_duplicate_assistant_events(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -182,25 +225,7 @@ def test_hybrid_cli_claim_publish_ack(tmp_path: Path) -> None:
     claimed = json.loads(buf.getvalue())
     assert claimed["status"] == "claimed"
     assert claimed["task"]["task_id"] == "T1_durable_workflows"
-    evidence = {
-        "task_id": "T1_durable_workflows",
-        "kind": "literature",
-        "project": "P1",
-        "summary": "probe",
-        "findings": [
-            {
-                "source_title": "repo",
-                "url": "https://github.com/example/repo/blob/abc/README.md",
-                "date_text": "unverified",
-                "claim": "claim",
-                "relevance": "relevance",
-                "accessed": "2026-12-21",
-            }
-        ],
-        "repositories": [{"repo": "example/repo"}],
-        "notes_markdown": "notes",
-        "messages": [],
-    }
+    evidence = _valid_literature("T1_durable_workflows", "P1")
     content = tmp_path / "evidence.json"
     content.write_text(json.dumps(evidence), encoding="utf-8")
     buf = io.StringIO()
@@ -280,25 +305,9 @@ def test_hybrid_cli_lead_claims_and_publishes_t8_after_dependencies(
         claimed = json.loads(out)
         assert claimed["status"] == "claimed"
         assert claimed["task"]["task_id"] == task_id
-        evidence = {
-            "task_id": task_id,
-            "kind": "literature",
-            "project": claimed["task"].get("project", "P1"),
-            "summary": "probe",
-            "findings": [
-                {
-                    "source_title": "repo",
-                    "url": "https://github.com/example/repo/blob/abc/README.md",
-                    "date_text": "unverified",
-                    "claim": "claim",
-                    "relevance": "relevance",
-                    "accessed": "2026-12-21",
-                }
-            ],
-            "repositories": [{"repo": "example/repo"}],
-            "notes_markdown": "notes",
-            "messages": [],
-        }
+        evidence = _valid_literature(
+            task_id, claimed["task"].get("project", "P1")
+        )
         content = tmp_path / f"{task_id}.json"
         content.write_text(json.dumps(evidence), encoding="utf-8")
         rc, out = call(
@@ -322,7 +331,11 @@ def test_hybrid_cli_lead_claims_and_publishes_t8_after_dependencies(
     synthesis = {
         "task_id": "T8_synthesis",
         "kind": "synthesis",
+        "project": "BOTH",
+        "summary": "synthesis summary",
         "report_markdown": "# Synthesis\n\n" + ("Verified evidence summary. " * 20),
+        "messages": [],
+        "subtasks": [],
     }
     synth_path = tmp_path / "synthesis.json"
     synth_path.write_text(json.dumps(synthesis), encoding="utf-8")
@@ -342,3 +355,224 @@ def test_hybrid_cli_lead_claims_and_publishes_t8_after_dependencies(
     assert published["status"] == "acked"
     assert json.loads(published["artifact"])["producer"] == "lead"
     assert (tmp_path / "hybrid_claims" / "lead.json").is_file() is False
+
+
+def test_evidence_contract_rejects_placeholders_and_wrapper_mismatch() -> None:
+    from research.claude_native_compare.evidence_contract import validate_evidence
+
+    good = _valid_literature("T1_durable_workflows", "P1")
+    assert validate_evidence("literature", good, expected_task_id="T1_durable_workflows") == []
+    short = _valid_literature("T1_durable_workflows", "P1", commit="abc1234")
+    assert any("40-char" in error for error in validate_evidence("literature", short))
+    nonhex = _valid_literature("T1_durable_workflows", "P1", commit="z" * 40)
+    assert any("40-char" in error for error in validate_evidence("literature", nonhex))
+    # A well-shaped 40-hex string can only be confirmed by the post-run
+    # citation audit (HTTP commit check); the offline contract enforces shape.
+    shaped = _valid_literature(
+        "T1_durable_workflows", "P1", commit="0123456789abcdef0123456789abcdef01234567"
+    )
+    assert validate_evidence("literature", shaped) == []
+    wrong_kind = _valid_literature("T1_durable_workflows", "P1")
+    wrong_kind["kind"] = "synthesis"
+    assert any("kind" in error for error in validate_evidence("literature", wrong_kind))
+    missing_kind = _valid_literature("T1_durable_workflows", "P1")
+    del missing_kind["kind"]
+    assert any("missing kind" in error for error in validate_evidence("literature", missing_kind))
+    missing_messages = _valid_literature("T1_durable_workflows", "P1")
+    del missing_messages["messages"]
+    assert any("messages" in error for error in validate_evidence("literature", missing_messages))
+    missing_subtasks = _valid_literature("T1_durable_workflows", "P1")
+    del missing_subtasks["subtasks"]
+    assert any("subtasks" in error for error in validate_evidence("literature", missing_subtasks))
+    del missing_subtasks["kind"]
+    missing_subtasks["kind"] = "literature"
+    wrong_project = _valid_literature("T1_durable_workflows", "P2")
+    assert any("project" in error for error in validate_evidence("literature", wrong_project))
+    bad_recipient = _valid_literature("T1_durable_workflows", "P1")
+    bad_recipient["messages"] = [{"recipient": "boss", "text": "hi"}]
+    assert any("recipient" in error for error in validate_evidence("literature", bad_recipient))
+    bad_subtasks = _valid_literature("T1_durable_workflows", "P1")
+    bad_subtasks["subtasks"] = [{"task_id": "x"}]
+    assert any("subtasks" in error for error in validate_evidence("literature", bad_subtasks))
+    legacy_wrapper = {"task": "T1_durable_workflows", "repos": []}
+    assert any("missing kind" in error for error in validate_evidence("literature", legacy_wrapper))
+    assert any("missing task_id" in error for error in validate_evidence("literature", legacy_wrapper))
+
+
+def test_collect_native_metrics_skips_synthetic_events(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    work = tmp_path / "work"
+    work.mkdir()
+    session_id = "22222222-3333-4444-5555-666666666666"
+    path = transcript_path(work, session_id)
+    path.parent.mkdir(parents=True)
+    rows = [
+        {
+            "type": "assistant",
+            "message": {
+                "id": "real-1",
+                "model": "muse-spark-bf16",
+                "usage": {"input_tokens": 5, "output_tokens": 1},
+                "content": [{"type": "text", "text": "hi"}],
+            },
+        },
+        {
+            "type": "assistant",
+            "message": {
+                "id": "syn-1",
+                "model": "<synthetic>",
+                "content": [{"type": "text", "text": "No response requested."}],
+            },
+        },
+    ]
+    path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    metrics = collect_native_metrics(work, session_id)
+    assert metrics["assistant_turns"] == 1
+    assert metrics["synthetic_assistant_events_skipped"] == 1
+    assert metrics["models"] == ["muse-spark-bf16"]
+    assert metrics["last_assistant_text"] == "hi"
+
+
+def test_postrun_validation_flags_missing_and_invalid(tmp_path: Path) -> None:
+    from research.claude_native_compare.postrun import validate_outputs
+
+    out = tmp_path / "out"
+    (out / "evidence").mkdir(parents=True)
+    bad = _valid_literature("R1_recovery_probe", "P2", commit="short")
+    (out / "evidence" / "R1_recovery_probe.json").write_text(
+        json.dumps(bad), encoding="utf-8"
+    )
+    summary = validate_outputs(out, recovery=True)
+    assert summary["missing"] == []
+    assert summary["all_present"] is True
+    assert summary["all_valid"] is False
+    summary2 = validate_outputs(out, recovery=False)
+    assert "T1_durable_workflows" in summary2["missing"]
+    assert "R1_recovery_probe" not in summary2["missing"]
+
+    # A report.md alone must never satisfy literature task evidence.
+    out2 = tmp_path / "out2"
+    out2.mkdir()
+    (out2 / "report.md").write_text("# Report\n\n" + ("x" * 500), encoding="utf-8")
+    summary3 = validate_outputs(out2, recovery=True)
+    assert summary3["present_count"] == 0
+    assert summary3["missing"] == ["R1_recovery_probe"]
+    assert summary3["all_valid"] is False
+
+
+def test_persistent_worker_session_resume_and_cost_delta(tmp_path: Path, monkeypatch) -> None:
+    import argparse
+    import stat
+
+    from research.background.swarm import real_claude_call
+
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    fake = tmp_path / "fake_claude.py"
+    fake.write_text(
+        """#!/usr/bin/env python3
+import json, os, re, sys
+from pathlib import Path
+args = sys.argv[1:]
+session_id = None
+mode = "new"
+for i, arg in enumerate(args):
+    if arg == "--session-id":
+        session_id = args[i + 1]
+    if arg == "--resume":
+        session_id = args[i + 1]
+        mode = "resume"
+counter_file = Path(os.environ["HOME"]) / "counter.txt"
+count = int(counter_file.read_text()) + 1 if counter_file.exists() else 1
+counter_file.write_text(str(count))
+slug = re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(os.getcwd()))
+tpath = Path(os.environ["HOME"]) / ".claude" / "projects" / slug / f"{session_id}.jsonl"
+tpath.parent.mkdir(parents=True, exist_ok=True)
+with tpath.open("a", encoding="utf-8") as handle:
+    handle.write(json.dumps({"type": "assistant", "message": {"id": f"m{count}", "model": "muse-spark-bf16", "content": [{"type": "text", "text": "ok"}]}}) + "\\n")
+print(json.dumps({"result": "OK", "total_cost_usd": 0.1 * count, "usage": {"input_tokens": 10, "output_tokens": 1}, "num_turns": 1, "is_error": False, "subtype": "success", "modelUsage": {"muse-spark-open": {"costUSD": 0.1 * count}}, "session_id": session_id, "mode": mode}))
+""",
+        encoding="utf-8",
+    )
+    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+    calls = tmp_path / "calls"
+    ns = argparse.Namespace(
+        claude_bin=str(fake),
+        model="sonnet",
+        max_turns=5,
+        max_budget_usd=1.0,
+        call_timeout_s=30.0,
+    )
+    first = real_claude_call(
+        "task one",
+        agent_id="worker-1",
+        task_id="T1_durable_workflows",
+        args=ns,
+        attempt=1,
+        calls_dir=calls,
+        events_path=tmp_path / "events.jsonl",
+        persist_session=True,
+    )
+    second = real_claude_call(
+        "task two",
+        agent_id="worker-1",
+        task_id="T2_message_brokers",
+        args=ns,
+        attempt=1,
+        calls_dir=calls,
+        events_path=tmp_path / "events.jsonl",
+        persist_session=True,
+    )
+    assert first["session_mode"] == "new"
+    assert second["session_mode"] == "resume"
+    assert first["session_id"] == second["session_id"]
+    assert first["cost_usd"] == 0.1
+    assert second["cost_usd"] == 0.1
+    assert second["cost_usd_cumulative"] == 0.2
+    assert first["raw_path"] != second["raw_path"]
+    assert second["transcript_exists"] is True
+    assert second["message_models"] == ["muse-spark-bf16"]
+
+
+def test_install_run_helpers_and_strict_hybrid_rejection(tmp_path: Path) -> None:
+    from research.claude_native_compare.common import install_run_helpers
+
+    run_dir = tmp_path / "run"
+    paths = install_run_helpers(run_dir, hybrid=True)
+    validator = Path(paths["validator"])
+    wrapper = Path(paths["hybrid_cli"])
+    assert validator.is_file()
+    assert wrapper.is_file()
+    assert wrapper.stat().st_mode & 0o111
+    assert "MANSIO_EVIDENCE_CONTRACT_V2=1" in wrapper.read_text(encoding="utf-8")
+    base = [
+        "--db", str(run_dir / "hybrid.db"),
+        "--cas", str(run_dir / "hybrid_cas"),
+        "--events", str(run_dir / "hybrid_events.jsonl"),
+        "--claims-dir", str(run_dir / "hybrid_claims"),
+        "--lease-ms", "5000",
+    ]
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert hybrid_main(base + ["init"]) == 0
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert hybrid_main(base + ["next", "--agent", "alpha"]) == 0
+    bad = _valid_literature("T1_durable_workflows", "P1", commit="abc1234")
+    content = tmp_path / "bad.json"
+    content.write_text(json.dumps(bad), encoding="utf-8")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = hybrid_main(
+            base
+            + [
+                "publish", "--agent", "alpha",
+                "--task", "T1_durable_workflows",
+                "--content-file", str(content),
+            ]
+        )
+    assert rc == 1
+    out = json.loads(buf.getvalue())
+    assert out["status"] == "validation_error"
+    assert any("40-char" in error for error in out["errors"])

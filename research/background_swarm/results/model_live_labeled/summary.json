@@ -1,0 +1,631 @@
+{
+  "ack_count": 6,
+  "ack_tasks": [
+    {
+      "agent_id": "agent-3",
+      "artifact_digest": "sha256:0e3817beb371d76e2cbde7782f28214b59a83b4f3329f77b782ce131e818b73a",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "objective"
+    },
+    {
+      "agent_id": "agent-1",
+      "artifact_digest": "sha256:860f81871a4effbe7ae04b7f5b3942d2e8c5fa483293ffbbe7182fa69b206f1a",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "ray-distributed-actors"
+    },
+    {
+      "agent_id": "agent-3",
+      "artifact_digest": "sha256:b981b6cfdc618de1efb02f7b74a5e2fe89ed27d878b21bb7f4abb3e400e29772",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "temporal-durable-execution"
+    },
+    {
+      "agent_id": "agent-2",
+      "artifact_digest": "sha256:910f8193893b6a626d67d994b9c1f0e56c1fee15e43342dfbb719fea6d1aa22b",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "nats-jetstream-broker"
+    },
+    {
+      "agent_id": "agent-1",
+      "artifact_digest": "sha256:7031e4dfa3cd5d21576917875c32d42cd520b076d779eab41766c5b7331e8bca",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "langgraph-agent-workflows"
+    },
+    {
+      "agent_id": "agent-1",
+      "artifact_digest": "sha256:127a4ef2527c2fb005e4320ea9e37d02dd460eb27c7747145f42bfff40bffba1",
+      "attempt": 1,
+      "fence": 1,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "synthesis"
+    }
+  ],
+  "agent_created_task_ids": [
+    "langgraph-agent-workflows",
+    "nats-jetstream-broker",
+    "ray-distributed-actors",
+    "synthesis",
+    "temporal-durable-execution"
+  ],
+  "agent_pids": {
+    "agent-1": [
+      2937631
+    ],
+    "agent-2": [
+      2937632
+    ],
+    "agent-3": [
+      2937633
+    ]
+  },
+  "agent_task_counts": {
+    "agent-1": 3,
+    "agent-2": 1,
+    "agent-3": 2
+  },
+  "agents": [
+    "agent-1",
+    "agent-2",
+    "agent-3"
+  ],
+  "artifact_exports": {
+    "langgraph-agent-workflows": {
+      "characters": 6766,
+      "digest": "sha256:7031e4dfa3cd5d21576917875c32d42cd520b076d779eab41766c5b7331e8bca",
+      "file": "artifacts/langgraph-agent-workflows.json",
+      "sha256": "7031e4dfa3cd5d21576917875c32d42cd520b076d779eab41766c5b7331e8bca"
+    },
+    "nats-jetstream-broker": {
+      "characters": 7341,
+      "digest": "sha256:910f8193893b6a626d67d994b9c1f0e56c1fee15e43342dfbb719fea6d1aa22b",
+      "file": "artifacts/nats-jetstream-broker.json",
+      "sha256": "910f8193893b6a626d67d994b9c1f0e56c1fee15e43342dfbb719fea6d1aa22b"
+    },
+    "objective": {
+      "characters": 8584,
+      "digest": "sha256:0e3817beb371d76e2cbde7782f28214b59a83b4f3329f77b782ce131e818b73a",
+      "file": "artifacts/objective.json",
+      "sha256": "0e3817beb371d76e2cbde7782f28214b59a83b4f3329f77b782ce131e818b73a"
+    },
+    "ray-distributed-actors": {
+      "characters": 6787,
+      "digest": "sha256:860f81871a4effbe7ae04b7f5b3942d2e8c5fa483293ffbbe7182fa69b206f1a",
+      "file": "artifacts/ray-distributed-actors.json",
+      "sha256": "860f81871a4effbe7ae04b7f5b3942d2e8c5fa483293ffbbe7182fa69b206f1a"
+    },
+    "synthesis": {
+      "characters": 17666,
+      "digest": "sha256:127a4ef2527c2fb005e4320ea9e37d02dd460eb27c7747145f42bfff40bffba1",
+      "file": "artifacts/synthesis.md",
+      "sha256": "127a4ef2527c2fb005e4320ea9e37d02dd460eb27c7747145f42bfff40bffba1"
+    },
+    "temporal-durable-execution": {
+      "characters": 7171,
+      "digest": "sha256:b981b6cfdc618de1efb02f7b74a5e2fe89ed27d878b21bb7f4abb3e400e29772",
+      "file": "artifacts/temporal-durable-execution.json",
+      "sha256": "b981b6cfdc618de1efb02f7b74a5e2fe89ed27d878b21bb7f4abb3e400e29772"
+    }
+  },
+  "claim_count": 6,
+  "collection": {
+    "artifact_errors": [],
+    "ok": true,
+    "parse_errors": [],
+    "pending_non_report_messages": [],
+    "report_count": 6,
+    "task_count": 6,
+    "tasks": [
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-e2168ee850caace8a618a81e",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-1",
+          "artifact": {
+            "base_revision": "task-e2168ee850caace8a618a81e",
+            "digest": "sha256:7031e4dfa3cd5d21576917875c32d42cd520b076d779eab41766c5b7331e8bca",
+            "media_type": "application/json",
+            "producer": "agent-1",
+            "schema_version": 1,
+            "size": 6776,
+            "task": "langgraph-agent-workflows",
+            "uri": "cas://sha256/7031e4dfa3cd5d21576917875c32d42cd520b076d779eab41766c5b7331e8bca"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-6829d6d85d9af97ce37a1d6a",
+              "recipient": "collector",
+              "task_id": "langgraph-agent-workflows"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-2c43a33d08803c72e63ad425",
+              "recipient": "collector",
+              "task_id": "langgraph-agent-workflows"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "LangGraph is a Pregel/BSP-inspired graph execution engine where durable state is provided by pluggable checkpointers (MemorySaver, SqliteSaver, PostgresSaver) persisting per-thread checkpoints; it supports human-in-the-loop interrupts and resume via checkpoint replay, dynamic delegation via Command/Send and subgraphs, and state-channel communication, but lacks Mansio v1 features: distributed leases/fencing, typed-envelope mailbox, CAS artifacts, and multi-host coordination beyond single-process or managed LangGraph Platform.",
+          "status": "completed",
+          "task_id": "langgraph-agent-workflows"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "langgraph-agent-workflows"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-c5dd36693983eb7c609bebcc",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-2",
+          "artifact": {
+            "base_revision": "task-c5dd36693983eb7c609bebcc",
+            "digest": "sha256:910f8193893b6a626d67d994b9c1f0e56c1fee15e43342dfbb719fea6d1aa22b",
+            "media_type": "application/json",
+            "producer": "agent-2",
+            "schema_version": 1,
+            "size": 7351,
+            "task": "nats-jetstream-broker",
+            "uri": "cas://sha256/910f8193893b6a626d67d994b9c1f0e56c1fee15e43342dfbb719fea6d1aa22b"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-acf282bfcab0d15e36c0f993",
+              "recipient": "collector",
+              "task_id": "nats-jetstream-broker"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-38a02d8b951c560c9732597a",
+              "recipient": "collector",
+              "task_id": "nats-jetstream-broker"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "NATS JetStream (nats-io/nats-server) provides durable pub/sub with file-backed streams and explicit consumer ACK/redelivery as a broker-centric coordination primitive. Verified at HEAD 99d56b4 (2026-12-18): FileStore (server/filestore.go) and MemStore (server/memstore.go) back streams, consumers implement AckPolicy/AckWait/redelivery/work-queue semantics (server/consumer.go), and clustering uses embedded Raft for meta/stream groups (server/jetstream_cluster.go). Compared to Mansio v1, JetStream excels at high-throughput durable messaging and multi-host topology but lacks SQLite WAL mailbox, leases/fencing, CAS artifacts, and typed-envelope workflow state.",
+          "status": "completed",
+          "task_id": "nats-jetstream-broker"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "nats-jetstream-broker"
+      },
+      {
+        "created_by": "controller",
+        "dependencies": [],
+        "message_id": "task-59b6c229c18f25af6d449f5d",
+        "parent_task_id": null,
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-3",
+          "artifact": {
+            "base_revision": "task-59b6c229c18f25af6d449f5d",
+            "digest": "sha256:0e3817beb371d76e2cbde7782f28214b59a83b4f3329f77b782ce131e818b73a",
+            "media_type": "application/json",
+            "producer": "agent-3",
+            "schema_version": 1,
+            "size": 8584,
+            "task": "objective",
+            "uri": "cas://sha256/0e3817beb371d76e2cbde7782f28214b59a83b4f3329f77b782ce131e818b73a"
+          },
+          "outgoing": [
+            {
+              "kind": "task",
+              "message_id": "task-5ae17be561f81d0dca2a83bb",
+              "recipient": "board",
+              "task_id": "temporal-durable-execution"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-c5dd36693983eb7c609bebcc",
+              "recipient": "board",
+              "task_id": "nats-jetstream-broker"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-36b96e3bcb23dda0c6ff3ab8",
+              "recipient": "board",
+              "task_id": "ray-distributed-actors"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-e2168ee850caace8a618a81e",
+              "recipient": "board",
+              "task_id": "langgraph-agent-workflows"
+            },
+            {
+              "kind": "task",
+              "message_id": "task-7250585c7737c2a8526d17be",
+              "recipient": "board",
+              "task_id": "synthesis"
+            },
+            {
+              "kind": "message",
+              "message_id": "message-91ecf96261720f47ab4d6a26",
+              "recipient": "collector",
+              "task_id": "objective"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-7c07337277d44437868a899c",
+              "recipient": "collector",
+              "task_id": "objective"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Decomposition for Mansio v1: 4 literature deep-dives covering Temporal (durable execution), NATS JetStream (durable streams), Ray (distributed actors), LangGraph (agent workflows) plus synthesis with matrix and lessons.",
+          "status": "decomposed",
+          "task_id": "objective"
+        },
+        "sender": "controller",
+        "status": "acked",
+        "task_id": "objective"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-36b96e3bcb23dda0c6ff3ab8",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-1",
+          "artifact": {
+            "base_revision": "task-36b96e3bcb23dda0c6ff3ab8",
+            "digest": "sha256:860f81871a4effbe7ae04b7f5b3942d2e8c5fa483293ffbbe7182fa69b206f1a",
+            "media_type": "application/json",
+            "producer": "agent-1",
+            "schema_version": 1,
+            "size": 6787,
+            "task": "ray-distributed-actors",
+            "uri": "cas://sha256/860f81871a4effbe7ae04b7f5b3942d2e8c5fa483293ffbbe7182fa69b206f1a"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-2af9817b951b5ff512748a08",
+              "recipient": "collector",
+              "task_id": "ray-distributed-actors"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-69789b8742fac7fd482bfabf",
+              "recipient": "collector",
+              "task_id": "ray-distributed-actors"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Ray Core provides distributed actors as stateful workers managed via the GCS (Global Control Store) with ownership-based failure detection, object-store (Plasma) data plane, and lineage-based task reconstruction; it lacks durable WAL mailboxes, fencing/leases, CAS artifacts, and GCS HA by default, creating gaps vs Mansio v1's DB-first durability.",
+          "status": "completed",
+          "task_id": "ray-distributed-actors"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "ray-distributed-actors"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [
+          "temporal-durable-execution",
+          "nats-jetstream-broker",
+          "ray-distributed-actors",
+          "langgraph-agent-workflows"
+        ],
+        "message_id": "task-7250585c7737c2a8526d17be",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-1",
+          "artifact": {
+            "base_revision": "task-7250585c7737c2a8526d17be",
+            "digest": "sha256:127a4ef2527c2fb005e4320ea9e37d02dd460eb27c7747145f42bfff40bffba1",
+            "media_type": "text/markdown",
+            "producer": "agent-1",
+            "schema_version": 1,
+            "size": 17698,
+            "task": "synthesis",
+            "uri": "cas://sha256/127a4ef2527c2fb005e4320ea9e37d02dd460eb27c7747145f42bfff40bffba1"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-c8d83b1b2f6c5ef39fae377b",
+              "recipient": "collector",
+              "task_id": "synthesis"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-8ae01a2fda4bbe404ee397e7",
+              "recipient": "collector",
+              "task_id": "synthesis"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Synthesis of 4 literature reviews (Temporal, NATS JetStream, Ray, LangGraph) for Mansio v1 database-first coordination: all lack SQLite WAL mailbox + leases/fencing/ACK + CAS artifacts + typed envelopes; comparison matrix and design lessons derived from verified commits only (2026-12-21).",
+          "status": "synthesized",
+          "task_id": "synthesis"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "synthesis"
+      },
+      {
+        "created_by": "agent-3",
+        "dependencies": [],
+        "message_id": "task-5ae17be561f81d0dca2a83bb",
+        "parent_task_id": "objective",
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-3",
+          "artifact": {
+            "base_revision": "task-5ae17be561f81d0dca2a83bb",
+            "digest": "sha256:b981b6cfdc618de1efb02f7b74a5e2fe89ed27d878b21bb7f4abb3e400e29772",
+            "media_type": "application/json",
+            "producer": "agent-3",
+            "schema_version": 1,
+            "size": 7179,
+            "task": "temporal-durable-execution",
+            "uri": "cas://sha256/b981b6cfdc618de1efb02f7b74a5e2fe89ed27d878b21bb7f4abb3e400e29772"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-31ff3aa8f3c9229f4dadfe22",
+              "recipient": "collector",
+              "task_id": "temporal-durable-execution"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-44686257552b5e5e797ea518",
+              "recipient": "collector",
+              "task_id": "temporal-durable-execution"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Temporal provides durable execution via event-sourced workflow histories persisted in pluggable backends (Cassandra/MySQL/Postgres), replay-based deterministic recovery, server-side task queues with lease/timeout-driven claims, and SDK workers that poll Matching service; it lacks Mansio's embedded SQLite WAL mailbox, CAS artifacts, and explicit agent fencing, being heavier and workflow-centric.",
+          "status": "completed",
+          "task_id": "temporal-durable-execution"
+        },
+        "sender": "agent-3",
+        "status": "acked",
+        "task_id": "temporal-durable-execution"
+      }
+    ],
+    "unacked_task_ids": []
+  },
+  "controller_enqueued_task_ids": [
+    "objective"
+  ],
+  "decomposition_mode": "bounded-model-authored",
+  "dependency_gating_ok": true,
+  "distinct_worker_pids": [
+    2937631,
+    2937632,
+    2937633
+  ],
+  "error_event_count": 0,
+  "event_count": 49,
+  "event_model_cost_usd": 0.963145,
+  "event_model_tokens": 131337,
+  "events_path": "/tmp/mansio-bg-swarm-adapter-live-20261221c/run/events.jsonl",
+  "events_sha256": "0c1d8f6d0f915acaf50dd48dde2bc0513e63d9b769f34ecabd7ee786486b9205",
+  "failure": null,
+  "host": "pding-x1",
+  "message_recipients": [
+    "board",
+    "collector"
+  ],
+  "message_send_count": 17,
+  "missing_event_fields": [],
+  "mode": "self-organizing-model",
+  "model_call_count": 6,
+  "models": [
+    "muse-spark-open"
+  ],
+  "ok": true,
+  "pids_ok": true,
+  "provenance_ok": true,
+  "quiescent": true,
+  "raw_call_count": 6,
+  "raw_calls": [
+    {
+      "agent_id": "agent-1",
+      "attempt": 1,
+      "cost_usd": 0.11304,
+      "file": "run/calls/01-agent-1-ray-distributed-actors-a1.json",
+      "is_error": false,
+      "num_turns": 3,
+      "prompt_sha256": "03b37382e9ad3cd86d70392a3cef70256986e5c781bc57647047ca1d65dd3c7e",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "c7b334e8b35497fc8a7847f076905149f19498b964c27dae757004efb0e2e0d1",
+      "task_id": "ray-distributed-actors",
+      "timed_out": false,
+      "tokens_total": 14476,
+      "wall_ms": 112730.719
+    },
+    {
+      "agent_id": "agent-2",
+      "attempt": 1,
+      "cost_usd": 0.20894,
+      "file": "run/calls/01-agent-2-nats-jetstream-broker-a1.json",
+      "is_error": false,
+      "num_turns": 5,
+      "prompt_sha256": "ef3f6a4a67c68e7e3765754fb43fa31a8d191715b8c8338e618e2878d9421ef3",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "11839823152cb1641fe27dffb679ac8b7d20f5cf2324adf653877e9c530942da",
+      "task_id": "nats-jetstream-broker",
+      "timed_out": false,
+      "tokens_total": 31168,
+      "wall_ms": 137040.332
+    },
+    {
+      "agent_id": "agent-3",
+      "attempt": 1,
+      "cost_usd": 0.054215,
+      "file": "run/calls/01-agent-3-objective-a1.json",
+      "is_error": false,
+      "num_turns": 1,
+      "prompt_sha256": "0b17453861d9322e2b29d7779732a12d3eb26605956b4617f29e5b59d06e9e42",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "25bdd7679f8c0249f86a139c993a56edf82370c22914014633b00e709a05c6ab",
+      "task_id": "objective",
+      "timed_out": false,
+      "tokens_total": 4919,
+      "wall_ms": 130251.589
+    },
+    {
+      "agent_id": "agent-1",
+      "attempt": 1,
+      "cost_usd": 0.12753,
+      "file": "run/calls/02-agent-1-langgraph-agent-workflows-a1.json",
+      "is_error": false,
+      "num_turns": 4,
+      "prompt_sha256": "634d77886aa7d62b1d96d070b503f5e466cdf598729bc2bc6643867434e0e922",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "f395b70d8dcdf7f393e794dee15dad53bb35e84f00d62b427bb3e3fbc3b8b95a",
+      "task_id": "langgraph-agent-workflows",
+      "timed_out": false,
+      "tokens_total": 16890,
+      "wall_ms": 63955.796
+    },
+    {
+      "agent_id": "agent-3",
+      "attempt": 1,
+      "cost_usd": 0.291825,
+      "file": "run/calls/02-agent-3-temporal-durable-execution-a1.json",
+      "is_error": false,
+      "num_turns": 5,
+      "prompt_sha256": "2b03f8847dfaff6da9d2d66e93b784bfcda3f42ab4f8e2c59b833652ba2ca519",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "7cef8b04db0f7119fdaa5095bb7bda4d6ecd2c3c748f585a8630c898ba1a2d86",
+      "task_id": "temporal-durable-execution",
+      "timed_out": false,
+      "tokens_total": 48373,
+      "wall_ms": 132991.996
+    },
+    {
+      "agent_id": "agent-1",
+      "attempt": 1,
+      "cost_usd": 0.167595,
+      "file": "run/calls/03-agent-1-synthesis-a1.json",
+      "is_error": false,
+      "num_turns": 1,
+      "prompt_sha256": "5c642dd63ba06269eb2a02a49fd8fa67107410f6ff8e4ee5d27d1cf705dad2b0",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "7f62c6aadba0f16d7efcef3d027bab25672c9307e3dd2efb88b57df06f35014b",
+      "task_id": "synthesis",
+      "timed_out": false,
+      "tokens_total": 15511,
+      "wall_ms": 106971.645
+    }
+  ],
+  "raw_total_cost_usd": 0.963145,
+  "raw_total_tokens": 131337,
+  "report_characters": 17666,
+  "report_path": "report.md",
+  "report_sha256": "127a4ef2527c2fb005e4320ea9e37d02dd460eb27c7747145f42bfff40bffba1",
+  "requested_model": "sonnet",
+  "run_dir": "/tmp/mansio-bg-swarm-adapter-live-20261221c/run",
+  "seed": 20261221,
+  "seed_note": "Recorded for harness bookkeeping only; model sampling and timing are nondeterministic, so no deterministic replay claim is made.",
+  "source_at_end": {
+    "branch": "research/background-swarm-adapter",
+    "dirty": false,
+    "head": "d7c84e4231382eb5311d40037c48c5fb0e4e2bba",
+    "status": ""
+  },
+  "source_at_start": {
+    "branch": "research/background-swarm-adapter",
+    "dirty": false,
+    "head": "d7c84e4231382eb5311d40037c48c5fb0e4e2bba",
+    "status": ""
+  },
+  "spawned_pids": [
+    2937631,
+    2937632,
+    2937633
+  ],
+  "stale_fence_event_count": 0,
+  "synthesized_task_id": "synthesis",
+  "task_decompose_count": 1,
+  "true_scripted_labels": {
+    "artifacts_and_messages": "Mansio LocalCas + Envelope via ack_with_messages",
+    "claiming_and_leases": "workers poll shared board + claim_specific",
+    "final_report_file": "exported from synthesis LocalCas artifact",
+    "initial_objective_publication": "scripted by controller harness",
+    "research_and_citations": "real claude -p worker calls",
+    "synthesis_and_aggregation": "worker model over acked dependency artifacts",
+    "task_decomposition": "bounded model-authored decomposition: harness fixes 4 literature + 1 synthesis topology; worker model chooses repositories/task IDs/prompts"
+  },
+  "worker_processes": [
+    {
+      "agent_id": "agent-1",
+      "log": "run/agent-1.log",
+      "pid": 2937631,
+      "returncode": 0
+    },
+    {
+      "agent_id": "agent-2",
+      "log": "run/agent-2.log",
+      "pid": 2937632,
+      "returncode": 0
+    },
+    {
+      "agent_id": "agent-3",
+      "log": "run/agent-3.log",
+      "pid": 2937633,
+      "returncode": 0
+    }
+  ],
+  "workers_with_model_calls": {
+    "agent-1": 3,
+    "agent-2": 1,
+    "agent-3": 2
+  }
+}

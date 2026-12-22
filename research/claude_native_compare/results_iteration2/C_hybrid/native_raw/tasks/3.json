@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "Project P1 infrastructure-coordination. Distributed actor systems: Ray and Akka. Dependencies: none",
+  "id": "3",
+  "status": "pending",
+  "subject": "T3_distributed_actors"
+}

@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "Project P1 infrastructure-coordination. Cross-cutting durability and fencing primitives. Dependencies: none",
+  "id": "4",
+  "status": "pending",
+  "subject": "T4_durability_primitives"
+}

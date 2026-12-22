@@ -1,0 +1,1502 @@
+{
+  "api_turns": 45,
+  "arm": "A_native_teams",
+  "config": {
+    "arm": "A_native_teams",
+    "caps": {
+      "api_turns": 80,
+      "cli_invocations": 12,
+      "cost_usd": 8.0,
+      "tokens": 750000,
+      "wall_s": 900.0
+    },
+    "concurrency_research_workers": 3,
+    "hybrid": false,
+    "intervening_messages_after_initial": 0,
+    "model_contexts": 4,
+    "model_requested": "sonnet",
+    "prompt_sha256": "e8cad766e619f5483fa69d6c7ecb5f546dfc8f6a84e702639dfb35eb836b5fb8",
+    "run_source": {
+      "branch": "research/claude-native-three-arm-v2",
+      "dirty": false,
+      "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+    },
+    "scripted_workload": true,
+    "session_id": "d6589ec8-f83c-48fd-99f8-20c442f81057",
+    "tools": [
+      "Bash",
+      "Agent",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskUpdate",
+      "SendMessage"
+    ],
+    "work_dir": "/tmp/mansio-it2-a2/run/work"
+  },
+  "final_metrics": {
+    "assistant_turns": 45,
+    "duplicate_assistant_events": 51,
+    "gateway_cost_usd": 3.918509999999999,
+    "has_unknown_model_cost": true,
+    "last_assistant_text": "Both T5 and T6 evidence files validated successfully (ok=true):\n\n- **T5_multi_agent_frameworks**: `microsoft/autogen@8390985` (conversational/group-chat, no built-in durability) and `langchain-ai/langgraph@88bcebd` (stateful graph with checkpointer/time-travel). Files at `/tmp/mansio-it2-a2/run/evidence/T5_multi_agent_frameworks.json`.\n- **T6_minimalist_swarms**: `crewAIInc/crewAI@7a08501` (active, role-based crews) and `openai/swarm@6af0b4c` (experimental/unmaintained, superseded by `openai-agents-python`). Verified Swarm is not archived but README disclaims production support. File at `/tmp/mansio-it2-a2/run/evidence/T6_minimalist_swarms.json`.\n\nTasks #5 and #6 already marked completed in task list.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-a2-run-work/d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "agent-aalpha-5346014a82b0b41d.jsonl": {
+        "assistant_turns": 6,
+        "tokens": 77782,
+        "tools": {
+          "Bash": 4,
+          "SendMessage": 1
+        }
+      },
+      "agent-abeta-2048884019b9d81c.jsonl": {
+        "assistant_turns": 13,
+        "tokens": 217209,
+        "tools": {
+          "Bash": 14
+        }
+      },
+      "agent-agamma-21b636ce660cad8d.jsonl": {
+        "assistant_turns": 9,
+        "tokens": 125274,
+        "tools": {
+          "Bash": 8,
+          "SendMessage": 1
+        }
+      },
+      "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl": {
+        "assistant_turns": 17,
+        "tokens": 283171,
+        "tools": {
+          "Agent": 3,
+          "Bash": 8,
+          "TaskCreate": 8,
+          "TaskUpdate": 17
+        }
+      }
+    },
+    "send_messages": [
+      {
+        "file": "agent-aalpha-5346014a82b0b41d.jsonl",
+        "message_chars": 396,
+        "summary": "T1 and T2 evidence done",
+        "to": "lead"
+      },
+      {
+        "file": "agent-agamma-21b636ce660cad8d.jsonl",
+        "message_chars": 569,
+        "summary": "T5 and T6 evidence complete",
+        "to": "lead"
+      }
+    ],
+    "subagent_transcript_count": 3,
+    "synthetic_assistant_events_skipped": 0,
+    "task_ops": [
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T1: Durable workflows Temporal/Cadence",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T2: Message brokers NATS/RabbitMQ",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T3: Distributed actors Ray/Akka",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T4: Durability primitives cross-cutting",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T5: Multi-agent frameworks AutoGen/LangGraph",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T6: Minimalist swarms crewAI/Swarm",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T7: Agent protocols MCP/A2A",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T8: Cross-project synthesis",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "alpha",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "1",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "alpha",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "2",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "beta",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "3",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "beta",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "4",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "gamma",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "5",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "gamma",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "6",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "beta",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "7",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "1",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "2",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "3",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "4",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "5",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "6",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "7",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "lead",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "tokens_total": 703436,
+    "tool_calls": {
+      "Agent": 3,
+      "Bash": 34,
+      "SendMessage": 2,
+      "TaskCreate": 8,
+      "TaskUpdate": 17
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 685070,
+      "output_tokens": 18366
+    }
+  },
+  "final_transcript_sha256": "3de0bf39c7f74eda3a08dac0e93e3bdad8d0edb22575424b26f44d36f4e3ca10",
+  "gateway_cost_usd": 3.918509999999999,
+  "metrics_pre_cleanup": {
+    "assistant_turns": 45,
+    "duplicate_assistant_events": 51,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Both T5 and T6 evidence files validated successfully (ok=true):\n\n- **T5_multi_agent_frameworks**: `microsoft/autogen@8390985` (conversational/group-chat, no built-in durability) and `langchain-ai/langgraph@88bcebd` (stateful graph with checkpointer/time-travel). Files at `/tmp/mansio-it2-a2/run/evidence/T5_multi_agent_frameworks.json`.\n- **T6_minimalist_swarms**: `crewAIInc/crewAI@7a08501` (active, role-based crews) and `openai/swarm@6af0b4c` (experimental/unmaintained, superseded by `openai-agents-python`). Verified Swarm is not archived but README disclaims production support. File at `/tmp/mansio-it2-a2/run/evidence/T6_minimalist_swarms.json`.\n\nTasks #5 and #6 already marked completed in task list.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-a2-run-work/d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "agent-aalpha-5346014a82b0b41d.jsonl": {
+        "assistant_turns": 6,
+        "tokens": 77782,
+        "tools": {
+          "Bash": 4,
+          "SendMessage": 1
+        }
+      },
+      "agent-abeta-2048884019b9d81c.jsonl": {
+        "assistant_turns": 13,
+        "tokens": 217209,
+        "tools": {
+          "Bash": 14
+        }
+      },
+      "agent-agamma-21b636ce660cad8d.jsonl": {
+        "assistant_turns": 9,
+        "tokens": 125274,
+        "tools": {
+          "Bash": 8,
+          "SendMessage": 1
+        }
+      },
+      "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl": {
+        "assistant_turns": 17,
+        "tokens": 283171,
+        "tools": {
+          "Agent": 3,
+          "Bash": 8,
+          "TaskCreate": 8,
+          "TaskUpdate": 17
+        }
+      }
+    },
+    "send_messages": [
+      {
+        "file": "agent-aalpha-5346014a82b0b41d.jsonl",
+        "message_chars": 396,
+        "summary": "T1 and T2 evidence done",
+        "to": "lead"
+      },
+      {
+        "file": "agent-agamma-21b636ce660cad8d.jsonl",
+        "message_chars": 569,
+        "summary": "T5 and T6 evidence complete",
+        "to": "lead"
+      }
+    ],
+    "subagent_transcript_count": 3,
+    "synthetic_assistant_events_skipped": 0,
+    "task_ops": [
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T1: Durable workflows Temporal/Cadence",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T2: Message brokers NATS/RabbitMQ",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T3: Distributed actors Ray/Akka",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T4: Durability primitives cross-cutting",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T5: Multi-agent frameworks AutoGen/LangGraph",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T6: Minimalist swarms crewAI/Swarm",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T7: Agent protocols MCP/A2A",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "T8: Cross-project synthesis",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "alpha",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "1",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "alpha",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "2",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "beta",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "3",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "beta",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "4",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "gamma",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "5",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "gamma",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "6",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "beta",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "7",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "1",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "2",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "3",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "4",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "5",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "6",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "7",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": "lead",
+        "status": "in_progress",
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      },
+      {
+        "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "owner": null,
+        "status": "completed",
+        "subject": null,
+        "taskId": "8",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "tokens_total": 703436,
+    "tool_calls": {
+      "Agent": 3,
+      "Bash": 34,
+      "SendMessage": 2,
+      "TaskCreate": 8,
+      "TaskUpdate": 17
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 685070,
+      "output_tokens": 18366
+    }
+  },
+  "models": [
+    "muse-spark-bf16"
+  ],
+  "postrun_validation": {
+    "all_present": true,
+    "all_valid": true,
+    "expected_count": 8,
+    "invalid_tasks": [],
+    "missing": [],
+    "present_count": 8,
+    "tasks": {
+      "T1_durable_workflows": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T1_durable_workflows"
+      },
+      "T2_message_brokers": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T2_message_brokers"
+      },
+      "T3_distributed_actors": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T3_distributed_actors"
+      },
+      "T4_durability_primitives": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T4_durability_primitives"
+      },
+      "T5_multi_agent_frameworks": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      "T6_minimalist_swarms": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T6_minimalist_swarms"
+      },
+      "T7_agent_protocols": {
+        "errors": [],
+        "kind": "literature",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T7_agent_protocols"
+      },
+      "T8_synthesis": {
+        "errors": [],
+        "kind": "synthesis",
+        "present": true,
+        "source": "evidence_file",
+        "task_id": "T8_synthesis"
+      }
+    }
+  },
+  "result": {
+    "final_metrics": {
+      "assistant_turns": 45,
+      "duplicate_assistant_events": 51,
+      "gateway_cost_usd": 3.918509999999999,
+      "has_unknown_model_cost": true,
+      "last_assistant_text": "Both T5 and T6 evidence files validated successfully (ok=true):\n\n- **T5_multi_agent_frameworks**: `microsoft/autogen@8390985` (conversational/group-chat, no built-in durability) and `langchain-ai/langgraph@88bcebd` (stateful graph with checkpointer/time-travel). Files at `/tmp/mansio-it2-a2/run/evidence/T5_multi_agent_frameworks.json`.\n- **T6_minimalist_swarms**: `crewAIInc/crewAI@7a08501` (active, role-based crews) and `openai/swarm@6af0b4c` (experimental/unmaintained, superseded by `openai-agents-python`). Verified Swarm is not archived but README disclaims production support. File at `/tmp/mansio-it2-a2/run/evidence/T6_minimalist_swarms.json`.\n\nTasks #5 and #6 already marked completed in task list.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-a2-run-work/d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "agent-aalpha-5346014a82b0b41d.jsonl": {
+          "assistant_turns": 6,
+          "tokens": 77782,
+          "tools": {
+            "Bash": 4,
+            "SendMessage": 1
+          }
+        },
+        "agent-abeta-2048884019b9d81c.jsonl": {
+          "assistant_turns": 13,
+          "tokens": 217209,
+          "tools": {
+            "Bash": 14
+          }
+        },
+        "agent-agamma-21b636ce660cad8d.jsonl": {
+          "assistant_turns": 9,
+          "tokens": 125274,
+          "tools": {
+            "Bash": 8,
+            "SendMessage": 1
+          }
+        },
+        "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl": {
+          "assistant_turns": 17,
+          "tokens": 283171,
+          "tools": {
+            "Agent": 3,
+            "Bash": 8,
+            "TaskCreate": 8,
+            "TaskUpdate": 17
+          }
+        }
+      },
+      "send_messages": [
+        {
+          "file": "agent-aalpha-5346014a82b0b41d.jsonl",
+          "message_chars": 396,
+          "summary": "T1 and T2 evidence done",
+          "to": "lead"
+        },
+        {
+          "file": "agent-agamma-21b636ce660cad8d.jsonl",
+          "message_chars": 569,
+          "summary": "T5 and T6 evidence complete",
+          "to": "lead"
+        }
+      ],
+      "subagent_transcript_count": 3,
+      "synthetic_assistant_events_skipped": 0,
+      "task_ops": [
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T1: Durable workflows Temporal/Cadence",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T2: Message brokers NATS/RabbitMQ",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T3: Distributed actors Ray/Akka",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T4: Durability primitives cross-cutting",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T5: Multi-agent frameworks AutoGen/LangGraph",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T6: Minimalist swarms crewAI/Swarm",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T7: Agent protocols MCP/A2A",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T8: Cross-project synthesis",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "alpha",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "1",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "alpha",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "2",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "beta",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "3",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "beta",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "4",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "gamma",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "5",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "gamma",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "6",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "beta",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "7",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "1",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "2",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "3",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "4",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "5",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "6",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "7",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "lead",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "tokens_total": 703436,
+      "tool_calls": {
+        "Agent": 3,
+        "Bash": 34,
+        "SendMessage": 2,
+        "TaskCreate": 8,
+        "TaskUpdate": 17
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 685070,
+        "output_tokens": 18366
+      }
+    },
+    "final_transcript_sha256": "3de0bf39c7f74eda3a08dac0e93e3bdad8d0edb22575424b26f44d36f4e3ca10",
+    "launched_at": 1797891773.3852563,
+    "metrics": {
+      "assistant_turns": 45,
+      "duplicate_assistant_events": 51,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "Both T5 and T6 evidence files validated successfully (ok=true):\n\n- **T5_multi_agent_frameworks**: `microsoft/autogen@8390985` (conversational/group-chat, no built-in durability) and `langchain-ai/langgraph@88bcebd` (stateful graph with checkpointer/time-travel). Files at `/tmp/mansio-it2-a2/run/evidence/T5_multi_agent_frameworks.json`.\n- **T6_minimalist_swarms**: `crewAIInc/crewAI@7a08501` (active, role-based crews) and `openai/swarm@6af0b4c` (experimental/unmaintained, superseded by `openai-agents-python`). Verified Swarm is not archived but README disclaims production support. File at `/tmp/mansio-it2-a2/run/evidence/T6_minimalist_swarms.json`.\n\nTasks #5 and #6 already marked completed in task list.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-a2-run-work/d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "agent-aalpha-5346014a82b0b41d.jsonl": {
+          "assistant_turns": 6,
+          "tokens": 77782,
+          "tools": {
+            "Bash": 4,
+            "SendMessage": 1
+          }
+        },
+        "agent-abeta-2048884019b9d81c.jsonl": {
+          "assistant_turns": 13,
+          "tokens": 217209,
+          "tools": {
+            "Bash": 14
+          }
+        },
+        "agent-agamma-21b636ce660cad8d.jsonl": {
+          "assistant_turns": 9,
+          "tokens": 125274,
+          "tools": {
+            "Bash": 8,
+            "SendMessage": 1
+          }
+        },
+        "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl": {
+          "assistant_turns": 17,
+          "tokens": 283171,
+          "tools": {
+            "Agent": 3,
+            "Bash": 8,
+            "TaskCreate": 8,
+            "TaskUpdate": 17
+          }
+        }
+      },
+      "send_messages": [
+        {
+          "file": "agent-aalpha-5346014a82b0b41d.jsonl",
+          "message_chars": 396,
+          "summary": "T1 and T2 evidence done",
+          "to": "lead"
+        },
+        {
+          "file": "agent-agamma-21b636ce660cad8d.jsonl",
+          "message_chars": 569,
+          "summary": "T5 and T6 evidence complete",
+          "to": "lead"
+        }
+      ],
+      "subagent_transcript_count": 3,
+      "synthetic_assistant_events_skipped": 0,
+      "task_ops": [
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T1: Durable workflows Temporal/Cadence",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T2: Message brokers NATS/RabbitMQ",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T3: Distributed actors Ray/Akka",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T4: Durability primitives cross-cutting",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T5: Multi-agent frameworks AutoGen/LangGraph",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T6: Minimalist swarms crewAI/Swarm",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T7: Agent protocols MCP/A2A",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "T8: Cross-project synthesis",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "alpha",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "1",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "alpha",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "2",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "beta",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "3",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "beta",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "4",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "gamma",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "5",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "gamma",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "6",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "beta",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "7",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "1",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "2",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "3",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "4",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "5",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "6",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "7",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": "lead",
+          "status": "in_progress",
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        },
+        {
+          "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+          "owner": null,
+          "status": "completed",
+          "subject": null,
+          "taskId": "8",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "tokens_total": 703436,
+      "tool_calls": {
+        "Agent": 3,
+        "Bash": 34,
+        "SendMessage": 2,
+        "TaskCreate": 8,
+        "TaskUpdate": 17
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 685070,
+        "output_tokens": 18366
+      }
+    },
+    "raw": {
+      "dest": "/tmp/mansio-it2-a2/run/native_raw",
+      "files": [
+        "/tmp/mansio-it2-a2/run/native_raw/d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+        "/tmp/mansio-it2-a2/run/native_raw/d6589ec8-f83c-48fd-99f8-20c442f81057/subagents/agent-aalpha-5346014a82b0b41d.jsonl",
+        "/tmp/mansio-it2-a2/run/native_raw/d6589ec8-f83c-48fd-99f8-20c442f81057/subagents/agent-aalpha-5346014a82b0b41d.meta.json",
+        "/tmp/mansio-it2-a2/run/native_raw/d6589ec8-f83c-48fd-99f8-20c442f81057/subagents/agent-abeta-2048884019b9d81c.jsonl",
+        "/tmp/mansio-it2-a2/run/native_raw/d6589ec8-f83c-48fd-99f8-20c442f81057/subagents/agent-abeta-2048884019b9d81c.meta.json",
+        "/tmp/mansio-it2-a2/run/native_raw/d6589ec8-f83c-48fd-99f8-20c442f81057/subagents/agent-agamma-21b636ce660cad8d.jsonl",
+        "/tmp/mansio-it2-a2/run/native_raw/d6589ec8-f83c-48fd-99f8-20c442f81057/subagents/agent-agamma-21b636ce660cad8d.meta.json",
+        "/tmp/mansio-it2-a2/run/native_raw/tasks/.highwatermark",
+        "/tmp/mansio-it2-a2/run/native_raw/tasks/.lock",
+        "/tmp/mansio-it2-a2/run/native_raw/team/config.json",
+        "/tmp/mansio-it2-a2/run/native_raw/team/inboxes/alpha.json",
+        "/tmp/mansio-it2-a2/run/native_raw/team/inboxes/beta.json",
+        "/tmp/mansio-it2-a2/run/native_raw/team/inboxes/gamma.json",
+        "/tmp/mansio-it2-a2/run/native_raw/team/inboxes/lead.json",
+        "/tmp/mansio-it2-a2/run/native_raw/team/inboxes/team-lead.json",
+        "/tmp/mansio-it2-a2/run/native_raw/tmux_capture.txt"
+      ],
+      "session_short": "d6589ec8"
+    },
+    "run_dir": "/tmp/mansio-it2-a2/run",
+    "session_id": "d6589ec8-f83c-48fd-99f8-20c442f81057",
+    "wait": {
+      "budget_breaches": [],
+      "budget_exceeded": false,
+      "pane_tail": " #626 HEAD 1d5184e, and #631\n  HEAD becca755: all three are FAIL/merge-b» …[6 lines, 1333 chars total — expand to review before approving] — not delivered to Claude (1 held). The sending session's permission mode class doesn't match this session's. Review it\n  below, or set \"crossSessionInbound\" to \"accept\".\n\n  Thought for 1s\n\n● Real verification data arrived from the research team — I'll integrate the pinned source commits to replace the provisional evidence.\n\n  Checking current evidence files\n  ⎿  $ ls -l /tmp/mansio-it2-a2/run/evidence/; echo \"---\"; for f in /tmp/mansio-it2-a2/run/evidence/*.json; do echo \"==$f\"; python3 /tmp/mansio-it2-a2/run/validate_evidence.py \"$f\" 2>&1 | head -20; cat \"$f\" 2>&1 | head -c 500; echo; echo;\n     done\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Held message from another session\n\n Another Claude session sent a message: from [REDACTED_SOCKET] [verified pid 45251] (peer claims name: Agentabi P0 and coordination safety)\n\n The sending session's permission mode class doesn't match this session's, so it wasn't delivered automatically.\n\n Message body (this is what will be delivered):\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ Independent review posted at PR #628 HEAD a979b35, #626 HEAD 1d5184e, an\n │\n │ - PR #628: bounded live run/evidence verified 3 distinct worker PIDs, 6\n │ - PR #626: artifact hashes/provenance/negative evidence verified locally\n │ - PR #631: remains FAIL at becca755 CI verify+GitGuardian green; source/\n │ Keep PR #628/#626/#631 and paper PR #17 draft; do not rely on old PASS a\n │ …[6 lines, 1333 chars total — full body will be delivered on approve]\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n Deliver by default: /config → Messaging → Messages from your other sessions\n ❯ Deny — drop it and tell the sender it was declined\n   Deliver this message to Claude\n\n ctrl+x a to always deliver › · esc to cancel\n",
+      "reasons": [
+        "idle_stable"
+      ],
+      "timeout": false,
+      "wall_s": 441.621
+    },
+    "work_dir": "/tmp/mansio-it2-a2/run/work"
+  },
+  "send_messages": [
+    {
+      "file": "agent-aalpha-5346014a82b0b41d.jsonl",
+      "message_chars": 396,
+      "summary": "T1 and T2 evidence done",
+      "to": "lead"
+    },
+    {
+      "file": "agent-agamma-21b636ce660cad8d.jsonl",
+      "message_chars": 569,
+      "summary": "T5 and T6 evidence complete",
+      "to": "lead"
+    }
+  ],
+  "source": {
+    "branch": "research/claude-native-three-arm-v2",
+    "dirty": false,
+    "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+  },
+  "task_ops": [
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T1: Durable workflows Temporal/Cadence",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T2: Message brokers NATS/RabbitMQ",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T3: Distributed actors Ray/Akka",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T4: Durability primitives cross-cutting",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T5: Multi-agent frameworks AutoGen/LangGraph",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T6: Minimalist swarms crewAI/Swarm",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T7: Agent protocols MCP/A2A",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "T8: Cross-project synthesis",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": null,
+      "taskId": "8",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "alpha",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "1",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "alpha",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "2",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "beta",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "3",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "beta",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "4",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "gamma",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "5",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "gamma",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "6",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "beta",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "7",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "1",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "2",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "3",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "4",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "5",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "6",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "7",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": "lead",
+      "status": "in_progress",
+      "subject": null,
+      "taskId": "8",
+      "tool": "TaskUpdate"
+    },
+    {
+      "file": "d6589ec8-f83c-48fd-99f8-20c442f81057.jsonl",
+      "owner": null,
+      "status": "completed",
+      "subject": null,
+      "taskId": "8",
+      "tool": "TaskUpdate"
+    }
+  ],
+  "tokens_total": 703436,
+  "tool_calls": {
+    "Agent": 3,
+    "Bash": 34,
+    "SendMessage": 2,
+    "TaskCreate": 8,
+    "TaskUpdate": 17
+  },
+  "wait": {
+    "budget_breaches": [],
+    "budget_exceeded": false,
+    "pane_tail": " #626 HEAD 1d5184e, and #631\n  HEAD becca755: all three are FAIL/merge-b» …[6 lines, 1333 chars total — expand to review before approving] — not delivered to Claude (1 held). The sending session's permission mode class doesn't match this session's. Review it\n  below, or set \"crossSessionInbound\" to \"accept\".\n\n  Thought for 1s\n\n● Real verification data arrived from the research team — I'll integrate the pinned source commits to replace the provisional evidence.\n\n  Checking current evidence files\n  ⎿  $ ls -l /tmp/mansio-it2-a2/run/evidence/; echo \"---\"; for f in /tmp/mansio-it2-a2/run/evidence/*.json; do echo \"==$f\"; python3 /tmp/mansio-it2-a2/run/validate_evidence.py \"$f\" 2>&1 | head -20; cat \"$f\" 2>&1 | head -c 500; echo; echo;\n     done\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Held message from another session\n\n Another Claude session sent a message: from [REDACTED_SOCKET] [verified pid 45251] (peer claims name: Agentabi P0 and coordination safety)\n\n The sending session's permission mode class doesn't match this session's, so it wasn't delivered automatically.\n\n Message body (this is what will be delivered):\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n │ Independent review posted at PR #628 HEAD a979b35, #626 HEAD 1d5184e, an\n │\n │ - PR #628: bounded live run/evidence verified 3 distinct worker PIDs, 6\n │ - PR #626: artifact hashes/provenance/negative evidence verified locally\n │ - PR #631: remains FAIL at becca755 CI verify+GitGuardian green; source/\n │ Keep PR #628/#626/#631 and paper PR #17 draft; do not rely on old PASS a\n │ …[6 lines, 1333 chars total — full body will be delivered on approve]\n╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n Deliver by default: /config → Messaging → Messages from your other sessions\n ❯ Deny — drop it and tell the sender it was declined\n   Deliver this message to Claude\n\n ctrl+x a to always deliver › · esc to cancel\n",
+    "reasons": [
+      "idle_stable"
+    ],
+    "timeout": false,
+    "wall_s": 441.621
+  }
+}
