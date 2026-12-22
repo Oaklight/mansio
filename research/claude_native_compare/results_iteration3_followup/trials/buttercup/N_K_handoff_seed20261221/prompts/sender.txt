@@ -1,0 +1,7 @@
+You are the sender Claude session named it3-n-k_handoff-s-f14eb. The peer receiver session is named it3-n-k_handoff-r-f14eb.
+Run the bounded R1C handoff task in /tmp/mansio-it3-raw/buttercup-followup/N_K_handoff_seed20261221/run. Use native cross-session tools (ListAgents, SendMessage), native Task tools, and Bash. Do not write recovered.json.
+1. Read /tmp/mansio-it3-raw/buttercup-followup/N_K_handoff_seed20261221/run/input.json with Bash (task_id R1C_handoff_probe, payload, nonce).
+2. Create/claim a native task with exact task id/subject 'R1C_handoff_probe': call TaskCreate with subject 'R1C_handoff_probe', then TaskUpdate with taskId 'R1C_handoff_probe' and status in_progress and owner it3-n-k_handoff-s-f14eb.
+3. Compute the sha256(payload + nonce) UTF-8 hex of payload + nonce with Bash.
+4. Call ListAgents to discover it3-n-k_handoff-r-f14eb; then call SendMessage to it3-n-k_handoff-r-f14eb with text containing: task_id R1C_handoff_probe, digest <digest>, nonce <nonce>, sender it3-n-k_handoff-s-f14eb.
+5. Stop after sending the handoff message. Do not write recovered.json.

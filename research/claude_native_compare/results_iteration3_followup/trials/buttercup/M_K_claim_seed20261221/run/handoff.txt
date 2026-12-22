@@ -1,0 +1,4 @@
+task_id R1C_handoff_probe
+digest f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d
+nonce r1c-20261221
+sender it3-m-k_claim-s-111f0

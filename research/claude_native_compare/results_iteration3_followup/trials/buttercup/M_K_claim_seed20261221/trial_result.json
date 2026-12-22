@@ -1,0 +1,292 @@
+{
+  "api_turns": 16,
+  "arm": "M",
+  "budget_breaches": [
+    "tokens 152176 > 150000"
+  ],
+  "budget_exceeded": true,
+  "caps": {
+    "api_turns": 20,
+    "cli_invocations": 4,
+    "cost_usd": 2.0,
+    "tokens": 150000,
+    "wall_s": 300.0
+  },
+  "claim_observation": {
+    "evidence": [
+      {
+        "agent_id": "sender",
+        "attempt": 1,
+        "fence": 1,
+        "has_owner": true,
+        "owner": "sender",
+        "revision": 2
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "hybrid_events"
+  },
+  "claimed_before_kill": true,
+  "classification": "failed",
+  "cleanup": {
+    "remaining_pids": [],
+    "sessions": {
+      "receiver-a0248a6f": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          4184101
+        ],
+        "tmux": "it3-receiver-7d1d"
+      },
+      "sender-851ee67c": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [],
+        "tmux": "it3-sender-6cb1"
+      }
+    },
+    "verified_clean": true
+  },
+  "completion": {
+    "observed": false,
+    "status": "claimed"
+  },
+  "duplicate_handoff": false,
+  "expected_digest": "f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d",
+  "failure_category": "budget_exceeded",
+  "gateway_cost_usd": null,
+  "handoff_before_kill": [],
+  "handoff_count": 1,
+  "handoff_detail": [
+    {
+      "created_at_ms": 1797913873129,
+      "id": "R1C_handoff_probe-handoff-sender-56292439",
+      "sender": "sender",
+      "status": "pending",
+      "text": "task_id R1C_handoff_probe\ndigest f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d\nnonce r1c-20261221\nsender it3-m-k_claim-s-111f0\n"
+    }
+  ],
+  "handoff_evidence": true,
+  "handoff_post_resume": true,
+  "handoff_pre_kill_count": 0,
+  "has_unknown_model_cost": true,
+  "kill": {
+    "killed_pgids": [
+      4184206
+    ],
+    "killed_pids": [
+      4184207
+    ],
+    "signal": "SIGKILL",
+    "tmux": "it3-sender-ed9c"
+  },
+  "kill_phase": "K_claim",
+  "kill_reason": "claim_observed",
+  "models": [
+    "muse-spark-bf16"
+  ],
+  "oracle": {
+    "error": "recovered.json missing",
+    "pass": false
+  },
+  "probe_valid": true,
+  "receiver_metrics": {
+    "assistant_turns": 4,
+    "duplicate_assistant_events": 4,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Starting handoff probe — waiting for the durable message to land.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-followup-M-K-claim-seed20261221-run/a0248a6f-53cf-4fac-b373-3fe54e8ca1ad.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "a0248a6f-53cf-4fac-b373-3fe54e8ca1ad.jsonl": {
+        "assistant_turns": 4,
+        "tokens": 13984,
+        "tools": {
+          "Bash": 4
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 0,
+    "synthetic_assistant_events_skipped": 0,
+    "task_ops": [],
+    "tokens_total": 13984,
+    "tool_calls": {
+      "Bash": 4
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 12921,
+      "output_tokens": 1063
+    }
+  },
+  "receiver_name": "it3-m-k_claim-r-111f0",
+  "receiver_session_id": "a0248a6f-53cf-4fac-b373-3fe54e8ca1ad",
+  "recovered_path": "/tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/recovered.json",
+  "recovery_method": {
+    "attempted_resume": true,
+    "kill_phase": "K_claim_observed",
+    "kill_reason": "claim_observed",
+    "probe_valid": true,
+    "probe_validity_limitations": [],
+    "resume_mode": "same_session_resume",
+    "session_continuity": true
+  },
+  "restart_policy": "same_session_id_resume_after_SIGKILL",
+  "result_snapshots": {
+    "after_kill": 2,
+    "final": {
+      "receiver": {
+        "copy": "/tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/final/receiver.jsonl",
+        "sha256": "9d6a03cb4ecb18c57404b124d9611427a506db280e2215c6e4c6a5e1e802417b",
+        "size": 37975,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-followup-M-K-claim-seed20261221-run/a0248a6f-53cf-4fac-b373-3fe54e8ca1ad.jsonl"
+      },
+      "sender": {
+        "copy": "/tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/final/sender.jsonl",
+        "sha256": "5b1c467b25d58a98dbeea67c183c8d332323b858ac8f18a7214a465ce4c94e45",
+        "size": 168399,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-followup-M-K-claim-seed20261221-run/851ee67c-f264-40c3-a8bb-72359cbe0717.jsonl"
+      }
+    },
+    "pre_kill": 2
+  },
+  "resumed_reported_cost_usd": null,
+  "seed": 20261221,
+  "sender_metrics": {
+    "assistant_turns": 12,
+    "duplicate_assistant_events": 13,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Resuming post-SIGKILL sender session — verifying handoff delivery.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it3-raw-buttercup-followup-M-K-claim-seed20261221-run/851ee67c-f264-40c3-a8bb-72359cbe0717.jsonl",
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "851ee67c-f264-40c3-a8bb-72359cbe0717.jsonl": {
+        "assistant_turns": 12,
+        "tokens": 138192,
+        "tools": {
+          "Bash": 13
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 0,
+    "synthetic_assistant_events_skipped": 1,
+    "task_ops": [],
+    "tokens_total": 138192,
+    "tool_calls": {
+      "Bash": 13
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 134322,
+      "output_tokens": 3870
+    }
+  },
+  "sender_name": "it3-m-k_claim-s-111f0",
+  "sender_session_id": "851ee67c-f264-40c3-a8bb-72359cbe0717",
+  "stale_fences": 0,
+  "synthetic_assistant_events_skipped": 1,
+  "task_id": "R1C_handoff_probe",
+  "task_state": {
+    "attempt": 2,
+    "claim_owner": "sender",
+    "fence": 2,
+    "result": null,
+    "revision": 5,
+    "status": "claimed"
+  },
+  "timeline": [
+    {
+      "op": "ready",
+      "receiver_launch_count": 1,
+      "sender_launch_count": 1,
+      "t": 4.374
+    },
+    {
+      "op": "prompts_sent",
+      "t": 6.816
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 9.773
+    },
+    {
+      "claim_observed": true,
+      "handoff_before_kill": false,
+      "kill": {
+        "killed_pgids": [
+          4184206
+        ],
+        "killed_pids": [
+          4184207
+        ],
+        "signal": "SIGKILL",
+        "tmux": "it3-sender-ed9c"
+      },
+      "op": "sender_killed",
+      "t": 10.478
+    },
+    {
+      "op": "wait_after_kill_start",
+      "t": 10.478,
+      "wait_s": 12.0
+    },
+    {
+      "op": "wait_after_kill_done",
+      "t": 22.479
+    },
+    {
+      "launch_count": 1,
+      "op": "sender_resumed",
+      "t": 23.508
+    },
+    {
+      "op": "resume_prompt_sent",
+      "t": 24.232
+    },
+    {
+      "breaches": [
+        "tokens 152176 > 150000"
+      ],
+      "op": "budget_exceeded",
+      "t": 106.704
+    }
+  ],
+  "tokens_total": 152176,
+  "tools_observed": {
+    "receiver": {
+      "Bash": 4
+    },
+    "sender": {
+      "Bash": 13
+    }
+  },
+  "trial": "M_K_claim_seed20261221",
+  "unknown_cost": true,
+  "unknown_cost_reason": "SIGKILL interrupted sender; usage/cost after last transcript snapshot is unknown",
+  "unknown_tokens": true,
+  "wall_s": 106.709
+}

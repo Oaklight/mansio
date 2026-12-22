@@ -29,6 +29,16 @@ def _uid(prefix: str) -> str:
     return f"rep-{prefix}-" + uuid.uuid4().hex[:12]
 
 
+# Initial operations must complete well inside the lease even on a slow CI
+# PostgreSQL round-trip; expiry is then waited out explicitly. This keeps the
+# pre-expiry and post-expiry contract assertions distinct and deterministic.
+_PRE_EXPIRY_LEASE_MS = 2000
+
+
+def _sleep_past_lease(lease_ms: int) -> None:
+    time.sleep(lease_ms / 1000.0 + 0.25)
+
+
 @pytest.fixture(params=["sqlite", "postgres"])
 def make_backend(request, tmp_path: Path):
     created = []
@@ -85,13 +95,13 @@ def test_ack_replay_after_lease_expiry(make_backend) -> None:
     b2 = make_backend()
     recipient, trigger, succ = _uid("rec"), _uid("trig"), _uid("succ")
     b1.enqueue(trigger, recipient, "trigger", sender="s")
-    claim = b1.claim(recipient, "w1", lease_ms=150)
+    claim = b1.claim(recipient, "w1", lease_ms=_PRE_EXPIRY_LEASE_MS)
     assert claim is not None
     draft = OutgoingMessage(
         recipient=recipient, body="next", message_id=succ, sender="dispatcher"
     )
     b1.ack_with_messages(claim, result="stored", next_messages=[draft])
-    time.sleep(0.25)
+    _sleep_past_lease(_PRE_EXPIRY_LEASE_MS)
 
     # Replay after lease expiry is still idempotent and does not change result.
     b2.ack_with_messages(claim, result="changed", next_messages=[draft])
@@ -130,10 +140,10 @@ def test_ack_replay_after_lease_expiry(make_backend) -> None:
     # Plain ACK replay after expiry also remains idempotent.
     rec2, trigger2 = _uid("rec2"), _uid("trig2")
     b1.enqueue(trigger2, rec2, "plain", sender="s")
-    claim2 = b1.claim(rec2, "w2", lease_ms=150)
+    claim2 = b1.claim(rec2, "w2", lease_ms=_PRE_EXPIRY_LEASE_MS)
     assert claim2 is not None
     b1.ack(claim2, result="plain-result")
-    time.sleep(0.25)
+    _sleep_past_lease(_PRE_EXPIRY_LEASE_MS)
     b2.ack(claim2, result="changed")
     row2 = b2.get(trigger2)
     assert row2 is not None

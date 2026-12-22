@@ -1,0 +1,2 @@
+{"agent_id": "harness", "op": "enqueue", "task_id": "R1C_handoff_probe"}
+{"agent_id": "sender", "attempt": 1, "fence": 1, "lease_until_ms": 1797913905439, "message_id": "R1C_handoff_probe", "op": "claim", "owner": "sender", "revision": 2, "task_id": "R1C_handoff_probe"}

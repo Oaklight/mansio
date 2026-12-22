@@ -67,11 +67,13 @@ protocol re-audit PASS.
 
 R1 methodological fixes and the preregistered small matched recovery
 comparison (native cross-session messaging vs Mansio durable mailbox) are
-under [`iteration3/`](iteration3/). Live execution was attempted on Buttercup
-but all four starts were environment-invalid due a Bash permission harness
-defect; 4 of 8 live trial starts remain and further runs are blocked pending
-budget/disposition decision. See
-[`results_iteration3/ITERATION3_REPORT.md`](results_iteration3/ITERATION3_REPORT.md)
-and `iteration3/RUN_DISPOSITION_ADDENDUM.md`; no valid comparison result.
+under [`iteration3/`](iteration3/). The first four Buttercup live starts were
+environment-invalid due a Bash permission harness defect (preserved in
+[`results_iteration3/ITERATION3_REPORT.md`](results_iteration3/ITERATION3_REPORT.md));
+the remaining four live starts completed on Buttercup only at frozen `7ea9689`
+(seed 20261221): N K_claim/N K_handoff full; M K_claim failed budget_exceeded;
+M K_handoff invalid probe (turn cap before kill). No Monolith live
+reproduction or seed-variance claim; see
+[`results_iteration3_followup/FOLLOWUP_REPORT.md`](results_iteration3_followup/FOLLOWUP_REPORT.md).
 Remaining RQ2/RQ3 evidence gaps are audited in
 [`docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`](../../docs/research/RQ2_RQ3_EVIDENCE_GAPS.md).

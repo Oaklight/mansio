@@ -1,0 +1,9 @@
+{
+  "attempt": 1,
+  "claimed_at_ms": 1797913895439,
+  "fence": 1,
+  "lease_until_ms": 1797913905439,
+  "owner": "sender",
+  "revision": 2,
+  "task_id": "R1C_handoff_probe"
+}

@@ -1,0 +1,4 @@
+{"agent_id": "harness", "op": "enqueue", "task_id": "R1C_handoff_probe"}
+{"agent_id": "sender", "attempt": 1, "fence": 1, "lease_until_ms": 1797913795549, "message_id": "R1C_handoff_probe", "op": "claim", "owner": "sender", "revision": 2, "task_id": "R1C_handoff_probe"}
+{"agent_id": "sender", "attempt": 2, "fence": 2, "lease_until_ms": 1797913879947, "message_id": "R1C_handoff_probe", "op": "claim", "owner": "sender", "revision": 4, "task_id": "R1C_handoff_probe"}
+{"agent_id": "sender", "fence": 2, "message_id": "R1C_handoff_probe-handoff-sender-56292439", "op": "message_send", "revision": 5, "task_id": "R1C_handoff_probe", "to": "receiver"}

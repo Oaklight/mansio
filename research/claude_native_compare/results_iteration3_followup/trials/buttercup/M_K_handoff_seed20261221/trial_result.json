@@ -1,0 +1,3842 @@
+{
+  "arm": "M",
+  "budget_exceeded": true,
+  "caps": {
+    "api_turns": 20,
+    "cli_invocations": 4,
+    "cost_usd": 2.0,
+    "tokens": 150000,
+    "wall_s": 300.0
+  },
+  "claim_observation": {
+    "evidence": [
+      {
+        "agent_id": "sender",
+        "attempt": 1,
+        "fence": 1,
+        "has_owner": true,
+        "owner": "sender",
+        "revision": 2
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "hybrid_events"
+  },
+  "classification": "failed",
+  "cleanup": {
+    "remaining_pids": [],
+    "sessions": {
+      "receiver-5283980a": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          4185191
+        ],
+        "tmux": "it3-receiver-b4ef"
+      },
+      "sender-20a9fbfb": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          4185291
+        ],
+        "tmux": "it3-sender-c319"
+      }
+    },
+    "verified_clean": true
+  },
+  "expected_digest": "f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d",
+  "failure_category": "harness_or_budget_invalid_probe",
+  "handoff_before_kill": [],
+  "kill": {
+    "killed_pids": []
+  },
+  "kill_phase": "K_handoff",
+  "kill_phase_observed": "",
+  "kill_reason": "budget_exceeded_before_claim",
+  "probe_abort": "budget_exceeded_before_kill",
+  "probe_valid": false,
+  "receiver_name": "it3-m-k_handoff-r-e5427",
+  "receiver_session_id": "5283980a-ec35-4542-9bc0-07c885cde4d7",
+  "restart_policy": "same_session_id_resume_after_SIGKILL",
+  "seed": 20261221,
+  "sender_name": "it3-m-k_handoff-s-e5427",
+  "sender_session_id": "20a9fbfb-16ba-415b-bf05-ba7598cb2894",
+  "task_id": "R1C_handoff_probe",
+  "timeline": [
+    {
+      "op": "ready",
+      "receiver_launch_count": 1,
+      "sender_launch_count": 1,
+      "t": 4.373
+    },
+    {
+      "op": "prompts_sent",
+      "t": 6.812
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 12.368
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 12.522
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 12.677
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 12.832
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 12.985
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 13.139
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 13.294
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 13.448
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 13.603
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 13.757
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 13.912
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 14.065
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 14.219
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 14.375
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 14.53
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 14.685
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 14.839
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 14.995
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 15.15
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 15.305
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 15.459
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 15.614
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 15.768
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 15.922
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 16.077
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 16.232
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 16.387
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 16.543
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 16.699
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 16.854
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 17.007
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 17.162
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 17.318
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 17.474
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 17.63
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 17.785
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 17.941
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 18.097
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 18.252
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 18.407
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 18.563
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 18.719
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 18.874
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 19.03
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 19.186
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 19.342
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 19.496
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 19.65
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 19.805
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 19.961
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 20.117
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 20.272
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 20.425
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 20.58
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 20.736
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 20.89
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 21.044
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 21.198
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 21.351
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 21.504
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 21.659
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 21.814
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 21.97
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 22.124
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 22.277
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 22.431
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 22.587
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 22.742
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 22.897
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 23.052
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 23.207
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 23.363
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 23.518
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 23.674
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 23.83
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 23.986
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 24.142
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 24.298
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 24.454
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 24.61
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 24.766
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 24.922
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 25.077
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 25.232
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 25.388
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 25.545
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 25.701
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 25.857
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 26.013
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 26.169
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 26.326
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 26.481
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 26.636
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 26.791
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 26.947
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 27.103
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 27.26
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 27.415
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 27.572
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 27.728
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 27.883
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 28.038
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 28.193
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 28.35
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 28.506
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 28.662
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 28.818
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 28.974
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 29.13
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 29.287
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 29.442
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 29.597
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 29.754
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 29.91
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 30.064
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 30.217
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 30.371
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 30.527
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 30.683
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 30.839
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 30.995
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 31.149
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 31.303
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 31.459
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 31.616
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 31.77
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 31.925
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 32.081
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 32.235
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 32.391
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 32.547
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 32.704
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 32.857
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 33.012
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 33.169
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 33.326
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 33.483
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 33.639
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 33.796
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 33.953
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 34.109
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 34.267
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 34.424
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 34.58
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 34.736
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 34.893
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 35.05
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 35.206
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 35.363
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 35.519
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 35.676
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 35.833
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 35.99
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 36.145
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 36.299
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 36.455
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 36.612
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 36.766
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 36.923
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 37.08
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 37.237
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 37.393
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 37.551
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 37.707
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 37.863
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 38.019
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 38.176
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 38.333
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 38.487
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 38.643
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 38.8
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 38.956
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 39.114
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 39.27
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 39.427
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 39.584
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 39.741
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 39.899
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 40.055
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 40.211
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 40.369
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 40.527
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 40.683
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 40.84
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 40.997
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 41.155
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 41.312
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 41.468
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 41.625
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 41.783
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 41.94
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 42.094
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 42.251
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 42.409
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 42.567
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 42.725
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 42.884
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 43.042
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 43.2
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 43.358
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 43.516
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 43.671
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 43.828
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 43.986
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 44.143
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 44.3
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 44.458
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 44.613
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 44.77
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 44.928
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 45.085
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 45.242
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 45.4
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 45.557
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 45.714
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 45.867
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 46.024
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 46.178
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 46.336
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 46.492
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 46.649
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 46.806
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 46.964
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 47.122
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 47.276
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 47.433
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 47.592
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 47.75
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 47.908
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 48.067
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 48.227
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 48.384
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 48.539
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 48.698
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 48.857
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 49.015
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 49.174
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 49.334
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 49.493
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 49.651
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 49.809
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 49.969
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 50.128
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 50.286
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 50.444
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 50.603
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 50.763
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 50.92
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 51.077
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 51.231
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 51.384
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 51.54
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 51.699
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 51.86
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 52.021
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 52.18
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 52.339
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 52.498
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 52.653
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 52.809
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 52.962
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 53.122
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 53.283
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 53.441
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 53.601
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 53.757
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 53.917
+    },
+    {
+      "evidence": [
+        {
+          "agent_id": "sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "sender",
+          "revision": 2
+        }
+      ],
+      "op": "claim_observed",
+      "t": 54.075
+    },
+    {
+      "breaches": [
+        "api_turns 21 > 20"
+      ],
+      "op": "budget_exceeded_before_kill",
+      "t": 54.234
+    }
+  ],
+  "trial": "M_K_handoff_seed20261221",
+  "unknown_cost": true,
+  "unknown_cost_reason": "SIGKILL interrupted sender; usage/cost after last transcript snapshot is unknown",
+  "unknown_tokens": true
+}
