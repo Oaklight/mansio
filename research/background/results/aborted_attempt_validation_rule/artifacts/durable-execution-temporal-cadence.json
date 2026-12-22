@@ -1,0 +1,111 @@
+{
+  "agent_id": "worker-1",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "Temporal is a durable execution platform executing Workflows resiliently with retries; originated as fork of Uber Cadence",
+        "date_text": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05 (HEAD 2026-12-21)",
+        "relevance": "Defines event-sourced durable execution baseline Mansio extends with SQLite mailbox",
+        "source_title": "temporalio/temporal README \u2014 durable execution platform",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/8e93fea2dcac3b517f0bd1d3522f85d745e81b05/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Cadence backend comprises multiple services + Cassandra/MySQL/PostgreSQL (optional Kafka+ES); canonical org is cadence-workflow/cadence (uber/cadence redirects)",
+        "date_text": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c (HEAD, tag v1.4.7-prerelease01)",
+        "relevance": "Verifies canonical org via API and multi-service topology contrasting Mansio single DB-first design",
+        "source_title": "cadence-workflow/cadence README \u2014 Cadence Workflow core engine",
+        "url": "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Shard context manages per-shard ownership with persistence-backed lease, engine lifecycle, and fencing; history service owns workflow execution via shard ID hash",
+        "date_text": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "relevance": "Direct precedent for Mansio lease/fencing/ACK over SQLite; shows conditional-write fencing pattern",
+        "source_title": "cadence-workflow/cadence shard ownership \u2014 service/history/shard/context.go",
+        "url": "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/service/history/shard/context.go"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Durable history state stored via pluggable persistence interface (cassandra/client subdirs, data_interfaces.go); history appended immutably then replayed",
+        "date_text": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "relevance": "Validates history-DB execution model Mansio simplifies to SQLite WAL mailbox",
+        "source_title": "temporalio/temporal persistence layer \u2014 common/persistence directory listing",
+        "url": "https://api.github.com/repos/temporalio/temporal/contents/common/persistence?ref=8e93fea2dcac3b517f0bd1d3522f85d745e81b05"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "Verified temporalio/temporal HEAD 8e93fea and cadence-workflow/cadence HEAD 9a5c031 (==v1.4.7-pre01); uber/cadence is legacy redirect. Both use event-sourced history + shard-leased fencing + matching task queues; crash recovery via replay. Design docs moved (404) \u2014 future subtask could clone for timer/retry internals. Mansio takeaway: adopt conditional-write fencing and hash-partitioned leases over SQLite WAL, avoid full replay by CAS artifacts."
+      }
+    ],
+    "notes_markdown": "## Temporal vs Cadence \u2014 verified observations (2026-12-21)\n\n**Pinning:** `git ls-remote` HEAD verified: temporalio/temporal `8e93fea2dcac3b517f0bd1d3522f85d745e81b05` (main), cadence-workflow/cadence `9a5c0319bb4a8ecd3f41249820e39dc1f113d87c` (master = v1.4.7-prerelease01). `uber/cadence` resolves identically (legacy org \u2192 redirect), canonical is `cadence-workflow/cadence` per API. Latest Temporal tags to v1.9.3.\n\n**Code paths verified live:** `service/history/` and `service/matching/` listings via GitHub API; `common/persistence/` shows Cassandra/MySQL abstraction; Cadence `service/history/shard/context.go` fetched confirming shard lease/fencing. Temporal `service/history/historyEngine.go` and `matchingEngine.go` paths returned 404 at HEAD (refactor to subpackages) \u2014 evidence gap noted.\n\n**Comparison:** Both are server-mediated event-sourcing systems: history append \u2192 matching dispatch \u2192 worker poll \u2192 ack. Shard ownership + conditional writes provide fencing (Mansio analog: SQLite CAS on lease row). Cadence retains Ringpop membership; Temporal replaced with membership ring. No native typed-envelope A2A; communication is via signals/queries/activities. Dynamic delegation is first-class (child workflow, continue-as-new). Crash recovery is replay-based, expensive for large histories (Mansio: bounded mailbox + CAS artifacts avoids replay).\n\n**Mansio lessons:** (1) Borrow shard-ID hash partitioning but implement as SQLite WAL partition key, not external DB. (2) Use conditional UPDATE fencing for lease ACK. (3) Keep history/DAG minimal \u2014 replay cost avoided by storing CAS artifact refs, not full history. (4) Single DB-first topology suffices for v1 vs. Temporal's 4-service split.\n\n**Gaps:** Design docs (`docs/design/*`) 404 at pinned commits \u2014 docs restructured; deep timer/retry code requires local clone. No A2A protocol in either. Cadence docs claim Kafka/ES optional but code still references them.\n",
+    "repositories": [
+      {
+        "agent_communication": "Server-mediated signals/queries/activities; no direct A2A; Nexus for cross-cluster RPC",
+        "agent_membership": "Worker membership via matching service long-poll registration per task queue; no gossip, via frontend/membership ring",
+        "claim_lease_ack": "Task lease via matching backlogManager poll with visibility timeout; history shard lease via conditional persistence write (fencing); ack on completion removes task",
+        "commit": "8e93fea2dcac3b517f0bd1d3522f85d745e81b05",
+        "crash_recovery": "Full replay from history on sticky/non-sticky task; shard re-acquisition on owner crash; timers re-fired from DB",
+        "dependency_graph": "Workflow DAG via child workflow, signals, and Nexus cross-namespace; history tracks pending children/timers",
+        "durable_state": "Append-only workflow history in pluggable DB (Cassandra/MySQL/Postgres); mutable state derived via replay",
+        "dynamic_delegation": "Child workflows, continue-as-new, signals, queries; typed via SDK stubs",
+        "execution_model": "Event-sourced durable workflows; workers poll matching service; history service appends events, schedules timers/activities",
+        "gaps": [
+          "Dynamic design docs moved; sharding detail now in code not docs/design"
+        ],
+        "multi_host_topology": "Horizontally scaled frontend/history/matching/worker services; consistent-hash shard ownership (~4k shards default)",
+        "ref": "HEAD (main), latest tag v1.9.3 verified via ls-remote",
+        "repo": "temporalio/temporal",
+        "source_paths": [
+          "service/history/: shard ownership, historyEngine event append",
+          "service/matching/: task queue dispatch, poll/ack",
+          "common/persistence/data_interfaces.go: history DB abstraction",
+          "common/persistence/cassandra/: Cassandra impl"
+        ],
+        "url": "https://github.com/temporalio/temporal"
+      },
+      {
+        "agent_communication": "Signals/queries via history service; no peer A2A; SDK-mediated activity heartbeating",
+        "agent_membership": "Membership via ringpop gossip (Uber Ringpop); worker polls matching per domain/tasklist",
+        "claim_lease_ack": "Matching task claim via poll with ack/nack; shard ownership lease with rangeID conditional update fencing; DLQ on poison",
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "crash_recovery": "Replay decision from history; shard failover via lease expiry + steal; queue re-drive",
+        "dependency_graph": "Parent-child workflow tracking; pending decision/activity maps in mutable state",
+        "durable_state": "Workflow history + mutable state in Cassandra/MySQL/Postgres; Elasticsearch for visibility",
+        "dynamic_delegation": "Child workflows, continue-as-new, cron; cross-domain via active-active NDC replication (history/ndc)",
+        "execution_model": "Fork-origin event-sourced workflows; decision/activity tasks dispatched via matching; history engine owns execution",
+        "gaps": [
+          "uber/cadence is legacy mirror now redirecting to cadence-workflow/cadence; docs/design moved; timer internals under queuev2"
+        ],
+        "multi_host_topology": "Frontend/history/matching/worker roles; shard-count partitioned; Kafka for replication/visibility (optional)",
+        "ref": "HEAD (master) == v1.4.7-prerelease01",
+        "repo": "cadence-workflow/cadence",
+        "source_paths": [
+          "service/history/shard/context.go: shard lease/ownership fencing",
+          "service/history/execution/: mutable state + history append",
+          "service/history/queue/: timer/transfer/replication queues",
+          "service/matching/: matchingEngine task dispatch"
+        ],
+        "url": "https://github.com/cadence-workflow/cadence"
+      }
+    ],
+    "subtasks": [],
+    "summary": "Temporal (fork of Cadence, temporalio/temporal HEAD 8e93fea) and Cadence (cadence-workflow/cadence HEAD 9a5c031; uber/cadence is legacy mirror via GitHub redirect) share event-sourced workflow history, shard-leased ownership, and matching/task-queue dispatch, differing mainly in active-active/sharding evolution and operational maturity. Both use DB-backed history (Cassandra/MySQL/Postgres via persistence layer) with replay-based crash recovery, durable timers, and retry/fencing via shard ownership and conditional persistence writes. Mansio lessons: adopt shard/partition hash + lease + CAS ack pattern and history-append immutability, but SQLite WAL can replace heavy external DB for single-node durability.",
+    "task_id": "durable-execution-temporal-cadence"
+  },
+  "spec": {
+    "created_ms": 1797877561837,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "worker-1",
+    "parent": "objective",
+    "prompt": "Inspect temporalio/temporal and uber/cadence (or cadence-workflow/cadence \u2014 verify canonical org via GitHub API/search). For each: pin verified commit SHA and/or release tag via git ls-remote or API, record GitHub URL, and inspect specific code paths for workflow history/event-sourcing, durable timers, task queues, matching service, shard ownership/leases, workflow/activity retry and fencing. Compare: execution model, durable state (history DB), claim/lease/ack semantics, agent/worker membership, dynamic delegation (child workflows, continue-as-new), dependency graph, crash recovery/replay, multi-host topology, and A2A communication. Fetch and verify 2-4 primary sources (GitHub repo, docs/, design docs) via curl/git; record URL + date or commit + precise claim + relevance. Identify evidence gaps and Mansio-relevant lessons. Never fabricate URLs, commits, paths, or claims.",
+    "task_id": "durable-execution-temporal-cadence",
+    "title": "Durable execution: Temporal and Cadence architecture deep-dive"
+  },
+  "task_id": "durable-execution-temporal-cadence"
+}

@@ -1,0 +1,1445 @@
+{
+  "checks": {
+    "agents_claimed": [
+      "worker-1",
+      "worker-2",
+      "worker-3"
+    ],
+    "all_tasks_acked": false,
+    "message_send_events": 2,
+    "model_call_errors": 0,
+    "stale_fence_events": 0,
+    "task_decompose_events": 1,
+    "tasks_by_status": {
+      "acked": 4,
+      "claimed": 3,
+      "pending": 2
+    }
+  },
+  "events": [
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "objective",
+      "message_id": "objective",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 1943591,
+      "prompt_sha256": "0fbbb8f442c9d3de5b25c15b9ed20908de8597a0bc6cf8d8d5d1c2d7c888298b",
+      "scripted_initial_publication": true,
+      "task_id": "objective",
+      "ts_ms": 1797877530194
+    },
+    {
+      "agent_id": "worker-1",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-1",
+        "--db",
+        "/tmp/mansio-background-swarm-live-2/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-background-swarm-live-2/cas",
+        "--events",
+        "/tmp/mansio-background-swarm-live-2/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-background-swarm-live-2/calls",
+        "--lease-ms",
+        "600000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "18",
+        "--max-budget-usd",
+        "1.2",
+        "--call-timeout-s",
+        "300.0",
+        "--worker-timeout-s",
+        "1200.0",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-1-pid-1943592",
+      "pid": 1943592,
+      "ts_ms": 1797877530195
+    },
+    {
+      "agent_id": "worker-2",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-2",
+        "--db",
+        "/tmp/mansio-background-swarm-live-2/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-background-swarm-live-2/cas",
+        "--events",
+        "/tmp/mansio-background-swarm-live-2/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-background-swarm-live-2/calls",
+        "--lease-ms",
+        "600000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "18",
+        "--max-budget-usd",
+        "1.2",
+        "--call-timeout-s",
+        "300.0",
+        "--worker-timeout-s",
+        "1200.0",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-2-pid-1943593",
+      "pid": 1943593,
+      "ts_ms": 1797877530195
+    },
+    {
+      "agent_id": "worker-3",
+      "command": [
+        "/usr/bin/python3",
+        "-m",
+        "research.background.swarm",
+        "worker",
+        "--agent",
+        "worker-3",
+        "--db",
+        "/tmp/mansio-background-swarm-live-2/swarm.db",
+        "--cas-root",
+        "/tmp/mansio-background-swarm-live-2/cas",
+        "--events",
+        "/tmp/mansio-background-swarm-live-2/events.jsonl",
+        "--calls-dir",
+        "/tmp/mansio-background-swarm-live-2/calls",
+        "--lease-ms",
+        "600000",
+        "--model",
+        "sonnet",
+        "--claude-bin",
+        "claude",
+        "--max-turns",
+        "18",
+        "--max-budget-usd",
+        "1.2",
+        "--call-timeout-s",
+        "300.0",
+        "--worker-timeout-s",
+        "1200.0",
+        "--poll-s",
+        "0.2",
+        "--parse-retries",
+        "2"
+      ],
+      "host": "pding-x1",
+      "op": "worker_spawn",
+      "owner": "worker-3-pid-1943594",
+      "pid": 1943594,
+      "ts_ms": 1797877530196
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "lease_ms": 600000,
+      "op": "worker_start",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "requested_model": "sonnet",
+      "ts_ms": 1797877530260
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "objective",
+      "lease_until_ms": 1797878130260,
+      "message_id": "objective",
+      "op": "claim",
+      "owner": "worker-1-1943592-89fb2f21",
+      "parent_task_id": null,
+      "pid": 1943592,
+      "revision": 2,
+      "task_id": "objective",
+      "ts_ms": 1797877530260
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "task_id": "objective",
+      "ts_ms": 1797877530260
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "lease_ms": 600000,
+      "op": "worker_start",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "requested_model": "sonnet",
+      "ts_ms": 1797877530272
+    },
+    {
+      "agent_id": "worker-3",
+      "host": "pding-x1",
+      "lease_ms": 600000,
+      "op": "worker_start",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "requested_model": "sonnet",
+      "ts_ms": 1797877530272
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "cost_usd": 0.072045,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "objective",
+      "model": "sonnet",
+      "num_turns": 1,
+      "op": "model_call",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "prompt_sha256": "3720fe7a21f652198471ee909bf75dd9c83e8c76d1b3a86e0aa3a14a835be87d",
+      "raw_path": "/tmp/mansio-background-swarm-live-2/calls/worker-1-objective-attempt1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "task_id": "objective",
+      "timed_out": false,
+      "tokens_total": 5841,
+      "ts_ms": 1797877561835,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 3699,
+        "iterations": [],
+        "output_tokens": 2142,
+        "output_tokens_details": {
+          "thinking_tokens": 22
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 31574.165
+    },
+    {
+      "agent_id": "worker-1",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797878161835,
+      "op": "renew",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "revision": 3,
+      "task_id": "objective",
+      "ts_ms": 1797877561836
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1",
+      "artifact_size": 9233,
+      "artifact_uri": "cas://sha256/dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1",
+      "base_revision": "3",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "producer": "worker-1",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3"
+      ],
+      "task_id": "objective",
+      "ts_ms": 1797877561837
+    },
+    {
+      "agent_id": "worker-1",
+      "dependencies": {
+        "actor-systems-ray-akka": [],
+        "agent-frameworks-autogen-langgraph": [],
+        "agent-protocols-mcp-a2a": [],
+        "durable-execution-temporal-cadence": [],
+        "message-brokers-nats-jetstream-rabbitmq": [],
+        "minimalist-swarms-crewai-discovery": [],
+        "openai-swarm-availability": [],
+        "synthesis": [
+          "durable-execution-temporal-cadence",
+          "message-brokers-nats-jetstream-rabbitmq",
+          "actor-systems-ray-akka",
+          "agent-frameworks-autogen-langgraph",
+          "minimalist-swarms-crewai-discovery",
+          "openai-swarm-availability",
+          "agent-protocols-mcp-a2a"
+        ]
+      },
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "task_decompose",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "revision": 3,
+      "subtask_ids": [
+        "durable-execution-temporal-cadence",
+        "message-brokers-nats-jetstream-rabbitmq",
+        "actor-systems-ray-akka",
+        "agent-frameworks-autogen-langgraph",
+        "minimalist-swarms-crewai-discovery",
+        "openai-swarm-availability",
+        "agent-protocols-mcp-a2a",
+        "synthesis"
+      ],
+      "task_id": "objective",
+      "ts_ms": 1797877561838
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1",
+      "host": "pding-x1",
+      "message_id": "objective-msg-0",
+      "op": "message_send",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "task_id": "objective",
+      "ts_ms": 1797877561838
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 4,
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "revision": 3,
+      "status": "acked",
+      "task_id": "objective",
+      "ts_ms": 1797877561838
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797878161838,
+      "message_id": "durable-execution-temporal-cadence",
+      "op": "claim",
+      "owner": "worker-1-1943592-89fb2f21",
+      "parent_task_id": "objective",
+      "pid": 1943592,
+      "revision": 2,
+      "task_id": "durable-execution-temporal-cadence",
+      "ts_ms": 1797877561838
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "task_id": "durable-execution-temporal-cadence",
+      "ts_ms": 1797877561838
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797878161915,
+      "message_id": "message-brokers-nats-jetstream-rabbitmq",
+      "op": "claim",
+      "owner": "worker-2-1943593-536dca15",
+      "parent_task_id": "objective",
+      "pid": 1943593,
+      "revision": 2,
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "ts_ms": 1797877561916
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "ts_ms": 1797877561916
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797878161916,
+      "message_id": "actor-systems-ray-akka",
+      "op": "claim",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "parent_task_id": "objective",
+      "pid": 1943594,
+      "revision": 2,
+      "task_id": "actor-systems-ray-akka",
+      "ts_ms": 1797877561916
+    },
+    {
+      "agent_id": "worker-3",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "task_id": "actor-systems-ray-akka",
+      "ts_ms": 1797877561917
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "cost_usd": 0.222555,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "model": "sonnet",
+      "num_turns": 6,
+      "op": "model_call",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "prompt_sha256": "c808be34c68899040c5c26bd568b3d7b8a6bc92779c42a26e55a5c9138593fff",
+      "raw_path": "/tmp/mansio-background-swarm-live-2/calls/worker-3-actor-systems-ray-akka-attempt1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "task_id": "actor-systems-ray-akka",
+      "timed_out": false,
+      "tokens_total": 32611,
+      "ts_ms": 1797877619457,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 29636,
+        "iterations": [],
+        "output_tokens": 2975,
+        "output_tokens_details": {
+          "thinking_tokens": 42
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 57539.098
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "errors": [
+        "literature requires at least one fetched GitHub evidence URL"
+      ],
+      "host": "pding-x1",
+      "op": "validation_error",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "task_id": "actor-systems-ray-akka",
+      "ts_ms": 1797877619457
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "cost_usd": 0.205895,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "model": "sonnet",
+      "num_turns": 5,
+      "op": "model_call",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "prompt_sha256": "fd138546b30db83b94d54f08ec0fc19662a89d1f7add90dc578a477aab5beb8e",
+      "raw_path": "/tmp/mansio-background-swarm-live-2/calls/worker-2-message-brokers-nats-jetstream-rabbitmq-attempt1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "timed_out": false,
+      "tokens_total": 28131,
+      "ts_ms": 1797877620701,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 24869,
+        "iterations": [],
+        "output_tokens": 3262,
+        "output_tokens_details": {
+          "thinking_tokens": 42
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 58784.404
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "errors": [
+        "literature requires at least one fetched GitHub evidence URL"
+      ],
+      "host": "pding-x1",
+      "op": "validation_error",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "ts_ms": 1797877620701
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "cost_usd": 0.32065,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "model": "sonnet",
+      "num_turns": 10,
+      "op": "model_call",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "prompt_sha256": "08fdc83c13941956a7d28d818b1ac4d6314570db658345f1af6d42b07eeac58e",
+      "raw_path": "/tmp/mansio-background-swarm-live-2/calls/worker-1-durable-execution-temporal-cadence-attempt1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "task_id": "durable-execution-temporal-cadence",
+      "timed_out": false,
+      "tokens_total": 47650,
+      "ts_ms": 1797877642028,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 43530,
+        "iterations": [],
+        "output_tokens": 4120,
+        "output_tokens_details": {
+          "thinking_tokens": 135
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 80188.746
+    },
+    {
+      "agent_id": "worker-1",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797878242028,
+      "op": "renew",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "revision": 3,
+      "task_id": "durable-execution-temporal-cadence",
+      "ts_ms": 1797877642028
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c",
+      "artifact_size": 11152,
+      "artifact_uri": "cas://sha256/74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c",
+      "base_revision": "3",
+      "host": "pding-x1",
+      "media_type": "application/json",
+      "op": "artifact_publish",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "producer": "worker-1",
+      "readers": [
+        "coordinator",
+        "auditor",
+        "worker-1",
+        "worker-2",
+        "worker-3"
+      ],
+      "task_id": "durable-execution-temporal-cadence",
+      "ts_ms": 1797877642029
+    },
+    {
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c",
+      "host": "pding-x1",
+      "message_id": "durable-execution-temporal-cadence-msg-0",
+      "op": "message_send",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "task_id": "durable-execution-temporal-cadence",
+      "ts_ms": 1797877642029
+    },
+    {
+      "ack_fence": 1,
+      "ack_revision": 4,
+      "agent_id": "worker-1",
+      "artifact_digest": "sha256:74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "ok",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "revision": 3,
+      "status": "acked",
+      "task_id": "durable-execution-temporal-cadence",
+      "ts_ms": 1797877642029
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797878242029,
+      "message_id": "agent-frameworks-autogen-langgraph",
+      "op": "claim",
+      "owner": "worker-1-1943592-89fb2f21",
+      "parent_task_id": "objective",
+      "pid": 1943592,
+      "revision": 2,
+      "task_id": "agent-frameworks-autogen-langgraph",
+      "ts_ms": 1797877642029
+    },
+    {
+      "agent_id": "worker-1",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "task_id": "agent-frameworks-autogen-langgraph",
+      "ts_ms": 1797877642029
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 2,
+      "cost_usd": 0.18943,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "model": "sonnet",
+      "num_turns": 5,
+      "op": "model_call",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "prompt_sha256": "76325b413948c7095910480e5d4c99ccf9421b25fe33f25be267fe37926920a4",
+      "raw_path": "/tmp/mansio-background-swarm-live-2/calls/worker-3-actor-systems-ray-akka-attempt2.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "task_id": "actor-systems-ray-akka",
+      "timed_out": false,
+      "tokens_total": 25566,
+      "ts_ms": 1797877707916,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 22486,
+        "iterations": [],
+        "output_tokens": 3080,
+        "output_tokens_details": {
+          "thinking_tokens": 37
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 88458.774
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 2,
+      "errors": [
+        "literature requires at least one fetched GitHub evidence URL"
+      ],
+      "host": "pding-x1",
+      "op": "validation_error",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "task_id": "actor-systems-ray-akka",
+      "ts_ms": 1797877707916
+    },
+    {
+      "agent_id": "worker-3",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797878307916,
+      "op": "renew",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "revision": 3,
+      "task_id": "actor-systems-ray-akka",
+      "ts_ms": 1797877707917
+    },
+    {
+      "ack_revision": 4,
+      "agent_id": "worker-3",
+      "errors": [
+        "literature requires at least one fetched GitHub evidence URL"
+      ],
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "error",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "revision": 3,
+      "status": "acked",
+      "task_id": "actor-systems-ray-akka",
+      "ts_ms": 1797877707917
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797878307917,
+      "message_id": "minimalist-swarms-crewai-discovery",
+      "op": "claim",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "parent_task_id": "objective",
+      "pid": 1943594,
+      "revision": 2,
+      "task_id": "minimalist-swarms-crewai-discovery",
+      "ts_ms": 1797877707918
+    },
+    {
+      "agent_id": "worker-3",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-3-1943594-9e09ef2c",
+      "pid": 1943594,
+      "task_id": "minimalist-swarms-crewai-discovery",
+      "ts_ms": 1797877707918
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 2,
+      "cost_usd": 0.20947500000000002,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "model": "sonnet",
+      "num_turns": 6,
+      "op": "model_call",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "prompt_sha256": "62ce18b316e7451f033bb8c55343be21ce796f2d0e56441152ba71166a8225ab",
+      "raw_path": "/tmp/mansio-background-swarm-live-2/calls/worker-2-message-brokers-nats-jetstream-rabbitmq-attempt2.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "timed_out": false,
+      "tokens_total": 28459,
+      "ts_ms": 1797877715104,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 25100,
+        "iterations": [],
+        "output_tokens": 3359,
+        "output_tokens_details": {
+          "thinking_tokens": 65
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 94402.129
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 2,
+      "errors": [
+        "literature requires at least one fetched GitHub evidence URL"
+      ],
+      "host": "pding-x1",
+      "op": "validation_error",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "ts_ms": 1797877715104
+    },
+    {
+      "agent_id": "worker-2",
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797878315104,
+      "op": "renew",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "revision": 3,
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "ts_ms": 1797877715104
+    },
+    {
+      "ack_revision": 4,
+      "agent_id": "worker-2",
+      "errors": [
+        "literature requires at least one fetched GitHub evidence URL"
+      ],
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "ack",
+      "outcome": "error",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "revision": 3,
+      "status": "acked",
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "ts_ms": 1797877715104
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797878315105,
+      "message_id": "openai-swarm-availability",
+      "op": "claim",
+      "owner": "worker-2-1943593-536dca15",
+      "parent_task_id": "objective",
+      "pid": 1943593,
+      "revision": 2,
+      "task_id": "openai-swarm-availability",
+      "ts_ms": 1797877715105
+    },
+    {
+      "agent_id": "worker-2",
+      "host": "pding-x1",
+      "messages": [],
+      "op": "inbox_read",
+      "owner": "worker-2-1943593-536dca15",
+      "pid": 1943593,
+      "task_id": "openai-swarm-availability",
+      "ts_ms": 1797877715105
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "cost_usd": 0.250695,
+      "host": "pding-x1",
+      "is_error": false,
+      "kind": "literature",
+      "model": "sonnet",
+      "num_turns": 8,
+      "op": "model_call",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "prompt_sha256": "2d4eebc149472093008479d42ee7aa8fc4c3d48a941daf20627f0aa88d28de10",
+      "raw_path": "/tmp/mansio-background-swarm-live-2/calls/worker-1-agent-frameworks-autogen-langgraph-attempt1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "task_id": "agent-frameworks-autogen-langgraph",
+      "timed_out": false,
+      "tokens_total": 34479,
+      "ts_ms": 1797877747909,
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "fallback_credit": null,
+        "inference_geo": "",
+        "input_tokens": 30564,
+        "iterations": [],
+        "output_tokens": 3915,
+        "output_tokens_details": {
+          "thinking_tokens": 70
+        },
+        "server_tool_use": {
+          "web_fetch_requests": 0,
+          "web_search_requests": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      },
+      "wall_ms": 105879.773
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "errors": [
+        "literature requires at least one fetched GitHub evidence URL"
+      ],
+      "host": "pding-x1",
+      "op": "validation_error",
+      "owner": "worker-1-1943592-89fb2f21",
+      "pid": 1943592,
+      "task_id": "agent-frameworks-autogen-langgraph",
+      "ts_ms": 1797877747910
+    }
+  ],
+  "generated_at": "2026-12-21T18:29:18.031993+00:00",
+  "host": "pding-x1",
+  "inbox": [
+    {
+      "artifact": {
+        "base_revision": "3",
+        "digest": "sha256:dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "schema_version": 1,
+        "size": 9233,
+        "task": "objective",
+        "uri": "cas://sha256/dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1"
+      },
+      "created_at_ms": 1797877561838,
+      "message_id": "objective-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-1",
+      "status": "pending",
+      "text": "Decomposed into 7 deep-dive literature tasks + synthesis: durable execution (Temporal/Cadence), brokers (NATS JetStream/RabbitMQ), actors (Ray/Akka), frameworks (AutoGen/LangGraph), minimalist swarms (CrewAI+discovered), Swarm verification, protocols (MCP/A2A with canonical verification). Each task requires pinned SHA/tag, code paths, 9-dimension comparison, and fetched citations; synthesis produces matrix, lessons, and Related Work notes."
+    },
+    {
+      "artifact": {
+        "base_revision": "3",
+        "digest": "sha256:74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "schema_version": 1,
+        "size": 11152,
+        "task": "durable-execution-temporal-cadence",
+        "uri": "cas://sha256/74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c"
+      },
+      "created_at_ms": 1797877642029,
+      "message_id": "durable-execution-temporal-cadence-msg-0",
+      "recipient": "coordinator",
+      "sender": "worker-1",
+      "status": "pending",
+      "text": "Verified temporalio/temporal HEAD 8e93fea and cadence-workflow/cadence HEAD 9a5c031 (==v1.4.7-pre01); uber/cadence is legacy redirect. Both use event-sourced history + shard-leased fencing + matching task queues; crash recovery via replay. Design docs moved (404) — future subtask could clone for timer/retry internals. Mansio takeaway: adopt conditional-write fencing and hash-partitioned leases over SQLite WAL, avoid full replay by CAS artifacts."
+    }
+  ],
+  "model_calls": 7,
+  "model_cost_usd": 1.470745,
+  "model_tokens_total": 202737,
+  "platform": "Linux-6.18.68-2-lts-x86_64-with-glibc2.44",
+  "python": "3.14.10",
+  "raw_calls": [
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "file": "worker-1-agent-frameworks-autogen-langgraph-attempt1.json",
+      "prompt_sha256": "2d4eebc149472093008479d42ee7aa8fc4c3d48a941daf20627f0aa88d28de10",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "fab2c2a1bf54a0d09c6925716c3f55d256959359da59265ea4e110f3921078d9",
+      "task_id": "agent-frameworks-autogen-langgraph",
+      "timed_out": false,
+      "wall_ms": 105879.773
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "file": "worker-1-durable-execution-temporal-cadence-attempt1.json",
+      "prompt_sha256": "08fdc83c13941956a7d28d818b1ac4d6314570db658345f1af6d42b07eeac58e",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "40cc4cc1e2309719ae9ffaa386adf5aa867a1f591d66e7af8a64c78fd864e269",
+      "task_id": "durable-execution-temporal-cadence",
+      "timed_out": false,
+      "wall_ms": 80188.746
+    },
+    {
+      "agent_id": "worker-1",
+      "attempt": 1,
+      "file": "worker-1-objective-attempt1.json",
+      "prompt_sha256": "3720fe7a21f652198471ee909bf75dd9c83e8c76d1b3a86e0aa3a14a835be87d",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "7b9b2f895c063c360242ff2920b26e949903a2726b8e5b2611b76c11b1347d51",
+      "task_id": "objective",
+      "timed_out": false,
+      "wall_ms": 31574.165
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 1,
+      "file": "worker-2-message-brokers-nats-jetstream-rabbitmq-attempt1.json",
+      "prompt_sha256": "fd138546b30db83b94d54f08ec0fc19662a89d1f7add90dc578a477aab5beb8e",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "c43ea7ef55d2bc796417ab8194dfaf2a604859323ca80e0891f5bdd425ace348",
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "timed_out": false,
+      "wall_ms": 58784.404
+    },
+    {
+      "agent_id": "worker-2",
+      "attempt": 2,
+      "file": "worker-2-message-brokers-nats-jetstream-rabbitmq-attempt2.json",
+      "prompt_sha256": "62ce18b316e7451f033bb8c55343be21ce796f2d0e56441152ba71166a8225ab",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "0d8ef28c82adfafddd6aa9cd69c40c64ac4c67c1ed17c6896c160fb93881bd3e",
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "timed_out": false,
+      "wall_ms": 94402.129
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 1,
+      "file": "worker-3-actor-systems-ray-akka-attempt1.json",
+      "prompt_sha256": "c808be34c68899040c5c26bd568b3d7b8a6bc92779c42a26e55a5c9138593fff",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "45fd77f75b6812bb3570cebb0d2217e50c4488d315a13faada517ccc74192721",
+      "task_id": "actor-systems-ray-akka",
+      "timed_out": false,
+      "wall_ms": 57539.098
+    },
+    {
+      "agent_id": "worker-3",
+      "attempt": 2,
+      "file": "worker-3-actor-systems-ray-akka-attempt2.json",
+      "prompt_sha256": "76325b413948c7095910480e5d4c99ccf9421b25fe33f25be267fe37926920a4",
+      "returncode": 0,
+      "stderr_text": "[claude-code:unrecognized_model] {\"model\":\"muse-spark-open\",\"query_source\":\"sdk\"}\n",
+      "stdout_sha256": "105287b2a3c13eb0038fde01108ca28b8ca9cd1421f91e9fb083225c122eb690",
+      "task_id": "actor-systems-ray-akka",
+      "timed_out": false,
+      "wall_ms": 88458.774
+    }
+  ],
+  "schema_version": 1,
+  "source": {
+    "branch": "research/background-swarm",
+    "dirty": true,
+    "head": "54656c4f307173f7c61a79f26149e61bf1a5cfff"
+  },
+  "task_count": 9,
+  "tasks": [
+    {
+      "acked_at_ms": 1797877561838,
+      "artifact": {
+        "base_revision": "3",
+        "digest": "sha256:dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1",
+        "export_path": "artifacts/objective.json",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "size": 9233,
+        "task": "objective",
+        "uri": "cas://sha256/dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-1-1943592-89fb2f21",
+      "claimed_at_ms": 1797877530260,
+      "created_at_ms": 1797877530194,
+      "fence": 1,
+      "lease_until_ms": 1797878161835,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"3\",\"digest\":\"sha256:dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1\",\"media_type\":\"application/json\",\"producer\":\"worker-1\",\"schema_version\":1,\"size\":9233,\"task\":\"objective\",\"uri\":\"cas://sha256/dad5e22006f564b0847da8c66284b5a247e0bb0b5cf63c72f908b2691104c5c1\"}",
+        "findings_count": 0,
+        "kind": "objective",
+        "message_ids": [
+          "objective-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [
+          "durable-execution-temporal-cadence",
+          "message-brokers-nats-jetstream-rabbitmq",
+          "actor-systems-ray-akka",
+          "agent-frameworks-autogen-langgraph",
+          "minimalist-swarms-crewai-discovery",
+          "openai-swarm-availability",
+          "agent-protocols-mcp-a2a",
+          "synthesis"
+        ],
+        "summary": "Decompose Mansio v1 background review into 7 deep-dive literature tasks grouped by system class (durable execution, message brokers, actor systems, agent frameworks, minimalist swarms, agent protocols) plus synthesis; each pins repos to verified SHA/tag and compares across Mansio's 9 architectural dimensions."
+      },
+      "revision": 4,
+      "sender": "coordinator",
+      "spec": {
+        "created_ms": 1797877530194,
+        "dependencies": [],
+        "kind": "objective",
+        "origin_agent": "coordinator",
+        "parent": null,
+        "prompt": "Conduct a bounded, evidence-based background literature and open-source architecture review for Mansio v1, a database-first durable multi-agent coordination layer (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts). Focus on durable execution/workflow systems, message brokers, distributed actor systems, multi-agent coordination frameworks, shared-queue/minimalist agent swarms, and agent protocols (MCP, A2A). Investigate actual open-source GitHub repositories, not only product docs or papers: temporalio/temporal, Cadence, nats-io/nats-server (JetStream), rabbitmq/rabbitmq-server, ray-project/ray, akka/akka, microsoft/autogen, langchain-ai/langgraph, OpenAI Swarm (verify availability), crewAIInc/crewAI, google-a2a/A2A (verify canonical org/name), and modelcontextprotocol/specification. Prioritize 5-8 high-value deep dives over a broad superficial list; use GitHub searches/API to discover additional direct comparators and verify repository names/tags/availability. For each repository, pin the verified commit SHA and/or tag, record GitHub URL and specific code paths, and compare: execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, and agent-to-agent communication. Identify gaps and evidence limits; avoid marketing claims. Produce a cited comparison matrix, design lessons for Mansio, and concise Related Work notes suitable for the mansio-paper. Every citation must be fetched and verified during the run; do not fabricate URLs, commits, paths, dates, or claims.",
+        "task_id": "objective",
+        "title": "Open-ended background literature research on coordination systems"
+      },
+      "status": "acked",
+      "task_id": "objective",
+      "updated_at_ms": 1797877561838
+    },
+    {
+      "acked_at_ms": 1797877642029,
+      "artifact": {
+        "base_revision": "3",
+        "digest": "sha256:74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c",
+        "export_path": "artifacts/durable-execution-temporal-cadence.json",
+        "media_type": "application/json",
+        "producer": "worker-1",
+        "size": 11152,
+        "task": "durable-execution-temporal-cadence",
+        "uri": "cas://sha256/74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c"
+      },
+      "attempt": 1,
+      "claim_owner": "worker-1-1943592-89fb2f21",
+      "claimed_at_ms": 1797877561838,
+      "created_at_ms": 1797877561838,
+      "fence": 1,
+      "lease_until_ms": 1797878242028,
+      "recipient": "board",
+      "result": {
+        "artifact": "{\"base_revision\":\"3\",\"digest\":\"sha256:74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c\",\"media_type\":\"application/json\",\"producer\":\"worker-1\",\"schema_version\":1,\"size\":11152,\"task\":\"durable-execution-temporal-cadence\",\"uri\":\"cas://sha256/74e4ab89fbbd58f45a0d47e2863ab2d5d4237b1b94f0ad9fcef700296e12539c\"}",
+        "findings_count": 4,
+        "kind": "literature",
+        "message_ids": [
+          "durable-execution-temporal-cadence-msg-0"
+        ],
+        "status": "ok",
+        "subtasks": [],
+        "summary": "Temporal (fork of Cadence, temporalio/temporal HEAD 8e93fea) and Cadence (cadence-workflow/cadence HEAD 9a5c031; uber/cadence is legacy mirror via GitHub redirect) share event-sourced workflow history, shard-leased ownership, and matching/task-queue dispatch, differing mainly in active-active/sharding evolution and operational maturity. Both use DB-backed history (Cassandra/MySQL/Postgres via persistence layer) with replay-based crash recovery, durable timers, and retry/fencing via shard ownership and conditional persistence writes. Mansio lessons: adopt shard/partition hash + lease + CAS ack pattern and history-append immutability, but SQLite WAL can replace heavy external DB for single-node durability."
+      },
+      "revision": 4,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Inspect temporalio/temporal and uber/cadence (or cadence-workflow/cadence — verify canonical org via GitHub API/search). For each: pin verified commit SHA and/or release tag via git ls-remote or API, record GitHub URL, and inspect specific code paths for workflow history/event-sourcing, durable timers, task queues, matching service, shard ownership/leases, workflow/activity retry and fencing. Compare: execution model, durable state (history DB), claim/lease/ack semantics, agent/worker membership, dynamic delegation (child workflows, continue-as-new), dependency graph, crash recovery/replay, multi-host topology, and A2A communication. Fetch and verify 2-4 primary sources (GitHub repo, docs/, design docs) via curl/git; record URL + date or commit + precise claim + relevance. Identify evidence gaps and Mansio-relevant lessons. Never fabricate URLs, commits, paths, or claims.",
+        "task_id": "durable-execution-temporal-cadence",
+        "title": "Durable execution: Temporal and Cadence architecture deep-dive"
+      },
+      "status": "acked",
+      "task_id": "durable-execution-temporal-cadence",
+      "updated_at_ms": 1797877642029
+    },
+    {
+      "acked_at_ms": 1797877715104,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "worker-2-1943593-536dca15",
+      "claimed_at_ms": 1797877561915,
+      "created_at_ms": 1797877561838,
+      "fence": 1,
+      "lease_until_ms": 1797878315104,
+      "recipient": "board",
+      "result": {
+        "errors": [
+          "literature requires at least one fetched GitHub evidence URL"
+        ],
+        "kind": "literature",
+        "status": "error",
+        "summary": "worker failed to produce valid JSON"
+      },
+      "revision": 4,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Inspect nats-io/nats-server (JetStream subsystem) and rabbitmq/rabbitmq-server. Pin each to verified commit SHA/tag via git ls-remote or API, record GitHub URL and specific code paths (e.g., JetStream stream/consumer, ack policy, work-queue; RabbitMQ queue types, ack/nack, quorum queues, federation). Compare: execution model (push/pull, consumer groups), durable state (WAL/persistence), claim/lease/ack (deliver/ack, redelivery, fencing), agent membership (consumer groups, clustering), dynamic delegation, dependency graph, crash recovery, multi-host topology (clustering, RAFT), and agent-to-agent communication patterns. Fetch and verify 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps vs Mansio mailbox/leases/CAS. Never fabricate.",
+        "task_id": "message-brokers-nats-jetstream-rabbitmq",
+        "title": "Message brokers: NATS JetStream and RabbitMQ durability and ack models"
+      },
+      "status": "acked",
+      "task_id": "message-brokers-nats-jetstream-rabbitmq",
+      "updated_at_ms": 1797877715104
+    },
+    {
+      "acked_at_ms": 1797877707917,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "worker-3-1943594-9e09ef2c",
+      "claimed_at_ms": 1797877561916,
+      "created_at_ms": 1797877561838,
+      "fence": 1,
+      "lease_until_ms": 1797878307916,
+      "recipient": "board",
+      "result": {
+        "errors": [
+          "literature requires at least one fetched GitHub evidence URL"
+        ],
+        "kind": "literature",
+        "status": "error",
+        "summary": "worker failed to produce valid JSON"
+      },
+      "revision": 4,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Inspect ray-project/ray and akka/akka. Pin each to verified commit SHA/tag, record GitHub URL and specific code paths (Ray: GCS, object store/Plasma, actor lifecycle, placement groups; Akka: Akka Cluster, Cluster Sharding, Persistence, At-Least-Once delivery). Compare: execution model, durable state (object lineage vs event persistence), claim/lease/ack, agent/actor membership and failure detection, dynamic delegation (actor spawning, supervision), dependency graph (task DAG vs actor messages), crash recovery (lineage replay vs persistence), multi-host topology, and A2A communication. Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps and design lessons for Mansio. Never fabricate.",
+        "task_id": "actor-systems-ray-akka",
+        "title": "Distributed actor systems: Ray and Akka durability and coordination"
+      },
+      "status": "acked",
+      "task_id": "actor-systems-ray-akka",
+      "updated_at_ms": 1797877707917
+    },
+    {
+      "acked_at_ms": null,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "worker-1-1943592-89fb2f21",
+      "claimed_at_ms": 1797877642029,
+      "created_at_ms": 1797877561838,
+      "fence": 1,
+      "lease_until_ms": 1797878242029,
+      "recipient": "board",
+      "result": null,
+      "revision": 2,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Inspect microsoft/autogen and langchain-ai/langgraph. Pin each to verified commit SHA/tag, record GitHub URL and specific code paths (AutoGen: agent runtime, group chat, handoffs; LangGraph: state graph, checkpointing, interrupts, durable execution). Compare: execution model (graph vs conversational loop), durable state (checkpointer, persistence), claim/lease/ack equivalents, agent membership and lifecycle, dynamic delegation/handoffs, dependency graph (state graph edges), crash recovery (checkpoint resume, human-in-loop), multi-host topology (single-process vs distributed), and agent-to-agent communication (messages, typed state). Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps and Mansio lessons. Never fabricate.",
+        "task_id": "agent-frameworks-autogen-langgraph",
+        "title": "Multi-agent frameworks: AutoGen and LangGraph deep-dive"
+      },
+      "status": "claimed",
+      "task_id": "agent-frameworks-autogen-langgraph",
+      "updated_at_ms": 1797877642029
+    },
+    {
+      "acked_at_ms": null,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "worker-3-1943594-9e09ef2c",
+      "claimed_at_ms": 1797877707917,
+      "created_at_ms": 1797877561838,
+      "fence": 1,
+      "lease_until_ms": 1797878307917,
+      "recipient": "board",
+      "result": null,
+      "revision": 2,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Inspect crewAIInc/crewAI and discover 1-2 additional shared-queue/minimalist swarm comparators via GitHub API search (e.g., topics: agent-swarm, shared-queue, multi-agent; candidates: openai/swarm or verified successor, smolagents, other). Verify each repo name/org/tag/availability via API — record if unavailable/archived. Pin each verified repo to commit SHA/tag, record URL and specific code paths (task queue, crew/process orchestration, memory, tools, delegation). Compare: execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph (task dependencies), crash recovery, multi-host topology, and A2A communication. Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps vs Mansio SQLite WAL mailbox. Never fabricate.",
+        "task_id": "minimalist-swarms-crewai-discovery",
+        "title": "Shared-queue and minimalist swarms: CrewAI plus discovered comparators"
+      },
+      "status": "claimed",
+      "task_id": "minimalist-swarms-crewai-discovery",
+      "updated_at_ms": 1797877707917
+    },
+    {
+      "acked_at_ms": null,
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "worker-2-1943593-536dca15",
+      "claimed_at_ms": 1797877715105,
+      "created_at_ms": 1797877561838,
+      "fence": 1,
+      "lease_until_ms": 1797878315105,
+      "recipient": "board",
+      "result": null,
+      "revision": 2,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Verify availability of OpenAI Swarm (openai/swarm): query GitHub API for repo existence, archive status, tags, latest commit SHA; check README for deprecation/successor pointers (e.g., OpenAI Agents SDK). If archived/unavailable, pin last verified commit SHA and successor repo if any. Inspect code paths for swarm orchestration model, handoffs, statelessness. Compare across Mansio dimensions: execution model, durable state (none vs intended), claim/lease/ack, agent membership, dynamic delegation (handoff primitives), dependency graph, crash recovery, multi-host topology, A2A communication. Fetch 2-4 primary sources via curl/git with URL+date/commit+claim. Explicitly record evidence limits and non-durability gaps. Never fabricate.",
+        "task_id": "openai-swarm-availability",
+        "title": "Verification: OpenAI Swarm availability and successor analysis"
+      },
+      "status": "claimed",
+      "task_id": "openai-swarm-availability",
+      "updated_at_ms": 1797877715105
+    },
+    {
+      "acked_at_ms": null,
+      "artifact": null,
+      "attempt": 0,
+      "claim_owner": null,
+      "claimed_at_ms": null,
+      "created_at_ms": 1797877561838,
+      "fence": 0,
+      "lease_until_ms": null,
+      "recipient": "board",
+      "result": null,
+      "revision": 1,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [],
+        "kind": "literature",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Inspect modelcontextprotocol/specification (MCP) and google-a2a/A2A — verify canonical org/name for A2A via GitHub API/search (candidates: google/A2A, a2aproject/A2A, google-a2a/A2A; record verified canonical URL). Pin each to verified commit SHA/tag, record GitHub URL and specific code paths/spec files (MCP: transports, tools/resources, JSON-RPC envelopes; A2A: agent cards, task/status, artifacts). Compare: execution model, durable state (out-of-scope vs implied), claim/lease/ack, agent membership/discovery, dynamic delegation, dependency graph, crash recovery, multi-host topology, and A2A communication (typed envelopes, streaming). Assess complementarity vs Mansio coordination layer. Fetch 2-4 primary GitHub sources via curl/git with URL+date/commit+claim. Identify gaps. Never fabricate.",
+        "task_id": "agent-protocols-mcp-a2a",
+        "title": "Agent protocols: MCP (modelcontextprotocol/specification) and A2A canonical verification"
+      },
+      "status": "pending",
+      "task_id": "agent-protocols-mcp-a2a",
+      "updated_at_ms": 1797877561838
+    },
+    {
+      "acked_at_ms": null,
+      "artifact": null,
+      "attempt": 0,
+      "claim_owner": null,
+      "claimed_at_ms": null,
+      "created_at_ms": 1797877561838,
+      "fence": 0,
+      "lease_until_ms": null,
+      "recipient": "board",
+      "result": null,
+      "revision": 1,
+      "sender": "worker-1",
+      "spec": {
+        "created_ms": 1797877561837,
+        "dependencies": [
+          "durable-execution-temporal-cadence",
+          "message-brokers-nats-jetstream-rabbitmq",
+          "actor-systems-ray-akka",
+          "agent-frameworks-autogen-langgraph",
+          "minimalist-swarms-crewai-discovery",
+          "openai-swarm-availability",
+          "agent-protocols-mcp-a2a"
+        ],
+        "kind": "synthesis",
+        "origin_agent": "worker-1",
+        "parent": "objective",
+        "prompt": "Aggregate evidence artifacts from all 7 literature tasks into: (1) a cited comparison matrix rows=systems, columns= execution model, durable state, claim/lease/ack, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, A2A communication — every cell cites verified evidence (URL+commit/tag+code path); (2) 5-8 design lessons for Mansio v1 (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts) grounded in gaps found; (3) concise Related Work notes suitable for mansio-paper LaTeX (paragraph + itemized citations). Explicitly list evidence limits, unverified claims, and open questions. Do not fabricate URLs, commits, or claims; mark missing evidence as such. Budget: reuse fetched evidence, fetch only to resolve conflicts.",
+        "task_id": "synthesis",
+        "title": "Synthesis: comparison matrix, design lessons, and Related Work notes"
+      },
+      "status": "pending",
+      "task_id": "synthesis",
+      "updated_at_ms": 1797877561838
+    }
+  ]
+}

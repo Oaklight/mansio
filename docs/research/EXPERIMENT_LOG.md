@@ -417,9 +417,67 @@ Every experiment entry must record, or explicitly mark unavailable:
   CPU-overhead source but not profiled in isolation. PostgreSQL loopback PR
   #611 remains separate and does not establish multi-host behavior.
 
+### 2026-12-21 — RQ3 background literature/repository self-organizing swarm experiment (branch `research/background-swarm`)
+
+- **Status:** bounded live experiment completed; 3 Claude Code headless CLI
+  worker processes using real Mansio v1 SQLite WAL `Mailbox`, typed `Envelope`,
+  leases/renew/fence/ACK, atomic `ack_with_messages`, and `LocalCas` artifacts;
+  isolated worktree `/home/pding/projects/mansio-v1-background-swarm`; PR
+  pending independent review. Run code commit
+  `1acfa4e312b49ddc5417456de0d06e8c13a0a6e0`; results exported clean at
+  `e5afcac7117a059f314973284694e9a3aeb19374`; baseline code commit
+  `85c754ca60256708993e3b48087961c3f60937fd`. Single host `pding-x1` (Linux
+  6.18.68, Python 3.14.10); no Lambda10 load/multi-host claim.
+- **Objective/task flow:** one objective published by coordinator; worker-2
+  autonomously decomposed into 7 literature tasks (`durable-execution`,
+  `message-brokers`, `distributed-actors`, `multi-agent-frameworks`,
+  `swarm-comparators`, `agent-protocols`, `durability-primitives`) + `synthesis`
+  depending on all 7. All 9 tasks acked; owners worker-1 (4 claims), worker-2
+  (3), worker-3 (2); fences=1, attempts=1, revisions=4; 9/9 model calls
+  succeeded; 0 stale-fence/validation errors. 9 LocalCas artifacts; 9
+  coordinator envelope messages; synthesis draft 27,697 chars.
+- **Model/cost/truth labels:** real Claude Code CLI `2.1.352` (`claude -p`,
+  restricted Bash tool); requested `sonnet` alias reported `muse-spark-open`
+  for all 9 calls (gateway-mapped; not claimed Anthropic model); 352,116
+  gateway tokens, `$2.4325` gateway cost, 374.7 s wall (54 turns). Initial
+  objective enqueue and final audit/citation-path corrections were scripted/
+  auditor actions; decomposition/research/claiming/ACK/artifact handoff were
+  autonomous worker actions; final `LITERATURE_REVIEW.md` not purely autonomous.
+- **Audit/failures:** all 27 worker finding URLs returned HTTP 200; 12 repo
+  pins verified; corrected worker Temporal/CrewAI paths and HEAD-vs-tag
+  conflations; GitHub unauth API rate limited late in audit (raw/git ls-remote
+  used). Two aborted attempts preserved (`aborted_attempt_permission_denied`,
+  `aborted_attempt_validation_rule`); baseline prompt KeyError fixed before
+  success; clean run has no failures.
+- **Manual baseline:** single Claude CLI baseline (same objective, no Mansio):
+  1 call/4 turns, 26,709 tokens, `$0.237345`, 258.3 s wall, 8 findings, 5,985
+  chars; n=1 feasibility comparison, not a performance claim; shallower and
+  included stale/misdirected repo references.
+- **Artifacts:** `research/background/LITERATURE_REVIEW.md`,
+  `research/background/SELF_ORGANIZING_SWARM_REPORT.md`,
+  `research/background/results/run_summary.json` sha256
+  `2d78dd612868caec0fbe68eff496f0acd6c42971a13fa76961e5e47945b421a1`
+  (includes restored `config` and `config.run_source`),
+  `events.jsonl` sha256
+  `70094f689f8c38f9ec57c02c04848d17936e334e08cc274300bee2a3779dae04`,
+  synthesis artifact sha256
+  `2eea1bd9598568e9829a99907b21a5f9f2c3f6a6e0d1d7a3db5583a527ac3338`;
+  `results/SHA256SUMS` (39 files) sha256
+  `f9a9b54ad202b55aff205b0e62be134aff899bd54c1c65d9ea652b1e5e9edf98`.
+- **RQ3 interpretation:** bounded support for durable task publication,
+  worker claiming, lease/renew/fence/ACK, dependency-gated synthesis, CAS
+  artifact handoff, and message logging. Gaps: dependency DAG/next-ready
+  gating is harness-side (no first-class core API); no live crash/fault
+  injection; no live peer-to-peer agent exchange (all messages to coordinator);
+  no background lease heartbeat during long calls; no dynamic core worker
+  spawning/multi-host; final review auditor-edited.
+
 ## Change log for this file
 
+- 2026-12-21: added RQ3 background literature/repository self-organizing swarm entry (branch `research/background-swarm`, run commit `1acfa4e`, 3 Claude Code CLI workers via Mansio mailbox/Envelope/LocalCas, 9/9 tasks acked, 9 calls/352,116 tokens/$2.4325/374.7 s, bounded RQ3 support with harness-side dependency/audit caveats; baseline and failures preserved; SHA256SUMS 39 files).
 - 2026-12-21: added bounded RQ2 overlap-contention scaling entry (branch `research/rq2-contention-scaling`, run commit `20f0859`: 4 shapes x 2 overlap densities x 3 seeds x 2 protocols x 2 hosts = 96 trials, 2688 tasks/1344 chains exact-oracle verified; H1 verified, H2 not supported/mixed, robust Mansio CPU overhead, mixed tails/starvation, matched tokens/budget; raw/summary hashes and scope limits recorded).
+- 2026-12-21: added bounded RQ2 arrival/skew/overlap discrimination entry (branch `research/rq2-arrival-skew`, run commit `5fde11a`: 2x2x2 factors x 3 seeds x 2 protocols x 2 hosts, 96 trials, 2304 tasks/1152 chains verified; H1 verified, H2 not supported, robust CPU overhead; provider-stall caveat and post-hoc sensitivity preserved; raw/summary hashes recorded).
+- 2026-12-21: recorded PR #623 merge `13fa074` (final head `47ea90a`; independent review PASS; GitHub Actions `CI / verify` PASS; GitGuardian skipping/NEUTRAL not counted as success); CI workflow/verifiers from merged PR #625 `10641fa`; main #624 merged without conflicts; arrival-skew results/hashes unchanged.
 
 - 2026-12-21: added bounded real-model RQ2 H2.1-H2.3 overlap entry (corrected 4-chain design after independent-review block: buttercup 18 trials/432 calls + monolith seed subset 12 trials/288 calls, all 720 tasks exact-oracle verified; mixed/inconclusive fairness, clear Mansio CPU overhead, raw/summary hashes and superseded diagnostics recorded).
 
@@ -896,6 +954,138 @@ Every experiment entry must record, or explicitly mark unavailable:
   test's journal assertions; fixed with unique per-run prefixes and final clean
   run passed.
 
+### 2026-12-21 — RQ2 arrival/skew/overlap discrimination experiment (branch `research/rq2-arrival-skew`)
+
+- **Status:** bounded live experiment completed on Buttercup and Monolith with
+  provider-stall caveat; isolated worktree
+  `/home/pding/projects/mansio-v1-rq2-arrival-skew`, branch
+  `research/rq2-arrival-skew` from main `33f22ca`; PR #623 merged as
+  `13fa074ffd8b872c520b81bc5b8266b6eef81616` (final head
+  `47ea90af43e9c7ff8fda2c12203a69fb4ff97f86`). Independent review PASS at
+  `d25c5ee` and `47ea90a`; earlier review follow-ups (docs/sensitivity/caveat)
+  applied. GitHub Actions `CI / verify` PASS at `47ea90a` (run 50860295173:
+  repository tests, targeted contention+arrival tests, scoped Ruff, artifact
+  checksums/provenance, secret scan; workflow/verifiers added by merged PR #625
+  `10641fade092df66c2b4ed88babb847a3ab2e832`). GitGuardian reported
+  `NEUTRAL`/skipping because the PR is too large to scan; it is not counted as
+  a success. Run code commit
+  `5fde11a5210aa31b17a415d10a1c3c31a51ed6bb` (`source_dirty=false` both hosts).
+  No Lambda10 load; local SQLite WAL reference only; no multi-host claim.
+- **Question/hypotheses:** target #617's null/mixed overlap result with a
+  discriminating workload. H1 exact correctness/isolation across all factors;
+  H2 Mansio fairness/tail/starvation advantage more favorable under skewed
+  service, staggered arrival, or overlap=1.0 (predeclared interaction contrasts
+  `skewed-uniform`, `staggered-burst`, `overlap1-0.25`); H3 matched budgets/
+  overhead. Positive-control manipulation required nonzero arrivals/holds/
+  overlap realization.
+- **Design/factors:** fixed 8 agents x 3 projects x 4 chains x 2 stages = 12
+  roots/24 tasks per trial, exact two-stage arithmetic oracle. 2x2x2 factorial:
+  arrival `burst` (all at 0) vs `staggered` (per project 2 roots at 0, 1 at
+  ~2000 ms, 1 at ~4000 ms, deterministic +/-300 ms jitter); service `uniform`
+  (0 hold) vs `skewed` (deterministic per-task hold 0/750/2500 ms at 70/20/10%;
+  sleep while holding claim before model call, recorded separately from model
+  time); overlap `0.25` vs `1.0`; seeds `20261221,20261222,20261223`; protocols
+  matched under common custom single-flight round-robin app worker loop:
+  `minimal_queue_app` (#606 single-table MinimalQueueB + app protocol) vs
+  `mansio` (real MailboxQueue + public L1). 24 paired cells/host = 48 trials;
+  protocol order 12/12 first-position cells.
+- **Model/bounds:** `inkling-2-small`, temperature 0, reasoning effort low,
+  max_tokens 512; concurrency 4 global/2 per-model, min start 0.2 s, 240 RPM /
+  40k TPM, max 2 attempts/call, call timeout 30 s, trial timeout/lease 120 s;
+  per-trial caps 48 attempts / 4,800 tokens; host caps 2400/240,000; suite
+  1800 s. Preflight both passed (`/health` 200, 45 models, chat `0`; 61/59
+  tokens); key mode 0600 removed and temp dirs cleaned; `cost_usd=null`.
+- **Hosts/process:** Buttercup Linux 7.3.4+deb13-amd64/Python 3.13.5/SQLite
+  3.46.1/16 CPU; Monolith Linux 7.2.15-arch1-1/Python 3.14.10/SQLite 3.54.1/12
+  CPU; both CPU0/nice19/tmpfs.
+- **Commands:** Buttercup dir `/tmp/mansio-rq2-arrival-dOdlVY`: `PYTHONDONTWRITEBYTECODE=1
+  PYTHONPATH=src:. taskset -c 0 nice -n 19 python3
+  research/overlap_arrival_skew/run_arrival.py --out
+  /tmp/mansio-rq2-arrival-dOdlVY/arrival_skew.json --seeds
+  20261221,20261222,20261223 --arrival-modes burst,staggered --service-modes
+  uniform,skewed --overlap-ratios 0.25,1.0 --protocols minimal_queue_app,mansio
+  --api-key-file /tmp/mansio-rq2-arrival-dOdlVY/key --global-max-calls 2400
+  --global-max-tokens 240000 --suite-budget-s 1800` (rc=0; 48 trials; 432.066
+  s; 1153 attempts; 143,931 tokens). Monolith same command in
+  `/tmp/mansio-rq2-arrival-Hdj6kQ` (rc=0; 48 trials; 672.362 s; 1153 attempts;
+  145,385 tokens). Analysis: `python3 research/overlap_arrival_skew/analyze_arrival.py
+  --in <raw> --out <summary>`.
+- **Artifacts:** `research/overlap_arrival_skew/results/buttercup-arrival_skew.json`
+  sha256 `b69e8b66...` (full `b69e8b662df2549772acfae554d31e016c94357bc918a1c9d6edf6a147167a34`),
+  summary `2e721bfe...` (`2e721bfe0a54ea14b682c848ee84ca397f04170f52282f471fd6a6dae4d46cd6`);
+  `monolith-arrival_skew.json` sha256 `889a2617...` (`889a2617f77ebb86800f316edb560c8b3fb1c44f055ec5060dd4ddb94fedd8ac`),
+  summary `8069bacb...` (`8069bacb3c8fb3bff6489bb3a47040eba7922f007c3abd862f1aa0857604702d`);
+  post-hoc `outlier_sensitivity.json` sha256 `4dbe0b12...` (includes raw
+  input hashes and script hash); `SHA256SUMS` `d54cebd1...` (5/5 verified;
+  13 dependency hashes match tree). `analyze_arrival.py` and runner unchanged
+  since run commit; tests, README/docs, sensitivity script and pyproject lint
+  scope were updated post-run.
+- **Correctness/manipulation:** both hosts 48/48 trials all-verified and within
+  budget; 1152/1152 tasks, 576/576 chains each; 0 failures/invalid/wrong/
+  missing/unknown/leaks/mismatches/duplicates/dependency violations/overlap/
+  dead letters. 1 model retry/host (both succeeded). Staggered actual added
+  max ~4233 ms, arrival span 4068-4232 ms; skewed hold totals 9000-10250 ms
+  across 24 tasks (5-9 nonzero); burst/uniform 0; overlap 0.25/1.0 realized.
+  Zero-work agents 0 in 46/48 Buttercup and 45/48 Monolith trials (remaining
+  staggered trials had one idle agent due arrival gaps).
+- **Provider degradation:** intermittent gateway stalls produced model API p95
+  >5000 ms in 2 Buttercup trials (max 27,963 ms) and 12 Monolith trials (max
+  25,985 ms), max wall 82.1/82.3 s. Clean rerun attempts: one blocked at 30 s
+  preflight timeout; second hit `lease_expired` during >120 s provider stall
+  and was aborted/cleaned; no replacement data fabricated. Complete first run
+  preserved as final with explicit provider caveat.
+- **Results (medians baseline vs Mansio; paired 24 cells/host):**
+  - Buttercup overall paired: Jain/Gini delta 0 [−0.022,0]/[0,0.031] (M4/B8/t12);
+    wait50 +1.16 ms [0.95,1.70] (4/20), wait95 −21.69 ms [−290.85,0.0006]
+    (16/8), wait99 −17.03 ms [−306.05,95.55] (13/11), starvation mean −7.00 ms
+    [−138.55,111.70] (12/12), starvation max −172.20 ms [−696.49,75.70]
+    (15/9), throughput +0.075 [0.014,0.260] tasks/s (17/7), CPU +720.84 ms
+    [479.36,992.59] (1/23), tokens −0.5 [−25.5,61.0] (12/11/1).
+  - Monolith overall paired: Jain/Gini delta 0 [−0.026,0.012]/[−0.016,0.042]
+    (M8/B11/t5, M9/B11/t4), wait50 +0.246 [0.007,0.880] (7/17), wait95 −108.30
+    ms [−378.40,220.57] (13/11), wait99 −290.50 ms [−1363.61,539.60] (15/9),
+    starvation mean −45.26 ms [−2138.61,209.96] (12/12), starvation max
+    −44.87 ms [−2775.82,2772.39] (14/10), throughput +0.158 [−0.154,0.528]
+    (13/11), CPU +253.23 ms [212.77,348.36] (2/22), tokens −20.5
+    [−105,26] (15/9).
+  - Interactions: Jain/Gini all CI-spanning zero/mixed on both hosts.
+    Buttercup staggered−burst throughput −0.129 [−0.339,−0.052] favors baseline
+    and CPU +497 ms [126,1172] baseline-favoring. Monolith skewed−uniform
+    starvation max −12.5 s CI [−28.4,−1.8 s] and staggered−burst wait95
+    −5.5 s CI [−10.4,−0.24 s] appear favorable, but post-hoc interaction
+    sensitivity is not robust: at >5 s exclusion skew−uniform wait95 is
+    −777.3 ms [−2813.2,−145.5] (n=4) while staggered−burst is −111.0 ms
+    [−252.6,1989.0] (CI spans zero), and at 10/20 s all skew wait95 CIs span
+    zero; no Buttercup replication.
+  - Post-hoc sensitivity (drop pair if either API p95 >5000 ms): Buttercup
+    keeps22/24, Monolith13/24; Buttercup Jain/Gini 0 (4/6/12), wait95 −1.73
+    (14/8), wait99 +1.28 (11/11), CPU +734 (0/22); Monolith Jain −0.023
+    (5/7/1), wait95 +0.54 (6/7), wait99 −130 (8/5), CPU +242 (0/13).
+    Interaction sensitivity (Monolith n=4 kept contrast groups at 5 s,
+    Buttercup n=10): Buttercup wait95 contrasts all CI-span zero; Monolith
+    skew−uniform wait95 −777.3 ms [−2813.2,−145.5] and staggered−burst −111.0
+    ms [−252.6,1989.0]; at 10/20 s thresholds Monolith skew−uniform CIs span
+    zero (−599 [−2813,11593], n=5; −956 [−6691,5137], n=9) and staggered
+    CIs remain wide/spanning. No stable fairness/tail superiority; CPU
+    overhead robust.
+- **Starvation metric caveat:** gap metric is a pre-completion-gap proxy
+  (start-to-first and between-successive verified completions; zero-work gets
+  wall) and omits trailing idle after last completion. Adding trailing gap
+  changes max by >1 ms in 15/48 Buttercup and 12/48 Monolith trials (max
+  increases 1520.28/3784.99 ms); H2 interpretation unchanged, raw data allow
+  recomputation.
+- **Interpretation:** H1 verified; H3 matched budgets/CPU overhead replicated;
+  **H2 not supported** (fairness interactions null/mixed; apparent Monolith
+  tail gains not robust across provider-stall exclusion thresholds/small n,
+  no Buttercup replication). Worker-hold skew and staggered arrival realized
+  but live run is provider-confounded;
+  report as mixed/negative bounded evidence, not a failure to detect a
+  proven effect nor evidence of universal equivalence.
+- **Limitations:** 24 tasks/trial, two-stage arithmetic, 3 seeds, condition n=3,
+  interaction n=12; deterministic holds/arrival waves not stochastic online
+  model; custom shared worker loop; provider stalls/external variance;
+  local SQLite only; `cost_usd=null`.
+
 ### 2026-12-21 — RQ1/RQ3 H3.7 lease-maintenance and supersession cross-host contract study (SQLite local vs PostgreSQL remote)
 
 - **Status:** predeclared before implementation/live run (commit `b5da15e`);
@@ -1101,3 +1291,102 @@ Every experiment entry must record, or explicitly mark unavailable:
   no pre-commit abort claim. Race n=3 seeds; no probability/latency model.
   Untested: query/recovery/schema APIs, L2/L3/CAS/effect-journal multi-host,
   sustained load, production readiness. No full distributed guarantee.
+
+### 2026-12-21 — Claude-native Agent Teams vs Mansio vs hybrid matched literature/repository study (bounded n=1, pre-audit)
+
+- **Status:** predeclared protocol v2 (`PROTOCOL.md`), frozen harness commit
+  `7ed88c586d435a8eb5ecc9b9711f8ce420cee4ad`; exact-HEAD preflight +
+  live source `ee1ebe3cbb5419390da94f01eea1c80f41684edf` (`dirty=false`);
+  independent protocol re-audit PASS (draft PR #631; CI verify + GitGuardian
+  pass; unmerged). Earlier failed preflight attempt preserved as failed
+  evidence in `research/claude_native_compare/results/preflight_failed_attempt_04016f47/`
+  (`counted_as_success=false`). No Lambda10 load; single host `pding-x1`; no
+  multi-host claim.
+- **Setup:** installed Claude Code `2.1.352`; four model contexts per arm
+  (3 research workers T1..T7 + 1 lead/synthesis T8); requested `--model
+  sonnet`; `--safe-mode --strict-mcp-config`; Bash tool (native team also
+  Agent/Task/SendMessage); fixed workload in `workload.py`; caps 900 s / 80 API
+  turns / 750,000 tokens / $8.00 / 12 CLI invocations (recovery 300 s / 20 /
+  150,000 / $2.00 / 4), watchdog kills on breach. Authoritative
+  `message.model=muse-spark-bf16` verified in preflight for `claude -p` and
+  interactive; banner/modelUsage `muse-spark-open` recorded separately.
+- **Artifacts:** `research/claude_native_compare/REPORT.md`,
+  `results/analysis.json`, `results/citation_audit.json`, sanitized per-arm
+  results with `redaction_manifest.json` (original/sanitized SHA-256), raw
+  local archive `/tmp/mansio-claude-native-raw/arms/<arm>/` mode 0700; no
+  absolute user-home path in committed results; secret scan tracked files OK.
+- **Results (bounded n=1):**
+  - **A Claude-native Agent Teams:** 51 API turns / 759,485 tokens
+    (**`budget_exceeded`: tokens > 750,000**) / 375.8 s; native TaskCreate 8,
+    TaskUpdate 17, Agent 3, SendMessage 1; 7/7 evidence JSONs + report with all
+    five elements; lead pane reports fallback evidence after teammate timeout;
+    worker P1+P2 overlap 0/3 (alpha/beta P1, gamma P2); citation audit 25 URLs,
+    1 HTTP 404 URL in report, 12 404 source paths, 6 unresolved paths; gateway
+    cost null/unknown (shutdown-only cost-state).
+  - **B Mansio mailbox/leases/artifacts:** 49 API turns (sum `num_turns`) /
+    278,164 tokens / $1.96486 / 521.0 s; 8 tasks + objective ACKed, 0 stale
+    fence, 0 validation errors, 8 artifacts, 3/3 workers completed both P1 and
+    P2; 37 URLs, 0 404 URLs, 0 bad commits, 5 404 source paths, 6 unresolved
+    paths; all caps respected.
+  - **C hybrid (one native team + Mansio cross-project state):** 50 API turns
+    / 771,112 tokens (**`budget_exceeded`: tokens > 750,000**) / 170.4 s; 4
+    validation errors, 1 stale fence, 0 ACKed tasks/artifacts, only T2/T3
+    evidence written (T3 valid; T2 repositories empty), no report; SendMessage
+    0, TaskUpdate 1; failed rubric (fewer than 7 valid evidence tasks, no
+    report). Observed causes include frozen `OUTPUT_SCHEMA` allowing
+    `messages[].recipient="lead"` while shared `validate_result` rejects it,
+    missing finding fields in a submission, lease expiry, and token cap.
+- **R1 recovery probes:** all record `unknown_cost=true`,
+  `unknown_tokens=true` + reason and partial raw/call hashes. A: claim observed,
+  SIGKILL, wait 2 s, resume 80.2 s, 16 turns / 179,158 tokens >150,000 cap =>
+  `budget_exceeded`, R1 evidence exists, report missing. B: killed worker-1 at
+  claim, wait 12 s, worker-2 reclaim attempt2/fence2 call 23,988 tokens then
+  stale fence (10 s lease expired), attempt3/fence3 26,283 tokens then stale;
+  task `dead`, no ACK, wall 252.4 s, 2 calls / 50,271 tokens / $0.345295. C:
+  no claim observed before 60 s fallback kill (recorded), wait 12 s, resume
+  95.2 s / 157,289 tokens >150,000 cap => `budget_exceeded`; hybrid claim by
+  alpha then validation recipient error + stale fence; evidence exists, report
+  missing, task still claimed.
+- **Limits/findings:** single host, n=1 fixed suite (decomposition scripted
+  across arms; not autonomous open-ended decomposition), small sample, model
+  variance; A/C cost-cap enforcement is prompt-level/watchdog token-based
+  because native cost-state arrives at shutdown (B print cost available);
+  preflight tiny probe used 8–9 turns / 73,875–85,783 tokens so main 750k cap
+  is tight (disclosed in protocol); B recovery raw call filename can overwrite
+  on same-task re-claim and worker lacks mid-call lease renew; C interface
+  mismatch must be fixed before any comparison claim; citation audit not a full
+  pass (A/B/C source-path 404s recorded; no silent rewriting); independent
+  auditor final classification pending; no Mansio superiority claim.
+
+### 2026-12-21 — Independent audit corrections for Claude-native three-arm results (A FAILED, B PARTIAL, C FAILED)
+
+- **Independent audit:** verdict PR #631 comment `7925693124`; report
+  `research/claude_native_semantics/AUDIT.md` on PR #630 head `15712cd`
+  (CI verify+GitGuardian pass). Final classifications: A FAILED, B PARTIAL,
+  C FAILED; R1 A incomplete/budget-exceeded, B failed (task dead/no ACK), C
+  failed/budget-exceeded. PR #631 remains draft/unmerged.
+- **A fabricated/invalid commit correction:** `citation_audit.py` now flags
+  non-40-hex/invalid commit strings instead of silently checking only 40-hex.
+  Rerun finds A **7 invalid commit strings of 15 checked across 12 unique repo
+  entries** (including T4 placeholders `862ffdcd8720e8a3d1234567890abcdef12345678`
+  41 chars and `0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5` 42 chars, plus
+  12-char prefixes/free text), B/C 0 invalid. A report also falsely claims all
+  commits pinned/paths curl-verified despite 1 404 URL + 12 404 source paths.
+  Raw evidence preserved; `citation_audit.json`, `analysis.json`, `REPORT.md`,
+  matrix, and paper draft PR #17 updated.
+- **Recovery budget propagation correction:** raw A/C recovery summaries record
+  top-level `budget_exceeded=false` from the initial-phase flag while
+  `resume_wait.budget_exceeded=true` (tokens >150,000); raw summaries preserved
+  unchanged, analysis/report annotate overall `budget_exceeded=true` with
+  initial/resume phase fields.
+- **Harness/validation disclosure:** frozen `OUTPUT_SCHEMA` recipient
+  `lead|coordinator|peer` conflicts with shared `validate_result` whitelist
+  (formal validation affects A T1-T4, C T3/R1); C T2 is separately an invalid
+  wrapper (only evidence/findings keys). C sanitized `prompt.txt` SHA
+  (`b5dd7865...`) differs from config/raw SHA (`93e80234...`) because home
+  redaction replaced a path; manifest records both; A raw/sanitized prompt SHA
+  matches config.
+- **Verification:** 115/115 redaction hashes match raw+sanitized; secret scan
+  tracked files OK; no absolute user-home path leaks; revised citation audit
+  `results/citation_audit.json`; paper docs draft PR #17 updated (manuscript
+  arxiv untouched).

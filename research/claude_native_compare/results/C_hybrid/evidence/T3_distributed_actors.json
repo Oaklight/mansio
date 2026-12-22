@@ -1,0 +1,99 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Latest tag ray-2.61.0 at commit 57eb4449db0f verified; default branch master HEAD 5c8e7d4b4b0b3d781048f69fc41905043b6ac3d4 dated 2026-12-21",
+      "date_text": "2026-12-21",
+      "relevance": "Pins Ray version for Mansio comparison",
+      "source_title": "ray-project/ray tags API",
+      "url": "https://api.github.com/repos/ray-project/ray/tags"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Ray defines ActorClassID/Actor handles; actors are stateful distributed objects scheduled via GCS+raylet; code path python/ray/actor.py exists and src/ray/core_worker/core_worker.cc handles execution",
+      "date_text": "2026-12-21",
+      "relevance": "Execution model: tasks/actors/objects vs Mansio mailbox",
+      "source_title": "ray actor.py source",
+      "url": "https://raw.githubusercontent.com/ray-project/ray/ray-2.61.0/python/ray/actor.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Akka latest tag v10.1.0 (3bd4b8a9566a) and main HEAD 5766a34d1b2ed71805f2f518db03836a205a6749 (2026-12-21); classic repo moved/archived, new artifacts under org akka",
+      "date_text": "2026-12-21",
+      "relevance": "Pins Akka version",
+      "source_title": "akka/akka tags via repo ID 130013",
+      "url": "https://api.github.com/repositories/130013/tags"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Actor.scala and Cluster.scala exist at main, verifying actor model and cluster membership code paths",
+      "date_text": "2026-12-21",
+      "relevance": "Membership and messaging vs Mansio",
+      "source_title": "akka Actor.scala existence",
+      "url": "https://raw.githubusercontent.com/akka/akka/main/akka-actor/src/main/scala/akka/actor/Actor.scala"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T3 published Ray+Akka verified"
+    }
+  ],
+  "notes_markdown": "Verified Ray tag ray-2.61.0 and Akka v10.1.0 via GitHub API on 2026-12-21. Code paths checked via raw.githubusercontent HEAD 200. Gaps reflect lack of Mansio-style durable mailbox+fencing. See hybrid_events for SHAs.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "Direct RPC, object store shared memory, pubsub via GCS",
+      "agent_membership": "GCS membership via heartbeats; raylet failures detected by GCS",
+      "claim_lease_ack": "No fencing leases; at-most-once task execution with retry; object lineage reconstruction",
+      "commit": "5c8e7d4b4b0b3d781048f69fc41905043b6ac3d4",
+      "crash_recovery": "Actor restart via max_restarts; object reconstruction; GCS HA",
+      "dependency_graph": "Task DAG via ObjectRef dependencies; lineage graph",
+      "durable_state": "In-memory object store + optional checkpointing (user-managed); no WAL mailbox",
+      "dynamic_delegation": "Actor handles passed as refs; placement groups",
+      "execution_model": "Distributed tasks/actors/objects; GCS+raylet scheduling; lineage-based fault tolerance for objects",
+      "gaps": [
+        "No durable WAL mailbox",
+        "No monotonic fencing token",
+        "Requires external durability for Mansio-equivalent"
+      ],
+      "multi_host_topology": "Head/worker nodes, GCS service, per-node raylet+object store",
+      "ref": "ray-2.61.0",
+      "repo": "ray-project/ray",
+      "source_paths": [
+        "python/ray/actor.py",
+        "src/ray/core_worker/core_worker.cc:1-100",
+        "src/ray/gcs/gcs_server/gcs_actor_manager.cc"
+      ],
+      "url": "https://github.com/ray-project/ray"
+    },
+    {
+      "agent_communication": "Actor messaging (tell/ask), remoting/Artery, cluster pubsub",
+      "agent_membership": "Akka Cluster gossip + failure detector; Split Brain Resolver",
+      "claim_lease_ack": "At-most-once by default; at-least-once via Persistence/Delivery; no built-in WAL+ACK mailbox",
+      "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+      "crash_recovery": "Supervision strategies (restart/stop/escalate); Cluster Sharding rebalancing",
+      "dependency_graph": "Implicit via message flows; no explicit DAG scheduler",
+      "durable_state": "Ephemeral by default; Akka Persistence (event sourcing) opt-in",
+      "dynamic_delegation": "ActorSelection, Cluster Sharding, routers",
+      "execution_model": "Location-transparent actors with mailboxes; supervision hierarchies",
+      "gaps": [
+        "Durability is add-on not core",
+        "No SQLite WAL equivalent",
+        "Licensing shift BSL 1.1 for recent versions"
+      ],
+      "multi_host_topology": "Peer-to-peer cluster, gossip dissemination, sharding coordinator",
+      "ref": "v10.1.0",
+      "repo": "akka/akka",
+      "source_paths": [
+        "akka-actor/src/main/scala/akka/actor/Actor.scala",
+        "akka-cluster/src/main/scala/akka/cluster/Cluster.scala",
+        "akka-persistence/src/main/scala/akka/persistence/PersistentActor.scala"
+      ],
+      "url": "https://github.com/akka/akka"
+    }
+  ],
+  "summary": "Ray (ray-2.61.0, SHA 57eb4449db0f... at tag; latest master 5c8e7d4b4b) provides tasks/actors/objects with GCS-backed lineage and object store; no built-in durable checkpointing or fencing leases. Akka 2.6/10.1 (tag v10.1.0 SHA 3bd4b8a95) provides location-transparent actors, Akka Cluster with gossip membership and persistence/sharding add-ons; durability is opt-in via Akka Persistence. Both lack Mansio-style WAL mailbox + monotonic fencing natively.",
+  "task_id": "T3_distributed_actors"
+}

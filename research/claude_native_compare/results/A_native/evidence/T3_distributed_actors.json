@@ -1,0 +1,101 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Ray defines @ray.remote actors with ActorHandle, method dispatch via actor task submission to GCS-scheduled workers; state lives in worker process heap.",
+      "date_text": "2026-11-30",
+      "relevance": "Contrasts with Mansio DB-first mailbox: Ray actor state is ephemeral, no WAL.",
+      "source_title": "Ray Actor API - python/ray/actor.py",
+      "url": "https://raw.githubusercontent.com/ray-project/ray/57eb4449db0fd947ffd304817e4e063bcf7adeb3/python/ray/actor.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Akka Actor trait defines receive: Receive with mailbox-driven message processing, ActorRef location transparency, and supervisor strategy for failure handling.",
+      "date_text": "2024-10-28",
+      "relevance": "Shows Mansio's typed envelope/lease vs Akka mailbox/supervision.",
+      "source_title": "Akka Actor core - Actor.scala",
+      "url": "https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-actor/src/main/scala/akka/actor/Actor.scala"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "PersistentActor persists events via journal (persist/persistAll) and snapshots; recovery replays journal on restart, providing event-sourced durable state.",
+      "date_text": "2024-10-28",
+      "relevance": "Closest analogue to Mansio WAL/event history but requires external journal plugin.",
+      "source_title": "Akka Persistence - PersistentActor.scala",
+      "url": "https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-persistence/src/main/scala/akka/persistence/PersistentActor.scala"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Akka Cluster uses gossip protocol for membership, leader, unreachable detection, and SBR/downing for split-brain resolution.",
+      "date_text": "2024-10-28",
+      "relevance": "Membership/topology comparison for Mansio lease/fencing.",
+      "source_title": "Akka Cluster - Cluster.scala",
+      "url": "https://raw.githubusercontent.com/akka/akka/v2.8.8/akka-cluster/src/main/scala/akka/cluster/Cluster.scala"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T3 evidence written with Ray ray-2.61.0 and Akka v2.8.8 pinned."
+    }
+  ],
+  "notes_markdown": "Verified via curl --fail on raw.githubusercontent.com at pinned SHAs. Ray GCS path varies by version; actor scheduling verified via python/ray/actor.py and gcs_utils.py. Akka 2.8.8 is last Apache-2.0 OSS release before BSL. Neither system provides Mansio's SQLite-WAL + lease + fencing + CAS artifact pattern natively.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "Actor method calls and object passing via Plasma/gRPC; pubsub via Ray Streams (experimental).",
+      "agent_membership": "GCS heartbeat for nodes; ray cluster membership via autoscaler; no agent-level lease registry.",
+      "claim_lease_ack": "No lease/fencing; at-most-once or at-least-once via retry; no mailbox ACK semantics like Mansio.",
+      "commit": "57eb4449db0fd947ffd304817e4e063bcf7adeb3",
+      "crash_recovery": "Worker/node failure: GCS detects via heartbeat, reschedules tasks if lineage available; actor restart requires max_restarts config, state lost unless checkpointed.",
+      "dependency_graph": "DAG of ObjectRefs via ownership/lineage; GCS tracks task lineage for fault-tolerant reconstruction.",
+      "durable_state": "No built-in durable WAL; object/actor state in-memory; optional lineage reconstruction and external checkpoint (Ray Tune/Workflow alpha); no exactly-once by default.",
+      "dynamic_delegation": "Actors spawn tasks/child actors via ray.remote; placement groups for affinity; no CAS artifact handoff.",
+      "execution_model": "Distributed futures: tasks, named/detached actors, immutable objects in Plasma store; GCS schedules placement, lineage tracks dependencies for reconstruction.",
+      "gaps": [
+        "No persistent mailbox/WAL verified in core paths",
+        "No monotonic fencing token",
+        "Durable workflow layer (Ray Workflows) experimental/deprecated"
+      ],
+      "multi_host_topology": "Head + worker nodes, GCS (Redis-legacy → in-process GCS server), Plasma object store per node; Ray Clusters scale horizontally.",
+      "ref": "ray-2.61.0",
+      "repo": "ray-project/ray",
+      "source_paths": [
+        "python/ray/actor.py",
+        "python/ray/_private/gcs_utils.py",
+        "src/ray/gcs/gcs_server/gcs_actor_manager.cc (verified absent at this SHA, GCS actor scheduling in gcs_server/)",
+        "doc/source/ray-core/actors.rst"
+      ],
+      "url": "https://github.com/ray-project/ray"
+    },
+    {
+      "agent_communication": "Point-to-point ActorRef tell/ask, EventBus, Cluster PubSub, Persistence Query streams.",
+      "agent_membership": "Akka Cluster gossip, failure detector, SBR; Cluster Singleton/Sharding for agent-like distribution.",
+      "claim_lease_ack": "At-most-once by default; at-least-once via Persistence/AtLeastOnceDelivery (deprecated) and Akka Projections; no Mansio-style lease/ACK in core.",
+      "commit": "a7ebe0ca46a55d62270b959942e6698727e400aa",
+      "crash_recovery": "Supervision restart/stop/escalate; PersistentActor replays journal; Cluster SBR ensures split-brain safety.",
+      "dependency_graph": "No built-in DAG; Sharding + Projections can model event flow; user-managed.",
+      "durable_state": "Optional Akka Persistence: event sourcing with journal + snapshot store (Cassandra/JDBC plugins); Cluster Sharding + Persistence for durable entities.",
+      "dynamic_delegation": "Spawn child actors, Cluster Sharding entity passivation/activation, routers/pools for delegation.",
+      "execution_model": "Actor model: each actor single-threaded mailbox, message-driven, location-transparent ActorRef; Typed Behaviors; supervision hierarchies.",
+      "gaps": [
+        "Core actors not durable without Persistence plugin",
+        "Commercial Akka license post-2.6 (BSL) may limit adoption",
+        "Strongly-consistent membership requires SBR config"
+      ],
+      "multi_host_topology": "Peer-to-peer cluster over Artery remoting (Aeron/TCP+TLS); no central coordinator; multi-DC via Akka Edge/Projections.",
+      "ref": "v2.8.8",
+      "repo": "akka/akka",
+      "source_paths": [
+        "akka-actor/src/main/scala/akka/actor/Actor.scala",
+        "akka-persistence/src/main/scala/akka/persistence/PersistentActor.scala",
+        "akka-cluster/src/main/scala/akka/cluster/Cluster.scala",
+        "akka-actor-typed/src/main/scala/akka/actor/typed/Behavior.scala"
+      ],
+      "url": "https://github.com/akka/akka"
+    }
+  ],
+  "summary": "Ray (ray-2.61.0, 57eb4449) provides distributed tasks/actors/objects with GCS-based lineage and placement; durability is best-effort via lineage reconstruction, not persistent WAL. Akka 2.8.8 (a7ebe0ca) provides Typed/Untyped actors with location-transparent messaging, Cluster membership via gossip + SBR, and optional Akka Persistence (event-sourced PersistentActor with journal/snapshot). Neither offers Mansio-style SQLite WAL leases/fencing/ACK out of box; both rely on external systems for durable exactly-once.",
+  "task_id": "T3_distributed_actors"
+}

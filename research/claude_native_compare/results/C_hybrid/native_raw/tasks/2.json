@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "P1 infrastructure-coordination | NATS JetStream and RabbitMQ",
+  "id": "2",
+  "status": "pending",
+  "subject": "T2_message_brokers"
+}

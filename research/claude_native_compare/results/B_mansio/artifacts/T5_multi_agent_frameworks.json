@@ -1,0 +1,119 @@
+{
+  "agent_id": "worker-2",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "Repository is archived and no longer maintained; successor is Microsoft Agent Framework; AutoGen was research/experimental and not recommended for production.",
+        "date_text": "2026-11-12T10:19:33Z (commit 8390985)",
+        "relevance": "Marks AutoGen as non-durable, non-maintained baseline; Mansio must not depend on it for persistence/leases and should compare against its in-memory pub/sub model.",
+        "source_title": "microsoft/autogen README — archived notice",
+        "url": "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "AgentRuntime defines send_message(recipient: AgentId) with request/response and publish_message(topic_id: TopicId) fan-out; SingleThreadedAgentRuntime implements it via asyncio Queue; no claim/lease/ACK or durable log in protocol.",
+        "date_text": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "relevance": "Shows AutoGen's communication is transient in-memory RPC/pubsub; Mansio's WAL mailbox + leases/fencing + ACK fills durability gap.",
+        "source_title": "microsoft/autogen AgentRuntime protocol",
+        "url": "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/python/packages/autogen-core/src/autogen_core/_agent_runtime.py"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "LangGraph advertises durable execution (persist through failures and resume), human-in-the-loop interrupts, checkpoint-based memory, and deployment via LangSmith; execution is Pregel graph over channels/state.",
+        "date_text": "2026-12-19T17:30:13Z (commit 88bcebd)",
+        "relevance": "Closest comparator for durable state; Mansio differs by providing DB-first WAL + leases/CAS per-message vs LangGraph's graph-checkpoint model requiring external checkpointer.",
+        "source_title": "langchain-ai/langgraph README — durable execution",
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "StateGraph compiles to Pregel with channels (LastValue, Barrier, etc.), nodes/edges, and pluggable BaseCheckpoint/BaseStore; crash recovery depends on configured checkpointer, not built-in lease or exactly-once ACK.",
+        "date_text": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "relevance": "Clarifies Mansio gap: LangGraph delegates durability to external DB/Redis; Mansio bakes lease/fencing/typed-envelope ACK into the mailbox itself.",
+        "source_title": "langchain-ai/langgraph StateGraph / Pregel implementation",
+        "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/graph/state.py"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "T5 complete: AutoGen 8390985 archived with transient AgentRuntime pub/sub (no lease/ACK/durability); LangGraph 88bcebd Pregel+checkpointer gives superstep durability but no per-message lease/fencing/membership. Evidence pinned to commit-pinned raw URLs. Gaps mapped for Mansio WAL/lease/ACK design."
+      }
+    ],
+    "notes_markdown": "## Comparison observations\n\n| Dimension | AutoGen 8390985 (archived) | LangGraph 88bcebd | Mansio implication |\n|---|---|---|---|\n| Execution | Actor RPC/pubsub on AgentRuntime | Pregel supersteps over channels | Mansio: DB-first mailbox driving dispatch, not in-memory queue/Pregel |\n| Durable state | None (in-mem) | Checkpoint per superstep via pluggable store | Mansio: WAL per envelope + CAS artifacts, superstep-agnostic |\n| Claim/lease/ACK | None | Interrupts ~ ACK; no lease/fencing | Mansio gap to fill: leases + fencing tokens + explicit ACK |\n| Membership | Static factory+subscription | Static graph nodes | Mansio: dynamic agent registry with heartbeats |\n| Delegation | Ad-hoc send/publish | Command/Send + subgraphs | Mansio: typed delegation with lease scope |\n| Dependency graph | Team patterns, implicit | Explicit conditional DAG | Mansio: persisted DAG with WAL-replay |\n| Crash recovery | Lost | Checkpoint resume (needs durable checkpointer) | Mansio: WAL replay + fence to prevent split-brain |\n| Topology | Single-thread or gRPC transient | Single-process + platform | Mansio: multi-host via SQLite WAL replication / shared DB |\n| Communication | AgentId/TopicId messages | Channel state + Send | Mansio: typed envelopes with schema validation |\n\n## Design lessons for Mansio\n- Adopt LangGraph's checkpoint idea but at envelope granularity with leases to avoid duplicate execution under concurrency.\n- Keep AutoGen's simple TopicId pub/sub ergonomics but back it with durable WAL, not asyncio Queue.\n- Provide fencing tokens on lease grant so replay after crash cannot double-apply side effects — neither framework does this.\n\n## Caveats & evidence limits\n- AutoGen verified at archived HEAD 2026-11-12; successor is microsoft/agent-framework (not deep-dived here).\n- LangGraph inspection via raw.githubusercontent for pinned commit; checkpoint internals require additional fetch for exact isolation semantics.\n- No live cluster tested; claims from source/docs only.\n\n## Related Work notes (for mansio-paper)\n- **AutoGen (Microsoft, archived 2024-2026)**: actor-style multi-agent RPC/pubsub without durability; informs Mansio's need for persisted mailbox [8390985].\n- **LangGraph (LangChain, active 2026-12-19)**: Pregel-based stateful orchestration with pluggable checkpointing and interrupts; closest durable comparator but delegates persistence and lacks leasing/fencing [88bcebd].\n",
+    "repositories": [
+      {
+        "agent_communication": "Typed messages over AgentRuntime; pub/sub by topic. Uses MessageSerializer for wire format. No envelope schema enforcement like Mansio typed envelopes.",
+        "agent_membership": "Static registration via register_factory(AgentType); subscription via DefaultSubscription to TopicId. No heartbeat/failure detector or dynamic membership view.",
+        "claim_lease_ack": "None. Interventions can drop messages but no lease, fencing token, or ACK protocol. Delivery is at-most-once in-memory.",
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "crash_recovery": "Process crash loses queues and in-flight messages. No replay or exactly-once. Relies on external infra if needed.",
+        "dependency_graph": "Implicit via message sends; Teams (RoundRobin, Selector) provide orchestration pattern but not DAG scheduler with persisted edges.",
+        "durable_state": "In-memory only; no built-in checkpoint/WAL. State persistence must be user-implemented. Archived status confirms no durability roadmap.",
+        "dynamic_delegation": "Agents can send to any AgentId/topic; handoffs are ad-hoc messages. No first-class delegation or capability lease.",
+        "execution_model": "Actor-like agents on AgentRuntime; send_message (point-to-point request/response) and publish_message (topic fan-out); SingleThreaded and distributed runtimes via gRPC. No Pregel/graph scheduler.",
+        "gaps": [
+          "No durable WAL/mailbox",
+          "No leases/fencing/ACK",
+          "Archived — security risk for production",
+          "No dependency-graph persistence"
+        ],
+        "multi_host_topology": "gRPC distributed runtime exists but still transient; no shared durable log. Multi-host requires operator-provided networking.",
+        "ref": "HEAD (archived; last commit 2026-11-12)",
+        "repo": "microsoft/autogen",
+        "source_paths": [
+          "python/packages/autogen-core/src/autogen_core/_agent_runtime.py:1-80",
+          "python/packages/autogen-core/src/autogen_core/_single_threaded_agent_runtime.py:1-40",
+          "python/packages/autogen-core/src/autogen_core/_default_subscription.py",
+          "README.md:1-35"
+        ],
+        "url": "https://github.com/microsoft/autogen"
+      },
+      {
+        "agent_communication": "Channel-mediated state updates between nodes; Send for point-to-point. LLM agent communication via tool calls/state; MCP/A2A via integrations, not core protocol.",
+        "agent_membership": "Graph nodes are static at compile time; no runtime membership protocol. Multi-agent via subgraphs or Send API, not dynamic registry.",
+        "claim_lease_ack": "No native claim/lease/fencing. At-least-once via checkpoint replay; idempotency is user responsibility. Interrupts provide human-in-loop ACK-like gate but not per-message lease.",
+        "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "crash_recovery": "Resume from last checkpoint if checkpointer is durable; replays from checkpoint. No fencing against duplicate workers; concurrent writers can conflict unless checkpointer provides transactional isolation.",
+        "dependency_graph": "Explicit DAG with conditional edges, START/END, and parallel fan-out. Dependency resolution via channel subscriptions and barrier values.",
+        "durable_state": "Pluggable checkpointer (Memory, Postgres, Redis, Sqlite) persists graph state/checkpoints; durable execution and interrupt/resume via checkpoint. Not WAL-per-message; granularity is superstep.",
+        "dynamic_delegation": "Dynamic via Command/Send to spawn sub-agents or route to nodes; supports handoffs pattern (e.g., Swarm-like). Delegation is graph edge, not leased capability.",
+        "execution_model": "Pregel superstep execution: StateGraph compiles to Pregel with channels (LastValue, BinaryOperatorAggregate, NamedBarrier) and nodes/edges with conditional branching.",
+        "gaps": [
+          "No per-message lease/ACK/fencing",
+          "No built-in membership/failure detection",
+          "Durability tied to external checkpointer config",
+          "No CAS artifact store"
+        ],
+        "multi_host_topology": "Single-process Pregel by default; LangGraph Platform/LangSmith deployment provides multi-host scaling externally. No built-in distributed membership/consensus.",
+        "ref": "HEAD (tag history includes sdk==0.4.17, v0.0.x series)",
+        "repo": "langchain-ai/langgraph",
+        "source_paths": [
+          "libs/langgraph/langgraph/graph/state.py:1-80",
+          "libs/langgraph/langgraph/pregel/__init__.py",
+          "libs/langgraph/langgraph/checkpoint/base/",
+          "libs/langgraph/langgraph/channels/base.py",
+          "README.md:1-60"
+        ],
+        "url": "https://github.com/langchain-ai/langgraph"
+      }
+    ],
+    "subtasks": [],
+    "summary": "AutoGen (archived 2026-11-12, HEAD 8390985) provides in-process/distributed agent runtimes with pub/sub via AgentRuntime.send_message/publish_message and topic subscriptions, but no built-in durable checkpoint or lease/ACK semantics; LangGraph (HEAD 88bcebd, 2026-12-19) provides a Pregel-based stateful graph execution with pluggable checkpoint persistence for durable execution and interrupts, but relies on external store semantics for leasing/membership. Neither offers Mansio-style SQLite WAL mailbox, fencing, or CAS artifacts out-of-box.",
+    "task_id": "T5_multi_agent_frameworks"
+  },
+  "spec": {
+    "created_ms": 1797883201468,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P2",
+    "prompt": "Deep-dive microsoft/autogen and langchain-ai/langgraph using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare execution model, durable state, claim/lease/ack, membership, delegation, dependency graph, crash recovery, topology, agent communication, gaps. Cite 2-4 verified sources; no fabricated claims.",
+    "task_id": "T5_multi_agent_frameworks",
+    "title": "Multi-agent frameworks: AutoGen and LangGraph"
+  },
+  "task_id": "T5_multi_agent_frameworks"
+}

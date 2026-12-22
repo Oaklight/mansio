@@ -1,0 +1,44 @@
+# Claude-native vs Mansio vs hybrid matched study
+
+Predeclared protocol: [`PROTOCOL.md`](PROTOCOL.md) (v2, 2026-12-21).
+
+This directory contains the executable harness for the matched three-arm
+literature/repository coordination study:
+
+- **A (`A_native`)** — Claude Code native Agent Teams (interactive TUI in tmux,
+  named teammates, Task tools, SendMessage).
+- **B (`B_mansio`)** — Mansio v1 SQLite WAL Mailbox leases/fences/ACKs and
+  LocalCas artifacts; three `claude -p` worker contexts plus one lead context.
+- **C (`C_hybrid`)** — one native team using native messages/tasks for
+  intra-team coordination plus real Mansio (via `hybrid_cli.py`) for durable
+  cross-project ownership, leases, fences, dependencies, ACKs, and artifacts.
+- **R1** — bounded crash/reassignment probe per arm (`run_recovery.py`).
+
+Freeze gate: protocol, workload, harness, tests, preflight, redaction, watchdog,
+and analysis config are committed before live runs. Preflight must pass on the
+exact committed HEAD (`model_equal`, lead+teammate Bash, clean tree) before any
+live run; preflight results are recorded under `results/preflight/`.
+
+## Commands
+
+```bash
+ruff check research/claude_native_compare research/background
+python -m pytest -q research/claude_native_compare/tests/test_claude_native_compare.py
+
+python -m research.claude_native_compare.preflight \
+  --raw-root /tmp/mansio-claude-native-raw/preflight \
+  --out-dir research/claude_native_compare/results/preflight
+
+python -m research.claude_native_compare.run_arms --arm A \
+  --run-dir /tmp/mansio-arm-a/run \
+  --out-dir research/claude_native_compare/results/A_native
+
+python -m research.claude_native_compare.run_recovery --arm A \
+  --run-dir /tmp/mansio-arm-a-recovery/run \
+  --out-dir research/claude_native_compare/results/A_recovery
+```
+
+Raw native transcripts are copied to mode-0700 local directories outside git;
+committed transcripts are sanitized with `redact.py` and recorded with original
+and sanitized SHA-256 in the redaction manifest. Do not run live arms until
+protocol re-audit PASS.

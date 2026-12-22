@@ -1,0 +1,118 @@
+{
+  "agent_id": "worker-1",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "Repo contains MCP specification, protocol schema (schema/2026-07-28/schema.ts/.json) and official docs; LATEST_PROTOCOL_VERSION=2026-07-28; JSON-RPC 2.0 based. modelcontextprotocol/specification resolves to same HEAD (4f01812) confirming rename.",
+        "date_text": "commit 4f01812225e7f3862d9ebf19de6b8e173e253102, tag 2026-07-28",
+        "relevance": "Defines Mansio boundary: MCP is tool-context plane, not durable mailbox/lease layer. Mansio can embed MCP servers as tools behind typed envelopes with CAS artifacts.",
+        "source_title": "MCP README — spec/schema/docs repo",
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Schema defines JSONRPCMessage = JSONRPCRequest|JSONRPCNotification|JSONRPCResponse with JSONRPC_VERSION 2.0; Streamable HTTP transport specified in spec docs.",
+        "date_text": "2026-07-28",
+        "relevance": "Messaging baseline for comparison: request/response without durable inbox, ACK, or fencing primitives Mansio requires.",
+        "source_title": "MCP JSON-RPC schema header",
+        "url": "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/schema/2026-07-28/schema.ts"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Canonical repo is google-a2a/A2A (HEAD bdd9c9e); google-a2a/google returns 404 (not a redirect). Spec lives in specification/a2a.proto and specification/json. Protocol scope: AgentCard discovery, Tasks/Messages/Artifacts over gRPC/HTTP+SSE, opaque agents.",
+        "date_text": "commit bdd9c9edfaeb11c33714fee059bd73c65ddda4d9, tag v1.1.0-rc",
+        "relevance": "Corrects Mansio literature citation trap (google-a2a/google misnomer). A2A covers agent discovery/delegation topology gaps but lacks durable state, leases, CAS—complements rather than replaces Mansio.",
+        "source_title": "A2A README — canonical org verification",
+        "url": "https://raw.githubusercontent.com/google-a2a/A2A/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Protobuf spec at specification/a2a.proto defines Task, Message, Artifact, AgentCard, and JSON equivalents in specification/json/; Buf-managed (buf.yaml/lock).",
+        "date_text": "commit bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "relevance": "Pinpoints A2A code path for precise comparison matrix; delegation via Task routing without server-side durability guarantees.",
+        "source_title": "A2A specification directory",
+        "url": "https://raw.githubusercontent.com/google-a2a/A2A/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9/specification/a2a.proto"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "T7 complete: MCP 4f01812 (2026-07-28) and A2A bdd9c9e (v1.1.0-rc) pinned. Rename verified (specification alias), google-a2a/google 404 (no redirect). Both lack durable state/leases/CAS/DAG—Mansio complements as WAL/mailbox substrate. 4 findings, 2 repos."
+      }
+    ],
+    "notes_markdown": "## Comparison observations\n\n| Dimension | MCP (2026-07-28 §4f01812) | A2A (v1.1.0-rc §bdd9c9e) | Mansio implication |\n|---|---|---|---|\n| Scope | Tool/context injection (client→server) | Agent interoperability (agent↔agent) | Mansio is orthogonal durable coordination substrate; can host both as transports |\n| Durable state | None | Impl-defined Task store | SQLite WAL mailbox is Mansio differentiator |\n| Claim/lease/ACK | No | No (poll/stream) | Leases/fencing/ACK required for Mansio exactly-once |\n| Membership | Static triad | AgentCard discovery | Mansio adds presence + heartbeat membership |\n| Delegation | No | Yes via Task routing | Mansio dynamic delegation builds on A2A routing + leases |\n| Dependency graph | No | Implicit | Mansio CAS DAG is novel |\n| Recovery | Reconnect | Task query | WAL replay + fencing is Mansio core |\n| Topology | Single host | Federated | Mansio multi-host via WAL replication |\n| Messaging | JSON-RPC 2.0 | gRPC/SSE + JSON | Typed durable envelopes subsume both |\n\n## Evidence caveats\n- MCP rename verified: `modelcontextprotocol/specification` HEAD == `modelcontextprotocol/modelcontextprotocol` HEAD (4f01812); old name still resolves but is alias.\n- A2A redirect claim **refuted**: `google-a2a/google` → 404, not 301/302. Canonical is `google-a2a/A2A` (some docs/copilot links use `a2aproject/A2A` mirror; verified canonical via git ls-remote tags).\n- Dates from git tags: MCP 2026-07-28, A2A v1.1.0-rc (2026). Pages undated beyond tags.\n- Deep-dive limited to spec/schema/README; SDK behavior (Python/JS) not executed.\n\n## Design lessons for Mansio v1 paper\n1. Position Mansio as durability layer *under* MCP+A2A: MCP for tools, A2A for discovery/routing, Mansio for WAL/leases/CAS/DAG.\n2. Cite MCP schema path `schema/2026-07-28/schema.ts#LATEST_PROTOCOL_VERSION` and A2A `specification/a2a.proto` as pinned sources.\n3. Explicitly note neither protocol solves exactly-once or fencing—key Related Work gap.\n",
+    "repositories": [
+      {
+        "agent_communication": "JSON-RPC messages; sampling, elicitation, notifications; typed but not durable envelopes",
+        "agent_membership": "Client/host/server triad; no membership protocol or presence",
+        "claim_lease_ack": "No leases/fencing/ACK; transport-level retries only",
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "crash_recovery": "Connection drop = lost in-flight; reconnection without replay guarantees",
+        "dependency_graph": "No DAG; sequential tool calls orchestrated externally",
+        "durable_state": "None built-in; stateless or server-managed ephemeral state; no WAL, no exactly-once",
+        "dynamic_delegation": "Server exposes tools; host routes; no agent-to-agent delegation",
+        "execution_model": "JSON-RPC 2.0 request/response; host mediates client↔server; synchronous tool/resource/prompt calls, no workflow engine",
+        "gaps": [
+          "No durable mailbox/WAL",
+          "No leases or fencing tokens",
+          "No CAS artifacts",
+          "No dependency graph",
+          "No crash recovery semantics"
+        ],
+        "multi_host_topology": "Single host multiplexes servers; Streamable HTTP/stdio transports; no federation",
+        "ref": "2026-07-28",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "source_paths": [
+          "README.md:1-30",
+          "schema/2026-07-28/schema.ts:1-30",
+          "schema/2026-07-28/schema.json:1-5"
+        ],
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+      },
+      {
+        "agent_communication": "Messages (user/agent parts), Artifacts as outputs, PushNotifications webhook; typed envelopes without Mansio WAL",
+        "agent_membership": "AgentCard discovery via well-known URI; no membership consensus",
+        "claim_lease_ack": "No lease primitives; Task polling/streaming as liveness proxy",
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "crash_recovery": "Task status query after reconnect; no fencing; at-least-once client retry",
+        "dependency_graph": "Implicit via Task decomposition; no explicit DAG scheduler",
+        "durable_state": "Optional server-side Task persistence (implementation-defined); no standardized WAL or exactly-once",
+        "dynamic_delegation": "First-class: agents delegate Tasks to discovered agents; hierarchical workflows",
+        "execution_model": "Task-based async; client creates Task on server agent; server executes opaquely, streams updates via SSE/gRPC",
+        "gaps": [
+          "No standardized durable state/WAL",
+          "No leases/fencing/ACK",
+          "No CAS or content-addressing",
+          "No dependency scheduler",
+          "Recovery is best-effort polling"
+        ],
+        "multi_host_topology": "Federated: any HTTP/gRPC host exposes AgentCard; scales horizontally, no coordinator",
+        "ref": "v1.1.0-rc",
+        "repo": "google-a2a/A2A",
+        "source_paths": [
+          "README.md:1-50",
+          "specification/a2a.proto:1-40",
+          "specification/json/: directory"
+        ],
+        "url": "https://github.com/google-a2a/A2A"
+      }
+    ],
+    "subtasks": [],
+    "summary": "MCP (modelcontextprotocol/modelcontextprotocol, renamed from modelcontextprotocol/specification, pinned 4f01812) is a JSON-RPC 2.0 client-host-server protocol for tool/resource/prompt context injection with Streamable HTTP transport; A2A (google-a2a/A2A, pinned bdd9c9e, canonical org google-a2a verified, google-a2a/google 404 not a redirect) is an agent-to-agent interoperability protocol (gRPC/HTTP+SSE, AgentCard discovery, Tasks/Messages/Artifacts). Neither provides Mansio-grade durable execution, leases/fencing, CAS, or dependency-graph scheduling—both are stateless-by-design messaging/context standards requiring external orchestrators for durability.",
+    "task_id": "T7_agent_protocols"
+  },
+  "spec": {
+    "created_ms": 1797883201468,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P2",
+    "prompt": "Deep-dive modelcontextprotocol/modelcontextprotocol (verify rename from specification) and A2A (verify canonical org; google-a2a/google redirects) using actual GitHub source/docs fetched with curl/git. Pin commit/tag and spec/code paths; compare protocol scope, durable state, membership, delegation, dependency graph, recovery, topology, messaging, gaps. Cite 2-4 verified sources; no fabricated claims.",
+    "task_id": "T7_agent_protocols",
+    "title": "Agent protocols: MCP and A2A"
+  },
+  "task_id": "T7_agent_protocols"
+}

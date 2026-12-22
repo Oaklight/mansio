@@ -1,0 +1,11 @@
+[
+  {
+    "from": "team-lead",
+    "msgV": 1,
+    "msg_id": "ec69d1be-c0bb-4fd4-9e4f-f923d26f5975",
+    "read": false,
+    "text": "{\"type\":\"task_assignment\",\"taskId\":\"8\",\"subject\":\"T8_synthesis\",\"description\":\"project BOTH cross-project | Synthesis of T1-T7 into comparison matrix, verified citations, design lessons, Related Work notes, gaps. Depends on T1-T7.\",\"assignedBy\":\"team-lead\",\"timestamp\":\"2026-12-21T19:57:55.196Z\"}",
+    "timestamp": "2026-12-21T19:57:55.196Z",
+    "type": "message"
+  }
+]
