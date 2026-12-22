@@ -19,8 +19,9 @@ could be checked against a different entry's commit, and duplicate repo entries
 were collapsed.
 
 Fix: each repository entry is now a distinct record with its own
-commit/commit_status/ref/source_paths/entry_id/file/task_id. Path checks use
-only that entry's own commit. Commit HTTP checks are deduplicated by
+commit/commit_status/ref/source_paths/entry_id/file/task_id. Entry IDs include
+the arm-relative file path, so duplicate basenames across `evidence/` and
+`artifacts/` remain distinct. Path checks use only that entry's own commit. Commit HTTP checks are deduplicated by
 `(repo, commit)` while retaining entry bindings. Added
 `tests/test_citation_audit.py`.
 
@@ -55,7 +56,7 @@ instead of 4) and reports more unresolved paths where the entry's own commit is
 
 Requested alias was `sonnet` for every arm. Authoritative per-response field is
 assistant transcript `message.model` = `muse-spark-bf16` across print,
-interactive, persistent worker, main arms, and recoveries. CLI
+interactive, persistent worker, A/B/C main arms, and A/B/C recoveries. CLI
 `modelUsage`/banner reports `muse-spark-open`; B raw stderr contains
 `[claude-code:unrecognized_model] {"model":"muse-spark-open","query_source":"sdk"}`
 (8 raw call files in B main, 1 in B recovery, identical in both iterations).

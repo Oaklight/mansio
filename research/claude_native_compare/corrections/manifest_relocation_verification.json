@@ -1,6 +1,7 @@
 {
   "research/claude_native_compare/results": {
     "all_verified_or_explicit": true,
+    "all_verified_strict": true,
     "manifest_count": 8,
     "manifests": [
       {
@@ -1629,6 +1630,7 @@
   },
   "research/claude_native_compare/results_iteration2": {
     "all_verified_or_explicit": true,
+    "all_verified_strict": true,
     "manifest_count": 9,
     "manifests": [
       {

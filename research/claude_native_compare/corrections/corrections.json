@@ -162,6 +162,12 @@
           "raw_stderr_unrecognized_model_warning_files": 0,
           "requested_alias": "sonnet"
         },
+        "A_recovery": {
+          "authoritative_message_models": [],
+          "banner_or_reported_model_usage": [],
+          "raw_stderr_unrecognized_model_warning_files": 0,
+          "requested_alias": "sonnet"
+        },
         "B_mansio": {
           "authoritative_message_models": [
             "muse-spark-bf16"
@@ -186,6 +192,12 @@
           "authoritative_message_models": [
             "muse-spark-bf16"
           ],
+          "banner_or_reported_model_usage": [],
+          "raw_stderr_unrecognized_model_warning_files": 0,
+          "requested_alias": "sonnet"
+        },
+        "C_recovery": {
+          "authoritative_message_models": [],
           "banner_or_reported_model_usage": [],
           "raw_stderr_unrecognized_model_warning_files": 0,
           "requested_alias": "sonnet"
@@ -223,6 +235,14 @@
           "raw_stderr_unrecognized_model_warning_files": 0,
           "requested_alias": "sonnet"
         },
+        "A_recovery": {
+          "authoritative_message_models": [
+            "muse-spark-bf16"
+          ],
+          "banner_or_reported_model_usage": [],
+          "raw_stderr_unrecognized_model_warning_files": 0,
+          "requested_alias": "sonnet"
+        },
         "B_mansio": {
           "authoritative_message_models": [
             "muse-spark-bf16"
@@ -244,6 +264,14 @@
           "requested_alias": "sonnet"
         },
         "C_hybrid": {
+          "authoritative_message_models": [
+            "muse-spark-bf16"
+          ],
+          "banner_or_reported_model_usage": [],
+          "raw_stderr_unrecognized_model_warning_files": 0,
+          "requested_alias": "sonnet"
+        },
+        "C_recovery": {
           "authoritative_message_models": [
             "muse-spark-bf16"
           ],
@@ -626,6 +654,7 @@
   },
   "relocated_manifests": {
     "all_verified_or_explicit": true,
+    "all_verified_strict": true,
     "note": "relocation mapping applied without rewriting historical manifests; missing raw files would be explicit and never reconstructed",
     "old_manifests_rewritten": false,
     "raw_fabricated": false,
@@ -692,9 +721,16 @@
       }
     },
     "recovery_classifications": {
-      "A_recovery": "FAILED (resume timeout, no R1 evidence)",
-      "B_recovery": "PASS (fence-2 reclaim + valid R1 ACK; killed-attempt cost unknown)",
-      "C_recovery": "FAILED (kill before observed claim; resume token cap 150,522 > 150,000)"
+      "iteration1_from_independent_audit": {
+        "A_recovery": "incomplete/budget-exceeded",
+        "B_recovery": "failed (task dead/no ACK)",
+        "C_recovery": "failed/budget-exceeded"
+      },
+      "iteration2": {
+        "A_recovery": "FAILED (resume timeout, no R1 evidence)",
+        "B_recovery": "PASS (fence-2 reclaim + valid R1 ACK; killed-attempt cost unknown)",
+        "C_recovery": "FAILED (kill before observed claim; resume token cap 150,522 > 150,000)"
+      }
     },
     "rule": "FAILED if literature_valid < 7 or no report or fabricated citations; else PARTIAL if report elements < 5 or any bad/unresolved citation; else FULL",
     "tie_break": "failure clauses take precedence over the partial clause; B_mansio iteration-2 is FAILED because no report was delivered despite 7/7 valid literature evidence"

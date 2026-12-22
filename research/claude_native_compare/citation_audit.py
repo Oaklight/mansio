@@ -74,7 +74,18 @@ def _normalize_source_path(source_path: str) -> str:
     return token.split(":", 1)[0].strip()
 
 
-def extract_entries(paths: list[Path]) -> dict[str, Any]:
+def _display_file(path: Path, base_dir: Path | None) -> str:
+    if base_dir is not None:
+        try:
+            return path.relative_to(base_dir).as_posix()
+        except ValueError:
+            pass
+    return path.as_posix()
+
+
+def extract_entries(
+    paths: list[Path], *, base_dir: Path | None = None
+) -> dict[str, Any]:
     """Extract URL set and repository entries with their own commit/path binding."""
     urls: set[str] = set()
     entries: list[dict[str, Any]] = []
@@ -86,6 +97,7 @@ def extract_entries(paths: list[Path]) -> dict[str, Any]:
             obj = json.loads(path.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             continue
+        display_file = _display_file(path, base_dir)
         for result_index, res in enumerate(_iter_result_dicts(obj)):
             for finding in res.get("findings") or []:
                 if isinstance(finding, dict) and isinstance(finding.get("url"), str):
@@ -108,8 +120,8 @@ def extract_entries(paths: list[Path]) -> dict[str, Any]:
                         source_paths.append(sp.strip())
                 entries.append(
                     {
-                        "entry_id": f"{path.name}#{result_index}:{repo_index}",
-                        "file": path.name,
+                        "entry_id": f"{display_file}#{result_index}:{repo_index}",
+                        "file": display_file,
                         "task_id": task_id,
                         "repo": name,
                         "url": entry_url,
@@ -161,7 +173,7 @@ def audit_dir(arm_dir: Path) -> dict[str, Any]:
         evidence_files.extend(sorted((arm_dir / "evidence").glob("*.json")))
     if (arm_dir / "artifacts").is_dir():
         evidence_files.extend(sorted((arm_dir / "artifacts").glob("*.json")))
-    extracted = extract_entries(evidence_files)
+    extracted = extract_entries(evidence_files, base_dir=arm_dir)
     entries = extracted["entries"]
     report_urls: set[str] = set()
     report_path = arm_dir / "report.md"

@@ -91,6 +91,7 @@ def test_committed_corrections_artifacts_have_relative_paths_and_expected_fields
         "banner_or_reported_model_usage"
     ] == ["muse-spark-open"]
     assert data["relocated_manifests"]["old_manifests_rewritten"] is False
+    assert data["relocated_manifests"]["all_verified_strict"] is True
     assert data["relocated_manifests"]["raw_fabricated"] is False
     for name in (
         "citation_audit_iteration1_per_entry.json",

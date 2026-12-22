@@ -77,7 +77,7 @@ def test_per_entry_commit_path_binding_no_cross_commit_checks(tmp_path: Path, mo
     statuses = {p["status"] for p in result["unresolved_paths"]}
     assert statuses == {"unverified_no_commit", "invalid_commit_no_path_check"}
     assert result["invalid_commits"][0]["commit"] == "abc1234"
-    assert result["invalid_commits"][0]["entry_id"].startswith("T1.json#")
+    assert result["invalid_commits"][0]["entry_id"].startswith("evidence/T1.json#")
 
 
 def test_per_entry_binding_keeps_unverified_commit_entry_unresolved_even_if_repo_has_valid_commit(
@@ -115,3 +115,21 @@ def test_extract_entries_ignores_legacy_repo_mapping_cross_product(tmp_path: Pat
         (commit_a, ["a.py"]),
         (commit_b, ["b.py"]),
     ]
+
+
+def test_duplicate_basenames_across_evidence_and_artifacts_have_distinct_entry_ids(
+    tmp_path: Path, monkeypatch
+) -> None:
+    arm = tmp_path / "arm"
+    commit_a = "1" * 40
+    commit_b = "2" * 40
+    _write_evidence(arm / "evidence" / "same.json", [_repo(commit_a, ["a.py"])])
+    _write_evidence(arm / "artifacts" / "same.json", [_repo(commit_b, ["b.py"])])
+    monkeypatch.setattr(citation_audit, "curl_status", lambda url, timeout=20: 200)
+    result = citation_audit.audit_dir(arm)
+    assert result["repository_entries"] == 2
+    entry_ids = [entry["entry_id"] for entry in result["repository_entries_detail"]]
+    assert entry_ids == ["evidence/same.json#0:0", "artifacts/same.json#0:0"]
+    assert len(set(entry_ids)) == 2
+    assert [entry["path_checks"] for entry in result["repository_entries_detail"]] == [1, 1]
+    assert sum(entry["path_checks"] for entry in result["repository_entries_detail"]) == result["path_checks_count"] == 2

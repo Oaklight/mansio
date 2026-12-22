@@ -120,7 +120,14 @@ def _model_provenance(results_dir: Path, analysis: dict[str, Any]) -> dict[str, 
     preflight_path = results_dir / "preflight" / "preflight_result.json"
     preflight = _load(preflight_path) if preflight_path.is_file() else {}
     per_arm: dict[str, Any] = {}
-    for arm in ("A_native", "B_mansio", "C_hybrid", "B_recovery"):
+    for arm in (
+        "A_native",
+        "B_mansio",
+        "C_hybrid",
+        "A_recovery",
+        "B_recovery",
+        "C_recovery",
+    ):
         arm_dir = results_dir / arm
         events_path = arm_dir / "events.jsonl"
         events = _events(events_path)
@@ -227,9 +234,13 @@ def _budget_cost(results_dir: Path, analysis: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _iteration2_classification_inputs(results_dir: Path) -> dict[str, Any]:
+def _iteration2_classification_inputs(
+    results_dir: Path, corrected_audit: dict[str, Any] | None = None
+) -> dict[str, Any]:
     out = {}
+    corrected_audit = corrected_audit or {}
     for arm in ("A_native", "B_mansio", "C_hybrid"):
+        new_audit = corrected_audit.get(arm, {"invalid_commits": []})
         arm_dir = results_dir / arm
         validation = _load(arm_dir / "postrun_validation.json")
         lit_tasks = [
@@ -259,7 +270,7 @@ def _iteration2_classification_inputs(results_dir: Path) -> dict[str, Any]:
             "literature_expected": 7,
             "report_exists": report.is_file(),
             "report_elements": elements,
-            "fabricated_citations": False,
+            "fabricated_citations": bool(new_audit["invalid_commits"]),
         }
     return out
 
@@ -274,7 +285,7 @@ def build_corrections(repo_root: Path) -> dict[str, Any]:
     analysis1 = _load(base / "results" / "analysis.json")
     analysis2 = _load(base / "results_iteration2" / "analysis.json")
     manifests = verify_tree(base / "results") | {"iteration2": verify_tree(base / "results_iteration2")}
-    class_inputs = _iteration2_classification_inputs(base / "results_iteration2")
+    class_inputs = _iteration2_classification_inputs(base / "results_iteration2", new2)
     final2 = {}
     for arm, facts in class_inputs.items():
         new_audit = new2[arm]
@@ -326,6 +337,8 @@ def build_corrections(repo_root: Path) -> dict[str, Any]:
         },
         "relocated_manifests": {
             "statuses": manifests["statuses"] | manifests["iteration2"]["statuses"],
+            "all_verified_strict": manifests["all_verified_strict"]
+            and manifests["iteration2"]["all_verified_strict"],
             "all_verified_or_explicit": manifests["all_verified_or_explicit"]
             and manifests["iteration2"]["all_verified_or_explicit"],
             "old_manifests_rewritten": False,
@@ -340,9 +353,14 @@ def build_corrections(repo_root: Path) -> dict[str, Any]:
             "rule": "FAILED if literature_valid < 7 or no report or fabricated citations; else PARTIAL if report elements < 5 or any bad/unresolved citation; else FULL",
             "tie_break": "failure clauses take precedence over the partial clause; B_mansio iteration-2 is FAILED because no report was delivered despite 7/7 valid literature evidence",
             "recovery_classifications": {
-                "A_recovery": "FAILED (resume timeout, no R1 evidence)",
-                "B_recovery": "PASS (fence-2 reclaim + valid R1 ACK; killed-attempt cost unknown)",
-                "C_recovery": "FAILED (kill before observed claim; resume token cap 150,522 > 150,000)",
+                "iteration2": {
+                    "A_recovery": "FAILED (resume timeout, no R1 evidence)",
+                    "B_recovery": "PASS (fence-2 reclaim + valid R1 ACK; killed-attempt cost unknown)",
+                    "C_recovery": "FAILED (kill before observed claim; resume token cap 150,522 > 150,000)",
+                },
+                "iteration1_from_independent_audit": (
+                    analysis1.get("independent_audit") or {}
+                ).get("recovery_classifications"),
             },
         },
     }

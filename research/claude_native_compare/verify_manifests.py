@@ -142,6 +142,9 @@ def verify_tree(
     return {
         "results_root": str(results_root),
         "manifest_count": len(records),
+        "all_verified_strict": all(
+            r["status"] in ("verified", "verified_relocated") for r in records
+        ),
         "all_verified_or_explicit": all(
             r["status"] in ("verified", "verified_relocated", "incomplete_explicit_missing")
             for r in records
