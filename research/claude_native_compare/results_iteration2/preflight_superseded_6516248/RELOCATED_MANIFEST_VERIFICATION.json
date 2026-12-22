@@ -1,0 +1,89 @@
+{
+  "current_relocated_raw_dir": "/tmp/mansio-claude-native-raw/iteration2_attempt1_superseded/preflight/456f0371",
+  "current_sanitized_dir": "research/claude_native_compare/results_iteration2/preflight_superseded_6516248/sanitized",
+  "entries": [
+    {
+      "path": "native_raw/21ff6d13-26d9-4680-b62e-50a4eab5ada9/subagents/agent-aalpha-a10d981f99b2e060.jsonl",
+      "raw_present": true,
+      "raw_sha256": "d25ff22d17ce32f68aa7ed157a9f5ba55ed39b4d2d06f364b8a257936af8305c",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "76d26c31e6a7cc3c41951fc12118c1a99177a4ac0dbfc8eb64b86c091a109ac5",
+      "sanitized_sha256_matches_manifest": true
+    },
+    {
+      "path": "native_raw/21ff6d13-26d9-4680-b62e-50a4eab5ada9/subagents/agent-aalpha-a10d981f99b2e060.meta.json",
+      "raw_present": true,
+      "raw_sha256": "c37440268e11f287a32d6016fbcf46fbb58de97c4e45671635286ed020993c17",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "29575e2d92fb784fd1f9a421071e65c185bf2c5acfd80c7b4af54677676fcbed",
+      "sanitized_sha256_matches_manifest": true
+    },
+    {
+      "path": "native_raw/21ff6d13-26d9-4680-b62e-50a4eab5ada9.jsonl",
+      "raw_present": true,
+      "raw_sha256": "b3faed8dd60c93531daebdb48ecca293c8be6f3f0ec029873c391f531f18d84f",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "d4f273a6e8290552d9a29060dcf087798d4c3c7e839fd683dc366e92bd4b79d7",
+      "sanitized_sha256_matches_manifest": true
+    },
+    {
+      "path": "native_raw/team/config.json",
+      "raw_present": true,
+      "raw_sha256": "ff1d3a26d098c02f5052e66958c9a6832ca7388c61ed67721aeb5c126ec5ec21",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "7caf0173322157b18253b6f3adc97818f2a3cdb2d4f688e33d41c1b8d50b7ffd",
+      "sanitized_sha256_matches_manifest": true
+    },
+    {
+      "path": "native_raw/team/inboxes/team-lead.json",
+      "raw_present": true,
+      "raw_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "sanitized_sha256_matches_manifest": true
+    },
+    {
+      "path": "native_raw/tmux_capture.txt",
+      "raw_present": true,
+      "raw_sha256": "44e34ed3a45bf6cae305299106e58f84ed4d50a3f2df2bd8df10e06ea644563d",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "44e34ed3a45bf6cae305299106e58f84ed4d50a3f2df2bd8df10e06ea644563d",
+      "sanitized_sha256_matches_manifest": true
+    },
+    {
+      "path": "persistent_transcript.jsonl",
+      "raw_present": true,
+      "raw_sha256": "443cd90773e97e2ddee99827d23e02da533fef0c679157f947d1b55fe68ce243",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "310de5b9c619de6fe320ff2bef2f58e3cb5748491bc9c7f1e9a1d0abbf477178",
+      "sanitized_sha256_matches_manifest": true
+    },
+    {
+      "path": "print_transcript.jsonl",
+      "raw_present": true,
+      "raw_sha256": "74f74156d580c45df022270d3663373b8e4ced14fbd8d72d7446d1553836a7f7",
+      "raw_sha256_matches_manifest": true,
+      "sanitized_present": true,
+      "sanitized_sha256": "648044afd8ab2d36df9e7111583c81ba78c16748b923323d897422b96d1a8c49",
+      "sanitized_sha256_matches_manifest": true
+    }
+  ],
+  "manifest_entries": 8,
+  "manifest_recorded_raw_dir": "/tmp/mansio-claude-native-raw/iteration2/preflight/456f0371",
+  "manifest_recorded_sanitized_dir": "research/claude_native_compare/results_iteration2/preflight/sanitized",
+  "missing_raw_paths": [],
+  "raw_hash_matches_present": 8,
+  "raw_missing_count": 0,
+  "raw_present_count": 8,
+  "relocation_note": "The raw archive directory was moved from /tmp/mansio-claude-native-raw/iteration2/preflight to /tmp/mansio-claude-native-raw/iteration2_attempt1_superseded/preflight when attempt 1 was superseded. Manifest path strings were not rewritten; this note records verification against relocated paths. Missing raw files are not reconstructed or fabricated.",
+  "sanitized_hash_matches": 8,
+  "sanitized_present_count": 8,
+  "superseded_preflight": "preflight_superseded_6516248"
+}

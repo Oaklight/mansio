@@ -124,10 +124,12 @@ Measurement limits disclosed:
 
 - Protocol freeze `7bfddfb`; preflight results `e087f70`; superseded preflights
   `preflight_superseded_7e01402` and `preflight_superseded_6516248` retained as
-  historical records (their manifest `raw_dir`/`sanitized_dir` paths predate
-  relocation; relocated sanitized files match recorded hashes, while only
-  print/persistent transcripts of raw preflight originals remain in the
-  attempt-1 archive).
+  historical records. Their manifest path strings predate relocation to
+  `/tmp/mansio-claude-native-raw/iteration2_attempt1_superseded/preflight/`;
+  `RELOCATED_MANIFEST_VERIFICATION.json` and `RELOCATION_NOTE.md` verify all
+  8/8 raw files and 8/8 sanitized files per superseded preflight with matching
+  original/sanitized SHA-256 (raw missing count 0). No raw data was fabricated
+  or rewritten.
 - Raw archive root `/tmp/mansio-claude-native-raw/iteration2` (mode 0700);
   sanitized results and per-directory `redaction_manifest.json` committed under
   `research/claude_native_compare/results_iteration2/`.
@@ -145,4 +147,5 @@ redaction manifest entries and 7/7 current preflight manifest entries verified,
 raw archive mode 0700, no home/secret leaks, iteration-1 results unchanged,
 and classifications A PARTIAL / B FAILED / C FAILED, R1 A FAILED / B PASS /
 C FAILED agreed. Nonblocking provenance notes (superseded preflight manifest
-relocation; synthetic skip wording; banner model warning) are disclosed above.
+relocation—now verified 8/8 raw and sanitized hashes in each relocated
+directory; synthetic skip wording; banner model warning) are disclosed above.
