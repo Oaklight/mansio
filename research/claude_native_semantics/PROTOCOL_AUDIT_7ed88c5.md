@@ -20,7 +20,7 @@ by the auditor.
 - Permission/trust: interactive lead Bash 4 and alpha Bash 1 observed;
   print `returncode=0`, `is_error=false`, `permission_denials=[]`;
   `trust_dialog_seen=false`; wait `idle_stable`, no timeout/budget breach.
-- Sanitization: zero `/home/pding` occurrences in
+- Sanitization: zero literal home-path occurrences in
   `research/claude_native_compare` tracked files (including both preflight
   directories); print transcript path recorded as `$HOME/...`; manifest
   `sanitized_dir` relative; all 7 sanitized file SHA-256 values match the

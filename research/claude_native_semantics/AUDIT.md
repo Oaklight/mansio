@@ -127,7 +127,7 @@ fence, no ACK/report)**. PR #631 remains draft/unmerged.
 - A raw/sanitized prompt SHA matches config `prompt_sha256` (`55d6107f...`).
 - C raw prompt matches config (`93e80234...`), but committed sanitized
   `prompt.txt` SHA differs (`b5dd7865...`) because deterministic redaction
-  replaced `$HOME` with `$HOME` in the embedded CLI path. This is expected
+  replaced the home path with `$HOME` in the embedded CLI path. This is expected
   sanitization, not tampering; record original hash.
 
 ### 6. Citation audit results (independent)
@@ -235,4 +235,3 @@ as chronology. Engineering CI `verify` pass (52s) + GitGuardian pass; tests 7
 passed, ruff clean, secret scan OK (488), artifact verification OK (13);
 PR #631 draft/unmerged; manuscript `arxiv/` untouched. Both minor corrections
 resolved; classifications remain **A FAILED, B PARTIAL, C FAILED**.
-
