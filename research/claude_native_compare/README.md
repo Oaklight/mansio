@@ -70,9 +70,3 @@ comparison (native cross-session messaging vs Mansio durable mailbox; not run
 pending independent review) are under [`iteration3/`](iteration3/). Remaining
 RQ2/RQ3 evidence gaps are audited in
 [`docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`](../../docs/research/RQ2_RQ3_EVIDENCE_GAPS.md).
-
-R1 methodological fixes and the preregistered small matched recovery
-comparison (native cross-session messaging vs Mansio durable mailbox; not run
-pending independent review) are under [`iteration3/`](iteration3/). Remaining
-RQ2/RQ3 evidence gaps are audited in
-[`docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`](../../docs/research/RQ2_RQ3_EVIDENCE_GAPS.md).
