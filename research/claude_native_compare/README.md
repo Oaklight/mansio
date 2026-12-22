@@ -4,7 +4,12 @@ Predeclared protocol: [`PROTOCOL.md`](PROTOCOL.md) (v2, 2026-12-21; iteration
 1 results under `results/`, immutable). Iteration 2 (v3 protocol, harness
 fixes) is preregistered in [`iteration2/PROTOCOL.md`](iteration2/PROTOCOL.md)
 with diagnosis in [`iteration2/DIAGNOSIS.md`](iteration2/DIAGNOSIS.md); its
-outputs go to `results_iteration2/`.
+outputs go to `results_iteration2/` with report
+[`results_iteration2/ITERATION2_REPORT.md`](results_iteration2/ITERATION2_REPORT.md),
+analysis `results_iteration2/analysis.json`, and citation audit
+`results_iteration2/citation_audit.json`. Attempt 1 was superseded and kept
+locally mode 0700; see `iteration2/ATTEMPT1_SUPERSEDED.md`. Superseded
+preflights carry `RELOCATED_MANIFEST_VERIFICATION.json` / `RELOCATION_NOTE.md`.
 
 This directory contains the executable harness for the matched three-arm
 literature/repository coordination study:
