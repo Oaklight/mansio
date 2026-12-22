@@ -16,10 +16,14 @@ enforce those rules on every test run.
 ## Claim and fencing contract
 
 - `MailboxQueue.claim(agent, project)` requires an explicit non-empty
-  `project_id` (there is no implicit `P1`-`P3` fallback), recovers expired
-  claims, peeks pending messages for readiness (all `requires` ids are already
-  `acked`), and claims only the first satisfiable message with
-  `Mailbox.claim_specific`. Tasks whose dependencies are not ready stay
+  `project_id` (there is no implicit `P1`-`P3` fallback). It recovers expired
+  claims only when `Mailbox.has_expired_claims` reports one, pages pending
+  messages with the read-only `peek_pending`, checks readiness (all `requires`
+  ids are already `acked`) with set-based `acked_ids` lookups of just those
+  ids, and claims the first satisfiable message with `Mailbox.claim_specific`
+  (re-validated under the write lock; a lost race moves to the next ready
+  candidate). An idle poll takes no write lock and its cost does not depend
+  on acked history. Tasks whose dependencies are not ready stay
   untouched (`pending`, `attempt=0`, `fence=0`); all-blocked polling neither
   inflates attempts nor dead-letters work.
 - The returned `Task` carries the immutable L1 `Claim` receipt (`Task.claim`).
