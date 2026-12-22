@@ -33,7 +33,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import signal
 import sqlite3
+import threading
 import time
 import uuid
 from collections.abc import Callable
@@ -438,6 +440,9 @@ class AgentWorker:
             db_path, clock=self._clock, busy_timeout_ms=busy_timeout_ms
         )
         self._wake_hint = False
+        # Plain attribute, not an Event: a signal handler may run while the
+        # interrupted thread holds a lock, and Event.set() would take one.
+        self._stop_requested = False
 
     def close(self) -> None:
         self._journal.close()
@@ -453,6 +458,58 @@ class AgentWorker:
     def wake_hint(self) -> None:
         """Record a wake hint.  Delivery still requires a durable mailbox row."""
         self._wake_hint = True
+
+    # -- graceful exit -----------------------------------------------------
+
+    @property
+    def stop_requested(self) -> bool:
+        return self._stop_requested
+
+    def request_stop(self) -> None:
+        """Ask the worker to stop; safe to call from a signal handler.
+
+        Cooperative: nothing is interrupted. ``poll_once`` claims nothing new
+        once stop is requested. A claim taken but not yet handed to the adapter
+        is released through the fenced ``Mailbox.release``. Once the adapter has
+        been invoked the turn is finished normally (journal, ACK, reply),
+        because an external effect may already exist. A crash or SIGKILL is
+        covered only by lease expiry.
+        """
+        self._stop_requested = True
+
+    def serve(
+        self,
+        *,
+        poll_interval_s: float = 0.05,
+        install_signal_handlers: bool = False,
+    ) -> None:
+        """Poll until :meth:`request_stop`; optionally stop on SIGTERM/SIGINT.
+
+        Signal handlers can be installed only from the main thread. The
+        previous handlers are restored on return. The loop returns after the
+        in-flight ``poll_once`` finishes, so no claim is held on return except
+        one deliberately left to lease expiry (see :meth:`request_stop`).
+        """
+        if poll_interval_s <= 0:
+            raise ValueError("poll_interval_s must be positive")
+        previous: dict[int, Any] = {}
+        if install_signal_handlers:
+            if threading.current_thread() is not threading.main_thread():
+                raise ValueError("signal handlers require the main thread")
+
+            def _handler(signum: int, frame: Any) -> None:
+                _ = (signum, frame)
+                self._stop_requested = True
+
+            for signum in (signal.SIGTERM, signal.SIGINT):
+                previous[signum] = signal.signal(signum, _handler)
+        try:
+            while not self._stop_requested:
+                if self.poll_once().status in ("idle", "deferred_safe_point"):
+                    time.sleep(poll_interval_s)
+        finally:
+            for signum, handler in previous.items():
+                signal.signal(signum, handler)
 
     def send(
         self,
@@ -598,6 +655,8 @@ class AgentWorker:
         self.flush_pending_effects()
         woke = self._wake_hint
         self._wake_hint = False
+        if self._stop_requested:
+            return RunResult(status="stopping", woke_hint=woke)
         # Recover expired claims before peeking so a crashed worker's row is
         # visible as pending again; claim() repeats this atomically.
         self._mailbox.recover_expired(recipient=self.agent_id)
@@ -728,6 +787,10 @@ class AgentWorker:
         validated: _ValidatedOutput | None = None
         turn: TurnResult | None = None
         if not reused:
+            if self._stop_requested:
+                # Last point before any adapter work: no external effect can
+                # exist for this claim and the journal has no row to preserve.
+                return self._release_on_stop(claim, woke=woke)
             artifact_content: bytes | None = None
             if envelope.artifact is not None:
                 if self._cas is None:
@@ -943,6 +1006,33 @@ class AgentWorker:
             reply_to=reply_to,
             reply_message_id=reply_message_id,
             reused_effect=reused,
+            woke_hint=woke,
+        )
+
+    def _release_on_stop(self, claim: Claim, *, woke: bool) -> RunResult:
+        """Fenced release of this worker's own live claim; never raises on races.
+
+        ``Mailbox.release`` requires the exact owner, fence, revision and an
+        unexpired lease, and advances fence and revision. A committed ACK, an
+        expiry reclaim or an earlier release makes it fail, which is reported
+        as ``release_stale`` and changes nothing.
+        """
+        try:
+            self._mailbox.release(claim)
+        except (StaleFence, RevisionConflict, InvalidTransition, NotFound) as exc:
+            return RunResult(
+                status="release_stale",
+                message_id=claim.message_id,
+                fence=claim.fence,
+                revision=claim.revision,
+                woke_hint=woke,
+                detail=str(exc),
+            )
+        return RunResult(
+            status="released",
+            message_id=claim.message_id,
+            fence=claim.fence,
+            revision=claim.revision,
             woke_hint=woke,
         )
 
