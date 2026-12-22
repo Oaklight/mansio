@@ -52,7 +52,7 @@ REPO_FIELDS = (
     "multi_host_topology",
     "agent_communication",
 )
-FINDING_FIELDS = ("source_title", "url", "date_text", "claim", "relevance")
+FINDING_FIELDS = ("source_title", "url", "date_text", "claim", "relevance", "accessed")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}\Z")
 
 
@@ -73,7 +73,7 @@ def _validate_messages(result: dict[str, Any], errors: list[str]) -> None:
             errors.append(f"message {index} is not an object")
             continue
         recipient = item.get("recipient")
-        if recipient not in ALLOWED_RECIPIENTS:
+        if not isinstance(recipient, str) or recipient not in ALLOWED_RECIPIENTS:
             errors.append(
                 f"message {index} has unsupported recipient {recipient!r}; "
                 f"allowed: {sorted(ALLOWED_RECIPIENTS)}"
@@ -112,13 +112,14 @@ def validate_evidence(
     elif raw_kind != kind:
         errors.append(f"kind {raw_kind!r} does not match expected {kind!r}")
     task_id = result.get("task_id")
+    task_id_known = isinstance(task_id, str) and task_id in TASK_META
     if not _nonempty_text(task_id):
         errors.append("missing task_id")
-    elif task_id not in TASK_META:
+    elif not task_id_known:
         errors.append(f"unknown task_id {task_id!r}")
     elif expected_task_id is not None and task_id != expected_task_id:
         errors.append(f"task_id {task_id!r} does not match expected {expected_task_id!r}")
-    if isinstance(task_id, str) and task_id in TASK_META:
+    if task_id_known:
         expected_kind = TASK_META[task_id][1]
         if kind != expected_kind:
             errors.append(f"task {task_id} requires kind {expected_kind!r}, got {kind!r}")
@@ -129,7 +130,7 @@ def validate_evidence(
             )
     if not _nonempty_text(result.get("summary")):
         errors.append("missing summary")
-    if task_id in TASK_META and result.get("project") not in ("P1", "P2", "BOTH"):
+    if task_id_known and result.get("project") not in ("P1", "P2", "BOTH"):
         errors.append("missing or invalid project")
     if kind == "literature":
         findings = result.get("findings")
@@ -166,8 +167,11 @@ def validate_evidence(
                     continue
                 if not _nonempty_text(repo.get("repo")):
                     errors.append(f"repository {index} missing repo")
-                if not _nonempty_text(repo.get("url")):
-                    errors.append(f"repository {index} missing url")
+                repo_url = repo.get("url")
+                if not _nonempty_text(repo_url) or not str(repo_url).startswith(
+                    ("http://", "https://")
+                ):
+                    errors.append(f"repository {index} missing or invalid url")
                 commit = repo.get("commit")
                 if not isinstance(commit, str) or not commit.strip():
                     errors.append(f"repository {index} missing commit")

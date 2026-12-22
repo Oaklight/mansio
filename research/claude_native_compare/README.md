@@ -64,3 +64,9 @@ Raw native transcripts are copied to mode-0700 local directories outside git;
 committed transcripts are sanitized with `redact.py` and recorded with original
 and sanitized SHA-256 in the redaction manifest. Do not run live arms until
 protocol re-audit PASS.
+
+R1 methodological fixes and the preregistered small matched recovery
+comparison (native cross-session messaging vs Mansio durable mailbox; not run
+pending independent review) are under [`iteration3/`](iteration3/). Remaining
+RQ2/RQ3 evidence gaps are audited in
+[`docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`](../../docs/research/RQ2_RQ3_EVIDENCE_GAPS.md).

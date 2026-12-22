@@ -32,6 +32,10 @@ from research.claude_native_compare.native_session import (
     kill_claude_session,
 )
 from research.claude_native_compare.postrun import validate_outputs
+from research.claude_native_compare.recovery_method import (
+    kill_methodology,
+    structured_native_claim_observation,
+)
 from research.claude_native_compare.run_arms import (
     _collect_hybrid,
     _file_manifest,
@@ -82,38 +86,18 @@ def _team_config_snapshot(session_id: str) -> dict[str, Any]:
     return data
 
 
-def _claim_observed(run_dir: Path, arm: str, session_id: str) -> bool:
-    if arm.upper() == "C":
-        events_path = run_dir / "hybrid_events.jsonl"
-        if events_path.is_file():
-            for line in events_path.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                try:
-                    ev = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if ev.get("op") == "claim" and ev.get("task_id") == RECOVERY_TASK["task_id"]:
-                    return True
-        return False
+def _claim_observation(run_dir: Path, arm: str, session_id: str) -> dict[str, Any]:
+    """Return a structured claim observation (no raw substring heuristic)."""
     short = session_id[:8]
     task_dir = Path.home() / ".claude" / "tasks" / f"session-{short}"
-    if task_dir.is_dir():
-        for path in task_dir.glob("*.json"):
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except Exception:  # noqa: BLE001
-                continue
-            subject = str(data.get("subject") or "")
-            if "R1" in subject or "recovery" in subject.lower():
-                if data.get("status") == "in_progress" or data.get("owner"):
-                    return True
     base = transcript_path(run_dir / "work", session_id)
-    if base.is_file():
-        text = base.read_text(encoding="utf-8", errors="replace")
-        if "R1_recovery_probe" in text and "in_progress" in text:
-            return True
-    return False
+    return structured_native_claim_observation(
+        arm=arm,
+        task_id=RECOVERY_TASK["task_id"],
+        task_root=task_dir,
+        transcript_path=base,
+        hybrid_events_path=run_dir / "hybrid_events.jsonl",
+    )
 
 
 def _launch_native_probe_session(
@@ -209,11 +193,18 @@ def run_native_recovery(
     deadline = initial_launch_time + 60
     claimed = False
     budget_exceeded = False
+    claim_observation: dict[str, Any] = {
+        "observed": False,
+        "source": "none",
+        "files_scanned": 0,
+        "evidence": [],
+    }
     while time.monotonic() < deadline:
         if recovery_watchdog.check():
             budget_exceeded = True
             break
-        if _claim_observed(run_dir, arm, session_id):
+        claim_observation = _claim_observation(run_dir, arm, session_id)
+        if claim_observation["observed"]:
             claimed = True
             break
         time.sleep(1)
@@ -247,6 +238,13 @@ def run_native_recovery(
     except Exception:  # noqa: BLE001
         pass
     partial_raw_files = _file_manifest(run_dir / "pre_kill_raw")
+    method = kill_methodology(
+        claimed=claimed,
+        budget_exceeded_before_kill=budget_exceeded,
+        kill_phase="during_initial_native_turn",
+        resume_mode="same_session_resume",
+        attempted_resume=not budget_exceeded,
+    )
     log_event(
         run_dir / "events.jsonl",
         {
@@ -254,6 +252,8 @@ def run_native_recovery(
             "arm": arm.upper(),
             "task_id": RECOVERY_TASK["task_id"],
             "claimed_before_kill": claimed,
+            "claim_observation": claim_observation,
+            "recovery_method": method,
             "signal": "SIGKILL",
             "unknown_cost": True,
             "unknown_tokens": True,
@@ -302,6 +302,7 @@ def run_native_recovery(
         "resume_prompt_sha256": sha256_text(resume_prompt),
         "budget_exceeded": budget_exceeded,
         "watchdog_breaches": recovery_watchdog.breaches,
+        "recovery_method": method,
         "unknown_cost": True,
         "unknown_tokens": True,
         "unknown_cost_reason": (
@@ -314,6 +315,8 @@ def run_native_recovery(
         "source": source,
         "config": config,
         "claimed_before_kill": claimed,
+        "claim_observation": claim_observation,
+        "recovery_method": method,
         "budget_exceeded": budget_exceeded,
         "unknown_cost": True,
         "unknown_tokens": True,
