@@ -1,0 +1,470 @@
+{
+  "agents_command_help": {
+    "mentions_json": true,
+    "returncode": 0,
+    "sha256": "c3814e58045f9f5f75a3ef617dcfd1da675963e6068e49ef07381f4e16722f27"
+  },
+  "claude_bin": "/run/user/1000/fnm_multishells/17054_1797811731983/bin/claude",
+  "docs": {
+    "agent-teams": {
+      "contains": {
+        "--agent-teams": false,
+        "--teammate-mode": true,
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": true,
+        "ListAgents": false,
+        "SendMessage": true,
+        "TaskCreate": true,
+        "TaskList": true,
+        "crossSessionInbound": false,
+        "teammateMode": true
+      },
+      "error": null,
+      "findings": [
+        {
+          "line": 19,
+          "pattern": "Agent teams are experimental and disabled by default.*",
+          "text": "> Agent teams are experimental and disabled by default. Enable them by setting `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in your [settings.json](https://code.claude.com/docs/en/settings.md) or environment. Agent teams have [known limitations](#limitations) around session resumption, task coordination, and shutdown behavior."
+        },
+        {
+          "line": 68,
+          "pattern": "Spawning teammates also requires an interactive session.*",
+          "text": "Spawning teammates also requires an interactive session. In [non-interactive mode](https://code.claude.com/docs/en/headless.md) with the `-p` flag, including Agent SDK sessions, Claude doesn't spawn teammates, and a subagent that Claude names runs as an ordinary [subagent](https://code.claude.com/docs/en/sub-agents.md) even with agent teams enabled."
+        },
+        {
+          "line": 268,
+          "pattern": "Each agent's mailbox is a JSON file.*",
+          "text": "Each agent's mailbox is a JSON file at `~/.claude/teams/{team-name}/inboxes/{agent-name}.json`. Claude Code validates every entry when it reads a mailbox file. Entries that don't match the message format are reported as errors and removed from the file; the valid messages are still delivered."
+        },
+        {
+          "line": 274,
+          "pattern": "Teams and tasks are stored locally.*",
+          "text": "Teams and tasks are stored locally under a session-derived name. The name is `session-` followed by the first eight characters of the session ID:"
+        },
+        {
+          "line": 276,
+          "pattern": "Team config.*",
+          "text": "* **Team config**: `~/.claude/teams/{team-name}/config.json`. Claude Code removes the team config directory when the lead's session exits normally."
+        },
+        {
+          "line": 265,
+          "pattern": "Task list.*",
+          "text": "| **Task list** | Shared list of work items for [agents that have the Task tools](https://code.claude.com/docs/en/tools-reference.md#task-tool-availability) |"
+        },
+        {
+          "line": 277,
+          "pattern": "Task list.*",
+          "text": "* **Task list**: `~/.claude/tasks/{team-name}/`. This directory stays on disk after the session ends. To change [how long Claude Code keeps it](https://code.claude.com/docs/en/claude-directory.md#cleaned-up-automatically), set [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#cleanupperioddays)."
+        },
+        {
+          "line": 237,
+          "pattern": "Claude Code removes the team config directory.*",
+          "text": "Claude Code removes the team config directory when the lead's session exits normally. See [Architecture](#architecture) for which directories are removed and which stay on disk."
+        },
+        {
+          "line": 276,
+          "pattern": "Claude Code removes the team config directory.*",
+          "text": "* **Team config**: `~/.claude/teams/{team-name}/config.json`. Claude Code removes the team config directory when the lead's session exits normally."
+        },
+        {
+          "line": 545,
+          "pattern": "\\*\\*Exiting and resuming leaves in-process teammates stopped\\*\\*.*",
+          "text": "* **Exiting and resuming leaves in-process teammates stopped**: if the lead can't reach a teammate afterward, tell it to spawn a new one."
+        },
+        {
+          "line": 546,
+          "pattern": "\\*\\*Task status can lag\\*\\*.*",
+          "text": "* **Task status can lag**: teammates sometimes fail to mark tasks as completed, which blocks dependent tasks. If a task appears stuck, check whether the work is actually done and update the task status manually or tell the lead to nudge the teammate."
+        },
+        {
+          "line": 548,
+          "pattern": "\\*\\*One team per session\\*\\*.*",
+          "text": "* **One team per session**: a session has exactly one team, scoped to that session. You can't create additional named teams or share a team across sessions."
+        },
+        {
+          "line": 549,
+          "pattern": "\\*\\*No nested teams\\*\\*.*",
+          "text": "* **No nested teams**: teammates cannot spawn their own teammates. Only the lead can manage the team."
+        },
+        {
+          "line": 551,
+          "pattern": "\\*\\*Lead is fixed\\*\\*.*",
+          "text": "* **Lead is fixed**: the main session is the lead for its lifetime. You can't promote a teammate to lead or transfer leadership."
+        },
+        {
+          "line": 550,
+          "pattern": "\\*\\*No background subagents from in-process teammates\\*\\*.*",
+          "text": "* **No background subagents from in-process teammates**: an in-process teammate's own subagents run in the foreground, because a teammate's background work can't outlive the lead's process. Claude Code returns an error when a teammate spawns a subagent whose definition sets `background: true`. A teammate's `run_in_background: true` request also fails, either with an error or by running silently in the foreground. Subagents launched from the main conversation follow the [background default](https://code.claude.com/docs/en/sub-agents.md#run-subagents-in-foreground-or-background)."
+        },
+        {
+          "line": 220,
+          "pattern": "Agents \\[without the Task tools\\].*",
+          "text": "Agents [without the Task tools](https://code.claude.com/docs/en/tools-reference.md#task-tool-availability) coordinate through messages instead of the shared task list."
+        }
+      ],
+      "line_count": 561,
+      "sha256": "a3a6c7ad7163c0c36d712fd4db3e10e5d9dbbd411629943bf0e6ea3ba1f83f2b",
+      "url": "https://code.claude.com/docs/en/agent-teams.md"
+    },
+    "agent-view": {
+      "contains": {
+        "--agent-teams": false,
+        "--teammate-mode": false,
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": false,
+        "ListAgents": false,
+        "SendMessage": false,
+        "TaskCreate": false,
+        "TaskList": false,
+        "crossSessionInbound": false,
+        "teammateMode": false
+      },
+      "error": null,
+      "findings": [
+        {
+          "line": 499,
+          "pattern": "Pass `--bg` or its long form `--background`.*",
+          "text": "Pass `--bg` or its long form `--background` to start a session that goes straight to the background:"
+        },
+        {
+          "line": 505,
+          "pattern": "Claude Code rejects `--bg` combined with `-p`.*",
+          "text": "The prompt is the positional argument, not a `-p` value. Claude Code rejects `--bg` combined with `-p` or `--print` before any session is created, because `--print` never starts the interactive session that `claude agents` attaches to."
+        }
+      ],
+      "line_count": 1134,
+      "sha256": "69c87d7dcc4c2511f35e5a139925b1505fbf337c38fa1102df8dbd5df36ca999",
+      "url": "https://code.claude.com/docs/en/agent-view.md"
+    },
+    "cli-reference": {
+      "contains": {
+        "--agent-teams": false,
+        "--teammate-mode": true,
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": false,
+        "ListAgents": false,
+        "SendMessage": false,
+        "TaskCreate": false,
+        "TaskList": false,
+        "crossSessionInbound": false,
+        "teammateMode": true
+      },
+      "error": null,
+      "findings": [
+        {
+          "line": 87,
+          "pattern": "\\| `--bg`, `--background` \\|.*",
+          "text": "| `--bg`, `--background` | Start the session as a [background agent](https://code.claude.com/docs/en/agent-view.md) and return immediately. Prints the session ID and management commands. Combine with `--exec` to run a shell command as a background job instead of a Claude session, or with `--agent` to run a specific subagent. Checks [workspace trust](https://code.claude.com/docs/en/permissions.md#project-allow-rules-and-workspace-trust) for the directory before it starts. Can't be combined with `-p`/`--print`; see the [error reference](https://code.claude.com/docs/en/errors.md#command-line-errors) | `claude --bg \"investigate the flaky test\"` |"
+        },
+        {
+          "line": 149,
+          "pattern": "\\| `--teammate-mode` \\|.*",
+          "text": "| `--teammate-mode` | Set how [agent team](https://code.claude.com/docs/en/agent-teams.md) teammates display: `in-process` (default), `auto`, `tmux`, or `iterm2`. Overrides the [`teammateMode`](https://code.claude.com/docs/en/settings-reference#teammatemode) setting for this session. See [Choose a display mode](https://code.claude.com/docs/en/agent-teams.md#choose-a-display-mode) | `claude --teammate-mode auto` |"
+        },
+        {
+          "line": 151,
+          "pattern": "\\| `--tools` \\|.*",
+          "text": "| `--tools` | Restrict which built-in tools Claude can use. Use `\"\"` to disable all, `\"default\"` for the default set, or tool names like `\"Bash,Edit,Read\"`. On macOS, Linux, and WSL, the default set leaves out `Glob` and `Grep`, as described under [Glob tool behavior](https://code.claude.com/docs/en/tools-reference.md#glob-tool-behavior). If you name one of the [task-tracking tools](https://code.claude.com/docs/en/tools-reference.md#task-tool-availability) here, Claude Code also opts the session in. The flag doesn't affect MCP tools; to deny those too, use `--disallowedTools \"mcp__*\"`. A list that omits [`EndConversation`](https://code.claude.com/docs/en/tools-reference#endconversation-tool-behavior) doesn't remove it; `\"\"` removes it only when no MCP tools remain | `claude --tools \"Bash,Edit,Read\"` |"
+        },
+        {
+          "line": 143,
+          "pattern": "\\| `--settings` \\|.*",
+          "text": "| `--settings` | Path to a settings JSON file or an inline JSON string. Values you set here override the same keys in your `settings.json` files for this session, but [most lists merge](https://code.claude.com/docs/en/settings.md#lists-merge-instead-of-overriding) with theirs. Keys you omit keep their file-based values. The file must be a regular file no larger than 2 MiB. See [settings precedence](https://code.claude.com/docs/en/settings.md#settings-precedence) | `claude --settings ./settings.json` |"
+        }
+      ],
+      "line_count": 199,
+      "sha256": "61ad6748956f43b27289da8b15b192eb8782694e4880188a42234b3ebba2310a",
+      "url": "https://code.claude.com/docs/en/cli-reference.md"
+    },
+    "cross-session-messaging": {
+      "contains": {
+        "--agent-teams": false,
+        "--teammate-mode": false,
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": false,
+        "ListAgents": true,
+        "SendMessage": true,
+        "TaskCreate": false,
+        "TaskList": false,
+        "crossSessionInbound": true,
+        "teammateMode": false
+      },
+      "error": null,
+      "findings": [
+        {
+          "line": 19,
+          "pattern": "Cross-session messaging requires Claude Code.*",
+          "text": "> Cross-session messaging requires Claude Code v2.1.224 or later on macOS and Linux, including Linux inside WSL 2. On native Windows, it requires Claude Code v2.1.234 or later. When a session meets the requirements, messaging is on with nothing to enable. See [Availability](#availability) for provider requirements and how to confirm a session has it."
+        },
+        {
+          "line": 317,
+          "pattern": "Cross-session messaging requires Claude Code.*",
+          "text": "Cross-session messaging requires Claude Code v2.1.224 or later on macOS, Linux, and WSL 2, and v2.1.234 or later on native Windows. Availability, and which sessions Claude can message, also depend on your operating system, provider, and configuration:"
+        },
+        {
+          "line": 36,
+          "pattern": "Claude discovers the target with `ListAgents` and sends with `SendMessage`.*",
+          "text": "When one of your sessions learns something another session needs, such as a finding, a status, or a decision, Claude passes it along instead of you copy-pasting between terminals. Claude discovers the target with `ListAgents` and sends with `SendMessage`, so you never call either tool yourself. Claude can decide to send a message without being asked, and you can also prompt for one."
+        },
+        {
+          "line": 235,
+          "pattern": "A `-p` session can't show the approval dialog.*",
+          "text": "A `-p` session can't show the approval dialog. When the [inbound default](#control-inbound-messages) holds a message there, Claude Code keeps it for the same [`dialogExpiry`](https://code.claude.com/docs/en/settings-reference#dialogexpiry) deadline the dialog uses, five minutes by default:"
+        },
+        {
+          "line": 233,
+          "pattern": "Claude Code binds an inbox socket for a \\[`claude -p`\\].*",
+          "text": "Claude Code binds an inbox socket for a [`claude -p`](https://code.claude.com/docs/en/headless) session like an interactive one, so a long-running `-p` worker can receive messages and appears in the listing. When you start a session in [bare mode](https://code.claude.com/docs/en/headless.md#start-faster-with-bare-mode), Claude Code doesn't bind the socket, so that session can't receive messages and doesn't appear in the agent list."
+        },
+        {
+          "line": 346,
+          "pattern": "\\* \\*\\*Plain text only\\*\\*.*",
+          "text": "* **Plain text only**: Claude sends only plain text across sessions. Structured [agent team](https://code.claude.com/docs/en/agent-teams.md) protocol messages stay within a team."
+        },
+        {
+          "line": 347,
+          "pattern": "\\* \\*\\*Same-machine message size is capped\\*\\*.*",
+          "text": "* **Same-machine message size is capped**: Claude Code refuses a message to a session on this machine once its serialized form passes about a million characters. The refusal [names the exact sizes](https://code.claude.com/docs/en/errors.md#message-too-large-for-cross-session-delivery). Nothing reaches the receiving session."
+        },
+        {
+          "line": 348,
+          "pattern": "\\* \\*\\*Rapid bursts to one session are refused.*",
+          "text": "* **Rapid bursts to one session are refused at the sender**: once a rapid burst of messages to a session on this machine reaches what that session's inbox accepts, Claude Code refuses further sends in the sending session. The [refusal names the burst](https://code.claude.com/docs/en/errors.md#too-many-messages-to-this-session-just-now) and tells Claude to batch the rest into one message or wait."
+        },
+        {
+          "line": 349,
+          "pattern": "\\* \\*\\*Message loops are throttled\\*\\*.*",
+          "text": "* **Message loops are throttled**: in the receiving session, Claude Code rate-limits repeated messages per sender, drops identical repeats arriving within a short window, and queues at most 50 accepted messages for Claude to read."
+        },
+        {
+          "line": 351,
+          "pattern": "\\* \\*\\*Sending can pause after a long exchange\\*\\*.*",
+          "text": "* **Sending can pause after a long exchange**: if a session's `SendMessage` result begins `Not delivered: this session keeps answering other sessions`, type a prompt in that session to resume sending."
+        },
+        {
+          "line": 240,
+          "pattern": "Set [`crossSessionInbound`].*",
+          "text": "Set `dialogExpiry` to `\"never\"` to keep default-held messages until the session ends. A message held by an explicit `hold` setting doesn't expire; Claude Code delivers it when an `accept` later applies."
+        }
+      ],
+      "line_count": 363,
+      "sha256": "215da63c92b40847c33ad71aee9065275bed0a501653a44f9782cbe8967ac07a",
+      "url": "https://code.claude.com/docs/en/cross-session-messaging.md"
+    },
+    "headless": {
+      "contains": {
+        "--agent-teams": false,
+        "--teammate-mode": false,
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": false,
+        "ListAgents": false,
+        "SendMessage": false,
+        "TaskCreate": false,
+        "TaskList": false,
+        "crossSessionInbound": false,
+        "teammateMode": false
+      },
+      "error": null,
+      "findings": [
+        {
+          "line": 19,
+          "pattern": "To run Claude Code in non-interactive mode, pass `-p`.*",
+          "text": "To run Claude Code in non-interactive mode, pass `-p` with your prompt and the [CLI options](https://code.claude.com/docs/en/cli-reference.md) you need:"
+        },
+        {
+          "line": 103,
+          "pattern": "`--max-budget-usd`.*",
+          "text": "* **Budget cap**: if you set a [`--max-budget-usd`](https://code.claude.com/docs/en/cli-reference#cli-flags) cap and the run reaches it, Claude Code stops the remaining background work instead of waiting."
+        },
+        {
+          "line": 45,
+          "pattern": "Add `--bare`.*",
+          "text": "Add `--bare` to reduce startup time by skipping auto-discovery of your hooks, skills, custom commands, [subagents](https://code.claude.com/docs/en/sub-agents.md), MCP servers, auto memory, and CLAUDE.md. Without it, `claude -p` discovers and loads them as an interactive session would, including anything configured in the working directory or `~/.claude`."
+        }
+      ],
+      "line_count": 478,
+      "sha256": "7a358ae4e65b92caf4f6e3874e6f737c09409cdf8d67b604825727b4d9d35fe8",
+      "url": "https://code.claude.com/docs/en/headless.md"
+    },
+    "sub-agents": {
+      "contains": {
+        "--agent-teams": false,
+        "--teammate-mode": false,
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": false,
+        "ListAgents": true,
+        "SendMessage": true,
+        "TaskCreate": true,
+        "TaskList": true,
+        "crossSessionInbound": false,
+        "teammateMode": false
+      },
+      "error": null,
+      "findings": [
+        {
+          "line": 1009,
+          "pattern": "### Subagent names.*",
+          "text": "### Subagent names"
+        },
+        {
+          "line": 1172,
+          "pattern": "Claude uses the `SendMessage` tool with the agent's ID or name.*",
+          "text": "Claude uses the `SendMessage` tool with the agent's ID or name as the `to` field to resume it. `SendMessage` doesn't require [agent teams](https://code.claude.com/docs/en/agent-teams.md) to be enabled. Only structured team-protocol messages such as `shutdown_request` and `plan_approval_response` require them."
+        },
+        {
+          "line": 1172,
+          "pattern": "`SendMessage` doesn't require \\[agent teams\\].*",
+          "text": "Claude uses the `SendMessage` tool with the agent's ID or name as the `to` field to resume it. `SendMessage` doesn't require [agent teams](https://code.claude.com/docs/en/agent-teams.md) to be enabled. Only structured team-protocol messages such as `shutdown_request` and `plan_approval_response` require them."
+        }
+      ],
+      "line_count": 1523,
+      "sha256": "02a5dfd79e92ad89f6c24b9409ac5580075fe1861dcf4522565e7ee8419e03c5",
+      "url": "https://code.claude.com/docs/en/sub-agents.md"
+    },
+    "tools-reference": {
+      "contains": {
+        "--agent-teams": false,
+        "--teammate-mode": false,
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": false,
+        "ListAgents": true,
+        "SendMessage": true,
+        "TaskCreate": true,
+        "TaskList": true,
+        "crossSessionInbound": false,
+        "teammateMode": false
+      },
+      "error": null,
+      "findings": [
+        {
+          "line": 27,
+          "pattern": "\\| `Agent` \\|.*",
+          "text": "| `Agent` | Spawns a [subagent](https://code.claude.com/docs/en/sub-agents.md) with its own context window to handle a task. With [agent teams](https://code.claude.com/docs/en/agent-teams.md) enabled, a call that carries a `name` can launch a [teammate](https://code.claude.com/docs/en/agent-teams.md#how-claude-starts-agent-teams) instead. See [Agent tool behavior](#agent-tool-behavior) |"
+        },
+        {
+          "line": 43,
+          "pattern": "\\| `ListAgents` \\|.*",
+          "text": "| `ListAgents` | Lists the agents and sessions Claude can message with `SendMessage`. Backs the `/list-agents` command. See [which sessions Claude can reach](https://code.claude.com/docs/en/cross-session-messaging.md#see-which-sessions-claude-can-reach). Appears only in sessions where [cross-session messaging is enabled](https://code.claude.com/docs/en/cross-session-messaging.md#availability) |"
+        },
+        {
+          "line": 63,
+          "pattern": "\\| `SendMessage` \\|.*",
+          "text": "| `SendMessage` | Sends a message to an [agent team](https://code.claude.com/docs/en/agent-teams.md) teammate, a [subagent that Claude resumes](https://code.claude.com/docs/en/sub-agents.md#resume-subagents) by agent ID or name, or one of your other Claude Code sessions. See [cross-session messaging](https://code.claude.com/docs/en/cross-session-messaging.md) for which sessions Claude can reach |"
+        },
+        {
+          "line": 70,
+          "pattern": "\\| `TaskCreate` \\|.*",
+          "text": "| `TaskCreate` | Creates a new task in the task list. Provided by default only on the models listed under [Task tool availability](#task-tool-availability), and on other models when you opt in |"
+        },
+        {
+          "line": 75,
+          "pattern": "\\| `TaskUpdate` \\|.*",
+          "text": "| `TaskUpdate` | Updates task status, dependencies, details, or deletes tasks. Provided by default only on the models listed under [Task tool availability](#task-tool-availability), and on other models when you opt in |"
+        },
+        {
+          "line": 601,
+          "pattern": "The task-tracking tools, `TaskCreate`.*",
+          "text": "The task-tracking tools, `TaskCreate`, `TaskGet`, `TaskUpdate`, `TaskList`, and `TodoWrite`, are available by default only on Opus 4.7, Sonnet 4.6, Haiku 4.5, and earlier models. Wherever the tools are available, you get the four Task tools, or `TodoWrite` instead when you set [`CLAUDE_CODE_ENABLE_TASKS=0`](https://code.claude.com/docs/en/env-vars)."
+        },
+        {
+          "line": 618,
+          "pattern": "A subagent has the task-tracking tools only when.*",
+          "text": "A subagent has the task-tracking tools only when your session has them, whatever model the subagent runs. An in-process [agent team](https://code.claude.com/docs/en/agent-teams.md) teammate has the task-tracking tools when your session does. A [split-pane](https://code.claude.com/docs/en/agent-teams.md#choose-a-display-mode) teammate is a separate Claude Code process that [inherits](https://code.claude.com/docs/en/agent-teams.md#permissions) your `--tools` list and deny rules, not `--allowedTools`, so check what you set:"
+        },
+        {
+          "line": 618,
+          "pattern": "An in-process \\[agent team\\].*",
+          "text": "A subagent has the task-tracking tools only when your session has them, whatever model the subagent runs. An in-process [agent team](https://code.claude.com/docs/en/agent-teams.md) teammate has the task-tracking tools when your session does. A [split-pane](https://code.claude.com/docs/en/agent-teams.md#choose-a-display-mode) teammate is a separate Claude Code process that [inherits](https://code.claude.com/docs/en/agent-teams.md#permissions) your `--tools` list and deny rules, not `--allowedTools`, so check what you set:"
+        },
+        {
+          "line": 612,
+          "pattern": "In \\[background sessions\\].*Claude Code provides the same tools on every model.*",
+          "text": "In [background sessions](https://code.claude.com/docs/en/agent-view.md) and in [cloud sessions](https://code.claude.com/docs/en/claude-code-on-the-web.md), Claude Code provides the same tools on every model, listed or not."
+        }
+      ],
+      "line_count": 828,
+      "sha256": "da2991496fa8b4eeaa904bedfb0b7a2953d51ea1fdd40e20a80c9c83793a7f9a",
+      "url": "https://code.claude.com/docs/en/tools-reference.md"
+    }
+  },
+  "flag_probes": {
+    "agent_teams_flag_accepted_with_version": {
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "2.1.352 (Claude Code)"
+    },
+    "teammate_mode_flag_accepted_with_version": {
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "2.1.352 (Claude Code)"
+    }
+  },
+  "help": {
+    "mentions_agent_teams_flag": false,
+    "mentions_agents_command": true,
+    "mentions_agents_json": true,
+    "mentions_bg": true,
+    "mentions_teammate_mode_flag": false,
+    "relevant_lines": [
+      "  --agent <agent>                       Agent for the current session. Overrides",
+      "  --agents <json-or-file>               JSON object defining custom agents, or",
+      "  --allowedTools, --allowed-tools <tools...>",
+      "  --bg, --background                    Start the session in the background and",
+      "                                        apiKeyHelper via --settings (OAuth and",
+      "                                        --settings, --agents, --plugin-dir.",
+      "  --max-budget-usd <amount>             Maximum dollar amount to spend on API",
+      "                                        tools) and WebFetch unless --tools names",
+      "                                        and --settings still apply; add",
+      "  --settings <file-or-json>             Settings file or JSON string to load",
+      "  --tools <tools...>                    Built-in tools to make available: \"\" for",
+      "  agents [options]                      Manage background agents",
+      "                                        `claude --bg` prints and `claude agents`"
+    ],
+    "returncode": 0,
+    "sha256": "100f8f9208f95af0f67577fd789889a5d55b699ae68ba9fe1af8b3d2dad8e354"
+  },
+  "host": "pding-x1",
+  "notes": [
+    "No model calls were made by this capture script.",
+    "Documentation is external and may change; URLs and hashes are recorded at capture time.",
+    "The installed package contains no credentials; only file hashes and sizes are recorded."
+  ],
+  "observed_at_utc": "2026-12-21T19:09:59.380838+00:00",
+  "package": {
+    "README.md": {
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/README.md",
+      "sha256": "9c121f2b01db7f62e3b75e400c8846857b4c32976083ae5a7b2cf6939876c17e",
+      "size": 2037
+    },
+    "bin/claude.exe": {
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+      "sha256": "8bc94a846d365351c589c3e249b3c15de0f4fa7b17e32b903ad137d9cfdfa2fa",
+      "size": 319918768
+    },
+    "package.json": {
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/package.json",
+      "sha256": "c3a7362ae99c80298e6fee27ae556288167759569b81fa3ac9fec4d368650185",
+      "size": 1476
+    },
+    "sdk-tools.d.ts": {
+      "path": "$HOME/.local/share/fnm/node-versions/v22.22.3/installation/lib/node_modules/@anthropic-ai/claude-code/sdk-tools.d.ts",
+      "sha256": "dcbd7c6f097cc0cb19cb2b2df9f23448e9127fda043d6d8500f6624dc0128342",
+      "size": 181566
+    }
+  },
+  "platform": "Linux-6.18.68-2-lts-x86_64-with-glibc2.44",
+  "python": "3.14.10",
+  "sdk_types": {
+    "AgentInput": "export interface AgentInput {\n  /**\n   * A short (3-5 word) description of the task\n   */\n  description: string;\n  /**\n   * The task for the agent to perform\n   */\n  prompt: string;\n  /**\n   * The type of specialized agent to use for this task\n   */\n  subagent_type?: string;\n  /**\n   * Optional model override for this agent. Takes precedence over the agent definition's model frontmatter and the configured default subagent model. If omitted, uses the agent definition's model, else the default (inherits from the parent unless a default subagent model is configured). Ignored for subagent_type: \"fork\" \u2014 forks always inherit the parent model. Name a costlier model than your own only when the user, or instructions such as CLAUDE.md or a skill, ask for that model.\n   */\n  model?: \"sonnet\" | \"opus\" | \"haiku\" | \"fable\";\n  /**\n   * Reasoning effort for this agent. Set this ONLY when the user, or instructions such as CLAUDE.md or a skill, explicitly ask that this agent or delegated work run at a specific effort level, never on your own judgment; otherwise omit it and the agent runs at its usual effort. Ignored for subagent_type: \"fork\": a fork runs at your own effort.\n   */\n  effort?: \"low\" | \"medium\" | \"high\" | \"xhigh\" | \"max\";\n  /**\n   * Agents run in the background by default; you will be notified when one completes. Set to false only when your very next action depends on this agent's result and nothing else could usefully happen while it runs \u2014 otherwise leave it in the background so the user can hand you other work.\n   */\n  run_in_background?: boolean;\n  /**\n   * Name for the spawned agent. Makes it addressable via SendMessage({to: name}) while running.\n   */\n  name?: string;\n  /**\n   * Deprecated; ignored. The session has a single implicit team.\n   */\n  team_name?: string;\n  /**\n   * Deprecated; ignored. Subagents inherit the parent session's permission mode; agent-definition frontmatter may override it.\n   */\n  mode?: \"acceptEdits\" | \"auto\" | \"bypassPermissions\" | \"default\" | \"dontAsk\" | \"plan\";\n  /**\n   * Isolation mode. \"worktree\" creates a temporary git worktree so the agent works on an isolated copy of the repo. \"remote\" launches the agent in a remote cloud environment (always runs in background; availability is gated).\n   */\n  isolation?: \"worktree\" | \"remote\";\n}",
+    "TaskCreateInput": "export interface TaskCreateInput {\n  /**\n   * A brief title for the task\n   */\n  subject: string;\n  /**\n   * What needs to be done\n   */\n  description: string;\n  /**\n   * Present continuous form shown in spinner when in_progress (e.g., \"Running tests\")\n   */\n  activeForm?: string;\n  /**\n   * Arbitrary metadata to attach to the task\n   */\n  metadata?: {\n    [k: string]: unknown;\n  };\n}",
+    "TaskCreateOutput": "export interface TaskCreateOutput {\n  task: {\n    id: string;\n    subject: string;\n    /**\n     * The task's description as saved. It can differ from the tool_use input if Claude Code corrects a malformed call or a PreToolUse hook changes the input. Absent in results from older Claude Code versions.\n     */\n    description?: string;\n  };\n}",
+    "TaskGetInput": "export interface TaskGetInput {\n  /**\n   * The ID of the task to retrieve\n   */\n  taskId: string;\n}",
+    "TaskGetOutput": "export interface TaskGetOutput {\n  task: {\n    id: string;\n    subject: string;\n    description: string;\n    status: \"pending\" | \"in_progress\" | \"completed\";\n    blocks: string[];\n    blockedBy: string[];\n  } | null;\n}",
+    "TaskListInput": "export interface TaskListInput {}\nexport interface WorkflowInput {\n  /**\n   * Self-contained workflow script. Must begin with `export const meta = { name, description, phases }` (pure literal, no computed values) followed by the script body using agent()/parallel()/pipeline()/phase().\n   */\n  script?: string;\n  /**\n   * Name of a predefined workflow (built-in or from .claude/workflows/). Resolves to a self-contained script.\n   */\n  name?: string;\n  /**\n   * Ignored \u2014 set the workflow description in the script's `meta` block.\n   */\n  description?: string;\n  /**\n   * Ignored \u2014 set the workflow title in the script's `meta` block.\n   */\n  title?: string;\n  /**\n   * Optional input value exposed to the script as the global `args`, verbatim. Pass arrays/objects as actual JSON values, NOT as a JSON-encoded string \u2014 a stringified list breaks `args.filter`/`args.map` in the script. Use for parameterized named workflows (e.g. a research question).\n   */\n  args?: {\n    [k: string]: unknown;\n  };\n  /**\n   * Path to a workflow script file on disk. Every Workflow invocation persists its script under the session directory and returns the path in the tool result. To iterate, edit that file with Write/Edit and re-invoke Workflow with the same `scriptPath` instead of re-sending the full script. Takes precedence over `script` and `name`.\n   */\n  scriptPath?: string;\n  /**\n   * Run ID of a prior Workflow invocation to resume from. The cache is positional: agent() calls replay from cache up to the first call that failed, no longer matches the earlier run (edited, added, removed or reordered) or never started in it; that call and every call after it run again, even when their own (prompt, opts) are unchanged. A call a usage limit refused, or one still running when the run stopped, usually runs again without ending reuse: finished calls after it still come from cache. Same-session only. Stop the prior run first (TaskStop) before resuming.\n   */\n  resumeFromRunId?: string;\n}",
+    "TaskListOutput": "export interface TaskListOutput {\n  tasks: {\n    id: string;\n    subject: string;\n    status: \"pending\" | \"in_progress\" | \"completed\";\n    owner?: string;\n    blockedBy: string[];\n  }[];\n}",
+    "TaskUpdateInput": "export interface TaskUpdateInput {\n  /**\n   * The ID of the task to update\n   */\n  taskId: string;\n  /**\n   * New subject for the task\n   */\n  subject?: string;\n  /**\n   * New description for the task\n   */\n  description?: string;\n  /**\n   * Present continuous form shown in spinner when in_progress (e.g., \"Running tests\")\n   */\n  activeForm?: string;\n  /**\n   * New status for the task\n   */\n  status?: (\"pending\" | \"in_progress\" | \"completed\") | \"deleted\";\n  /**\n   * Task IDs that this task blocks\n   */\n  addBlocks?: string[];\n  /**\n   * Task IDs that block this task\n   */\n  addBlockedBy?: string[];\n  /**\n   * New owner for the task\n   */\n  owner?: string;\n  /**\n   * Metadata keys to merge into the task. Set a key to null to delete it.\n   */\n  metadata?: {\n    [k: string]: unknown;\n  };\n}",
+    "TaskUpdateOutput": "export interface TaskUpdateOutput {\n  success: boolean;\n  taskId: string;\n  updatedFields: string[];\n  error?: string;\n  statusChange?: {\n    from: string;\n    to: string;\n  };\n}"
+  },
+  "version": {
+    "argv": [
+      "/run/user/1000/fnm_multishells/17054_1797811731983/bin/claude",
+      "--version"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": "2.1.352 (Claude Code)\n"
+  }
+}

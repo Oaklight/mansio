@@ -1,0 +1,24 @@
+{
+  "name": "session-306498e0",
+  "createdAt": 1797880320716,
+  "leadAgentId": "team-lead@session-306498e0",
+  "leadSessionId": "306498e0-ac2f-4524-a9b5-16f20cd77e63",
+  "leadProcess": {
+    "pid": 2018482,
+    "pidSpace": "pding-x1#pid:[4026531836]",
+    "claimedAt": 1797880320716,
+    "procStart": "6914771"
+  },
+  "members": [
+    {
+      "agentId": "team-lead@session-306498e0",
+      "name": "team-lead",
+      "agentType": "team-lead",
+      "joinedAt": 1797880320716,
+      "tmuxPaneId": "leader",
+      "cwd": "$HOME/projects",
+      "subscriptions": [],
+      "backendType": "in-process"
+    }
+  ]
+}
