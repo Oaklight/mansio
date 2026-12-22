@@ -708,8 +708,11 @@ processes ran as separate SSH-launched processes on buttercup over LAN TCP;
 no PostgreSQL client process ran on monolith. Both remote checkouts reported
 `remote_dirty=false`; cleanup checks `container_absent=true`,
 `host_a_work_root_absent=true`, `host_b_work_root_absent=true`;
-`password_recorded=false`, secret scan clean. Reference source hash:
-`src/mansio_v1/mailbox.py` sha256
+`password_recorded=false`.  Secret-check wording: the automated controller
+guard refuses to write the JSON if the ephemeral password substring appears
+and records `password_recorded=false`; it is not a general-purpose secret
+scanner, though the committed result artifacts were inspected clean.
+Reference source hash: `src/mansio_v1/mailbox.py` sha256
 `358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd`.
 
 **Preserved negative/harness evidence:** an initial clean run at commit
@@ -720,9 +723,10 @@ because the harness called stale-receipt operations before the 4000 ms lease
 had expired; `renew` legitimately succeeded (revision 2 -> 3), which shifted
 later revisions and caused the validator's stale/reclaim assertions to fail.
 That was a harness-ordering bug, not a PostgreSQL contract failure. The fixed
-study explicitly waits until `server_now_ms > lease_until_ms + 100` before
-stale operations and validates that ordering. Both the failed and clean
-artifacts are committed.
+live flow waits with `--margin-ms 100` so `server_now_ms >= lease_until_ms +
+100` before stale operations; the validator's ordering check is
+`server_now_ms > lease_until_ms` (the live data exceed the stronger +100 ms
+margin). Both the failed and clean artifacts are committed.
 
 | Scenario | Result | Observed |
 | --- | --- | --- |
@@ -746,17 +750,38 @@ PYTHONPATH=src:. python3 -m pytest \
   research/backend_contract/test_replay_fencing_contract.py \
   research/backend_contract/tests/test_replay_helpers.py -q
 PYTHONPATH=src:. python3 -m research.backend_contract.run_replay_study \
-  --out research/backend_contract/results/replay_fault_study.json \
+  --out /tmp/mansio-h39-replay-repro.json \
   --host-a oaklight.monolith --host-a-ip 192.168.99.1 \
   --host-b oaklight.buttercup --host-b-ip 192.168.99.2 \
   --pg-port 55433 --proxy-port 55440 \
   --seeds 20261230,20261231,20270101
 ```
 
-PostgreSQL contract tests skip without `MANSIO_PG_DSN`; the controller starts
-and removes its own temporary container and pinned remote checkouts. The
-proxy listens only on buttercup loopback `127.0.0.1:55440` and forwards to
-monolith; the controller kills it by PID for the fault round.
+Using a temporary `--out` avoids overwriting the committed evidence; copy a
+reviewed rerun into `results/` only as a separately recorded artifact.  The
+controller starts and removes its own temporary container and pinned remote
+checkouts.  The proxy listens only on buttercup loopback `127.0.0.1:55440` and
+forwards to monolith; the controller kills it by PID for the fault round.
+
+Local PostgreSQL contract-test strategy: `test_replay_fencing_contract.py`
+skips its PostgreSQL parameter without `MANSIO_PG_DSN`.  CI (`verify.yml`)
+runs the replay helper and contract tests against a local
+`postgres:16-alpine` service with `MANSIO_PG_DSN` set; that is single-container
+CI contract coverage, not the cross-host monolith/buttercup TCP/proxy study,
+which still requires the two SSH hosts and is not run in CI.
+
+Validator/provenance notes (scripts and results left unchanged so recorded
+`script_sha256` values and `SHA256SUMS` remain valid): the TCP-cut validator
+checks `server_now_ms > lease_until_ms` while the live flow waits for the
+stronger lease + 100 ms margin; the renew-wins validator checks that the row
+lease equals the renewed receipt lease and revision 3 (the live rows show the
+lease extension; a separate strict `new_lease > old_lease` assertion is not
+encoded); missing-image is detected and recorded as a setup error and the
+runner proceeds through cleanup rather than early-aborting (no successful
+study result is claimed; `all_ok=false`); a redundant ack-wins compatibility
+check is harmless; and the 150 ms lease tests are timing-sensitive under heavy
+load.  The predeclared abort/preserve language is therefore implemented as
+preserve/record failure rather than early abort for the missing-image path.
 
 **Caveats / negative-equivalence result:** bounded contract
 parity/equivalence only; no performance, availability, fairness, partition
