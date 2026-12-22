@@ -1,0 +1,1496 @@
+{
+  "A_native": {
+    "arm_dir": "research/claude_native_compare/results_iteration2/A_native",
+    "bad_commits": [],
+    "bad_paths": [
+      {
+        "binding": "entry_commit_valid",
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entry_id": "evidence/T4_durability_primitives.json#0:0",
+        "file": "evidence/T4_durability_primitives.json",
+        "normalized_path": "common/persistence/historyStore.go",
+        "repo": "temporalio/temporal",
+        "source_path": "common/persistence/historyStore.go",
+        "status": 404,
+        "task_id": "T4_durability_primitives",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/common/persistence/historyStore.go"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entry_id": "evidence/T4_durability_primitives.json#0:0",
+        "file": "evidence/T4_durability_primitives.json",
+        "normalized_path": "service/history/shardContext.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/history/shardContext.go",
+        "status": 404,
+        "task_id": "T4_durability_primitives",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/service/history/shardContext.go"
+      }
+    ],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "entries": [
+          {
+            "entry_id": "evidence/T7_agent_protocols.json#0:1",
+            "file": "evidence/T7_agent_protocols.json",
+            "task_id": "T7_agent_protocols"
+          }
+        ],
+        "repo": "a2aproject/A2A",
+        "status": 200,
+        "url": "https://github.com/a2aproject/A2A/commit/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9"
+      },
+      {
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "entries": [
+          {
+            "entry_id": "evidence/T3_distributed_actors.json#0:1",
+            "file": "evidence/T3_distributed_actors.json",
+            "task_id": "T3_distributed_actors"
+          }
+        ],
+        "repo": "akka/akka",
+        "status": 200,
+        "url": "https://github.com/akka/akka/commit/5766a34d1b2ed71805f2f518db03836a205a6749"
+      },
+      {
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "entries": [
+          {
+            "entry_id": "evidence/T7_agent_protocols.json#0:0",
+            "file": "evidence/T7_agent_protocols.json",
+            "task_id": "T7_agent_protocols"
+          }
+        ],
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "status": 200,
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/4f01812225e7f3862d9ebf19de6b8e173e253102"
+      },
+      {
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "entries": [
+          {
+            "entry_id": "evidence/T4_durability_primitives.json#0:1",
+            "file": "evidence/T4_durability_primitives.json",
+            "task_id": "T4_durability_primitives"
+          }
+        ],
+        "repo": "nats-io/nats-server",
+        "status": 200,
+        "url": "https://github.com/nats-io/nats-server/commit/99d56b4888e14d33fa42bae3cf9cc3e81607291f"
+      },
+      {
+        "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+        "entries": [
+          {
+            "entry_id": "evidence/T3_distributed_actors.json#0:0",
+            "file": "evidence/T3_distributed_actors.json",
+            "task_id": "T3_distributed_actors"
+          }
+        ],
+        "repo": "ray-project/ray",
+        "status": 200,
+        "url": "https://github.com/ray-project/ray/commit/70b5dda35d9703e05a3db443ba9b9e04470fcc63"
+      },
+      {
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entries": [
+          {
+            "entry_id": "evidence/T4_durability_primitives.json#0:0",
+            "file": "evidence/T4_durability_primitives.json",
+            "task_id": "T4_durability_primitives"
+          }
+        ],
+        "repo": "temporalio/temporal",
+        "status": 200,
+        "url": "https://github.com/temporalio/temporal/commit/bfe4c2477330620d88e02345543117d6bd0757bf"
+      }
+    ],
+    "commit_checks_count": 6,
+    "commit_strings_checked": 14,
+    "evidence_files": [
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T1_durable_workflows.json",
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T2_message_brokers.json",
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T3_distributed_actors.json",
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T4_durability_primitives.json",
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T5_multi_agent_frameworks.json",
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T6_minimalist_swarms.json",
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T7_agent_protocols.json",
+      "research/claude_native_compare/results_iteration2/A_native/evidence/T8_synthesis.json"
+    ],
+    "invalid_commit_entries": 0,
+    "invalid_commits": [],
+    "path_checks_count": 31,
+    "per_entry_binding": true,
+    "repo_entries": 14,
+    "report_chars": 4778,
+    "report_exists": true,
+    "repository_entries": 14,
+    "repository_entries_detail": [
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:0",
+        "file": "evidence/T1_durable_workflows.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "temporalio/temporal",
+        "task_id": "T1_durable_workflows",
+        "unresolved_paths": 2
+      },
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:1",
+        "file": "evidence/T1_durable_workflows.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "cadence-workflow/cadence",
+        "task_id": "T1_durable_workflows",
+        "unresolved_paths": 2
+      },
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:0",
+        "file": "evidence/T2_message_brokers.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "nats-io/nats-server",
+        "task_id": "T2_message_brokers",
+        "unresolved_paths": 2
+      },
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:1",
+        "file": "evidence/T2_message_brokers.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "rabbitmq/rabbitmq-server",
+        "task_id": "T2_message_brokers",
+        "unresolved_paths": 2
+      },
+      {
+        "bad_paths": 0,
+        "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+        "commit_status": "valid",
+        "entry_id": "evidence/T3_distributed_actors.json#0:0",
+        "file": "evidence/T3_distributed_actors.json",
+        "path_checks": 2,
+        "ref": "master",
+        "repo": "ray-project/ray",
+        "task_id": "T3_distributed_actors",
+        "unresolved_paths": 1
+      },
+      {
+        "bad_paths": 0,
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "commit_status": "valid",
+        "entry_id": "evidence/T3_distributed_actors.json#0:1",
+        "file": "evidence/T3_distributed_actors.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "akka/akka",
+        "task_id": "T3_distributed_actors",
+        "unresolved_paths": 2
+      },
+      {
+        "bad_paths": 2,
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "commit_status": "valid",
+        "entry_id": "evidence/T4_durability_primitives.json#0:0",
+        "file": "evidence/T4_durability_primitives.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "temporalio/temporal",
+        "task_id": "T4_durability_primitives",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "commit_status": "valid",
+        "entry_id": "evidence/T4_durability_primitives.json#0:1",
+        "file": "evidence/T4_durability_primitives.json",
+        "path_checks": 1,
+        "ref": "main",
+        "repo": "nats-io/nats-server",
+        "task_id": "T4_durability_primitives",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:0",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "path_checks": 3,
+        "ref": "unverified",
+        "repo": "microsoft/autogen",
+        "task_id": "T5_multi_agent_frameworks",
+        "unresolved_paths": 3
+      },
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:1",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "path_checks": 3,
+        "ref": "unverified",
+        "repo": "langchain-ai/langgraph",
+        "task_id": "T5_multi_agent_frameworks",
+        "unresolved_paths": 3
+      },
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:0",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "path_checks": 3,
+        "ref": "unverified",
+        "repo": "crewAIInc/crewAI",
+        "task_id": "T6_minimalist_swarms",
+        "unresolved_paths": 3
+      },
+      {
+        "bad_paths": 0,
+        "commit": "unverified",
+        "commit_status": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:1",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "path_checks": 3,
+        "ref": "unverified",
+        "repo": "openai/swarm",
+        "task_id": "T6_minimalist_swarms",
+        "unresolved_paths": 3
+      },
+      {
+        "bad_paths": 0,
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "commit_status": "valid",
+        "entry_id": "evidence/T7_agent_protocols.json#0:0",
+        "file": "evidence/T7_agent_protocols.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "task_id": "T7_agent_protocols",
+        "unresolved_paths": 2
+      },
+      {
+        "bad_paths": 0,
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "commit_status": "valid",
+        "entry_id": "evidence/T7_agent_protocols.json#0:1",
+        "file": "evidence/T7_agent_protocols.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "a2aproject/A2A",
+        "task_id": "T7_agent_protocols",
+        "unresolved_paths": 2
+      }
+    ],
+    "unique_repos": 12,
+    "unique_urls": 12,
+    "unresolved_paths": [
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:0",
+        "file": "evidence/T1_durable_workflows.json",
+        "normalized_path": "service/history/historyEngine.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/history/historyEngine.go",
+        "status": "unverified_no_commit",
+        "task_id": "T1_durable_workflows"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:0",
+        "file": "evidence/T1_durable_workflows.json",
+        "normalized_path": "common/persistence/dataInterfaces.go",
+        "repo": "temporalio/temporal",
+        "source_path": "common/persistence/dataInterfaces.go",
+        "status": "unverified_no_commit",
+        "task_id": "T1_durable_workflows"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:1",
+        "file": "evidence/T1_durable_workflows.json",
+        "normalized_path": "service/history/historyEngine.go",
+        "repo": "cadence-workflow/cadence",
+        "source_path": "service/history/historyEngine.go",
+        "status": "unverified_no_commit",
+        "task_id": "T1_durable_workflows"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:1",
+        "file": "evidence/T1_durable_workflows.json",
+        "normalized_path": "common/persistence/dataStoreInterfaces.go",
+        "repo": "cadence-workflow/cadence",
+        "source_path": "common/persistence/dataStoreInterfaces.go",
+        "status": "unverified_no_commit",
+        "task_id": "T1_durable_workflows"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:0",
+        "file": "evidence/T2_message_brokers.json",
+        "normalized_path": "server/jetstream_cluster.go",
+        "repo": "nats-io/nats-server",
+        "source_path": "server/jetstream_cluster.go",
+        "status": "unverified_no_commit",
+        "task_id": "T2_message_brokers"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:0",
+        "file": "evidence/T2_message_brokers.json",
+        "normalized_path": "server/stream.go",
+        "repo": "nats-io/nats-server",
+        "source_path": "server/stream.go",
+        "status": "unverified_no_commit",
+        "task_id": "T2_message_brokers"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:1",
+        "file": "evidence/T2_message_brokers.json",
+        "normalized_path": "deps/rabbit/src/rabbit_queue_type.erl",
+        "repo": "rabbitmq/rabbitmq-server",
+        "source_path": "deps/rabbit/src/rabbit_queue_type.erl",
+        "status": "unverified_no_commit",
+        "task_id": "T2_message_brokers"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:1",
+        "file": "evidence/T2_message_brokers.json",
+        "normalized_path": "deps/rabbitmq_stream/src/",
+        "repo": "rabbitmq/rabbitmq-server",
+        "source_path": "deps/rabbitmq_stream/src/",
+        "status": "unverified_no_commit",
+        "task_id": "T2_message_brokers"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+        "entry_id": "evidence/T3_distributed_actors.json#0:0",
+        "file": "evidence/T3_distributed_actors.json",
+        "normalized_path": "src/ray/gcs/gcs_server/",
+        "repo": "ray-project/ray",
+        "source_path": "src/ray/gcs/gcs_server/",
+        "status": "unresolved_directory",
+        "task_id": "T3_distributed_actors"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "entry_id": "evidence/T3_distributed_actors.json#0:1",
+        "file": "evidence/T3_distributed_actors.json",
+        "normalized_path": "akka-actor/src/main/scala/akka/actor/",
+        "repo": "akka/akka",
+        "source_path": "akka-actor/src/main/scala/akka/actor/",
+        "status": "unresolved_directory",
+        "task_id": "T3_distributed_actors"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "entry_id": "evidence/T3_distributed_actors.json#0:1",
+        "file": "evidence/T3_distributed_actors.json",
+        "normalized_path": "akka-cluster/src/main/scala/akka/cluster/",
+        "repo": "akka/akka",
+        "source_path": "akka-cluster/src/main/scala/akka/cluster/",
+        "status": "unresolved_directory",
+        "task_id": "T3_distributed_actors"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:0",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "normalized_path": "autogen/agentchat/groupchat.py",
+        "repo": "microsoft/autogen",
+        "source_path": "autogen/agentchat/groupchat.py",
+        "status": "unverified_no_commit",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:0",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "normalized_path": "autogen/runtime.py",
+        "repo": "microsoft/autogen",
+        "source_path": "autogen/runtime.py",
+        "status": "unverified_no_commit",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:0",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "normalized_path": "README.md",
+        "repo": "microsoft/autogen",
+        "source_path": "README.md",
+        "status": "unverified_no_commit",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:1",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "normalized_path": "libs/langgraph/langgraph/graph/state.py",
+        "repo": "langchain-ai/langgraph",
+        "source_path": "libs/langgraph/langgraph/graph/state.py",
+        "status": "unverified_no_commit",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:1",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "normalized_path": "libs/checkpoint/langgraph/checkpoint/base.py",
+        "repo": "langchain-ai/langgraph",
+        "source_path": "libs/checkpoint/langgraph/checkpoint/base.py",
+        "status": "unverified_no_commit",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:1",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "normalized_path": "README.md",
+        "repo": "langchain-ai/langgraph",
+        "source_path": "README.md",
+        "status": "unverified_no_commit",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:0",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "normalized_path": "src/crewai/crew.py",
+        "repo": "crewAIInc/crewAI",
+        "source_path": "src/crewai/crew.py",
+        "status": "unverified_no_commit",
+        "task_id": "T6_minimalist_swarms"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:0",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "normalized_path": "src/crewai/agent.py",
+        "repo": "crewAIInc/crewAI",
+        "source_path": "src/crewai/agent.py",
+        "status": "unverified_no_commit",
+        "task_id": "T6_minimalist_swarms"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:0",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "normalized_path": "src/crewai/task.py",
+        "repo": "crewAIInc/crewAI",
+        "source_path": "src/crewai/task.py",
+        "status": "unverified_no_commit",
+        "task_id": "T6_minimalist_swarms"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:1",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "normalized_path": "swarm/core.py",
+        "repo": "openai/swarm",
+        "source_path": "swarm/core.py",
+        "status": "unverified_no_commit",
+        "task_id": "T6_minimalist_swarms"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:1",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "normalized_path": "swarm/types.py",
+        "repo": "openai/swarm",
+        "source_path": "swarm/types.py",
+        "status": "unverified_no_commit",
+        "task_id": "T6_minimalist_swarms"
+      },
+      {
+        "binding": "entry_commit_unverified",
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:1",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "normalized_path": "README.md",
+        "repo": "openai/swarm",
+        "source_path": "README.md",
+        "status": "unverified_no_commit",
+        "task_id": "T6_minimalist_swarms"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "entry_id": "evidence/T7_agent_protocols.json#0:0",
+        "file": "evidence/T7_agent_protocols.json",
+        "normalized_path": "specification/",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "source_path": "specification/",
+        "status": "unresolved_directory",
+        "task_id": "T7_agent_protocols"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "entry_id": "evidence/T7_agent_protocols.json#0:0",
+        "file": "evidence/T7_agent_protocols.json",
+        "normalized_path": "schema/",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "source_path": "schema/",
+        "status": "unresolved_directory",
+        "task_id": "T7_agent_protocols"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "entry_id": "evidence/T7_agent_protocols.json#0:1",
+        "file": "evidence/T7_agent_protocols.json",
+        "normalized_path": "specification/",
+        "repo": "a2aproject/A2A",
+        "source_path": "specification/",
+        "status": "unresolved_directory",
+        "task_id": "T7_agent_protocols"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "entry_id": "evidence/T7_agent_protocols.json#0:1",
+        "file": "evidence/T7_agent_protocols.json",
+        "normalized_path": "samples/",
+        "repo": "a2aproject/A2A",
+        "source_path": "samples/",
+        "status": "unresolved_directory",
+        "task_id": "T7_agent_protocols"
+      }
+    ],
+    "unresolved_paths_count": 27,
+    "unverified_commit_entries": 8,
+    "unverified_commits": [
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:0",
+        "file": "evidence/T1_durable_workflows.json",
+        "ref": "main",
+        "repo": "temporalio/temporal",
+        "task_id": "T1_durable_workflows"
+      },
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T1_durable_workflows.json#0:1",
+        "file": "evidence/T1_durable_workflows.json",
+        "ref": "main",
+        "repo": "cadence-workflow/cadence",
+        "task_id": "T1_durable_workflows"
+      },
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:0",
+        "file": "evidence/T2_message_brokers.json",
+        "ref": "main",
+        "repo": "nats-io/nats-server",
+        "task_id": "T2_message_brokers"
+      },
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T2_message_brokers.json#0:1",
+        "file": "evidence/T2_message_brokers.json",
+        "ref": "main",
+        "repo": "rabbitmq/rabbitmq-server",
+        "task_id": "T2_message_brokers"
+      },
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:0",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "ref": "unverified",
+        "repo": "microsoft/autogen",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T5_multi_agent_frameworks.json#0:1",
+        "file": "evidence/T5_multi_agent_frameworks.json",
+        "ref": "unverified",
+        "repo": "langchain-ai/langgraph",
+        "task_id": "T5_multi_agent_frameworks"
+      },
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:0",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "ref": "unverified",
+        "repo": "crewAIInc/crewAI",
+        "task_id": "T6_minimalist_swarms"
+      },
+      {
+        "commit": "unverified",
+        "entry_id": "evidence/T6_minimalist_swarms.json#0:1",
+        "file": "evidence/T6_minimalist_swarms.json",
+        "ref": "unverified",
+        "repo": "openai/swarm",
+        "task_id": "T6_minimalist_swarms"
+      }
+    ],
+    "url_status": {
+      "https://github.com/a2aproject/A2A": 200,
+      "https://github.com/akka/akka": 200,
+      "https://github.com/cadence-workflow/cadence": 200,
+      "https://github.com/crewAIInc/crewAI": 200,
+      "https://github.com/langchain-ai/langgraph": 200,
+      "https://github.com/microsoft/autogen": 200,
+      "https://github.com/modelcontextprotocol/modelcontextprotocol": 200,
+      "https://github.com/nats-io/nats-server": 200,
+      "https://github.com/openai/swarm": 200,
+      "https://github.com/rabbitmq/rabbitmq-server": 200,
+      "https://github.com/ray-project/ray": 200,
+      "https://github.com/temporalio/temporal": 200
+    }
+  },
+  "A_recovery": {
+    "arm_dir": "research/claude_native_compare/results_iteration2/A_recovery",
+    "bad_commits": [],
+    "bad_paths": [],
+    "bad_urls": {},
+    "commit_checks": [],
+    "commit_checks_count": 0,
+    "commit_strings_checked": 0,
+    "evidence_files": [],
+    "invalid_commit_entries": 0,
+    "invalid_commits": [],
+    "path_checks_count": 0,
+    "per_entry_binding": true,
+    "repo_entries": 0,
+    "report_chars": 0,
+    "report_exists": false,
+    "repository_entries": 0,
+    "repository_entries_detail": [],
+    "unique_repos": 0,
+    "unique_urls": 0,
+    "unresolved_paths": [],
+    "unresolved_paths_count": 0,
+    "unverified_commit_entries": 0,
+    "unverified_commits": [],
+    "url_status": {}
+  },
+  "B_mansio": {
+    "arm_dir": "research/claude_native_compare/results_iteration2/B_mansio",
+    "bad_commits": [],
+    "bad_paths": [
+      {
+        "binding": "entry_commit_valid",
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entry_id": "artifacts/T4_durability_primitives.json#0:0",
+        "file": "artifacts/T4_durability_primitives.json",
+        "normalized_path": "service/history/historyEngine.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/history/historyEngine.go:1-30",
+        "status": 404,
+        "task_id": "T4_durability_primitives",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/service/history/historyEngine.go"
+      }
+    ],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "entries": [
+          {
+            "entry_id": "artifacts/T7_agent_protocols.json#0:1",
+            "file": "artifacts/T7_agent_protocols.json",
+            "task_id": "T7_agent_protocols"
+          }
+        ],
+        "repo": "a2aproject/A2A",
+        "status": 200,
+        "url": "https://github.com/a2aproject/A2A/commit/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9"
+      },
+      {
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "entries": [
+          {
+            "entry_id": "artifacts/T3_distributed_actors.json#0:1",
+            "file": "artifacts/T3_distributed_actors.json",
+            "task_id": "T3_distributed_actors"
+          }
+        ],
+        "repo": "akka/akka",
+        "status": 200,
+        "url": "https://github.com/akka/akka/commit/5766a34d1b2ed71805f2f518db03836a205a6749"
+      },
+      {
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "entries": [
+          {
+            "entry_id": "artifacts/T1_durable_workflows.json#0:1",
+            "file": "artifacts/T1_durable_workflows.json",
+            "task_id": "T1_durable_workflows"
+          }
+        ],
+        "repo": "cadence-workflow/cadence",
+        "status": 200,
+        "url": "https://github.com/cadence-workflow/cadence/commit/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c"
+      },
+      {
+        "commit": "8df499d4715f12124c723a37b0c4a45b9b717a61",
+        "entries": [
+          {
+            "entry_id": "artifacts/T6_minimalist_swarms.json#0:0",
+            "file": "artifacts/T6_minimalist_swarms.json",
+            "task_id": "T6_minimalist_swarms"
+          }
+        ],
+        "repo": "crewAIInc/crewAI",
+        "status": 200,
+        "url": "https://github.com/crewAIInc/crewAI/commit/8df499d4715f12124c723a37b0c4a45b9b717a61"
+      },
+      {
+        "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "entries": [
+          {
+            "entry_id": "artifacts/T5_multi_agent_frameworks.json#0:1",
+            "file": "artifacts/T5_multi_agent_frameworks.json",
+            "task_id": "T5_multi_agent_frameworks"
+          }
+        ],
+        "repo": "langchain-ai/langgraph",
+        "status": 200,
+        "url": "https://github.com/langchain-ai/langgraph/commit/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e"
+      },
+      {
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "entries": [
+          {
+            "entry_id": "artifacts/T5_multi_agent_frameworks.json#0:0",
+            "file": "artifacts/T5_multi_agent_frameworks.json",
+            "task_id": "T5_multi_agent_frameworks"
+          }
+        ],
+        "repo": "microsoft/autogen",
+        "status": 200,
+        "url": "https://github.com/microsoft/autogen/commit/8390985108cb1e3881f5f7297765758d8ad2540c"
+      },
+      {
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "entries": [
+          {
+            "entry_id": "artifacts/T7_agent_protocols.json#0:0",
+            "file": "artifacts/T7_agent_protocols.json",
+            "task_id": "T7_agent_protocols"
+          }
+        ],
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "status": 200,
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/4f01812225e7f3862d9ebf19de6b8e173e253102"
+      },
+      {
+        "commit": "5919e2bb31ba21cd3f3da4f148f5f5cd44e1faf7",
+        "entries": [
+          {
+            "entry_id": "artifacts/T2_message_brokers.json#0:0",
+            "file": "artifacts/T2_message_brokers.json",
+            "task_id": "T2_message_brokers"
+          }
+        ],
+        "repo": "nats-io/nats-server",
+        "status": 200,
+        "url": "https://github.com/nats-io/nats-server/commit/5919e2bb31ba21cd3f3da4f148f5f5cd44e1faf7"
+      },
+      {
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "entries": [
+          {
+            "entry_id": "artifacts/T4_durability_primitives.json#0:1",
+            "file": "artifacts/T4_durability_primitives.json",
+            "task_id": "T4_durability_primitives"
+          }
+        ],
+        "repo": "nats-io/nats-server",
+        "status": 200,
+        "url": "https://github.com/nats-io/nats-server/commit/99d56b4888e14d33fa42bae3cf9cc3e81607291f"
+      },
+      {
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "entries": [
+          {
+            "entry_id": "artifacts/T6_minimalist_swarms.json#0:1",
+            "file": "artifacts/T6_minimalist_swarms.json",
+            "task_id": "T6_minimalist_swarms"
+          }
+        ],
+        "repo": "openai/swarm",
+        "status": 200,
+        "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
+      },
+      {
+        "commit": "9ece0b3d054e805f36f769de1b0412b94cdc7244",
+        "entries": [
+          {
+            "entry_id": "artifacts/T2_message_brokers.json#0:1",
+            "file": "artifacts/T2_message_brokers.json",
+            "task_id": "T2_message_brokers"
+          }
+        ],
+        "repo": "rabbitmq/rabbitmq-server",
+        "status": 200,
+        "url": "https://github.com/rabbitmq/rabbitmq-server/commit/9ece0b3d054e805f36f769de1b0412b94cdc7244"
+      },
+      {
+        "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+        "entries": [
+          {
+            "entry_id": "artifacts/T3_distributed_actors.json#0:0",
+            "file": "artifacts/T3_distributed_actors.json",
+            "task_id": "T3_distributed_actors"
+          }
+        ],
+        "repo": "ray-project/ray",
+        "status": 200,
+        "url": "https://github.com/ray-project/ray/commit/70b5dda35d9703e05a3db443ba9b9e04470fcc63"
+      },
+      {
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entries": [
+          {
+            "entry_id": "artifacts/T1_durable_workflows.json#0:0",
+            "file": "artifacts/T1_durable_workflows.json",
+            "task_id": "T1_durable_workflows"
+          },
+          {
+            "entry_id": "artifacts/T4_durability_primitives.json#0:0",
+            "file": "artifacts/T4_durability_primitives.json",
+            "task_id": "T4_durability_primitives"
+          }
+        ],
+        "repo": "temporalio/temporal",
+        "status": 200,
+        "url": "https://github.com/temporalio/temporal/commit/bfe4c2477330620d88e02345543117d6bd0757bf"
+      }
+    ],
+    "commit_checks_count": 13,
+    "commit_strings_checked": 14,
+    "evidence_files": [
+      "research/claude_native_compare/results_iteration2/B_mansio/artifacts/T1_durable_workflows.json",
+      "research/claude_native_compare/results_iteration2/B_mansio/artifacts/T2_message_brokers.json",
+      "research/claude_native_compare/results_iteration2/B_mansio/artifacts/T3_distributed_actors.json",
+      "research/claude_native_compare/results_iteration2/B_mansio/artifacts/T4_durability_primitives.json",
+      "research/claude_native_compare/results_iteration2/B_mansio/artifacts/T5_multi_agent_frameworks.json",
+      "research/claude_native_compare/results_iteration2/B_mansio/artifacts/T6_minimalist_swarms.json",
+      "research/claude_native_compare/results_iteration2/B_mansio/artifacts/T7_agent_protocols.json"
+    ],
+    "invalid_commit_entries": 0,
+    "invalid_commits": [],
+    "path_checks_count": 29,
+    "per_entry_binding": true,
+    "repo_entries": 14,
+    "report_chars": 0,
+    "report_exists": false,
+    "repository_entries": 14,
+    "repository_entries_detail": [
+      {
+        "bad_paths": 0,
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T1_durable_workflows.json#0:0",
+        "file": "artifacts/T1_durable_workflows.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "temporalio/temporal",
+        "task_id": "T1_durable_workflows",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "9a5c0319bb4a8ecd3f41249820e39dc1f113d87c",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T1_durable_workflows.json#0:1",
+        "file": "artifacts/T1_durable_workflows.json",
+        "path_checks": 2,
+        "ref": "v1.4.7-prerelease01",
+        "repo": "cadence-workflow/cadence",
+        "task_id": "T1_durable_workflows",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "5919e2bb31ba21cd3f3da4f148f5f5cd44e1faf7",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T2_message_brokers.json#0:0",
+        "file": "artifacts/T2_message_brokers.json",
+        "path_checks": 3,
+        "ref": "v2.12.9",
+        "repo": "nats-io/nats-server",
+        "task_id": "T2_message_brokers",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "9ece0b3d054e805f36f769de1b0412b94cdc7244",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T2_message_brokers.json#0:1",
+        "file": "artifacts/T2_message_brokers.json",
+        "path_checks": 2,
+        "ref": "v4.4.2",
+        "repo": "rabbitmq/rabbitmq-server",
+        "task_id": "T2_message_brokers",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T3_distributed_actors.json#0:0",
+        "file": "artifacts/T3_distributed_actors.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "ray-project/ray",
+        "task_id": "T3_distributed_actors",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "5766a34d1b2ed71805f2f518db03836a205a6749",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T3_distributed_actors.json#0:1",
+        "file": "artifacts/T3_distributed_actors.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "akka/akka",
+        "task_id": "T3_distributed_actors",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 1,
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T4_durability_primitives.json#0:0",
+        "file": "artifacts/T4_durability_primitives.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "temporalio/temporal",
+        "task_id": "T4_durability_primitives",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T4_durability_primitives.json#0:1",
+        "file": "artifacts/T4_durability_primitives.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "nats-io/nats-server",
+        "task_id": "T4_durability_primitives",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "8390985108cb1e3881f5f7297765758d8ad2540c",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T5_multi_agent_frameworks.json#0:0",
+        "file": "artifacts/T5_multi_agent_frameworks.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "microsoft/autogen",
+        "task_id": "T5_multi_agent_frameworks",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T5_multi_agent_frameworks.json#0:1",
+        "file": "artifacts/T5_multi_agent_frameworks.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "langchain-ai/langgraph",
+        "task_id": "T5_multi_agent_frameworks",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "8df499d4715f12124c723a37b0c4a45b9b717a61",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T6_minimalist_swarms.json#0:0",
+        "file": "artifacts/T6_minimalist_swarms.json",
+        "path_checks": 2,
+        "ref": "v1.10.0.1",
+        "repo": "crewAIInc/crewAI",
+        "task_id": "T6_minimalist_swarms",
+        "unresolved_paths": 1
+      },
+      {
+        "bad_paths": 0,
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T6_minimalist_swarms.json#0:1",
+        "file": "artifacts/T6_minimalist_swarms.json",
+        "path_checks": 3,
+        "ref": "main",
+        "repo": "openai/swarm",
+        "task_id": "T6_minimalist_swarms",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "4f01812225e7f3862d9ebf19de6b8e173e253102",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T7_agent_protocols.json#0:0",
+        "file": "artifacts/T7_agent_protocols.json",
+        "path_checks": 2,
+        "ref": "HEAD",
+        "repo": "modelcontextprotocol/modelcontextprotocol",
+        "task_id": "T7_agent_protocols",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "bdd9c9edfaeb11c33714fee059bd73c65ddda4d9",
+        "commit_status": "valid",
+        "entry_id": "artifacts/T7_agent_protocols.json#0:1",
+        "file": "artifacts/T7_agent_protocols.json",
+        "path_checks": 1,
+        "ref": "HEAD",
+        "repo": "a2aproject/A2A",
+        "task_id": "T7_agent_protocols",
+        "unresolved_paths": 0
+      }
+    ],
+    "unique_repos": 12,
+    "unique_urls": 34,
+    "unresolved_paths": [
+      {
+        "binding": "entry_commit_valid",
+        "commit": "8df499d4715f12124c723a37b0c4a45b9b717a61",
+        "entry_id": "artifacts/T6_minimalist_swarms.json#0:0",
+        "file": "artifacts/T6_minimalist_swarms.json",
+        "normalized_path": "lib/crewai",
+        "repo": "crewAIInc/crewAI",
+        "source_path": "lib/crewai:directory",
+        "status": "unresolved_directory",
+        "task_id": "T6_minimalist_swarms"
+      }
+    ],
+    "unresolved_paths_count": 1,
+    "unverified_commit_entries": 0,
+    "unverified_commits": [],
+    "url_status": {
+      "https://api.github.com/search/repositories?q=agent+swarm+shared+queue+minimalist&per_page=3": 200,
+      "https://github.com/a2aproject/A2A": 200,
+      "https://github.com/akka/akka": 200,
+      "https://github.com/cadence-workflow/cadence": 200,
+      "https://github.com/crewAIInc/crewAI": 200,
+      "https://github.com/langchain-ai/langgraph": 200,
+      "https://github.com/microsoft/autogen": 200,
+      "https://github.com/modelcontextprotocol/modelcontextprotocol": 200,
+      "https://github.com/nats-io/nats-server": 200,
+      "https://github.com/openai/swarm": 200,
+      "https://github.com/rabbitmq/rabbitmq-server": 200,
+      "https://github.com/ray-project/ray": 200,
+      "https://github.com/temporalio/temporal": 200,
+      "https://raw.githubusercontent.com/a2aproject/A2A/bdd9c9edfaeb11c33714fee059bd73c65ddda4d9/README.md": 200,
+      "https://raw.githubusercontent.com/akka/akka/5766a34d1b2ed71805f2f518db03836a205a6749/akka-actor/src/main/scala/akka/actor/Actor.scala": 200,
+      "https://raw.githubusercontent.com/akka/akka/5766a34d1b2ed71805f2f518db03836a205a6749/akka-cluster/src/main/scala/akka/cluster/Cluster.scala": 200,
+      "https://raw.githubusercontent.com/cadence-workflow/cadence/9a5c0319bb4a8ecd3f41249820e39dc1f113d87c/README.md": 200,
+      "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/README.md": 200,
+      "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/checkpoint/langgraph/checkpoint/base/__init__.py": 200,
+      "https://raw.githubusercontent.com/langchain-ai/langgraph/88bcebd3ffcc98d1ddc0ec80ce65283b8f43e99e/libs/langgraph/langgraph/graph/state.py": 200,
+      "https://raw.githubusercontent.com/microsoft/autogen/8390985108cb1e3881f5f7297765758d8ad2540c/README.md": 200,
+      "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/README.md": 200,
+      "https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/4f01812225e7f3862d9ebf19de6b8e173e253102/schema/2026-07-28/schema.ts": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/5919e2bb31ba21cd3f3da4f148f5f5cd44e1faf7/server/consumer.go": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/5919e2bb31ba21cd3f3da4f148f5f5cd44e1faf7/server/filestore.go": 200,
+      "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/jetstream_api.go": 200,
+      "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md": 200,
+      "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/swarm/core.py": 200,
+      "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/swarm/types.py": 200,
+      "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/9ece0b3d054e805f36f769de1b0412b94cdc7244/deps/rabbit/src/rabbit_fifo.erl": 200,
+      "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/9ece0b3d054e805f36f769de1b0412b94cdc7244/deps/rabbit/src/rabbit_queue_type.erl": 200,
+      "https://raw.githubusercontent.com/ray-project/ray/70b5dda35d9703e05a3db443ba9b9e04470fcc63/README.md": 200,
+      "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/README.md": 200,
+      "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/docs/architecture/README.md": 200
+    }
+  },
+  "B_recovery": {
+    "arm_dir": "research/claude_native_compare/results_iteration2/B_recovery",
+    "bad_commits": [],
+    "bad_paths": [],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "entries": [
+          {
+            "entry_id": "artifacts/R1_recovery_probe.json#0:0",
+            "file": "artifacts/R1_recovery_probe.json",
+            "task_id": "R1_recovery_probe"
+          }
+        ],
+        "repo": "openai/swarm",
+        "status": 200,
+        "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
+      }
+    ],
+    "commit_checks_count": 1,
+    "commit_strings_checked": 1,
+    "evidence_files": [
+      "research/claude_native_compare/results_iteration2/B_recovery/artifacts/R1_recovery_probe.json"
+    ],
+    "invalid_commit_entries": 0,
+    "invalid_commits": [],
+    "path_checks_count": 3,
+    "per_entry_binding": true,
+    "repo_entries": 1,
+    "report_chars": 0,
+    "report_exists": false,
+    "repository_entries": 1,
+    "repository_entries_detail": [
+      {
+        "bad_paths": 0,
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "commit_status": "valid",
+        "entry_id": "artifacts/R1_recovery_probe.json#0:0",
+        "file": "artifacts/R1_recovery_probe.json",
+        "path_checks": 3,
+        "ref": "main",
+        "repo": "openai/swarm",
+        "task_id": "R1_recovery_probe",
+        "unresolved_paths": 0
+      }
+    ],
+    "unique_repos": 1,
+    "unique_urls": 4,
+    "unresolved_paths": [],
+    "unresolved_paths_count": 0,
+    "unverified_commit_entries": 0,
+    "unverified_commits": [],
+    "url_status": {
+      "https://api.github.com/repos/openai/swarm": 200,
+      "https://api.github.com/repos/openai/swarm/commits/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22": 200,
+      "https://github.com/openai/swarm": 200,
+      "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md": 200
+    }
+  },
+  "C_hybrid": {
+    "arm_dir": "research/claude_native_compare/results_iteration2/C_hybrid",
+    "bad_commits": [],
+    "bad_paths": [
+      {
+        "binding": "entry_commit_valid",
+        "commit": "fdb090184e1f100d68321a3ebbe9f315d55dc362",
+        "entry_id": "evidence/T2_message_brokers.json#0:1",
+        "file": "evidence/T2_message_brokers.json",
+        "normalized_path": "deps/rabbit/src/rabbit_queue.erl",
+        "repo": "rabbitmq/rabbitmq-server",
+        "source_path": "deps/rabbit/src/rabbit_queue.erl:1-60",
+        "status": 404,
+        "task_id": "T2_message_brokers",
+        "url": "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/fdb090184e1f100d68321a3ebbe9f315d55dc362/deps/rabbit/src/rabbit_queue.erl"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "fdb090184e1f100d68321a3ebbe9f315d55dc362",
+        "entry_id": "evidence/T2_message_brokers.json#0:1",
+        "file": "evidence/T2_message_brokers.json",
+        "normalized_path": "deps/rabbit/docs/quorum-queues.md",
+        "repo": "rabbitmq/rabbitmq-server",
+        "source_path": "deps/rabbit/docs/quorum-queues.md:1-40",
+        "status": 404,
+        "task_id": "T2_message_brokers",
+        "url": "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/fdb090184e1f100d68321a3ebbe9f315d55dc362/deps/rabbit/docs/quorum-queues.md"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entry_id": "evidence/T4_durability_primitives.json#0:0",
+        "file": "evidence/T4_durability_primitives.json",
+        "normalized_path": "common/persistence",
+        "repo": "temporalio/temporal",
+        "source_path": "common/persistence:1-50",
+        "status": 404,
+        "task_id": "T4_durability_primitives",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/common/persistence"
+      },
+      {
+        "binding": "entry_commit_valid",
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entry_id": "evidence/T4_durability_primitives.json#0:0",
+        "file": "evidence/T4_durability_primitives.json",
+        "normalized_path": "service/history/historyEngine.go",
+        "repo": "temporalio/temporal",
+        "source_path": "service/history/historyEngine.go:1-80",
+        "status": 404,
+        "task_id": "T4_durability_primitives",
+        "url": "https://raw.githubusercontent.com/temporalio/temporal/bfe4c2477330620d88e02345543117d6bd0757bf/service/history/historyEngine.go"
+      }
+    ],
+    "bad_urls": {
+      "https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbit/docs/quorum-queues.md": 404
+    },
+    "commit_checks": [
+      {
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "entries": [
+          {
+            "entry_id": "evidence/T2_message_brokers.json#0:0",
+            "file": "evidence/T2_message_brokers.json",
+            "task_id": "T2_message_brokers"
+          },
+          {
+            "entry_id": "evidence/T4_durability_primitives.json#0:1",
+            "file": "evidence/T4_durability_primitives.json",
+            "task_id": "T4_durability_primitives"
+          }
+        ],
+        "repo": "nats-io/nats-server",
+        "status": 200,
+        "url": "https://github.com/nats-io/nats-server/commit/99d56b4888e14d33fa42bae3cf9cc3e81607291f"
+      },
+      {
+        "commit": "fdb090184e1f100d68321a3ebbe9f315d55dc362",
+        "entries": [
+          {
+            "entry_id": "evidence/T2_message_brokers.json#0:1",
+            "file": "evidence/T2_message_brokers.json",
+            "task_id": "T2_message_brokers"
+          }
+        ],
+        "repo": "rabbitmq/rabbitmq-server",
+        "status": 200,
+        "url": "https://github.com/rabbitmq/rabbitmq-server/commit/fdb090184e1f100d68321a3ebbe9f315d55dc362"
+      },
+      {
+        "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+        "entries": [
+          {
+            "entry_id": "evidence/T4_durability_primitives.json#0:2",
+            "file": "evidence/T4_durability_primitives.json",
+            "task_id": "T4_durability_primitives"
+          }
+        ],
+        "repo": "ray-project/ray",
+        "status": 200,
+        "url": "https://github.com/ray-project/ray/commit/70b5dda35d9703e05a3db443ba9b9e04470fcc63"
+      },
+      {
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "entries": [
+          {
+            "entry_id": "evidence/T4_durability_primitives.json#0:0",
+            "file": "evidence/T4_durability_primitives.json",
+            "task_id": "T4_durability_primitives"
+          }
+        ],
+        "repo": "temporalio/temporal",
+        "status": 200,
+        "url": "https://github.com/temporalio/temporal/commit/bfe4c2477330620d88e02345543117d6bd0757bf"
+      }
+    ],
+    "commit_checks_count": 4,
+    "commit_strings_checked": 5,
+    "evidence_files": [
+      "research/claude_native_compare/results_iteration2/C_hybrid/evidence/T2_message_brokers.json",
+      "research/claude_native_compare/results_iteration2/C_hybrid/evidence/T4_durability_primitives.json"
+    ],
+    "invalid_commit_entries": 0,
+    "invalid_commits": [],
+    "path_checks_count": 10,
+    "per_entry_binding": true,
+    "repo_entries": 5,
+    "report_chars": 0,
+    "report_exists": false,
+    "repository_entries": 5,
+    "repository_entries_detail": [
+      {
+        "bad_paths": 0,
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "commit_status": "valid",
+        "entry_id": "evidence/T2_message_brokers.json#0:0",
+        "file": "evidence/T2_message_brokers.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "nats-io/nats-server",
+        "task_id": "T2_message_brokers",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 2,
+        "commit": "fdb090184e1f100d68321a3ebbe9f315d55dc362",
+        "commit_status": "valid",
+        "entry_id": "evidence/T2_message_brokers.json#0:1",
+        "file": "evidence/T2_message_brokers.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "rabbitmq/rabbitmq-server",
+        "task_id": "T2_message_brokers",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 2,
+        "commit": "bfe4c2477330620d88e02345543117d6bd0757bf",
+        "commit_status": "valid",
+        "entry_id": "evidence/T4_durability_primitives.json#0:0",
+        "file": "evidence/T4_durability_primitives.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "temporalio/temporal",
+        "task_id": "T4_durability_primitives",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "commit_status": "valid",
+        "entry_id": "evidence/T4_durability_primitives.json#0:1",
+        "file": "evidence/T4_durability_primitives.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "nats-io/nats-server",
+        "task_id": "T4_durability_primitives",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "70b5dda35d9703e05a3db443ba9b9e04470fcc63",
+        "commit_status": "valid",
+        "entry_id": "evidence/T4_durability_primitives.json#0:2",
+        "file": "evidence/T4_durability_primitives.json",
+        "path_checks": 2,
+        "ref": "master",
+        "repo": "ray-project/ray",
+        "task_id": "T4_durability_primitives",
+        "unresolved_paths": 0
+      }
+    ],
+    "unique_repos": 4,
+    "unique_urls": 10,
+    "unresolved_paths": [],
+    "unresolved_paths_count": 0,
+    "unverified_commit_entries": 0,
+    "unverified_commits": [],
+    "url_status": {
+      "https://github.com/nats-io/nats-server": 200,
+      "https://github.com/nats-io/nats-server/blob/main/server/jetstream_api.go": 200,
+      "https://github.com/nats-io/nats-server/blob/main/server/jetstream_cluster.go": 200,
+      "https://github.com/nats-io/nats-server/tree/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server": 200,
+      "https://github.com/rabbitmq/rabbitmq-server": 200,
+      "https://github.com/rabbitmq/rabbitmq-server/blob/main/deps/rabbit/docs/quorum-queues.md": 404,
+      "https://github.com/ray-project/ray": 200,
+      "https://github.com/ray-project/ray/tree/70b5dda35d9703e05a3db443ba9b9e04470fcc63/src/ray/gcs": 200,
+      "https://github.com/temporalio/temporal": 200,
+      "https://github.com/temporalio/temporal/tree/bfe4c2477330620d88e02345543117d6bd0757bf/common/persistence": 200
+    }
+  },
+  "C_recovery": {
+    "arm_dir": "research/claude_native_compare/results_iteration2/C_recovery",
+    "bad_commits": [],
+    "bad_paths": [],
+    "bad_urls": {},
+    "commit_checks": [
+      {
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "entries": [
+          {
+            "entry_id": "evidence/R1_recovery_probe.json#0:0",
+            "file": "evidence/R1_recovery_probe.json",
+            "task_id": "R1_recovery_probe"
+          },
+          {
+            "entry_id": "artifacts/R1_recovery_probe.json#0:0",
+            "file": "artifacts/R1_recovery_probe.json",
+            "task_id": "R1_recovery_probe"
+          }
+        ],
+        "repo": "openai/swarm",
+        "status": 200,
+        "url": "https://github.com/openai/swarm/commit/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22"
+      }
+    ],
+    "commit_checks_count": 1,
+    "commit_strings_checked": 2,
+    "evidence_files": [
+      "research/claude_native_compare/results_iteration2/C_recovery/evidence/R1_recovery_probe.json",
+      "research/claude_native_compare/results_iteration2/C_recovery/artifacts/R1_recovery_probe.json"
+    ],
+    "invalid_commit_entries": 0,
+    "invalid_commits": [],
+    "path_checks_count": 4,
+    "per_entry_binding": true,
+    "repo_entries": 2,
+    "report_chars": 0,
+    "report_exists": false,
+    "repository_entries": 2,
+    "repository_entries_detail": [
+      {
+        "bad_paths": 0,
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "commit_status": "valid",
+        "entry_id": "evidence/R1_recovery_probe.json#0:0",
+        "file": "evidence/R1_recovery_probe.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "openai/swarm",
+        "task_id": "R1_recovery_probe",
+        "unresolved_paths": 0
+      },
+      {
+        "bad_paths": 0,
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "commit_status": "valid",
+        "entry_id": "artifacts/R1_recovery_probe.json#0:0",
+        "file": "artifacts/R1_recovery_probe.json",
+        "path_checks": 2,
+        "ref": "main",
+        "repo": "openai/swarm",
+        "task_id": "R1_recovery_probe",
+        "unresolved_paths": 0
+      }
+    ],
+    "unique_repos": 1,
+    "unique_urls": 2,
+    "unresolved_paths": [],
+    "unresolved_paths_count": 0,
+    "unverified_commit_entries": 0,
+    "unverified_commits": [],
+    "url_status": {
+      "https://api.github.com/repos/openai/swarm": 200,
+      "https://github.com/openai/swarm": 200
+    }
+  }
+}
