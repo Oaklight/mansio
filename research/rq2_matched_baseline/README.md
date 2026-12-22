@@ -113,3 +113,49 @@ Local analysis:
   violations. Bootstrap intervals are descriptive with small n.
 - Protocol implementation effort differs; CPU/wall differences are part of
   the matched baseline trade-off and are not hidden.
+
+## Supplementary small-scale experiment (unbalanced / bursty loads)
+
+Preregistered in `PREREGISTRATION_SUPPLEMENT.md` at frozen commit
+`a3fec5fe46f1216695bdb6459b92277382204318`; executed on the same
+Buttercup/Monolith hosts with the same matched baselines, timing, and
+deterministic producer for bursty arrivals.
+
+| Profile | Chains per project | Tasks (per-project) | Arrival | Per-project total work |
+| --- | --- | --- | --- | --- |
+| `supplement_unbalanced` | 6, 3, 3 | 48 (24/12/12) | eager | 240 ms / 120 ms / 120 ms |
+| `supplement_bursty` | 4, 4, 4 | 48 (16/16/16) | staggered waves 0/800/1600 ms | 160 ms each |
+
+| Profile | Protocol | Verified | Tasks/s | Wait p95 ms | Max project starvation gap ms | Isolation violations |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| supplement_unbalanced | minimal_project | 48 | 141.63 | 42.92 | 16.93 | 0 |
+| supplement_unbalanced | fair_sqlite | 48 | 140.41 | 45.71 | 19.84 | 0 |
+| supplement_unbalanced | mansio | 48 | 139.21 | 44.95 | 17.67 | 0 |
+| supplement_unbalanced | minimal_global | 48 | 145.06 | 45.88 | 15.61 | 39 (median) |
+| supplement_bursty | minimal_project | 48 | 12.97 | 1606.21 | 813.38 | 0 |
+| supplement_bursty | fair_sqlite | 48 | 12.98 | 1597.79 | 816.13 | 0 |
+| supplement_bursty | mansio | 48 | 12.96 | 1602.80 | 816.45 | 0 |
+| supplement_bursty | minimal_global | 48 | 12.96 | 1597.52 | 822.06 | 44 (median) |
+
+**Hypothesis verdicts (supplement, per host).**
+- **H1s: supported** on both hosts (30/30 compliant verified 48/48, 0 isolation/correctness violations; `minimal_global` 10/10 membership violations/host: Buttercup 150/315 cross/mismatch totals, Monolith 190/334).
+- **H2s: falsified** — max per-project starvation gap in `supplement_bursty` is ≈800–1530 ms (all 15/15 bursty trials/host exceed the preregistered 100 ms threshold; deterministic inter-wave gaps 800 ms dominate), while `supplement_unbalanced` satisfies the gap threshold. Equal-share completion counts (24/12/12 or 16/16/16) are trivial under full verification; the violation is timing-based, not total share.
+- **H3s: falsified** — paired `mansio - minimal_project` median deltas (10 supplement cells/host): max project starvation +1.29 ms BC [−0.01, 6.03] / +2.37 ms MO, wait p95 +1.76 ms BC / +1.06 ms MO, throughput −0.15 BC / −0.03 MO; CPU higher in every cell on both hosts. No matched improvement.
+
+Raw supplement artifacts are in `results_supplement/` (Buttercup
+`9e13768c...`, Monolith `a01aa91...`; both 40 trials, frozen source
+`a3fec5f`, dirty=false).
+
+## Equal-capacity fixed-share caveat (analysis of H3 negative result)
+
+In the main balanced experiment each compliant trial has a fixed terminal
+service share of exactly 16/48 = 1/3 when all 48 tasks verify; that share
+therefore cannot independently prove fairness or per-project service quality.
+Fairness is instead assessed via timing-based per-project service starvation
+gaps and waiting latency, agent Jain/Gini, zero-work agents, throughput, and
+CPU, as done for H3 (which was falsified). The supplement makes the share
+informative under uneven offered load (24/12/12) and time-bursty arrival,
+confirming that share tracks offered load correctly in `supplement_unbalanced`
+and that burst-induced starvation is not bounded by the main-experiment
+threshold.
+
