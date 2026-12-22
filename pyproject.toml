@@ -23,6 +23,7 @@ target-version = "py311"
 src = ["src", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
+"research/v1_scale/*.py" = ["SIM115", "S110", "PLW1510", "ISC004", "RUF007", "PLR1730", "RUF046", "E731"]
 # Experiment runners intentionally import after sys.path setup; source is
 # frozen to committed run bytes for provenance.
 "research/overlap_arrival_skew/run_arrival.py" = ["E402"]
