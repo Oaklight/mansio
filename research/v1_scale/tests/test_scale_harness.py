@@ -47,7 +47,7 @@ def test_cross_project_dep_crosses_projects():
     assert crossing
 
 
-@pytest.mark.parametrize("name", ["mansio", "indexed"])
+@pytest.mark.parametrize("name", ["mansio", "indexed", "indexed_pl"])
 def test_queue_contract(tmp_path, name):
     from research.v1_scale.workload import TaskSpec
 
@@ -102,6 +102,7 @@ def test_matrix_sizes():
     assert len(matrix("shape")) == 2 * 2 * 2 * 3
     assert len(matrix("validation")) == 2 * 2 * 3
     assert len(matrix("faults")) == 2 * 2 * 3
+    assert len(matrix("poll250")) == 3 * 3 * 2 * 2
     assert Cell("mansio", 8, 1, shards=0).k == 8
 
 

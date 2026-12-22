@@ -31,6 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 WORKROOT = Path("/var/tmp/pding/mansio-v1-scale")
 SEEDS = (20261222, 20261223, 20261224)
 BIN_RATIO, BIN_FLOOR = 1.05, 1e-6
+EARLY_STOP_AFTER_S = 60.0
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,12 @@ def matrix(block: str) -> list[Cell]:
                 for s in systems:
                     for seed in SEEDS:
                         cells.append(Cell(s, n, seed, 0, arr))
+    elif block == "poll250":
+        for n in (128, 256, 1024):
+            for s in (*systems, "indexed_pl"):
+                for h in (0, 20):
+                    for seed in SEEDS[:2]:
+                        cells.append(Cell(s, n, seed, h, poll_s=0.25))
     elif block == "validation":
         for n in (32, 128):
             for s in systems:
@@ -318,6 +325,7 @@ def run_cell(cell: Cell, keep: bool = False) -> dict:
     victim = procs["shard0"]
     paused_at = killed_at = None
     max_rss_sum = 0
+    cpu_last, t_last = 0.0, 0.0
     t_next = t0
     while True:
         now = time.time()
@@ -376,7 +384,17 @@ def run_cell(cell: Cell, keep: bool = False) -> dict:
             except sqlite3.OperationalError:
                 counts, pend, acked = {}, set(), set()
             ready = sum(1 for tid in pend if all(d in acked for d in deps[tid]))
-            rss = sum(proc_sample(p.pid)[1] for p in procs.values() if p.poll() is None)
+            samples = [
+                proc_sample(p.pid)
+                for name, p in procs.items()
+                if p.poll() is None and name.startswith("shard")
+            ]
+            rss = sum(x[1] for x in samples) + (
+                proc_sample(procs["producer"].pid)[1] if procs["producer"].poll() is None else 0
+            )
+            cpu_now = sum(x[0] for x in samples)
+            cpu_util = max(0.0, cpu_now - cpu_last) / max(1e-9, now - t_last) if t_last else 0.0
+            cpu_last, t_last = cpu_now, now
             max_rss_sum = max(max_rss_sum, rss)
             sample_cost.append(time.perf_counter() - c0)
             series.append(
@@ -389,9 +407,20 @@ def run_cell(cell: Cell, keep: bool = False) -> dict:
                     counts.get("dead", 0),
                     rss // 1024,
                     round(os.getloadavg()[0], 2),
+                    round(cpu_util, 2),
                 ]
             )
             t_next += 1.0
+            el = now - t0
+            if el >= EARLY_STOP_AFTER_S and not cell.fault:
+                ackd = [x[4] for x in series]
+                peak_so_far = max(
+                    ((ackd[i] - ackd[i - 5]) / 5.0 for i in range(5, len(ackd))), default=0.0
+                )
+                remaining = n_tasks - counts.get("acked", 0) - counts.get("dead", 0)
+                if remaining > 1.5 * peak_so_far * (cell.cap_s - el):
+                    reason = "infeasible_early"
+                    break
             if now >= t0 and counts.get("acked", 0) + counts.get("dead", 0) >= n_tasks:
                 reason = "drained"
                 break
@@ -540,6 +569,9 @@ def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_
         for a, b in zip(cs, cs[1:]):
             reclaim.append(b[4] - (a[4] + cell.lease_ms / 1000))
     backlog_series = [s[2] for s in series]
+    cpu_series = [s[8] for s in series if len(s) > 8]
+    allowed = len(os.sched_getaffinity(0))
+    cpu_cap = min(cell.k, allowed)
     ready_nonempty = sum(1 for x in backlog_series if x > 0) / max(1, len(backlog_series))
     ev = {"claims": claims}
     evp = wd / "events.json.gz"
@@ -592,6 +624,13 @@ def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_
             "ready_backlog_nonempty_frac": ready_nonempty,
             "agents_with_zero_completions": sum(1 for x in agent_counts if x == 0),
         },
+        "host_cpu": {
+            "allowed_cores": allowed,
+            "shard_cpu_cores_p50": pct(cpu_series, 0.5),
+            "shard_cpu_cores_max": max(cpu_series, default=0.0),
+            "shard_cpu_cap_cores": cpu_cap,
+            "host_cpu_limited": bool(cpu_series) and pct(cpu_series, 0.5) >= 0.85 * cpu_cap,
+        },
         "backlog": {
             "ready_max": max(backlog_series, default=0),
             "ready_mean": sum(backlog_series) / max(1, len(backlog_series)),
@@ -627,7 +666,17 @@ def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_
             "p95": pct(reclaim, 0.95),
             "max": max(reclaim, default=float("nan")),
         },
-        "series_cols": ["t_s", "pending", "ready", "claimed", "acked", "dead", "rss_mb", "load1"],
+        "series_cols": [
+            "t_s",
+            "pending",
+            "ready",
+            "claimed",
+            "acked",
+            "dead",
+            "rss_mb",
+            "load1",
+            "shard_cpu_cores",
+        ],
         "series": series,
         "events_sha256": hashlib.sha256(evp.read_bytes()).hexdigest(),
     }

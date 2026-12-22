@@ -249,6 +249,9 @@ class IndexedHandle:
     def _begin(self) -> None:
         deadline = time.monotonic() + 10.0
         t = time.perf_counter()
+        pl = self.s.process_lock
+        if pl is not None:
+            pl.acquire()  # waiters of this process sleep here instead of spinning on SQLite
         while True:
             try:
                 self.conn.execute("BEGIN IMMEDIATE")
@@ -258,12 +261,18 @@ class IndexedHandle:
                 msg = str(exc).lower()
                 if ("locked" not in msg and "busy" not in msg) or time.monotonic() >= deadline:
                     LOCK_STATS.add(time.perf_counter() - t)
+                    if pl is not None:
+                        pl.release()
                     raise
                 time.sleep(0.0005 + self.rng.random() * 0.0015)
 
     def _tx_end(self, ok: bool) -> None:
-        if self.conn.in_transaction:
-            self.conn.execute("COMMIT" if ok else "ROLLBACK")
+        try:
+            if self.conn.in_transaction:
+                self.conn.execute("COMMIT" if ok else "ROLLBACK")
+        finally:
+            if self.s.process_lock is not None:
+                self.s.process_lock.release()
 
     def add(self, spec: TaskSpec) -> None:
         c = self.conn
@@ -368,9 +377,16 @@ class IndexedHandle:
 
 
 class IndexedSystem:
+    """Matched strong baseline. ``process_lock=True`` (``indexed_pl``) additionally serializes
+    the writers of one OS process with a mutex, so waiting threads sleep instead of spinning
+    on SQLite's write lock (amendment A4)."""
+
     name = "indexed"
 
-    def __init__(self, db: Path, lease_ms: int, max_attempts: int = 3) -> None:
+    def __init__(
+        self, db: Path, lease_ms: int, max_attempts: int = 3, process_lock: bool = False
+    ) -> None:
+        self.process_lock = threading.Lock() if process_lock else None
         self.db = Path(db)
         self.lease_ms = lease_ms
         self.max_attempts = max_attempts
@@ -462,4 +478,6 @@ def make_system(name: str, db: Path, lease_ms: int):
         return MansioSystem(db, lease_ms)
     if name == "indexed":
         return IndexedSystem(db, lease_ms)
+    if name == "indexed_pl":
+        return IndexedSystem(db, lease_ms, process_lock=True)
     raise ValueError(name)

@@ -151,4 +151,25 @@ both versions are reported.
 
 ## Amendments
 
-(none)
+All amendments below were made on 2026-12-22 **before any reported run**; they follow
+non-reported smoke runs (bounded, discarded) of the harness. Metric definitions and S1–S5
+decision rules are unchanged.
+
+- **A1 (new block `poll250`).** Smoke observation (not reported): at N=1024 with the
+  production 20 ms idle poll, the pinned host cores saturate and almost nothing completes
+  for either system, so that cell measures the host, not the substrate. Added block
+  `poll250`: idle poll 250 ms, N ∈ {128, 256, 1024} × H ∈ {0, 20N} × systems {mansio,
+  indexed, indexed_pl} × 2 seeds {20261222, 20261223}. It is a *sensitivity* block;
+  S2/S3 are evaluated separately for `main` (20 ms, production parity) and `poll250`.
+- **A2 (early stop).** From t0+60 s, a non-fault cell ends with `end_reason =
+  infeasible_early` when the remaining tasks exceed 1.5 × (best 5 s completion rate seen so
+  far) × (time left to the 150 s cap). Such a cell is classified *not sustained* exactly as a
+  cap-reached cell; its peak-5 s rate is a lower bound only if the rate would have risen later.
+- **A3 (host-CPU diagnostic).** The sampler records the shard processes' CPU (cores used,
+  1 s ticks). A cell is flagged `host_cpu_limited` when the median shard CPU ≥ 0.85 ×
+  min(K, pinned cores). Ceilings in flagged cells are reported as "not sustained, host-CPU
+  limited", never as a substrate ceiling.
+- **A4 (extra baseline `indexed_pl`).** Same as `indexed` plus a per-process mutex around the
+  write transaction, so waiting threads sleep instead of spinning in the 0.5–2 ms jittered
+  `BEGIN IMMEDIATE` retry. Used only in `poll250`; it tests whether write-lock spinning,
+  not the claim algorithm, limits many logical agents per process.
