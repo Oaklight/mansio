@@ -95,3 +95,43 @@ affinity/nice/filesystem, seeds, membership graphs, script/dependency hashes,
 and per-trial events/tasks. Local raw archives remain 0700/0600; remote temp
 checkouts are removed after copying. Fixed-share terminal totals remain
 trivial; fairness is assessed only via timing/starvation/throughput.
+
+## Post-run analysis corrections (documented; raw unchanged)
+
+These are **additive, separately labeled derived metrics** computed from the
+immutable raw task rows. The preregistered H1s/H2s/H3s decision rules above and
+their verdicts are preserved; no new experiment is run.
+
+- **Root arrival wait correction.** The raw runner records every root's
+  ready time as timed start, so bursty root `wait_ms` is mostly time-to-arrival.
+  Derived `arrival_offset_ms`, `ready_rel_ms`, and `adjusted_wait_ms` use
+  `ready_rel_ms = max(arrival_offset, dependency done_rel_ms)`. Bursty
+  arrival-aware wait p95 is ~9.9–11.0 ms (protocol medians), not the raw
+  ~1.6 s; `ready_work_gap_max_ms` exposes the actual no-ready-work gaps
+  (≈771.8–786.7 ms medians).
+- **Throughput timing.** Raw `tasks_per_s` divides verified tasks by
+  `wall_ms`, which includes the 2 s drain tail for bursty. Derived
+  `completion_window_ms` is the last verified completion and
+  `active_tasks_per_s` excludes the trailing idle tail. Raw throughput is
+  retained (≈12.96/s bursty); derived active throughput is ≈28.8/s.
+- **Conditional starvation.** Because the original per-project completion-gap
+  proxy counts long inter-wave no-ready-work gaps, a separate
+  `conditional_starvation_max_ms` is derived: per project, take the union of
+  [ready, verified completion) intervals for verified tasks; within each
+  connected component, candidate gaps are first completion minus component
+  start and consecutive completion differences; take the maximum per project
+  and then the maximum across projects (Agentabi's exact definition). This is
+  reported separately from `backlog_episode_max_ms` (component duration). The
+  original H2s verdict stays **falsified** (15/15 bursty trials/host breach the
+  preregistered 100 ms proxy); the derived H2 ready-work-conditional verdict is
+  **supported** on both hosts.
+- **Metadata audit.** Raw `config.equal_capacity.tasks_per_project` is 48 per
+  supplement profile, which is incorrect for `supplement_unbalanced`:
+  analysis derives actual offered counts {p0:24,p1:12,p2:12} and work
+  {240,120,120} ms from raw task rows. Raw is unchanged.
+
+H3s original verdict remains **falsified** using the raw wall-clock
+`tasks_per_s`; the readiness-conditional sensitivity is also **falsified**
+(median Mansio − minimal_project conditional starvation +1.49 ms BC / +4.98 ms
+MO, arrival-aware wait p95 +3.04 / +3.47 ms, active throughput −3.16 / −0.21
+tasks/s); no superiority claim is made.

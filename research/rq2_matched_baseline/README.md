@@ -116,17 +116,25 @@ Local analysis:
 
 ## Supplementary small-scale experiment (unbalanced / bursty loads)
 
-Preregistered in `PREREGISTRATION_SUPPLEMENT.md` at frozen commit
-`a3fec5fe46f1216695bdb6459b92277382204318`; executed on the same
-Buttercup/Monolith hosts with the same matched baselines, timing, and
-deterministic producer for bursty arrivals.
+Preregistered in `PREREGISTRATION_SUPPLEMENT.md`; frozen supplement code/run
+commit `a3fec5fe46f1216695bdb6459b92277382204318`; results commit added on top
+without changing raw data. Same Buttercup/Monolith hosts, regular 6×3 graph
+(agent degree 2, project degree 4, pair counts 2), equal per-project worker
+capacity (4 members/project), matched timing (`taskset -c 0`, nice 19, lease
+5000 ms, timeout 30 s), 5 seeds, 40 trials/host. No paid model calls.
 
-| Profile | Chains per project | Tasks (per-project) | Arrival | Per-project total work |
+| Profile | Chains/project | Tasks per project | Work per project | Arrival |
 | --- | --- | --- | --- | --- |
-| `supplement_unbalanced` | 6, 3, 3 | 48 (24/12/12) | eager | 240 ms / 120 ms / 120 ms |
-| `supplement_bursty` | 4, 4, 4 | 48 (16/16/16) | staggered waves 0/800/1600 ms | 160 ms each |
+| `supplement_unbalanced` | 6/3/3 | 24/12/12 (48 total) | 240/120/120 ms | eager |
+| `supplement_bursty` | 4/4/4 | 16/16/16 (48 total) | 160/160/160 ms | staggered roots at 0/800/1600 ms ±20 ms |
 
-| Profile | Protocol | Verified | Tasks/s | Wait p95 ms | Max project starvation gap ms | Isolation violations |
+**Raw metrics (unchanged; see `results_supplement/*-raw.json`).** `tasks_per_s`
+uses `wall_ms`, which includes the configured 2 s drain tail after final
+completion for bursty; root wait uses the raw runner's t=0 ready assumption;
+the raw per-project completion-gap proxy includes no-ready-work inter-wave
+intervals. These fields are retained verbatim.
+
+| Profile | Protocol | Verified | Raw tasks/s | Raw wait p95 ms | Raw max completion gap ms | Isolation |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | supplement_unbalanced | minimal_project | 48 | 141.63 | 42.92 | 16.93 | 0 |
 | supplement_unbalanced | fair_sqlite | 48 | 140.41 | 45.71 | 19.84 | 0 |
@@ -137,14 +145,60 @@ deterministic producer for bursty arrivals.
 | supplement_bursty | mansio | 48 | 12.96 | 1602.80 | 816.45 | 0 |
 | supplement_bursty | minimal_global | 48 | 12.96 | 1597.52 | 822.06 | 44 (median) |
 
-**Hypothesis verdicts (supplement, per host).**
-- **H1s: supported** on both hosts (30/30 compliant verified 48/48, 0 isolation/correctness violations; `minimal_global` 10/10 membership violations/host: Buttercup 150/315 cross/mismatch totals, Monolith 190/334).
-- **H2s: falsified** — max per-project starvation gap in `supplement_bursty` is ≈800–1530 ms (all 15/15 bursty trials/host exceed the preregistered 100 ms threshold; deterministic inter-wave gaps 800 ms dominate), while `supplement_unbalanced` satisfies the gap threshold. Equal-share completion counts (24/12/12 or 16/16/16) are trivial under full verification; the violation is timing-based, not total share.
-- **H3s: falsified** — paired `mansio - minimal_project` median deltas (10 supplement cells/host): max project starvation +1.29 ms BC [−0.01, 6.03] / +2.37 ms MO, wait p95 +1.76 ms BC / +1.06 ms MO, throughput −0.15 BC / −0.03 MO; CPU higher in every cell on both hosts. No matched improvement.
+**Derived, separately labeled metrics (computed from raw task fields; raw
+unchanged).** `ready_rel_ms = max(arrival_offset, predecessor done_rel_ms)`;
+`adjusted_wait_ms = max(0, claimed_rel_ms - ready_rel_ms)`;
+`completion_window_ms = max verified done_rel_ms`;
+`active_tasks_per_s = verified / completion_window_s` (excludes trailing
+2 s drain); `conditional_starvation_max_ms` = per project union of
+[ready, verified completion) intervals, then maximum of first-completion
+distance from union-component start and consecutive completion differences
+inside each component (Agentabi's exact definition).
 
-Raw supplement artifacts are in `results_supplement/` (Buttercup
-`9e13768c...`, Monolith `a01aa91...`; both 40 trials, frozen source
-`a3fec5f`, dirty=false).
+| Profile | Protocol | Active tasks/s | Arrival-aware wait p95 ms | Conditional starvation max ms |
+| --- | --- | ---: | ---: | ---: |
+| supplement_unbalanced | minimal_project | 421.64 / 462.34 | 42.92 / 31.99 | 16.93 / 19.62 |
+| supplement_unbalanced | fair_sqlite | 407.29 / 462.06 | 45.71 / 32.27 | 19.84 / 11.81 |
+| supplement_unbalanced | mansio | 408.40 / 440.70 | 44.95 / 44.63 | 17.67 / 17.76 |
+| supplement_bursty | minimal_project | 28.82 / 28.87 | 10.48 / 10.52 | 23.45 / 22.34 |
+| supplement_bursty | fair_sqlite | 28.81 / 28.84 | 9.90 / 9.94 | 23.51 / 20.57 |
+| supplement_bursty | mansio | 28.62 / 28.80 | 11.01 / 11.05 | 26.19 / 27.13 |
+
+**Hypothesis verdicts (supplement, per host), preserved explicitly.**
+- **H1s: supported** on both hosts (30/30 compliant 48/48 verified, 0 isolation/correctness violations; `minimal_global` 10/10 membership violations/host).
+- **H2s: original verdict = falsified.** The preregistered proxy (max per-project
+  verified completion gap ≤100 ms, no-ready-work gaps included) fails in all
+  15/15 `supplement_bursty` compliant trials/host; `share_ok=true`, zero-work
+  agents 0 except one Monolith trial (retained). Under the separately labeled
+  **ready-backlog conditional metric** (`H2_ready_work_conditional`), all
+  compliant trials satisfy the 100 ms threshold on both hosts (max per-trial
+  conditional gap ≈30.6 ms); this does **not** change the original H2s verdict.
+- **H3s: original verdict = falsified; ready-work-conditional sensitivity also
+  falsified.** Derived paired deltas (Mansio − `minimal_project`, 10 cells/host):
+  conditional starvation +1.49 ms BC / +4.98 ms MO; arrival-aware wait p95
+  +3.04 ms BC / +3.47 ms MO; active-window throughput −3.16 BC / −0.21 MO.
+  Original wall-clock throughput median deltas were −0.15 / −0.03 (verdict
+  retained); original raw wait p95/throughput values above are not rewritten.
+
+Metadata note: the immutable raw `config.equal_capacity.tasks_per_project` is
+48 for each supplement profile and is not the actual offered per-project
+count; analysis derives {24,12,12} for `supplement_unbalanced` and {16,16,16}
+for `supplement_bursty` from raw task rows, and records this in
+`metadata_audit`.
+
+### Supplement artifacts
+
+- Buttercup raw `results_supplement/buttercup-raw.json` sha256
+  `c3d75ae2a69eeb1c090e71b56267aa6d86edda0e590c3538c71c9b2c775675d5`.
+- Monolith raw `results_supplement/monolith-raw.json` sha256
+  `6d0e2329266347e1405fe68c606a55cac588686b16a6a9646a2207d7ccd31ce4`.
+- Regenerated `results_supplement/summary.json` sha256
+  `5f2881e075711b543f6a5d7a9baec6b915ff577315b8fddfcf03a49515a39ac3`
+  (3 raw/derived files verified by `results_supplement/SHA256SUMS`); both raw
+  files are 40 trials, frozen source `a3fec5f`, `source_dirty=false`.
+- Local raw archive outside git: `/tmp/mansio-rq2-supplement-raw/`
+  (0700 dirs, 0600 files); remote temp raw files were removed and verified
+  absent.
 
 ## Equal-capacity fixed-share caveat (analysis of H3 negative result)
 
@@ -158,4 +212,3 @@ informative under uneven offered load (24/12/12) and time-bursty arrival,
 confirming that share tracks offered load correctly in `supplement_unbalanced`
 and that burst-induced starvation is not bounded by the main-experiment
 threshold.
-

@@ -227,8 +227,13 @@ def _run_trial(
     for task in tasks:
         claim = claim_by_task.get(task.id)
         done = done_by_task.get(task.id)
-        ready_start_ns: int | None = start_ns
-        ready_return_ns: int | None = start_ns
+        offset_ms = (
+            float(arrival_offsets.get(task.id, 0.0))
+            if profile == "supplement_bursty"
+            else 0.0
+        )
+        ready_start_ns: int | None = start_ns + int(offset_ms * 1_000_000)
+        ready_return_ns: int | None = start_ns + int(offset_ms * 1_000_000)
         if task.deps:
             dep_done = [done_by_task[d] for d in task.deps if d in done_by_task]
             if len(dep_done) == len(task.deps):
@@ -350,10 +355,20 @@ def _run_trial(
         + dead_letters
         + redelivered
     )
+    completion_window_ms = max(
+        (float(t["done_rel_ms"]) for t in task_rows if t.get("verified") and t.get("done_rel_ms") is not None),
+        default=0.0,
+    )
     metrics: dict[str, Any] = {
         **verification,
         "trials_total": 1,
         "wall_ms": round(wall_ms, 4),
+        "completion_window_ms": round(completion_window_ms, 4),
+        "active_tasks_per_s": round(
+            verification["tasks_verified"] / (completion_window_ms / 1000.0), 4
+        )
+        if completion_window_ms > 0
+        else None,
         "setup_ms": round(setup_ms, 4),
         "worker_startup_ms": round(worker_startup_ms, 4),
         "cpu_ms": round(cpu_ms, 4),
@@ -489,11 +504,20 @@ def run_matrix(
             "agent_degree": 2,
             "project_member_agents": 4,
             "tasks_per_project": {
-                name: sum(PROFILES[name].get("chains_per_project", (4, 4, 4)))
-                * 4
+                name: {
+                    f"p{p}": int(PROFILES[name].get("chains_per_project", (4, 4, 4))[p]) * 4
+                    for p in range(3)
+                }
                 for name in profiles
             },
-            "project_total_work_ms": {name: PROFILES[name]["stage_work_ms"] for name in profiles},
+            "project_total_work_ms": {
+                name: {
+                    f"p{p}": int(PROFILES[name].get("chains_per_project", (4, 4, 4))[p])
+                    * sum(PROFILES[name]["stage_work_ms"])
+                    for p in range(3)
+                }
+                for name in profiles
+            },
         },
     }
     # Keep per-profile drain_idle for bursty arrivals; caller may override via config if needed.
