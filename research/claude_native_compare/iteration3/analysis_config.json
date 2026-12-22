@@ -53,7 +53,7 @@
     "research/claude_native_compare/results",
     "research/claude_native_compare/results_iteration2"
   ],
-  "protocol": "iteration3/RECOVERY_COMPARISON_PROTOCOL.md v4 (preregistered only; not run)",
+  "protocol": "iteration3/RECOVERY_COMPARISON_PROTOCOL.md v4 (preregistered; live run attempted and blocked; no valid comparison)",
   "replicates_per_cell": 2,
   "restart_policy": "same_session_id_resume_after_SIGKILL",
   "status": "live_run_attempted_blocked_all_4_buttercup_starts_environment_invalid_4_of_8_live_starts_remain",
