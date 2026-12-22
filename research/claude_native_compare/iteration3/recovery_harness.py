@@ -135,6 +135,10 @@ class Session:
             pane = self.pane(history=False)
             if "__CLAUDE_EXITED__" in pane:
                 raise RuntimeError(f"claude exited during launch: {pane[-600:]}")
+            if "Dark mode" in pane and "Light mode" in pane:
+                subprocess.run(["tmux", "send-keys", "-t", self.tmux_name, "C-m"])
+                time.sleep(1.0)
+                continue
             if "Press Enter to continue" in pane:
                 subprocess.run(["tmux", "send-keys", "-t", self.tmux_name, "C-m"])
                 time.sleep(1.0)
