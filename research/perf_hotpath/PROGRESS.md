@@ -6,8 +6,8 @@
   (global full scan, full rows), `list_messages(pending)` (all pending rows,
   JSON-parsed each poll), then `claim_specific` (a second write tx that
   recovers again, re-SELECTs the row).
-- [ ] Prereg + harness committed (`PREREGISTRATION.md`).
-- [ ] Pre-change runs (orig) on Buttercup/Monolith; cProfile.
-- [ ] Implementation, tests (focused, full, fault).
-- [ ] Post-change runs; H3′ replication; analysis.
+- [x] Prereg + harness committed (`6dd1bfa`).
+- [x] Pre-change runs (BC, MO) + cProfile (`results/profile`).
+- [x] Implementation, focused + full tests.
+- [x] Post-change runs; H3' not supported (REPORT.md).
 - [ ] PR (not merged). Coordination note for `mansio-scale-eval` (file + SHA).
