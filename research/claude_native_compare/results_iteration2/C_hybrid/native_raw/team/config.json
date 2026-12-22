@@ -1,0 +1,63 @@
+{
+  "createdAt": 1797892737772,
+  "leadAgentId": "team-lead@session-b465b781",
+  "leadProcess": {
+    "claimedAt": 1797892737772,
+    "pid": 2630299,
+    "pidSpace": "pding-x1#pid:[4026531836]",
+    "procStart": "8156481"
+  },
+  "leadSessionId": "b465b781-1343-42c1-83b9-622103efc1e6",
+  "members": [
+    {
+      "agentId": "team-lead@session-b465b781",
+      "agentType": "team-lead",
+      "backendType": "in-process",
+      "cwd": "/tmp/mansio-it2-c2/run/work",
+      "joinedAt": 1797892737772,
+      "name": "team-lead",
+      "subscriptions": [],
+      "tmuxPaneId": "leader"
+    },
+    {
+      "agentId": "alpha@session-b465b781",
+      "agentType": "general-purpose",
+      "backendType": "in-process",
+      "color": "blue",
+      "cwd": "/tmp/mansio-it2-c2/run/work",
+      "joinedAt": 1797892818129,
+      "model": "sonnet",
+      "name": "alpha",
+      "planModeRequired": false,
+      "subscriptions": [],
+      "tmuxPaneId": "in-process"
+    },
+    {
+      "agentId": "gamma@session-b465b781",
+      "agentType": "general-purpose",
+      "backendType": "in-process",
+      "color": "green",
+      "cwd": "/tmp/mansio-it2-c2/run/work",
+      "joinedAt": 1797892818330,
+      "model": "sonnet",
+      "name": "gamma",
+      "planModeRequired": false,
+      "subscriptions": [],
+      "tmuxPaneId": "in-process"
+    },
+    {
+      "agentId": "beta@session-b465b781",
+      "agentType": "general-purpose",
+      "backendType": "in-process",
+      "color": "yellow",
+      "cwd": "/tmp/mansio-it2-c2/run/work",
+      "joinedAt": 1797892818491,
+      "model": "sonnet",
+      "name": "beta",
+      "planModeRequired": false,
+      "subscriptions": [],
+      "tmuxPaneId": "in-process"
+    }
+  ],
+  "name": "session-b465b781"
+}

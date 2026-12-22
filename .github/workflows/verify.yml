@@ -33,7 +33,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
           PYTHONPATH: "src:."
         run: |
-          for f in research/overlap_contention/tests/test_contention.py research/overlap_arrival_skew/tests/test_arrival_skew.py research/background/tests/test_background_swarm.py research/claude_native_semantics/tests/test_native_semantics_evidence.py; do
+          for f in research/overlap_contention/tests/test_contention.py research/overlap_arrival_skew/tests/test_arrival_skew.py research/background/tests/test_background_swarm.py research/claude_native_compare/tests/test_claude_native_compare.py research/claude_native_semantics/tests/test_native_semantics_evidence.py research/background_swarm/tests/test_swarm_adapter.py research/background_swarm/tests/test_swarm_crash_restart.py research/background_swarm/tests/test_shared_board_and_model.py; do
             if [ -f "$f" ]; then
               python -m pytest "$f" -o addopts='' -q
             fi
@@ -41,7 +41,7 @@ jobs:
       - name: Scoped Ruff
         run: |
           ruff check scripts tests
-          for d in research/overlap_contention/tests research/overlap_arrival_skew research/background research/claude_native_semantics; do
+          for d in research/overlap_contention/tests research/overlap_arrival_skew research/background research/claude_native_compare research/claude_native_semantics research/background_swarm; do
             if [ -d "$d" ]; then
               ruff check "$d"
             fi

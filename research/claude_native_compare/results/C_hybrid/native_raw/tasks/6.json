@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "P2 agent-coordination | crewAI and Swarm",
+  "id": "6",
+  "status": "pending",
+  "subject": "T6_minimalist_swarms"
+}

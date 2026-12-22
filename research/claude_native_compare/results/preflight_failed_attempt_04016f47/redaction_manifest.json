@@ -1,0 +1,56 @@
+{
+  "counts": {},
+  "files": [
+    {
+      "original_sha256": "13d650d18dc1735dade82ab86c258175fe99fb659ebaf1100c3effaa0835e7e9",
+      "path": "native_raw/c01f09b9-b78f-4bae-aa8d-e2f3e28f0246.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "f5332b641a73a6ad0c65b82104f735df0129350e68479bd1e725cd69ca3879de"
+    },
+    {
+      "original_sha256": "24a42fa1831bb74c05cbceac853356dffc20265742199ed929092fb2a30442af",
+      "path": "native_raw/team/config.json",
+      "redactions": {},
+      "sanitized_sha256": "f69b7fc84843c72e94ac55078808eb3f5c59c2a38339223344d9fa42e2900efb"
+    },
+    {
+      "original_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "path": "native_raw/team/inboxes/team-lead.json",
+      "redactions": {},
+      "sanitized_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "original_sha256": "20dee9df0622f83c44550845875667395b90cc95d73cbaa4c8ccb7d1391223fb",
+      "path": "native_raw/tmux_capture.txt",
+      "redactions": {},
+      "sanitized_sha256": "20dee9df0622f83c44550845875667395b90cc95d73cbaa4c8ccb7d1391223fb"
+    },
+    {
+      "original_sha256": "66251003b7e06ff1961b8e67ee959ef1579cb339cd33ac6fc799de73ca67d689",
+      "path": "native_raw/transcripts/c01f09b9-b78f-4bae-aa8d-e2f3e28f0246/subagents/agent-aalpha-43ec88f043ba02b8.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "4547ce36ad3b240189c5d093a771d66a13483fda20079e5d1b5ed5c1128295c9"
+    },
+    {
+      "original_sha256": "1af8073979889c53bb0e3cffc04f519f0ee18138a4da349f56e964675c628d0b",
+      "path": "native_raw/transcripts/c01f09b9-b78f-4bae-aa8d-e2f3e28f0246/subagents/agent-aalpha-43ec88f043ba02b8.meta.json",
+      "redactions": {},
+      "sanitized_sha256": "1019e721a7fd21b3bd58adf464165bba125cf7d3f1357e33c5cf8297b07ffc66"
+    },
+    {
+      "original_sha256": "a507367b64334df0e9d37fc40a0276518aea4253ccc47073716c9b8d68c69b5a",
+      "path": "print_raw/faaa0509-81cd-4207-8d10-1a7e2caf4ff4.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "078bdea61f72af56a52e95e51a43dc577232fd32fa05bb82f4549bc08bd14a8e"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/preflight/04016f47_complete",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results/preflight_failed_attempt_04016f47/sanitized"
+}

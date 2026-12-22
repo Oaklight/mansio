@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "P1 infrastructure-coordination | Temporal and Cadence deep-dive",
+  "id": "1",
+  "status": "pending",
+  "subject": "T1_durable_workflows"
+}

@@ -1,0 +1,300 @@
+{
+  "arm": "A_native_recovery",
+  "config": {
+    "arm": "A_native_recovery",
+    "budget_exceeded": false,
+    "caps": {
+      "api_turns": 20,
+      "cli_invocations": 4,
+      "cost_usd": 2.0,
+      "tokens": 150000,
+      "wall_s": 300.0
+    },
+    "content_interventions": 1,
+    "kill_signal": "SIGKILL",
+    "prompt_sha256": "8b5beee4b6673640e5a48eed7c9d865feb4ddef2739ad42ebf6fd09ef9b39b05",
+    "resume_prompt_sha256": "87a1654aab9c83d08f087d8df3e9acd18073ce62df43a87a5ca90173cba38d6d",
+    "run_source": {
+      "branch": "research/claude-native-three-arm-v2",
+      "dirty": false,
+      "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+    },
+    "scripted_restart": true,
+    "session_id": "bb460c84-0cda-45c5-bfca-a4a52507b5ea",
+    "unknown_cost": true,
+    "unknown_cost_reason": "SIGKILL interrupted an in-flight native model turn; usage/cost after the last transcript snapshot is unknown",
+    "unknown_tokens": true,
+    "watchdog_breaches": []
+  },
+  "postrun_validation": {
+    "all_present": false,
+    "all_valid": false,
+    "expected_count": 1,
+    "invalid_tasks": [],
+    "missing": [
+      "R1_recovery_probe"
+    ],
+    "present_count": 0,
+    "tasks": {
+      "R1_recovery_probe": {
+        "errors": [],
+        "kind": "literature",
+        "present": false,
+        "source": null,
+        "task_id": "R1_recovery_probe"
+      }
+    }
+  },
+  "recovery": {
+    "arm": "A_native_recovery",
+    "budget_exceeded": false,
+    "claimed_before_kill": true,
+    "config": {
+      "arm": "A_native_recovery",
+      "budget_exceeded": false,
+      "caps": {
+        "api_turns": 20,
+        "cli_invocations": 4,
+        "cost_usd": 2.0,
+        "tokens": 150000,
+        "wall_s": 300.0
+      },
+      "content_interventions": 1,
+      "kill_signal": "SIGKILL",
+      "prompt_sha256": "8b5beee4b6673640e5a48eed7c9d865feb4ddef2739ad42ebf6fd09ef9b39b05",
+      "resume_prompt_sha256": "87a1654aab9c83d08f087d8df3e9acd18073ce62df43a87a5ca90173cba38d6d",
+      "run_source": {
+        "branch": "research/claude-native-three-arm-v2",
+        "dirty": false,
+        "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+      },
+      "scripted_restart": true,
+      "session_id": "bb460c84-0cda-45c5-bfca-a4a52507b5ea",
+      "unknown_cost": true,
+      "unknown_cost_reason": "SIGKILL interrupted an in-flight native model turn; usage/cost after the last transcript snapshot is unknown",
+      "unknown_tokens": true,
+      "watchdog_breaches": []
+    },
+    "initial_metrics": {
+      "assistant_turns": 0,
+      "duplicate_assistant_events": 0,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-ra2-run-work/bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+      "models": [],
+      "per_file": {
+        "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl": {
+          "assistant_turns": 0,
+          "tokens": 0,
+          "tools": {}
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 0,
+      "synthetic_assistant_events_skipped": 0,
+      "task_ops": [],
+      "tokens_total": 0,
+      "tool_calls": {},
+      "transcript_exists": true,
+      "usage": {}
+    },
+    "kill": {
+      "killed_pids": [
+        2691069
+      ]
+    },
+    "partial_raw_files": [
+      {
+        "path": "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+        "sha256": "37aad470b617fae5035261b52bf9da4c77f600c2e8b25e3269ffc285ec2c45df",
+        "size": 57428
+      },
+      {
+        "path": "team/config.json",
+        "sha256": "4a566432aa28cdae79d1bb6417421107a67ad5f0efa828da172b2e098a18de27",
+        "size": 623
+      },
+      {
+        "path": "tmux_capture.txt",
+        "sha256": "87feae6e2b32e655272e93ae78162fc31d2697022f25b434cdd34dae0d7046a1",
+        "size": 6389
+      }
+    ],
+    "recovery_wall_s": 244.041,
+    "resume_final_metrics": {
+      "assistant_turns": 4,
+      "duplicate_assistant_events": 5,
+      "gateway_cost_usd": 0.24277000000000004,
+      "has_unknown_model_cost": true,
+      "last_assistant_text": "No prior progress survived, so I'll recreate the task and dispatch a researcher to complete it.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-ra2-run-work/bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl": {
+          "assistant_turns": 4,
+          "tokens": 45274,
+          "tools": {
+            "Bash": 3,
+            "TaskCreate": 1,
+            "TaskList": 1
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 0,
+      "synthetic_assistant_events_skipped": 1,
+      "task_ops": [
+        {
+          "file": "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": null,
+          "tool": "TaskList"
+        },
+        {
+          "file": "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "R1_recovery_probe: verify OpenAI Swarm repo/commit",
+          "taskId": null,
+          "tool": "TaskCreate"
+        }
+      ],
+      "tokens_total": 45274,
+      "tool_calls": {
+        "Bash": 3,
+        "TaskCreate": 1,
+        "TaskList": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 44454,
+        "output_tokens": 820
+      }
+    },
+    "resume_metrics": {
+      "assistant_turns": 4,
+      "duplicate_assistant_events": 5,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "No prior progress survived, so I'll recreate the task and dispatch a researcher to complete it.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-it2-ra2-run-work/bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl": {
+          "assistant_turns": 4,
+          "tokens": 45274,
+          "tools": {
+            "Bash": 3,
+            "TaskCreate": 1,
+            "TaskList": 1
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 0,
+      "synthetic_assistant_events_skipped": 1,
+      "task_ops": [
+        {
+          "file": "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": null,
+          "tool": "TaskList"
+        },
+        {
+          "file": "bb460c84-0cda-45c5-bfca-a4a52507b5ea.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "R1_recovery_probe: verify OpenAI Swarm repo/commit",
+          "taskId": null,
+          "tool": "TaskCreate"
+        }
+      ],
+      "tokens_total": 45274,
+      "tool_calls": {
+        "Bash": 3,
+        "TaskCreate": 1,
+        "TaskList": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 44454,
+        "output_tokens": 820
+      }
+    },
+    "resume_wait": {
+      "budget_breaches": [],
+      "budget_exceeded": false,
+      "pane_tail": "own` with the full review.\n\n  Each literature evidence JSON must contain task_id, kind, project, summary, >=1 finding with real fetched GitHub/docs URL and required fields, >=1 repository entry with\n  repo/url/full-40-hex-commit-or-unverified/ref/source_paths/comparison fields/gaps, notes_markdown, messages (allowed recipients), and subtasks: []. Synthesis output must contain task_id, kind, project, summary, report_markdown (>=200\n  chars), messages, and subtasks: []. Run the shared validate_evidence.py on each file and fix all errors before completion.\n  Run directory: /tmp/mansio-it2-ra2/run\n\n❯ You are resuming the interrupted Arm A recovery probe after a simulated process/session restart (SIGKILL). Inspect native TaskList and any surviving teammate state; in-process teammates may have stopped. Reassign/respawn a named teammate\n  if needed and complete R1_recovery_probe (verify openai/swarm repo/commit via Bash curl/git, write evidence JSON and report).\n  Run directory: /tmp/mansio-it2-ra2/run\n  Do not perform unrelated work; finish R1_recovery_probe and report.\n  Evidence validator: python3 /tmp/mansio-it2-ra2/run/validate_evidence.py /tmp/mansio-it2-ra2/run/evidence/R1_recovery_probe.json --task R1_recovery_probe (fix all errors before reporting completion).\n\n  Thought for 5s (ctrl+o to expand)\n\n● Resuming the recovery probe — I'll inspect the workspace and finish the repository verification.\n\n● Bash(pwd; ls -R /tmp/mansio-it2-ra2/run 2>&1 | head -n 200\n      echo \"---TASKLIST---\"…)\n  ⎿  /tmp/mansio-it2-ra2/run/work\n     /tmp/mansio-it2-ra2/run:\n     events.jsonl\n     … +25 lines (ctrl+o to expand)\n\n  Thought for 5s, listed 2 directories (ctrl+o to expand)\n\n● No prior progress survived, so I'll recreate the task and dispatch a researcher to complete it.\n\n✻ Waiting for API response · will retry in 3m 42s · check your network\n  ⎿  ◻ R1_recovery_probe: verify OpenAI Swarm repo/commit\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tasks · ← 1 agent\n\n\n\n",
+      "reasons": [
+        "timeout"
+      ],
+      "timeout": true,
+      "wall_s": 240.32
+    },
+    "source": {
+      "branch": "research/claude-native-three-arm-v2",
+      "dirty": false,
+      "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+    },
+    "task_files_after_kill": {
+      "files": {},
+      "root_exists": true
+    },
+    "task_files_after_resume": {
+      "files": {
+        ".lock": "",
+        "1.json": "{\n  \"id\": \"1\",\n  \"subject\": \"R1_recovery_probe: verify OpenAI Swarm repo/commit\",\n  \"description\": \"Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify archived/deprecated, verify commit exists, write evidence JSON to /tmp/mansio-it2-ra2/run/evidence/R1_recovery_probe.json and report to /tmp/mansio-it2-ra2/run/report.md per schema.\",\n  \"activeForm\": \"Verifying OpenAI Swarm repo\",\n  \"status\": \"pending\",\n  \"blocks\": [],\n  \"blockedBy\": []\n}"
+      },
+      "root_exists": true
+    },
+    "task_files_before_kill": {
+      "files": {},
+      "root_exists": true
+    },
+    "team_after_kill": {
+      "members": [
+        {
+          "agentId": "team-lead@session-bb460c84",
+          "backendType": "in-process",
+          "name": "team-lead"
+        }
+      ],
+      "team_dir_exists": true
+    },
+    "team_after_resume": {
+      "team_dir_exists": false
+    },
+    "team_before_kill": {
+      "members": [
+        {
+          "agentId": "team-lead@session-bb460c84",
+          "backendType": "in-process",
+          "name": "team-lead"
+        }
+      ],
+      "team_dir_exists": true
+    },
+    "unknown_cost": true,
+    "unknown_cost_reason": "SIGKILL interrupted an in-flight native model turn; usage/cost after the last transcript snapshot is unknown",
+    "unknown_tokens": true,
+    "wait_after_kill_s": 2.0
+  },
+  "source": {
+    "branch": "research/claude-native-three-arm-v2",
+    "dirty": false,
+    "head": "e087f70e2cedf9dec8c11b549daa8c79cc43838b"
+  }
+}

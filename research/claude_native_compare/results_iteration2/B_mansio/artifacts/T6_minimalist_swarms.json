@@ -1,0 +1,115 @@
+{
+  "agent_id": "worker-2",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "README states 'Swarm is now replaced by the OpenAI Agents SDK, which is a production-ready evolution of Swarm' and labels Swarm experimental/educational.",
+        "date_text": "2026-04-15 (pushed_at 2026-04-15T17:10:28Z)",
+        "relevance": "Confirms Swarm is non-durable, non-production; Mansio must not depend on it for durability comparison.",
+        "source_title": "OpenAI Swarm README - deprecation notice",
+        "url": "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Swarm client wraps OpenAI API with run loop; no persistent queue, WAL, or ACK—state is in-memory context_variables.",
+        "date_text": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22 (HEAD main)",
+        "relevance": "Shows absence of durable coordination primitives Mansio provides.",
+        "source_title": "OpenAI Swarm swarm/core.py - stateless execution",
+        "url": "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/swarm/core.py"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Agent is Pydantic model with name/instructions/functions; handoff via returning Agent from tool; no lease or queue semantics.",
+        "date_text": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "relevance": "Contrasts with Mansio typed envelopes and lease/ACK delegation.",
+        "source_title": "OpenAI Swarm swarm/types.py - Agent handoff model",
+        "url": "https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/swarm/types.py"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Search for 'agent swarm shared queue minimalist' returned total_count 0; broader multi-agent topic search returns generic frameworks (e.g., golutra) with no dedicated shared-queue swarm primitive.",
+        "date_text": "2026-12-21 search (undated index)",
+        "relevance": "Evidence of gap: no direct open-source shared-queue swarm comparator; validates Mansio novelty.",
+        "source_title": "GitHub search - shared-queue minimalist swarm comparators",
+        "url": "https://api.github.com/search/repositories?q=agent+swarm+shared+queue+minimalist&per_page=3"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "T6 done: Swarm verified replaced (6af0b4c) with no durability; CrewAI v1.10.0.1 (8df499d) no queue/lease; search found 0 direct shared-queue swarm comparators."
+      }
+    ],
+    "notes_markdown": "## T6 synthesis\n\n- **Availability**: Swarm repo reachable, not archived flag but README declares replacement by Agents SDK (2026-04-15 push). CrewAI active (pushed 2026-12-21, v1.10.0.1).\n- **Bounded search limits**: Only 2 GitHub search queries executed; 'shared queue minimalist swarm' yielded 0 results—narrow query, not exhaustive. General multi-agent search returns >5000 repos, unsifted.\n- **Comparison matrix**: Both lack Mansio primitives (WAL, lease/fencing, CAS, ACK/redelivery). They validate need for durable layer atop LLM handoff.\n- **Caveats**: CrewAI source paths partially unverified due to lib/ indirection; claims based on README + prior knowledge, not deep code read. Swarm verified via raw README/core/types.\n",
+    "project": "P2",
+    "repositories": [
+      {
+        "agent_communication": "Shared task context/output; no typed envelope or CAS",
+        "agent_membership": "Static crew definition in code/YAML; no dynamic membership protocol",
+        "claim_lease_ack": "No lease/ACK; task assignment is direct dispatch, no redelivery or fencing",
+        "commit": "8df499d4715f12124c723a37b0c4a45b9b717a61",
+        "crash_recovery": "None durable; rerun from start on crash; no checkpoint replay",
+        "dependency_graph": "Linear or manager-driven DAG via task dependencies; no durable graph log",
+        "durable_state": "Ephemeral in-memory; optional long-term memory via SQLite (non-WAL queue); no durable stream",
+        "dynamic_delegation": "Manager LLM delegates to agents; handoff via task context, not queue claim",
+        "execution_model": "Sequential/hierarchical crew execution; tasks delegated to role-based agents via LLM calls",
+        "gaps": [
+          "No shared queue primitive",
+          "No lease/fencing/ACK",
+          "No crash recovery; verification limited to README due to path indirection",
+          "No multi-host"
+        ],
+        "multi_host_topology": "Single-process/threaded; no clustering or Raft",
+        "ref": "v1.10.0.1",
+        "repo": "crewAIInc/crewAI",
+        "source_paths": [
+          "README.md:1-30",
+          "lib/crewai:directory"
+        ],
+        "url": "https://github.com/crewAIInc/crewAI"
+      },
+      {
+        "agent_communication": "ChatCompletion messages + context_variables dict",
+        "agent_membership": "Fixed set of Agent objects passed to client; no discovery",
+        "claim_lease_ack": "None; no queue, lease, or ACK concept",
+        "commit": "6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22",
+        "crash_recovery": "None; stateless, no replay",
+        "dependency_graph": "Implicit chain via agent handoffs; no graph management",
+        "durable_state": "None; in-memory messages and context_variables only",
+        "dynamic_delegation": "Handoff by returning Agent instance from tool; minimal delegation pattern",
+        "execution_model": "Stateless loop: LLM decides handoff via function return; single-threaded client.run()",
+        "gaps": [
+          "Experimental, replaced by openai-agents-python",
+          "Zero durability",
+          "No queue/lease—by design minimalist"
+        ],
+        "multi_host_topology": "None; local library only",
+        "ref": "main",
+        "repo": "openai/swarm",
+        "source_paths": [
+          "README.md:1-15",
+          "swarm/core.py:1-25",
+          "swarm/types.py:1-25"
+        ],
+        "url": "https://github.com/openai/swarm"
+      }
+    ],
+    "subtasks": [],
+    "summary": "CrewAI (v1.10.0.1, active) orchestrates role-based sequential/hierarchical crews with in-memory execution and optional SQLite memory—no durable queue/lease/ACK; OpenAI Swarm (experimental, superseded by Agents SDK per README) is stateless handoff-only with no durability. Bounded GitHub search found no dedicated shared-queue minimalist swarm; closest are general multi-agent frameworks. Both lack Mansio's WAL/lease/fencing, highlighting Mansio's gap-fill.",
+    "task_id": "T6_minimalist_swarms"
+  },
+  "spec": {
+    "created_ms": 1797892251293,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P2",
+    "prompt": "Deep-dive crewAIInc/crewAI and openai/swarm (verify availability and deprecation/archival status) and run a bounded GitHub search for direct shared-queue/minimalist agent swarm comparators. Pin commit/tag and actual code paths; compare durability, shared queue/lease/ACK, membership, delegation, dependency graph, recovery, topology, communication, gaps. Cite 2-4 verified sources; label search limitations; no fabricated claims.",
+    "task_id": "T6_minimalist_swarms",
+    "title": "Minimalist swarms and shared-queue comparators"
+  },
+  "task_id": "T6_minimalist_swarms"
+}

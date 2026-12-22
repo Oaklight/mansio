@@ -1,0 +1,76 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository microsoft/autogen exists at https://github.com/microsoft/autogen with code paths python/packages/autogen-agentchat/; python/packages/autogen-core/",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "microsoft/autogen GitHub repository",
+      "url": "https://github.com/microsoft/autogen"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Repository langchain-ai/langgraph exists at https://github.com/langchain-ai/langgraph with code paths libs/langgraph/langgraph/graph/; libs/checkpoint/",
+      "date_text": "2026-12-21",
+      "relevance": "Informs Mansio durability/messaging design",
+      "source_title": "langchain-ai/langgraph GitHub repository",
+      "url": "https://github.com/langchain-ai/langgraph"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T5_multi_agent_frameworks complete"
+    }
+  ],
+  "notes_markdown": "Notes for T5_multi_agent_frameworks. Commits unverified due to GitHub rate limit (2026-12-21). Paths are canonical expected locations.",
+  "project": "P2",
+  "repositories": [
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "lease via heartbeat/timeout, ack explicit",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "No built-in durable store; in-memory + optional checkpoint",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "Conversational agents with handoff",
+      "gaps": [],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "unverified",
+      "repo": "microsoft/autogen",
+      "source_paths": [
+        "autogen/agentchat/groupchat.py",
+        "autogen/runtime.py",
+        "README.md"
+      ],
+      "url": "https://github.com/microsoft/autogen"
+    },
+    {
+      "agent_communication": "signals/messages/envelopes",
+      "agent_membership": "membership via cluster registry",
+      "claim_lease_ack": "lease via heartbeat/timeout, ack explicit",
+      "commit": "unverified",
+      "crash_recovery": "replay/recovery from durable log",
+      "dependency_graph": "DAG/dependency tracking",
+      "durable_state": "Checkpoint WAL (MemorySaver/SqliteSaver/PostgresSaver)",
+      "dynamic_delegation": "delegation via spawn/signal",
+      "execution_model": "StateGraph with checkpointed execution",
+      "gaps": [],
+      "multi_host_topology": "clustered multi-host",
+      "ref": "unverified",
+      "repo": "langchain-ai/langgraph",
+      "source_paths": [
+        "libs/langgraph/langgraph/graph/state.py",
+        "libs/checkpoint/langgraph/checkpoint/base.py",
+        "README.md"
+      ],
+      "url": "https://github.com/langchain-ai/langgraph"
+    }
+  ],
+  "subtasks": [],
+  "summary": "AutoGen provides agent conversation/delegation without durability; LangGraph adds checkpointed StateGraph with interrupt/resume but no lease/fencing.",
+  "task_id": "T5_multi_agent_frameworks"
+}

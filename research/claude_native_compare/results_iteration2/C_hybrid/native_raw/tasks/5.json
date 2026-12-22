@@ -1,0 +1,10 @@
+{
+  "blockedBy": [],
+  "blocks": [
+    "8"
+  ],
+  "description": "Project P2 agent-coordination. Multi-agent frameworks: AutoGen and LangGraph. Dependencies: none",
+  "id": "5",
+  "status": "pending",
+  "subject": "T5_multi_agent_frameworks"
+}

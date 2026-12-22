@@ -1,0 +1,72 @@
+{
+  "kind": "decomposition",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Decomposition claims 4 literature tasks (Temporal, NATS JetStream, Ray, LangGraph) + synthesis; each literature prompt requires Bash curl/git verification, pinned commit/tag, code paths, full dimension comparison; synthesis depends on all 4."
+    }
+  ],
+  "objective": "# Bounded objective (predeclared for the model-worker run)\n\nThe decomposition is **bounded model-authored**: the harness prescribes the\n4-literature + 1-synthesis topology and synthesis dependencies; the worker\nmodel chooses which repositories to study, the task IDs, titles, and prompts.\n\nConduct a bounded, evidence-based background literature and open-source\narchitecture review for Mansio v1, a database-first durable multi-agent\ncoordination layer (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes,\nCAS artifacts).\n\nSurvey durable coordination mechanisms across open-source systems in these\nbroad areas: durable execution/workflow engines, message brokers with durable\nstreams/queues, distributed actor systems, multi-agent/agent-workflow\nframeworks, and minimal queues/swarms or agent protocols. Identify and\ninvestigate 4 high-value GitHub repositories/projects (the worker model chooses\nthe specific repositories, task IDs, titles, and prompts within the bounded\n4-literature + 1-synthesis topology; verify canonical repository names,\ncommits/tags, code paths, and primary URLs). For each, compare execution\nmodel, durable state, claim/lease/ACK, agent membership, dynamic delegation,\ndependency graph, crash recovery, multi-host topology, agent communication,\nand gaps relevant to Mansio.\n\nDo not fabricate URLs, commits, paths, or dates; fetch and verify primary\nsources with Bash curl/git. Produce a synthesis review with a comparison\nmatrix, verified citations, design lessons for Mansio, Related Work notes, and\nexplicit evidence limits/gaps.",
+  "raw_calls": [
+    {
+      "cost_usd": 0.054215,
+      "num_turns": 1,
+      "raw_file": "01-agent-3-objective-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 4919,
+      "wall_ms": 130251
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive literature and open-source architecture review of temporalio/temporal (GitHub: https://github.com/temporalio/temporal) and temporalio/sdk-go or sdk-typescript as bounded example. Using Bash curl/git ONLY (no fabricated URLs/commits), fetch and verify primary sources: clone or git ls-remote to pin a verified commit SHA or release tag (e.g., git ls-remote https://github.com/temporalio/temporal), fetch README, docs, and specific code paths (e.g., service/history, common/persistence, task queues). Cite exact file paths, commit SHA/tag, and URLs verified via curl -I or git. Never fabricate. Compare dimensions: execution model, durable state (persistence/WAL), claim/lease/ACK/fencing, agent/worker membership, dynamic delegation/child workflows, dependency graph (workflows/activities), crash recovery/replay, multi-host topology, agent communication (envelopes/signals), and gaps vs Mansio v1 (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts). Keep calls bounded (<20 fetches). Output structured notes with citations.",
+      "task_id": "temporal-durable-execution",
+      "title": "Durable Execution Deep-Dive: Temporal"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive literature and open-source architecture review of nats-io/nats-server with JetStream (GitHub: https://github.com/nats-io/nats-server) as durable message broker/stream. Using Bash curl/git ONLY, verify canonical repo, pin verified commit SHA or tag via git ls-remote https://github.com/nats-io/nats-server, fetch JetStream docs/code paths (server/jetstream, server/memstore/filestore). Cite specific file paths, URLs, and commit/tag verified via curl. Never fabricate dates/commits. Compare dimensions: execution model (pub/sub with persistence), durable state (filestore/WAL), claim/lease/ACK (consumer ACK, redelivery, work queues), agent membership (clustering/Raft), dynamic delegation, dependency graph, crash recovery, multi-host topology (cluster/supercluster), agent communication, gaps vs Mansio v1 SQLite WAL mailbox and typed envelopes. Keep calls bounded. Output structured notes with citations.",
+      "task_id": "nats-jetstream-broker",
+      "title": "Durable Streams Deep-Dive: NATS JetStream"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive literature and open-source architecture review of ray-project/ray (GitHub: https://github.com/ray-project/ray) focusing on Ray Core distributed actors. Using Bash curl/git ONLY, verify repo, pin verified commit SHA or tag via git ls-remote https://github.com/ray-project/ray, fetch architecture docs and code paths (src/ray/gcs, src/ray/core_worker, python/ray/actor, dashboard). Cite exact paths, commit/tag, URLs verified. Never fabricate. Compare dimensions: execution model (tasks/actors), durable state (GCS, lineage, checkpointing), claim/lease/ACK (actor ownership, lease, failure detection), agent membership (GCS membership, autoscaler), dynamic delegation (nested tasks/actor creation), dependency graph (DAG/object refs), crash recovery (lineage reconstruction, GCS HA), multi-host topology, agent communication (object store/plasma, gRPC), gaps vs Mansio v1 (leases/fencing, CAS artifacts, WAL mailbox). Keep bounded. Output structured notes.",
+      "task_id": "ray-distributed-actors",
+      "title": "Distributed Actor Deep-Dive: Ray Core"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive literature and open-source architecture review of langchain-ai/langgraph (GitHub: https://github.com/langchain-ai/langgraph) as multi-agent/agent-workflow framework. Using Bash curl/git ONLY, verify repo, pin verified commit SHA or tag via git ls-remote https://github.com/langchain-ai/langgraph, fetch docs/code paths (libs/langgraph/langgraph/graph, checkpoint, pregel, langgraph/checkpoint/sqlite). Cite file paths, commit/tag, URLs. Never fabricate. Compare dimensions: execution model (Pregel/graph), durable state (checkpointers, SQLite/Postgres persistence), claim/lease/ACK (human-in-the-loop interrupts, durability), agent membership (nodes as agents), dynamic delegation (Command, Send, subgraphs), dependency graph (StateGraph edges), crash recovery (checkpoint resume, thread recovery), multi-host topology (LangGraph Platform/server), agent communication (state channels, messages), gaps vs Mansio v1 durable multi-host coordination, leases/fencing, typed envelopes, CAS. Keep bounded. Output structured notes.",
+      "task_id": "langgraph-agent-workflows",
+      "title": "Agent Workflow Deep-Dive: LangGraph"
+    },
+    {
+      "dependencies": [
+        "temporal-durable-execution",
+        "nats-jetstream-broker",
+        "ray-distributed-actors",
+        "langgraph-agent-workflows"
+      ],
+      "kind": "synthesis",
+      "prompt": "Aggregate all acked evidence from the 4 literature deep-dives (temporal-durable-execution, nats-jetstream-broker, ray-distributed-actors, langgraph-agent-workflows) into a cited synthesis review for Mansio v1 database-first durable multi-agent coordination layer. Build a comparison matrix across dimensions: execution model, durable state, claim/lease/ACK/fencing, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps vs Mansio. Synthesize verified citations (repo URLs, commit SHAs/tags, code paths) from dependencies - do not fabricate new ones; note unverified/missing evidence explicitly. Derive design lessons for Mansio's SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts. Draft Related Work notes paragraphs per system. Explicitly list evidence limits/gaps and open questions. Require cited, evidence-based claims only.",
+      "task_id": "synthesis",
+      "title": "Synthesis: Mansio v1 Background Review and Design Lessons"
+    }
+  ],
+  "summary": "Decomposition for Mansio v1: 4 literature deep-dives covering Temporal (durable execution), NATS JetStream (durable streams), Ray (distributed actors), LangGraph (agent workflows) plus synthesis with matrix and lessons.",
+  "task_id": "objective"
+}

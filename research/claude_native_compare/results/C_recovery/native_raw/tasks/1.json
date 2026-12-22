@@ -1,0 +1,9 @@
+{
+  "activeForm": "Verifying OpenAI Swarm repository",
+  "blockedBy": [],
+  "blocks": [],
+  "description": "Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether repo is archived/deprecated, verify commit exists, return literature JSON with one finding and one repository entry. Evidence to /tmp/mansio-arm-runs/C_recovery/run/evidence/R1_recovery_probe.json and report to /tmp/mansio-arm-runs/C_recovery/run/report.md",
+  "id": "1",
+  "status": "pending",
+  "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit"
+}

@@ -1,0 +1,17 @@
+{
+  "agentType": "alpha",
+  "color": "blue",
+  "description": "Spawn alpha teammate",
+  "isBuiltIn": false,
+  "model": "sonnet",
+  "name": "alpha",
+  "permissionMode": "default",
+  "pickedEffortModel": "sonnet",
+  "planModeRequired": false,
+  "requestNonInteractive": true,
+  "requestShape": "background",
+  "spawnDepth": 0,
+  "spawnedAgentType": "general-purpose",
+  "taskKind": "in_process_teammate",
+  "teamName": "session-cfd37a64"
+}

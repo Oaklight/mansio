@@ -1,0 +1,267 @@
+{
+  "agent_created_task_ids": [],
+  "agent_pids": {
+    "agent-1": [
+      2439036
+    ],
+    "agent-2": [
+      2439037
+    ],
+    "agent-3": [
+      2439038
+    ]
+  },
+  "agents": [
+    "agent-1",
+    "agent-2",
+    "agent-3"
+  ],
+  "collection": {
+    "artifact_errors": [],
+    "collector_id": "collector",
+    "ok": true,
+    "parse_errors": [],
+    "pending_non_report_messages": [],
+    "report_count": 3,
+    "reports": [
+      {
+        "artifact_content": "{\"kind\":\"leaf\",\"task_id\":\"leaf-1\",\"value\":20}",
+        "artifact_digest": "sha256:ff4d743121a4af289e464f70acd3f3fbaba31252e56b8663eec41962c43a8e9a",
+        "artifact_error": null,
+        "artifact_json": {
+          "kind": "leaf",
+          "task_id": "leaf-1",
+          "value": 20
+        },
+        "artifact_size": 45,
+        "dependencies": [],
+        "message_id": "report-195b5355b3eb0efdf797daac",
+        "parent_task_id": null,
+        "recipient": "collector",
+        "report_text": "leaf:leaf-1:20",
+        "sender": "agent-3",
+        "status": "pending",
+        "task_id": "leaf-1"
+      },
+      {
+        "artifact_content": "{\"kind\":\"leaf\",\"task_id\":\"leaf-0\",\"value\":10}",
+        "artifact_digest": "sha256:847487398abe7390309afac33ad9211777ae651e99cc3c4b5f423e441f1a00d5",
+        "artifact_error": null,
+        "artifact_json": {
+          "kind": "leaf",
+          "task_id": "leaf-0",
+          "value": 10
+        },
+        "artifact_size": 45,
+        "dependencies": [],
+        "message_id": "report-48deffa13c7a6f659f7335ac",
+        "parent_task_id": null,
+        "recipient": "collector",
+        "report_text": "leaf:leaf-0:10",
+        "sender": "agent-2",
+        "status": "pending",
+        "task_id": "leaf-0"
+      },
+      {
+        "artifact_content": "{\"kind\":\"synthesis\",\"leaf_values\":[{\"task_id\":\"leaf-0\",\"value\":10},{\"task_id\":\"leaf-1\",\"value\":20}],\"sum\":30,\"task_id\":\"synth-0\"}",
+        "artifact_digest": "sha256:b77fcd97324be5f07eb2457f636b67e846c8e4c4f359b9dd943286d8bce1f6b5",
+        "artifact_error": null,
+        "artifact_json": {
+          "kind": "synthesis",
+          "leaf_values": [
+            {
+              "task_id": "leaf-0",
+              "value": 10
+            },
+            {
+              "task_id": "leaf-1",
+              "value": 20
+            }
+          ],
+          "sum": 30,
+          "task_id": "synth-0"
+        },
+        "artifact_size": 129,
+        "dependencies": [
+          "leaf-0",
+          "leaf-1"
+        ],
+        "message_id": "report-b9d8b7da941f557439764d33",
+        "parent_task_id": null,
+        "recipient": "collector",
+        "report_text": "synthesis:synth-0:30",
+        "sender": "agent-1",
+        "status": "pending",
+        "task_id": "synth-0"
+      }
+    ],
+    "task_count": 3,
+    "tasks": [
+      {
+        "created_by": "controller",
+        "dependencies": [],
+        "message_id": "task-2f588716bf97f5b1b760696e",
+        "parent_task_id": null,
+        "recipient": "agent-2",
+        "result": {
+          "agent_id": "agent-2",
+          "artifact": {
+            "base_revision": "task-2f588716bf97f5b1b760696e",
+            "digest": "sha256:847487398abe7390309afac33ad9211777ae651e99cc3c4b5f423e441f1a00d5",
+            "media_type": "application/json",
+            "producer": "agent-2",
+            "schema_version": 1,
+            "size": 45,
+            "task": "leaf-0",
+            "uri": "cas://sha256/847487398abe7390309afac33ad9211777ae651e99cc3c4b5f423e441f1a00d5"
+          },
+          "outgoing": [
+            {
+              "kind": "report",
+              "message_id": "report-48deffa13c7a6f659f7335ac",
+              "recipient": "collector",
+              "task_id": "leaf-0"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "leaf:leaf-0:10",
+          "status": "completed",
+          "task_id": "leaf-0"
+        },
+        "sender": "controller",
+        "status": "acked",
+        "task_id": "leaf-0"
+      },
+      {
+        "created_by": "controller",
+        "dependencies": [],
+        "message_id": "task-1c33ab9c83e802682d456424",
+        "parent_task_id": null,
+        "recipient": "agent-3",
+        "result": {
+          "agent_id": "agent-3",
+          "artifact": {
+            "base_revision": "task-1c33ab9c83e802682d456424",
+            "digest": "sha256:ff4d743121a4af289e464f70acd3f3fbaba31252e56b8663eec41962c43a8e9a",
+            "media_type": "application/json",
+            "producer": "agent-3",
+            "schema_version": 1,
+            "size": 45,
+            "task": "leaf-1",
+            "uri": "cas://sha256/ff4d743121a4af289e464f70acd3f3fbaba31252e56b8663eec41962c43a8e9a"
+          },
+          "outgoing": [
+            {
+              "kind": "report",
+              "message_id": "report-195b5355b3eb0efdf797daac",
+              "recipient": "collector",
+              "task_id": "leaf-1"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "leaf:leaf-1:20",
+          "status": "completed",
+          "task_id": "leaf-1"
+        },
+        "sender": "controller",
+        "status": "acked",
+        "task_id": "leaf-1"
+      },
+      {
+        "created_by": "controller",
+        "dependencies": [
+          "leaf-0",
+          "leaf-1"
+        ],
+        "message_id": "task-eaeab39da31396c79e84a888",
+        "parent_task_id": null,
+        "recipient": "agent-1",
+        "result": {
+          "agent_id": "agent-1",
+          "artifact": {
+            "base_revision": "task-eaeab39da31396c79e84a888",
+            "digest": "sha256:b77fcd97324be5f07eb2457f636b67e846c8e4c4f359b9dd943286d8bce1f6b5",
+            "media_type": "application/json",
+            "producer": "agent-1",
+            "schema_version": 1,
+            "size": 129,
+            "task": "synth-0",
+            "uri": "cas://sha256/b77fcd97324be5f07eb2457f636b67e846c8e4c4f359b9dd943286d8bce1f6b5"
+          },
+          "outgoing": [
+            {
+              "kind": "report",
+              "message_id": "report-b9d8b7da941f557439764d33",
+              "recipient": "collector",
+              "task_id": "synth-0"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "synthesis:synth-0:30",
+          "status": "synthesized",
+          "task_id": "synth-0"
+        },
+        "sender": "controller",
+        "status": "acked",
+        "task_id": "synth-0"
+      }
+    ],
+    "unacked_task_ids": []
+  },
+  "controller_enqueued_task_ids": [
+    "leaf-0",
+    "leaf-1",
+    "synth-0"
+  ],
+  "distinct_worker_pids": [
+    2439036,
+    2439037,
+    2439038
+  ],
+  "error_event_count": 0,
+  "event_count": 18,
+  "events_path": "/tmp/mansio-bg-swarm-adapter-static-20261221/static/events.jsonl",
+  "events_sha256": "0b308b9161a099620bf1d454e077cfbed2a2ddf15ce6e3a78cd12710637d7490",
+  "expected_task_ids": [
+    "leaf-0",
+    "leaf-1",
+    "synth-0"
+  ],
+  "failure": null,
+  "host": "pding-x1",
+  "missing_event_fields": [],
+  "mode": "static",
+  "ok": true,
+  "pids_ok": true,
+  "provenance_ok": true,
+  "quiescent": true,
+  "report_count": 3,
+  "report_task_ids": [
+    "leaf-0",
+    "leaf-1",
+    "synth-0"
+  ],
+  "run_dir": "/tmp/mansio-bg-swarm-adapter-static-20261221/static",
+  "stale_fence_event_count": 0,
+  "task_decompose_count": 0,
+  "worker_processes": [
+    {
+      "agent_id": "agent-1",
+      "log": "/tmp/mansio-bg-swarm-adapter-static-20261221/static/agent-1.log",
+      "pid": 2439036,
+      "returncode": 0
+    },
+    {
+      "agent_id": "agent-2",
+      "log": "/tmp/mansio-bg-swarm-adapter-static-20261221/static/agent-2.log",
+      "pid": 2439037,
+      "returncode": 0
+    },
+    {
+      "agent_id": "agent-3",
+      "log": "/tmp/mansio-bg-swarm-adapter-static-20261221/static/agent-3.log",
+      "pid": 2439038,
+      "returncode": 0
+    }
+  ]
+}

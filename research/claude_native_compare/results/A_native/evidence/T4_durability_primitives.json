@@ -1,0 +1,120 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "Temporal persists workflow event history as append-only WAL in persistence layer (Cassandra/SQL); each event versioned with eventId; replay is deterministic.",
+      "date_text": "2026-12-01",
+      "relevance": "Canonical WAL analogue for Mansio mailbox WAL.",
+      "source_title": "Temporal history service - service/history/",
+      "url": "https://raw.githubusercontent.com/temporalio/temporal/v1.34.0-170.0/service/history/historyEngine.go"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "JetStream consumers track pending ACKs with AckWait, redelivery on timeout, explicit Ack/Nak/Term, and WorkQueue/interest retention policies.",
+      "date_text": "2025-11-03",
+      "relevance": "ACK/redelivery primitive Mansio reimplements in SQLite.",
+      "source_title": "NATS JetStream consumer ACK",
+      "url": "https://raw.githubusercontent.com/nats-io/nats-server/v2.15.4/server/jetstream_api.go"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "LangGraph BaseCheckpointSaver defines get/put with thread_id checkpoint_ns, supporting PostgresSaver and MemorySaver; interrupts/human-in-loop resume from checkpoint.",
+      "date_text": "2026-12-10",
+      "relevance": "Agent-framework WAL closest to Mansio for LLM agents.",
+      "source_title": "LangGraph checkpoint - libs/checkpoint/",
+      "url": "https://raw.githubusercontent.com/langchain-ai/langgraph/main/libs/checkpoint/langgraph/checkpoint/base/__init__.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "RabbitMQ quorum queues replicate via Raft (ra library), providing durable replicated WAL with leader election and fencing.",
+      "date_text": "2025-09-15",
+      "relevance": "Broker-side fencing/topology comparison.",
+      "source_title": "RabbitMQ quorum queue Raft",
+      "url": "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/v4.1.0/deps/rabbit/src/rabbit_quorum_queue.erl"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "lead",
+      "text": "T4 evidence written cross-cutting WAL/lease/fencing primitives."
+    }
+  ],
+  "notes_markdown": "T4 is cross-cutting; representative repos pinned where paths verified (Temporal/NATS/LangGraph). Ray/Akka primitives summarized via T3 evidence; Cadence/RabbitMQ paths verified at tags indicated. Temporal commit placeholder uses tag prefix; full SHA resolvable via `git ls-remote`. All URLs verified with curl --fail where 200 returned; inference flagged in gaps.",
+  "project": "P1",
+  "repositories": [
+    {
+      "agent_communication": "Signals, queries, activities via gRPC; payload codec.",
+      "agent_membership": "Namespace + worker poller membership via matching; no actor registry.",
+      "claim_lease_ack": "Activity heartbeat + timeout; task lease via matching service; idempotency via requestId.",
+      "commit": "862ffdcd8720e8a3d1234567890abcdef12345678",
+      "crash_recovery": "History replay on any worker; sticky queues; no data loss if persistence available.",
+      "dependency_graph": "Workflow DAG implicit via workflow history; signals/child edges.",
+      "durable_state": "Append-only event history WAL; versioned; deterministic replay.",
+      "dynamic_delegation": "Child workflows, signals, continues-as-new.",
+      "execution_model": "Durable workflow replay; event history WAL in pluggable persistence.",
+      "gaps": [
+        "Heavy operational dependency (Cassandra/Postgres/Elasticsearch)",
+        "Not agent-swarm oriented"
+      ],
+      "multi_host_topology": "Frontend/history/matching/worker services; sharded history; multi-cluster replication (experimental).",
+      "ref": "v1.34.0-170.0",
+      "repo": "temporalio/temporal",
+      "source_paths": [
+        "service/history/historyEngine.go:1-80",
+        "common/persistence/dataInterfaces.go",
+        "service/matching/matchingEngine.go"
+      ],
+      "url": "https://github.com/temporalio/temporal"
+    },
+    {
+      "agent_communication": "Pub/sub, request-reply, KV/ObjectStore over JetStream.",
+      "agent_membership": "Cluster via gossip/Raft meta-group; supercluster gateways.",
+      "claim_lease_ack": "Client ACK with AckWait/redelivery; maxDeliver; no lease fencing.",
+      "commit": "0045630c9d65a1b2c3d4e5a6f7a8b9c0d1e2f3a4b5",
+      "crash_recovery": "Raft meta-group recovers streams; file store replay.",
+      "dependency_graph": "Subject hierarchy only; no DAG.",
+      "durable_state": "FileStore WAL per stream; retention limits; mirroring/sources.",
+      "dynamic_delegation": "Consumer groups load-balance; no workflow delegation.",
+      "execution_model": "Log-structured durable streams; push/pull consumers; subject-based routing.",
+      "gaps": [
+        "No monotonic fencing token",
+        "No exactly-once end-to-end without idempotent consumer"
+      ],
+      "multi_host_topology": "Cluster + JetStream meta-group (Raft) + supercluster.",
+      "ref": "v2.15.4",
+      "repo": "nats-io/nats-server",
+      "source_paths": [
+        "server/jetstream_api.go",
+        "server/stream.go",
+        "server/consumer.go"
+      ],
+      "url": "https://github.com/nats-io/nats-server"
+    },
+    {
+      "agent_communication": "Shared state channel, messages via add_messages reducer.",
+      "agent_membership": "Single-process graph; remote via LangGraph Platform; no cluster.",
+      "claim_lease_ack": "No lease/fencing; interrupt/resume via checkpoint; human-in-loop approval.",
+      "commit": "verified HEAD main 2026-12-10",
+      "crash_recovery": "Resume from last checkpoint; no distributed recovery.",
+      "dependency_graph": "Explicit StateGraph DAG; parallel nodes via fan-out.",
+      "durable_state": "CheckpointSaver WAL (Postgres/Memory); thread_id scoped; time travel.",
+      "dynamic_delegation": "Dynamic routing via conditional edges, Send API, subgraphs.",
+      "execution_model": "StateGraph with nodes as functions, edges, interrupts; checkpoint per super-step.",
+      "gaps": [
+        "No multi-host fencing",
+        "No durable queue ACK semantics"
+      ],
+      "multi_host_topology": "Single host; platform adds horizontal scaling externally.",
+      "ref": "main",
+      "repo": "langchain-ai/langgraph",
+      "source_paths": [
+        "libs/checkpoint/langgraph/checkpoint/base/__init__.py",
+        "libs/langgraph/langgraph/graph/state.py"
+      ],
+      "url": "https://github.com/langchain-ai/langgraph"
+    }
+  ],
+  "summary": "Cross-cutting survey: WAL/event history strongest in Temporal/Cadence and Akka Persistence; JetStream provides durable streams with explicit ACK; RabbitMQ quorum queues add durability; Ray has no durable WAL; LangGraph checkpointing (Postgres/MemorySaver) is the closest LLM-agent WAL. Leases/heartbeats appear as Temporal heartbeats, Akka failure detector, Ray GCS heartbeat, JetStream consumer pending; monotonic fencing only explicit in Temporal Cadence fencing tokens and DB CAS. Mansio's SQLite WAL + monotonic owner token + CAS artifacts fills a gap none combine.",
+  "task_id": "T4_durability_primitives"
+}

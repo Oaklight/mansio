@@ -1,0 +1,72 @@
+{
+  "kind": "decomposition",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "Decomposed into 4 parallel literature deep-dives (Temporal, DBOS, Orleans, Hatchet+AutoGen) covering workflow engines, DB-backed execution, virtual actors, and queues/agent frameworks; synthesis depends on all 4."
+    }
+  ],
+  "objective": "# Bounded open-ended objective (predeclared for the model-worker run)\n\nConduct a bounded, evidence-based background literature and open-source\narchitecture review for Mansio v1, a database-first durable multi-agent\ncoordination layer (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes,\nCAS artifacts).\n\nSurvey durable coordination mechanisms across open-source systems in these\nbroad areas: durable execution/workflow engines, message brokers with durable\nstreams/queues, distributed actor systems, multi-agent/agent-workflow\nframeworks, and minimal queues/swarms or agent protocols. Identify and\ninvestigate 4 high-value GitHub repositories/projects (the worker chooses the\nspecific repositories and task decomposition; verify canonical repository\nnames, commits/tags, code paths, and primary URLs). For each, compare execution\nmodel, durable state, claim/lease/ACK, agent membership, dynamic delegation,\ndependency graph, crash recovery, multi-host topology, agent communication,\nand gaps relevant to Mansio.\n\nDo not fabricate URLs, commits, paths, or dates; fetch and verify primary\nsources with Bash curl/git. Produce a synthesis review with a comparison\nmatrix, verified citations, design lessons for Mansio, Related Work notes, and\nexplicit evidence limits/gaps.",
+  "raw_calls": [
+    {
+      "cost_usd": 0.04651,
+      "num_turns": 1,
+      "raw_file": "01-agent-3-objective-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 4542,
+      "wall_ms": 21162
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive open-source repository temporalio/temporal (canonical URL https://github.com/temporalio/temporal). Using Bash curl/git ONLY, fetch and verify: default branch, latest release tag, pinned commit SHA (git ls-remote or API), key code paths for execution model (workflow history/event sourcing), durable state persistence, claim/lease/ACK/task-queue polling, agent/worker membership, dynamic delegation/child workflows, dependency graph, crash recovery/replay, multi-host topology, and worker communication. Compare all 10 Mansio dimensions: execution model, durable state, claim/lease/ACK, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps vs Mansio (SQLite WAL mailbox, leases/fencing, typed envelopes, CAS artifacts). Cite specific verified file paths, line hints, commit SHA/tag, and URLs. Never fabricate. Report evidence limits.",
+      "task_id": "temporal-durable-execution",
+      "title": "Temporal durable execution engine deep-dive"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive open-source repository dbos-inc/dbos-transact (canonical URL https://github.com/dbos-inc/dbos-transact, Python SDK; also note dbos-inc/dbos-transact-py if renamed). Using Bash curl/git ONLY, fetch and verify: default branch, latest release tag, pinned commit SHA, key code paths for Postgres-backed durable execution, durable state (DB tables/transactions), claim/lease/ACK, agent membership, dynamic delegation, dependency/workflow graph, crash recovery (exactly-once via DB), multi-host topology, agent communication. Compare all Mansio dimensions: execution model, durable state, claim/lease/ACK, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps vs Mansio SQLite WAL/fencing/CAS. Cite verified paths, SHA/tag, URLs. Never fabricate. Report evidence limits.",
+      "task_id": "dbos-transact-workflows",
+      "title": "DBOS Transact durable workflows deep-dive"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive open-source repository dotnet/orleans (canonical URL https://github.com/dotnet/orleans). Using Bash curl/git ONLY, fetch and verify: default branch, latest release tag, pinned commit SHA, key code paths for virtual actor (grain) execution model, durable state (grain persistence providers), claim/lease/ACK (grain activation/single-threaded turn, reminders), agent membership (cluster membership protocol), dynamic delegation (grain calls), dependency graph, crash recovery (reactivation), multi-host silo topology, grain-to-grain communication. Compare all Mansio dimensions: execution model, durable state, claim/lease/ACK, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps vs Mansio. Cite verified paths, SHA/tag, URLs. Never fabricate. Report evidence limits.",
+      "task_id": "orleans-virtual-actors",
+      "title": "Microsoft Orleans distributed virtual actors deep-dive"
+    },
+    {
+      "dependencies": [],
+      "kind": "literature",
+      "prompt": "Deep-dive TWO open-source repositories: hatchet-dev/hatchet (https://github.com/hatchet-dev/hatchet, durable task queue) and microsoft/autogen (https://github.com/microsoft/autogen, multi-agent framework). Using Bash curl/git ONLY, fetch and verify for EACH: default branch, latest release tag, pinned commit SHA, key code paths. For Hatchet cover durable queue, execution model, lease/concurrency/sticky workers, ACK/retry, recovery, topology. For AutoGen cover agent membership, delegation/handoffs, dependency graph, communication (typed messages), durability gaps. Jointly compare all Mansio dimensions: execution model, durable state, claim/lease/ACK, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps vs Mansio. Cite verified paths, SHAs/tags, URLs. Never fabricate. Report evidence limits.",
+      "task_id": "hatchet-autogen-queues",
+      "title": "Hatchet queue and AutoGen agent framework deep-dive"
+    },
+    {
+      "dependencies": [
+        "temporal-durable-execution",
+        "dbos-transact-workflows",
+        "orleans-virtual-actors",
+        "hatchet-autogen-queues"
+      ],
+      "kind": "synthesis",
+      "prompt": "Aggregate all acked evidence from dependencies into a bounded synthesis review for Mansio v1 (SQLite WAL mailbox, leases/fencing/ACK, typed envelopes, CAS artifacts). Produce: (1) comparison matrix across all 4 literature studies on execution model, durable state, claim/lease/ACK, agent membership, dynamic delegation, dependency graph, crash recovery, multi-host topology, agent communication, gaps vs Mansio; (2) verified citations table (repo, tag/commit SHA, URLs, code paths) de-duplicated, flag unverified; (3) design lessons for Mansio; (4) Related Work notes paragraph; (5) explicit evidence limits/gaps and what was not verified. Cite only evidence from dependencies; do not invent repos/commits/paths. Note conflicts or missing dimensions.",
+      "task_id": "synthesis",
+      "title": "Mansio v1 synthesis review and comparison matrix"
+    }
+  ],
+  "summary": "Decompose Mansio v1 literature review into 4 parallel repo deep-dives (Temporal, DBOS, Orleans, Hatchet/Autogen) plus synthesis matrix",
+  "task_id": "objective"
+}

@@ -1,0 +1,75 @@
+{
+  "all_present": false,
+  "all_valid": false,
+  "expected_count": 8,
+  "invalid_tasks": [],
+  "missing": [
+    "T8_synthesis"
+  ],
+  "present_count": 7,
+  "tasks": {
+    "T1_durable_workflows": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "T1_durable_workflows",
+      "unwrapped_result": true
+    },
+    "T2_message_brokers": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "T2_message_brokers",
+      "unwrapped_result": true
+    },
+    "T3_distributed_actors": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "T3_distributed_actors",
+      "unwrapped_result": true
+    },
+    "T4_durability_primitives": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "T4_durability_primitives",
+      "unwrapped_result": true
+    },
+    "T5_multi_agent_frameworks": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "T5_multi_agent_frameworks",
+      "unwrapped_result": true
+    },
+    "T6_minimalist_swarms": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "T6_minimalist_swarms",
+      "unwrapped_result": true
+    },
+    "T7_agent_protocols": {
+      "errors": [],
+      "kind": "literature",
+      "present": true,
+      "source": "artifact_json",
+      "task_id": "T7_agent_protocols",
+      "unwrapped_result": true
+    },
+    "T8_synthesis": {
+      "errors": [],
+      "kind": "synthesis",
+      "present": false,
+      "source": null,
+      "task_id": "T8_synthesis"
+    }
+  }
+}
