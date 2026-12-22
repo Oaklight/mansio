@@ -82,7 +82,7 @@ an advanced revision and fence, and `attempt` reset to zero. `acked` and
 | Operation | Transaction behavior |
 | --- | --- |
 | `enqueue(recipient, body, *, sender="", message_id=None)` | Inserts a `pending` row at revision 1. Replaying the same id and content returns the stored row unchanged; reusing an id with different content raises `IdConflict`. |
-| `claim(recipient, owner, *, lease_ms)` | Recovers expired claims for the recipient, then leases the oldest pending message (fence + 1, attempt + 1, revision + 1) or returns `None`. |
+| `claim(recipient, owner, *, lease_ms)` | Recovers expired claims for the recipient (two set-based `UPDATE`s), then leases the oldest pending message (fence + 1, attempt + 1, revision + 1) or returns `None`. |
 | `claim_specific(message_id, recipient, owner, *, lease_ms)` | Same transaction/recovery rules as `claim`, but claims one named row only when it belongs to `recipient` and is `pending`; otherwise returns `None` without changing attempts/fences. |
 | `renew(claim, *, lease_ms)` | Extends a live lease, revision + 1, returns an updated `Claim`. |
 | `ack(claim, *, result=None)` | Requires the exact owner, fence, revision, and an unexpired lease. Moves to `acked`, revision + 1. Replaying the ack from the claim that committed it is idempotent. |
@@ -92,6 +92,9 @@ an advanced revision and fence, and `attempt` reset to zero. `acked` and
 | `supersede(id, body, *, expected_revision)` | Requires the current revision. Rejects terminal states. Advances revision and fence, clears the claim, reopens as `pending`. |
 | `recover_expired(*, recipient=None)` | Requeues or dead-letters all expired claims; returns counts. |
 | `get(id)`, `list_messages(*, recipient=None, status=None)` | Read-only lookups ordered by insertion. |
+| `peek_pending(recipient, *, limit=64, after_rowid=0)` | Read-only (no write lock): up to `limit` `PendingRef(rowid, id, body)` of pending messages in FIFO order; resume with the last `rowid`. A snapshot only: claim with `claim_specific`, which re-validates under the write lock. |
+| `acked_ids(ids)` | Read-only primary-key lookups: the subset of `ids` in status `acked` (terminal, so a hit stays true). Cost does not grow with acked history. |
+| `has_expired_claims(*, recipient=None)` | Read-only check whether any lease is expired, so callers can skip the recovery write transaction on idle polls. |
 
 `OutgoingMessage(recipient, body, message_id, sender="")` is the typed input for
 `ack_with_messages`; `message_id` is required and deterministic so replay never

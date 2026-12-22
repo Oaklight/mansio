@@ -207,6 +207,15 @@ class Claim:
 
 
 @dataclass(frozen=True, slots=True)
+class PendingRef:
+    """Lightweight pending-message view for schedulers (no claim columns)."""
+
+    rowid: int
+    id: str
+    body: str
+
+
+@dataclass(frozen=True, slots=True)
 class RecoveryReport:
     requeued: int = 0
     dead: int = 0
@@ -302,30 +311,31 @@ def _validate_messages_table(conn: sqlite3.Connection) -> None:
 def _recover_in_tx(
     conn: sqlite3.Connection, now_ms: int, *, recipient: str | None, max_attempts: int
 ) -> RecoveryReport:
-    """Requeue or dead-letter expired claims. Caller holds the write transaction."""
-    sql = (
-        "SELECT id, attempt FROM mailbox_messages "
-        "WHERE status = 'claimed' AND lease_until_ms IS NOT NULL AND lease_until_ms <= ?"
-    )
-    params: list[object] = [now_ms]
+    """Requeue or dead-letter expired claims. Caller holds the write transaction.
+
+    Two set-based UPDATEs (dead at/after ``max_attempts``, otherwise pending)
+    replace the per-row SELECT+UPDATE loop. Each affected row still advances
+    ``revision`` and clears its claim columns.
+    """
+    scope = ""
+    tail: list[object] = []
     if recipient is not None:
-        sql += " AND recipient = ?"
-        params.append(recipient)
-    rows = conn.execute(sql + " ORDER BY rowid", params).fetchall()
-    requeued = 0
-    dead = 0
-    for row in rows:
-        next_status = "dead" if row["attempt"] >= max_attempts else "pending"
-        conn.execute(
-            "UPDATE mailbox_messages SET status = ?, revision = revision + 1, "
-            "claim_owner = NULL, claimed_at_ms = NULL, lease_until_ms = NULL, "
-            "updated_at_ms = ? WHERE id = ?",
-            (next_status, now_ms, row["id"]),
-        )
-        if next_status == "dead":
-            dead += 1
-        else:
-            requeued += 1
+        scope = " AND recipient = ?"
+        tail = [recipient]
+    dead = conn.execute(
+        "UPDATE mailbox_messages SET status = 'dead', revision = revision + 1, "
+        "claim_owner = NULL, claimed_at_ms = NULL, lease_until_ms = NULL, "
+        "updated_at_ms = ? WHERE status = 'claimed' AND lease_until_ms IS NOT NULL "
+        "AND lease_until_ms <= ? AND attempt >= ?" + scope,
+        [now_ms, now_ms, max_attempts, *tail],
+    ).rowcount
+    requeued = conn.execute(
+        "UPDATE mailbox_messages SET status = 'pending', revision = revision + 1, "
+        "claim_owner = NULL, claimed_at_ms = NULL, lease_until_ms = NULL, "
+        "updated_at_ms = ? WHERE status = 'claimed' AND lease_until_ms IS NOT NULL "
+        "AND lease_until_ms <= ? AND attempt < ?" + scope,
+        [now_ms, now_ms, max_attempts, *tail],
+    ).rowcount
     return RecoveryReport(requeued=requeued, dead=dead)
 
 
@@ -565,24 +575,48 @@ class Mailbox:
                 conn, now, recipient=recipient, max_attempts=self._max_attempts
             )
             row = conn.execute(
-                "SELECT * FROM mailbox_messages WHERE recipient = ? AND status = 'pending' "
-                "ORDER BY rowid LIMIT 1",
+                "SELECT id, sender, body, attempt, fence, revision FROM mailbox_messages "
+                "WHERE recipient = ? AND status = 'pending' ORDER BY rowid LIMIT 1",
                 (recipient,),
             ).fetchone()
             if row is None:
                 return None
-            lease_until = now + lease_ms
-            conn.execute(
-                "UPDATE mailbox_messages SET status = 'claimed', attempt = attempt + 1, "
-                "fence = fence + 1, revision = revision + 1, claim_owner = ?, "
-                "claimed_at_ms = ?, lease_until_ms = ?, updated_at_ms = ? "
-                "WHERE id = ?",
-                (owner, now, lease_until, now, row["id"]),
-            )
-            claimed = conn.execute(
-                "SELECT * FROM mailbox_messages WHERE id = ?", (row["id"],)
-            ).fetchone()
-            return _claim_from_row(claimed)
+            return self._claim_row_in_tx(conn, row, recipient, owner, now, lease_ms)
+
+    @staticmethod
+    def _claim_row_in_tx(
+        conn: sqlite3.Connection,
+        row: sqlite3.Row,
+        recipient: str,
+        owner: str,
+        now: int,
+        lease_ms: int,
+    ) -> Claim:
+        """Transition the pending ``row`` to claimed and build its receipt.
+
+        The row was read under the same write transaction, so the receipt is
+        derived from those values instead of re-selecting the updated row.
+        """
+        lease_until = now + lease_ms
+        conn.execute(
+            "UPDATE mailbox_messages SET status = 'claimed', attempt = attempt + 1, "
+            "fence = fence + 1, revision = revision + 1, claim_owner = ?, "
+            "claimed_at_ms = ?, lease_until_ms = ?, updated_at_ms = ? "
+            "WHERE id = ?",
+            (owner, now, lease_until, now, row["id"]),
+        )
+        return Claim(
+            message_id=row["id"],
+            recipient=recipient,
+            sender=row["sender"],
+            body=row["body"],
+            owner=owner,
+            fence=row["fence"] + 1,
+            revision=row["revision"] + 1,
+            attempt=row["attempt"] + 1,
+            claimed_at_ms=now,
+            lease_until_ms=lease_until,
+        )
 
     def claim_specific(
         self, message_id: str, recipient: str, owner: str, *, lease_ms: int
@@ -605,7 +639,9 @@ class Mailbox:
                 conn, now, recipient=recipient, max_attempts=self._max_attempts
             )
             row = conn.execute(
-                "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
+                "SELECT id, recipient, status, sender, body, attempt, fence, revision "
+                "FROM mailbox_messages WHERE id = ?",
+                (message_id,),
             ).fetchone()
             if (
                 row is None
@@ -613,18 +649,7 @@ class Mailbox:
                 or row["status"] != "pending"
             ):
                 return None
-            lease_until = now + lease_ms
-            conn.execute(
-                "UPDATE mailbox_messages SET status = 'claimed', attempt = attempt + 1, "
-                "fence = fence + 1, revision = revision + 1, claim_owner = ?, "
-                "claimed_at_ms = ?, lease_until_ms = ?, updated_at_ms = ? "
-                "WHERE id = ?",
-                (owner, now, lease_until, now, message_id),
-            )
-            claimed = conn.execute(
-                "SELECT * FROM mailbox_messages WHERE id = ?", (message_id,)
-            ).fetchone()
-            return _claim_from_row(claimed)
+            return self._claim_row_in_tx(conn, row, recipient, owner, now, lease_ms)
 
     def release(self, claim: Claim) -> Message:
         """Atomically return a live claimed message to ``pending``.
@@ -944,6 +969,62 @@ class Mailbox:
             f"SELECT * FROM mailbox_messages{where} ORDER BY rowid", params
         ).fetchall()
         return [_message_from_row(row) for row in rows]
+
+    def peek_pending(
+        self, recipient: str, *, limit: int = 64, after_rowid: int = 0
+    ) -> list[PendingRef]:
+        """Return up to ``limit`` pending messages in FIFO (rowid) order.
+
+        Read-only: takes no write lock and materializes only ``rowid``, ``id``
+        and ``body``. Resume a scan with ``after_rowid`` set to the last
+        returned ``rowid``. The result is a snapshot; callers must claim with
+        :meth:`claim_specific`, which re-validates under the write lock.
+        """
+        _require_text("recipient", recipient)
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        rows = self._conn.execute(
+            "SELECT rowid, id, body FROM mailbox_messages "
+            "WHERE recipient = ? AND status = 'pending' AND rowid > ? "
+            "ORDER BY rowid LIMIT ?",
+            (recipient, after_rowid, limit),
+        ).fetchall()
+        return [PendingRef(row[0], row[1], row[2]) for row in rows]
+
+    def acked_ids(self, message_ids: Iterable[str]) -> set[str]:
+        """Return the subset of ``message_ids`` currently in status ``acked``.
+
+        Read-only, set-based primary-key lookups; cost is independent of how
+        many acked messages exist. ``acked`` is terminal (never reopened), so a
+        positive answer stays true.
+        """
+        wanted = list(dict.fromkeys(message_ids))
+        found: set[str] = set()
+        for start in range(0, len(wanted), 500):
+            chunk = wanted[start : start + 500]
+            marks = ",".join("?" for _ in chunk)
+            rows = self._conn.execute(
+                f"SELECT id FROM mailbox_messages WHERE status = 'acked' AND id IN ({marks})",
+                chunk,
+            ).fetchall()
+            found.update(row[0] for row in rows)
+        return found
+
+    def has_expired_claims(self, *, recipient: str | None = None) -> bool:
+        """Read-only check: does any claim's lease lie at or before now?
+
+        Lets callers skip the recovery write transaction on idle polls.
+        """
+        sql = (
+            "SELECT 1 FROM mailbox_messages WHERE status = 'claimed' "
+            "AND lease_until_ms IS NOT NULL AND lease_until_ms <= ?"
+        )
+        params: list[object] = [self._now()]
+        if recipient is not None:
+            _require_text("recipient", recipient)
+            sql += " AND recipient = ?"
+            params.append(recipient)
+        return self._conn.execute(sql + " LIMIT 1", params).fetchone() is not None
 
     def _require_live_claim(
         self, conn: sqlite3.Connection, claim: Claim, *, operation: str

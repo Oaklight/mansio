@@ -58,39 +58,70 @@ class MailboxQueue:
         self._mbox().enqueue(task.project_id, body, sender=task.project_id, message_id=task.id)
         return task.id
 
+    #: Pending rows fetched per read-only page while looking for a ready task.
+    _PAGE = 64
+    #: Rows parsed and dependency-checked together within a page.
+    _CHUNK = 8
+    #: Ready candidates tried per poll when another agent wins the race.
+    _MAX_RACES = 8
+
     def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
+        """Claim the oldest dependency-ready pending task of ``project_id``.
+
+        Selection is read-only and bounded per page: no write lock is taken
+        unless there is an expired claim to recover or a ready candidate to
+        claim, so idle polls never contend with writers. Readiness looks up
+        only the dependencies of the rows scanned (primary-key lookups), never
+        the acked history. The claim itself is re-validated under the write
+        lock by ``claim_specific``; losing a race moves on to the next ready
+        candidate. Order is unchanged: oldest ready pending first.
+        """
         if not project_id:
             raise ValueError("project_id is required for MailboxQueue.claim")
-        projects = [project_id]
-        for pid in projects:
-            mbox = self._mbox()
+        pid = project_id
+        mbox = self._mbox()
+        if mbox.has_expired_claims(recipient=pid):
             # Requeue expired claims in L1 without consuming a new attempt.
             mbox.recover_expired(recipient=pid)
-            acked = {m.id for m in mbox.list_messages(status="acked")}
-            pending = mbox.list_messages(recipient=pid, status="pending")
-            target = None
-            for message in pending:
-                body = json.loads(message.body)
-                if all(dep in acked for dep in body.get("requires", [])):
-                    target = message
-                    break
-            if target is None:
-                # All pending tasks are dependency-blocked: do not claim.
-                continue
-            claim = mbox.claim_specific(target.id, pid, agent_id, lease_ms=self.lease_ms)
-            if claim is None:
-                continue
-            body = json.loads(claim.body)
-            return Task(
-                id=claim.message_id,
-                project_id=pid,
-                title=body["title"],
-                payload=body["payload"],
-                requires=body["requires"],
-                fence=claim.fence,
-                claim=claim,
-            )
-        return None
+        after = 0
+        races = 0
+        while True:
+            page = mbox.peek_pending(pid, limit=self._PAGE, after_rowid=after)
+            if not page:
+                return None
+            # Parse and check readiness a few rows at a time: the head of the
+            # queue is usually ready, so most polls decode a handful of bodies.
+            for lo in range(0, len(page), self._CHUNK):
+                parsed = [
+                    (ref, json.loads(ref.body).get("requires", []))
+                    for ref in page[lo : lo + self._CHUNK]
+                ]
+                wanted = {dep for _, deps in parsed for dep in deps}
+                acked = mbox.acked_ids(wanted) if wanted else set()
+                for ref, deps in parsed:
+                    if not all(dep in acked for dep in deps):
+                        continue
+                    claim = mbox.claim_specific(
+                        ref.id, pid, agent_id, lease_ms=self.lease_ms
+                    )
+                    if claim is None:
+                        races += 1
+                        if races >= self._MAX_RACES:
+                            return None
+                        continue
+                    body = json.loads(claim.body)
+                    return Task(
+                        id=claim.message_id,
+                        project_id=pid,
+                        title=body["title"],
+                        payload=body["payload"],
+                        requires=body["requires"],
+                        fence=claim.fence,
+                        claim=claim,
+                    )
+            if len(page) < self._PAGE:
+                return None
+            after = page[-1].rowid
 
     @staticmethod
     def _check_receipt(
