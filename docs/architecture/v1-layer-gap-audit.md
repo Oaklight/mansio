@@ -2,14 +2,15 @@
 
 - Status: **audit inventory only; no runtime or behavior change**
 - Date: 2026-12-22
-- Baseline: `origin/main` at `d0780b3` (after #630, #634, #635)
+- Baseline: `origin/main` at `fd42b26` (after #630, #634, #635, #636)
 - Scope: implementation and migration gaps left after #603–#607, plus the
   additive L1 API (#608) and boundary guards (#607)
 - Related: `MIGRATION.md`, `docs/architecture/v1-layer-convergence.md`,
   `docs/architecture/storage-contract.md`, `docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`
 - Verification note: concrete contract tests for several previously untested
-  invariants are in draft PR #636 (`tests/test_layer_contract_gaps.py`); this
-  document records remaining gaps and does not claim new runtime behavior.
+  invariants are in merged PR #636 (`tests/test_layer_contract_gaps.py`,
+  merge commit `fd42b26`); this document records remaining gaps and does not
+  claim new runtime behavior.
 
 ## 1. Merged state
 
@@ -53,8 +54,8 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
    `src/mansio_v1/mailbox.py:654` requires callbacks not to commit or roll
    back, but a callback that executes `COMMIT` has already persisted caller
    writes before the post-yield `MailboxError` is raised. The contract test in
-   PR #636 verifies error detection and that the live claim remains usable; it
-   does not (and cannot) undo a callback-issued commit.
+   merged PR #636 verifies error detection and that the live claim remains
+   usable; it does not (and cannot) undo a callback-issued commit.
 5. **Backend parity remains bounded.** The SQLite reference and PostgreSQL
    studies cover the core claim/lease/fence/ACK/release/replay/recovery subset
    and additive lease/ambiguity/replay-fault cases. Query/scan APIs, explicit
@@ -68,7 +69,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
 - Single table ownership, no `research.*`/`fcntl`/`FlockQueue` imports in
   production, and no `PRAGMA user_version` writes are enforced by
   `tests/test_architecture_boundaries.py`.
-- Deterministic contract tests in PR #636 cover dead-state supersede
+- Deterministic contract tests in merged PR #636 cover dead-state supersede
   rejection, existing-identical successor no-op, empty successor id rejection,
   and fenced-transaction callback commit/rollback detection.
 
@@ -81,7 +82,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
    `BipartiteScheduler.__init__` (`src/mansio_v1/scheduler.py`) checks only
    duplicate agent ids. The current implementation accepts fewer agents than
    projects. This is a documentation/implementation mismatch; no failing test
-   was added in PR #636 because the branch scope is tests-only.
+   was added in merged PR #636 because that branch scope was tests-only.
 2. **Implicit project fallback is hardcoded.** `MailboxQueue.claim`
    (`src/mansio_v1/scheduler.py:61`) uses `["P1", "P2", "P3"]` when
    `project_id` is omitted. This behavior is not part of the documented
@@ -104,7 +105,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
 - Dependency gating without attempt inflation, all-blocked polling,
   head-of-line skip, stale receipt fencing, release requeue, and drain stop
   have deterministic tests.
-- PR #636 adds MailboxQueue project isolation, receipt
+- Merged PR #636 adds MailboxQueue project isolation, receipt
   owner/task/fence/type validation, and acked-release rejection tests.
 
 ## 4. L3 — collaboration and runtime
@@ -127,7 +128,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
 5. **Live model E2E is opt-in and non-CI.** The Rosetta two-agent smoke is
    not a CI gate and is not reproducible without tunnel/key access.
 6. **Runtime schema compatibility is tested only for selected mismatches.**
-   PR #636 adds cases for metadata without effects, missing/invalid version,
+   Merged PR #636 adds cases for metadata without effects, missing/invalid version,
    and missing effect columns; a full migration path is still absent.
 
 ### Closed or already covered
@@ -136,7 +137,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
   replies, artifact handoff, safe-point deferral, hop suppression, budget
   degradation, breaker recovery, lease takeover fencing, and shared-journal
   recipient scoping are covered by deterministic tests.
-- PR #636 adds invalid-envelope and unauthorized-artifact error ACK tests
+- Merged PR #636 adds invalid-envelope and unauthorized-artifact error ACK tests
   without invoking the adapter, plus crash-after-reply-before-done idempotent
   replay coverage.
 
@@ -158,7 +159,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
 
 ## 6. Suggested follow-up order (not executed here)
 
-1. Review and merge PR #636 for the new contract-test coverage.
+1. PR #636 is merged (`fd42b26`) with the new contract-test coverage.
 2. Resolve the two L1 contract gaps deliberately: decide whether
    `ack_with_messages` replay must match the committed successor set, and
    whether callback-issued `COMMIT` in `fenced_transaction` should be prevented
