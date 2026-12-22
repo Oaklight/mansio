@@ -1,0 +1,30 @@
+{
+  "call_timeout_s": 180.0,
+  "claude_bin": "claude",
+  "labels": {
+    "claim": "real worker process claims from shared Mansio board",
+    "killed_call": "harness sends SIGKILL to worker process group during in-flight real claude -p call",
+    "post_reclaim_model": "real claude -p call by reclaiming worker",
+    "reclaim": "after lease expiry fresh OS workers poll board; one reclaims attempt 2",
+    "task_publication": "scripted by controller harness",
+    "unknown_cost": "killed in-flight call usage/cost unknown, never zero"
+  },
+  "lease_ms": 180000,
+  "max_budget_usd": 0.8,
+  "mode": "model-recovery",
+  "model_max_turns": 8,
+  "parse_retries": 2,
+  "requested_model": "sonnet",
+  "seed": 20261221,
+  "seed_note": "Recorded for harness bookkeeping only; model sampling and timing are nondeterministic, so no deterministic replay claim is made.",
+  "source_at_start": {
+    "branch": "research/background-swarm-adapter",
+    "dirty": false,
+    "head": "d7c84e4231382eb5311d40037c48c5fb0e4e2bba",
+    "status": ""
+  },
+  "task_file": "research/background_swarm/MODEL_RECOVERY_TASK.md",
+  "task_id": "recovery-live",
+  "task_sha256": "58e9ccb518c5a7f8a43c7d55141e55e0fce13ea6af59a92f9a5af4dd372505aa",
+  "timeout_s": 600.0
+}

@@ -1,0 +1,95 @@
+{
+  "acks": [
+    {
+      "agent_id": "agent-1",
+      "artifact_digest": "sha256:fd3b08134b869fc68415e4cab30af16c60900b66b48136494c34d21c9fccc3f4",
+      "attempt": 2,
+      "fence": 2,
+      "message_id": "task-ff6e57ce4802a669962d9894",
+      "owner": "agent-1:2551698:7089783b",
+      "pid": 2551698,
+      "revision": 6,
+      "task_id": "sigkill-task",
+      "ts_ms": 1797891825067
+    }
+  ],
+  "claims": [
+    {
+      "agent_id": "agent-1",
+      "attempt": 1,
+      "fence": 1,
+      "lease_until_ms": 1797891824354,
+      "message_id": "task-ff6e57ce4802a669962d9894",
+      "owner": "agent-1:2551547:cb56b8ef",
+      "pid": 2551547,
+      "recipient": "agent-1",
+      "revision": 2,
+      "task_id": "sigkill-task",
+      "ts_ms": 1797891823154
+    },
+    {
+      "agent_id": "agent-1",
+      "attempt": 2,
+      "fence": 2,
+      "lease_until_ms": 1797891826263,
+      "message_id": "task-ff6e57ce4802a669962d9894",
+      "owner": "agent-1:2551698:7089783b",
+      "pid": 2551698,
+      "recipient": "agent-1",
+      "revision": 4,
+      "task_id": "sigkill-task",
+      "ts_ms": 1797891825063
+    }
+  ],
+  "collection": {
+    "artifact_errors": [],
+    "artifact_json": {
+      "recovered": true,
+      "value": 1
+    },
+    "ok": true,
+    "parse_errors": [],
+    "report_count": 1,
+    "report_text": "recovered-after-sigkill",
+    "unacked_task_ids": []
+  },
+  "error_count": 0,
+  "event_count": 8,
+  "events_sha256": "708110df22cf53d6ee563b3c83a61f7ebc8aeb02968bc893086986ba41cd41b9",
+  "first_process": {
+    "pid": 2551547,
+    "returncode": -9,
+    "signal": "SIGKILL"
+  },
+  "host": "pding-x1",
+  "labels": {
+    "crash": "harness sends SIGKILL to worker holding claim before ACK",
+    "handler": "deterministic scripted handler (no model calls)",
+    "recovery": "lease expires; fresh OS process reclaims and ACKs attempt 2"
+  },
+  "lease_ms": 1200,
+  "missing_event_fields": [],
+  "mode": "sigkill-resume-scripted",
+  "ok": true,
+  "releases": [
+    {
+      "agent_id": "agent-1",
+      "dead": 0,
+      "message_id": null,
+      "outcome": "expired_recovered",
+      "requeued": 1,
+      "ts_ms": 1797891825062
+    }
+  ],
+  "second_process": {
+    "pid": 2551698,
+    "returncode": 0,
+    "stdout": "{\"agent_id\": \"agent-1\", \"errors\": 0, \"exit_reason\": \"max_turns\", \"pid\": 2551698, \"processed\": 1}"
+  },
+  "source_at_start": {
+    "branch": "research/background-swarm-adapter",
+    "dirty": true,
+    "head": "a979b35bdaaab8f55d5e7173e23330932b62d623",
+    "status": "?? research/background_swarm/sigkill_resume_experiment.py"
+  }
+}

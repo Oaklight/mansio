@@ -1,0 +1,88 @@
+{
+  "findings": [
+    {
+      "accessed": "2026-12-21",
+      "claim": "DBOS provides lightweight durable workflows built on top of Postgres; workflows checkpoint state in Postgres and resume from last completed step; no external orchestrator needed",
+      "date_text": "main branch 2026-12-21 commit 92efdb3172cfb81fc9c83e313e062642dda1b11a",
+      "relevance": "Defines execution model and durable state: library-embedded, Postgres as system DB - contrasts with Mansio SQLite WAL per-node mailbox",
+      "source_title": "DBOS Transact Python SDK README - Postgres-backed durable workflows",
+      "url": "https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/README.md"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Queues use atomic ENQUEUED->PENDING dequeue with _claim_gate/_claim_lock advisory locks, concurrency/rate limiters, polling interval; concurrency controls at queue/worker/global/partition levels",
+      "date_text": "main 92efdb3172cfb81fc9c83e313e062642dda1b11a",
+      "relevance": "Claim/lease mechanism: DB advisory locks vs Mansio leases/fencing tokens; no fencing token version passed to operations",
+      "source_title": "DBOS Queue implementation with claim/lease via advisory locks",
+      "url": "https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_queue.py"
+    },
+    {
+      "accessed": "2026-12-21",
+      "claim": "Recovery re-enqueues PENDING workflows via reenqueue_batch_for_recovery/recovery via INTERNAL_QUEUE_NAME atomic handoff; duplicate recovery idempotent; startup_recovery_thread and recover_executor_workflows for failed executors",
+      "date_text": "main 92efdb3172cfb81fc9c83e313e062642dda1b11a",
+      "relevance": "Crash recovery model: Postgres-mediated re-enqueue vs Mansio WAL replay/lease expiry; demonstrates exactly-once via DB transaction",
+      "source_title": "DBOS Recovery - re-enqueue pending workflows for crash recovery",
+      "url": "https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_recovery.py"
+    }
+  ],
+  "kind": "literature",
+  "messages": [
+    {
+      "recipient": "collector",
+      "text": "DBOS Transact verified: moved to dbos-transact-py (3.9.0) / dbos-transact-ts (v5.9), commit 92efdb3. Postgres-backed durable workflows with queue claims via advisory locks, recovery via re-enqueue, no agent/membership/fencing/CAS - gaps vs Mansio documented with 3 verified sources."
+    }
+  ],
+  "notes_markdown": "## DBOS Transact Deep Dive (verified 2026-12-21)\n\n**Canonical URLs:** Original `dbos-inc/dbos-transact` returns 301 → `dbos-inc/dbos-transact-ts` (TS SDK, latest v5.9 2026-12-18). Python SDK at `dbos-inc/dbos-transact-py` (latest 3.9.0 2026-12-18, commit 92efdb3 2026-12-21). Default branch `main` for both.\n\n**Citations:**\n- README: https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/README.md\n- Queue: https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_queue.py\n- Recovery: https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_recovery.py\n- SysDB: https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_sys_db.py\n- Core: https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_core.py\n\n**Design lessons for Mansio:** DBOS shows Postgres transactions suffice for exactly-once without external orchestrator; Mansio can replicate with SQLite WAL + fencing but must add lease expiry. Queue claim pattern (atomic transition + advisory lock) maps to Mansio claim. Recovery via re-enqueue is simpler than WAL replay.\n\n**Evidence limits:** Did not fetch full schema migrations; did not verify fencing absence exhaustively (grepped claim/lock); did not run code; TS SDK not deep-dived (assumed parity). No benchmarks fetched.",
+  "raw_calls": [
+    {
+      "cost_usd": 0.285335,
+      "num_turns": 8,
+      "raw_file": "01-agent-2-dbos-transact-workflows-a1.json",
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "returncode": 0,
+      "subtype": "success",
+      "tokens": 45167,
+      "wall_ms": 71339
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "repositories": [
+    {
+      "agent_communication": "No inter-agent messaging; workflows communicate via DB: setEvent/getEvent, queues, direct Postgres access; notifications primitive",
+      "agent_membership": "No agent concept; executors identified by executor_id; membership implicit via DB polling; no roster/heartbeat protocol",
+      "claim_lease_ack": "Queue claim via Postgres advisory locks and atomic status transition ENQUEUED->PENDING; no lease TTL/fencing token; ACK via workflow completion updating status",
+      "commit": "92efdb3172cfb81fc9c83e313e062642dda1b11a",
+      "crash_recovery": "On restart, get_pending_workflows + reenqueue_for_recovery makes workflows eligible again; exactly-once via DB dedup on workflow_id+step_id",
+      "dependency_graph": "Linear step sequence within workflow; child workflows form call graph; no DAG scheduler; queues provide dependency via enqueue ordering",
+      "durable_state": "Postgres tables: workflow_status, operation_outputs, etc.; transactions ensure exactly-once step execution; also supports SQLite datasource",
+      "dynamic_delegation": "Workflows can call child workflows/steps and enqueue to queues; no agent-to-agent delegation; queue-based dispatch only",
+      "execution_model": "Decorator-based @DBOS.workflow/@DBOS.step; synchronous or async; workflows are functions checkpointing each step output to Postgres",
+      "gaps": [
+        "No SQLite WAL mailbox (Postgres-centric, heavyweight vs Mansio embedded)",
+        "No leases with TTL/fencing tokens for partition safety",
+        "No CAS artifacts/content-addressed storage",
+        "No typed envelopes/mailbox protocol",
+        "No agent membership/presence/fencing needed for Mansio multi-agent coordination",
+        "Tight coupling to Postgres availability; Mansio aims for local-first SQLite"
+      ],
+      "multi_host_topology": "Shared Postgres as coordination point; any host can run any workflow; horizontal scale via competing consumers on queues; no WAL replication",
+      "ref": "main (latest tag 3.9.0 2026-12-18)",
+      "repo": "dbos-inc/dbos-transact-py",
+      "source_paths": [
+        "dbos/_core.py:584-1000 workflow execution",
+        "dbos/_sys_db.py:236-400 claim/lock tables",
+        "dbos/_queue.py:1-120 queue claim",
+        "dbos/_recovery.py:1-80 recovery"
+      ],
+      "url": "https://github.com/dbos-inc/dbos-transact-py"
+    }
+  ],
+  "requested_model": "sonnet",
+  "subtasks": [],
+  "summary": "DBOS Transact (canonical repo moved from dbos-inc/dbos-transact to dbos-inc/dbos-transact-py for Python SDK and dbos-inc/dbos-transact-ts for TypeScript, verified 2026-12-21) is a Postgres-backed durable workflow library (not a broker/actor system): workflows/steps checkpoint to Postgres tables with exactly-once via transactional workflow_status/operation_outputs, queue claims via advisory locks/ENQUEUED->PENDING, recovery re-enqueues pending workflows, multi-host via shared Postgres. It lacks Mansio-style SQLite WAL mailbox, leases/fencing tokens, CAS artifacts, and agent membership/delegation primitives.",
+  "task_id": "dbos-transact-workflows"
+}
