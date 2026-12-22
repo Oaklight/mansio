@@ -1,0 +1,1379 @@
+{
+  "H3_across_hosts": {
+    "definition": "H3 supported only if supported on every analyzed host.",
+    "per_host": {
+      "buttercup": "falsified",
+      "monolith": "falsified"
+    },
+    "verdict": "falsified"
+  },
+  "analysis_script_sha256": "980c5f80c1b3fed762fbededca60b93538321441480c63bb75c1cee837e84488",
+  "hosts": {
+    "buttercup": {
+      "aggregate": {
+        "per_protocol": {
+          "fair_sqlite": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 0,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 72.2091,
+              "cross_project_claims": 0.0,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0556,
+              "isolation_violations_total": 0.0,
+              "jain_completions": 0.9897,
+              "max_project_starvation_gap_ms": 18.1797,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 0.0,
+              "starvation_gap_max_ms": 17.5846,
+              "starvation_gap_mean_ms": 15.1526,
+              "tasks_per_s": 144.8429,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 49.9305,
+              "wait_p50_ms": 8.307,
+              "wait_p95_ms": 24.5609,
+              "wall_ms": 331.4008
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 14.4506,
+                "service_wait_p95_ms": 26.0053
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 16.0674,
+                "service_wait_p95_ms": 30.4768
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 15.4891,
+                "service_wait_p95_ms": 27.9392
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          },
+          "mansio": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 0,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 157.073,
+              "cross_project_claims": 0.0,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0625,
+              "isolation_violations_total": 0.0,
+              "jain_completions": 0.9846,
+              "max_project_starvation_gap_ms": 19.3483,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 0.0,
+              "starvation_gap_max_ms": 18.4855,
+              "starvation_gap_mean_ms": 16.0853,
+              "tasks_per_s": 140.7518,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 61.2315,
+              "wait_p50_ms": 8.6538,
+              "wait_p95_ms": 25.4321,
+              "wall_ms": 341.0324
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 15.921,
+                "service_wait_p95_ms": 32.5902
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 14.2588,
+                "service_wait_p95_ms": 27.0983
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 17.1499,
+                "service_wait_p95_ms": 38.0044
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          },
+          "minimal_global": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 10,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 70.0209,
+              "cross_project_claims": 15.5,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0625,
+              "isolation_violations_total": 47.0,
+              "jain_completions": 0.9846,
+              "max_project_starvation_gap_ms": 15.1955,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 31.5,
+              "starvation_gap_max_ms": 16.4225,
+              "starvation_gap_mean_ms": 14.262,
+              "tasks_per_s": 145.6459,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 59.3475,
+              "wait_p50_ms": 0.3577,
+              "wait_p95_ms": 46.711,
+              "wall_ms": 329.5831
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.879,
+                "service_wait_p95_ms": 49.5563
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 13.3768,
+                "service_wait_p95_ms": 56.0433
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 14.0238,
+                "service_wait_p95_ms": 47.469
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          },
+          "minimal_project": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 0,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 65.6659,
+              "cross_project_claims": 0.0,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0486,
+              "isolation_violations_total": 0.0,
+              "jain_completions": 0.9897,
+              "max_project_starvation_gap_ms": 17.2608,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 0.0,
+              "starvation_gap_max_ms": 15.5262,
+              "starvation_gap_mean_ms": 13.9473,
+              "tasks_per_s": 144.035,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 59.8875,
+              "wait_p50_ms": 7.1534,
+              "wait_p95_ms": 21.1289,
+              "wall_ms": 333.3334
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 15.0145,
+                "service_wait_p95_ms": 34.456
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 14.3568,
+                "service_wait_p95_ms": 40.9891
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 13.3163,
+                "service_wait_p95_ms": 46.1235
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          }
+        },
+        "trials_total": 40
+      },
+      "config": {
+        "agents": 6,
+        "chains_per_project": 4,
+        "drain_idle_s": 0.2,
+        "equal_capacity": {
+          "agent_degree": 2,
+          "agents": 6,
+          "project_member_agents": 4,
+          "project_total_work_ms": {
+            "stage_skew": [
+              4.0,
+              12.0,
+              12.0,
+              12.0
+            ],
+            "uniform": [
+              10.0,
+              10.0,
+              10.0,
+              10.0
+            ]
+          },
+          "tasks_per_project": 16
+        },
+        "lease_ms": 5000,
+        "max_attempts": 3,
+        "poll_idle_ms": 20.0,
+        "profiles": {
+          "stage_skew": {
+            "stage_work_ms": [
+              4.0,
+              12.0,
+              12.0,
+              12.0
+            ]
+          },
+          "uniform": {
+            "stage_work_ms": [
+              10.0,
+              10.0,
+              10.0,
+              10.0
+            ]
+          }
+        },
+        "projects": 3,
+        "stages": 4,
+        "tasks_total": 48,
+        "timeout_s": 30.0
+      },
+      "host": {
+        "cpu_affinity": [
+          0
+        ],
+        "cpu_count": 16,
+        "hostname": "buttercup",
+        "machine": "x86_64",
+        "process_nice": 19,
+        "python": "3.13.5",
+        "release": "7.3.4+deb13-amd64",
+        "sqlite": "3.46.1",
+        "system": "Linux",
+        "version": "#1 SMP PREEMPT_DYNAMIC Debian 7.3.4-1~bpo13+1 (2026-11-15)",
+        "work_root_fs": "tmpfs"
+      },
+      "hypotheses": {
+        "H1": {
+          "compliant_failures": [],
+          "control_cross_project_claims_total": 150,
+          "control_membership_violation_trials": 10,
+          "control_requested_project_mismatches_total": 315,
+          "control_trials": 10,
+          "definition": "Compliant protocols: all 48 tasks verified exact once, zero isolation and correctness violations, all acked, no timeout; control minimal_global has >=1 membership violation.",
+          "verdict": "supported"
+        },
+        "H2": {
+          "definition": "Every compliant trial: each project receives exact equal 16/48 verified service completions, zero_work_agents=0, max per-project starvation gap <= 10 x max stage work (100 ms uniform; 120 ms stage_skew).",
+          "failures": [],
+          "thresholds_ms": {
+            "stage_skew": 120.0,
+            "uniform": 100.0
+          },
+          "verdict": "supported"
+        },
+        "H3": {
+          "definition": "Mansio improves per-project starvation max and wait p95 without lower throughput vs minimal_project: median paired delta starvation<0, wait_p95<0, throughput>=0 on this host.",
+          "paired_vs_minimal_project": {
+            "cpu_ms": {
+              "bootstrap_95ci": [
+                85.3291,
+                100.4478
+              ],
+              "counts": {
+                "baseline_lower": 10,
+                "mansio_lower": 0,
+                "tie": 0
+              },
+              "median_delta": 93.6956
+            },
+            "gini_completions": {
+              "bootstrap_95ci": [
+                -0.0174,
+                0.0347
+              ],
+              "counts": {
+                "baseline_lower": 4,
+                "mansio_lower": 3,
+                "tie": 3
+              },
+              "median_delta": 0.0
+            },
+            "jain_completions": {
+              "bootstrap_95ci": [
+                -0.0101,
+                0.005
+              ],
+              "counts": {
+                "baseline_lower": 3,
+                "mansio_lower": 4,
+                "tie": 3
+              },
+              "median_delta": 0.0
+            },
+            "max_project_starvation_gap_ms": {
+              "bootstrap_95ci": [
+                -1.0557,
+                3.7915
+              ],
+              "counts": {
+                "baseline_lower": 7,
+                "mansio_lower": 3,
+                "tie": 0
+              },
+              "median_delta": 2.2548
+            },
+            "starvation_gap_max_ms": {
+              "bootstrap_95ci": [
+                -1.8498,
+                5.5162
+              ],
+              "counts": {
+                "baseline_lower": 8,
+                "mansio_lower": 2,
+                "tie": 0
+              },
+              "median_delta": 4.1756
+            },
+            "tasks_per_s": {
+              "bootstrap_95ci": [
+                -8.4252,
+                1.8631
+              ],
+              "counts": {
+                "baseline_lower": 3,
+                "mansio_lower": 7,
+                "tie": 0
+              },
+              "median_delta": -3.2173
+            },
+            "wait_p95_ms": {
+              "bootstrap_95ci": [
+                -4.6618,
+                6.9989
+              ],
+              "counts": {
+                "baseline_lower": 7,
+                "mansio_lower": 3,
+                "tie": 0
+              },
+              "median_delta": 4.1727
+            }
+          },
+          "verdict": "falsified"
+        }
+      },
+      "membership_graph_by_seed": {
+        "20261221": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261222": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261223": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261224": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261225": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        }
+      },
+      "paired_vs_fair_sqlite": {
+        "baseline": "fair_sqlite",
+        "metrics": {
+          "cpu_ms": {
+            "bootstrap_95ci": [
+              74.8672,
+              106.3267
+            ],
+            "counts": {
+              "baseline_lower": 10,
+              "mansio_lower": 0,
+              "tie": 0
+            },
+            "median_delta": 91.4328
+          },
+          "gini_completions": {
+            "bootstrap_95ci": [
+              -0.0139,
+              0.0278
+            ],
+            "counts": {
+              "baseline_lower": 5,
+              "mansio_lower": 3,
+              "tie": 2
+            },
+            "median_delta": 0.0034
+          },
+          "jain_completions": {
+            "bootstrap_95ci": [
+              -0.01,
+              0.005
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 5,
+              "tie": 2
+            },
+            "median_delta": -0.0026
+          },
+          "max_project_starvation_gap_ms": {
+            "bootstrap_95ci": [
+              -4.4607,
+              3.4052
+            ],
+            "counts": {
+              "baseline_lower": 5,
+              "mansio_lower": 5,
+              "tie": 0
+            },
+            "median_delta": 0.047
+          },
+          "starvation_gap_max_ms": {
+            "bootstrap_95ci": [
+              -2.0097,
+              5.0366
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 1.3541
+          },
+          "tasks_per_s": {
+            "bootstrap_95ci": [
+              -7.0335,
+              0.4876
+            ],
+            "counts": {
+              "baseline_lower": 2,
+              "mansio_lower": 8,
+              "tie": 0
+            },
+            "median_delta": -3.8301
+          },
+          "wait_p95_ms": {
+            "bootstrap_95ci": [
+              -3.5327,
+              2.3884
+            ],
+            "counts": {
+              "baseline_lower": 5,
+              "mansio_lower": 5,
+              "tie": 0
+            },
+            "median_delta": 0.1648
+          }
+        },
+        "n_pairs": 10
+      },
+      "paired_vs_minimal_project": {
+        "baseline": "minimal_project",
+        "metrics": {
+          "cpu_ms": {
+            "bootstrap_95ci": [
+              85.3291,
+              100.4478
+            ],
+            "counts": {
+              "baseline_lower": 10,
+              "mansio_lower": 0,
+              "tie": 0
+            },
+            "median_delta": 93.6956
+          },
+          "gini_completions": {
+            "bootstrap_95ci": [
+              -0.0174,
+              0.0347
+            ],
+            "counts": {
+              "baseline_lower": 4,
+              "mansio_lower": 3,
+              "tie": 3
+            },
+            "median_delta": 0.0
+          },
+          "jain_completions": {
+            "bootstrap_95ci": [
+              -0.0101,
+              0.005
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 4,
+              "tie": 3
+            },
+            "median_delta": 0.0
+          },
+          "max_project_starvation_gap_ms": {
+            "bootstrap_95ci": [
+              -1.0557,
+              3.7915
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 2.2548
+          },
+          "starvation_gap_max_ms": {
+            "bootstrap_95ci": [
+              -1.8498,
+              5.5162
+            ],
+            "counts": {
+              "baseline_lower": 8,
+              "mansio_lower": 2,
+              "tie": 0
+            },
+            "median_delta": 4.1756
+          },
+          "tasks_per_s": {
+            "bootstrap_95ci": [
+              -8.4252,
+              1.8631
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 7,
+              "tie": 0
+            },
+            "median_delta": -3.2173
+          },
+          "wait_p95_ms": {
+            "bootstrap_95ci": [
+              -4.6618,
+              6.9989
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 4.1727
+          }
+        },
+        "n_pairs": 10
+      },
+      "profiles": [
+        "uniform",
+        "stage_skew"
+      ],
+      "provenance": {
+        "source_commit": "e5f75a0318d890038df36bd9c9695d02cf686df7",
+        "source_dirty": false
+      },
+      "raw_path": "research/rq2_matched_baseline/results/buttercup-raw.json",
+      "raw_sha256": "55e02e4269700a8569366839d16763a7442a34cc7fba7d5aa9dd356f4c1a0c0b",
+      "seeds": [
+        20261221,
+        20261222,
+        20261223,
+        20261224,
+        20261225
+      ]
+    },
+    "monolith": {
+      "aggregate": {
+        "per_protocol": {
+          "fair_sqlite": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 0,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 15.7062,
+              "cross_project_claims": 0.0,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0625,
+              "isolation_violations_total": 0.0,
+              "jain_completions": 0.9846,
+              "max_project_starvation_gap_ms": 17.4318,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 0.0,
+              "starvation_gap_max_ms": 12.3963,
+              "starvation_gap_mean_ms": 11.9418,
+              "tasks_per_s": 149.0106,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 53.1373,
+              "wait_p50_ms": 7.2724,
+              "wait_p95_ms": 20.7428,
+              "wall_ms": 322.1369
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.7481,
+                "service_wait_p95_ms": 21.8351
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.3157,
+                "service_wait_p95_ms": 36.8015
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.2751,
+                "service_wait_p95_ms": 22.9499
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          },
+          "mansio": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 0,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 55.9392,
+              "cross_project_claims": 0.0,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0556,
+              "isolation_violations_total": 0.0,
+              "jain_completions": 0.9897,
+              "max_project_starvation_gap_ms": 16.3192,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 0.0,
+              "starvation_gap_max_ms": 13.7859,
+              "starvation_gap_mean_ms": 12.7111,
+              "tasks_per_s": 146.7632,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 44.8789,
+              "wait_p50_ms": 8.6694,
+              "wait_p95_ms": 21.6482,
+              "wall_ms": 327.1087
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 11.9946,
+                "service_wait_p95_ms": 28.9521
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 14.5062,
+                "service_wait_p95_ms": 20.1807
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 13.1368,
+                "service_wait_p95_ms": 24.0225
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          },
+          "minimal_global": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 10,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 15.9352,
+              "cross_project_claims": 20.5,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0625,
+              "isolation_violations_total": 54.0,
+              "jain_completions": 0.9846,
+              "max_project_starvation_gap_ms": 12.2553,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 33.5,
+              "starvation_gap_max_ms": 12.3078,
+              "starvation_gap_mean_ms": 12.1598,
+              "tasks_per_s": 150.6409,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 54.7594,
+              "wait_p50_ms": 0.0711,
+              "wait_p95_ms": 41.8657,
+              "wall_ms": 318.6388
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.149,
+                "service_wait_p95_ms": 44.1579
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 11.3512,
+                "service_wait_p95_ms": 48.8634
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 11.7356,
+                "service_wait_p95_ms": 41.9764
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          },
+          "minimal_project": {
+            "all_tasks_acked_trials": 10,
+            "failed_trials": 0,
+            "isolation_violation_trials": 0,
+            "medians": {
+              "correctness_violations_total": 0.0,
+              "cpu_ms": 15.4402,
+              "cross_project_claims": 0.0,
+              "dead_letters": 0.0,
+              "gini_completions": 0.0451,
+              "isolation_violations_total": 0.0,
+              "jain_completions": 0.9923,
+              "max_project_starvation_gap_ms": 16.1492,
+              "redelivered_tasks": 0.0,
+              "requested_project_mismatches": 0.0,
+              "starvation_gap_max_ms": 12.2909,
+              "starvation_gap_mean_ms": 11.9063,
+              "tasks_per_s": 151.6245,
+              "tasks_verified": 48.0,
+              "wait_max_ms": 38.2533,
+              "wait_p50_ms": 4.8948,
+              "wait_p95_ms": 23.6921,
+              "wall_ms": 316.5716
+            },
+            "per_project_medians": {
+              "p0": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.8366,
+                "service_wait_p95_ms": 33.1047
+              },
+              "p1": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.2827,
+                "service_wait_p95_ms": 24.0364
+              },
+              "p2": {
+                "service_completions": 16.0,
+                "service_share": 0.3333,
+                "service_starvation_gap_ms": 12.8242,
+                "service_wait_p95_ms": 22.0981
+              }
+            },
+            "timed_out_trials": 0,
+            "trials": 10,
+            "zero_work_agent_trials": 0,
+            "zero_work_agents_total": 0
+          }
+        },
+        "trials_total": 40
+      },
+      "config": {
+        "agents": 6,
+        "chains_per_project": 4,
+        "drain_idle_s": 0.2,
+        "equal_capacity": {
+          "agent_degree": 2,
+          "agents": 6,
+          "project_member_agents": 4,
+          "project_total_work_ms": {
+            "stage_skew": [
+              4.0,
+              12.0,
+              12.0,
+              12.0
+            ],
+            "uniform": [
+              10.0,
+              10.0,
+              10.0,
+              10.0
+            ]
+          },
+          "tasks_per_project": 16
+        },
+        "lease_ms": 5000,
+        "max_attempts": 3,
+        "poll_idle_ms": 20.0,
+        "profiles": {
+          "stage_skew": {
+            "stage_work_ms": [
+              4.0,
+              12.0,
+              12.0,
+              12.0
+            ]
+          },
+          "uniform": {
+            "stage_work_ms": [
+              10.0,
+              10.0,
+              10.0,
+              10.0
+            ]
+          }
+        },
+        "projects": 3,
+        "stages": 4,
+        "tasks_total": 48,
+        "timeout_s": 30.0
+      },
+      "host": {
+        "cpu_affinity": [
+          0
+        ],
+        "cpu_count": 12,
+        "hostname": "monolith",
+        "machine": "x86_64",
+        "process_nice": 19,
+        "python": "3.14.10",
+        "release": "7.2.15-arch1-1",
+        "sqlite": "3.54.1",
+        "system": "Linux",
+        "version": "#1 SMP PREEMPT_DYNAMIC Tue, 03 Nov 2026 12:37:21 +0000",
+        "work_root_fs": "tmpfs"
+      },
+      "hypotheses": {
+        "H1": {
+          "compliant_failures": [],
+          "control_cross_project_claims_total": 190,
+          "control_membership_violation_trials": 10,
+          "control_requested_project_mismatches_total": 334,
+          "control_trials": 10,
+          "definition": "Compliant protocols: all 48 tasks verified exact once, zero isolation and correctness violations, all acked, no timeout; control minimal_global has >=1 membership violation.",
+          "verdict": "supported"
+        },
+        "H2": {
+          "definition": "Every compliant trial: each project receives exact equal 16/48 verified service completions, zero_work_agents=0, max per-project starvation gap <= 10 x max stage work (100 ms uniform; 120 ms stage_skew).",
+          "failures": [],
+          "thresholds_ms": {
+            "stage_skew": 120.0,
+            "uniform": 100.0
+          },
+          "verdict": "supported"
+        },
+        "H3": {
+          "definition": "Mansio improves per-project starvation max and wait p95 without lower throughput vs minimal_project: median paired delta starvation<0, wait_p95<0, throughput>=0 on this host.",
+          "paired_vs_minimal_project": {
+            "cpu_ms": {
+              "bootstrap_95ci": [
+                39.3725,
+                42.1148
+              ],
+              "counts": {
+                "baseline_lower": 10,
+                "mansio_lower": 0,
+                "tie": 0
+              },
+              "median_delta": 41.0847
+            },
+            "gini_completions": {
+              "bootstrap_95ci": [
+                -0.0208,
+                0.0243
+              ],
+              "counts": {
+                "baseline_lower": 5,
+                "mansio_lower": 4,
+                "tie": 1
+              },
+              "median_delta": 0.0034
+            },
+            "jain_completions": {
+              "bootstrap_95ci": [
+                -0.0076,
+                0.0075
+              ],
+              "counts": {
+                "baseline_lower": 4,
+                "mansio_lower": 5,
+                "tie": 1
+              },
+              "median_delta": -0.0026
+            },
+            "max_project_starvation_gap_ms": {
+              "bootstrap_95ci": [
+                -0.5732,
+                2.3063
+              ],
+              "counts": {
+                "baseline_lower": 7,
+                "mansio_lower": 3,
+                "tie": 0
+              },
+              "median_delta": 0.4691
+            },
+            "starvation_gap_max_ms": {
+              "bootstrap_95ci": [
+                0.1512,
+                2.4272
+              ],
+              "counts": {
+                "baseline_lower": 8,
+                "mansio_lower": 2,
+                "tie": 0
+              },
+              "median_delta": 1.4684
+            },
+            "tasks_per_s": {
+              "bootstrap_95ci": [
+                -5.157,
+                0.809
+              ],
+              "counts": {
+                "baseline_lower": 3,
+                "mansio_lower": 7,
+                "tie": 0
+              },
+              "median_delta": -2.1683
+            },
+            "wait_p95_ms": {
+              "bootstrap_95ci": [
+                -3.9026,
+                4.1973
+              ],
+              "counts": {
+                "baseline_lower": 5,
+                "mansio_lower": 5,
+                "tie": 0
+              },
+              "median_delta": 0.2163
+            }
+          },
+          "verdict": "falsified"
+        }
+      },
+      "membership_graph_by_seed": {
+        "20261221": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261222": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261223": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261224": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        },
+        "20261225": {
+          "agent_degrees": {
+            "a0": 2,
+            "a1": 2,
+            "a2": 2,
+            "a3": 2,
+            "a4": 2,
+            "a5": 2
+          },
+          "pair_counts": {
+            "p0,p1": 2,
+            "p0,p2": 2,
+            "p1,p2": 2
+          },
+          "project_degrees": {
+            "p0": 4,
+            "p1": 4,
+            "p2": 4
+          },
+          "regular": true
+        }
+      },
+      "paired_vs_fair_sqlite": {
+        "baseline": "fair_sqlite",
+        "metrics": {
+          "cpu_ms": {
+            "bootstrap_95ci": [
+              37.7874,
+              42.2631
+            ],
+            "counts": {
+              "baseline_lower": 10,
+              "mansio_lower": 0,
+              "tie": 0
+            },
+            "median_delta": 39.6501
+          },
+          "gini_completions": {
+            "bootstrap_95ci": [
+              -0.0278,
+              0.0208
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 3,
+              "tie": 4
+            },
+            "median_delta": 0.0
+          },
+          "jain_completions": {
+            "bootstrap_95ci": [
+              -0.0051,
+              0.0151
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 3,
+              "tie": 4
+            },
+            "median_delta": 0.0
+          },
+          "max_project_starvation_gap_ms": {
+            "bootstrap_95ci": [
+              -4.0125,
+              2.5046
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 0.1985
+          },
+          "starvation_gap_max_ms": {
+            "bootstrap_95ci": [
+              0.3758,
+              1.4131
+            ],
+            "counts": {
+              "baseline_lower": 10,
+              "mansio_lower": 0,
+              "tie": 0
+            },
+            "median_delta": 0.6857
+          },
+          "tasks_per_s": {
+            "bootstrap_95ci": [
+              -2.7614,
+              0.8427
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 7,
+              "tie": 0
+            },
+            "median_delta": -2.1144
+          },
+          "wait_p95_ms": {
+            "bootstrap_95ci": [
+              -3.1893,
+              8.9752
+            ],
+            "counts": {
+              "baseline_lower": 5,
+              "mansio_lower": 5,
+              "tie": 0
+            },
+            "median_delta": 0.7196
+          }
+        },
+        "n_pairs": 10
+      },
+      "paired_vs_minimal_project": {
+        "baseline": "minimal_project",
+        "metrics": {
+          "cpu_ms": {
+            "bootstrap_95ci": [
+              39.3725,
+              42.1148
+            ],
+            "counts": {
+              "baseline_lower": 10,
+              "mansio_lower": 0,
+              "tie": 0
+            },
+            "median_delta": 41.0847
+          },
+          "gini_completions": {
+            "bootstrap_95ci": [
+              -0.0208,
+              0.0243
+            ],
+            "counts": {
+              "baseline_lower": 5,
+              "mansio_lower": 4,
+              "tie": 1
+            },
+            "median_delta": 0.0034
+          },
+          "jain_completions": {
+            "bootstrap_95ci": [
+              -0.0076,
+              0.0075
+            ],
+            "counts": {
+              "baseline_lower": 4,
+              "mansio_lower": 5,
+              "tie": 1
+            },
+            "median_delta": -0.0026
+          },
+          "max_project_starvation_gap_ms": {
+            "bootstrap_95ci": [
+              -0.5732,
+              2.3063
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 0.4691
+          },
+          "starvation_gap_max_ms": {
+            "bootstrap_95ci": [
+              0.1512,
+              2.4272
+            ],
+            "counts": {
+              "baseline_lower": 8,
+              "mansio_lower": 2,
+              "tie": 0
+            },
+            "median_delta": 1.4684
+          },
+          "tasks_per_s": {
+            "bootstrap_95ci": [
+              -5.157,
+              0.809
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 7,
+              "tie": 0
+            },
+            "median_delta": -2.1683
+          },
+          "wait_p95_ms": {
+            "bootstrap_95ci": [
+              -3.9026,
+              4.1973
+            ],
+            "counts": {
+              "baseline_lower": 5,
+              "mansio_lower": 5,
+              "tie": 0
+            },
+            "median_delta": 0.2163
+          }
+        },
+        "n_pairs": 10
+      },
+      "profiles": [
+        "uniform",
+        "stage_skew"
+      ],
+      "provenance": {
+        "source_commit": "e5f75a0318d890038df36bd9c9695d02cf686df7",
+        "source_dirty": false
+      },
+      "raw_path": "research/rq2_matched_baseline/results/monolith-raw.json",
+      "raw_sha256": "32c71301c04f29353e77d02f6bad5e2768b84d83e58f92ebee668b0d059dfbdf",
+      "seeds": [
+        20261221,
+        20261222,
+        20261223,
+        20261224,
+        20261225
+      ]
+    }
+  },
+  "preregistration_commit": "e5f75a0318d890038df36bd9c9695d02cf686df7",
+  "schema_version": 1
+}
