@@ -1484,3 +1484,40 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Tests/verification:** new `test_citation_audit.py`, `test_verify_manifests.py`,
   `test_corrections.py`; targeted suite + repo tests, ruff, secret scan;
   independent exact-head review pending before merge.
+
+
+### 2026-12-22 — RQ2/RQ3 evidence-gap audit, schema/validator hardening, R1 methodology fixes (prereg only)
+
+- **Scope:** branch `research/rq3-recovery-evidence-gaps` from `main`
+  `62f5bd7`; old `results/` and `results_iteration2/` untouched; no live model
+  run.
+- **Gap audit:** `docs/research/RQ2_RQ3_EVIDENCE_GAPS.md` records remaining RQ2
+  gaps (fairness H2 negative/mixed, 2-stage arithmetic tasks,
+  single-host local SQLite, cost_usd null, Lambda10 site approval unconfirmed,
+  backend-vs-topology boundary) and RQ3 gaps (typed-record design only,
+  long-horizon/self-hosting planned, bounded rq3_longhorizon/dialogue,
+  background prototype limits, A/B/C fixed-suite n=1, R1 methodology and
+  missing native cross-session messaging).
+- **Schema/validator fixes:** `evidence_contract.py` now requires finding
+  `accessed`, repository `http(s)` URL, and guards malformed non-string
+  task_id/recipient values (returns validation errors, no unhashable TypeError);
+  tests added in `test_recovery_method.py`.
+- **R1 methodology fixes:** new `recovery_method.py` replaces substring claim
+  heuristic with structured Task/transcript/hybrid-event parsing; recovery
+  summaries now record `recovery_method` (`kill_reason`, `probe_valid`,
+  `probe_validity_limitations`, `kill_phase`, `resume_mode`,
+  `session_continuity`, `attempted_resume`), claim observation evidence,
+  and expose B fresh-worker/session asymmetry without altering old results.
+  Native recovery no longer records an unverified substring match as claim;
+  fallback kill without claim is marked `probe_valid=false`.
+- **Preregistered small recovery comparison:** `iteration3/RECOVERY_COMPARISON_PROTOCOL.md`
+  + `analysis_config.json` (status: preregistered only, NOT RUN pending
+  independent review): arms N native ListAgents/SendMessage cross-session
+  messaging vs M Mansio durable mailbox; local deterministic no-network
+  handoff task `R1C_handoff_probe`; kill phases K_claim/K_handoff; 2 seeds x
+  2 arms x 2 phases = max 8 trials; caps 300s/20 turns/150k tokens/$2/4 CLI,
+  2 model contexts; same-session-id `--resume` restart both arms; no fallback
+  kill without structured claim; unknown interrupted cost; deterministic
+  oracle. No live trial run.
+- **Verification:** tests `test_recovery_method.py`, `test_recovery_protocol.py`
+  added; targeted/repo tests, ruff, secret scan (to run in verification).

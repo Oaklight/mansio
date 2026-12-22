@@ -50,6 +50,7 @@ from research.claude_native_compare.native_session import (
     run_native_arm_once,
 )
 from research.claude_native_compare.postrun import validate_outputs
+from research.claude_native_compare.recovery_method import kill_methodology
 from research.claude_native_compare.watchdog import (
     CAPS_MAIN,
     CAPS_RECOVERY,
@@ -692,6 +693,8 @@ def run_arm_b(
     budget_exceeded = False
     partial_calls: list[dict[str, Any]] = []
     partial_transcripts: list[dict[str, Any]] = []
+    claimed = False
+    recovery_method: dict[str, Any] | None = None
     if recovery:
         proc = _spawn_worker(
             agent="worker-1",
@@ -703,7 +706,6 @@ def run_arm_b(
             constraints=b_constraints(recovery=True, run_dir=run_dir),
         )
         deadline = time.monotonic() + 60
-        claimed = False
         while time.monotonic() < deadline:
             if events.is_file():
                 for line in events.read_text(encoding="utf-8").splitlines():
@@ -725,12 +727,20 @@ def run_arm_b(
             proc.wait(timeout=10)
         partial_calls = _file_manifest(run_dir / "calls")
         partial_transcripts = _partial_b_transcripts(run_dir)
+        recovery_method = kill_methodology(
+            claimed=claimed,
+            budget_exceeded_before_kill=watchdog.check() != [],
+            kill_phase="after_claim_before_model_call",
+            resume_mode="new_worker_process_fresh_session",
+            attempted_resume=True,
+        )
         log_event(
             events,
             {
                 "op": "intervention_kill",
                 "task_id": RECOVERY_TASK["task_id"],
                 "killed_at_claim": claimed,
+                "recovery_method": recovery_method,
                 "signal": "SIGKILL",
                 "pid": proc.pid,
                 "unknown_cost": True,
@@ -828,6 +838,11 @@ def run_arm_b(
     config["lead_result"] = lead_result
     summary["config"] = config
     if recovery:
+        config["recovery_method"] = recovery_method
+        config["recovery_agents"] = ["worker-1", "worker-2"]
+        summary["claimed_before_kill"] = claimed
+        summary["recovery_method"] = recovery_method
+        summary["budget_exceeded"] = budget_exceeded
         summary["unknown_cost"] = True
         summary["unknown_tokens"] = True
         summary["unknown_cost_reason"] = (
