@@ -98,7 +98,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
   have deterministic tests.
 - Merged PR #636 adds MailboxQueue project isolation, receipt
   owner/task/fence/type validation, and acked-release rejection tests.
-- This L2 fix enforces `workers >= projects` across the union of
+- PR #641 enforces `workers >= projects` across the union of
   `AgentSpec.projects` in `BipartiteScheduler` and requires an explicit
   non-empty `project_id` in `MailboxQueue.claim` (removing the hardcoded
   `P1`-`P3` fallback), with contract tests and updated `docs/scheduler.md`.
