@@ -45,7 +45,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
    rewriting or adopting tables. This is intentional for schema v1, but it
    remains a migration gap for any future version change.
 3. **`ack_with_messages` replay does not require the original successor set.**
-   `src/mansio_v1/mailbox.py:819` validates only the successors supplied by the
+   `src/mansio_v1/mailbox.py:849` validates only the successors supplied by the
    replay. Replaying an already committed ACK with `next_messages=()` returns
    the stored acked message even when the original commit created successors;
    replay validation therefore does not detect omitted successors. Existing
@@ -155,8 +155,10 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
    explicitly keeps those as owner-confirmed proposals only.
 4. RQ2/RQ3 empirical gaps are tracked separately in
    `docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`; #635 merged that audit plus the
-   preregistered recovery comparison protocol (not run). This layer-gap audit
-   does not add empirical claims.
+   preregistered recovery comparison protocol. The protocol was attempted with
+   four environment-invalid Buttercup starts, produced no valid N-vs-M result,
+   left 4 of 8 live starts remaining, and has disposition pending. This
+   layer-gap audit does not add empirical claims.
 
 ## 6. Suggested follow-up order (not executed here)
 
