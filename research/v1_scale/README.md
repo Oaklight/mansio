@@ -68,6 +68,13 @@ Observed wall-clock reduction 5.5-6.5x for 8 agents vs 1 (time-weighted mean in-
 - Stage B: 48 easy tasks, small free models, <=8 agents, one crash fault, shared-service capacity measured at one point in time. No claim about 32/128/1024 real agents, cost, or cross-provider behaviour.
 - `stage_b/agent.py` carries one unused variable (ruff F841) in the committed state that ran; left unchanged to keep the run provenance.
 
+## Known harness issues found in review of PR #647 (disclosed; fixes go in the follow-up PR)
+- **Crash reclaim (affects S4 crash cells):** a claim was logged only after the work sleep, so a SIGKILLed shard's in-flight claims are absent. Besides `reclaims=0`, ready-wait for those ~15-16 tasks per crash cell is measured from the reclaim claim, not the first one (slightly understated). Amendment A6 adds a durable claim log.
+- **Events archive collision (evidence archival, not metrics):** `Cell.id` omits the poll interval, so `poll250` cells share the id of `main` cells with the same system/N/H/seed. Their per-cell raw JSON (committed summary inputs, hashed in `summary.json`) is unaffected because metrics were computed at run time, but the untracked `events.json.gz` of the earlier run was replaced by the later one, so `events_sha256` of those `main` cells no longer matches a stored file. Raw-JSON archive hash above is unaffected. (Inferred from code and from duplicate cell ids; not re-checked on lambda10.)
+- **Stage B agent:** it acks an empty result if the model call fails (no code block, 429, timeout). This did not occur in the reported runs (0 non-200 responses, 48/48 artifacts re-verified by the oracle at the end), so the Stage B results stand; the agent must not be reused for paid runs unchanged.
+- **Stage B arm runner:** no `try/finally` around child processes; the call/token caps are enforced by its polling loop only. No cap was reached in the reported runs.
+- Minor: SIGTERM dump is not lock-protected; `done` retry policy differs by exception type; `harness_error` cells would be skipped on re-run (0 occurred: 144 ok, 0 failed); the end-to-end test writes under a fixed `/var/tmp/pding` path; probe and pipeline read the two key env vars in opposite precedence (only one was set in the runs); a missing `unshare` would be reported as model failure (it worked on lambda10: all oracle checks ran).
+
 ## Comparability to prior work
 Agensh (1024 agents, 16 nodes, staggered start), ScaleMAS (1-8 real agents, simulated faults) and DeLM (n=2,4) are not reproduced; our Stage A is a scheduler-only logical-agent test at 8-1024 and Stage B is a real-model test at 8. Detail: `docs/research/SCALE_PRIOR_WORK_SETUPS.md`.
 
