@@ -1,0 +1,13 @@
+{
+  "agentType": "general-purpose",
+  "description": "Spawn alpha worker",
+  "isBuiltIn": true,
+  "launchedWithDefaults": true,
+  "model": "muse-spark-open",
+  "modelNotNamed": true,
+  "pickedEffortModel": "muse-spark-open",
+  "requestNonInteractive": true,
+  "requestShape": "background",
+  "spawnDepth": 1,
+  "toolUseId": "chatcmpl-tool-804ce0b27ae67443"
+}

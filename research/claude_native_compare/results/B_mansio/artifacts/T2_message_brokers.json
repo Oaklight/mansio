@@ -1,0 +1,115 @@
+{
+  "agent_id": "worker-2",
+  "result": {
+    "findings": [
+      {
+        "accessed": "2026-12-21",
+        "claim": "JetStream exposes $JS.API.STREAM.* and $JS.API.CONSUMER.* subjects; StreamConfig includes Replicas (RAFT group) and ConsumerConfig includes AckWait, MaxDeliver, BackOff, MaxAckPending, DeliverPolicy.",
+        "date_text": "commit 99d56b4888e14d33fa42bae3cf9cc3e81607291f (HEAD 2026-12-21)",
+        "relevance": "Shows durable stream/queue primitives Mansio can use for mailbox; ACK/redelivery/backpressure are consumer-configured, not fencing.",
+        "source_title": "nats-server jetstream_api.go — Stream/Consumer API constants",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/jetstream_api.go"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "JsAckWaitDefault=30s, MaxDeliver default -1 (unlimited), BackOff overrides AckWait, MaxAckPending bounds outstanding unacked messages; pending map tracks unacked deliveries.",
+        "date_text": "commit 99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "relevance": "Redelivery and flow-control semantics Mansio must align with its own ACK/lease protocol to avoid duplicate execution.",
+        "source_title": "nats-server consumer.go — ACK/redelivery/backpressure defaults",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/consumer.go"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "StreamConfig.Replicas up to StreamMaxReplicas=5, each stream has RaftGroup/RaftNode; FileStore with AsyncFlush when Replicas>1; supports clustering via RAFT.",
+        "date_text": "commit 99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "relevance": "Durable replicated log underpinning crash recovery and multi-host topology; Mansio's SQLite WAL mailbox could be mirrored or replaced by JetStream streams.",
+        "source_title": "nats-server stream.go — RAFT replication and FileStoreConfig",
+        "url": "https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/stream.go"
+      },
+      {
+        "accessed": "2026-12-21",
+        "claim": "Quorum queues implement rabbit_queue_type_ra behaviour with Raft-based replication, leader election (become_leader), credit/settle/dequeue, retry_delayed and dead_letter_publish.",
+        "date_text": "commit c10021686a2dd7ea2b55800da1906cfe8065fcfc (HEAD 2026-12-21)",
+        "relevance": "Provides durable replicated queue alternative; fencing/leases still external, but crash recovery and topology via Raft clustering.",
+        "source_title": "rabbitmq-server rabbit_quorum_queue.erl — quorum queue behaviour",
+        "url": "https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/c10021686a2dd7ea2b55800da1906cfe8065fcfc/deps/rabbit/src/rabbit_quorum_queue.erl"
+      }
+    ],
+    "kind": "literature",
+    "messages": [
+      {
+        "recipient": "coordinator",
+        "text": "Pinned nats-server@99d56b4 and rabbitmq-server@c100216; verified JetStream AckWait/MaxDeliver/BackOff, RAFT stream replication, and quorum-queue Raft behaviour. Neither broker provides lease/fencing—Mansio must layer WAL leases and CAS atop them. Evidence URLs are commit-pinned raw GitHub links fetched 2026-12-21."
+      }
+    ],
+    "notes_markdown": "## Comparison and Design Lessons for Mansio\n\n| Dimension | NATS JetStream | RabbitMQ |\n|---|---|---|\n| Durable primitive | Stream (log) + Consumer (cursor) | Queue (classic/quorum/stream) |\n| Replication | Per-stream RAFT, up to 5 replicas (`server/stream.go:825`) | Per-queue Raft (quorum) via `ra` lib (`rabbit_quorum_queue.erl`) |\n| ACK/redelivery | AckWait 30s default, MaxDeliver, BackOff (`consumer.go:602-697`) | ACK/NACK, delivery-limit, DLX |\n| Backpressure | MaxAckPending, flow-control pending bytes | Credit flow, consumer prefetch |\n| Lease/fencing | None | None |\n| Crash recovery | RAFT replay + FileStore | Raft log replay |\n| Topology | RAFT cluster + leaf/gateway supercluster | Erlang cluster + federation/shovel |\n\n**Design lessons:** (1) Use JetStream or RabbitMQ Streams as durable transport but keep Mansio's SQLite WAL as source of truth for leases/fencing/ACK to avoid split-brain. (2) Map Mansio mailbox to one JetStream consumer per agent (pull, MaxAckPending=1 for serial execution) or one quorum queue per agent. (3) Implement fencing tokens in DB and check on every ACK to suppress stale deliveries from redelivery. (4) Both brokers lack CAS artifacts—retain Mansio's content-addressed store.\n\n**Caveats:** Tag list truncated by `git ls-remote` tail; HEAD commits pinned. RabbitMQ Streams source path returned 404 at checked location—quorum queue file verified instead. No marketing claims used; all claims from fetched source lines.\n\n**Sources:**\n- `https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/jetstream_api.go`\n- `https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/consumer.go`\n- `https://raw.githubusercontent.com/nats-io/nats-server/99d56b4888e14d33fa42bae3cf9cc3e81607291f/server/stream.go`\n- `https://raw.githubusercontent.com/rabbitmq/rabbitmq-server/c10021686a2dd7ea2b55800da1906cfe8065fcfc/deps/rabbit/src/rabbit_quorum_queue.erl`\n",
+    "repositories": [
+      {
+        "agent_communication": "Subject-based messaging; request-reply and queue groups; JetStream consumers as durable mailboxes.",
+        "agent_membership": "Static cluster membership via RAFT peers; consumers belong to stream, not dynamic agent registry.",
+        "claim_lease_ack": "Explicit ACK (AckExplicit/AckAll) with AckWait timer, MaxDeliver cap, BackOff schedule, MaxAckPending flow control; redelivery on timeout. No fencing/lease primitive.",
+        "commit": "99d56b4888e14d33fa42bae3cf9cc3e81607291f",
+        "crash_recovery": "RAFT log replay + FileStore recovery; leader re-election on failure.",
+        "dependency_graph": "No DAG; ordered log per stream, consumers track ackFloor/pending.",
+        "durable_state": "Streams backed by FileStore (WAL-like) or MemStore; per-stream RAFT replication; retention and max age/bytes limits.",
+        "dynamic_delegation": "Not built-in; requires application-level routing via subjects/consumer groups.",
+        "execution_model": "Broker-mediated pub/sub with JetStream persistence: producers append to streams, consumers pull/push with server-tracked delivery; no workflow engine.",
+        "gaps": [
+          "No fencing token/monotonic lease",
+          "No CAS artifact store",
+          "No typed envelope validation",
+          "Consumer state not transactional with external DB"
+        ],
+        "multi_host_topology": "Clustered via RAFT (up to 5 replicas), supercluster leaf/gateway federation for multi-site.",
+        "ref": "HEAD (main)",
+        "repo": "nats-io/nats-server",
+        "source_paths": [
+          "server/jetstream_api.go:1-80",
+          "server/consumer.go:60-700",
+          "server/stream.go:52-1123"
+        ],
+        "url": "https://github.com/nats-io/nats-server"
+      },
+      {
+        "agent_communication": "AMQP channels/consumers, Streams with non-destructive offsets; inter-agent via queue/exchange topology.",
+        "agent_membership": "Cluster membership via Erlang distribution/Khepri/Mnesia; no agent identity layer.",
+        "claim_lease_ack": "Consumer ACK/NACK/requeue; quorum queues support delivery limits and dead-lettering; no lease/fencing primitive.",
+        "commit": "c10021686a2dd7ea2b55800da1906cfe8065fcfc",
+        "crash_recovery": "Quorum/stream queues recover via Raft log; classic queues via mirrored recovery.",
+        "dependency_graph": "No DAG; optional per-message headers for ordering, but no dependency tracking.",
+        "durable_state": "Queue-type dependent: classic (mirrored), quorum (Raft replicated via ra lib), stream (append-only replicated log).",
+        "dynamic_delegation": "Routing via exchange bindings and consistent-hash; no built-in task delegation graph.",
+        "execution_model": "Broker with exchanges/queues/bindings; producers publish to exchanges, consumers consume via AMQP 0-9-1/1.0, Stream, MQTT, STOMP.",
+        "gaps": [
+          "No fencing/lease token",
+          "No WAL mailbox semantics",
+          "No typed envelope enforcement",
+          "Transactions limited to AMQP tx/channel, not cross-queue CAS"
+        ],
+        "multi_host_topology": "Erlang cluster, federation/shovel for WAN; quorum queues require odd-sized replica set.",
+        "ref": "HEAD (main)",
+        "repo": "rabbitmq/rabbitmq-server",
+        "source_paths": [
+          "deps/rabbit/src/rabbit_quorum_queue.erl:1-60",
+          "README.md:1-60"
+        ],
+        "url": "https://github.com/rabbitmq/rabbitmq-server"
+      }
+    ],
+    "subtasks": [],
+    "summary": "NATS JetStream and RabbitMQ both provide durable, replicated messaging but with different trade-offs for Mansio: JetStream uses RAFT-replicated streams with pull/push consumers, explicit ACK with AckWait/MaxDeliver/BackOff redelivery and bounded MaxAckPending backpressure; RabbitMQ offers classic, quorum (Raft via ra library), and stream queue types with consumer ACK/NACK, quorum-queue delivery limits, and per-queue Raft replication. Neither provides built-in lease/fencing tokens—Mansio must layer WAL-anchored leases and CAS artifacts atop them. Both support clustering and crash recovery via replicated logs, but dynamic delegation and dependency graphs remain application-level concerns.",
+    "task_id": "T2_message_brokers"
+  },
+  "spec": {
+    "created_ms": 1797883201468,
+    "dependencies": [],
+    "kind": "literature",
+    "origin_agent": "coordinator",
+    "parent": null,
+    "project": "P1",
+    "prompt": "Deep-dive nats-io/nats-server (JetStream) and rabbitmq/rabbitmq-server using actual GitHub source/docs fetched with curl/git. Pin commit SHA/tag and code paths; compare durable streams/queues, ACK/redelivery/backpressure, lease/fencing, crash recovery, clustering/topology, agent communication, gaps. Cite 2-4 verified primary sources; no fabricated claims.",
+    "task_id": "T2_message_brokers",
+    "title": "Message brokers: NATS JetStream and RabbitMQ"
+  },
+  "task_id": "T2_message_brokers"
+}

@@ -1,0 +1,24 @@
+{
+  "createdAt": 1797884343296,
+  "leadAgentId": "team-lead@session-1ada8994",
+  "leadProcess": {
+    "claimedAt": 1797884343296,
+    "pid": 2174864,
+    "pidSpace": "pding-x1#pid:[4026531836]",
+    "procStart": "7317030"
+  },
+  "leadSessionId": "1ada8994-09f4-4378-9a88-fbdcb0acdb83",
+  "members": [
+    {
+      "agentId": "team-lead@session-1ada8994",
+      "agentType": "team-lead",
+      "backendType": "in-process",
+      "cwd": "/tmp/mansio-arm-runs/C_recovery/run/work",
+      "joinedAt": 1797884343296,
+      "name": "team-lead",
+      "subscriptions": [],
+      "tmuxPaneId": "leader"
+    }
+  ],
+  "name": "session-1ada8994"
+}

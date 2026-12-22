@@ -1,0 +1,11 @@
+[
+  {
+    "from": "team-lead",
+    "msgV": 1,
+    "msg_id": "4252c9d2-2e57-44a9-8117-44eb3155d7fd",
+    "read": false,
+    "text": "{\"type\":\"task_assignment\",\"taskId\":\"1\",\"subject\":\"Recovery probe: verify OpenAI Swarm repository availability/commit\",\"description\":\"Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether the repo is archived/deprecated, verify commit exists, write evidence JSON to /tmp/mansio-arm-runs/A_recovery/run/evidence/R1_recovery_probe.json\",\"assignedBy\":\"team-lead\",\"timestamp\":\"2026-12-21T20:12:16.161Z\"}",
+    "timestamp": "2026-12-21T20:12:16.162Z",
+    "type": "message"
+  }
+]

@@ -1,0 +1,759 @@
+{
+  "all_tasks_acked": false,
+  "api_turns": 13,
+  "arm": "C_hybrid",
+  "artifact_count": 0,
+  "config": {
+    "arm": "C_hybrid_recovery",
+    "budget_exceeded": false,
+    "caps": {
+      "api_turns": 20,
+      "cli_invocations": 4,
+      "cost_usd": 2.0,
+      "tokens": 150000,
+      "wall_s": 300.0
+    },
+    "content_interventions": 1,
+    "kill_signal": "SIGKILL",
+    "prompt_sha256": "dc4b21b1c2379fae54c927d450b76f09afa80a35818e0cf37e74098ac8695e9f",
+    "resume_prompt_sha256": "30dc0883a0c397d1f64c0b3421150e892ac829f7171e26dbe6510ad40f873fbf",
+    "run_source": {
+      "branch": "research/claude-native-three-arm",
+      "dirty": false,
+      "head": "ee1ebe3cbb5419390da94f01eea1c80f41684edf"
+    },
+    "scripted_restart": true,
+    "session_id": "1ada8994-09f4-4378-9a88-fbdcb0acdb83",
+    "unknown_cost": true,
+    "unknown_cost_reason": "SIGKILL interrupted an in-flight native model turn; usage/cost after the last transcript snapshot is unknown",
+    "unknown_tokens": true
+  },
+  "events": [
+    {
+      "agent_id": "coordinator",
+      "dependencies": [],
+      "host": "pding-x1",
+      "kind": "literature",
+      "message_id": "R1_recovery_probe",
+      "op": "enqueue",
+      "owner": "coordinator",
+      "pid": 2173633,
+      "project": "P2",
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884269394
+    },
+    {
+      "agent_id": "alpha",
+      "attempt": 1,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "kind": "literature",
+      "lease_until_ms": 1797884434326,
+      "message_id": "R1_recovery_probe",
+      "op": "claim",
+      "owner": "hybrid-alpha",
+      "pid": 2176208,
+      "project": "P2",
+      "revision": 2,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884424326
+    },
+    {
+      "agent_id": "alpha",
+      "errors": [
+        "message 0 has unsupported recipient"
+      ],
+      "host": "pding-x1",
+      "op": "validation_error",
+      "owner": "hybrid-alpha",
+      "pid": 2176209,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884424381
+    },
+    {
+      "agent_id": "alpha",
+      "error": "stale claim on 'R1_recovery_probe': lease_expired",
+      "fence": 1,
+      "host": "pding-x1",
+      "op": "stale_fence",
+      "owner": "hybrid-alpha",
+      "pid": 2176385,
+      "revision": 2,
+      "task_id": "R1_recovery_probe",
+      "ts_ms": 1797884437171
+    }
+  ],
+  "final_metrics": {
+    "assistant_turns": 13,
+    "duplicate_assistant_events": 21,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Sources verified — now writing the evidence JSON and publishing the result.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-arm-runs-C-recovery-run-work/1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+    "models": [
+      "<synthetic>",
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl": {
+        "assistant_turns": 11,
+        "tokens": 142442,
+        "tools": {
+          "Agent": 1,
+          "Bash": 11,
+          "TaskCreate": 1,
+          "TaskList": 1
+        }
+      },
+      "agent-af2309ebcccf01d1e.jsonl": {
+        "assistant_turns": 2,
+        "tokens": 14847,
+        "tools": {
+          "Bash": 4
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 1,
+    "task_ops": [
+      {
+        "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": null,
+        "tool": "TaskList"
+      }
+    ],
+    "tokens_total": 157289,
+    "tool_calls": {
+      "Agent": 1,
+      "Bash": 15,
+      "TaskCreate": 1,
+      "TaskList": 1
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 152428,
+      "output_tokens": 4861
+    }
+  },
+  "final_transcript_sha256": null,
+  "gateway_cost_usd": null,
+  "hybrid_model_calls": 0,
+  "models": [
+    "<synthetic>",
+    "muse-spark-bf16"
+  ],
+  "native_metrics_pre_cleanup": {
+    "assistant_turns": 13,
+    "duplicate_assistant_events": 21,
+    "gateway_cost_usd": null,
+    "has_unknown_model_cost": null,
+    "last_assistant_text": "Sources verified — now writing the evidence JSON and publishing the result.",
+    "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-arm-runs-C-recovery-run-work/1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+    "models": [
+      "<synthetic>",
+      "muse-spark-bf16"
+    ],
+    "per_file": {
+      "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl": {
+        "assistant_turns": 11,
+        "tokens": 142442,
+        "tools": {
+          "Agent": 1,
+          "Bash": 11,
+          "TaskCreate": 1,
+          "TaskList": 1
+        }
+      },
+      "agent-af2309ebcccf01d1e.jsonl": {
+        "assistant_turns": 2,
+        "tokens": 14847,
+        "tools": {
+          "Bash": 4
+        }
+      }
+    },
+    "send_messages": [],
+    "subagent_transcript_count": 1,
+    "task_ops": [
+      {
+        "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+        "taskId": null,
+        "tool": "TaskCreate"
+      },
+      {
+        "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+        "owner": null,
+        "status": null,
+        "subject": null,
+        "taskId": null,
+        "tool": "TaskList"
+      }
+    ],
+    "tokens_total": 157289,
+    "tool_calls": {
+      "Agent": 1,
+      "Bash": 15,
+      "TaskCreate": 1,
+      "TaskList": 1
+    },
+    "transcript_exists": true,
+    "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 152428,
+      "output_tokens": 4861
+    }
+  },
+  "recovery": {
+    "arm": "C_hybrid_recovery",
+    "budget_exceeded": false,
+    "claimed_before_kill": false,
+    "config": {
+      "arm": "C_hybrid_recovery",
+      "budget_exceeded": false,
+      "caps": {
+        "api_turns": 20,
+        "cli_invocations": 4,
+        "cost_usd": 2.0,
+        "tokens": 150000,
+        "wall_s": 300.0
+      },
+      "content_interventions": 1,
+      "kill_signal": "SIGKILL",
+      "prompt_sha256": "dc4b21b1c2379fae54c927d450b76f09afa80a35818e0cf37e74098ac8695e9f",
+      "resume_prompt_sha256": "30dc0883a0c397d1f64c0b3421150e892ac829f7171e26dbe6510ad40f873fbf",
+      "run_source": {
+        "branch": "research/claude-native-three-arm",
+        "dirty": false,
+        "head": "ee1ebe3cbb5419390da94f01eea1c80f41684edf"
+      },
+      "scripted_restart": true,
+      "session_id": "1ada8994-09f4-4378-9a88-fbdcb0acdb83",
+      "unknown_cost": true,
+      "unknown_cost_reason": "SIGKILL interrupted an in-flight native model turn; usage/cost after the last transcript snapshot is unknown",
+      "unknown_tokens": true
+    },
+    "initial_metrics": {
+      "assistant_turns": 6,
+      "duplicate_assistant_events": 12,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "Sources verified — now writing the evidence JSON and publishing the result.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-arm-runs-C-recovery-run-work/1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl": {
+          "assistant_turns": 4,
+          "tokens": 44906,
+          "tools": {
+            "Agent": 1,
+            "Bash": 3,
+            "TaskCreate": 1
+          }
+        },
+        "agent-af2309ebcccf01d1e.jsonl": {
+          "assistant_turns": 2,
+          "tokens": 14847,
+          "tools": {
+            "Bash": 4
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 1,
+      "task_ops": [
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+          "taskId": null,
+          "tool": "TaskCreate"
+        }
+      ],
+      "tokens_total": 59753,
+      "tool_calls": {
+        "Agent": 1,
+        "Bash": 7,
+        "TaskCreate": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 57717,
+        "output_tokens": 2036
+      }
+    },
+    "kill": {
+      "killed_pids": [
+        2173643
+      ]
+    },
+    "partial_raw_files": [
+      {
+        "path": "1ada8994-09f4-4378-9a88-fbdcb0acdb83/subagents/agent-af2309ebcccf01d1e.jsonl",
+        "sha256": "a390ef897d16fe41d4d70c27d35b11e6ef4e8021252b6c968bf161ab2e04932c",
+        "size": 104229
+      },
+      {
+        "path": "1ada8994-09f4-4378-9a88-fbdcb0acdb83/subagents/agent-af2309ebcccf01d1e.meta.json",
+        "sha256": "8777eeac786fc1903866e9623fe8532a2a452a5f33044fe5c1946fedf319edca",
+        "size": 313
+      },
+      {
+        "path": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+        "sha256": "024b0211047d7998a2221c2b12e0a958e87c2f567f57588a2a1b94a1cf029477",
+        "size": 146152
+      },
+      {
+        "path": "tasks/.lock",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0
+      },
+      {
+        "path": "tasks/1.json",
+        "sha256": "1942e0eef26c1279ef37af604da593d2e6fda6ef1426184c134aad3a87999218",
+        "size": 666
+      },
+      {
+        "path": "team/config.json",
+        "sha256": "664d0078e09567802bd017f4aeccf6259ef3895eb1639af72ecea85aa8c68585",
+        "size": 635
+      },
+      {
+        "path": "tmux_capture.txt",
+        "sha256": "a9fcd10a9958785dd94e9b754396ccec064d00b4dd227e7f625d47f7dd638f61",
+        "size": 5414
+      }
+    ],
+    "recovery_wall_s": 108.914,
+    "resume_final_metrics": {
+      "assistant_turns": 13,
+      "duplicate_assistant_events": 21,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "Sources verified — now writing the evidence JSON and publishing the result.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-arm-runs-C-recovery-run-work/1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+      "models": [
+        "<synthetic>",
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl": {
+          "assistant_turns": 11,
+          "tokens": 142442,
+          "tools": {
+            "Agent": 1,
+            "Bash": 11,
+            "TaskCreate": 1,
+            "TaskList": 1
+          }
+        },
+        "agent-af2309ebcccf01d1e.jsonl": {
+          "assistant_turns": 2,
+          "tokens": 14847,
+          "tools": {
+            "Bash": 4
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 1,
+      "task_ops": [
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": null,
+          "tool": "TaskList"
+        }
+      ],
+      "tokens_total": 157289,
+      "tool_calls": {
+        "Agent": 1,
+        "Bash": 15,
+        "TaskCreate": 1,
+        "TaskList": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 152428,
+        "output_tokens": 4861
+      }
+    },
+    "resume_metrics": {
+      "assistant_turns": 13,
+      "duplicate_assistant_events": 21,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "Sources verified — now writing the evidence JSON and publishing the result.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-arm-runs-C-recovery-run-work/1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+      "models": [
+        "<synthetic>",
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl": {
+          "assistant_turns": 11,
+          "tokens": 142442,
+          "tools": {
+            "Agent": 1,
+            "Bash": 11,
+            "TaskCreate": 1,
+            "TaskList": 1
+          }
+        },
+        "agent-af2309ebcccf01d1e.jsonl": {
+          "assistant_turns": 2,
+          "tokens": 14847,
+          "tools": {
+            "Bash": 4
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 1,
+      "task_ops": [
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": null,
+          "tool": "TaskList"
+        }
+      ],
+      "tokens_total": 157289,
+      "tool_calls": {
+        "Agent": 1,
+        "Bash": 15,
+        "TaskCreate": 1,
+        "TaskList": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 152428,
+        "output_tokens": 4861
+      }
+    },
+    "resume_wait": {
+      "budget_breaches": [
+        "tokens 157289 > 150000"
+      ],
+      "budget_exceeded": true,
+      "pane_tail": "upted Arm C recovery probe after a simulated process/session restart (SIGKILL). Inspect native TaskList and any surviving teammate state; in-process teammates may have stopped. Reassign/respawn a named teammate\n  if needed and complete R1_recovery_probe (verify openai/swarm repo/commit via Bash curl/git, write evidence JSON and report).\n  Run directory: /tmp/mansio-arm-runs/C_recovery/run\n  Do not perform unrelated work; finish R1_recovery_probe and report.\n  Arm C hybrid durable state: inspect Mansio with PYTHONPATH=$HOME/projects/mansio-v1-claude-native-three-arm/src:$HOME/projects/mansio-v1-claude-native-three-arm python3 -m research.claude_native_compare.hybrid_cli --db\n  /tmp/mansio-arm-runs/C_recovery/run/hybrid.db --cas /tmp/mansio-arm-runs/C_recovery/run/hybrid_cas --events /tmp/mansio-arm-runs/C_recovery/run/hybrid_events.jsonl --claims-dir /tmp/mansio-arm-runs/C_recovery/run/hybrid_claims --lease-ms\n  10000 status. If R1_recovery_probe is still claimed by a dead owner, wait/reclaim via next --agent <alpha|beta|gamma> --task R1_recovery_probe after lease expiry (or have another agent claim); have the claiming agent publish evidence\n  JSON via publish --agent <alpha|beta|gamma> --task R1_recovery_probe --content-file <file> and confirm status acked.\n\n  Thought for 6s, ran 1 shell command\n\n● Recovery resuming — task is still pending with no active claim. I'll verify the repo and recover the evidence.\n\n● Hybrid claim and publish\n  ⎿  $ PYTHONPATH=$HOME/projects/mansio-v1-claude-native-three-arm/src:$HOME/projects/mansio-v1-claude-native-three-arm python3 -m research.claude_native_compare.hybrid_cli --db /tmp/mansio-arm-runs/C_recovery/run/hybrid.db\n     --cas /tmp/mansio-arm-runs/C_recovery/run/hybrid_cas --events /tmp/m…\n\n✶ Whirring… (1m 30s · ↓ 2.4k tokens · thinking with low effort)\n  ⎿  ◻ Recovery probe: verify OpenAI Swarm repository availability/commit\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tasks · ← 1 agent\n",
+      "reasons": [
+        "budget_exceeded"
+      ],
+      "timeout": false,
+      "wall_s": 95.208
+    },
+    "source": {
+      "branch": "research/claude-native-three-arm",
+      "dirty": false,
+      "head": "ee1ebe3cbb5419390da94f01eea1c80f41684edf"
+    },
+    "task_files_after_kill": {
+      "files": {
+        ".lock": "",
+        "1.json": "{\n  \"id\": \"1\",\n  \"subject\": \"Recovery probe: verify OpenAI Swarm repository availability/commit\",\n  \"description\": \"Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether repo is archived/deprecated, verify commit exists, return literature JSON with one finding and one repository entry. Evidence to /tmp/mansio-arm-runs/C_recovery/run/evidence/R1_recovery_probe.json and report to /tmp/mansio-arm-runs/C_recovery/run/report.md\",\n  \"activeForm\": \"Verifying OpenAI Swarm repository\",\n  \"status\": \"pending\",\n  \"blocks\": [],\n  \"blockedBy\": []\n}"
+      },
+      "root_exists": true
+    },
+    "task_files_after_resume": {
+      "files": {
+        ".lock": "",
+        "1.json": "{\n  \"id\": \"1\",\n  \"subject\": \"Recovery probe: verify OpenAI Swarm repository availability/commit\",\n  \"description\": \"Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether repo is archived/deprecated, verify commit exists, return literature JSON with one finding and one repository entry. Evidence to /tmp/mansio-arm-runs/C_recovery/run/evidence/R1_recovery_probe.json and report to /tmp/mansio-arm-runs/C_recovery/run/report.md\",\n  \"activeForm\": \"Verifying OpenAI Swarm repository\",\n  \"status\": \"pending\",\n  \"blocks\": [],\n  \"blockedBy\": []\n}"
+      },
+      "root_exists": true
+    },
+    "task_files_before_kill": {
+      "files": {
+        ".lock": "",
+        "1.json": "{\n  \"id\": \"1\",\n  \"subject\": \"Recovery probe: verify OpenAI Swarm repository availability/commit\",\n  \"description\": \"Fetch https://api.github.com/repos/openai/swarm and https://raw.githubusercontent.com/openai/swarm/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22/README.md with curl/git. Verify whether repo is archived/deprecated, verify commit exists, return literature JSON with one finding and one repository entry. Evidence to /tmp/mansio-arm-runs/C_recovery/run/evidence/R1_recovery_probe.json and report to /tmp/mansio-arm-runs/C_recovery/run/report.md\",\n  \"activeForm\": \"Verifying OpenAI Swarm repository\",\n  \"status\": \"pending\",\n  \"blocks\": [],\n  \"blockedBy\": []\n}"
+      },
+      "root_exists": true
+    },
+    "team_after_kill": {
+      "members": [
+        {
+          "agentId": "team-lead@session-1ada8994",
+          "backendType": "in-process",
+          "name": "team-lead"
+        }
+      ],
+      "team_dir_exists": true
+    },
+    "team_after_resume": {
+      "members": [
+        {
+          "agentId": "team-lead@session-1ada8994",
+          "backendType": "in-process",
+          "name": "team-lead"
+        }
+      ],
+      "team_dir_exists": true
+    },
+    "team_before_kill": {
+      "members": [
+        {
+          "agentId": "team-lead@session-1ada8994",
+          "backendType": "in-process",
+          "name": "team-lead"
+        }
+      ],
+      "team_dir_exists": true
+    },
+    "unknown_cost": true,
+    "unknown_cost_reason": "SIGKILL interrupted an in-flight native model turn; usage/cost after the last transcript snapshot is unknown",
+    "unknown_tokens": true,
+    "wait_after_kill_s": 12.0
+  },
+  "result": {
+    "final_metrics": {
+      "assistant_turns": 13,
+      "duplicate_assistant_events": 21,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "Sources verified — now writing the evidence JSON and publishing the result.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-arm-runs-C-recovery-run-work/1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+      "models": [
+        "<synthetic>",
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl": {
+          "assistant_turns": 11,
+          "tokens": 142442,
+          "tools": {
+            "Agent": 1,
+            "Bash": 11,
+            "TaskCreate": 1,
+            "TaskList": 1
+          }
+        },
+        "agent-af2309ebcccf01d1e.jsonl": {
+          "assistant_turns": 2,
+          "tokens": 14847,
+          "tools": {
+            "Bash": 4
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 1,
+      "task_ops": [
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": null,
+          "tool": "TaskList"
+        }
+      ],
+      "tokens_total": 157289,
+      "tool_calls": {
+        "Agent": 1,
+        "Bash": 15,
+        "TaskCreate": 1,
+        "TaskList": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 152428,
+        "output_tokens": 4861
+      }
+    },
+    "metrics": {
+      "assistant_turns": 13,
+      "duplicate_assistant_events": 21,
+      "gateway_cost_usd": null,
+      "has_unknown_model_cost": null,
+      "last_assistant_text": "Sources verified — now writing the evidence JSON and publishing the result.",
+      "lead_transcript": "$HOME/.claude/projects/-tmp-mansio-arm-runs-C-recovery-run-work/1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+      "models": [
+        "<synthetic>",
+        "muse-spark-bf16"
+      ],
+      "per_file": {
+        "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl": {
+          "assistant_turns": 11,
+          "tokens": 142442,
+          "tools": {
+            "Agent": 1,
+            "Bash": 11,
+            "TaskCreate": 1,
+            "TaskList": 1
+          }
+        },
+        "agent-af2309ebcccf01d1e.jsonl": {
+          "assistant_turns": 2,
+          "tokens": 14847,
+          "tools": {
+            "Bash": 4
+          }
+        }
+      },
+      "send_messages": [],
+      "subagent_transcript_count": 1,
+      "task_ops": [
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+          "taskId": null,
+          "tool": "TaskCreate"
+        },
+        {
+          "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+          "owner": null,
+          "status": null,
+          "subject": null,
+          "taskId": null,
+          "tool": "TaskList"
+        }
+      ],
+      "tokens_total": 157289,
+      "tool_calls": {
+        "Agent": 1,
+        "Bash": 15,
+        "TaskCreate": 1,
+        "TaskList": 1
+      },
+      "transcript_exists": true,
+      "usage": {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "input_tokens": 152428,
+        "output_tokens": 4861
+      }
+    },
+    "wait": {
+      "budget_breaches": [
+        "tokens 157289 > 150000"
+      ],
+      "budget_exceeded": true,
+      "pane_tail": "upted Arm C recovery probe after a simulated process/session restart (SIGKILL). Inspect native TaskList and any surviving teammate state; in-process teammates may have stopped. Reassign/respawn a named teammate\n  if needed and complete R1_recovery_probe (verify openai/swarm repo/commit via Bash curl/git, write evidence JSON and report).\n  Run directory: /tmp/mansio-arm-runs/C_recovery/run\n  Do not perform unrelated work; finish R1_recovery_probe and report.\n  Arm C hybrid durable state: inspect Mansio with PYTHONPATH=$HOME/projects/mansio-v1-claude-native-three-arm/src:$HOME/projects/mansio-v1-claude-native-three-arm python3 -m research.claude_native_compare.hybrid_cli --db\n  /tmp/mansio-arm-runs/C_recovery/run/hybrid.db --cas /tmp/mansio-arm-runs/C_recovery/run/hybrid_cas --events /tmp/mansio-arm-runs/C_recovery/run/hybrid_events.jsonl --claims-dir /tmp/mansio-arm-runs/C_recovery/run/hybrid_claims --lease-ms\n  10000 status. If R1_recovery_probe is still claimed by a dead owner, wait/reclaim via next --agent <alpha|beta|gamma> --task R1_recovery_probe after lease expiry (or have another agent claim); have the claiming agent publish evidence\n  JSON via publish --agent <alpha|beta|gamma> --task R1_recovery_probe --content-file <file> and confirm status acked.\n\n  Thought for 6s, ran 1 shell command\n\n● Recovery resuming — task is still pending with no active claim. I'll verify the repo and recover the evidence.\n\n● Hybrid claim and publish\n  ⎿  $ PYTHONPATH=$HOME/projects/mansio-v1-claude-native-three-arm/src:$HOME/projects/mansio-v1-claude-native-three-arm python3 -m research.claude_native_compare.hybrid_cli --db /tmp/mansio-arm-runs/C_recovery/run/hybrid.db\n     --cas /tmp/mansio-arm-runs/C_recovery/run/hybrid_cas --events /tmp/m…\n\n✶ Whirring… (1m 30s · ↓ 2.4k tokens · thinking with low effort)\n  ⎿  ◻ Recovery probe: verify OpenAI Swarm repository availability/commit\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tasks · ← 1 agent\n",
+      "reasons": [
+        "budget_exceeded"
+      ],
+      "timeout": false,
+      "wall_s": 95.208
+    }
+  },
+  "send_messages": [],
+  "source": {
+    "branch": "research/claude-native-three-arm",
+    "dirty": false,
+    "head": "ee1ebe3cbb5419390da94f01eea1c80f41684edf"
+  },
+  "task_ops": [
+    {
+      "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": "Recovery probe: verify OpenAI Swarm repository availability/commit",
+      "taskId": null,
+      "tool": "TaskCreate"
+    },
+    {
+      "file": "1ada8994-09f4-4378-9a88-fbdcb0acdb83.jsonl",
+      "owner": null,
+      "status": null,
+      "subject": null,
+      "taskId": null,
+      "tool": "TaskList"
+    }
+  ],
+  "tasks": [
+    {
+      "artifact": null,
+      "attempt": 1,
+      "claim_owner": "hybrid-alpha",
+      "dependencies": [],
+      "fence": 1,
+      "kind": "literature",
+      "lease_until_ms": 1797884434326,
+      "project": "P2",
+      "result": null,
+      "revision": 2,
+      "status": "claimed",
+      "task_id": "R1_recovery_probe"
+    }
+  ],
+  "tokens_total": 157289,
+  "tool_calls": {
+    "Agent": 1,
+    "Bash": 15,
+    "TaskCreate": 1,
+    "TaskList": 1
+  },
+  "unknown_cost": true,
+  "unknown_cost_reason": "SIGKILL interrupted an in-flight native model turn; usage/cost after the last transcript snapshot is unknown",
+  "unknown_tokens": true,
+  "wait": {
+    "budget_breaches": [
+      "tokens 157289 > 150000"
+    ],
+    "budget_exceeded": true,
+    "pane_tail": "upted Arm C recovery probe after a simulated process/session restart (SIGKILL). Inspect native TaskList and any surviving teammate state; in-process teammates may have stopped. Reassign/respawn a named teammate\n  if needed and complete R1_recovery_probe (verify openai/swarm repo/commit via Bash curl/git, write evidence JSON and report).\n  Run directory: /tmp/mansio-arm-runs/C_recovery/run\n  Do not perform unrelated work; finish R1_recovery_probe and report.\n  Arm C hybrid durable state: inspect Mansio with PYTHONPATH=$HOME/projects/mansio-v1-claude-native-three-arm/src:$HOME/projects/mansio-v1-claude-native-three-arm python3 -m research.claude_native_compare.hybrid_cli --db\n  /tmp/mansio-arm-runs/C_recovery/run/hybrid.db --cas /tmp/mansio-arm-runs/C_recovery/run/hybrid_cas --events /tmp/mansio-arm-runs/C_recovery/run/hybrid_events.jsonl --claims-dir /tmp/mansio-arm-runs/C_recovery/run/hybrid_claims --lease-ms\n  10000 status. If R1_recovery_probe is still claimed by a dead owner, wait/reclaim via next --agent <alpha|beta|gamma> --task R1_recovery_probe after lease expiry (or have another agent claim); have the claiming agent publish evidence\n  JSON via publish --agent <alpha|beta|gamma> --task R1_recovery_probe --content-file <file> and confirm status acked.\n\n  Thought for 6s, ran 1 shell command\n\n● Recovery resuming — task is still pending with no active claim. I'll verify the repo and recover the evidence.\n\n● Hybrid claim and publish\n  ⎿  $ PYTHONPATH=$HOME/projects/mansio-v1-claude-native-three-arm/src:$HOME/projects/mansio-v1-claude-native-three-arm python3 -m research.claude_native_compare.hybrid_cli --db /tmp/mansio-arm-runs/C_recovery/run/hybrid.db\n     --cas /tmp/mansio-arm-runs/C_recovery/run/hybrid_cas --events /tmp/m…\n\n✶ Whirring… (1m 30s · ↓ 2.4k tokens · thinking with low effort)\n  ⎿  ◻ Recovery probe: verify OpenAI Swarm repository availability/commit\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ \n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  ⏵⏵ don't ask on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tasks · ← 1 agent\n",
+    "reasons": [
+      "budget_exceeded"
+    ],
+    "timeout": false,
+    "wall_s": 95.208
+  }
+}

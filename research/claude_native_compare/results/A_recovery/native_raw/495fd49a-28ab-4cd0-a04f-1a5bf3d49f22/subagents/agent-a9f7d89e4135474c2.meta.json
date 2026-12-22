@@ -1,0 +1,14 @@
+{
+  "agentType": "general-purpose",
+  "description": "Verify Swarm repo",
+  "finished": true,
+  "isBuiltIn": true,
+  "launchedWithDefaults": true,
+  "model": "muse-spark-open",
+  "modelNotNamed": true,
+  "pickedEffortModel": "muse-spark-open",
+  "requestNonInteractive": true,
+  "requestShape": "background",
+  "spawnDepth": 1,
+  "toolUseId": "chatcmpl-tool-aac5950e1895639f"
+}

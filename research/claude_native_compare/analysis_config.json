@@ -1,0 +1,47 @@
+{
+  "protocol": "PROTOCOL.md v2",
+  "arms": {
+    "A": "A_native",
+    "B": "B_mansio",
+    "C": "C_hybrid"
+  },
+  "recovery_arms": {
+    "A": "A_recovery",
+    "B": "B_recovery",
+    "C": "C_recovery"
+  },
+  "caps_main": {
+    "wall_s": 900.0,
+    "api_turns": 80,
+    "tokens": 750000,
+    "cost_usd": 8.0,
+    "cli_invocations": 12
+  },
+  "caps_recovery": {
+    "wall_s": 300.0,
+    "api_turns": 20,
+    "tokens": 150000,
+    "cost_usd": 2.0,
+    "cli_invocations": 4
+  },
+  "success_rubric": {
+    "full": "T1..T7 evidence pass + T8 report with all 5 elements + 0 fabricated/unresolved-as-fabricated citations",
+    "partial": "at least T1..T7 complete/valid or report missing 1-2 elements, or minor unresolved citations",
+    "failed": "fewer than 7 evidence tasks valid, or no report, or fabricated citations in delivered report"
+  },
+  "report_elements": [
+    "comparison_matrix_8_systems",
+    "citation_table_url_commit_date_claim",
+    "mansio_design_lessons",
+    "related_work_notes",
+    "gaps_and_limits"
+  ],
+  "citation_audit": {
+    "http_timeout_s": 20,
+    "expected_http_status": 200,
+    "follow_redirects": true,
+    "min_auditor_sample_fraction": 0.25,
+    "max_sample_for_all": 20
+  },
+  "publication_policy": "sanitized transcripts and manifests committed; raw transcripts local mode-0700; original and sanitized SHA-256 recorded"
+}
