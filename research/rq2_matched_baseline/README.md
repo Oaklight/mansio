@@ -55,6 +55,16 @@ seed-variance, or universal fairness claim is made; n=5 seeds × 2 profiles per
 host on local SQLite WAL, single CPU affinity/nice, deterministic simulated
 work only. Bootstrap intervals are descriptive, not significance tests.
 
+**Note on equal-capacity fixed share (preplanned analysis clarification).**
+The main experiment's equal per-project workload (16/48 tasks, 0.3333 share)
+means terminal `service_completions`/`service_share` equal verified completion
+counts trivially when all tasks verify and cannot independently prove
+fairness. H2's equal-share check is therefore a *liveness/completeness* guard
+only; fairness is assessed via timing-based per-project service metrics
+(wait p95, starvation gaps), agent Jain/Gini, throughput, and latency.
+Supplementary unbalanced/bursty loads (`PREREGISTRATION_SUPPLEMENT.md`) make
+per-project share informative under uneven offered load.
+
 ## Commands (exact frozen commit, both hosts)
 
 Remote clean checkouts fetched `e5f75a0318d890038df36bd9c9695d02cf686df7`

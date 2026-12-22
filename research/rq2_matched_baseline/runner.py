@@ -104,11 +104,56 @@ def _run_trial(
             lease_ms=config["lease_ms"],
             max_attempts=config["max_attempts"],
         )
+        from collections import defaultdict as _defaultdict
+        from research.rq2_matched_baseline.workload import supplement_bursty_arrivals
+
+        arrival_offsets = supplement_bursty_arrivals(seed, profile)
         setup_start_ns = time.perf_counter_ns()
-        for task in scheduler_tasks:
-            inner.add(task)
-        setup_ms = (time.perf_counter_ns() - setup_start_ns) / 1e6
-        recorder = RecordingQueue(inner, protocol, assignments)
+        producer = None
+        producer_stop = None
+        if arrival_offsets and any(v > 0 for v in arrival_offsets.values()):
+            batches: dict[int, list] = _defaultdict(list)
+            for task in scheduler_tasks:
+                batches[int(arrival_offsets.get(task.id, 0))].append(task)
+            initial = batches.pop(0, [])
+            for task in initial:
+                inner.add(task)
+            setup_ms = (time.perf_counter_ns() - setup_start_ns) / 1e6
+            recorder = RecordingQueue(inner, protocol, assignments)
+            import threading as _threading
+
+            producer_stop = _threading.Event()
+
+            def _producer() -> None:
+                recorder._all_ready.wait()
+                base = None
+                while base is None:
+                    if producer_stop.is_set():
+                        return
+                    base = recorder.timed_start_ns
+                    if base is None:
+                        _threading.Event().wait(0.002)
+                for offset_ms in sorted(batches):
+                    target_ns = base + int(offset_ms * 1_000_000)
+                    while time.perf_counter_ns() < target_ns:
+                        if producer_stop.is_set():
+                            return
+                        time.sleep(0.002)
+                    for task in batches[offset_ms]:
+                        if producer_stop.is_set():
+                            return
+                        try:
+                            recorder.add(task)
+                        except Exception:
+                            pass
+
+            producer = _threading.Thread(target=_producer, daemon=True)
+            producer.start()
+        else:
+            for task in scheduler_tasks:
+                inner.add(task)
+            setup_ms = (time.perf_counter_ns() - setup_start_ns) / 1e6
+            recorder = RecordingQueue(inner, protocol, assignments)
 
         def work(task: Task) -> str:
             return execute_task(task.payload)
@@ -132,6 +177,13 @@ def _run_trial(
         worker_startup_ms = (start_ns - raw_start_ns) / 1e6
         snap = recorder.snapshot()
     finally:
+        if "producer_stop" in locals() and producer_stop is not None:
+            producer_stop.set()
+        if "producer" in locals() and producer is not None:
+            try:
+                producer.join(timeout=1.0)
+            except Exception:
+                pass
         if inner is not None:
             _close_inner(inner)
         shutil.rmtree(trial_dir, ignore_errors=True)

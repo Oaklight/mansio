@@ -14,7 +14,12 @@ from typing import Any, Sequence
 
 PROTOCOLS = ("minimal_global", "minimal_project", "fair_sqlite", "mansio")
 COMPLIANT = ("minimal_project", "fair_sqlite", "mansio")
-STARVATION_THRESHOLD_MS = {"uniform": 100.0, "stage_skew": 120.0}
+STARVATION_THRESHOLD_MS = {
+    "uniform": 100.0,
+    "stage_skew": 120.0,
+    "supplement_unbalanced": 100.0,
+    "supplement_bursty": 100.0,
+}
 BOOTSTRAP_RESAMPLES = 5000
 BOOTSTRAP_SEED = 20261221
 
@@ -190,19 +195,30 @@ def analyze_host(raw: dict[str, Any], raw_path: Path) -> dict[str, Any]:
         "control_requested_project_mismatches_total": sum(r["requested_project_mismatches"] for r in control_trials),
         "verdict": "supported" if not h1_failures and control_trials and control_violation_trials == len(control_trials) else "falsified",
     }
+    expected_counts: dict[str, dict[str, int]] = {
+        "uniform": {"p0": 16, "p1": 16, "p2": 16},
+        "stage_skew": {"p0": 16, "p1": 16, "p2": 16},
+        "supplement_unbalanced": {"p0": 24, "p1": 12, "p2": 12},
+        "supplement_bursty": {"p0": 16, "p1": 16, "p2": 16},
+    }
     h2_failures: list[dict[str, Any]] = []
     for t, r in zip(trials, rows):
         if r["protocol"] not in COMPLIANT:
             continue
-        threshold = STARVATION_THRESHOLD_MS[r["profile"]]
+        expected = expected_counts.get(r["profile"], {"p0": 16, "p1": 16, "p2": 16})
+        threshold = STARVATION_THRESHOLD_MS.get(r["profile"], 100.0)
         projects = r["per_project"]
-        share_ok = all(p["service_completions"] == 16 for p in projects.values())
+        share_ok = all(
+            projects[p]["service_completions"] == expected[p] for p in expected
+        )
         gap = r["max_project_starvation_gap_ms"]
         if not share_ok or gap > threshold or r["zero_work_agents"] != 0:
             h2_failures.append(
                 {
                     "trial": f"{r['protocol']}/{r['profile']}/{r['seed']}",
                     "share_ok": share_ok,
+                    "expected": expected,
+                    "observed": {p: projects[p]["service_completions"] for p in expected},
                     "max_project_starvation_gap_ms": gap,
                     "threshold_ms": threshold,
                     "zero_work_agents": r["zero_work_agents"],

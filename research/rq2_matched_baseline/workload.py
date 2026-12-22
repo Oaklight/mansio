@@ -25,8 +25,29 @@ CHAINS_PER_PROJECT = 4
 STAGES = 4
 TASK_COUNT = PROJECTS * CHAINS_PER_PROJECT * STAGES
 PROFILES: dict[str, dict[str, Any]] = {
-    "uniform": {"stage_work_ms": (10.0, 10.0, 10.0, 10.0)},
-    "stage_skew": {"stage_work_ms": (4.0, 12.0, 12.0, 12.0)},
+    "uniform": {
+        "stage_work_ms": (10.0, 10.0, 10.0, 10.0),
+        "chains_per_project": (4, 4, 4),
+        "arrival": "eager",
+    },
+    "stage_skew": {
+        "stage_work_ms": (4.0, 12.0, 12.0, 12.0),
+        "chains_per_project": (4, 4, 4),
+        "arrival": "eager",
+    },
+    "supplement_unbalanced": {
+        "stage_work_ms": (10.0, 10.0, 10.0, 10.0),
+        "chains_per_project": (6, 3, 3),
+        "arrival": "eager",
+    },
+    "supplement_bursty": {
+        "stage_work_ms": (10.0, 10.0, 10.0, 10.0),
+        "chains_per_project": (4, 4, 4),
+        "arrival": "staggered",
+        "stagger_waves": 3,
+        "stagger_wave_ms": 800,
+        "stagger_jitter_ms": 20,
+    },
 }
 
 
@@ -48,10 +69,12 @@ def build_workload(seed: int, profile: str = "uniform") -> list[TaskSpec]:
     if profile not in PROFILES:
         raise ValueError(f"unknown profile {profile!r}")
     stage_work = PROFILES[profile]["stage_work_ms"]
+    chains_per_project = PROFILES[profile].get("chains_per_project", (CHAINS_PER_PROJECT,) * PROJECTS)
     tasks: list[TaskSpec] = []
     for p in range(PROJECTS):
         project = f"p{p}"
-        for c in range(CHAINS_PER_PROJECT):
+        chains = int(chains_per_project[p])
+        for c in range(chains):
             prev: str | None = None
             for s in range(STAGES):
                 task_id = f"{project}-c{c}-s{s}"
@@ -135,6 +158,34 @@ def membership_graph_summary(membership: dict[str, list[str]]) -> dict[str, Any]
             and set(pair_counts.values()) == {2}
         ),
     }
+
+
+def supplement_bursty_arrivals(seed: int, profile: str) -> dict[str, int]:
+    """Deterministic root arrival offsets for the bursty supplement (roots only)."""
+    if profile != "supplement_bursty":
+        return {}
+    cfg = PROFILES[profile]
+    waves = int(cfg.get("stagger_waves", 3))
+    wave_ms = int(cfg.get("stagger_wave_ms", 800))
+    jitter_ms = int(cfg.get("stagger_jitter_ms", 20))
+    tasks = build_workload(seed, profile)
+    roots: list[str] = [t.id for t in tasks if not t.deps]
+    chains: list[tuple[str, int]] = []
+    for tid in roots:
+        chain = int(tid.split("-c")[1].split("-")[0])
+        chains.append((tid, chain))
+    rng = random.Random(seed ^ 0xB0B15E45)
+    rng.shuffle(chains)
+    offsets: dict[str, int] = {}
+    for idx, (tid, _) in enumerate(chains):
+        wave = idx % waves
+        base = wave * wave_ms
+        jitter = rng.randint(-jitter_ms, jitter_ms) if jitter_ms else 0
+        offsets[tid] = max(0, base + jitter)
+    for task in tasks:
+        if task.id not in offsets:
+            offsets[task.id] = 0
+    return offsets
 
 
 def serialize_payload(payload: dict[str, Any]) -> str:
