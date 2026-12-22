@@ -167,7 +167,9 @@ def _run_trial(
         cpu_start_ns = time.process_time_ns()
         results = scheduler.run(
             timeout_s=float(config["timeout_s"]),
-            drain_idle_s=float(config["drain_idle_s"]),
+            drain_idle_s=float(
+                config.get("drain_idle_s_by_profile", {}).get(profile, config["drain_idle_s"])
+            ),
         )
         end_ns = time.perf_counter_ns()
         cpu_end_ns = time.process_time_ns()
@@ -486,9 +488,18 @@ def run_matrix(
             "agents": 6,
             "agent_degree": 2,
             "project_member_agents": 4,
-            "tasks_per_project": 16,
+            "tasks_per_project": {
+                name: sum(PROFILES[name].get("chains_per_project", (4, 4, 4)))
+                * 4
+                for name in profiles
+            },
             "project_total_work_ms": {name: PROFILES[name]["stage_work_ms"] for name in profiles},
         },
+    }
+    # Keep per-profile drain_idle for bursty arrivals; caller may override via config if needed.
+    config["drain_idle_s_by_profile"] = {
+        name: (2.0 if PROFILES[name].get("arrival") == "staggered" else drain_idle_s)
+        for name in profiles
     }
     trials: list[dict[str, Any]] = []
     membership_by_seed = {str(seed): membership_matrix(seed) for seed in seeds}

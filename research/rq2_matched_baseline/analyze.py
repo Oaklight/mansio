@@ -116,7 +116,9 @@ def _aggregate(trials: Sequence[dict[str, Any]]) -> dict[str, Any]:
         per_project_medians = {}
         for p in sorted({proj for r in p_rows for proj in r["per_project"]}):
             per_project_medians[p] = {
-                key: _median([r["per_project"][p][key] for r in p_rows])
+                key: _median(
+                    [r["per_project"][p][key] for r in p_rows if r["per_project"][p][key] is not None]
+                )
                 for key in ("service_completions", "service_share", "service_wait_p95_ms", "service_starvation_gap_ms")
             }
         by_protocol[protocol] = {
