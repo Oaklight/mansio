@@ -41,7 +41,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from mansio_v1.artifacts import ArtifactError, ArtifactRef, LocalCas
+from mansio_v1.artifacts import ArtifactContractError, ArtifactError, ArtifactRef, LocalCas
 from mansio_v1.db import connect
 from mansio_v1.envelope import MAX_HOP, MAX_TEXT_CHARS, Envelope, EnvelopeError
 from mansio_v1.mailbox import (
@@ -205,6 +205,14 @@ class _EffectJournal:
             has_meta = _table_exists(conn, "runtime_meta")
             has_effects = _table_exists(conn, "runtime_effects")
             if has_meta:
+                meta_columns = {
+                    row[1]
+                    for row in conn.execute("PRAGMA table_info(runtime_meta)")
+                }
+                if not {"key", "value"} <= meta_columns:
+                    raise RuntimeSchemaMismatch(
+                        "runtime_meta has unexpected columns"
+                    )
                 row = conn.execute(
                     "SELECT value FROM runtime_meta WHERE key = 'schema_version'"
                 ).fetchone()
@@ -811,14 +819,25 @@ class AgentWorker:
                         if reader and reader != self.agent_id
                     }
                 )
-                ref = self._cas.publish(
-                    turn.artifact.content,
-                    media_type=turn.artifact.media_type,
-                    producer=self.agent_id,
-                    task=claim.message_id,
-                    base_revision=str(claim.revision),
-                    readers=readers,
-                )
+                try:
+                    ref = self._cas.publish(
+                        turn.artifact.content,
+                        media_type=turn.artifact.media_type,
+                        producer=self.agent_id,
+                        task=claim.message_id,
+                        base_revision=str(claim.revision),
+                        readers=readers,
+                    )
+                except ArtifactContractError as exc:
+                    self._ack_error(claim, "invalid_output", str(exc))
+                    return RunResult(
+                        status="invalid_output",
+                        message_id=claim.message_id,
+                        fence=claim.fence,
+                        revision=claim.revision,
+                        woke_hint=woke,
+                        detail=str(exc),
+                    )
             reply_body: str | None = None
             if validated.reply_template is not None:
                 try:
