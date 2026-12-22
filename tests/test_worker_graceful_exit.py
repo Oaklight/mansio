@@ -309,3 +309,27 @@ def test_sigterm_releases_immediately_sigkill_waits_for_expiry(tmp_path: Path) -
     assert box.claim("alice", "next", lease_ms=1000) is None  # fenced out until expiry
     time.sleep(max(0.0, lease / 1000 - (time.monotonic() - t_kill)) + 0.2)
     assert box.claim("alice", "next", lease_ms=1000) is not None
+
+
+def test_serve_backs_off_when_budget_exhausted(tmp_path: Path, monkeypatch) -> None:
+    from mansio_v1.runtime import WakeBudget
+
+    db, cas, box = _make(tmp_path, Clock())
+    w = AgentWorker("alice", box, FakeAdapter(), db_path=db, cas=cas, clock=Clock(),
+                    budget=WakeBudget(max_turns=1, window_ms=10**9))
+    for i in range(3):
+        box.enqueue("alice", BODY, sender="user", message_id=f"b{i}")
+    sleeps = []
+    polls = []
+    real_poll = w.poll_once
+
+    def poll():
+        polls.append(1)
+        if len(polls) >= 6:
+            w.request_stop()
+        return real_poll()
+
+    monkeypatch.setattr(w, "poll_once", poll)
+    monkeypatch.setattr("mansio_v1.worker.time.sleep", sleeps.append)
+    w.serve(poll_interval_s=0.01)
+    assert len(sleeps) >= 4  # exhausted-budget polls sleep instead of spinning

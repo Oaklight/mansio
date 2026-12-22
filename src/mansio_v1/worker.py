@@ -505,7 +505,8 @@ class AgentWorker:
                 previous[signum] = signal.signal(signum, _handler)
         try:
             while not self._stop_requested:
-                if self.poll_once().status in ("idle", "deferred_safe_point"):
+                if self.poll_once().message_id is None:
+                    # Nothing handled (idle, deferred, budget or breaker): back off.
                     time.sleep(poll_interval_s)
         finally:
             for signum, handler in previous.items():
