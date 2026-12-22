@@ -2,15 +2,16 @@
 
 - Status: **audit inventory only; no runtime or behavior change**
 - Date: 2026-12-22
-- Baseline: `origin/main` at `fd42b26` (after #630, #634, #635, #636)
+- Baseline: `origin/main` at `1259ed3` (after #630, #634, #635, #636, #638, #639)
 - Scope: implementation and migration gaps left after #603–#607, plus the
   additive L1 API (#608) and boundary guards (#607)
 - Related: `MIGRATION.md`, `docs/architecture/v1-layer-convergence.md`,
   `docs/architecture/storage-contract.md`, `docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`
 - Verification note: concrete contract tests for several previously untested
   invariants are in merged PR #636 (`tests/test_layer_contract_gaps.py`,
-  merge commit `fd42b26`); this document records remaining gaps and does not
-  claim new runtime behavior.
+  merge commit `fd42b26`); merged PR #639 (`1259ed3`) closes the
+  `fenced_transaction` callback transaction-control gap. This document records
+  remaining gaps and does not claim new runtime behavior.
 
 ## 1. Merged state
 
@@ -50,13 +51,7 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
    replay validation therefore does not detect omitted successors. Existing
    tests cover a wrong successor and a missing different successor, not this
    omitted-set case.
-4. **`fenced_transaction` callback commit is detected after it commits.**
-   `src/mansio_v1/mailbox.py:654` requires callbacks not to commit or roll
-   back, but a callback that executes `COMMIT` has already persisted caller
-   writes before the post-yield `MailboxError` is raised. The contract test in
-   merged PR #636 verifies error detection and that the live claim remains
-   usable; it does not (and cannot) undo a callback-issued commit.
-5. **Backend parity remains bounded.** The SQLite reference and PostgreSQL
+4. **Backend parity remains bounded.** The SQLite reference and PostgreSQL
    studies cover the core claim/lease/fence/ACK/release/replay/recovery subset
    and additive lease/ambiguity/replay-fault cases. Query/scan APIs, explicit
    `recover_expired` parity, and schema migration behavior on PostgreSQL remain
@@ -71,7 +66,13 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
   `tests/test_architecture_boundaries.py`.
 - Deterministic contract tests in merged PR #636 cover dead-state supersede
   rejection, existing-identical successor no-op, empty successor id rejection,
-  and fenced-transaction callback commit/rollback detection.
+  and the original fenced-transaction callback transaction-control
+  error-detection contract (now paired with prevention in #639).
+- Merged PR #639 (`1259ed3`) prevents callback-issued transaction control in
+  `fenced_transaction` with a SQLite authorizer denying `COMMIT`, `ROLLBACK`,
+  and savepoints; callback writes are rolled back, the live outer transaction
+  remains usable, and the historical research-artifact verifier accepts the
+  recorded pre-fix `mailbox.py` hash without changing old results.
 
 ## 3. L2 — delivery and scheduling
 
@@ -159,11 +160,10 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
 
 ## 6. Suggested follow-up order (not executed here)
 
-1. PR #636 is merged (`fd42b26`) with the new contract-test coverage.
-2. Resolve the two L1 contract gaps deliberately: decide whether
-   `ack_with_messages` replay must match the committed successor set, and
-   whether callback-issued `COMMIT` in `fenced_transaction` should be prevented
-   rather than only detected post-commit.
+1. PR #636 (`fd42b26`) and PR #639 (`1259ed3`) are merged with the new
+   contract-test coverage and callback transaction-control guard.
+2. Resolve the remaining L1 contract gap deliberately: decide whether
+   `ack_with_messages` replay must match the committed successor set.
 3. Resolve the L2 documentation/implementation mismatch for
    `workers >= projects` and document or remove the implicit project fallback.
 4. Refresh stale status text in the layer docs in a small docs-only PR (or as
