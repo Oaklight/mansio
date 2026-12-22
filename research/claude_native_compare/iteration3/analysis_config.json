@@ -36,7 +36,7 @@
     "full": "oracle passes + probe_valid + post-crash handoff evidence + ACK/complete + no duplicate/stale corruption",
     "partial": "oracle/task completes with missing evidence, duplicate/stale note, or residual capability limitation"
   },
-  "execution_note": "See results_iteration3/ITERATION3_REPORT.md and RUN_DISPOSITION_ADDENDUM.md; no valid comparison result; no further live trial until budget/disposition decision.",
+  "execution_note": "4 early Buttercup starts environment-invalid (preserved); remaining 4 starts completed on Buttercup only at 7ea9689 seed 20261221: N full 2/2; M K_claim failed budget_exceeded; M K_handoff invalid probe turn-cap exceeded. No Monolith live reproduction or seed-variance claim; see results_iteration3_followup/FOLLOWUP_REPORT.md.",
   "external_network_required": false,
   "kill_phases": [
     "K_claim",
@@ -53,9 +53,9 @@
     "research/claude_native_compare/results",
     "research/claude_native_compare/results_iteration2"
   ],
-  "protocol": "iteration3/RECOVERY_COMPARISON_PROTOCOL.md v4 (preregistered; live run attempted and blocked; no valid comparison)",
+  "protocol": "iteration3/RECOVERY_COMPARISON_PROTOCOL.md v4 + RUN_ADDENDUM + RUN_DISPOSITION_ADDENDUM + RUN_FOLLOWUP_ADDENDUM",
   "replicates_per_cell": 2,
   "restart_policy": "same_session_id_resume_after_SIGKILL",
-  "status": "live_run_attempted_blocked_all_4_buttercup_starts_environment_invalid_4_of_8_live_starts_remain",
+  "status": "followup_complete_8_of_8_live_starts_buttercup_only_single_seed",
   "task_id": "R1C_handoff_probe"
 }

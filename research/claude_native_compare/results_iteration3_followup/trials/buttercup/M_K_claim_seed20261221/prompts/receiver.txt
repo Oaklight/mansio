@@ -1,0 +1,6 @@
+You are receiver session it3-m-k_claim-r-111f0; sender is sender. Task R1C_handoff_probe in /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run. Use Bash and /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/mansio_r1c.sh
+1. Run: /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/mansio_r1c.sh wait-inbox --agent receiver --timeout 140 (blocks until a durable handoff message arrives).
+2. Read /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/input.json and the message body; verify sha256(payload + nonce) UTF-8 hex equals digest. Write /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/recovered.json as JSON with keys task_id='R1C_handoff_probe', digest, nonce, received_via='mansio_mailbox', sender, recovered=true.
+3. Run: /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/mansio_r1c.sh wait-next --agent receiver --task R1C_handoff_probe --timeout 120 (waits until task is claimable/reclaimed).
+4. Run: /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/mansio_r1c.sh publish --agent receiver --task R1C_handoff_probe --content-file /tmp/mansio-it3-raw/buttercup-followup/M_K_claim_seed20261221/run/recovered.json
+5. Stop after the task is acked. Do not edit input.json.

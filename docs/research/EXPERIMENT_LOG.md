@@ -1548,3 +1548,26 @@ Every experiment entry must record, or explicitly mark unavailable:
 - **Immutability/security:** old `results/` and `results_iteration2/` identical
   to `d0780b3`; temp remote auth settings removed/verified absent on both
   hosts; no residual claude/tmux processes; secret scan OK, home paths redacted.
+
+## Iteration 3 R1C follow-up — remaining 4 Buttercup live starts completed (2026-12-22)
+
+- **Decision/deviation:** strict 8-start cap kept; 4/8 starts were consumed by
+  environment-invalid early Buttercup trials (preserved), remaining 4/8 all run
+  on Buttercup at frozen `7ea9689`, seed `20261221`, one replicate/cell. No
+  Monolith live reproduction, no within-host seed-variance claim. Addendum:
+  `iteration3/RUN_FOLLOWUP_ADDENDUM.md`.
+- **Follow-up results:** N K_claim full (134,620 tokens/16 turns/98.0 s; oracle,
+  completion, handoff true); N K_handoff full (114,900/15/59.8 s); M K_claim
+  probe_valid=true failed `budget_exceeded` (152,176>150,000 tokens; handoff
+  true, oracle/completion false, task_state claimed attempt2/fence2); M
+  K_handoff probe_valid=false `budget_exceeded_before_kill` (claim observed,
+  21>20 turns, 143,502 observed tokens, no kill/handoff). All cleanup
+  verified_clean, 0 actual Bash permission denials, authoritative model
+  `muse-spark-bf16`; gateway/interrupted costs null/unknown.
+- **Evidence:** raw `/tmp/mansio-claude-native-raw/iteration3/buttercup/buttercup-followup`
+  (remote `/tmp/mansio-it3-raw/buttercup-followup`, 0700); sanitized
+  `results_iteration3_followup/trials/buttercup/` 69/69 manifest hashes
+  verified; report `results_iteration3_followup/FOLLOWUP_REPORT.md`; secret
+  scan OK; remote temp auth settings removed/verified absent; no residual
+  claude/tmux; prior invalid raw/results and old `results/`/`results_iteration2/`
+  preserved unchanged.

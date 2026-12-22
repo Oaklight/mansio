@@ -1,14 +1,17 @@
 # Preregistered protocol v4 — small matched recovery comparison with native cross-session messaging
 
-Status: **PREREGISTERED — LIVE RUN ATTEMPTED AND BLOCKED.** Four Buttercup
-live starts were environment-invalid (Bash permission misconfiguration; see
-`RUN_DISPOSITION_ADDENDUM.md` and `results_iteration3/ITERATION3_REPORT.md`);
-4 of 8 live trial starts remain and further runs are blocked pending an
-explicit budget/disposition decision. The frozen harness `7ea9689` passed
-both-host preflight; no valid comparison result exists yet. This is a small
-follow-up to close R1 methodological gaps; it does not replace or modify
-merged iteration-1/iteration-2 results and does not authorize another
-expensive full A/B/C rerun.
+Status: **PREREGISTERED — LIVE FOLLOW-UP COMPLETE (8/8 live starts used).**
+Four early Buttercup starts were environment-invalid (Bash permission
+harness defect; preserved in `RUN_DISPOSITION_ADDENDUM.md` and
+`results_iteration3/ITERATION3_REPORT.md`). Per `RUN_FOLLOWUP_ADDENDUM.md`,
+the remaining four starts were run on Buttercup only at frozen `7ea9689` with
+seed `20261221`: N K_claim/N K_handoff full; M K_claim failed budget_exceeded;
+M K_handoff invalid probe (turn cap exceeded before kill). No Monolith live
+reproduction, no seed-variance claim, no Mansio superiority claim. See
+`results_iteration3_followup/FOLLOWUP_REPORT.md`. This is a small follow-up to
+close R1 methodological gaps; it does not replace or modify merged
+iteration-1/iteration-2 results and does not authorize another expensive full
+A/B/C rerun.
 
 ## Motivation and remaining R1 methodological defects
 

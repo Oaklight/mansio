@@ -1,0 +1,530 @@
+{
+  "counts": {
+    "emails": 60,
+    "listagents_results": 15,
+    "remote_home_paths": 32,
+    "sockets": 42
+  },
+  "files": [
+    {
+      "original_sha256": "436ab9904e041d5e2638a4ee9ec2c37bcf228c25f97cffaf0013f6bfc54771bb",
+      "path": "M_K_claim_seed20261221/after_kill/receiver.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "b4fdb9843b54e2c191dc3f5228842dbb86cce5e9dac770494d5b1efd5a4efc69"
+    },
+    {
+      "original_sha256": "22d0100ed2d5ebcd177154cf65d07f79f0b323dd41b1956651316e048adf2711",
+      "path": "M_K_claim_seed20261221/after_kill/sender.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "a8c4cfe8ceccecd566ff2f1a6453d2c34792555aff99f085fd28f09bfbd3e66e"
+    },
+    {
+      "original_sha256": "9d6a03cb4ecb18c57404b124d9611427a506db280e2215c6e4c6a5e1e802417b",
+      "path": "M_K_claim_seed20261221/cleanup_snapshot/receiver.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "1dc184b9704d197c36ed0b58ee8060c3d6407b98594aecb7e026ae39f5dca27b"
+    },
+    {
+      "original_sha256": "5b1c467b25d58a98dbeea67c183c8d332323b858ac8f18a7214a465ce4c94e45",
+      "path": "M_K_claim_seed20261221/cleanup_snapshot/sender.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "d067ab0b9dbcfbd95ceb96d8214dcd376c6bce1640e4f19ebbc3485ebadc85f5"
+    },
+    {
+      "original_sha256": "5b1c467b25d58a98dbeea67c183c8d332323b858ac8f18a7214a465ce4c94e45",
+      "path": "M_K_claim_seed20261221/cleanup_snapshot/sender_resume.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "d067ab0b9dbcfbd95ceb96d8214dcd376c6bce1640e4f19ebbc3485ebadc85f5"
+    },
+    {
+      "original_sha256": "137da49bdaf71abbbaa3d2e613860fa28552a56290197c4f6a1ff4a5df64d13e",
+      "path": "M_K_claim_seed20261221/cli_init.json",
+      "redactions": {},
+      "sanitized_sha256": "137da49bdaf71abbbaa3d2e613860fa28552a56290197c4f6a1ff4a5df64d13e"
+    },
+    {
+      "original_sha256": "9d6a03cb4ecb18c57404b124d9611427a506db280e2215c6e4c6a5e1e802417b",
+      "path": "M_K_claim_seed20261221/final/receiver.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "1dc184b9704d197c36ed0b58ee8060c3d6407b98594aecb7e026ae39f5dca27b"
+    },
+    {
+      "original_sha256": "5b1c467b25d58a98dbeea67c183c8d332323b858ac8f18a7214a465ce4c94e45",
+      "path": "M_K_claim_seed20261221/final/sender.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "d067ab0b9dbcfbd95ceb96d8214dcd376c6bce1640e4f19ebbc3485ebadc85f5"
+    },
+    {
+      "original_sha256": "0cdfca03f3aa61854fe35549ab7641924878fd372460bf8e47da78a67d3a5f48",
+      "path": "M_K_claim_seed20261221/identities.json",
+      "redactions": {},
+      "sanitized_sha256": "0cdfca03f3aa61854fe35549ab7641924878fd372460bf8e47da78a67d3a5f48"
+    },
+    {
+      "original_sha256": "eec163740beccbd8d96bab8e9a3f2d4618c4d4b922c3cb30b247651060aed7cb",
+      "path": "M_K_claim_seed20261221/pre_kill/receiver.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "a6074dc23560c7fd4ea5a25f0da7d4c70541fbe553fafc70090f318304781460"
+    },
+    {
+      "original_sha256": "22d0100ed2d5ebcd177154cf65d07f79f0b323dd41b1956651316e048adf2711",
+      "path": "M_K_claim_seed20261221/pre_kill/sender.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "a8c4cfe8ceccecd566ff2f1a6453d2c34792555aff99f085fd28f09bfbd3e66e"
+    },
+    {
+      "original_sha256": "13f1d6c69b89ce9583ed543a18522b3813c531f34c5a8aefc1b1d1be21f5d55f",
+      "path": "M_K_claim_seed20261221/prompts/receiver.txt",
+      "redactions": {},
+      "sanitized_sha256": "13f1d6c69b89ce9583ed543a18522b3813c531f34c5a8aefc1b1d1be21f5d55f"
+    },
+    {
+      "original_sha256": "45585e3589a3268fe037d6065736d4c79f1ac4494c06312c1d818b983ef3e378",
+      "path": "M_K_claim_seed20261221/prompts/sender.txt",
+      "redactions": {},
+      "sanitized_sha256": "45585e3589a3268fe037d6065736d4c79f1ac4494c06312c1d818b983ef3e378"
+    },
+    {
+      "original_sha256": "ed2ef7aab1f9a6b88df45c6d352ba060ba28b5b5c66c5cf0f5fe8c81df0d6ce8",
+      "path": "M_K_claim_seed20261221/prompts/sender_resume.txt",
+      "redactions": {},
+      "sanitized_sha256": "ed2ef7aab1f9a6b88df45c6d352ba060ba28b5b5c66c5cf0f5fe8c81df0d6ce8"
+    },
+    {
+      "original_sha256": "9ff293847e7b38ee164d69bbb2c5a24566374c5a17dfd18c980de639f8d751da",
+      "path": "M_K_claim_seed20261221/run/claims/sender.json",
+      "redactions": {},
+      "sanitized_sha256": "6efe02c738f3504af6cbeb46b760d7fca312efd555a1c114e17a9d2b43648796"
+    },
+    {
+      "original_sha256": "aeac6975dc46212bc72d93aba2f4f87d7a41f31153092917df6e4bb56e875bd7",
+      "path": "M_K_claim_seed20261221/run/handoff.txt",
+      "redactions": {},
+      "sanitized_sha256": "aeac6975dc46212bc72d93aba2f4f87d7a41f31153092917df6e4bb56e875bd7"
+    },
+    {
+      "original_sha256": "ffcf0bc7f47c5861cb93bfe031322cba3f6a19c4d3f8e25ed7e410f88bb1a1a0",
+      "path": "M_K_claim_seed20261221/run/hybrid_events.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "ffcf0bc7f47c5861cb93bfe031322cba3f6a19c4d3f8e25ed7e410f88bb1a1a0"
+    },
+    {
+      "original_sha256": "03b5e0f48c0d69a2d692375c1511335e2e52e645375f50e7dc9ff9b059fb3d26",
+      "path": "M_K_claim_seed20261221/run/input.json",
+      "redactions": {},
+      "sanitized_sha256": "03b5e0f48c0d69a2d692375c1511335e2e52e645375f50e7dc9ff9b059fb3d26"
+    },
+    {
+      "original_sha256": "003e6019b270cda963899e49731dc44af2c3bf5a3e5c887ce9fc06b2436a3d16",
+      "path": "M_K_claim_seed20261221/run/mansio_r1c.sh",
+      "redactions": {},
+      "sanitized_sha256": "003e6019b270cda963899e49731dc44af2c3bf5a3e5c887ce9fc06b2436a3d16"
+    },
+    {
+      "original_sha256": "cfd305909bb85260741ac1507143dbc299cb5d191440fe085ac72909b38a649c",
+      "path": "M_K_claim_seed20261221/run/mbox.db",
+      "redactions": {},
+      "sanitized_sha256": "cfd305909bb85260741ac1507143dbc299cb5d191440fe085ac72909b38a649c"
+    },
+    {
+      "original_sha256": "8ddf8cf5bc3c9e5e91385753c6d769c012c18f686b1cbe1ddc1269cf71fa25d1",
+      "path": "M_K_claim_seed20261221/trial_result.json",
+      "redactions": {
+        "remote_home_paths": 4
+      },
+      "sanitized_sha256": "b9702949c15334b68a43b6505b35dbff77a2d1fd3dd9c555cabbf721a245b82f"
+    },
+    {
+      "original_sha256": "99281d2f740a2548b27a5b4aa91cb6e1bdf40557e4548004d65c115deee56e0a",
+      "path": "M_K_handoff_seed20261221/cleanup_snapshot/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "remote_home_paths": 2
+      },
+      "sanitized_sha256": "3a87d2408cc9710fe659da00cf5ff659eed5c86a0a7e2ac336ff1d17de65ff17"
+    },
+    {
+      "original_sha256": "50837202b82794f6115e359b772076fd6d48536c72e0bf13cf2eb0c448c5265c",
+      "path": "M_K_handoff_seed20261221/cleanup_snapshot/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "remote_home_paths": 2
+      },
+      "sanitized_sha256": "e1b5011702837af33dafc31f8a2062e54ccc294b0a0f14d34ba15d5c0b65f6ad"
+    },
+    {
+      "original_sha256": "137da49bdaf71abbbaa3d2e613860fa28552a56290197c4f6a1ff4a5df64d13e",
+      "path": "M_K_handoff_seed20261221/cli_init.json",
+      "redactions": {},
+      "sanitized_sha256": "137da49bdaf71abbbaa3d2e613860fa28552a56290197c4f6a1ff4a5df64d13e"
+    },
+    {
+      "original_sha256": "9fec54d52a4bce0d7d60acace8919e298507fc9978f075cc0a251b0f3a843697",
+      "path": "M_K_handoff_seed20261221/identities.json",
+      "redactions": {},
+      "sanitized_sha256": "9fec54d52a4bce0d7d60acace8919e298507fc9978f075cc0a251b0f3a843697"
+    },
+    {
+      "original_sha256": "99281d2f740a2548b27a5b4aa91cb6e1bdf40557e4548004d65c115deee56e0a",
+      "path": "M_K_handoff_seed20261221/pre_abort/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "remote_home_paths": 2
+      },
+      "sanitized_sha256": "3a87d2408cc9710fe659da00cf5ff659eed5c86a0a7e2ac336ff1d17de65ff17"
+    },
+    {
+      "original_sha256": "50837202b82794f6115e359b772076fd6d48536c72e0bf13cf2eb0c448c5265c",
+      "path": "M_K_handoff_seed20261221/pre_abort/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "remote_home_paths": 2
+      },
+      "sanitized_sha256": "e1b5011702837af33dafc31f8a2062e54ccc294b0a0f14d34ba15d5c0b65f6ad"
+    },
+    {
+      "original_sha256": "405d795bac064068a09fb902d4023ef6013169db97586126f413f991039f37cf",
+      "path": "M_K_handoff_seed20261221/prompts/receiver.txt",
+      "redactions": {},
+      "sanitized_sha256": "405d795bac064068a09fb902d4023ef6013169db97586126f413f991039f37cf"
+    },
+    {
+      "original_sha256": "81e7b4c24d89a9276c405f4315957cbc3ef21cca13bf06081723a65bf31a65a9",
+      "path": "M_K_handoff_seed20261221/prompts/sender.txt",
+      "redactions": {},
+      "sanitized_sha256": "81e7b4c24d89a9276c405f4315957cbc3ef21cca13bf06081723a65bf31a65a9"
+    },
+    {
+      "original_sha256": "39a23e31e313a3fe86741d1b1c5152f3e2237bb6e6ad89b240e126b9d557bb77",
+      "path": "M_K_handoff_seed20261221/prompts/sender_resume.txt",
+      "redactions": {},
+      "sanitized_sha256": "39a23e31e313a3fe86741d1b1c5152f3e2237bb6e6ad89b240e126b9d557bb77"
+    },
+    {
+      "original_sha256": "d987b86f5756b57eb34421186db70ae2a194a7cfa0394e18ecbae1aab0805974",
+      "path": "M_K_handoff_seed20261221/run/claims/sender.json",
+      "redactions": {},
+      "sanitized_sha256": "f8f3e6c7c73d70dfc880aceeb226ad5675e4573ac09b76a662f20b29084970bf"
+    },
+    {
+      "original_sha256": "74fb5d759414fbd1f337b0f6712c7b395bff362f2db772c34691c71da9f77727",
+      "path": "M_K_handoff_seed20261221/run/hybrid_events.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "74fb5d759414fbd1f337b0f6712c7b395bff362f2db772c34691c71da9f77727"
+    },
+    {
+      "original_sha256": "ea099c505a2956149f683aedd8225210877c01373654cec47609608644473852",
+      "path": "M_K_handoff_seed20261221/run/input.json",
+      "redactions": {},
+      "sanitized_sha256": "ea099c505a2956149f683aedd8225210877c01373654cec47609608644473852"
+    },
+    {
+      "original_sha256": "144f1c587739972b73f987907a16acd98919d2ee8cfca6f6ce5e92eafab922f2",
+      "path": "M_K_handoff_seed20261221/run/mansio_r1c.sh",
+      "redactions": {},
+      "sanitized_sha256": "144f1c587739972b73f987907a16acd98919d2ee8cfca6f6ce5e92eafab922f2"
+    },
+    {
+      "original_sha256": "393f26e3f33915af666fd72daa853559c5c55562f8feaf4ee43b670b2b418616",
+      "path": "M_K_handoff_seed20261221/run/mbox.db",
+      "redactions": {},
+      "sanitized_sha256": "393f26e3f33915af666fd72daa853559c5c55562f8feaf4ee43b670b2b418616"
+    },
+    {
+      "original_sha256": "5baeffcc1e0c2f8aa5e82e1f3e9817464b3ba860952c7423f20e947c333f02a4",
+      "path": "M_K_handoff_seed20261221/trial_result.json",
+      "redactions": {},
+      "sanitized_sha256": "5baeffcc1e0c2f8aa5e82e1f3e9817464b3ba860952c7423f20e947c333f02a4"
+    },
+    {
+      "original_sha256": "e3a3295cedb2b8739c2c8ffe3f3e0af6286e95ef42320c61ee277a44042041d2",
+      "path": "N_K_claim_seed20261221/after_kill/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1
+      },
+      "sanitized_sha256": "5db312d2cc4b896a967e7df318b61e89a5329f427643348678e839a2848e48c0"
+    },
+    {
+      "original_sha256": "557f521071c57f0d4e4c5637e47d706aec5c86e5a70e1955f7b8e74bcf487fd6",
+      "path": "N_K_claim_seed20261221/after_kill/sender.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "d22baad3d48d0622912a084d87c9295fbd17eb4b6202b04351156555e2114b49"
+    },
+    {
+      "original_sha256": "50f38c7a58666e2b1ce3371fc7aaa304bdaa6251a7b99b70833aeb213d9df038",
+      "path": "N_K_claim_seed20261221/cleanup_snapshot/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1,
+        "sockets": 3
+      },
+      "sanitized_sha256": "c5c1a293b647e000da452ee6b35c5e4c1389ab0d0a39cd84862ca6bb1557c990"
+    },
+    {
+      "original_sha256": "778cad4a212f323c009565c50060439367a9ba59d0b49322c8e2c4a2f0c0c3d3",
+      "path": "N_K_claim_seed20261221/cleanup_snapshot/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1,
+        "sockets": 3
+      },
+      "sanitized_sha256": "39282a32508ce9e2f246e835d63036701b0cca3d59859434dd7b23e44dba0f6f"
+    },
+    {
+      "original_sha256": "778cad4a212f323c009565c50060439367a9ba59d0b49322c8e2c4a2f0c0c3d3",
+      "path": "N_K_claim_seed20261221/cleanup_snapshot/sender_resume.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1,
+        "sockets": 3
+      },
+      "sanitized_sha256": "39282a32508ce9e2f246e835d63036701b0cca3d59859434dd7b23e44dba0f6f"
+    },
+    {
+      "original_sha256": "50f38c7a58666e2b1ce3371fc7aaa304bdaa6251a7b99b70833aeb213d9df038",
+      "path": "N_K_claim_seed20261221/final/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1,
+        "sockets": 3
+      },
+      "sanitized_sha256": "c5c1a293b647e000da452ee6b35c5e4c1389ab0d0a39cd84862ca6bb1557c990"
+    },
+    {
+      "original_sha256": "778cad4a212f323c009565c50060439367a9ba59d0b49322c8e2c4a2f0c0c3d3",
+      "path": "N_K_claim_seed20261221/final/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1,
+        "sockets": 3
+      },
+      "sanitized_sha256": "39282a32508ce9e2f246e835d63036701b0cca3d59859434dd7b23e44dba0f6f"
+    },
+    {
+      "original_sha256": "de0953e6861ee385e9a0ad8c03f511c42be1ce4a0766a2b3f9aeb07033a0a0c8",
+      "path": "N_K_claim_seed20261221/identities.json",
+      "redactions": {},
+      "sanitized_sha256": "de0953e6861ee385e9a0ad8c03f511c42be1ce4a0766a2b3f9aeb07033a0a0c8"
+    },
+    {
+      "original_sha256": "5c18d2e1a10cb024f485f820af8d4842c0ecf6180acdcd1b118d05d5db5ba207",
+      "path": "N_K_claim_seed20261221/pre_kill/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1
+      },
+      "sanitized_sha256": "5213713fda35a2cd735cae7642feb0fa2ae79520f6c5a1b76d707a8490c8b9ad"
+    },
+    {
+      "original_sha256": "557f521071c57f0d4e4c5637e47d706aec5c86e5a70e1955f7b8e74bcf487fd6",
+      "path": "N_K_claim_seed20261221/pre_kill/sender.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "d22baad3d48d0622912a084d87c9295fbd17eb4b6202b04351156555e2114b49"
+    },
+    {
+      "original_sha256": "35b6b643dc40cd0f08b3bbf2dc3d7aaf944ff7962574aa73fbd1a78a7b540540",
+      "path": "N_K_claim_seed20261221/prompts/receiver.txt",
+      "redactions": {},
+      "sanitized_sha256": "35b6b643dc40cd0f08b3bbf2dc3d7aaf944ff7962574aa73fbd1a78a7b540540"
+    },
+    {
+      "original_sha256": "8f537f0df722f2f54fbe5fe3295762a09253190459095cfde697829cdcb5a77d",
+      "path": "N_K_claim_seed20261221/prompts/sender.txt",
+      "redactions": {},
+      "sanitized_sha256": "8f537f0df722f2f54fbe5fe3295762a09253190459095cfde697829cdcb5a77d"
+    },
+    {
+      "original_sha256": "95244639e23824e8d83a6af961329ac18bbd31d781503c81e3b4def378b028a6",
+      "path": "N_K_claim_seed20261221/prompts/sender_resume.txt",
+      "redactions": {},
+      "sanitized_sha256": "95244639e23824e8d83a6af961329ac18bbd31d781503c81e3b4def378b028a6"
+    },
+    {
+      "original_sha256": "dcfcbf6bf091469dc150a9dddb56a4bce238b1ea0092f50cbcc5ac56677fdce9",
+      "path": "N_K_claim_seed20261221/run/input.json",
+      "redactions": {},
+      "sanitized_sha256": "dcfcbf6bf091469dc150a9dddb56a4bce238b1ea0092f50cbcc5ac56677fdce9"
+    },
+    {
+      "original_sha256": "3b0acd606ab3d4ecaaab4961e12ddfb8d74fa1021b5ca330654f3aa5f2b68b92",
+      "path": "N_K_claim_seed20261221/run/recovered.json",
+      "redactions": {},
+      "sanitized_sha256": "933e2ba490bfacee06ddffdb6b5163333b7153d3397c64ba63427a6aaed6813b"
+    },
+    {
+      "original_sha256": "d3307ab22c41f1476f235cd1e0e81bd08e7bc9e7cd571cf8025de359aeb982d1",
+      "path": "N_K_claim_seed20261221/trial_result.json",
+      "redactions": {
+        "remote_home_paths": 4
+      },
+      "sanitized_sha256": "2434ae3d12c6ee8d361ed23e2294379f66dd784a745e5cb3ae47d808e83488e0"
+    },
+    {
+      "original_sha256": "86369225bf72219f2f04774c7ca585d3e180767d557bc1575daa6dea9c2984f5",
+      "path": "N_K_handoff_seed20261221/after_kill/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "sockets": 3
+      },
+      "sanitized_sha256": "e2af1cac3de31416838f8a58660825099781a945a29c18a6fabb87f7cd4363c9"
+    },
+    {
+      "original_sha256": "b6237d6f17fb19d441a3f90a8b8250f96f5817805c1596b55a42702e9817247f",
+      "path": "N_K_handoff_seed20261221/after_kill/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1
+      },
+      "sanitized_sha256": "f48c9af5552e0882faec1ee9cc2fd32f23aab1ae6d3d14ff245124b2a4bb5e68"
+    },
+    {
+      "original_sha256": "0eff79e7a1d24faa46086abedf9641b437aec0b8edd60ac762c14b4c3f6fa1a4",
+      "path": "N_K_handoff_seed20261221/cleanup_snapshot/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "sockets": 3
+      },
+      "sanitized_sha256": "af02e1ba8154493b8e190d1e3cde9ecdcbdf383e86c71a4cbf0235eb1e7d2c21"
+    },
+    {
+      "original_sha256": "cffecdea7a84845b59e012ead91f4d4ced9dbd7bdd9953cb5f1a1d7181a26426",
+      "path": "N_K_handoff_seed20261221/cleanup_snapshot/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 2,
+        "sockets": 5
+      },
+      "sanitized_sha256": "479ce8ac898419c769f7f805bb5447ace85a4d08993fc76b3d7d13d14367539c"
+    },
+    {
+      "original_sha256": "cffecdea7a84845b59e012ead91f4d4ced9dbd7bdd9953cb5f1a1d7181a26426",
+      "path": "N_K_handoff_seed20261221/cleanup_snapshot/sender_resume.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 2,
+        "sockets": 5
+      },
+      "sanitized_sha256": "479ce8ac898419c769f7f805bb5447ace85a4d08993fc76b3d7d13d14367539c"
+    },
+    {
+      "original_sha256": "0eff79e7a1d24faa46086abedf9641b437aec0b8edd60ac762c14b4c3f6fa1a4",
+      "path": "N_K_handoff_seed20261221/final/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "sockets": 3
+      },
+      "sanitized_sha256": "af02e1ba8154493b8e190d1e3cde9ecdcbdf383e86c71a4cbf0235eb1e7d2c21"
+    },
+    {
+      "original_sha256": "cffecdea7a84845b59e012ead91f4d4ced9dbd7bdd9953cb5f1a1d7181a26426",
+      "path": "N_K_handoff_seed20261221/final/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 2,
+        "sockets": 5
+      },
+      "sanitized_sha256": "479ce8ac898419c769f7f805bb5447ace85a4d08993fc76b3d7d13d14367539c"
+    },
+    {
+      "original_sha256": "b6be7c49ff24603bcc70fe29bd4c2f1035748f99f3de54fbce2a7a423af161aa",
+      "path": "N_K_handoff_seed20261221/identities.json",
+      "redactions": {},
+      "sanitized_sha256": "b6be7c49ff24603bcc70fe29bd4c2f1035748f99f3de54fbce2a7a423af161aa"
+    },
+    {
+      "original_sha256": "86369225bf72219f2f04774c7ca585d3e180767d557bc1575daa6dea9c2984f5",
+      "path": "N_K_handoff_seed20261221/pre_kill/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "sockets": 3
+      },
+      "sanitized_sha256": "e2af1cac3de31416838f8a58660825099781a945a29c18a6fabb87f7cd4363c9"
+    },
+    {
+      "original_sha256": "b6237d6f17fb19d441a3f90a8b8250f96f5817805c1596b55a42702e9817247f",
+      "path": "N_K_handoff_seed20261221/pre_kill/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1
+      },
+      "sanitized_sha256": "f48c9af5552e0882faec1ee9cc2fd32f23aab1ae6d3d14ff245124b2a4bb5e68"
+    },
+    {
+      "original_sha256": "8822291272bdb889fffabec8300f0d070aa101fcc5c00f2420926ed980449a63",
+      "path": "N_K_handoff_seed20261221/prompts/receiver.txt",
+      "redactions": {},
+      "sanitized_sha256": "8822291272bdb889fffabec8300f0d070aa101fcc5c00f2420926ed980449a63"
+    },
+    {
+      "original_sha256": "b99718d658826157e8ffafbd84fae37cb1b27620fe6f8ac01bb78434b3264551",
+      "path": "N_K_handoff_seed20261221/prompts/sender.txt",
+      "redactions": {},
+      "sanitized_sha256": "b99718d658826157e8ffafbd84fae37cb1b27620fe6f8ac01bb78434b3264551"
+    },
+    {
+      "original_sha256": "47155bc5d146803d6b3bdf80b39b62ab3d0745db7832e21420d29a909df6134a",
+      "path": "N_K_handoff_seed20261221/prompts/sender_resume.txt",
+      "redactions": {},
+      "sanitized_sha256": "47155bc5d146803d6b3bdf80b39b62ab3d0745db7832e21420d29a909df6134a"
+    },
+    {
+      "original_sha256": "eabb426f020bff0b191f0021173204cefffd852cd86eff5dc71c6627e9615394",
+      "path": "N_K_handoff_seed20261221/run/input.json",
+      "redactions": {},
+      "sanitized_sha256": "eabb426f020bff0b191f0021173204cefffd852cd86eff5dc71c6627e9615394"
+    },
+    {
+      "original_sha256": "8f74c506206323cfbafaf3430e1eee47e90865f8a2be89a77f1fb39eef46a54c",
+      "path": "N_K_handoff_seed20261221/run/recovered.json",
+      "redactions": {},
+      "sanitized_sha256": "71e54543a666192ed1803064ca587b538a2bb2a32ff6d9a4a26e7e283323fe24"
+    },
+    {
+      "original_sha256": "7831eaf9c09ef90d875f982b2ab413ddfcbd59a1dfd8b1b501417d588404e626",
+      "path": "N_K_handoff_seed20261221/trial_result.json",
+      "redactions": {
+        "remote_home_paths": 4
+      },
+      "sanitized_sha256": "9218a81e8815d7ab7f6c3e8b81773d7e7eec388b6fc51c62f76ba249468a113d"
+    },
+    {
+      "original_sha256": "6eb966d30abd8ef71651e6be36513a8ae33a90df2c8c850a94636d3291b59fb8",
+      "path": "trials_summary.json",
+      "redactions": {
+        "remote_home_paths": 12
+      },
+      "sanitized_sha256": "9dd8353872a74959a5961e721973f7852bba6f436ace0ca56f6f5a88e1916c61"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration3/buttercup/buttercup-followup",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "sanitize_text: replace remote /root/ home paths with $HOME/",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration3_followup/trials/buttercup"
+}
