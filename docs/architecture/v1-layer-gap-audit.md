@@ -78,25 +78,15 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
 
 ### Open implementation/contract gaps
 
-1. **`workers >= projects` validation is documented but absent.**
-   `docs/architecture/v1-layer-convergence.md:139` lists the validation, while
-   `BipartiteScheduler.__init__` (`src/mansio_v1/scheduler.py`) checks only
-   duplicate agent ids. The current implementation accepts fewer agents than
-   projects. This is a documentation/implementation mismatch; no failing test
-   was added in merged PR #636 because that branch scope was tests-only.
-2. **Implicit project fallback is hardcoded.** `MailboxQueue.claim`
-   (`src/mansio_v1/scheduler.py:61`) uses `["P1", "P2", "P3"]` when
-   `project_id` is omitted. This behavior is not part of the documented
-   scheduler contract and can surprise callers using other project ids.
-3. **Dependency state is payload-only and polled by scanning.**
+1. **Dependency state is payload-only and polled by scanning.**
    Readiness checks acknowledge ids through `list_messages(status="acked")`
    and parse each pending task body. There is no indexed dependency store;
    this is acceptable for the deterministic workload but a scale/query gap.
-4. **Fairness is measured, not guaranteed.** Round-robin rotation exists, but
+2. **Fairness is measured, not guaranteed.** Round-robin rotation exists, but
    no fairness or performance guarantee is claimed. The deterministic manifest
    is the evidence; model-backed scheduler E2E was not run (gateway blocked),
    and several scheduler tests use real sleeps rather than an injected clock.
-5. **No multi-host L2 support.** Project routing, dependency readiness, and
+3. **No multi-host L2 support.** Project routing, dependency readiness, and
    polling are local SQLite behavior only.
 
 ### Closed or already covered
@@ -108,6 +98,12 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
   have deterministic tests.
 - Merged PR #636 adds MailboxQueue project isolation, receipt
   owner/task/fence/type validation, and acked-release rejection tests.
+- This L2 fix enforces `workers >= projects` across the union of
+  `AgentSpec.projects` in `BipartiteScheduler` and requires an explicit
+  non-empty `project_id` in `MailboxQueue.claim` (removing the hardcoded
+  `P1`-`P3` fallback), with contract tests and updated `docs/scheduler.md`.
+  The artifact verifier accepts the recorded pre-fix `scheduler.py` hash
+  without changing historical results.
 
 ## 4. L3 — collaboration and runtime
 
@@ -171,10 +167,8 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
    contract-test coverage and callback transaction-control guard.
 2. Resolve the remaining L1 contract gap deliberately: decide whether
    `ack_with_messages` replay must match the committed successor set.
-3. Resolve the L2 documentation/implementation mismatch for
-   `workers >= projects` and document or remove the implicit project fallback.
-4. Refresh stale status text in the layer docs in a small docs-only PR (or as
+3. Refresh stale status text in the layer docs in a small docs-only PR (or as
    part of owner-reviewed migration closeout); do not silently rewrite
    historical evidence.
-5. Keep future L1/L2/L3 multi-host, schema migration, and heartbeat work behind
+4. Keep future L1/L2/L3 multi-host, schema migration, and heartbeat work behind
    separate reviewed PRs with explicit bounded claims.
