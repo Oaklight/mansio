@@ -656,16 +656,46 @@ class Mailbox:
 
         The claim is validated before the callback and again before COMMIT, so
         a lease expiry during the callback fences the write. The callback must
-        not call ``Mailbox`` methods, commit, or roll back; use the yielded
+        not call ``Mailbox`` methods; transaction-control statements issued by
+        the callback are denied with :class:`MailboxError`. Use the yielded
         connection only for tables owned by the caller's layer.
         """
         if not isinstance(claim, Claim):
             raise TypeError("claim must be a Claim")
         conn = self._conn
         self._begin_immediate(conn)
+        denied_transaction: list[str] = []
+
+        def _deny_transaction(
+            action: int,
+            arg1: str | None,
+            arg2: str | None,
+            dbname: str | None,
+            trigger: str | None,
+        ) -> int:
+            _ = (arg2, dbname, trigger)
+            if action in (sqlite3.SQLITE_TRANSACTION, sqlite3.SQLITE_SAVEPOINT):
+                denied_transaction.append(str(arg1))
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
         try:
             self._require_live_claim(conn, claim, operation="fenced_transaction")
-            yield conn
+            conn.set_authorizer(_deny_transaction)
+            try:
+                yield conn
+            except sqlite3.DatabaseError as exc:
+                if denied_transaction:
+                    raise MailboxError(
+                        "fenced transaction callback must not commit or roll back"
+                    ) from exc
+                raise
+            finally:
+                conn.set_authorizer(None)
+            if denied_transaction:
+                raise MailboxError(
+                    "fenced transaction callback must not commit or roll back"
+                )
             if not conn.in_transaction:
                 raise MailboxError(
                     "fenced transaction callback must not commit or roll back"
