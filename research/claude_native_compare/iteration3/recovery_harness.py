@@ -1210,9 +1210,15 @@ def run_preflight(
         )
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
-            if preflight_marker.is_file() and preflight_marker.read_text(encoding="utf-8", errors="replace").strip() == "PREFLIGHT_OK":
+            marker_ready = preflight_marker.is_file() and preflight_marker.read_text(encoding="utf-8", errors="replace").strip() == "PREFLIGHT_OK"
+            obs_ready = any(
+                "mansio_r1c.sh" in o["command"] and '"status": "initialized"' in o["output"] and not o["denied"]
+                for o in _bash_tool_observations(m_session.transcript)
+            )
+            if marker_ready and obs_ready:
                 break
             time.sleep(1.0)
+        time.sleep(1.0)
         mm = m_session.metrics()
         obs = _bash_tool_observations(m_session.transcript)
         m_interactive = {

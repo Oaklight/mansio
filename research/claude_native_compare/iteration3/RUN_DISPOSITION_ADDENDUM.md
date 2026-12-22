@@ -154,3 +154,19 @@ strengthens preflight so the Mansio interactive probe must execute the exact
 wrapper `mansio_r1c.sh init` and write a marker file via Bash, with a
 `permission_denied` transcript check in the interactive gate. Both hosts
 must PASS preflight at this new frozen commit before any further live trial.
+
+## Preflight at bc73b58 preserved as failed negative evidence (transcript flush race)
+
+At `bc73b5860ff1756badec3c7e464b1cf60579fd66`, Buttercup preflight passed all
+gates except `mansio_interactive_bash`: `permission_denied=false` and
+`write_observed=true`, but `wrapper_init_observed=false`. The interactive
+transcript's final Bash call actually succeeded with the exact wrapper
+`init` command (`{"status": "initialized", ...}`) and `PREFLIGHT_OK`, but the
+harness read the transcript immediately when the marker file appeared and
+missed the just-flushed final tool result. Monolith preflight at the same
+commit PASSed all 7 gates. The failed Buttercup directory
+`/tmp/mansio-it3-preflight-bc73b58` is preserved as negative evidence.
+
+The next frozen commit polls the transcript until the wrapper-init tool result
+is observable (with a short settle delay) before recording observations.
+Both-host preflight must PASS at that commit before any live trial.
