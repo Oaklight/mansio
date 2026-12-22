@@ -67,6 +67,49 @@ def test_task_root_and_transcript_structured_claim_detection(tmp_path: Path) -> 
     assert parse_transcript_claim(transcript)["observed"] is True
 
 
+def test_structured_task_words_recovery_r1_do_not_match_without_exact_task_id(tmp_path: Path) -> None:
+    root = tmp_path / "tasks"
+    root.mkdir()
+    (root / "x.json").write_text(
+        json.dumps(
+            {
+                "id": "other-task",
+                "subject": "Database recovery notes for r1 study",
+                "status": "in_progress",
+                "owner": "someone",
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert parse_task_root_claim(root)["observed"] is False
+    transcript = tmp_path / "session.jsonl"
+    _assistant_tool(
+        transcript,
+        [
+            {
+                "type": "tool_use",
+                "id": "t2",
+                "name": "TaskUpdate",
+                "input": {
+                    "taskId": "other-task",
+                    "subject": "database recovery r1 unrelated",
+                    "status": "in_progress",
+                },
+            },
+            {
+                "type": "tool_use",
+                "id": "t3",
+                "name": "TaskCreate",
+                "input": {
+                    "subject": "recovery task unrelated",
+                    "description": "r1 planning notes",
+                },
+            },
+        ],
+    )
+    assert parse_transcript_claim(transcript)["observed"] is False
+
+
 def test_transcript_plain_text_mention_does_not_count_as_claim(tmp_path: Path) -> None:
     transcript = tmp_path / "session.jsonl"
     _assistant_tool(

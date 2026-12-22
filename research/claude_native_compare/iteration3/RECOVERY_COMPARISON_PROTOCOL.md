@@ -83,9 +83,12 @@ digest. Task (identical text for both arms/roles):
 
 - **K_claim:** SIGKILL sender after structured claim observation in its channel
   and before a handoff message is delivered to receiver. Harness observes
-  structured claim only (N: native transcript TaskCreate/TaskUpdate or
-  ListAgents/SendMessage claim record; M: hybrid/mailbox claim event with exact
-  task id and owner). If no claim is observed within 60 s, **no fallback kill**;
+  structured claim only: N requires native transcript TaskCreate/TaskUpdate
+  tool_use with the exact canonical task id `R1C_handoff_probe` and an active
+  claim status/owner (ListAgents/SendMessage are for handoff messaging, not
+  claim observation); M requires mailbox/hybrid claim event with exact task id
+  and owner. Broad words such as `r1` or `recovery` do not match. If no claim
+  is observed within 60 s, **no fallback kill**;
   the trial is marked `probe_valid=false`/`environment_or_capability_failure`
   and preserved. At most one predeclared replacement run per cell is allowed
   only for `no_claim_observed`; both raw runs are kept and counted.

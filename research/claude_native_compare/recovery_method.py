@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -10,12 +11,11 @@ TASK_ID = "R1_recovery_probe"
 
 
 def _text_matches_task(value: Any, task_id: str) -> bool:
-    if not isinstance(value, str):
+    """Match only the exact canonical task id token, never broad words."""
+    if not isinstance(value, str) or not task_id:
         return False
-    lowered = value.lower()
-    if task_id.lower() in lowered:
-        return True
-    return "r1" in lowered or "recovery" in lowered
+    pattern = rf"(?<![A-Za-z0-9_]){re.escape(task_id)}(?![A-Za-z0-9_])"
+    return re.search(pattern, value) is not None
 
 
 def parse_task_root_claim(task_root: Path | None, task_id: str = TASK_ID) -> dict[str, Any]:
