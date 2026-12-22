@@ -77,3 +77,24 @@ Buttercup M K_claim, Buttercup M K_handoff, Monolith N K_claim, Monolith
 N K_handoff, Monolith M K_claim, Monolith M K_handoff. Raw archives stay
 mode 0700; sanitized results and manifests stay separate from old `results/`
 and `results_iteration2/`.
+
+## Preflight at 75f1008 preserved as failed negative evidence
+
+The first preflight at `75f100881231e4cf82e229a2d5202e90f80307ec` on Buttercup
+returned `pass=false`: every substantive gate was true (`print_ok`,
+`model_equal` with `muse-spark-bf16`, `native_interactive_tools`,
+`native_claim_and_send_observable`, `mansio_interactive_bash`,
+`mansio_cli_claim_handoff_ack`) but the new `cleanup_ok` gate was false with
+one residual PID. That PID was the preflight command's own `bash -c` wrapper,
+whose command line contains the working path `/tmp/mansio-it3-code-75f1008`
+and module path `claude_native_compare`; the substring test (`"it3-"` and
+`"claude"` anywhere in cmdline) false-positived on it. The failed preflight
+directory `/tmp/mansio-it3-preflight-75f1008` is preserved as negative
+evidence and is not counted as PASS.
+
+The matching helpers are tightened in the next frozen commit: a process is a
+claude process only when argv[0]'s basename is exactly `claude`; session-id
+matching requires the exact session id token plus `--session-id`/`--resume`;
+residual it3 matching requires `--name` followed by a token starting `it3-`.
+Both-host preflight must PASS at the new frozen commit before any remaining
+live trial starts.

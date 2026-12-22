@@ -67,9 +67,20 @@ def _expected_digest(payload: str, nonce: str) -> str:
     return hashlib.sha256((payload + nonce).encode("utf-8")).hexdigest()
 
 
+def _cmdline_tokens(pid: int) -> list[str]:
+    try:
+        raw = (Path("/proc") / str(pid) / "cmdline").read_bytes()
+    except OSError:
+        return []
+    return [part.decode("utf-8", errors="replace") for part in raw.split(b"\0") if part]
+
+
+def _is_claude_exe(tokens: list[str]) -> bool:
+    return bool(tokens) and Path(tokens[0]).name == "claude"
+
+
 def _matching_session_pids(session_id: str) -> list[int]:
-    """Return PIDs of claude/tmux shell processes carrying this exact session id."""
-    marker = session_id.encode()
+    """Return PIDs of claude processes carrying this exact --session-id/--resume id."""
     pids: list[int] = []
     for entry in Path("/proc").iterdir():
         if not entry.name.isdigit():
@@ -77,18 +88,19 @@ def _matching_session_pids(session_id: str) -> list[int]:
         pid = int(entry.name)
         if pid == os.getpid():
             continue
-        try:
-            raw = (entry / "cmdline").read_bytes()
-        except OSError:
+        tokens = _cmdline_tokens(pid)
+        if not _is_claude_exe(tokens):
             continue
-        if marker not in raw or b"claude" not in raw.lower():
+        if session_id not in tokens:
+            continue
+        if "--session-id" not in tokens and "--resume" not in tokens:
             continue
         pids.append(pid)
     return sorted(set(pids))
 
 
 def _active_it3_claude_pids() -> list[int]:
-    """Return PIDs of any live claude processes carrying an it3- session name."""
+    """Return PIDs of live claude executables launched with an it3- --name."""
     pids: list[int] = []
     for entry in Path("/proc").iterdir():
         if not entry.name.isdigit():
@@ -96,13 +108,15 @@ def _active_it3_claude_pids() -> list[int]:
         pid = int(entry.name)
         if pid == os.getpid():
             continue
+        tokens = _cmdline_tokens(pid)
+        if not _is_claude_exe(tokens):
+            continue
         try:
-            raw = (entry / "cmdline").read_bytes()
-        except OSError:
+            idx = tokens.index("--name")
+        except ValueError:
             continue
-        if b"it3-" not in raw or b"claude" not in raw.lower():
-            continue
-        pids.append(pid)
+        if idx + 1 < len(tokens) and tokens[idx + 1].startswith("it3-"):
+            pids.append(pid)
     return sorted(set(pids))
 
 

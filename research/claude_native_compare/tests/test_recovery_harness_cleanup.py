@@ -47,3 +47,22 @@ def test_cleanup_kills_matching_process_and_is_verified_clean(tmp_path: Path) ->
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+
+
+def test_non_claude_wrapper_paths_do_not_false_positive() -> None:
+    sid = f"test-{uuid.uuid4().hex[:8]}"
+    proc = subprocess.Popen(
+        [
+            "bash",
+            "-c",
+            f"sleep 5 --session-id {sid} /tmp/mansio-it3-code-x/claude_native_compare --name it3-x",
+        ]
+    )
+    try:
+        time.sleep(0.4)
+        assert proc.pid not in harness._active_it3_claude_pids()
+        assert proc.pid not in harness._matching_session_pids(sid)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
