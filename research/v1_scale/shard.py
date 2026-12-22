@@ -62,6 +62,7 @@ class Stats:
         self.errors: dict[str, int] = {}
         self.polls = 0
         self.lock = threading.Lock()
+        self.claim_log = None  # append-only jsonl, set for shard role
 
     def err(self, k: str) -> None:
         with self.lock:
@@ -98,6 +99,11 @@ def run_agent(aid, projects, sysq, wl_spec, params, stats, stop, poll_s):
                 continue
             stats.h["claim_hit"].add(dt)
             t_claim = time.time()
+            if stats.claim_log is not None:  # durable at claim time: survives SIGKILL
+                line = json.dumps([got.task_id, aid, got.attempt, got.fence, t_claim]) + "\n"
+                with stats.lock:
+                    stats.claim_log.write(line)
+                    stats.claim_log.flush()
             rot = (rot + k + 1) % n
             break
         if got is None:
@@ -186,6 +192,8 @@ def main(cfg_path: str) -> None:
     spec = wl.spec()
     sysq = make_system(cfg["system"], Path(cfg["db"]), cfg["lease_ms"])
     stats = Stats()
+    if cfg["role"] == "shard":
+        stats.claim_log = open(cfg["out"].replace(".out.json", ".claims.jsonl"), "a")
     stop = threading.Event()
 
     def on_term(*_a):
