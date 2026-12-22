@@ -7,7 +7,15 @@
     },
     "verdict": "falsified"
   },
-  "analysis_script_sha256": "980c5f80c1b3fed762fbededca60b93538321441480c63bb75c1cee837e84488",
+  "H3_ready_work_conditional_across_hosts": {
+    "definition": "H3_ready_work_conditional supported only if supported on every analyzed host.",
+    "per_host": {
+      "buttercup": "falsified",
+      "monolith": "falsified"
+    },
+    "verdict": "falsified"
+  },
+  "analysis_script_sha256": "7e46919fd91f0a1a61c477ac7f8cdd1bd3bad3ed15b3bb5001b7ab8a42b20649",
   "hosts": {
     "buttercup": {
       "aggregate": {
@@ -261,6 +269,132 @@
         "tasks_total": 48,
         "timeout_s": 30.0
       },
+      "derived_ready_work": {
+        "stage_skew": {
+          "fair_sqlite": {
+            "medians": {
+              "active_tasks_per_s": 467.6066,
+              "backlog_episode_max_ms": 102.6504,
+              "conditional_starvation_max_ms": 21.2696,
+              "corrected_wait_p95_ms": 26.1175,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 16.9581,
+              "p1": 20.9294,
+              "p2": 14.4819
+            },
+            "trials": 5
+          },
+          "mansio": {
+            "medians": {
+              "active_tasks_per_s": 418.0729,
+              "backlog_episode_max_ms": 114.8125,
+              "conditional_starvation_max_ms": 19.7908,
+              "corrected_wait_p95_ms": 25.9587,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 15.1672,
+              "p1": 14.0784,
+              "p2": 16.5601
+            },
+            "trials": 5
+          },
+          "minimal_global": {
+            "medians": {
+              "active_tasks_per_s": 471.8205,
+              "backlog_episode_max_ms": 101.7336,
+              "conditional_starvation_max_ms": 13.6662,
+              "corrected_wait_p95_ms": 44.9897,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 12.6112,
+              "p1": 12.8273,
+              "p2": 13.6662
+            },
+            "trials": 5
+          },
+          "minimal_project": {
+            "medians": {
+              "active_tasks_per_s": 417.78,
+              "backlog_episode_max_ms": 114.893,
+              "conditional_starvation_max_ms": 18.6916,
+              "corrected_wait_p95_ms": 23.0795,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 18.6509,
+              "p1": 14.8874,
+              "p2": 13.3815
+            },
+            "trials": 5
+          }
+        },
+        "uniform": {
+          "fair_sqlite": {
+            "medians": {
+              "active_tasks_per_s": 416.6786,
+              "backlog_episode_max_ms": 115.1967,
+              "conditional_starvation_max_ms": 18.0439,
+              "corrected_wait_p95_ms": 22.9559,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 13.5263,
+              "p1": 15.5075,
+              "p2": 16.4963
+            },
+            "trials": 5
+          },
+          "mansio": {
+            "medians": {
+              "active_tasks_per_s": 412.8741,
+              "backlog_episode_max_ms": 116.2582,
+              "conditional_starvation_max_ms": 18.9058,
+              "corrected_wait_p95_ms": 24.9055,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 16.6747,
+              "p1": 14.4393,
+              "p2": 17.7397
+            },
+            "trials": 5
+          },
+          "minimal_global": {
+            "medians": {
+              "active_tasks_per_s": 422.5151,
+              "backlog_episode_max_ms": 113.6054,
+              "conditional_starvation_max_ms": 16.1351,
+              "corrected_wait_p95_ms": 47.367,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 14.7292,
+              "p1": 14.8504,
+              "p2": 14.1211
+            },
+            "trials": 5
+          },
+          "minimal_project": {
+            "medians": {
+              "active_tasks_per_s": 465.8896,
+              "backlog_episode_max_ms": 103.0287,
+              "conditional_starvation_max_ms": 15.83,
+              "corrected_wait_p95_ms": 19.1783,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 11.7524,
+              "p1": 12.2943,
+              "p2": 12.7684
+            },
+            "trials": 5
+          }
+        }
+      },
       "host": {
         "cpu_affinity": [
           0
@@ -287,16 +421,23 @@
           "verdict": "supported"
         },
         "H2": {
-          "definition": "Every compliant trial: each project receives exact equal 16/48 verified service completions, zero_work_agents=0, max per-project starvation gap <= 10 x max stage work (100 ms uniform; 120 ms stage_skew).",
+          "definition": "Every compliant trial: each project receives the offered per-profile task count, zero_work_agents=0, max per-project starvation gap <= 10 x max stage work (100 ms uniform/120 ms stage_skew/100 ms supplement profiles). Original raw metric includes no-ready-work inter-wave gaps; original verdict retained.",
           "failures": [],
           "thresholds_ms": {
             "stage_skew": 120.0,
+            "supplement_bursty": 100.0,
+            "supplement_unbalanced": 100.0,
             "uniform": 100.0
           },
           "verdict": "supported"
         },
+        "H2_ready_work_conditional": {
+          "definition": "Derived (ready-work conditional) starvation: union of per-task [arrival/dependency-ready, verified completion) intervals; maximum completion-free interval while at least one task is ready/unfinished. No-ready-work arrival gaps and no-ready periods are excluded; raw is unchanged. Original H2 verdict retained separately.",
+          "failures": [],
+          "verdict": "supported"
+        },
         "H3": {
-          "definition": "Mansio improves per-project starvation max and wait p95 without lower throughput vs minimal_project: median paired delta starvation<0, wait_p95<0, throughput>=0 on this host.",
+          "definition": "Mansio improves per-project starvation max and wait p95 without lower throughput vs minimal_project: median paired delta starvation<0, wait_p95<0, throughput>=0 on this host. Original wall-clock tasks_per_s verdict retained.",
           "paired_vs_minimal_project": {
             "cpu_ms": {
               "bootstrap_95ci": [
@@ -381,6 +522,72 @@
                 "tie": 0
               },
               "median_delta": 4.1727
+            }
+          },
+          "verdict": "falsified"
+        },
+        "H3_ready_work_conditional": {
+          "definition": "Supplementary derived H3 sensitivity: median paired delta of conditional starvation (ready-work only) <0, arrival-aware wait p95 <0, active-window throughput >=0 vs minimal_project on this host. Original H3 verdict retained.",
+          "paired_vs_minimal_project": {
+            "active_tasks_per_s": {
+              "bootstrap_95ci": [
+                -52.3632,
+                17.8034
+              ],
+              "counts": {
+                "baseline_lower": 2,
+                "mansio_lower": 8,
+                "tie": 0
+              },
+              "median_delta": -30.1485
+            },
+            "backlog_episode_max_ms": {
+              "bootstrap_95ci": [
+                -4.9378,
+                14.4335
+              ],
+              "counts": {
+                "baseline_lower": 8,
+                "mansio_lower": 2,
+                "tie": 0
+              },
+              "median_delta": 6.8398
+            },
+            "conditional_starvation_max_ms": {
+              "bootstrap_95ci": [
+                -1.0558,
+                3.7915
+              ],
+              "counts": {
+                "baseline_lower": 7,
+                "mansio_lower": 3,
+                "tie": 0
+              },
+              "median_delta": 2.2547
+            },
+            "corrected_wait_p95_ms": {
+              "bootstrap_95ci": [
+                -4.6618,
+                6.9989
+              ],
+              "counts": {
+                "baseline_lower": 7,
+                "mansio_lower": 3,
+                "tie": 0
+              },
+              "median_delta": 4.1726
+            },
+            "ready_work_gap_max_ms": {
+              "bootstrap_95ci": [
+                0.0,
+                0.0
+              ],
+              "counts": {
+                "baseline_lower": 0,
+                "mansio_lower": 0,
+                "tie": 10
+              },
+              "median_delta": 0.0
             }
           },
           "verdict": "falsified"
@@ -492,6 +699,102 @@
           },
           "regular": true
         }
+      },
+      "metadata_audit": {
+        "derived_from_raw_tasks": {
+          "stage_skew": {
+            "offered_tasks_per_project": {
+              "p0": 16,
+              "p1": 16,
+              "p2": 16
+            },
+            "offered_work_ms_per_project": {
+              "p0": 160.0,
+              "p1": 160.0,
+              "p2": 160.0
+            }
+          },
+          "uniform": {
+            "offered_tasks_per_project": {
+              "p0": 16,
+              "p1": 16,
+              "p2": 16
+            },
+            "offered_work_ms_per_project": {
+              "p0": 160.0,
+              "p1": 160.0,
+              "p2": 160.0
+            }
+          }
+        },
+        "note": "Raw config equal_capacity.tasks_per_project is a stale/incorrect metadata field for supplement_unbalanced (recorded 48/profile; actual offered counts are 24/12/12). Analysis uses offered counts derived from raw task rows; raw is not modified.",
+        "raw_config_tasks_per_project": 16
+      },
+      "paired_ready_work_vs_minimal_project": {
+        "baseline": "minimal_project",
+        "metrics": {
+          "active_tasks_per_s": {
+            "bootstrap_95ci": [
+              -52.3632,
+              17.8034
+            ],
+            "counts": {
+              "baseline_lower": 2,
+              "mansio_lower": 8,
+              "tie": 0
+            },
+            "median_delta": -30.1485
+          },
+          "backlog_episode_max_ms": {
+            "bootstrap_95ci": [
+              -4.9378,
+              14.4335
+            ],
+            "counts": {
+              "baseline_lower": 8,
+              "mansio_lower": 2,
+              "tie": 0
+            },
+            "median_delta": 6.8398
+          },
+          "conditional_starvation_max_ms": {
+            "bootstrap_95ci": [
+              -1.0558,
+              3.7915
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 2.2547
+          },
+          "corrected_wait_p95_ms": {
+            "bootstrap_95ci": [
+              -4.6618,
+              6.9989
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 4.1726
+          },
+          "ready_work_gap_max_ms": {
+            "bootstrap_95ci": [
+              0.0,
+              0.0
+            ],
+            "counts": {
+              "baseline_lower": 0,
+              "mansio_lower": 0,
+              "tie": 10
+            },
+            "median_delta": 0.0
+          }
+        },
+        "n_pairs": 10
       },
       "paired_vs_fair_sqlite": {
         "baseline": "fair_sqlite",
@@ -943,6 +1246,132 @@
         "tasks_total": 48,
         "timeout_s": 30.0
       },
+      "derived_ready_work": {
+        "stage_skew": {
+          "fair_sqlite": {
+            "medians": {
+              "active_tasks_per_s": 501.7095,
+              "backlog_episode_max_ms": 95.6729,
+              "conditional_starvation_max_ms": 20.525,
+              "corrected_wait_p95_ms": 22.2191,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 16.3447,
+              "p1": 12.5396,
+              "p2": 13.8061
+            },
+            "trials": 5
+          },
+          "mansio": {
+            "medians": {
+              "active_tasks_per_s": 528.1981,
+              "backlog_episode_max_ms": 90.875,
+              "conditional_starvation_max_ms": 16.5126,
+              "corrected_wait_p95_ms": 21.3502,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 12.7872,
+              "p1": 16.1256,
+              "p2": 16.5126
+            },
+            "trials": 5
+          },
+          "minimal_global": {
+            "medians": {
+              "active_tasks_per_s": 504.3707,
+              "backlog_episode_max_ms": 95.1681,
+              "conditional_starvation_max_ms": 12.2666,
+              "corrected_wait_p95_ms": 41.3888,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 12.26,
+              "p1": 12.2601,
+              "p2": 12.2566
+            },
+            "trials": 5
+          },
+          "minimal_project": {
+            "medians": {
+              "active_tasks_per_s": 548.173,
+              "backlog_episode_max_ms": 87.5636,
+              "conditional_starvation_max_ms": 16.3994,
+              "corrected_wait_p95_ms": 23.676,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 13.1717,
+              "p1": 12.9235,
+              "p2": 15.899
+            },
+            "trials": 5
+          }
+        },
+        "uniform": {
+          "fair_sqlite": {
+            "medians": {
+              "active_tasks_per_s": 464.4974,
+              "backlog_episode_max_ms": 103.3375,
+              "conditional_starvation_max_ms": 12.3502,
+              "corrected_wait_p95_ms": 20.6082,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 10.5477,
+              "p1": 11.2966,
+              "p2": 10.839
+            },
+            "trials": 5
+          },
+          "mansio": {
+            "medians": {
+              "active_tasks_per_s": 448.3915,
+              "backlog_episode_max_ms": 107.0493,
+              "conditional_starvation_max_ms": 12.4645,
+              "corrected_wait_p95_ms": 21.9461,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 11.8233,
+              "p1": 12.1706,
+              "p2": 11.2112
+            },
+            "trials": 5
+          },
+          "minimal_global": {
+            "medians": {
+              "active_tasks_per_s": 466.6428,
+              "backlog_episode_max_ms": 102.8624,
+              "conditional_starvation_max_ms": 11.2298,
+              "corrected_wait_p95_ms": 41.9068,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 10.7504,
+              "p1": 11.2027,
+              "p2": 10.822
+            },
+            "trials": 5
+          },
+          "minimal_project": {
+            "medians": {
+              "active_tasks_per_s": 465.3598,
+              "backlog_episode_max_ms": 103.146,
+              "conditional_starvation_max_ms": 11.348,
+              "corrected_wait_p95_ms": 30.8073,
+              "ready_work_gap_max_ms": 0.0
+            },
+            "per_project_conditional_starvation_max_ms": {
+              "p0": 11.1926,
+              "p1": 10.8946,
+              "p2": 11.3291
+            },
+            "trials": 5
+          }
+        }
+      },
       "host": {
         "cpu_affinity": [
           0
@@ -969,16 +1398,23 @@
           "verdict": "supported"
         },
         "H2": {
-          "definition": "Every compliant trial: each project receives exact equal 16/48 verified service completions, zero_work_agents=0, max per-project starvation gap <= 10 x max stage work (100 ms uniform; 120 ms stage_skew).",
+          "definition": "Every compliant trial: each project receives the offered per-profile task count, zero_work_agents=0, max per-project starvation gap <= 10 x max stage work (100 ms uniform/120 ms stage_skew/100 ms supplement profiles). Original raw metric includes no-ready-work inter-wave gaps; original verdict retained.",
           "failures": [],
           "thresholds_ms": {
             "stage_skew": 120.0,
+            "supplement_bursty": 100.0,
+            "supplement_unbalanced": 100.0,
             "uniform": 100.0
           },
           "verdict": "supported"
         },
+        "H2_ready_work_conditional": {
+          "definition": "Derived (ready-work conditional) starvation: union of per-task [arrival/dependency-ready, verified completion) intervals; maximum completion-free interval while at least one task is ready/unfinished. No-ready-work arrival gaps and no-ready periods are excluded; raw is unchanged. Original H2 verdict retained separately.",
+          "failures": [],
+          "verdict": "supported"
+        },
         "H3": {
-          "definition": "Mansio improves per-project starvation max and wait p95 without lower throughput vs minimal_project: median paired delta starvation<0, wait_p95<0, throughput>=0 on this host.",
+          "definition": "Mansio improves per-project starvation max and wait p95 without lower throughput vs minimal_project: median paired delta starvation<0, wait_p95<0, throughput>=0 on this host. Original wall-clock tasks_per_s verdict retained.",
           "paired_vs_minimal_project": {
             "cpu_ms": {
               "bootstrap_95ci": [
@@ -1063,6 +1499,72 @@
                 "tie": 0
               },
               "median_delta": 0.2163
+            }
+          },
+          "verdict": "falsified"
+        },
+        "H3_ready_work_conditional": {
+          "definition": "Supplementary derived H3 sensitivity: median paired delta of conditional starvation (ready-work only) <0, arrival-aware wait p95 <0, active-window throughput >=0 vs minimal_project on this host. Original H3 verdict retained.",
+          "paired_vs_minimal_project": {
+            "active_tasks_per_s": {
+              "bootstrap_95ci": [
+                -46.4439,
+                6.9894
+              ],
+              "counts": {
+                "baseline_lower": 3,
+                "mansio_lower": 7,
+                "tie": 0
+              },
+              "median_delta": -18.304
+            },
+            "backlog_episode_max_ms": {
+              "bootstrap_95ci": [
+                -1.2301,
+                10.1199
+              ],
+              "counts": {
+                "baseline_lower": 7,
+                "mansio_lower": 3,
+                "tie": 0
+              },
+              "median_delta": 3.7105
+            },
+            "conditional_starvation_max_ms": {
+              "bootstrap_95ci": [
+                -0.5732,
+                2.3064
+              ],
+              "counts": {
+                "baseline_lower": 7,
+                "mansio_lower": 3,
+                "tie": 0
+              },
+              "median_delta": 0.469
+            },
+            "corrected_wait_p95_ms": {
+              "bootstrap_95ci": [
+                -3.9027,
+                4.1972
+              ],
+              "counts": {
+                "baseline_lower": 5,
+                "mansio_lower": 5,
+                "tie": 0
+              },
+              "median_delta": 0.2163
+            },
+            "ready_work_gap_max_ms": {
+              "bootstrap_95ci": [
+                0.0,
+                0.0
+              ],
+              "counts": {
+                "baseline_lower": 0,
+                "mansio_lower": 0,
+                "tie": 10
+              },
+              "median_delta": 0.0
             }
           },
           "verdict": "falsified"
@@ -1174,6 +1676,102 @@
           },
           "regular": true
         }
+      },
+      "metadata_audit": {
+        "derived_from_raw_tasks": {
+          "stage_skew": {
+            "offered_tasks_per_project": {
+              "p0": 16,
+              "p1": 16,
+              "p2": 16
+            },
+            "offered_work_ms_per_project": {
+              "p0": 160.0,
+              "p1": 160.0,
+              "p2": 160.0
+            }
+          },
+          "uniform": {
+            "offered_tasks_per_project": {
+              "p0": 16,
+              "p1": 16,
+              "p2": 16
+            },
+            "offered_work_ms_per_project": {
+              "p0": 160.0,
+              "p1": 160.0,
+              "p2": 160.0
+            }
+          }
+        },
+        "note": "Raw config equal_capacity.tasks_per_project is a stale/incorrect metadata field for supplement_unbalanced (recorded 48/profile; actual offered counts are 24/12/12). Analysis uses offered counts derived from raw task rows; raw is not modified.",
+        "raw_config_tasks_per_project": 16
+      },
+      "paired_ready_work_vs_minimal_project": {
+        "baseline": "minimal_project",
+        "metrics": {
+          "active_tasks_per_s": {
+            "bootstrap_95ci": [
+              -46.4439,
+              6.9894
+            ],
+            "counts": {
+              "baseline_lower": 3,
+              "mansio_lower": 7,
+              "tie": 0
+            },
+            "median_delta": -18.304
+          },
+          "backlog_episode_max_ms": {
+            "bootstrap_95ci": [
+              -1.2301,
+              10.1199
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 3.7105
+          },
+          "conditional_starvation_max_ms": {
+            "bootstrap_95ci": [
+              -0.5732,
+              2.3064
+            ],
+            "counts": {
+              "baseline_lower": 7,
+              "mansio_lower": 3,
+              "tie": 0
+            },
+            "median_delta": 0.469
+          },
+          "corrected_wait_p95_ms": {
+            "bootstrap_95ci": [
+              -3.9027,
+              4.1972
+            ],
+            "counts": {
+              "baseline_lower": 5,
+              "mansio_lower": 5,
+              "tie": 0
+            },
+            "median_delta": 0.2163
+          },
+          "ready_work_gap_max_ms": {
+            "bootstrap_95ci": [
+              0.0,
+              0.0
+            ],
+            "counts": {
+              "baseline_lower": 0,
+              "mansio_lower": 0,
+              "tie": 10
+            },
+            "median_delta": 0.0
+          }
+        },
+        "n_pairs": 10
       },
       "paired_vs_fair_sqlite": {
         "baseline": "fair_sqlite",

@@ -15,7 +15,6 @@ from research.rq2_matched_baseline.workload import (
     AGENTS,
     PROJECTS,
     TASK_COUNT,
-    PROFILES,
     build_workload,
     execute_task,
     membership_graph_summary,
@@ -37,7 +36,7 @@ def test_regular_membership_graph_and_determinism() -> None:
 
 
 def test_workloads_equal_project_work_and_oracle() -> None:
-    for profile, meta in PROFILES.items():
+    for profile in ("uniform","stage_skew"):
         tasks = build_workload(20261221, profile)
         assert len(tasks) == TASK_COUNT == 48
         counts = {f"p{p}": sum(1 for t in tasks if t.project == f"p{p}") for p in range(PROJECTS)}
@@ -111,7 +110,12 @@ def test_analysis_hypotheses_and_deltas(tmp_path: Path) -> None:
         assert result["hypotheses"][hkey]["verdict"] in ("supported", "falsified")
     assert result["paired_vs_minimal_project"]["n_pairs"] == 1
     assert result["paired_vs_fair_sqlite"]["n_pairs"] == 1
-    assert STARVATION_THRESHOLD_MS == {"uniform": 100.0, "stage_skew": 120.0}
+    assert STARVATION_THRESHOLD_MS == {
+        "uniform": 100.0,
+        "stage_skew": 120.0,
+        "supplement_unbalanced": 100.0,
+        "supplement_bursty": 100.0,
+    }
     summary = analyze(
         raw=[raw_path],
         out=tmp_path / "summary.json",

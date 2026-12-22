@@ -104,11 +104,56 @@ def _run_trial(
             lease_ms=config["lease_ms"],
             max_attempts=config["max_attempts"],
         )
+        from collections import defaultdict as _defaultdict
+        from research.rq2_matched_baseline.workload import supplement_bursty_arrivals
+
+        arrival_offsets = supplement_bursty_arrivals(seed, profile)
         setup_start_ns = time.perf_counter_ns()
-        for task in scheduler_tasks:
-            inner.add(task)
-        setup_ms = (time.perf_counter_ns() - setup_start_ns) / 1e6
-        recorder = RecordingQueue(inner, protocol, assignments)
+        producer = None
+        producer_stop = None
+        if arrival_offsets and any(v > 0 for v in arrival_offsets.values()):
+            batches: dict[int, list] = _defaultdict(list)
+            for task in scheduler_tasks:
+                batches[int(arrival_offsets.get(task.id, 0))].append(task)
+            initial = batches.pop(0, [])
+            for task in initial:
+                inner.add(task)
+            setup_ms = (time.perf_counter_ns() - setup_start_ns) / 1e6
+            recorder = RecordingQueue(inner, protocol, assignments)
+            import threading as _threading
+
+            producer_stop = _threading.Event()
+
+            def _producer() -> None:
+                recorder._all_ready.wait()
+                base = None
+                while base is None:
+                    if producer_stop.is_set():
+                        return
+                    base = recorder.timed_start_ns
+                    if base is None:
+                        _threading.Event().wait(0.002)
+                for offset_ms in sorted(batches):
+                    target_ns = base + int(offset_ms * 1_000_000)
+                    while time.perf_counter_ns() < target_ns:
+                        if producer_stop.is_set():
+                            return
+                        time.sleep(0.002)
+                    for task in batches[offset_ms]:
+                        if producer_stop.is_set():
+                            return
+                        try:
+                            recorder.add(task)
+                        except Exception:
+                            pass
+
+            producer = _threading.Thread(target=_producer, daemon=True)
+            producer.start()
+        else:
+            for task in scheduler_tasks:
+                inner.add(task)
+            setup_ms = (time.perf_counter_ns() - setup_start_ns) / 1e6
+            recorder = RecordingQueue(inner, protocol, assignments)
 
         def work(task: Task) -> str:
             return execute_task(task.payload)
@@ -122,7 +167,9 @@ def _run_trial(
         cpu_start_ns = time.process_time_ns()
         results = scheduler.run(
             timeout_s=float(config["timeout_s"]),
-            drain_idle_s=float(config["drain_idle_s"]),
+            drain_idle_s=float(
+                config.get("drain_idle_s_by_profile", {}).get(profile, config["drain_idle_s"])
+            ),
         )
         end_ns = time.perf_counter_ns()
         cpu_end_ns = time.process_time_ns()
@@ -132,6 +179,13 @@ def _run_trial(
         worker_startup_ms = (start_ns - raw_start_ns) / 1e6
         snap = recorder.snapshot()
     finally:
+        if "producer_stop" in locals() and producer_stop is not None:
+            producer_stop.set()
+        if "producer" in locals() and producer is not None:
+            try:
+                producer.join(timeout=1.0)
+            except Exception:
+                pass
         if inner is not None:
             _close_inner(inner)
         shutil.rmtree(trial_dir, ignore_errors=True)
@@ -173,8 +227,13 @@ def _run_trial(
     for task in tasks:
         claim = claim_by_task.get(task.id)
         done = done_by_task.get(task.id)
-        ready_start_ns: int | None = start_ns
-        ready_return_ns: int | None = start_ns
+        offset_ms = (
+            float(arrival_offsets.get(task.id, 0.0))
+            if profile == "supplement_bursty"
+            else 0.0
+        )
+        ready_start_ns: int | None = start_ns + int(offset_ms * 1_000_000)
+        ready_return_ns: int | None = start_ns + int(offset_ms * 1_000_000)
         if task.deps:
             dep_done = [done_by_task[d] for d in task.deps if d in done_by_task]
             if len(dep_done) == len(task.deps):
@@ -296,10 +355,20 @@ def _run_trial(
         + dead_letters
         + redelivered
     )
+    completion_window_ms = max(
+        (float(t["done_rel_ms"]) for t in task_rows if t.get("verified") and t.get("done_rel_ms") is not None),
+        default=0.0,
+    )
     metrics: dict[str, Any] = {
         **verification,
         "trials_total": 1,
         "wall_ms": round(wall_ms, 4),
+        "completion_window_ms": round(completion_window_ms, 4),
+        "active_tasks_per_s": round(
+            verification["tasks_verified"] / (completion_window_ms / 1000.0), 4
+        )
+        if completion_window_ms > 0
+        else None,
         "setup_ms": round(setup_ms, 4),
         "worker_startup_ms": round(worker_startup_ms, 4),
         "cpu_ms": round(cpu_ms, 4),
@@ -434,9 +503,27 @@ def run_matrix(
             "agents": 6,
             "agent_degree": 2,
             "project_member_agents": 4,
-            "tasks_per_project": 16,
-            "project_total_work_ms": {name: PROFILES[name]["stage_work_ms"] for name in profiles},
+            "tasks_per_project": {
+                name: {
+                    f"p{p}": int(PROFILES[name].get("chains_per_project", (4, 4, 4))[p]) * 4
+                    for p in range(3)
+                }
+                for name in profiles
+            },
+            "project_total_work_ms": {
+                name: {
+                    f"p{p}": int(PROFILES[name].get("chains_per_project", (4, 4, 4))[p])
+                    * sum(PROFILES[name]["stage_work_ms"])
+                    for p in range(3)
+                }
+                for name in profiles
+            },
         },
+    }
+    # Keep per-profile drain_idle for bursty arrivals; caller may override via config if needed.
+    config["drain_idle_s_by_profile"] = {
+        name: (2.0 if PROFILES[name].get("arrival") == "staggered" else drain_idle_s)
+        for name in profiles
     }
     trials: list[dict[str, Any]] = []
     membership_by_seed = {str(seed): membership_matrix(seed) for seed in seeds}
