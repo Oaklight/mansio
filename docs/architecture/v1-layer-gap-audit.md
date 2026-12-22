@@ -2,7 +2,7 @@
 
 - Status: **audit inventory only; no runtime or behavior change**
 - Date: 2026-12-22
-- Baseline: `origin/main` at `1259ed3` (after #630, #634, #635, #636, #638, #639)
+- Baseline: `origin/main` at `bda25a6` (after #630, #634, #635, #636, #638, #639, #640)
 - Scope: implementation and migration gaps left after #603–#607, plus the
   additive L1 API (#608) and boundary guards (#607)
 - Related: `MIGRATION.md`, `docs/architecture/v1-layer-convergence.md`,
@@ -156,13 +156,14 @@ evidence is preserved under `research/`. M5 cleanup has not been executed.
 4. RQ2/RQ3 empirical gaps are tracked separately in
    `docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`; #635 merged that audit plus the
    preregistered recovery comparison protocol. After four environment-invalid
-   Buttercup starts, PR #640 (open) records the remaining four Buttercup starts
-   at frozen harness `7ea9689`, seed `20261221`, one replicate per cell: all
-   8/8 live starts are used; `N_K_claim` and `N_K_handoff` are full successes;
-   `M_K_claim` is a valid-probe failure on the token cap (152,176 > 150,000);
-   `M_K_handoff` is an invalid probe on the turn cap (`api_turns 21 > 20`
-   before kill); no Monolith, seed-variance, or Mansio-superiority claim is
-   made. This layer-gap audit does not add empirical claims.
+   Buttercup starts, #640 (merged at `bda25a6`) records the remaining four
+   Buttercup starts at frozen harness `7ea9689`, seed `20261221`, one replicate
+   per cell: all 8/8 live starts are executed and used; `N_K_claim` and
+   `N_K_handoff` are full successes; `M_K_claim` is a valid-probe failure on
+   the token cap (152,176 > 150,000); `M_K_handoff` is an invalid probe on the
+   turn cap (`api_turns 21 > 20` before kill); no Monolith, seed-variance, or
+   Mansio-superiority claim is made. This layer-gap audit does not add
+   empirical claims.
 
 ## 6. Suggested follow-up order (not executed here)
 
