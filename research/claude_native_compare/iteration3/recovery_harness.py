@@ -67,6 +67,45 @@ def _expected_digest(payload: str, nonce: str) -> str:
     return hashlib.sha256((payload + nonce).encode("utf-8")).hexdigest()
 
 
+def _matching_session_pids(session_id: str) -> list[int]:
+    """Return PIDs of claude/tmux shell processes carrying this exact session id."""
+    marker = session_id.encode()
+    pids: list[int] = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        pid = int(entry.name)
+        if pid == os.getpid():
+            continue
+        try:
+            raw = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        if marker not in raw or b"claude" not in raw.lower():
+            continue
+        pids.append(pid)
+    return sorted(set(pids))
+
+
+def _active_it3_claude_pids() -> list[int]:
+    """Return PIDs of any live claude processes carrying an it3- session name."""
+    pids: list[int] = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        pid = int(entry.name)
+        if pid == os.getpid():
+            continue
+        try:
+            raw = (entry / "cmdline").read_bytes()
+        except OSError:
+            continue
+        if b"it3-" not in raw or b"claude" not in raw.lower():
+            continue
+        pids.append(pid)
+    return sorted(set(pids))
+
+
 class Session:
     def __init__(
         self,
@@ -189,8 +228,52 @@ class Session:
     def metrics(self) -> dict[str, Any]:
         return collect_native_metrics(self.work_dir, self.session_id)
 
-    def cleanup(self) -> None:
+    def _matching_pids(self) -> list[int]:
+        return _matching_session_pids(self.session_id)
+
+    def cleanup(self) -> dict[str, Any]:
+        """Kill tmux session and every claude process group for this session id."""
         subprocess.run(["tmux", "kill-session", "-t", self.tmux_name], capture_output=True, text=True)
+        pids = self._matching_pids()
+        pgids: set[int] = set()
+        for pid in pids:
+            try:
+                pgid = os.getpgid(pid)
+            except OSError:
+                continue
+            if pgid != os.getpgrp():
+                pgids.add(pgid)
+        for pgid in sorted(pgids):
+            try:
+                os.killpg(pgid, signal.SIGTERM)
+            except OSError:
+                pass
+        for pid in pids:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        deadline = time.monotonic() + 1.5
+        while time.monotonic() < deadline and self._matching_pids():
+            time.sleep(0.1)
+        remaining = self._matching_pids()
+        for pid in remaining:
+            try:
+                pgid = os.getpgid(pid)
+                if pgid != os.getpgrp():
+                    os.killpg(pgid, signal.SIGKILL)
+                else:
+                    os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+        if remaining:
+            time.sleep(0.3)
+        return {
+            "tmux": self.tmux_name,
+            "signaled_pids": pids,
+            "remaining_pids": self._matching_pids(),
+            "signal": "SIGTERM_then_SIGKILL",
+        }
 
     def kill_sigkill(self) -> dict[str, Any]:
         killed: list[int] = []
@@ -541,12 +624,16 @@ def run_trial(
         "unknown_cost_reason": "SIGKILL interrupted sender; usage/cost after last transcript snapshot is unknown",
         "timeline": timeline,
     }
+    sender_resume: Session | None = None
     sender_start = time.monotonic()
 
     def log_timeline(op: str, **kwargs: Any) -> None:
         timeline.append({"t": round(time.monotonic() - sender_start, 3), "op": op, **kwargs})
 
     try:
+        residual_before = _active_it3_claude_pids()
+        if residual_before:
+            raise RuntimeError(f"residual it3 claude processes present before trial launch: {residual_before}")
         receiver.launch()
         sender.launch()
         log_timeline("ready", sender_launch_count=sender.launch_count, receiver_launch_count=receiver.launch_count)
@@ -793,23 +880,51 @@ def run_trial(
         result["harness_error"] = str(exc)
     finally:
         try:
-            _snapshot_sessions(out_dir, sender, receiver, "cleanup_snapshot")
+            _snapshot_sessions(out_dir, sender, receiver, "cleanup_snapshot", sender_resume=sender_resume)
         except Exception:  # noqa: BLE001
             pass
-        try:
-            for sess in (sender, receiver):
-                sess.cleanup()
-        except Exception:  # noqa: BLE001
-            pass
+        cleanup_reports: dict[str, Any] = {}
+        for sess in (sender, receiver, sender_resume):
+            if sess is None:
+                continue
+            key = f"{sess.role}-{sess.session_id[:8]}"
+            try:
+                cleanup_reports[key] = sess.cleanup()
+            except Exception as exc:  # noqa: BLE001
+                cleanup_reports[key] = {"error": str(exc)}
+        remaining: set[int] = set()
+        for sess in (sender, receiver, sender_resume):
+            if sess is not None:
+                remaining.update(sess._matching_pids())
+        result["cleanup"] = {
+            "sessions": cleanup_reports,
+            "remaining_pids": sorted(remaining),
+            "verified_clean": not remaining,
+        }
+        if remaining:
+            result["cleanup_leak"] = True
+            result["probe_valid"] = False
+            result["classification"] = "failed"
+            result["failure_category"] = "harness_cleanup_leak"
         save_json(out_dir / "trial_result.json", result)
     return result
 
 
-def _snapshot_sessions(out_dir: Path, sender: Session, receiver: Session, label: str) -> dict[str, Any]:
+def _snapshot_sessions(
+    out_dir: Path,
+    sender: Session,
+    receiver: Session,
+    label: str,
+    *,
+    sender_resume: Session | None = None,
+) -> dict[str, Any]:
     dest = out_dir / label
     dest.mkdir(parents=True, exist_ok=True)
     records = {}
-    for role, sess in (("sender", sender), ("receiver", receiver)):
+    sessions: list[tuple[str, Session]] = [("sender", sender), ("receiver", receiver)]
+    if sender_resume is not None:
+        sessions.append(("sender_resume", sender_resume))
+    for role, sess in sessions:
         records[role] = _transcript_copy(sess.transcript, dest / f"{role}.jsonl")
         # copy session task/team dirs if present
         home = Path.home()
@@ -1015,11 +1130,13 @@ def run_preflight(
     except Exception as exc:  # noqa: BLE001
         n_result = {"error": str(exc)}
     finally:
+        n_cleanup = {}
         for sess in (n_sender, n_receiver):
             try:
-                sess.cleanup()
-            except Exception:  # noqa: BLE001
-                pass
+                n_cleanup[sess.name] = sess.cleanup()
+            except Exception as exc:  # noqa: BLE001
+                n_cleanup[sess.name] = {"error": str(exc)}
+        n_result["cleanup"] = n_cleanup
         save_json(n_dir / "native_probe_result.json", n_result)
 
     # Mansio interactive Bash probe + deterministic CLI check.
@@ -1047,9 +1164,9 @@ def run_preflight(
         m_interactive = {"error": str(exc)}
     finally:
         try:
-            m_session.cleanup()
-        except Exception:  # noqa: BLE001
-            pass
+            m_interactive["cleanup"] = m_session.cleanup()
+        except Exception as exc:  # noqa: BLE001
+            m_interactive["cleanup"] = {"error": str(exc)}
     wrapper = _mansio_wrapper(m_run)
     cli_results: dict[str, Any] = {}
     try:
@@ -1091,6 +1208,8 @@ def run_preflight(
     mansio_tools_ok = bool(((m_interactive.get("tools") or {}).get("Bash") or 0) > 0)
     cli_ok = bool((m_result.get("cli_claim_observation") or {}).get("observed")) and bool(m_result.get("cli_handoff_observed")) and "acked" in str(cli_results.get("publish"))
     print_ok = print_info["returncode"] == 0 and print_info["is_error"] is False and not print_info["permission_denials"]
+    cleanup_residual = _active_it3_claude_pids()
+    cleanup_ok = not cleanup_residual
     result = {
         "preflight_date": "2026-12-22",
         "model_requested": model,
@@ -1100,6 +1219,7 @@ def run_preflight(
         "print": print_info,
         "native_probe": n_result,
         "mansio_probe": m_result,
+        "cleanup_residual_pids": cleanup_residual,
         "gates": {
             "print_ok": print_ok,
             "model_equal": model_equal,
@@ -1107,8 +1227,9 @@ def run_preflight(
             "native_claim_and_send_observable": native_claim_ok,
             "mansio_interactive_bash": mansio_tools_ok,
             "mansio_cli_claim_handoff_ack": cli_ok,
+            "cleanup_ok": cleanup_ok,
         },
-        "pass": bool(print_ok and model_equal and native_tools_ok and native_claim_ok and mansio_tools_ok and cli_ok),
+        "pass": bool(print_ok and model_equal and native_tools_ok and native_claim_ok and mansio_tools_ok and cli_ok and cleanup_ok),
     }
     save_json(out_root / "preflight_result.json", result)
     return result
@@ -1128,7 +1249,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wall-cap-s", type=float, default=300.0)
     parser.add_argument("--max-trials", type=int, default=8)
     args = parser.parse_args(argv)
+    os.umask(0o077)
     out_root = Path(args.out_root).resolve()
+    out_root.mkdir(parents=True, exist_ok=True)
+    os.chmod(out_root, 0o700)
     if args.mode == "preflight":
         res = run_preflight(out_root=out_root, settings_path=args.settings, claude_bin=args.claude_bin, model=args.model)
         print(json.dumps({"pass": res["pass"], "gates": res["gates"], "models": res["models"]}, sort_keys=True))
