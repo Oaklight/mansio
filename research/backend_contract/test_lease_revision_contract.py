@@ -29,6 +29,14 @@ def _uid(prefix: str) -> str:
     return f"lease-{prefix}-" + uuid.uuid4().hex[:12]
 
 
+# Keep the pre-expiry takeover assertion robust to slow CI round-trips.
+_PRE_EXPIRY_LEASE_MS = 2000
+
+
+def _sleep_past_lease(lease_ms: int) -> None:
+    time.sleep(lease_ms / 1000.0 + 0.25)
+
+
 @pytest.fixture(params=["sqlite", "postgres"])
 def make_backend(request, tmp_path: Path):
     created = []
@@ -116,10 +124,10 @@ def test_claim_specific_rejects_wrong_recipient_and_recovers_expired(make_backen
         untouched["revision"],
     ) == ("pending", 0, 0, 1)
 
-    first = b1.claim_specific(msg, recipient, "w1", lease_ms=150)
+    first = b1.claim_specific(msg, recipient, "w1", lease_ms=_PRE_EXPIRY_LEASE_MS)
     assert first is not None
     assert b2.claim_specific(msg, recipient, "w2", lease_ms=2000) is None
-    time.sleep(0.25)
+    _sleep_past_lease(_PRE_EXPIRY_LEASE_MS)
 
     second = b2.claim_specific(msg, recipient, "w2", lease_ms=2000)
     assert second is not None
