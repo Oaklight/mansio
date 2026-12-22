@@ -98,3 +98,59 @@ matching requires the exact session id token plus `--session-id`/`--resume`;
 residual it3 matching requires `--name` followed by a token starting `it3-`.
 Both-host preflight must PASS at the new frozen commit before any remaining
 live trial starts.
+
+## Bash permission-denial incident at 9d8a483 / 5314610 (all Buttercup live trials invalid)
+
+After both-host preflight PASS at `5314610`, Buttercup M K_claim ran and
+returned `probe_valid=false` with `probe_abort=kill_condition_timeout`,
+`kill_reason=fallback_no_claim_observed`, `failure_category=harness_or_budget_invalid_probe`
+(cleanup verified clean). The sender and receiver transcripts show that the
+Bash tool was denied with "Permission to use Bash has been denied because
+Claude Code is running in don't ask mode" for the wrapper command
+`mansio_r1c.sh next ...` and for other non-trivial commands; simple read-only
+`ls`/`cat` commands were allowed. M K_handoff was stopped during its live run
+and its partial raw directory and transcript snapshot are preserved. The
+earlier Buttercup N trials at `9d8a483` also contain Bash permission denials
+(`sha256sum`/`python3` digest commands were denied in trial 1; a digest
+command was denied once and later allowed in trial 2). The preflight at
+`5314610` did not catch this because its Mansio interactive probe only ran
+`echo PREFLIGHT_OK`, not the exact wrapper and write path.
+
+Therefore **all four Buttercup live trials are environment-invalid for the
+matched comparison** because the harness did not actually grant Bash tool
+permission to the arm M wrapper (and N digest/write commands were also
+partly denied):
+
+1. N K_claim `@9d8a483`: raw `failed`/`budget_exceeded` (152,158 tokens),
+   `probe_valid=true`; Bash digest commands denied.
+2. N K_handoff `@9d8a483`: raw `failed`/`budget_exceeded` (157,606 tokens),
+   `probe_valid=true`; contaminated by stale trial-1 sender peer and Bash
+   digest command denied on first attempt.
+3. M K_claim `@5314610`: raw `probe_valid=false`/`harness_or_budget_invalid_probe`
+   (`fallback_no_claim_observed`); wrapper Bash denied.
+4. M K_handoff `@5314610`: stopped during live run; raw partial files and
+   `aborted_snapshot/{sender,receiver}.jsonl` preserved; wrapper Bash denied.
+
+All four raw directories remain byte-for-byte preserved (except adding the
+aborted transcript snapshot to the incomplete M K_handoff directory), are
+not counted as success, and are reclassified in sanitized analysis as
+invalid due to environment/tool-permission misconfiguration with the
+original raw fields retained.
+
+### Trial budget accounting
+
+Live trial starts consumed: **4 of 8 maximum** (N K_claim, N K_handoff,
+M K_claim, M K_handoff on Buttercup). The aborted pre-launch M preparation
+from `9d8a483` made no model session and is not counted. Only **4 live trial
+starts remain** under the preregistered maximum; the six-trial continuation
+plan above is therefore **blocked** pending an explicit budget/disposition
+decision. No further live trial is started under this addendum.
+
+### Permission fix
+
+The next frozen commit adds `--allowedTools Bash` to every interactive
+session command (preserving per-arm tool exposure via `--tools`), and
+strengthens preflight so the Mansio interactive probe must execute the exact
+wrapper `mansio_r1c.sh init` and write a marker file via Bash, with a
+`permission_denied` transcript check in the interactive gate. Both hosts
+must PASS preflight at this new frozen commit before any further live trial.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import time
 import uuid
@@ -66,3 +67,19 @@ def test_non_claude_wrapper_paths_do_not_false_positive() -> None:
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+
+
+def test_bash_tool_observations_detects_denial_and_success(tmp_path: Path) -> None:
+    transcript = tmp_path / "t.jsonl"
+    lines = [
+        json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": "wrapper init"}}]}}),
+        json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "1", "content": "Permission to use Bash has been denied because Claude Code is running in don't ask mode."}]}}),
+        json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "2", "name": "Bash", "input": {"command": "wrapper init"}}]}}),
+        json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "2", "content": '{"status": "initialized"}'}]}}),
+    ]
+    transcript.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    obs = harness._bash_tool_observations(transcript)
+    assert len(obs) == 2
+    assert obs[0]["denied"] is True
+    assert obs[1]["denied"] is False
+    assert '"status": "initialized"' in obs[1]["output"]

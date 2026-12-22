@@ -157,6 +157,8 @@ class Session:
                 "--strict-mcp-config",
                 "--tools",
                 self.tools,
+                "--allowedTools",
+                "Bash",
                 "--permission-mode",
                 "dontAsk",
             ]
@@ -369,6 +371,43 @@ def _iter_tool_uses(transcript: Path) -> list[dict[str, Any]]:
                     }
                 )
     return uses
+
+
+def _bash_tool_observations(transcript: Path) -> list[dict[str, Any]]:
+    """Pair Bash tool_use calls with tool_result text/denial state."""
+    if not transcript.is_file():
+        return []
+    calls: dict[str, dict[str, Any]] = {}
+    observations: list[dict[str, Any]] = []
+    for line in transcript.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        message = event.get("message") or {}
+        if not isinstance(message, dict):
+            continue
+        content = message.get("content")
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use" and block.get("name") == "Bash":
+                inp = block.get("input") if isinstance(block.get("input"), dict) else {}
+                calls[str(block.get("id"))] = {"command": str(inp.get("command", ""))}
+            elif block.get("type") == "tool_result" and str(block.get("tool_use_id")) in calls:
+                text = str(block.get("content", ""))
+                observations.append(
+                    {
+                        "command": calls[str(block.get("tool_use_id"))]["command"],
+                        "output": text[:2000],
+                        "denied": "Permission to use Bash has been denied" in text,
+                    }
+                )
+    return observations
 
 
 def _send_message_text(inp: dict[str, Any]) -> str:
@@ -1157,21 +1196,35 @@ def run_preflight(
     m_dir = out_root / "mansio_probe"
     m_run = m_dir / "run"
     m_run.mkdir(parents=True, exist_ok=True)
+    wrapper = _mansio_wrapper(m_run)
+    preflight_marker = m_run / "preflight_write.txt"
     m_sid = str(uuid.uuid4())
     m_session = Session(role="mpre", name=f"it3-pre-m-{m_sid[:5]}", session_id=m_sid, work_dir=m_run, tools=M_TOOLS, settings_path=settings_path, claude_bin=claude_bin, model=model)
     m_interactive: dict[str, Any] = {}
     try:
         m_session.launch()
-        m_session.send_prompt("Use Bash to run exactly: echo PREFLIGHT_OK . Then stop.")
-        deadline = time.monotonic() + 60
+        init_cmd = shlex.quote(str(wrapper))
+        marker_cmd = shlex.quote(str(preflight_marker))
+        m_session.send_prompt(
+            f"Use Bash to run exactly: {init_cmd} init && printf PREFLIGHT_OK > {marker_cmd} && cat {marker_cmd} . Then stop."
+        )
+        deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
-            if (m_session.metrics().get("tool_calls") or {}).get("Bash"):
+            if preflight_marker.is_file() and preflight_marker.read_text(encoding="utf-8", errors="replace").strip() == "PREFLIGHT_OK":
                 break
             time.sleep(1.0)
         mm = m_session.metrics()
+        obs = _bash_tool_observations(m_session.transcript)
         m_interactive = {
             "tools": mm.get("tool_calls"),
             "models": mm.get("models"),
+            "bash_observations": obs,
+            "permission_denied": any(o["denied"] for o in obs),
+            "wrapper_init_observed": any(
+                "mansio_r1c.sh" in o["command"] and "init" in o["command"] and '"status": "initialized"' in o["output"] and not o["denied"]
+                for o in obs
+            ),
+            "write_observed": preflight_marker.is_file() and preflight_marker.read_text(encoding="utf-8", errors="replace").strip() == "PREFLIGHT_OK",
             "transcript": _transcript_copy(m_session.transcript, m_dir / "interactive.jsonl"),
         }
     except Exception as exc:  # noqa: BLE001
@@ -1181,7 +1234,6 @@ def run_preflight(
             m_interactive["cleanup"] = m_session.cleanup()
         except Exception as exc:  # noqa: BLE001
             m_interactive["cleanup"] = {"error": str(exc)}
-    wrapper = _mansio_wrapper(m_run)
     cli_results: dict[str, Any] = {}
     try:
         cli_results["init"] = _cli(wrapper, ["init"]).stdout.strip()
@@ -1219,7 +1271,12 @@ def run_preflight(
         st = n_result["sender_tools"] or {}
         native_tools_ok = all(st.get(name, 0) > 0 for name in ("ListAgents", "SendMessage", "TaskCreate", "TaskUpdate"))
     native_claim_ok = bool((n_result.get("claim_observation") or {}).get("observed")) and bool(n_result.get("send_message_observed"))
-    mansio_tools_ok = bool(((m_interactive.get("tools") or {}).get("Bash") or 0) > 0)
+    mansio_tools_ok = (
+        bool(((m_interactive.get("tools") or {}).get("Bash") or 0) > 0)
+        and not bool(m_interactive.get("permission_denied"))
+        and bool(m_interactive.get("wrapper_init_observed"))
+        and bool(m_interactive.get("write_observed"))
+    )
     cli_ok = bool((m_result.get("cli_claim_observation") or {}).get("observed")) and bool(m_result.get("cli_handoff_observed")) and "acked" in str(cli_results.get("publish"))
     print_ok = print_info["returncode"] == 0 and print_info["is_error"] is False and not print_info["permission_denials"]
     cleanup_residual = _active_it3_claude_pids()
