@@ -937,15 +937,23 @@ def collect_reports(
                 artifact_info["artifact_size"] = envelope.artifact.size
                 try:
                     content = cas.resolve(envelope.artifact, caller_id)
-                    artifact_info["artifact_content"] = content.decode("utf-8")
-                    try:
-                        parsed_artifact = json.loads(content.decode("utf-8"))
-                        if isinstance(parsed_artifact, (dict, list)):
-                            artifact_info["artifact_json"] = parsed_artifact
-                    except (ValueError, UnicodeDecodeError):
-                        pass
                 except Exception as exc:  # noqa: BLE001
                     artifact_info["artifact_error"] = f"{type(exc).__name__}: {exc}"
+                else:
+                    try:
+                        text_content = content.decode("utf-8")
+                    except UnicodeDecodeError:
+                        # Valid non-UTF-8 artifacts are resolved and hashed, but
+                        # have no text/JSON view; this is not an artifact error.
+                        text_content = None
+                    artifact_info["artifact_content"] = text_content
+                    if text_content is not None:
+                        try:
+                            parsed_artifact = json.loads(text_content)
+                            if isinstance(parsed_artifact, (dict, list)):
+                                artifact_info["artifact_json"] = parsed_artifact
+                        except ValueError:
+                            pass
             reports.append(
                 {
                     "message_id": message.id,

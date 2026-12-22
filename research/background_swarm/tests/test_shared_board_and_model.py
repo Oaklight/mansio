@@ -139,7 +139,7 @@ if "Dependency evidence:" in prompt:
         "report_markdown": "# Fake synthesis\\n\\n| System | State |\\n|---|---|\\n| Example | Durable |\\n\\n" + ("Verified evidence. " * 30),
         "messages": [{"recipient": "collector", "text": "synthesis complete"}],
     }
-elif "Decompose the objective" in prompt:
+elif "bounded model-authored decomposition" in prompt:
     result = {
         "summary": "Decomposed into four literature tasks and synthesis.",
         "subtasks": [
@@ -202,8 +202,13 @@ def test_model_experiment_with_fake_claude_shared_board(tmp_path: Path) -> None:
         max_budget_usd=0.01,
         call_timeout_s=10.0,
         parse_retries=1,
+        seed=7,
     )
     assert result["ok"] is True, result
+    assert result["seed"] == 7
+    assert result["decomposition_mode"] == "bounded-model-authored"
+    assert (outdir.stat().st_mode & 0o777) == 0o700
+    assert ((outdir / "run" / "events.jsonl").stat().st_mode & 0o777) == 0o600
     assert result["controller_enqueued_task_ids"] == ["objective"]
     assert result["task_decompose_count"] == 1
     assert sorted(result["agent_created_task_ids"]) == [
@@ -241,3 +246,145 @@ def test_model_experiment_with_fake_claude_shared_board(tmp_path: Path) -> None:
     )
     assert decompose["subtasks"][-1]["task_id"] == "synthesis"
     assert decompose["subtasks"][-1]["dependencies"] == ["t1", "t2", "t3", "t4"]
+
+
+def test_collect_reports_accepts_binary_artifact(tmp_path: Path) -> None:
+    import hashlib
+
+    from research.background_swarm.adapter import SwarmWorker
+    from research.background_swarm.handlers import HandlerOutcome
+
+    db = tmp_path / "binary.db"
+    cas = tmp_path / "cas"
+    events = tmp_path / "events.jsonl"
+    payload = b"\x89PNG\r\n\x1a\n" + bytes(range(16))
+    with Mailbox(db) as mailbox:
+        publish_task(
+            mailbox,
+            task_id="binary-task",
+            recipient="agent-1",
+            objective="Publish a binary artifact",
+            events_path=events,
+        )
+
+    def handler(_request):
+        return HandlerOutcome(
+            report_text="binary report",
+            artifact=payload,
+            artifact_media_type="image/png",
+            outcome="completed",
+        )
+
+    with SwarmWorker(
+        "agent-1",
+        db,
+        cas,
+        handler,
+        events_path=events,
+        lease_ms=5000,
+    ) as worker:
+        turn = worker.poll_once()
+        assert turn.status == "acked", turn
+
+    collection = collect_reports(db, cas)
+    assert collection["ok"] is True
+    report = collection["reports"][0]
+    assert report["artifact_error"] is None
+    assert report["artifact_content"] is None
+    assert report["artifact_json"] is None
+    assert report["artifact_digest"] == "sha256:" + hashlib.sha256(payload).hexdigest()
+
+
+def test_bounded_experiment_rejects_agents_other_than_three(tmp_path: Path) -> None:
+    import pytest
+
+    with pytest.raises(ValueError, match="exactly 3 agent processes"):
+        run_bounded_experiment(tmp_path / "agents4", mode="static", agents=4, timeout=5.0)
+
+
+def _write_recovery_fake_claude(path: Path, marker: Path) -> None:
+    script = f"""#!/usr/bin/env python3
+import json
+import sys
+import time
+from pathlib import Path
+
+marker = Path({str(marker)!r})
+if not marker.exists():
+    marker.write_text("first-call-started", encoding="utf-8")
+    time.sleep(30)
+args = sys.argv[1:]
+prompt = args[args.index("-p") + 1]
+assert "Mansio durable-coordination" in prompt
+result = {{
+    "task_id": "recovery-live",
+    "kind": "literature",
+    "summary": "Fake recovered literature result.",
+    "findings": [
+        {{"source_title": "Fake", "url": "https://github.com/example/repo",
+          "date_text": "2026-12-21", "claim": "Fake claim",
+          "relevance": "Recovery test", "accessed": "2026-12-21"}}
+    ],
+    "repositories": [
+        {{"repo": "example/repo", "url": "https://github.com/example/repo",
+          "commit": "0" * 40, "ref": "main", "source_paths": ["README.md"]}}
+    ],
+    "notes_markdown": "Fake recovery notes",
+    "subtasks": [],
+    "messages": [{{"recipient": "collector", "text": "recovered"}}],
+}}
+out = {{
+    "type": "result",
+    "subtype": "success",
+    "is_error": False,
+    "result": json.dumps(result),
+    "num_turns": 1,
+    "usage": {{"input_tokens": 100, "output_tokens": 20}},
+    "total_cost_usd": 0.001,
+    "modelUsage": {{"muse-spark-test": {{"costUSD": 0.001}}}},
+}}
+print(json.dumps(out))
+"""
+    path.write_text(script, encoding="utf-8")
+    path.chmod(0o755)
+
+
+def test_model_recovery_sigkill_reclaim_with_fake_claude(tmp_path: Path) -> None:
+    from research.background_swarm.model_recovery_experiment import (
+        run_model_recovery_experiment,
+    )
+
+    fake = tmp_path / "slow_claude.py"
+    marker = tmp_path / "first-call.started"
+    _write_recovery_fake_claude(fake, marker)
+    task_file = tmp_path / "task.md"
+    task_file.write_text(
+        "# Recovery task\n\n" + ("Verify one repository and return evidence. " * 5),
+        encoding="utf-8",
+    )
+    result = run_model_recovery_experiment(
+        tmp_path / "recovery",
+        task_file=task_file,
+        lease_ms=600,
+        timeout=20.0,
+        claude_bin=str(fake),
+        model_max_turns=2,
+        max_budget_usd=0.01,
+        call_timeout_s=10.0,
+        parse_retries=1,
+    )
+    assert result["ok"] is True, result
+    assert result["first_worker"]["returncode"] == -9
+    assert result["first_worker"]["in_flight_model_call_observed"] is True
+    assert marker.exists()
+    assert [claim["attempt"] for claim in result["claims"]] == [1, 2]
+    assert [claim["fence"] for claim in result["claims"]] == [1, 2]
+    assert len(result["acks"]) == 1
+    assert result["acks"][0]["attempt"] == 2
+    assert result["unknown_cost"] is True
+    assert result["error_event_count"] == 0
+    assert result["stale_fence_event_count"] == 0
+    assert len(result["distinct_worker_pids"]) == 3
+    assert result["collection"]["ok"] is True
+    assert "recovery-live" in result["artifact_exports"]
+    assert (tmp_path / "recovery").stat().st_mode & 0o777 == 0o700

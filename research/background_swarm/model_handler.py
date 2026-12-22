@@ -1,9 +1,10 @@
 """Real Claude Code CLI model handler for the bounded background swarm.
 
-The handler turns an open-ended objective into worker-decomposed literature
-tasks, lets workers claim ready tasks from a shared Mansio board, emits
-messages and LocalCas artifacts through the adapter, and aggregates dependency
-artifacts for a synthesis task.  Every model call is a real ``claude -p``
+The handler turns an objective into a bounded model-authored decomposition
+(harness-prescribed 4 literature + 1 synthesis topology; the model chooses
+repositories, task IDs, prompts), lets workers claim ready tasks from a shared
+Mansio board, emits messages and LocalCas artifacts through the adapter, and
+aggregates dependency artifacts for a synthesis task.  Every model call is a real ``claude -p``
 subprocess; raw stdout/stderr, usage, reported model, and wall time are saved
 under ``calls_dir``.
 """
@@ -24,10 +25,11 @@ TASK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
 
 OBJECTIVE_PROMPT = """\
 You are a worker agent in a Mansio v1 durable-coordination experiment. You
-claimed one open-ended literature and open-source repository research objective
-from a shared board. Decompose the objective into 4 independent literature
-deep-dive tasks that OTHER workers can claim, plus one synthesis task whose
-dependencies include every literature task.
+claimed one bounded literature and open-source repository research objective
+from a shared board. Produce a bounded model-authored decomposition: the
+harness prescribes 4 independent literature deep-dive tasks that OTHER workers
+can claim, plus one synthesis task whose dependencies include every literature
+task; you choose the repositories, task IDs, titles, and prompts.
 
 Objective:
 {objective}

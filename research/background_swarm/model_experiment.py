@@ -42,6 +42,14 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _restrict_permissions(root: Path) -> None:
+    """Restrict a raw run archive to owner-only directories/files."""
+    for dirpath, _dirnames, filenames in os.walk(root):
+        os.chmod(dirpath, 0o700)
+        for name in filenames:
+            os.chmod(Path(dirpath) / name, 0o600)
+
+
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -94,15 +102,16 @@ def run_model_experiment(
     max_budget_usd: float = 1.2,
     call_timeout_s: float = 300.0,
     parse_retries: int = 2,
+    seed: int = 0,
 ) -> dict[str, Any]:
     if agents < 3:
         raise ValueError("model experiment requires at least 3 agent processes")
     out_path = Path(outdir).resolve()
     if out_path.exists():
         raise FileExistsError(f"output directory already exists: {out_path}")
-    out_path.mkdir(parents=True)
+    out_path.mkdir(parents=True, mode=0o700)
     run_dir = out_path / "run"
-    run_dir.mkdir()
+    run_dir.mkdir(mode=0o700)
     objective_path = Path(objective_file)
     objective_text = objective_path.read_text(encoding="utf-8").strip()
     if len(objective_text) < 100:
@@ -117,6 +126,17 @@ def run_model_experiment(
     source_at_start = _git_source()
     config = {
         "mode": "self-organizing-model",
+        "decomposition_mode": "bounded-model-authored",
+        "decomposition_note": (
+            "Harness prescribes the 4-literature + 1-synthesis topology and "
+            "synthesis dependencies; the worker model authors repositories, "
+            "task IDs, titles, prompts, and messages."
+        ),
+        "seed": seed,
+        "seed_note": (
+            "Recorded for harness bookkeeping only; model sampling and timing "
+            "are nondeterministic, so no deterministic replay claim is made."
+        ),
         "agents": agent_ids,
         "objective_file": str(objective_path.relative_to(_REPO_ROOT))
         if objective_path.is_relative_to(_REPO_ROOT)
@@ -133,7 +153,10 @@ def run_model_experiment(
         "run_source_at_start": source_at_start,
         "true_scripted_labels": {
             "initial_objective_publication": "scripted by controller harness",
-            "task_decomposition": "autonomous worker model output (task_decompose event)",
+            "task_decomposition": (
+                "bounded model-authored decomposition: harness fixes 4 literature "
+                "+ 1 synthesis topology; worker model chooses repositories/task IDs/prompts"
+            ),
             "claiming_and_leases": "workers poll shared board + claim_specific",
             "research_and_citations": "real claude -p worker calls",
             "artifacts_and_messages": "Mansio LocalCas + Envelope via ack_with_messages",
@@ -495,6 +518,9 @@ def run_model_experiment(
     summary = {
         "ok": ok,
         "mode": "self-organizing-model",
+        "decomposition_mode": "bounded-model-authored",
+        "seed": seed,
+        "seed_note": config["seed_note"],
         "host": socket.gethostname(),
         "run_dir": str(run_dir),
         "events_path": str(events_path),
@@ -573,6 +599,7 @@ def run_model_experiment(
     (out_path / "summary.json").write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    _restrict_permissions(out_path)
     return summary
 
 
@@ -589,6 +616,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-budget-usd", type=float, default=1.2)
     parser.add_argument("--call-timeout-s", type=float, default=300.0)
     parser.add_argument("--parse-retries", type=int, default=2)
+    parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args(argv)
     result = run_model_experiment(
         args.outdir,
@@ -602,6 +630,7 @@ def main(argv: list[str] | None = None) -> int:
         max_budget_usd=args.max_budget_usd,
         call_timeout_s=args.call_timeout_s,
         parse_retries=args.parse_retries,
+        seed=args.seed,
     )
     print(json.dumps({k: result[k] for k in ("ok", "failure", "model_call_count", "raw_total_tokens", "raw_total_cost_usd", "report_path")}, indent=2, sort_keys=True))
     return 0 if result["ok"] else 1

@@ -103,8 +103,11 @@ def run_mode(
 ) -> dict[str, Any]:
     if mode not in ("static", "self-organizing"):
         raise ValueError("mode must be 'static' or 'self-organizing'")
-    if agents < 3:
-        raise ValueError("bounded experiment requires at least 3 agent processes")
+    if agents != 3:
+        raise ValueError(
+            "bounded experiment requires exactly 3 agent processes "
+            f"(fixed static/self-organizing plan uses agent-1..3), got {agents}"
+        )
     base = Path(outdir)
     base.mkdir(parents=True, exist_ok=True)
     run_dir = base / mode
