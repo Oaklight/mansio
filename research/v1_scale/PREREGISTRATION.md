@@ -173,3 +173,8 @@ decision rules are unchanged.
   write transaction, so waiting threads sleep instead of spinning in the 0.5–2 ms jittered
   `BEGIN IMMEDIATE` retry. Used only in `poll250`; it tests whether write-lock spinning,
   not the claim algorithm, limits many logical agents per process.
+- **A5 (execution host, 2026-12-22, owner instruction).** All reported Stage A runs execute on
+  `lambda10` (node-local ext4 under `/var/tmp`, Python 3.12, SQLite 3.54.1, 12 pinned cores,
+  nice 10), not on the coordinating workstation. A partial local campaign was killed after 5
+  cells; those raw files are kept as `LOCAL smoke/partial` and are never aggregated with
+  lambda10 results. Design, matrix, metrics and rules are unchanged.
