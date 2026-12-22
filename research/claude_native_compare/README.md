@@ -66,7 +66,12 @@ and sanitized SHA-256 in the redaction manifest. Do not run live arms until
 protocol re-audit PASS.
 
 R1 methodological fixes and the preregistered small matched recovery
-comparison (native cross-session messaging vs Mansio durable mailbox; not run
-pending independent review) are under [`iteration3/`](iteration3/). Remaining
-RQ2/RQ3 evidence gaps are audited in
+comparison (native cross-session messaging vs Mansio durable mailbox) are
+under [`iteration3/`](iteration3/). Live execution was attempted on Buttercup
+but all four starts were environment-invalid due a Bash permission harness
+defect; 4 of 8 live trial starts remain and further runs are blocked pending
+budget/disposition decision. See
+[`results_iteration3/ITERATION3_REPORT.md`](results_iteration3/ITERATION3_REPORT.md)
+and `iteration3/RUN_DISPOSITION_ADDENDUM.md`; no valid comparison result.
+Remaining RQ2/RQ3 evidence gaps are audited in
 [`docs/research/RQ2_RQ3_EVIDENCE_GAPS.md`](../../docs/research/RQ2_RQ3_EVIDENCE_GAPS.md).

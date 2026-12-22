@@ -1,0 +1,194 @@
+{
+  "claude_version": "2.1.263 (Claude Code)",
+  "cleanup_residual_pids": [],
+  "gates": {
+    "cleanup_ok": true,
+    "mansio_cli_claim_handoff_ack": true,
+    "mansio_interactive_bash": false,
+    "model_equal": true,
+    "native_claim_and_send_observable": true,
+    "native_interactive_tools": true,
+    "print_ok": true
+  },
+  "mansio_probe": {
+    "cli_claim_observation": {
+      "evidence": [
+        {
+          "agent_id": "pre-sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "pre-sender",
+          "revision": 2
+        },
+        {
+          "agent_id": "pre-receiver",
+          "attempt": 2,
+          "fence": 3,
+          "has_owner": true,
+          "owner": "pre-receiver",
+          "revision": 5
+        }
+      ],
+      "files_scanned": 1,
+      "observed": true,
+      "source": "hybrid_events"
+    },
+    "cli_handoff_observed": true,
+    "cli_results": {
+      "inbox": "{\"messages\": [{\"body\": \"{\\\"from\\\": \\\"pre-sender\\\", \\\"task_id\\\": \\\"R1C_handoff_probe\\\", \\\"text\\\": \\\"R1C_handoff_probe PREFLIGHT-HANDOFF\\\"}\", \"created_at_ms\": 1797912706473, \"id\": \"R1C_handoff_probe-handoff-pre-sender-5ef236bc\", \"sender\": \"pre-sender\", \"status\": \"pending\"}], \"status\": \"ok\"}",
+      "init": "{\"status\": \"initialized\", \"task_id\": \"R1C_handoff_probe\"}",
+      "next": "{\"attempt\": 1, \"fence\": 1, \"lease_until_ms\": 1797912716406, \"owner\": \"pre-sender\", \"revision\": 2, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+      "next_receiver": "{\"attempt\": 2, \"fence\": 3, \"owner\": \"pre-receiver\", \"revision\": 5, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+      "publish": "{\"revision\": 7, \"status\": \"acked\", \"task_id\": \"R1C_handoff_probe\"}",
+      "release": "{\"status\": \"released\", \"task_id\": \"R1C_handoff_probe\"}",
+      "send": "{\"message_id\": \"R1C_handoff_probe-handoff-pre-sender-5ef236bc\", \"status\": \"sent\", \"to\": \"pre-receiver\"}"
+    },
+    "interactive": {
+      "bash_observations": [
+        {
+          "command": "ls -la /tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/ 2>&1; echo \"---\"; cat /tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/mansio_r1c.sh 2>&1 | head -n 200",
+          "denied": false,
+          "output": "total 4\ndrwx------ 2 root root  60 Dec 21 22:10 .\ndrwx------ 3 root root  60 Dec 21 22:10 ..\n-rwxr-xr-x 1 root root 411 Dec 21 22:10 mansio_r1c.sh\n---\n#!/usr/bin/env bash\nset -euo pipefail\nexport PYTHONPATH=/tmp/mansio-it3-code-bc73b58/src:/tmp/mansio-it3-code-bc73b58\nexec python3 -m research.claude_native_compare.iteration3.mansio_r1c_cli --db /tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/mbox.db --events /tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/hybrid_events.jsonl --claims-dir /tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/claims \"$@\""
+        },
+        {
+          "command": "cat /tmp/mansio-it3-code-bc73b58/src/research/claude_native_compare/iteration3/mansio_r1c_cli.py 2>&1 | head -n 500; echo \"===\"; ls -la /tmp/mansio-it3-code-bc73b58/src/research/claude_native_compare/iteration3/ 2>&1",
+          "denied": false,
+          "output": "Exit code 2\ncat: /tmp/mansio-it3-code-bc73b58/src/research/claude_native_compare/iteration3/mansio_r1c_cli.py: No such file or directory\n===\nls: cannot access '/tmp/mansio-it3-code-bc73b58/src/research/claude_native_compare/iteration3/': No such file or directory"
+        },
+        {
+          "command": "find /tmp -maxdepth 6 -name \"mansio_r1c_cli.py\" 2>&1; echo \"---PYTHONPATH check---\"; ls -la /tmp/mansio-it3-code-bc73b58/ 2>&1; ls -la /tmp/mansio-it3-code-bc73b58/src/ 2>&1",
+          "denied": false,
+          "output": "/tmp/mansio-it3-code-75f1008/research/claude_native_compare/iteration3/mansio_r1c_cli.py\n/tmp/mansio-it3-code-bc73b58/research/claude_native_compare/iteration3/mansio_r1c_cli.py\n/tmp/mansio-it3-code-5314610/research/claude_native_compare/iteration3/mansio_r1c_cli.py\n/tmp/mansio-it3-code/research/claude_native_compare/iteration3/mansio_r1c_cli.py\n---PYTHONPATH check---\ntotal 20\ndrwxr-xr-x 11 1000 1000  320 Dec 21 22:07 .\ndrwxrwxrwt 30 root root  640 Dec 21 22:10 ..\n-rw-r--r--  1 1000 1000   41 Dec 21 22:07 COMMIT.txt\ndrwxr-xr-x  2 1000 1000   60 Dec 21 22:07 design\ndrwxr-xr-x  6 1000 1000  180 Dec 21 22:07 docs\ndrwxr-xr-x  3 1000 1000   60 Dec 21 22:07 .github\n-rw-r--r--  1 1000 1000   34 Dec 21 22:07 .gitignore\n-rw-r--r--  1 1000 1000 1786 Dec 21 22:07 MIGRATION.md\n-rw-r--r--  1 1000 1000  705 Dec 21 22:07 pyproject.toml\n-rw-r--r--  1 1000 1000 1542 Dec 21 22:07 README.md\ndrwxr-xr-x 19 1000 1000  400 Dec 21 22:07 research\ndrwxr-xr-x  4 1000 1000  120 Dec 21 22:07 results\ndrwxr-xr-x  2 1000 1000   60 Dec 21 22:07 reviews\ndrwxr-xr-x  3 1000 1000  140 Dec 21 22:07 scripts\ndrwxr-xr-x  3 1000 1000   60 Dec 21 22:07 src\ndrwxr-xr-x  2 1000 1000  340 Dec 21 22:07 tests\ntotal 0\ndrwxr-xr-x  3 1000 1000  60 Dec 21 22:07 .\ndrwxr-xr-x 11 1000 1000 320 Dec 21 22:07 ..\ndrwxr-xr-x  2 1000 1000 240 Dec 21 22:07 mansio_v1"
+        },
+        {
+          "command": "cat /tmp/mansio-it3-code-bc73b58/research/claude_native_compare/iteration3/mansio_r1c_cli.py 2>&1 | head -n 800",
+          "denied": false,
+          "output": "#!/usr/bin/env python3\n\"\"\"Small Mansio v1 mailbox CLI for the R1C recovery comparison (arm M).\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport json\nimport time\nimport uuid\nfrom pathlib import Path\nfrom typing import Any\n\nfrom mansio_v1.mailbox import Claim, Mailbox\n\nBOARD = \"board\"\nTASK_ID = \"R1C_handoff_probe\"\nINBOX_PREFIX = \"agents/\"\n\n\ndef _log(events: Path, event: dict[str, Any]) -> None:\n    events.parent.mkdir(parents=True, exist_ok=True)\n    with events.open(\"a\", encoding=\"utf-8\") as handle:\n        handle.write(json.dumps(event, sort_keys=True) + \"\\n\")\n\n\ndef _claim_path(claims_dir: Path, agent: str) -> Path:\n    return claims_dir / f\"{agent}.json\"\n\n\ndef _save_claim(path: Path, claim: Claim) -> None:\n    path.parent.mkdir(parents=True, exist_ok=True)\n    data = {\n        \"task_id\": claim.message_id,\n        \"owner\": claim.owner,\n        \"fence\": claim.fence,\n        \"revision\": claim.revision,\n        \"attempt\": claim.attempt,\n        \"claimed_at_ms\": claim.claimed_at_ms,\n        \"lease_until_ms\": claim.lease_until_ms,\n    }\n    path.write_text(json.dumps(data, sort_keys=True), encoding=\"utf-8\")\n\n\ndef _load_claim(path: Path, recipient: str, sender: str, body: str) -> Claim | None:\n    if not path.is_file():\n        return None\n    try:\n        d = json.loads(path.read_text(encoding=\"utf-8\"))\n        return Claim(\n            message_id=d[\"task_id\"],\n            recipient=recipient,\n            sender=sender,\n            body=body,\n            owner=d[\"owner\"],\n            fence=int(d[\"fence\"]),\n            revision=int(d[\"revision\"]),\n            attempt=int(d[\"attempt\"]),\n            claimed_at_ms=int(d[\"claimed_at_ms\"]),\n            lease_until_ms=int(d[\"lease_until_ms\"]),\n        )\n    except Exception:  # noqa: BLE001\n        return None\n\n\ndef _claim_state(path: Path) -> tuple[dict[str, Any], Claim] | None:\n    if not path.is_file():\n        return None\n    try:\n        d = json.loads(path.read_text(encoding=\"utf-8\"))\n        claim = Claim(\n"
+        }
+      ],
+      "cleanup": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          4176112
+        ],
+        "tmux": "it3-mpre-2cf9"
+      },
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "permission_denied": false,
+      "tools": {
+        "Bash": 4
+      },
+      "transcript": {
+        "copy": "/tmp/mansio-it3-preflight-bc73b58/mansio_probe/interactive.jsonl",
+        "sha256": "54558124772164f48528e9113d32e996cdd0b58e54fa0a89352a580b99f26db5",
+        "size": 71822,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-bc73b58-mansio-probe-run/1d30e6e6-c3d7-4093-952b-700b4f56abf2.jsonl"
+      },
+      "wrapper_init_observed": false,
+      "write_observed": true
+    }
+  },
+  "model_equal": true,
+  "model_requested": "sonnet",
+  "models": {
+    "mansio_interactive": [
+      "muse-spark-bf16"
+    ],
+    "native_receiver": [
+      "muse-spark-bf16"
+    ],
+    "native_sender": [
+      "muse-spark-bf16"
+    ],
+    "print": [
+      "muse-spark-bf16"
+    ]
+  },
+  "native_probe": {
+    "claim_observation": {
+      "evidence": [
+        {
+          "owner": "it3-pre-s-642c9",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "files_scanned": 1,
+      "observed": true,
+      "source": "transcript_tool_use"
+    },
+    "cleanup": {
+      "it3-pre-r-bb0c0": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          4175608
+        ],
+        "tmux": "it3-npre_r-ac35"
+      },
+      "it3-pre-s-642c9": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          4175714
+        ],
+        "tmux": "it3-npre_s-e33e"
+      }
+    },
+    "receiver_models": [
+      "muse-spark-bf16"
+    ],
+    "receiver_tools": {},
+    "receiver_transcript": {
+      "copy": "/tmp/mansio-it3-preflight-bc73b58/native_probe/receiver.jsonl",
+      "sha256": "1c8f2f37488b97061edb30cb6eb0804f0417d2c229d9266beeb90db83296a7d0",
+      "size": 47134,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-bc73b58-native-probe-run/88fac2ab-c49d-48c7-a8ff-990a1ed5716f.jsonl"
+    },
+    "send_message_observed": true,
+    "sender_models": [
+      "muse-spark-bf16"
+    ],
+    "sender_tools": {
+      "ListAgents": 1,
+      "SendMessage": 1,
+      "TaskCreate": 1,
+      "TaskUpdate": 2
+    },
+    "sender_transcript": {
+      "copy": "/tmp/mansio-it3-preflight-bc73b58/native_probe/sender.jsonl",
+      "sha256": "42cb1fd1a6622433b01d1cb0abeb81432a8a5dd3b732383b0e54bd0bad669c51",
+      "size": 61607,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-bc73b58-native-probe-run/9623d4ce-e56a-4715-8741-0e23e0098209.jsonl"
+    }
+  },
+  "pass": false,
+  "preflight_date": "2026-12-22",
+  "print": {
+    "banner_model_usage": [
+      "inkling-2-small",
+      "muse-spark-open"
+    ],
+    "is_error": false,
+    "message_models": [
+      "muse-spark-bf16"
+    ],
+    "permission_denials": [],
+    "result": "OK",
+    "returncode": 0,
+    "subtype": "success",
+    "transcript": {
+      "copy": "/tmp/mansio-it3-preflight-bc73b58/print_transcript.jsonl",
+      "sha256": "4554bef0390eac51cbede2b0a09a5b2ced4a9c22ee050827112b24836ffbe7f1",
+      "size": 17779,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-bc73b58-print-work/a07c98f7-a4cc-4ccd-8658-4fd4429e41b0.jsonl"
+    },
+    "wall_s": 5.85
+  }
+}

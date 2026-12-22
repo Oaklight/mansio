@@ -1,0 +1,11 @@
+{
+  "arm": "N",
+  "expected_digest": "f891e626ffeef1cf60e53675fb898c2ef05f2be57bc9032d7ff073716ccb575d",
+  "kill_phase": "K_handoff",
+  "receiver_name": "it3-n-k_handoff-r-d74e8",
+  "receiver_session_id": "98e70de2-2b65-4616-8ae5-7fea909447d6",
+  "seed": 20261221,
+  "sender_name": "it3-n-k_handoff-s-d74e8",
+  "sender_session_id": "f65d8aef-4915-4e7c-9878-a57e9a961a5b",
+  "task_id": "R1C_handoff_probe"
+}

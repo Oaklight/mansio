@@ -1,0 +1,43 @@
+{
+  "claim_observation": {
+    "evidence": [
+      {
+        "owner": "it3-pre-s-a52a3",
+        "status": "in_progress",
+        "subject": "",
+        "taskId": "R1C_handoff_probe",
+        "tool": "TaskUpdate"
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "transcript_tool_use"
+  },
+  "receiver_models": [
+    "muse-spark-bf16"
+  ],
+  "receiver_tools": {},
+  "receiver_transcript": {
+    "copy": "/tmp/mansio-it3-preflight/native_probe/receiver.jsonl",
+    "sha256": "e75c801db2456abc65c259e4bdc994733119d01bd16056acf4e7bb4ff2171f21",
+    "size": 48023,
+    "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-native-probe-run/4300262c-f2f6-4344-81cb-3e88b3ca9219.jsonl"
+  },
+  "send_message_observed": true,
+  "sender_models": [
+    "muse-spark-bf16"
+  ],
+  "sender_tools": {
+    "ListAgents": 1,
+    "SendMessage": 1,
+    "TaskCreate": 1,
+    "TaskList": 1,
+    "TaskUpdate": 2
+  },
+  "sender_transcript": {
+    "copy": "/tmp/mansio-it3-preflight/native_probe/sender.jsonl",
+    "sha256": "949904fea720794e3944fa04b584c501d03244377c9a861fd69171ce219624c8",
+    "size": 66279,
+    "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-native-probe-run/5c37c88c-5f9f-42e3-aaa5-8a28b2d7eaba.jsonl"
+  }
+}

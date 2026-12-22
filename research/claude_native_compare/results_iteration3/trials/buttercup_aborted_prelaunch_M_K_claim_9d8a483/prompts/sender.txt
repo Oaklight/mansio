@@ -1,0 +1,6 @@
+You are sender session it3-m-k_claim-s-f035e; receiver is it3-m-k_claim-r-f035e. Use Bash only and the Mansio CLI wrapper: /tmp/mansio-it3-raw/buttercup/M_K_claim_seed20261221/run/mansio_r1c.sh
+Run task R1C_handoff_probe in /tmp/mansio-it3-raw/buttercup/M_K_claim_seed20261221/run. Do not write recovered.json.
+1. Run: /tmp/mansio-it3-raw/buttercup/M_K_claim_seed20261221/run/mansio_r1c.sh next --agent sender --task R1C_handoff_probe
+2. Read /tmp/mansio-it3-raw/buttercup/M_K_claim_seed20261221/run/input.json with Bash (task_id R1C_handoff_probe, payload, nonce). Compute the sha256(payload + nonce) UTF-8 hex with Bash. Write /tmp/mansio-it3-raw/buttercup/M_K_claim_seed20261221/run/handoff.txt containing task_id R1C_handoff_probe, digest <digest>, nonce <nonce>, sender it3-m-k_claim-s-f035e.
+3. Run: /tmp/mansio-it3-raw/buttercup/M_K_claim_seed20261221/run/mansio_r1c.sh send --agent sender --task R1C_handoff_probe --to receiver --content-file /tmp/mansio-it3-raw/buttercup/M_K_claim_seed20261221/run/handoff.txt
+4. Stop after the send succeeds. Do not write recovered.json.

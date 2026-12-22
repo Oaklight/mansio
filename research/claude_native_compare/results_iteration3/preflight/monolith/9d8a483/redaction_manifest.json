@@ -1,0 +1,104 @@
+{
+  "counts": {
+    "emails": 2,
+    "listagents_results": 1,
+    "remote_home_paths": 7,
+    "sockets": 3
+  },
+  "files": [
+    {
+      "original_sha256": "4f7ebfb97f79cbc84a2bc2efe4ac9c316f8d6bdad60eea09a89e2d0502bdd420",
+      "path": "mansio_probe/interactive.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "3da378dd01c736d24433e8968b27b92b4abc45b14a833e483bf4ad2749137a07"
+    },
+    {
+      "original_sha256": "046b917b4e6a43535ed03823419f5e0b58c6db639d39e3c36166bf34c1a2ee69",
+      "path": "mansio_probe/mansio_probe_result.json",
+      "redactions": {
+        "remote_home_paths": 1
+      },
+      "sanitized_sha256": "68febed3471fb8510fd7743772dca52dd0076253aa5f8e10afa1ba5d08875efc"
+    },
+    {
+      "original_sha256": "3c38484b2c5c8f2d4700637cc699d2f09cad3f84e98b2428b14f90234089590e",
+      "path": "mansio_probe/run/handoff_pre.txt",
+      "redactions": {},
+      "sanitized_sha256": "3c38484b2c5c8f2d4700637cc699d2f09cad3f84e98b2428b14f90234089590e"
+    },
+    {
+      "original_sha256": "bb2b7713f2c355826c46f304b7033046460f0ad50e91d15f9cce9ce268f485b2",
+      "path": "mansio_probe/run/hybrid_events.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "bb2b7713f2c355826c46f304b7033046460f0ad50e91d15f9cce9ce268f485b2"
+    },
+    {
+      "original_sha256": "d8bfc08534e102c9e84c75f05fad7f8b0933a0b8b47c8203717a4b293323fecb",
+      "path": "mansio_probe/run/mansio_r1c.sh",
+      "redactions": {},
+      "sanitized_sha256": "d8bfc08534e102c9e84c75f05fad7f8b0933a0b8b47c8203717a4b293323fecb"
+    },
+    {
+      "original_sha256": "da86d13f66e491addbf27d2931272a0a6d4296803c323bb309dd58a7c53283a9",
+      "path": "mansio_probe/run/mbox.db",
+      "redactions": {},
+      "sanitized_sha256": "da86d13f66e491addbf27d2931272a0a6d4296803c323bb309dd58a7c53283a9"
+    },
+    {
+      "original_sha256": "646334a447c2d09c458b527ed7ce4db7499fcaa3d6b13abe9a87cf8213f9de00",
+      "path": "mansio_probe/run/recovered_pre.json",
+      "redactions": {},
+      "sanitized_sha256": "8cb9d14f7f2c386635dbeceb15cd8a021a22f8edc3789c42d57b49383a057922"
+    },
+    {
+      "original_sha256": "e6d4062f5a7aa9b062d47d1ba5422c85c8f1ff16f80e346b4d1a64f20575185f",
+      "path": "native_probe/native_probe_result.json",
+      "redactions": {
+        "remote_home_paths": 2
+      },
+      "sanitized_sha256": "6b2c52dff3d3647c8890294dee5a438494275b311904b7183c019b952b780bf7"
+    },
+    {
+      "original_sha256": "b25dc1fda449579c6c3d3c8435881a10b782174d4ece708a9aff949f534b7fe4",
+      "path": "native_probe/receiver.jsonl",
+      "redactions": {
+        "sockets": 3
+      },
+      "sanitized_sha256": "e8997752b560712ea443a82aa8e52e4276874096f6dc7781f1ebb273442d0a10"
+    },
+    {
+      "original_sha256": "958f1de56d21269ea7242608c0d77bddeea0f868ccff7782db3e6ec48401b8da",
+      "path": "native_probe/sender.jsonl",
+      "redactions": {
+        "listagents_results": 1
+      },
+      "sanitized_sha256": "e502726b5c43130a3aab946ef4390384f12dd9adbd25abf6961c9228f44520bc"
+    },
+    {
+      "original_sha256": "2a3aaa341d1409f9163cd69a16d7331071a24410b1987b8af3cbf6b64ade6540",
+      "path": "preflight_result.json",
+      "redactions": {
+        "remote_home_paths": 4
+      },
+      "sanitized_sha256": "4d8140eade9dc1365e81189e16946d2345458564112a22e42bb22ddd5d8a78b4"
+    },
+    {
+      "original_sha256": "22aa21cbdd96d510c3c9f7fc0d0aaf5d0924767308876b718076091a3e2baf49",
+      "path": "print_transcript.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "5b8e2c415ab6327bb47db99c96e996a71ae3a8103829893c2c8e6a4b6dd5e4c5"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration3/monolith/preflight_9d8a483/mansio-it3-preflight",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "sanitize_text: replace remote /root/ home paths with $HOME/",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration3/preflight/monolith/9d8a483"
+}

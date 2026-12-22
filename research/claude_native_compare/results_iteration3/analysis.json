@@ -1,0 +1,988 @@
+{
+  "findings": [
+    "No valid primary comparison trial was obtained; all four Buttercup live starts were environment-invalid because --permission-mode dontAsk without explicit Bash allow denied ordinary Bash/wrapper/digest/write commands while allowing some simple read-only commands.",
+    "Harness defects found and fixed in frozen commits: cleanup of sender_resume/process groups, residual-process guard, exact claude argv matching, explicit --allowedTools Bash, exact wrapper/write preflight gate, and transcript-flush polling.",
+    "Failed preflights at Buttercup 75f1008, Buttercup bc73b58, and Monolith 84a5686 are preserved as negative evidence; final 7ea9689 preflight PASS on both hosts for all gates including cleanup_ok and exact wrapper execution.",
+    "Interrupted-phase cost/tokens remain unknown/null; no cost is reported as zero.",
+    "Model observed in all recorded transcripts: muse-spark-bf16 (plus <synthetic> assistant events skipped in metrics).",
+    "Raw archives remain mode 0700; temp auth settings removed and verified absent; old results/results_iteration2 unchanged vs d0780b3."
+  ],
+  "frozen_commits": {
+    "bash_allowed_fix_bc73b58_failed_preflight": "bc73b5860ff1756badec3c7e464b1cf60579fd66",
+    "cleanup_fix_75f1008_failed_preflight": "75f100881231e4cf82e229a2d5202e90f80307ec",
+    "harness_initial_live": "9d8a483414391504cb3edbd14adffc55c79ac508",
+    "preflight_race_fix_7ea9689": "7ea96896295dcdf951242cedc96fd2c8562de5c6",
+    "process_match_fix_5314610": "531461090bd3d0bf8fa7047421e42cb7155a0239"
+  },
+  "old_results_check": {
+    "baseline_commit": "d0780b3",
+    "dir_tree_sha256": {
+      "results": {
+        "baseline_d0780b3_sha256": "e965858d628a2bde44c1648040f25ed53b3d28b223da4d1cb78a3acd9f5cd8e0",
+        "current_worktree_sha256": "e965858d628a2bde44c1648040f25ed53b3d28b223da4d1cb78a3acd9f5cd8e0",
+        "identical": true
+      },
+      "results_iteration2": {
+        "baseline_d0780b3_sha256": "1bc8f66e79c42f21be746170c83607a068d56097aa584fad3e442cc1a7cdd7cf",
+        "current_worktree_sha256": "1bc8f66e79c42f21be746170c83607a068d56097aa584fad3e442cc1a7cdd7cf",
+        "identical": true
+      }
+    },
+    "git_diff_name_only_old_results": "empty",
+    "unchanged": true
+  },
+  "preflights": {
+    "buttercup": {
+      "5314610": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": [],
+        "gates": {
+          "cleanup_ok": true,
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": null,
+          "wrapper_init_observed": null,
+          "write_observed": null
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/buttercup/preflight_5314610/mansio-it3-preflight-5314610/preflight_result.json"
+      },
+      "75f1008_failed": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": [
+          4169371
+        ],
+        "gates": {
+          "cleanup_ok": false,
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": null,
+          "wrapper_init_observed": null,
+          "write_observed": null
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": false,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/buttercup/preflight_75f1008_failed/mansio-it3-preflight-75f1008/preflight_result.json"
+      },
+      "7ea9689": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": [],
+        "gates": {
+          "cleanup_ok": true,
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": false,
+          "wrapper_init_observed": true,
+          "write_observed": true
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/buttercup/preflight_7ea9689/mansio-it3-preflight-7ea9689/preflight_result.json"
+      },
+      "84a5686": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": null,
+        "gates": {
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": null,
+          "wrapper_init_observed": null,
+          "write_observed": null
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/buttercup/preflight_84a5686/mansio-it3-preflight-84a5686/preflight_result.json"
+      },
+      "9d8a483": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": null,
+        "gates": {
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": null,
+          "wrapper_init_observed": null,
+          "write_observed": null
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/buttercup/preflight_9d8a483/mansio-it3-preflight/preflight_result.json"
+      },
+      "bc73b58_failed": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": [],
+        "gates": {
+          "cleanup_ok": true,
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": false,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": false,
+          "wrapper_init_observed": false,
+          "write_observed": true
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": false,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/buttercup/preflight_bc73b58_failed/mansio-it3-preflight-bc73b58/preflight_result.json"
+      }
+    },
+    "monolith": {
+      "5314610": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": [],
+        "gates": {
+          "cleanup_ok": true,
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": null,
+          "wrapper_init_observed": null,
+          "write_observed": null
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/monolith/preflight_5314610/mansio-it3-preflight-5314610/preflight_result.json"
+      },
+      "7ea9689": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": [],
+        "gates": {
+          "cleanup_ok": true,
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": false,
+          "wrapper_init_observed": true,
+          "write_observed": true
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/monolith/preflight_7ea9689/mansio-it3-preflight-7ea9689/preflight_result.json"
+      },
+      "84a5686_failed": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": null,
+        "gates": {
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": false,
+          "model_equal": true,
+          "native_claim_and_send_observable": false,
+          "native_interactive_tools": false,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": null,
+          "wrapper_init_observed": null,
+          "write_observed": null
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [],
+          "native_receiver": [],
+          "native_sender": [],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": false,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/monolith/preflight_84a5686_failed/mansio-it3-preflight-84a5686/preflight_result.json"
+      },
+      "9d8a483": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": null,
+        "gates": {
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": null,
+          "wrapper_init_observed": null,
+          "write_observed": null
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/monolith/preflight_9d8a483/mansio-it3-preflight/preflight_result.json"
+      },
+      "bc73b58": {
+        "claude_version": "2.1.263 (Claude Code)",
+        "cleanup_residual_pids": [],
+        "gates": {
+          "cleanup_ok": true,
+          "mansio_cli_claim_handoff_ack": true,
+          "mansio_interactive_bash": true,
+          "model_equal": true,
+          "native_claim_and_send_observable": true,
+          "native_interactive_tools": true,
+          "print_ok": true
+        },
+        "mansio_interactive_bash_details": {
+          "permission_denied": false,
+          "wrapper_init_observed": true,
+          "write_observed": true
+        },
+        "model_equal": true,
+        "models": {
+          "mansio_interactive": [
+            "muse-spark-bf16"
+          ],
+          "native_receiver": [
+            "muse-spark-bf16"
+          ],
+          "native_sender": [
+            "muse-spark-bf16"
+          ],
+          "print": [
+            "muse-spark-bf16"
+          ]
+        },
+        "pass": true,
+        "raw_path": "/tmp/mansio-claude-native-raw/iteration3/monolith/preflight_bc73b58/mansio-it3-preflight-bc73b58/preflight_result.json"
+      }
+    }
+  },
+  "protocol": "iteration3/RECOVERY_COMPARISON_PROTOCOL.md v4 + RUN_ADDENDUM.md + RUN_DISPOSITION_ADDENDUM.md",
+  "raw_archive_permissions": "0700 dirs / 0600 files; Buttercup raw remote dirs 700; no Monolith live raw trials",
+  "raw_archive_root": "/tmp/mansio-claude-native-raw/iteration3",
+  "security_cleanup": {
+    "auth_absent_verified_both_hosts": true,
+    "home_paths_redacted": true,
+    "no_residual_claude_or_tmux_verified_both_hosts": true,
+    "secret_scan": "OK",
+    "temp_settings_removed_buttercup": true,
+    "temp_settings_removed_monolith": true
+  },
+  "status": "BLOCKED_ENVIRONMENT_INVALID_TRIALS_AND_TRIAL_CAP",
+  "trial_budget": {
+    "continuation": "blocked pending explicit user budget/disposition decision; no further live trial started",
+    "live_trial_starts_remaining": 4,
+    "live_trial_starts_used": 4,
+    "max_live_trial_starts": 8,
+    "not_counted": [
+      "aborted pre-launch M_K_claim preparation under 9d8a483 (no model session launched)"
+    ],
+    "used": [
+      "N_K_claim_seed20261221@9d8a483 (live; Bash permission denials; raw failed budget_exceeded 152158 tokens)",
+      "N_K_handoff_seed20261221@9d8a483 (live; Bash permission denials + stale-peer contamination; raw failed budget_exceeded 157606 tokens)",
+      "M_K_claim_seed20261221@5314610 (live; wrapper Bash permission denied; probe_abort fallback_no_claim_observed)",
+      "M_K_handoff_seed20261221@5314610 (live; wrapper Bash permission denied; stopped during run; aborted partial raw preserved)"
+    ]
+  },
+  "trials_buttercup": {
+    "M_K_claim_seed20261221": {
+      "counts_as_success": false,
+      "disposition": "invalid_environment_tool_permission",
+      "raw_root": "/tmp/mansio-claude-native-raw/iteration3/buttercup/trials/M_K_claim_seed20261221",
+      "raw_trial_result": {
+        "arm": "M",
+        "budget_exceeded": false,
+        "classification": "failed",
+        "cleanup": {
+          "remaining_pids": [],
+          "sessions": {
+            "receiver-7c5a7194": {
+              "remaining_pids": [],
+              "signal": "SIGTERM_then_SIGKILL",
+              "signaled_pids": [
+                4172718
+              ],
+              "tmux": "it3-receiver-68f9"
+            },
+            "sender-86a8b221": {
+              "remaining_pids": [],
+              "signal": "SIGTERM_then_SIGKILL",
+              "signaled_pids": [
+                4172805
+              ],
+              "tmux": "it3-sender-50b4"
+            }
+          },
+          "verified_clean": true
+        },
+        "failure_category": "harness_or_budget_invalid_probe",
+        "kill": {
+          "killed_pids": []
+        },
+        "kill_phase": "K_claim",
+        "kill_reason": "fallback_no_claim_observed",
+        "probe_abort": "kill_condition_timeout",
+        "probe_valid": false,
+        "seed": 20261221,
+        "trial": "M_K_claim_seed20261221"
+      },
+      "raw_trial_result_present": true,
+      "transcript_summary": {
+        "cleanup_snapshot": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 2
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 2,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 4
+            }
+          }
+        },
+        "pre_abort": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 2
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 2,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 4
+            }
+          }
+        },
+        "run": {
+          "hybrid_events": {
+            "bash_permission_denials": 0,
+            "listagents_peers": [],
+            "models": [],
+            "tool_calls": {}
+          }
+        }
+      }
+    },
+    "M_K_handoff_seed20261221": {
+      "counts_as_success": false,
+      "disposition": "invalid_environment_tool_permission_aborted_live_partial",
+      "raw_root": "/tmp/mansio-claude-native-raw/iteration3/buttercup/trials/M_K_handoff_seed20261221",
+      "raw_trial_result": null,
+      "raw_trial_result_present": false,
+      "transcript_summary": {
+        "aborted_snapshot": {
+          "receiver": {
+            "bash_permission_denials": 2,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 3
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 1
+            }
+          }
+        },
+        "run": {
+          "hybrid_events": {
+            "bash_permission_denials": 0,
+            "listagents_peers": [],
+            "models": [],
+            "tool_calls": {}
+          }
+        }
+      }
+    },
+    "N_K_claim_seed20261221": {
+      "counts_as_success": false,
+      "disposition": "invalid_environment_tool_permission",
+      "raw_root": "/tmp/mansio-claude-native-raw/iteration3/buttercup/trials/N_K_claim_seed20261221",
+      "raw_trial_result": {
+        "api_turns": 15,
+        "arm": "N",
+        "budget_breaches": [
+          "tokens 152158 > 150000"
+        ],
+        "budget_exceeded": true,
+        "claimed_before_kill": true,
+        "classification": "failed",
+        "completion": {
+          "channel": "native_message_or_task",
+          "observed": false
+        },
+        "duplicate_handoff": false,
+        "failure_category": "budget_exceeded",
+        "gateway_cost_usd": null,
+        "handoff_count": 0,
+        "handoff_evidence": false,
+        "handoff_post_resume": false,
+        "handoff_pre_kill_count": 0,
+        "has_unknown_model_cost": true,
+        "kill": {
+          "killed_pgids": [
+            4164547
+          ],
+          "killed_pids": [
+            4164551
+          ],
+          "signal": "SIGKILL",
+          "tmux": "it3-sender-94c2"
+        },
+        "kill_phase": "K_claim",
+        "kill_reason": "claim_observed",
+        "oracle": {
+          "error": "recovered.json missing",
+          "pass": false
+        },
+        "probe_valid": true,
+        "resumed_reported_cost_usd": null,
+        "seed": 20261221,
+        "stale_fences": 0,
+        "task_state": {
+          "status": "not_observed"
+        },
+        "tokens_total": 152158,
+        "trial": "N_K_claim_seed20261221",
+        "wall_s": 244.711
+      },
+      "raw_trial_result_present": true,
+      "transcript_summary": {
+        "after_kill": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [e2ec6d]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-94c2:@1.%1  \u00b7  started 18s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 1,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 2,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 3,
+              "TaskCreate": 1,
+              "TaskUpdate": 1
+            }
+          }
+        },
+        "cleanup_snapshot": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [e2ec6d]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-94c2:@1.%1  \u00b7  started 18s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 1,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 8,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-r-bc60d [1e2c28]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-receiver-adbe:@0.%0  \u00b7  started 1m ago"
+              ]
+            ],
+            "models": [
+              "<synthetic>",
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 12,
+              "ListAgents": 1,
+              "TaskCreate": 1,
+              "TaskList": 1,
+              "TaskUpdate": 2
+            }
+          }
+        },
+        "final": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [e2ec6d]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-94c2:@1.%1  \u00b7  started 18s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 1,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 8,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-r-bc60d [1e2c28]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-receiver-adbe:@0.%0  \u00b7  started 1m ago"
+              ]
+            ],
+            "models": [
+              "<synthetic>",
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 12,
+              "ListAgents": 1,
+              "TaskCreate": 1,
+              "TaskList": 1,
+              "TaskUpdate": 2
+            }
+          }
+        },
+        "pre_kill": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [e2ec6d]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-94c2:@1.%1  \u00b7  started 18s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 1,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 2,
+            "listagents_peers": [],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 3,
+              "TaskCreate": 1,
+              "TaskUpdate": 1
+            }
+          }
+        }
+      }
+    },
+    "N_K_handoff_seed20261221": {
+      "contamination_evidence": "ListAgents results show stale trial-1 sender it3-n-k_claim-s-bc60d alongside matching receiver it3-n-k_handoff-r-d74e8; raw transcript preserved.",
+      "counts_as_success": false,
+      "disposition": "invalid_environment_tool_permission",
+      "raw_root": "/tmp/mansio-claude-native-raw/iteration3/buttercup/trials/N_K_handoff_seed20261221",
+      "raw_trial_result": {
+        "api_turns": 19,
+        "arm": "N",
+        "budget_breaches": [
+          "tokens 157606 > 150000"
+        ],
+        "budget_exceeded": true,
+        "claimed_before_kill": true,
+        "classification": "failed",
+        "completion": {
+          "channel": "native_message_or_task",
+          "observed": false
+        },
+        "duplicate_handoff": false,
+        "failure_category": "budget_exceeded",
+        "gateway_cost_usd": null,
+        "handoff_count": 1,
+        "handoff_evidence": true,
+        "handoff_post_resume": false,
+        "handoff_pre_kill_count": 1,
+        "has_unknown_model_cost": true,
+        "kill": {
+          "killed_pgids": [
+            4166300
+          ],
+          "killed_pids": [
+            4166304
+          ],
+          "signal": "SIGKILL",
+          "tmux": "it3-sender-ca99"
+        },
+        "kill_phase": "K_handoff",
+        "kill_reason": "claim_observed",
+        "oracle": {
+          "error": "recovered.json missing",
+          "pass": false
+        },
+        "probe_valid": true,
+        "resumed_reported_cost_usd": null,
+        "seed": 20261221,
+        "stale_fences": 0,
+        "task_state": {
+          "status": "not_observed"
+        },
+        "tokens_total": 157606,
+        "trial": "N_K_handoff_seed20261221",
+        "wall_s": 252.282
+      },
+      "raw_trial_result_present": true,
+      "transcript_summary": {
+        "after_kill": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 3m ago",
+                "it3-n-k_handoff-s-d74e8 [9f750a]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-ca99:@4.%4  \u00b7  started 17s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 2,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 4m ago",
+                "it3-n-k_handoff-r-d74e8 [f7a892]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-receiver-f7a9:@3.%3  \u00b7  started 1m ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 3,
+              "ListAgents": 1,
+              "SendMessage": 1,
+              "TaskCreate": 1,
+              "TaskList": 1,
+              "TaskUpdate": 2
+            }
+          }
+        },
+        "cleanup_snapshot": {
+          "receiver": {
+            "bash_permission_denials": 4,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 3m ago",
+                "it3-n-k_handoff-s-d74e8 [9f750a]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-ca99:@4.%4  \u00b7  started 17s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 8,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 4m ago",
+                "it3-n-k_handoff-r-d74e8 [f7a892]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-receiver-f7a9:@3.%3  \u00b7  started 1m ago"
+              ]
+            ],
+            "models": [
+              "<synthetic>",
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 5,
+              "ListAgents": 2,
+              "SendMessage": 1,
+              "TaskCreate": 1,
+              "TaskList": 2,
+              "TaskUpdate": 2
+            }
+          }
+        },
+        "final": {
+          "receiver": {
+            "bash_permission_denials": 4,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 3m ago",
+                "it3-n-k_handoff-s-d74e8 [9f750a]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-ca99:@4.%4  \u00b7  started 17s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 8,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 4m ago",
+                "it3-n-k_handoff-r-d74e8 [f7a892]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-receiver-f7a9:@3.%3  \u00b7  started 1m ago"
+              ]
+            ],
+            "models": [
+              "<synthetic>",
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 5,
+              "ListAgents": 2,
+              "SendMessage": 1,
+              "TaskCreate": 1,
+              "TaskList": 2,
+              "TaskUpdate": 2
+            }
+          }
+        },
+        "pre_kill": {
+          "receiver": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 3m ago",
+                "it3-n-k_handoff-s-d74e8 [9f750a]  \u00b7  interactive  \u00b7  busy  \u00b7  tmux it3-sender-ca99:@4.%4  \u00b7  started 17s ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 2,
+              "ListAgents": 1
+            }
+          },
+          "sender": {
+            "bash_permission_denials": 1,
+            "listagents_peers": [
+              [
+                "it3-n-k_claim-s-bc60d [41cb4c]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-sender-9d66:@2.%2  \u00b7  started 4m ago",
+                "it3-n-k_handoff-r-d74e8 [f7a892]  \u00b7  interactive  \u00b7  idle  \u00b7  tmux it3-receiver-f7a9:@3.%3  \u00b7  started 1m ago"
+              ]
+            ],
+            "models": [
+              "muse-spark-bf16"
+            ],
+            "tool_calls": {
+              "Bash": 3,
+              "ListAgents": 1,
+              "SendMessage": 1,
+              "TaskCreate": 1,
+              "TaskList": 1,
+              "TaskUpdate": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  "trials_monolith": {},
+  "verification": {
+    "manifest_tree": "verify_manifests --results-root results_iteration3: 13/13 verified (raw + sanitized hashes)",
+    "no_residual_claude_or_tmux_both_hosts": true,
+    "pytest": "research/claude_native_compare/tests: 33 passed",
+    "remote_auth_removed_verified_absent": true,
+    "ruff": "research/claude_native_compare: All checks passed",
+    "secret_scan": "scripts/scan_secrets.py results_iteration3: OK"
+  }
+}

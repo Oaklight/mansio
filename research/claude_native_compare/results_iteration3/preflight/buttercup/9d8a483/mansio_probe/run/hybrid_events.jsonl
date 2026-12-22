@@ -1,0 +1,6 @@
+{"agent_id": "harness", "op": "enqueue", "task_id": "R1C_handoff_probe"}
+{"agent_id": "pre-sender", "attempt": 1, "fence": 1, "lease_until_ms": 1797911146144, "message_id": "R1C_handoff_probe", "op": "claim", "owner": "pre-sender", "revision": 2, "task_id": "R1C_handoff_probe"}
+{"agent_id": "pre-sender", "fence": 1, "message_id": "R1C_handoff_probe-handoff-pre-sender-8c6e6fe5", "op": "message_send", "revision": 3, "task_id": "R1C_handoff_probe", "to": "pre-receiver"}
+{"agent_id": "pre-sender", "op": "release", "owner": "pre-sender", "task_id": "R1C_handoff_probe"}
+{"agent_id": "pre-receiver", "attempt": 2, "fence": 3, "lease_until_ms": 1797911146422, "message_id": "R1C_handoff_probe", "op": "claim", "owner": "pre-receiver", "revision": 5, "task_id": "R1C_handoff_probe"}
+{"ack_revision": 7, "agent_id": "pre-receiver", "fence": 3, "op": "ack", "outcome": "ok", "owner": "pre-receiver", "revision": 6, "status": "acked", "task_id": "R1C_handoff_probe"}

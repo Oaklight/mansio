@@ -1,0 +1,114 @@
+{
+  "counts": {
+    "emails": 8,
+    "listagents_results": 1,
+    "remote_home_paths": 7,
+    "sockets": 3
+  },
+  "files": [
+    {
+      "original_sha256": "e9bf9a471934bb09562760ed8fad4ff516b4edbadb86fda6482bccf3d2c728ec",
+      "path": "mansio_probe/interactive.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "e2f2a577eb9aab94b3f543b0c173b8518cac181fb8034d47cec1a4afe17758c4"
+    },
+    {
+      "original_sha256": "8fafbf50a239fbe0672f321a83e2852ee6dd2e123e359456f50fde0e458e3db8",
+      "path": "mansio_probe/mansio_probe_result.json",
+      "redactions": {
+        "remote_home_paths": 1
+      },
+      "sanitized_sha256": "e3a56fa0149c953d7b39f9af448c5085e932c947b0552796b2d5b1679a3a1555"
+    },
+    {
+      "original_sha256": "3c38484b2c5c8f2d4700637cc699d2f09cad3f84e98b2428b14f90234089590e",
+      "path": "mansio_probe/run/handoff_pre.txt",
+      "redactions": {},
+      "sanitized_sha256": "3c38484b2c5c8f2d4700637cc699d2f09cad3f84e98b2428b14f90234089590e"
+    },
+    {
+      "original_sha256": "54ee58bc85de1987333ce64a88c5f13c3b3d8539882bb879dca173acab95ae74",
+      "path": "mansio_probe/run/hybrid_events.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "54ee58bc85de1987333ce64a88c5f13c3b3d8539882bb879dca173acab95ae74"
+    },
+    {
+      "original_sha256": "9c8b39e6d478feddd3b468dde6df0131b0d184f3e4146ba79cc79259ab590bee",
+      "path": "mansio_probe/run/mansio_r1c.sh",
+      "redactions": {},
+      "sanitized_sha256": "9c8b39e6d478feddd3b468dde6df0131b0d184f3e4146ba79cc79259ab590bee"
+    },
+    {
+      "original_sha256": "0f39fafd90e6d658d95cba20d232dd08b52778f40222ac82e0693e1dd1b3048a",
+      "path": "mansio_probe/run/mbox.db",
+      "redactions": {},
+      "sanitized_sha256": "0f39fafd90e6d658d95cba20d232dd08b52778f40222ac82e0693e1dd1b3048a"
+    },
+    {
+      "original_sha256": "2eac3007d3f544a58296a8b9de585814b93586a5c7fac1622c1685f6a6233d5b",
+      "path": "mansio_probe/run/preflight_write.txt",
+      "redactions": {},
+      "sanitized_sha256": "2eac3007d3f544a58296a8b9de585814b93586a5c7fac1622c1685f6a6233d5b"
+    },
+    {
+      "original_sha256": "646334a447c2d09c458b527ed7ce4db7499fcaa3d6b13abe9a87cf8213f9de00",
+      "path": "mansio_probe/run/recovered_pre.json",
+      "redactions": {},
+      "sanitized_sha256": "8cb9d14f7f2c386635dbeceb15cd8a021a22f8edc3789c42d57b49383a057922"
+    },
+    {
+      "original_sha256": "6c9f8eac90e43cae4640628194dab7dbc37794ef1405a9b0e5b445adcacd27a5",
+      "path": "native_probe/native_probe_result.json",
+      "redactions": {
+        "remote_home_paths": 2
+      },
+      "sanitized_sha256": "345564d165f0107acf90f927a6d82fb666f2f7e1857340d78f1ffe2a67c6424b"
+    },
+    {
+      "original_sha256": "c39f40b8be8d9f247fe172d20adb248284c410542222ecaab252caab1866aafb",
+      "path": "native_probe/receiver.jsonl",
+      "redactions": {
+        "emails": 2,
+        "sockets": 3
+      },
+      "sanitized_sha256": "fb2f1b5f6af5f559caf0647a0c673ecb4819b4f89e83e1aba7c9b429878fefaa"
+    },
+    {
+      "original_sha256": "ccf6a6d3e2bf8dab7f13257b6b65cc26095f481ddfde28231c7902bf63d9c68e",
+      "path": "native_probe/sender.jsonl",
+      "redactions": {
+        "emails": 2,
+        "listagents_results": 1
+      },
+      "sanitized_sha256": "8cef808e3f4dbed546ddccf22c7612a3b5f21012101d5ed241e3b83c93cedb26"
+    },
+    {
+      "original_sha256": "29034a61eb318a5fe9fc2daf1a139e025ee954416f9a1db7714e795ac9f1f0ee",
+      "path": "preflight_result.json",
+      "redactions": {
+        "remote_home_paths": 4
+      },
+      "sanitized_sha256": "de176028fa20d619207a867eff968a79ad43978ee89b33b50b63f62d138fb00b"
+    },
+    {
+      "original_sha256": "8c3dd8a1ec20e8c9717ab9fc74ceb591832d979b5d20dd7610a029a0cdef7ecb",
+      "path": "print_transcript.jsonl",
+      "redactions": {
+        "emails": 2
+      },
+      "sanitized_sha256": "7256e1cbf5ea5cabfacba76e81b0a80015d46b5fd6c3337e63935c6e23c113b1"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration3/monolith/preflight_bc73b58/mansio-it3-preflight-bc73b58",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "sanitize_text: replace remote /root/ home paths with $HOME/",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration3/preflight/monolith/bc73b58"
+}

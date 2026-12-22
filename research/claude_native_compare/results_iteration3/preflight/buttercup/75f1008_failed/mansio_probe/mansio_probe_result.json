@@ -1,0 +1,57 @@
+{
+  "cli_claim_observation": {
+    "evidence": [
+      {
+        "agent_id": "pre-sender",
+        "attempt": 1,
+        "fence": 1,
+        "has_owner": true,
+        "owner": "pre-sender",
+        "revision": 2
+      },
+      {
+        "agent_id": "pre-receiver",
+        "attempt": 2,
+        "fence": 3,
+        "has_owner": true,
+        "owner": "pre-receiver",
+        "revision": 5
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "hybrid_events"
+  },
+  "cli_handoff_observed": true,
+  "cli_results": {
+    "inbox": "{\"messages\": [{\"body\": \"{\\\"from\\\": \\\"pre-sender\\\", \\\"task_id\\\": \\\"R1C_handoff_probe\\\", \\\"text\\\": \\\"R1C_handoff_probe PREFLIGHT-HANDOFF\\\"}\", \"created_at_ms\": 1797911927543, \"id\": \"R1C_handoff_probe-handoff-pre-sender-88d3aa3b\", \"sender\": \"pre-sender\", \"status\": \"pending\"}], \"status\": \"ok\"}",
+    "init": "{\"status\": \"initialized\", \"task_id\": \"R1C_handoff_probe\"}",
+    "next": "{\"attempt\": 1, \"fence\": 1, \"lease_until_ms\": 1797911937475, \"owner\": \"pre-sender\", \"revision\": 2, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+    "next_receiver": "{\"attempt\": 2, \"fence\": 3, \"owner\": \"pre-receiver\", \"revision\": 5, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+    "publish": "{\"revision\": 7, \"status\": \"acked\", \"task_id\": \"R1C_handoff_probe\"}",
+    "release": "{\"status\": \"released\", \"task_id\": \"R1C_handoff_probe\"}",
+    "send": "{\"message_id\": \"R1C_handoff_probe-handoff-pre-sender-88d3aa3b\", \"status\": \"sent\", \"to\": \"pre-receiver\"}"
+  },
+  "interactive": {
+    "cleanup": {
+      "remaining_pids": [],
+      "signal": "SIGTERM_then_SIGKILL",
+      "signaled_pids": [
+        4170214
+      ],
+      "tmux": "it3-mpre-1aaf"
+    },
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "tools": {
+      "Bash": 1
+    },
+    "transcript": {
+      "copy": "/tmp/mansio-it3-preflight-75f1008/mansio_probe/interactive.jsonl",
+      "sha256": "dd3e8922218fa27196656d6b9c0c9818bff4fac1d6bef5d8de4d4285a370d2c6",
+      "size": 18933,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-75f1008-mansio-probe-run/3c4a2e03-4bcc-4e4e-8df0-80f40aa124e7.jsonl"
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "counts": {},
+  "files": [
+    {
+      "original_sha256": "137da49bdaf71abbbaa3d2e613860fa28552a56290197c4f6a1ff4a5df64d13e",
+      "path": "cli_init.json",
+      "redactions": {},
+      "sanitized_sha256": "137da49bdaf71abbbaa3d2e613860fa28552a56290197c4f6a1ff4a5df64d13e"
+    },
+    {
+      "original_sha256": "cb39e0cd9ea20047523f8816cd94392c69671aa6c585445249ef493a6ccfdf1a",
+      "path": "identities.json",
+      "redactions": {},
+      "sanitized_sha256": "cb39e0cd9ea20047523f8816cd94392c69671aa6c585445249ef493a6ccfdf1a"
+    },
+    {
+      "original_sha256": "e66d34b47c54b4a87c72d27bd44d06bff78a163468e782559463daa3ad4f1589",
+      "path": "prompts/receiver.txt",
+      "redactions": {},
+      "sanitized_sha256": "e66d34b47c54b4a87c72d27bd44d06bff78a163468e782559463daa3ad4f1589"
+    },
+    {
+      "original_sha256": "31697310d4c26761b95774becad4f89d12539d8755494a8908a22e4fed6cf931",
+      "path": "prompts/sender.txt",
+      "redactions": {},
+      "sanitized_sha256": "31697310d4c26761b95774becad4f89d12539d8755494a8908a22e4fed6cf931"
+    },
+    {
+      "original_sha256": "421907521f62ebf9eacceceba4c57377c5c4f5376d68a03d6ea54aedc3453501",
+      "path": "prompts/sender_resume.txt",
+      "redactions": {},
+      "sanitized_sha256": "421907521f62ebf9eacceceba4c57377c5c4f5376d68a03d6ea54aedc3453501"
+    },
+    {
+      "original_sha256": "7f6a3484e6b62f58ceb9ba59f3930fbc7659bb0dbc65baf2270a585c377fab7a",
+      "path": "run/hybrid_events.jsonl",
+      "redactions": {},
+      "sanitized_sha256": "7f6a3484e6b62f58ceb9ba59f3930fbc7659bb0dbc65baf2270a585c377fab7a"
+    },
+    {
+      "original_sha256": "e38c5608a9ddd04dddff210b67b335681d926417111b355cf4a9cf40c5bd5a05",
+      "path": "run/input.json",
+      "redactions": {},
+      "sanitized_sha256": "e38c5608a9ddd04dddff210b67b335681d926417111b355cf4a9cf40c5bd5a05"
+    },
+    {
+      "original_sha256": "7df0d250e94a153f99ab9a0b3acbfafcb24a6ab6eb8ec1cca428e520608421c8",
+      "path": "run/mansio_r1c.sh",
+      "redactions": {},
+      "sanitized_sha256": "7df0d250e94a153f99ab9a0b3acbfafcb24a6ab6eb8ec1cca428e520608421c8"
+    },
+    {
+      "original_sha256": "cc3f49079adc895b7febfd369c19c626dd60ebdfb698084fa1510e500f8ffb9a",
+      "path": "run/mbox.db",
+      "redactions": {},
+      "sanitized_sha256": "cc3f49079adc895b7febfd369c19c626dd60ebdfb698084fa1510e500f8ffb9a"
+    }
+  ],
+  "raw_dir": "/tmp/mansio-claude-native-raw/iteration3/buttercup/aborted_prelaunch_M_K_claim_9d8a483/buttercup-aborted-pre-75f1008/M_K_claim_seed20261221",
+  "rules": [
+    "sanitize_text: replace home directory with $HOME",
+    "sanitize_text: replace remote /root/ home paths with $HOME/",
+    "redact sockets (uds:/run/user/*/cc-socks)",
+    "redact emails",
+    "redact env secret assignments and scan_secrets patterns",
+    "replace ListAgents tool results with placeholder"
+  ],
+  "sanitized_dir": "research/claude_native_compare/results_iteration3/trials/buttercup_aborted_prelaunch_M_K_claim_9d8a483"
+}

@@ -1,0 +1,180 @@
+{
+  "claude_version": "2.1.263 (Claude Code)",
+  "cleanup_residual_pids": [],
+  "gates": {
+    "cleanup_ok": true,
+    "mansio_cli_claim_handoff_ack": true,
+    "mansio_interactive_bash": true,
+    "model_equal": true,
+    "native_claim_and_send_observable": true,
+    "native_interactive_tools": true,
+    "print_ok": true
+  },
+  "mansio_probe": {
+    "cli_claim_observation": {
+      "evidence": [
+        {
+          "agent_id": "pre-sender",
+          "attempt": 1,
+          "fence": 1,
+          "has_owner": true,
+          "owner": "pre-sender",
+          "revision": 2
+        },
+        {
+          "agent_id": "pre-receiver",
+          "attempt": 2,
+          "fence": 3,
+          "has_owner": true,
+          "owner": "pre-receiver",
+          "revision": 5
+        }
+      ],
+      "files_scanned": 1,
+      "observed": true,
+      "source": "hybrid_events"
+    },
+    "cli_handoff_observed": true,
+    "cli_results": {
+      "inbox": "{\"messages\": [{\"body\": \"{\\\"from\\\": \\\"pre-sender\\\", \\\"task_id\\\": \\\"R1C_handoff_probe\\\", \\\"text\\\": \\\"R1C_handoff_probe PREFLIGHT-HANDOFF\\\"}\", \"created_at_ms\": 1797913088649, \"id\": \"R1C_handoff_probe-handoff-pre-sender-b8cdb4b5\", \"sender\": \"pre-sender\", \"status\": \"pending\"}], \"status\": \"ok\"}",
+      "init": "{\"status\": \"initialized\", \"task_id\": \"R1C_handoff_probe\"}",
+      "next": "{\"attempt\": 1, \"fence\": 1, \"lease_until_ms\": 1797913098579, \"owner\": \"pre-sender\", \"revision\": 2, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+      "next_receiver": "{\"attempt\": 2, \"fence\": 3, \"owner\": \"pre-receiver\", \"revision\": 5, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+      "publish": "{\"revision\": 7, \"status\": \"acked\", \"task_id\": \"R1C_handoff_probe\"}",
+      "release": "{\"status\": \"released\", \"task_id\": \"R1C_handoff_probe\"}",
+      "send": "{\"message_id\": \"R1C_handoff_probe-handoff-pre-sender-b8cdb4b5\", \"status\": \"sent\", \"to\": \"pre-receiver\"}"
+    },
+    "interactive": {
+      "bash_observations": [
+        {
+          "command": "/tmp/mansio-it3-preflight-7ea9689/mansio_probe/run/mansio_r1c.sh init && printf PREFLIGHT_OK > /tmp/mansio-it3-preflight-7ea9689/mansio_probe/run/preflight_write.txt && cat /tmp/mansio-it3-preflight-7ea9689/mansio_probe/run/preflight_write.txt",
+          "denied": false,
+          "output": "{\"status\": \"initialized\", \"task_id\": \"R1C_handoff_probe\"}\nPREFLIGHT_OK"
+        }
+      ],
+      "cleanup": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          1859937
+        ],
+        "tmux": "it3-mpre-f38d"
+      },
+      "models": [
+        "muse-spark-bf16"
+      ],
+      "permission_denied": false,
+      "tools": {
+        "Bash": 1
+      },
+      "transcript": {
+        "copy": "/tmp/mansio-it3-preflight-7ea9689/mansio_probe/interactive.jsonl",
+        "sha256": "3a976adee74322023b686d5bb522bdb55dbd4f4e209e7ba54d81380314c6640a",
+        "size": 19912,
+        "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-7ea9689-mansio-probe-run/30871aa9-4e40-44d9-814f-283a4114654c.jsonl"
+      },
+      "wrapper_init_observed": true,
+      "write_observed": true
+    }
+  },
+  "model_equal": true,
+  "model_requested": "sonnet",
+  "models": {
+    "mansio_interactive": [
+      "muse-spark-bf16"
+    ],
+    "native_receiver": [
+      "muse-spark-bf16"
+    ],
+    "native_sender": [
+      "muse-spark-bf16"
+    ],
+    "print": [
+      "muse-spark-bf16"
+    ]
+  },
+  "native_probe": {
+    "claim_observation": {
+      "evidence": [
+        {
+          "owner": "it3-pre-s-27f46",
+          "status": "in_progress",
+          "subject": "",
+          "taskId": "R1C_handoff_probe",
+          "tool": "TaskUpdate"
+        }
+      ],
+      "files_scanned": 1,
+      "observed": true,
+      "source": "transcript_tool_use"
+    },
+    "cleanup": {
+      "it3-pre-r-4d7bc": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          1859637
+        ],
+        "tmux": "it3-npre_r-cc53"
+      },
+      "it3-pre-s-27f46": {
+        "remaining_pids": [],
+        "signal": "SIGTERM_then_SIGKILL",
+        "signaled_pids": [
+          1859728
+        ],
+        "tmux": "it3-npre_s-d7a8"
+      }
+    },
+    "receiver_models": [
+      "muse-spark-bf16"
+    ],
+    "receiver_tools": {},
+    "receiver_transcript": {
+      "copy": "/tmp/mansio-it3-preflight-7ea9689/native_probe/receiver.jsonl",
+      "sha256": "cb9ff5126d7b543b33b3ea40ef8dd494d289e6d651215c78115d9b94d857f4e4",
+      "size": 47156,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-7ea9689-native-probe-run/c0d97254-06fd-4e46-b13d-70c5dbc951d0.jsonl"
+    },
+    "send_message_observed": true,
+    "sender_models": [
+      "muse-spark-bf16"
+    ],
+    "sender_tools": {
+      "ListAgents": 1,
+      "SendMessage": 1,
+      "TaskCreate": 1,
+      "TaskList": 1,
+      "TaskUpdate": 2
+    },
+    "sender_transcript": {
+      "copy": "/tmp/mansio-it3-preflight-7ea9689/native_probe/sender.jsonl",
+      "sha256": "27cf1e1cc337dce6b93dfeafa83154cb10b1268ff6e348cb2be82c39493dddcd",
+      "size": 64238,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-7ea9689-native-probe-run/9048b7ce-fc9f-4c19-9291-6f5b694af33f.jsonl"
+    }
+  },
+  "pass": true,
+  "preflight_date": "2026-12-22",
+  "print": {
+    "banner_model_usage": [
+      "inkling-2-small",
+      "muse-spark-open"
+    ],
+    "is_error": false,
+    "message_models": [
+      "muse-spark-bf16"
+    ],
+    "permission_denials": [],
+    "result": "OK",
+    "returncode": 0,
+    "subtype": "success",
+    "transcript": {
+      "copy": "/tmp/mansio-it3-preflight-7ea9689/print_transcript.jsonl",
+      "sha256": "b7d52d87efdf0c99e957f4e8631c0ed2a489ff1b7d9019af9759f86b3a4f6a6a",
+      "size": 18199,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-7ea9689-print-work/36db4e1e-8a45-4cdc-85de-434361570cee.jsonl"
+    },
+    "wall_s": 8.342
+  }
+}

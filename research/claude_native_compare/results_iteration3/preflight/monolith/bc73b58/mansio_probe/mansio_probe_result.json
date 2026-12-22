@@ -1,0 +1,67 @@
+{
+  "cli_claim_observation": {
+    "evidence": [
+      {
+        "agent_id": "pre-sender",
+        "attempt": 1,
+        "fence": 1,
+        "has_owner": true,
+        "owner": "pre-sender",
+        "revision": 2
+      },
+      {
+        "agent_id": "pre-receiver",
+        "attempt": 2,
+        "fence": 3,
+        "has_owner": true,
+        "owner": "pre-receiver",
+        "revision": 5
+      }
+    ],
+    "files_scanned": 1,
+    "observed": true,
+    "source": "hybrid_events"
+  },
+  "cli_handoff_observed": true,
+  "cli_results": {
+    "inbox": "{\"messages\": [{\"body\": \"{\\\"from\\\": \\\"pre-sender\\\", \\\"task_id\\\": \\\"R1C_handoff_probe\\\", \\\"text\\\": \\\"R1C_handoff_probe PREFLIGHT-HANDOFF\\\"}\", \"created_at_ms\": 1797912825019, \"id\": \"R1C_handoff_probe-handoff-pre-sender-36ff13e2\", \"sender\": \"pre-sender\", \"status\": \"pending\"}], \"status\": \"ok\"}",
+    "init": "{\"status\": \"initialized\", \"task_id\": \"R1C_handoff_probe\"}",
+    "next": "{\"attempt\": 1, \"fence\": 1, \"lease_until_ms\": 1797912834948, \"owner\": \"pre-sender\", \"revision\": 2, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+    "next_receiver": "{\"attempt\": 2, \"fence\": 3, \"owner\": \"pre-receiver\", \"revision\": 5, \"status\": \"claimed\", \"task_id\": \"R1C_handoff_probe\"}",
+    "publish": "{\"revision\": 7, \"status\": \"acked\", \"task_id\": \"R1C_handoff_probe\"}",
+    "release": "{\"status\": \"released\", \"task_id\": \"R1C_handoff_probe\"}",
+    "send": "{\"message_id\": \"R1C_handoff_probe-handoff-pre-sender-36ff13e2\", \"status\": \"sent\", \"to\": \"pre-receiver\"}"
+  },
+  "interactive": {
+    "bash_observations": [
+      {
+        "command": "/tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/mansio_r1c.sh init && printf PREFLIGHT_OK > /tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/preflight_write.txt && cat /tmp/mansio-it3-preflight-bc73b58/mansio_probe/run/preflight_write.txt",
+        "denied": false,
+        "output": "{\"status\": \"initialized\", \"task_id\": \"R1C_handoff_probe\"}\nPREFLIGHT_OK"
+      }
+    ],
+    "cleanup": {
+      "remaining_pids": [],
+      "signal": "SIGTERM_then_SIGKILL",
+      "signaled_pids": [
+        1858733
+      ],
+      "tmux": "it3-mpre-3ae8"
+    },
+    "models": [
+      "muse-spark-bf16"
+    ],
+    "permission_denied": false,
+    "tools": {
+      "Bash": 1
+    },
+    "transcript": {
+      "copy": "/tmp/mansio-it3-preflight-bc73b58/mansio_probe/interactive.jsonl",
+      "sha256": "e9bf9a471934bb09562760ed8fad4ff516b4edbadb86fda6482bccf3d2c728ec",
+      "size": 24260,
+      "source": "$HOME/.claude/projects/-tmp-mansio-it3-preflight-bc73b58-mansio-probe-run/f6fdb2d3-9a9f-4b36-b053-10dc3a537f60.jsonl"
+    },
+    "wrapper_init_observed": true,
+    "write_observed": true
+  }
+}
