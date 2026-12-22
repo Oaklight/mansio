@@ -1,0 +1,137 @@
+{
+  "date": "2026-12-22",
+  "limitations": [
+    "single host controller; LAN/SSH/VPN environment; n=1 reproduction; same-host CI PostgreSQL tests are separate from cross-host study",
+    "no distributed consensus, partition, failover, replication, split-brain, NFS SQLite WAL, or production guarantee claimed"
+  ],
+  "model_recovery": {
+    "matched": {
+      "in_flight_sigkill_both": true,
+      "note": "model wall/tokens/artifact content nondeterministic; not a performance comparison",
+      "same_claim_fence_attempt_revision": true,
+      "same_event_structure": true,
+      "same_lease_ms": 180000,
+      "same_seed": 20261221,
+      "same_task": "recovery-live",
+      "unknown_killed_cost_both": true
+    },
+    "original": {
+      "artifact_digest": "sha256:66b25692d08c86753f7e2450d22e257e941b25443362260595a02a090e54330f",
+      "cost_usd": 0.19848,
+      "event_count": 10,
+      "events_sha256": "1020c964052ad87c145c076b6008ba8691dd6d15acabef3f25c2332a48416aed",
+      "lease_expiry_wait_s": 181.438,
+      "lease_ms": 180000,
+      "model_wall_ms": 78607,
+      "source": "d7c84e4231382eb5311d40037c48c5fb0e4e2bba",
+      "tokens": 32848
+    },
+    "reproduction": {
+      "artifact_digest": "sha256:f2f164addbbdbccd741d47dcfe28d0c1f836a06926a418824c4b26fa08800831",
+      "cost_usd": 0.168975,
+      "event_count": 10,
+      "events_sha256": "d335a4aaf4d70ff2b8db650b3a0ded0e7a46ddcbebd282c3f3b80cb5eac84fc2",
+      "lease_expiry_wait_s": 181.377,
+      "lease_ms": 180000,
+      "model_wall_ms": 144602,
+      "source": "9479dde",
+      "tokens": 27015
+    }
+  },
+  "multi_host": {
+    "matched": {
+      "note": "race winner order nondeterministic; all rounds satisfy exactly-one-winner and fencing invariants; setup timing differs due SSH/VPN handshake",
+      "race_winners_original": [
+        "renew",
+        "ack_with_messages",
+        "ack_with_messages"
+      ],
+      "race_winners_reproduction": [
+        "ack_with_messages",
+        "renew",
+        "renew"
+      ],
+      "same_host_roles": true,
+      "same_pg_image_digest": true,
+      "same_seeds": true,
+      "same_sigkill_markers": true,
+      "same_tcp_cut_rounds": true
+    },
+    "negative_evidence": {
+      "attempt1_all_ok": false,
+      "attempt1_ssh_timeout_file": "replay_fault_study_reproduction_attempt1_ssh_timeout.json",
+      "cause": "SSH connect timeouts to both hosts on first attempt; preserved as negative setup evidence; retry completed after hosts reachable"
+    },
+    "original": {
+      "generated_at": "2026-12-21T17:32:01Z",
+      "postgres_image": "sha256:ae2a7dcb18efc7ded7681b8d94e1e6a55794ebe5667c4512f4565b665265f9ed 625639305",
+      "setup_duration_ms": 12797.438,
+      "source": "18edf54d4e7f6b5a138def5eef3e5077f299d596",
+      "summary": {
+        "all_ok": true,
+        "errors": [],
+        "race_winners": [
+          "renew",
+          "ack_with_messages",
+          "ack_with_messages"
+        ],
+        "scenario_ok": {
+          "ack_lost_response_replay_after_expiry": true,
+          "fenced_transaction_lost_commit_replay": true,
+          "postgres_replay_buttercup": true,
+          "renew_vs_ack_with_messages_race": true,
+          "sqlite_replay_buttercup": true,
+          "sqlite_replay_monolith": true,
+          "tcp_proxy_cut_fenced_transaction": true
+        },
+        "scenarios_passed": 7,
+        "scenarios_total": 7,
+        "seeds": [
+          20261230,
+          20261231,
+          20270101
+        ],
+        "sigkill_injections": 6,
+        "sigkill_markers_ok": 6,
+        "tcp_cut_rounds": 3,
+        "tcp_cut_success": 3
+      }
+    },
+    "reproduction": {
+      "generated_at": "2026-12-22T01:30:24Z",
+      "postgres_image": "sha256:ae2a7dcb18efc7ded7681b8d94e1e6a55794ebe5667c4512f4565b665265f9ed 625639305",
+      "setup_duration_ms": 23112.618,
+      "source": "7e06b41f1639ef8db4e77b6e0794a2ba68ff0410",
+      "summary": {
+        "all_ok": true,
+        "errors": [],
+        "race_winners": [
+          "ack_with_messages",
+          "renew",
+          "renew"
+        ],
+        "scenario_ok": {
+          "ack_lost_response_replay_after_expiry": true,
+          "fenced_transaction_lost_commit_replay": true,
+          "postgres_replay_buttercup": true,
+          "renew_vs_ack_with_messages_race": true,
+          "sqlite_replay_buttercup": true,
+          "sqlite_replay_monolith": true,
+          "tcp_proxy_cut_fenced_transaction": true
+        },
+        "scenarios_passed": 7,
+        "scenarios_total": 7,
+        "seeds": [
+          20261230,
+          20261231,
+          20270101
+        ],
+        "sigkill_injections": 6,
+        "sigkill_markers_ok": 6,
+        "tcp_cut_rounds": 3,
+        "tcp_cut_success": 3
+      }
+    }
+  },
+  "scope": "bounded matched reproduction of existing #628 live model-worker recovery and #626 multi-host PostgreSQL/TCP-cut study; no new architecture or distributed claim"
+}

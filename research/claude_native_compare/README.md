@@ -10,6 +10,11 @@ analysis `results_iteration2/analysis.json`, and citation audit
 `results_iteration2/citation_audit.json`. Attempt 1 was superseded and kept
 locally mode 0700; see `iteration2/ATTEMPT1_SUPERSEDED.md`. Superseded
 preflights carry `RELOCATED_MANIFEST_VERIFICATION.json` / `RELOCATION_NOTE.md`.
+Post-merge audit corrections (per-entry commit/path binding, model provenance,
+synthetic skip scope, budget/unknown cost, relocated manifests, final
+classifications) are derived without rerunning live arms in
+[`corrections/AUDIT_CORRECTIONS.md`](corrections/AUDIT_CORRECTIONS.md) and
+`corrections/corrections.json`; old results remain immutable.
 
 This directory contains the executable harness for the matched three-arm
 literature/repository coordination study:

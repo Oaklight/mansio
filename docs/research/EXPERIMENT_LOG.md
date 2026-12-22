@@ -1230,6 +1230,68 @@ Every experiment entry must record, or explicitly mark unavailable:
   remaining list/scan/recover/schema APIs, or L2/L3/CAS/effect-journal
   multi-host integration. No failed invariant in final clean run.
 
+### 2026-12-21 — RQ1/RQ3 H3.9 ambiguous-commit replay, fencing race, and bounded TCP-cut study (separated server/client hosts)
+
+- **Status:** predeclared before implementation/live run (commit `ed68d03`);
+  bounded live experiment completed at clean commit
+  `18edf54d4e7f6b5a138def5eef3e5077f299d596`; results/checksums committed; no
+  Lambda10/high-load; no API key/password recorded; no partition/failover or
+  NFS SQLite WAL claim. RQ2 reviewer peer notified; no conflicting PG/proxy
+  job; dirty paper worktrees untouched.
+- **Raw artifacts:** clean `research/backend_contract/results/replay_fault_study.json`
+  sha256 `fa53c9088666d25e9d028278a9e676c93ee0f17a644cf73077768177182d0bfd`;
+  preserved initial failure `results/replay_fault_study_initial_failure.json`
+  sha256 `93c0cbdd8c7735033a3e29cafab5152ba36d69bcb40bd41ff2bc7137710b9039`;
+  `SHA256SUMS` verifies 31/31 files; reference source `src/mansio_v1/mailbox.py`
+  hash `358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd`.
+- **Initial failure preserved (negative harness evidence):** initial clean run
+  at `d308a2f` passed 6/7 scenarios but TCP-cut validation failed because the
+  harness called old-receipt stale operations before the 4000 ms lease
+  expired; `renew` legitimately succeeded (revision 2 -> 3), shifting later
+  revisions and causing stale/reclaim assertions to fail. This was a harness
+  ordering bug, not a PostgreSQL contract failure. Fix adds an explicit
+  `wait-lease-expired` client step (waits until `server_now_ms > lease_until_ms
+  + 100`) before stale operations and validates that ordering; both failed and
+  clean raw artifacts committed.
+- **Gap/topology:** beyond #621/#622/#624 adds post-expiry idempotent ACK
+  replay, fenced transaction replay with idempotent upsert versus plain
+  duplicate-key negative control, `claim_specific` dead-letter parity,
+  renew-vs-ACK race, and a bounded loopback TCP-cut fault. Explicit
+  host/process separation: PostgreSQL server container on monolith
+  (`192.168.99.1:55433`, postgres:16-alpine, `--cpus 1 --memory 256m`);
+  all PostgreSQL client processes as separate SSH processes on buttercup over
+  LAN TCP; no PG client on monolith; controller pding-x1; SQLite local
+  reference suites on each host as independent semantic baseline only (not a
+  shared/fault topology comparator). Seeds `20261230,20261231,20270101`;
+  3 rounds/scenario; no model calls/sustained load; password stdin/env only;
+  cleanup checks `container_absent=true`, both work roots absent; secret scan
+  clean; both remote checkouts `remote_dirty=false`.
+- **Clean results:** 7/7 scenarios passed. SQLite replay suite 4 passed each
+  host (1.08/1.11 s); PostgreSQL replay suite 4 passed on buttercup client
+  (2.32 s). Post-expiry ACK replay (3 seeds): 3/3 SIGKILL markers; committed
+  acked row; replay after server clock exceeded lease + 100 ms idempotent
+  with unchanged result/successor; conflicting replay `ContractConflict`;
+  missing-successor replay `ContractInvalid` no insert; stale release/renew
+  `ContractInvalid`. Fenced replay (3 seeds): 3/3 SIGKILL markers; one journal
+  row; upsert replay committed same row; plain duplicate-key rejected
+  (`UniqueViolation`), row unchanged; ACK revision3 + successor. Renew vs ACK
+  race (3 seeds): winners `renew`, `ack_with_messages`, `ack_with_messages`;
+  renew-wins ACK loser `ContractStale` and recovered ACK revision4; ack-wins
+  renew loser `ContractInvalid`; coherent finals. TCP cut (3 seeds): 3/3
+  loopback proxy kills, proxy exited nonzero, holder reported `connection_lost`
+  (`OperationalError`), journal rows 0, trigger claimed/fence1/attempt1/rev2,
+  stale ops after expiry all `ContractStale` no successor, reclaim-specific
+  fence2/attempt2/rev4, ACK revision5 + successor. 6 SIGKILL markers total.
+- **Limits/negative-equivalence:** bounded parity/equivalence only; no
+  performance/availability/fairness/partition-tolerance/superiority claim.
+  Network fault is exactly one abrupt loopback-proxy kill closing one open
+  fenced-transaction connection; no packet loss/corruption, blackhole/timeout,
+  firewall/NAT mutation, partition, split-brain, server crash/failover/
+  replication, or concurrent multi-cut. SIGKILL is after commit before output;
+  no pre-commit abort claim. Race n=3 seeds; no probability/latency model.
+  Untested: query/recovery/schema APIs, L2/L3/CAS/effect-journal multi-host,
+  sustained load, production readiness. No full distributed guarantee.
+
 ### 2026-12-21 — Claude-native Agent Teams vs Mansio vs hybrid matched literature/repository study (bounded n=1, pre-audit)
 
 - **Status:** predeclared protocol v2 (`PROTOCOL.md`), frozen harness commit
@@ -1377,3 +1439,48 @@ Every experiment entry must record, or explicitly mark unavailable:
   audit PASS at HEAD `5d3db72` (classifications agreed; 108/108 live-arm
   manifest hashes and 7/7 current preflight hashes verified; superseded
   preflight manifests noted as relocated historical records).
+
+
+### 2026-12-22 — Post-merge audit corrections for merged #631/#632 (derived; no rerun)
+
+- **Scope:** corrective follow-up branch from `main` (`9479dde`); raw archives
+  and old `results/` / `results_iteration2/` files preserved byte-identical.
+  No live model arm rerun; derived artifacts under
+  `research/claude_native_compare/corrections/`, details in
+  `corrections/AUDIT_CORRECTIONS.md` and `corrections/corrections.json`.
+- **Per-entry citation binding fixed:** `citation_audit.py` now binds each
+  repository entry's own commit to its own source_paths instead of merging by
+  repo name and checking cross-commit products; commit HTTP checks dedupe by
+  `(repo, commit)` retaining entry bindings. Corrected audits written as new
+  `corrections/citation_audit_iteration{1,2}_per_entry.json`. Counts change,
+  e.g. iteration-1 A entries 12→15 (12 unique), bad paths 12→9, unresolved
+  6→13; iteration-2 A entries 12→14, bad paths 4→2, unresolved 23→27;
+  iteration-2 B entries 12→14, path checks 34→29; iteration-2 C entries 4→5.
+  Invalid commits remain 7 in iteration-1 A and 0 elsewhere, now entry-bound.
+- **Model provenance:** requested alias `sonnet`; authoritative transcript
+  `message.model=muse-spark-bf16` across all arms/recoveries/preflight; banner
+  `modelUsage=muse-spark-open`; B raw stderr `unrecognized_model` warnings
+  counted separately (8 B main raw files + 1 B recovery per iteration).
+- **Synthetic skip scope:** iteration-1 main arms had 0 `<synthetic>` events;
+  iteration-1 A_recovery/C_recovery each had 1 zero-usage `<synthetic>` event
+  counted as one turn/model by old harness (tokens unaffected); iteration-2
+  harness skipped and recorded 0 main / 1 each recovery; B pipeline N/A.
+- **Budget/unknown cost:** documented per-arm known/unknown/flagged cost and
+  budget fields; iteration-2 A `$3.91851` reported with
+  `has_unknown_model_cost=true`, B `$4.59696` model_cost (gateway null) with
+  `budget_exceeded=true` tokens 764,452>750,000, C cost unknown with
+  `budget_exceeded=true`; recovery killed-phase cost/tokens unknown, partial
+  resumed costs A 0.24277, B 0.23014, C unknown; iteration-1 raw phase-level
+  budget flags vs annotated overall preserved/disclosed.
+- **Relocated manifests:** `verify_manifests.py` applies explicit relocation
+  map without rewriting historical manifests; all 8 iteration-1 and 7 current
+  iteration-2 manifests verified; both superseded preflights
+  `verified_relocated` with 8/8 raw + 8/8 sanitized SHA-256 matches; missing
+  raw would be explicit and never reconstructed (`raw_fabricated=false`).
+- **Final classifications:** deterministic rule (failure clauses take
+  precedence): iteration-1 A FAILED / B PARTIAL / C FAILED (immutable audit);
+  iteration-2 A PARTIAL / B FAILED (7/7 evidence valid but no report; strict
+  no-report clause) / C FAILED; recovery A FAILED / B PASS / C FAILED.
+- **Tests/verification:** new `test_citation_audit.py`, `test_verify_manifests.py`,
+  `test_corrections.py`; targeted suite + repo tests, ruff, secret scan;
+  independent exact-head review pending before merge.

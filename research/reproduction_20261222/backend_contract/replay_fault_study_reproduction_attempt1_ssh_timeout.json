@@ -1,0 +1,170 @@
+{
+  "budget": {
+    "lease_ms_range": [
+      1200,
+      15000
+    ],
+    "model_calls": 0,
+    "pg_cpus": 1,
+    "pg_memory": "256m",
+    "proxy_listen": "127.0.0.1:55440 on client host",
+    "rounds_per_scenario": 3,
+    "sustained_load": false
+  },
+  "cleanup": {
+    "checks": {
+      "container": {
+        "duration_ms": 7614.139,
+        "returncode": 0,
+        "stderr": "",
+        "stdout": "absent"
+      },
+      "host_a_work_root": {
+        "duration_ms": 400.989,
+        "returncode": 0,
+        "stderr": "",
+        "stdout": "absent"
+      },
+      "host_b_work_root": {
+        "duration_ms": 465.943,
+        "returncode": 0,
+        "stderr": "",
+        "stdout": "absent"
+      }
+    },
+    "container_absent": true,
+    "container_removed_rc": 255,
+    "host_a_rm_rc": 0,
+    "host_a_work_root_absent": true,
+    "host_b_rm_rc": 0,
+    "host_b_work_root_absent": true
+  },
+  "controller": {
+    "host": "pding-x1",
+    "machine": "x86_64",
+    "platform": "Linux",
+    "python": "3.14.10",
+    "release": "6.18.68-2-lts"
+  },
+  "experiment": "rq1_rq3_replay_fencing_tcp_cut_study",
+  "generated_at": "2026-12-22T01:29:17Z",
+  "git_head": "7e06b41f1639ef8db4e77b6e0794a2ba68ff0410",
+  "reference_source_sha256": {
+    "src/mansio_v1/mailbox.py": "358b09545af7697207db687c17a5a1510b1d9d0050eef61917ae75a545560cfd"
+  },
+  "scenarios": {},
+  "schema_version": 1,
+  "scope": {
+    "contract_subset": "Ambiguous-commit replay for ACK+successor and fenced transaction, claim_specific dead-letter and renew-vs-ACK contention fencing, and a bounded loopback TCP cut during an open fenced transaction.",
+    "failure_injection": "SIGKILL after committed ack_with_messages or fenced transaction before client output; killing a separate client-host TCP proxy process while an open fenced transaction holds a row lock/write.",
+    "network_fault_limits": [
+      "only one abrupt loopback-proxy process kill closing one open client-server connection",
+      "no packet loss, corruption, blackhole, timeout/retry, firewall/NAT mutation, or multiple concurrent cuts",
+      "no network partition, split-brain, server crash, failover, replication, or clock-skew injection"
+    ],
+    "not_claimed": [
+      "network partitions, failover, replication, split-brain, or leader election",
+      "NFS or network-filesystem SQLite WAL sharing",
+      "list/scan queries, explicit recovery scans, schema migrations, or L2/L3/CAS/effect-journal multi-host support",
+      "sustained load, performance superiority, or production readiness",
+      "full distributed-systems guarantees"
+    ]
+  },
+  "script_sha256": {
+    "contract_core.py": "faf2abd77e77f41f615e8d140df06a18ea3bfb87d8331d5abb29d433ba9b6261",
+    "multihost_client.py": "41dbc8d6bc507ec28720fc6a40bbb4becff397a0dbd52c8932b6da76c0c61980",
+    "pg_backend.py": "1cc742ab2a5fa6079ac574e08c998393f47958dc4b67862b5ba38889ddf9ad88",
+    "replay_client.py": "fc24b7a4c4e8f9e9cca42f567f7875dd17920fd881aeed022d35ea0aeb175d2f",
+    "run_multihost_study.py": "fb3fc051312dd25345e893916526bfbe91ff80b9e15b440e049fc2027c56b181",
+    "run_replay_study.py": "6e15daaa20c490439dfcae7e5c74949843370ca87c6bed3b1d147016475f1fa0",
+    "sqlite_backend.py": "36a2ec824c3331b692006c09cfc19314df99971d23a2a3b171a4ca88cc55b877",
+    "test_replay_fencing_contract.py": "897efb0e096b467c1d18fd9e7ae68b67aeb751e065603c89290c243e07d77dd7",
+    "tests/test_replay_helpers.py": "72615a1400f828d26efaac36a888d30e36fdd1a62bd810013a8061ef8b893a9b"
+  },
+  "seeds": [
+    20261230,
+    20261231,
+    20270101
+  ],
+  "setup": {
+    "image": {
+      "duration_ms": 8014.582,
+      "returncode": 255,
+      "stderr": "ssh: connect to host monolith.ts.oaklight.cn port 38462: Connection timed out",
+      "stdout": ""
+    },
+    "prepare_host_a": {
+      "duration_ms": 8017.214,
+      "ok": false,
+      "remote_commit": null,
+      "remote_dirty": null,
+      "remote_meta": null,
+      "returncode": 255,
+      "stderr": "ssh: connect to host monolith.ts.oaklight.cn port 38462: Connection timed out",
+      "stdout": ""
+    },
+    "prepare_host_b": {
+      "duration_ms": 8014.642,
+      "ok": false,
+      "remote_commit": null,
+      "remote_dirty": null,
+      "remote_meta": null,
+      "returncode": 255,
+      "stderr": "ssh: connect to host 100.64.0.7 port 38462: Connection timed out",
+      "stdout": ""
+    }
+  },
+  "source_dirty_for_study": false,
+  "summary": {
+    "all_ok": false,
+    "errors": [
+      "PostgreSQL image not present on host A",
+      "remote host preparation failed"
+    ],
+    "race_winners": [],
+    "scenario_ok": {},
+    "scenarios_passed": 0,
+    "scenarios_total": 0,
+    "seeds": [
+      20261230,
+      20261231,
+      20270101
+    ],
+    "sigkill_injections": 0,
+    "sigkill_markers_ok": 0,
+    "tcp_cut_rounds": 0,
+    "tcp_cut_success": 0
+  },
+  "topology": {
+    "backend": "PostgreSQL 16 shared container on host A over LAN TCP; all PG clients on host B",
+    "host_a": {
+      "ip": "192.168.99.1",
+      "meta": null,
+      "remote_commit": null,
+      "remote_dirty": null,
+      "role": "PostgreSQL server container + local SQLite baseline only; no PostgreSQL client process",
+      "ssh": "oaklight.monolith"
+    },
+    "host_b": {
+      "ip": "192.168.99.2",
+      "meta": null,
+      "remote_commit": null,
+      "remote_dirty": null,
+      "role": "all PostgreSQL client processes + local SQLite baseline + TCP proxy",
+      "ssh": "oaklight.buttercup"
+    },
+    "postgres": {
+      "bind_ip": "192.168.99.1",
+      "container": "mansio-rep-pg-20261222t012917z-d5c637",
+      "cpus": 1,
+      "db": "mansio_mh",
+      "image": "postgres:16-alpine",
+      "image_id_and_size": "",
+      "memory": "256m",
+      "password_recorded": false,
+      "port": 55433,
+      "user": "mansio"
+    },
+    "storage_scope": "SQLite WAL runs as independent local single-host files for the semantic baseline only. PostgreSQL 16 is one shared external container on host A accessed over LAN TCP by client processes on host B. No network-filesystem SQLite WAL sharing was attempted or implied."
+  }
+}

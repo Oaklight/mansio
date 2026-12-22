@@ -1,0 +1,291 @@
+{
+  "acks": [
+    {
+      "agent_id": "agent-2",
+      "artifact_digest": "sha256:f2f164addbbdbccd741d47dcfe28d0c1f836a06926a418824c4b26fa08800831",
+      "attempt": 2,
+      "cost_usd": 0.168975,
+      "dependencies": [],
+      "fence": 2,
+      "host": "pding-x1",
+      "lease_until_ms": 1797903733488,
+      "message_id": "task-ca7223f26e139aa3cf27e6df",
+      "model": "muse-spark-open",
+      "op": "ack",
+      "outcome": "acked",
+      "owner": "agent-2:3111723:9214e5b9",
+      "parent_task_id": null,
+      "pid": 3111723,
+      "recipient": "board",
+      "revision": 6,
+      "task_id": "recovery-live",
+      "tokens": 27015,
+      "ts_ms": 1797903553490,
+      "wall_ms": 144602
+    }
+  ],
+  "artifact_exports": {
+    "recovery-live": {
+      "characters": 3991,
+      "digest": "sha256:f2f164addbbdbccd741d47dcfe28d0c1f836a06926a418824c4b26fa08800831",
+      "file": "artifacts/recovery-live.json",
+      "sha256": "f2f164addbbdbccd741d47dcfe28d0c1f836a06926a418824c4b26fa08800831"
+    }
+  },
+  "claims": [
+    {
+      "agent_id": "agent-1",
+      "artifact_digest": null,
+      "attempt": 1,
+      "cost_usd": null,
+      "dependencies": [],
+      "fence": 1,
+      "host": "pding-x1",
+      "lease_until_ms": 1797903407274,
+      "message_id": "task-ca7223f26e139aa3cf27e6df",
+      "model": null,
+      "op": "claim",
+      "outcome": "claimed",
+      "owner": "agent-1:3104887:64c32e72",
+      "parent_task_id": null,
+      "pid": 3104887,
+      "recipient": "board",
+      "revision": 2,
+      "task_id": "recovery-live",
+      "tokens": null,
+      "ts_ms": 1797903227274,
+      "wall_ms": null
+    },
+    {
+      "agent_id": "agent-2",
+      "artifact_digest": null,
+      "attempt": 2,
+      "cost_usd": null,
+      "dependencies": [],
+      "fence": 2,
+      "host": "pding-x1",
+      "lease_until_ms": 1797903588884,
+      "message_id": "task-ca7223f26e139aa3cf27e6df",
+      "model": null,
+      "op": "claim",
+      "outcome": "claimed",
+      "owner": "agent-2:3111723:9214e5b9",
+      "parent_task_id": null,
+      "pid": 3111723,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "recovery-live",
+      "tokens": null,
+      "ts_ms": 1797903408884,
+      "wall_ms": null
+    }
+  ],
+  "collection": {
+    "artifact_errors": [],
+    "ok": true,
+    "parse_errors": [],
+    "report_count": 1,
+    "task_count": 1,
+    "tasks": [
+      {
+        "created_by": "controller",
+        "dependencies": [],
+        "message_id": "task-ca7223f26e139aa3cf27e6df",
+        "parent_task_id": null,
+        "recipient": "board",
+        "result": {
+          "agent_id": "agent-2",
+          "artifact": {
+            "base_revision": "task-ca7223f26e139aa3cf27e6df",
+            "digest": "sha256:f2f164addbbdbccd741d47dcfe28d0c1f836a06926a418824c4b26fa08800831",
+            "media_type": "application/json",
+            "producer": "agent-2",
+            "schema_version": 1,
+            "size": 4005,
+            "task": "recovery-live",
+            "uri": "cas://sha256/f2f164addbbdbccd741d47dcfe28d0c1f836a06926a418824c4b26fa08800831"
+          },
+          "outgoing": [
+            {
+              "kind": "message",
+              "message_id": "message-eb17f38f8f0a068c7b542322",
+              "recipient": "collector",
+              "task_id": "recovery-live"
+            },
+            {
+              "kind": "report",
+              "message_id": "report-55e71162e05c07b5325a3ee3",
+              "recipient": "collector",
+              "task_id": "recovery-live"
+            }
+          ],
+          "protocol": "mansio-swarm-v1",
+          "report_text": "Verified openai/swarm exists (not archived), default branch main at 6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22, README.md present at that commit; it is an educational, in-memory multi-agent orchestration library superseded by OpenAI Agents SDK, with no durable coordination, leases, or crash recovery\u2014relevant as a negative baseline for Mansio durable-coordination requirements.",
+          "status": "completed",
+          "task_id": "recovery-live"
+        },
+        "sender": "controller",
+        "status": "acked",
+        "task_id": "recovery-live"
+      }
+    ],
+    "unacked_task_ids": []
+  },
+  "distinct_worker_pids": [
+    3104887,
+    3111723,
+    3111724
+  ],
+  "error_event_count": 0,
+  "event_count": 10,
+  "events_by_op": {
+    "ack": 1,
+    "artifact_publish": 1,
+    "claim": 2,
+    "enqueue": 1,
+    "message_send": 2,
+    "model_call": 1,
+    "release": 1,
+    "renew": 1
+  },
+  "events_path": "/tmp/mansio-bg-swarm-adapter-recovery-repro-20261222/run/events.jsonl",
+  "events_sha256": "d335a4aaf4d70ff2b8db650b3a0ded0e7a46ddcbebd282c3f3b80cb5eac84fc2",
+  "first_worker": {
+    "agent_id": "agent-1",
+    "descendants_observed": [
+      {
+        "cmdline": "claude -p You are agent-1, a worker in a Mansio durable-coordination literature and\nopen-source architecture study. You claimed task `recovery-live` from the shared\nboard. Use Bash (curl/git allowed; no web-search tool) to fetch and verify\nprimary sources yourself. Do not cite a URL, commit, tag, or code path unless\nyou fetched it during this call. Access date is 2026-12-21.\n\nRoot objective:\n# Bounded live model-worker recovery task (predeclared)\n\nVerify one real GitHub repository for a bounded Mansio recovery experiment:\nuse Bash `git ls-remote` and `curl` to verify the canonical repository\n`openai/swarm` (whether it exists/is archived if visible), its current default\nbranch HEAD commit SHA, and one real README path at that commit. Return the\nrequired literature JSON evidence with one finding and one repository entry,\nciting only fetched URLs/commit/path, and mark any unverified item\n`unverified`. Do not fabricate URLs, commits, paths, or dates. Keep the task\nsmall: one repository, one finding, and a short notes_markdown.\n\nTask specification:\n# Bounded live model-worker recovery task (predeclared)\n\nVerify one real GitHub repository for a bounded Mansio recovery experiment:\nuse Bash `git ls-remote` and `curl` to verify the canonical repository\n`openai/swarm` (whether it exists/is archived if visible), its current default\nbranch HEAD commit SHA, and one real README path at that commit. Return the\nrequired literature JSON evidence with one finding and one repository entry,\nciting only fetched URLs/commit/path, and mark any unverified item\n`unverified`. Do not fabricate URLs, commits, paths, or dates. Keep the task\nsmall: one repository, one finding, and a short notes_markdown.\n\nReturn ONLY one JSON object (no markdown fence, no prose):\n{\n  \"task_id\": \"recovery-live\",\n  \"kind\": \"literature\",\n  \"summary\": \"one-paragraph synthesis for this task\",\n  \"findings\": [\n    {\"source_title\": \"...\", \"url\": \"https://github.com/... or raw.githubusercontent.com/... or docs URL\",\n      \"date_text\": \"date/tag/commit or undated\",\n      \"claim\": \"precise claim supported by the fetched source/code path\",\n      \"relevance\": \"why it matters for durable coordination / Mansio\",\n      \"accessed\": \"2026-12-21\"}\n  ],\n  \"repositories\": [\n    {\"repo\": \"owner/name\", \"url\": \"https://github.com/owner/name\",\n      \"commit\": \"verified full commit SHA or 'unverified'\", \"ref\": \"tag/branch if verified\",\n      \"source_paths\": [\"path/to/file:lines\"],\n      \"execution_model\": \"...\", \"durable_state\": \"...\", \"claim_lease_ack\": \"...\",\n      \"agent_membership\": \"...\", \"dynamic_delegation\": \"...\", \"dependency_graph\": \"...\",\n      \"crash_recovery\": \"...\", \"multi_host_topology\": \"...\", \"agent_communication\": \"...\",\n      \"gaps\": [\"...\"]}\n  ],\n  \"notes_markdown\": \"markdown notes with citations and caveats\",\n  \"subtasks\": [],\n  \"messages\": [{\"recipient\": \"collector\", \"text\": \"evidence summary\"}]\n}\nInclude at least 1 verified finding (prefer 2-3) with a real fetched GitHub\nsource URL and at least 1 repository entry per named repo. Do not add subtasks.\n --output-format json --max-turns 8 --tools Bash --allowedTools Bash --permission-mode dontAsk --safe-mode --strict-mcp-config --model sonnet --max-budget-usd 0.8 --no-session-persistence",
+        "comm": "claude",
+        "pid": 3104945,
+        "ppid": 3104887
+      }
+    ],
+    "in_flight_model_call_observed": true,
+    "pid": 3104887,
+    "returncode": -9,
+    "signal": "SIGKILL"
+  },
+  "host": "pding-x1",
+  "labels": {
+    "claim": "real worker process claims from shared Mansio board",
+    "killed_call": "harness sends SIGKILL to worker process group during in-flight real claude -p call",
+    "post_reclaim_model": "real claude -p call by reclaiming worker",
+    "reclaim": "after lease expiry fresh OS workers poll board; one reclaims attempt 2",
+    "task_publication": "scripted by controller harness",
+    "unknown_cost": "killed in-flight call usage/cost unknown, never zero"
+  },
+  "lease_expiry_wait_s": 181.377,
+  "lease_ms": 180000,
+  "missing_event_fields": [],
+  "mode": "model-recovery",
+  "model_call_events": [
+    {
+      "agent_id": "agent-2",
+      "artifact_digest": null,
+      "attempt": 2,
+      "cost_usd": 0.168975,
+      "dependencies": [],
+      "fence": 2,
+      "host": "pding-x1",
+      "lease_until_ms": 1797903588884,
+      "message_id": "task-ca7223f26e139aa3cf27e6df",
+      "model": "muse-spark-open",
+      "op": "model_call",
+      "outcome": "completed",
+      "owner": "agent-2:3111723:9214e5b9",
+      "parent_task_id": null,
+      "pid": 3111723,
+      "recipient": "board",
+      "revision": 4,
+      "task_id": "recovery-live",
+      "tokens": 27015,
+      "ts_ms": 1797903553488,
+      "wall_ms": 144602
+    }
+  ],
+  "ok": true,
+  "raw_call_count": 1,
+  "raw_calls": [
+    {
+      "agent_id": "agent-2",
+      "attempt": 1,
+      "cost_usd": 0.168975,
+      "file": "run/calls/01-agent-2-recovery-live-a1.json",
+      "is_error": false,
+      "num_turns": 5,
+      "reported_models": [
+        "muse-spark-open"
+      ],
+      "requested_model": "sonnet",
+      "returncode": 0,
+      "sha256": "181774b831b515b622eec140f1427ffb2c0209f0b1f42e66998bba71e37f6cc3",
+      "task_id": "recovery-live",
+      "timed_out": false,
+      "tokens_total": 27015,
+      "wall_ms": 144602.568
+    }
+  ],
+  "raw_total_cost_usd": 0.168975,
+  "raw_total_tokens": 27015,
+  "recovery_workers": [
+    {
+      "agent_id": "agent-2",
+      "pid": 3111723,
+      "returncode": 0
+    },
+    {
+      "agent_id": "agent-3",
+      "pid": 3111724,
+      "returncode": 0
+    }
+  ],
+  "release_events": [
+    {
+      "agent_id": "agent-2",
+      "artifact_digest": null,
+      "attempt": null,
+      "cost_usd": null,
+      "dead": 0,
+      "dependencies": [],
+      "fence": null,
+      "host": "pding-x1",
+      "lease_until_ms": null,
+      "message_id": null,
+      "model": null,
+      "op": "release",
+      "outcome": "expired_recovered",
+      "owner": "agent-2:3111723:9214e5b9",
+      "parent_task_id": null,
+      "pid": 3111723,
+      "recipient": "board",
+      "requeued": 1,
+      "revision": null,
+      "task_id": null,
+      "tokens": null,
+      "ts_ms": 1797903408884,
+      "wall_ms": null
+    }
+  ],
+  "reported_models": [
+    "muse-spark-open"
+  ],
+  "seed": 20261221,
+  "seed_note": "Recorded for harness bookkeeping only; model sampling and timing are nondeterministic, so no deterministic replay claim is made.",
+  "source_at_end": {
+    "branch": "HEAD",
+    "dirty": false,
+    "head": "9479dde95e7be661984a432ba737e051dcda09ea",
+    "status": ""
+  },
+  "source_at_start": {
+    "branch": "HEAD",
+    "dirty": false,
+    "head": "9479dde95e7be661984a432ba737e051dcda09ea",
+    "status": ""
+  },
+  "stale_fence_event_count": 0,
+  "task_id": "recovery-live",
+  "unknown_cost": true,
+  "unknown_cost_reason": "SIGKILL killed the worker process group during its in-flight claude -p call; killed-attempt usage/cost are unknown, not zero",
+  "unknown_tokens": true
+}
