@@ -91,7 +91,10 @@ stale fencing). The H3.7 study adds `claim_specific`, `renew`, and
 supersession, and committed-then-SIGKILL ambiguous-commit cases. The H3.8
 study adds lost-response committed `release` and FIFO `claim`, PostgreSQL
 successor-advisory-lock expiry contention for `ack_with_messages`, and
-cross-host release-vs-ACK mutual exclusion. These remain bounded subsets:
+cross-host release-vs-ACK mutual exclusion. The H3.9 study adds post-expiry
+ACK replay, fenced-transaction replay with duplicate-key negative control,
+renew-vs-ACK contention, and a bounded loopback TCP-cut fault with PostgreSQL
+server and all clients on separated hosts. These remain bounded subsets:
 no shared CAS/effect journal, no failover/partition/replication/clock-skew/
 sustained-load evidence, and no production claim.
 
@@ -102,7 +105,7 @@ sustained-load evidence, and no production claim.
 | One process / threads | SQLite WAL file | #606 deterministic DAG, crash/stale, fair baseline | model-scale loads, long horizon |
 | Multiple local processes | SQLite WAL file | #604 crash subprocess, #608/#605 tests | multi-host, network partitions |
 | Remote/shared DB (several clients, loopback) | PostgreSQL 16 experiment | core contract conformance (6 tests; 12 combined) | multi-host deployment, failover, sustained load |
-| Two-host LAN shared DB (monolith + buttercup) | PostgreSQL 16 temporary container on monolith over TCP | core contract from both hosts (6+6 tests), cross-host claim race (48 claims, 1 winner/round), SIGKILL + session-termination lease reclaim, cross-host fencing, idempotent replay (`results/multihost_study.json`); H3.6 additive `ack_with_messages`/`release`/`fenced_transaction`, cross-host rollback/visibility, SIGKILL open/commit, session-loss timeout, stale fencing (`results/additive_study.json`); H3.7 `claim_specific` race (48 claims, 1 winner/round), cross-host `renew`/takeover/`supersede`, ambiguous-commit SIGKILL markers (`results/lease_study.json`); H3.8 lost-response committed `release`/FIFO `claim`, successor-lock expiry contention, release-vs-ACK race (`results/ambiguity_study.json`) | remaining query/recovery APIs and schema migration, L2/L3/CAS/journal multi-host support, network partition, failover/replication/split-brain, clock-skew injection, sustained load |
+| Two-host LAN shared DB (monolith + buttercup) | PostgreSQL 16 temporary container on monolith over TCP | core contract from both hosts (6+6 tests), cross-host claim race (48 claims, 1 winner/round), SIGKILL + session-termination lease reclaim, cross-host fencing, idempotent replay (`results/multihost_study.json`); H3.6 additive `ack_with_messages`/`release`/`fenced_transaction`, cross-host rollback/visibility, SIGKILL open/commit, session-loss timeout, stale fencing (`results/additive_study.json`); H3.7 `claim_specific` race (48 claims, 1 winner/round), cross-host `renew`/takeover/`supersede`, ambiguous-commit SIGKILL markers (`results/lease_study.json`); H3.8 lost-response committed `release`/FIFO `claim`, successor-lock expiry contention, release-vs-ACK race (`results/ambiguity_study.json`); H3.9 post-expiry ACK replay, fenced replay, renew-vs-ACK race, bounded loopback TCP-cut fault (`results/replay_fault_study.json`, initial harness failure preserved) | remaining query/recovery APIs and schema migration, L2/L3/CAS/journal multi-host support, network partition, packet loss/blackhole/timeout injection, failover/replication/split-brain, clock-skew injection, sustained load |
 | Multi-host production topology | not provided by local SQLite | design requirements only | all production claims remain unverified |
 
 ## Requirements for a multi-host backend
@@ -125,11 +128,13 @@ study in `research/rq3_longhorizon/README.md`:
 
 - **Backend parity:** the H3.6 bounded subset covers `release`,
   `ack_with_messages`, and `fenced_transaction` on PostgreSQL, the H3.7
-  subset adds `claim_specific`, `renew`, and `supersede`, and H3.8 covers
+  subset adds `claim_specific`, `renew`, and `supersede`, H3.8 covers
   lost-response committed `release`/FIFO `claim`, successor-lock expiry
-  contention, and release-vs-ACK mutual exclusion, matching the SQLite
-  reference for tested cases. Remaining query/recovery APIs (list/scan,
-  explicit `recover_expired`), schema migration behavior, and
+  contention, and release-vs-ACK mutual exclusion, and H3.9 covers
+  post-expiry ACK replay, fenced replay, renew-vs-ACK contention, and a
+  bounded loopback TCP-cut fault with separated server/client hosts, matching
+  the SQLite reference for tested cases. Remaining query/recovery APIs
+  (list/scan, explicit `recover_expired`), schema migration behavior, and
   L2/L3/CAS/effect-journal integration are still not implemented or tested on
   PostgreSQL. The PostgreSQL error-order alignment means stale old receipts
   after another owner's ACK can report `ContractStale` instead of the earlier
@@ -151,11 +156,12 @@ study in `research/rq3_longhorizon/README.md`:
   under real latency, auth/TLS, pooling, backup/restore, and sustained load
   are not covered.
 
-Next bounded experiments after the H3.8 ambiguous-commit/contention subset:
-cover the remaining query/recovery APIs and schema migration tests, test
-shared-ish CAS/effect-journal boundaries, clock-skew injection, network
-partition, failover/replication, and sustained load with pre-registered stop
-conditions and no Lambda10/production load. Until that evidence exists,
-claims remain scoped to single-host SQLite WAL, loopback PostgreSQL, and the
-bounded two-host LAN core + additive/lease/ambiguity contract studies; no full
-distributed guarantee is claimed.
+Next bounded experiments after the H3.9 replay/fault subset: cover the
+remaining query/recovery APIs and schema migration tests, test shared-ish
+CAS/effect-journal boundaries, clock-skew injection, network partition,
+packet loss/blackhole/timeout injection, failover/replication, and sustained
+load with pre-registered stop conditions and no Lambda10/production load.
+Until that evidence exists, claims remain scoped to single-host SQLite WAL,
+loopback PostgreSQL, and the bounded two-host LAN core + additive/lease/
+ambiguity/replay-fault contract studies; no full distributed guarantee is
+claimed.

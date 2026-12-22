@@ -14,6 +14,20 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: mansio_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mansio_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
         with:
@@ -22,7 +36,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install test and lint tools
-        run: python -m pip install pytest==9.1.1 ruff==0.15.20
+        run: python -m pip install pytest==9.1.1 ruff==0.15.20 'psycopg[binary]==3.3.10'
       - name: Repository tests (tests/)
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -38,10 +52,17 @@ jobs:
               python -m pytest "$f" -o addopts='' -q
             fi
           done
+      - name: Backend contract replay targeted tests
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: "src:."
+          MANSIO_PG_DSN: postgresql://postgres:ci@127.0.0.1:5432/mansio_ci
+        run: |
+          python -m pytest research/backend_contract/tests/test_replay_helpers.py research/backend_contract/test_replay_fencing_contract.py -o addopts='' -q
       - name: Scoped Ruff
         run: |
           ruff check scripts tests
-          for d in research/overlap_contention/tests research/overlap_arrival_skew research/background research/claude_native_compare research/background_swarm; do
+          for d in research/overlap_contention/tests research/overlap_arrival_skew research/background research/claude_native_compare research/background_swarm research/backend_contract; do
             if [ -d "$d" ]; then
               ruff check "$d"
             fi
