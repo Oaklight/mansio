@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +21,12 @@ from mansio_v1.mailbox import (
     MailboxError,
     OutgoingMessage,
 )
-from mansio_v1.runtime import RuntimeCapabilities, SafePoint, TurnResult
+from mansio_v1.runtime import (
+    ArtifactPayload,
+    RuntimeCapabilities,
+    SafePoint,
+    TurnResult,
+)
 from mansio_v1.scheduler import AgentSpec, BipartiteScheduler, MailboxQueue, Task
 from mansio_v1.worker import (
     AgentWorker,
@@ -195,6 +201,33 @@ def test_l1_fenced_transaction_rejects_callback_commit_or_rollback(
         assert box.ack(claim).status == "acked"
 
 
+def test_l1_ack_and_renew_reject_non_claim_receipts(tmp_path: Path) -> None:
+    clock = Clock()
+    with Mailbox(tmp_path / "mailbox.db", clock=clock) as box:
+        box.enqueue("work", "payload", message_id="m1")
+        claim = box.claim("work", "w1", lease_ms=100)
+        assert claim is not None
+        forged = SimpleNamespace(
+            message_id="m1",
+            recipient="work",
+            sender="",
+            body="payload",
+            owner="w1",
+            fence=claim.fence,
+            revision=claim.revision,
+            attempt=claim.attempt,
+            claimed_at_ms=claim.claimed_at_ms,
+            lease_until_ms=claim.lease_until_ms,
+        )
+        with pytest.raises(TypeError):
+            box.renew(forged, lease_ms=100)  # type: ignore[arg-type]
+        with pytest.raises(TypeError):
+            box.ack(forged)  # type: ignore[arg-type]
+        row = box.get("m1")
+        assert row is not None and row.status == "claimed"
+        assert box.ack(claim).status == "acked"
+
+
 # -- L2 scheduler ---------------------------------------------------------
 
 
@@ -277,6 +310,8 @@ def _runtime_schema_db(tmp_path: Path, case: str) -> Path:
             conn.execute(
                 "INSERT INTO runtime_meta (key, value) VALUES ('schema_version', '1')"
             )
+        elif case == "bad_meta_columns":
+            conn.execute("CREATE TABLE runtime_meta (bad TEXT PRIMARY KEY)")
         elif case == "missing_version_row":
             conn.execute(
                 "CREATE TABLE runtime_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
@@ -316,6 +351,7 @@ def _runtime_schema_db(tmp_path: Path, case: str) -> Path:
     "case",
     [
         "meta_without_effects",
+        "bad_meta_columns",
         "missing_version_row",
         "invalid_version",
         "missing_columns",
@@ -371,6 +407,37 @@ def test_l3_unauthorized_artifact_is_acked_error_without_invoke(
         row = box.get("m1")
         assert row is not None and row.status == "acked"
         assert row.result is not None and "artifact_error" in row.result
+
+
+def test_l3_invalid_artifact_payload_media_type_is_acked_error_without_retry(
+    tmp_path: Path,
+) -> None:
+    clock = Clock()
+    db, cas, box = _make(tmp_path, clock)
+    adapter = FakeAdapter(
+        lambda request, safe_point: TurnResult(
+            text="ok",
+            artifact=ArtifactPayload(b"data", "not a media type"),
+            reply_to="user",
+        )
+    )
+    with AgentWorker(
+        "alice", box, adapter, db_path=db, cas=cas, clock=clock
+    ) as worker:
+        box.enqueue(
+            "alice",
+            Envelope(text="hi").to_body(),
+            sender="user",
+            message_id="m1",
+        )
+        result = worker.poll_once()
+        assert result.status == "invalid_output"
+        assert adapter.calls and adapter.calls[0][0].text == "hi"
+        row = box.get("m1")
+        assert row is not None and row.status == "acked"
+        assert row.result is not None and "invalid_output" in row.result
+        assert len(box.list_messages(recipient="user")) == 0
+        assert worker.poll_once().status == "idle"
 
 
 def test_l3_crash_after_reply_before_done_replays_idempotently(

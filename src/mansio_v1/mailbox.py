@@ -709,6 +709,8 @@ class Mailbox:
 
     def renew(self, claim: Claim, *, lease_ms: int) -> Claim:
         """Extend a live claim's lease. Advances revision and returns a new Claim."""
+        if not isinstance(claim, Claim):
+            raise TypeError("claim must be a Claim")
         if lease_ms <= 0:
             raise ValueError("lease_ms must be positive")
         with self._tx() as conn:
@@ -739,6 +741,8 @@ class Mailbox:
         Requires matching owner, fence, revision, and an unexpired lease.
         Replaying the ack for the claim that committed it is idempotent.
         """
+        if not isinstance(claim, Claim):
+            raise TypeError("claim must be a Claim")
         if result is not None:
             _require_text("result", result, allow_empty=True)
         with self._tx() as conn:
