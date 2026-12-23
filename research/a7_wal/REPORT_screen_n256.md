@@ -44,7 +44,7 @@ All 11 cells: drained, 3072/3072 verified, 0 wrong results, 0 dependency violati
 - `sync_normal` (diagnostic, never a candidate): commit mean 0.12 vs 0.49 ms and claim-hit p99 383 vs 466 ms (-18%), peak-5s unchanged. Even removing the fsync cost moves
   tps by <1%, which agrees with the coordinator's profile: write admission, not durability, limits N=512+.
 - Instrumentation overhead: `stock` vs `base` tps 91.7 vs 90.1, claim-hit p99 466 vs 466, within noise.
-- Noise floor: spread of claim-hit p99 across variants is 383-594 ms with no identifiable cause; single-seed differences below ~25% are not interpretable.
+- Noise floor: spread of claim-hit p99 across variants is 383-594 ms with no identifiable cause; single-seed differences below ~25% are not interpretable (the addenda treat ac4000's +27% p99 as noise too).
 
 ## Decision
 Per the preregistered rule (Amendment 1), no variant moves commit tail, WAL size or RSS by >= 20% in a good direction, so no confirmation run (H=0, 3 seeds) and no production
@@ -62,7 +62,7 @@ is unchanged. Open limits: one seed, one host window, N=256 only, `ckthread` arm
 `research/a7_wal/PREREGISTRATION.md` plus Amendment 1; cells shuffled with seed 20261223; seed 20261201; N=256, H=20N, poll 20 ms, lease 8 s, `mansio` system, shards K=8, cap 150 s.
 Deviations: (a) N=512 screening dropped before running (coordinator evidence); (b) H=0 and 3-seed confirmation not run because no variant passed the screen; (c) suite checker bugs described above, fixed in `e8f2e0d1` and `4de4b318`, never affected cell execution.
 
-## Review addenda (independent exact-head review of `e7bba971`, verdict PASS with nits; all numbers above were re-derived from the raw JSONs by the reviewer)
+## Review addenda (independent exact-head review of `e7bba971`, verdict PASS with nits; the reviewer re-derived the table rows from the raw JSONs for that head)
 - `ac4000`, `ac16000`, `ckthread16`, `ckthread64`: WAL p50 = p99 = max (15.2-15.8 MB), below the 4000-page (~16.4 MB) and 16 MB triggers, so **none of the four arms ever checkpointed**.
   They test "no checkpoint at all", not a tuned checkpoint policy. The WAL metric is a file-size high-water mark (the WAL file does not shrink), so it measures peak size, not run-time growth.
 - `jsl64`: `journal_size_limit` = 64 MiB while the WAL peaked at 4.2 MB, so it cannot truncate anything; the arm is null by construction.
@@ -71,5 +71,5 @@ Deviations: (a) N=512 screening dropped before running (coordinator evidence); (
 - Commit p99/p999 columns in the cell JSONs are degenerate: commits under the 2 ms sampling floor count as 0, so only mean and max are used. `ckthread64` (30.2 ms) and `cache256` (14.2 ms) show larger single max commits without any checkpoint
   having run, which also points to host noise rather than a policy effect.
 - Preregistration references: `research/a7_perf/PROFILE.md` and `research/a7_perf/PREREGISTRATION.md` (X1-X4) live on branch `perf/v1-mailbox-writelock-20261223` (commits `1d0b20b4`, `a8e0e995`), not on main.
-  **Amendment 2 (written after seeing the profile, before any a7-wal data, recorded here for completeness):** N=512 screening was dropped because the coordinator's profile showed a write-admission collapse and its wlock v2 run drained N=512 with the same FULL/WAL settings. This changes the primary-metric scope from N=512+256 to N=256.
+  **Amendment 2 (post-hoc record: the decision was taken before any a7-wal data existed, per the coordinator thread, but this text was only committed after the run; git cannot confirm the earlier timing; `PREREGISTRATION.md` itself still lists N=512):** N=512 screening was dropped because the coordinator's profile showed a write-admission collapse and its wlock v2 run drained N=512 with the same FULL/WAL settings. This changes the primary-metric scope from N=512+256 to N=256.
 - `INVALID-modulenotfound-screen-n512.log` and `screen1`/`screen2` logs are empty files from queued launches that failed or were cancelled; they are kept as failed-launch records.
