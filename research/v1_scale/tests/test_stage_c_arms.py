@@ -97,3 +97,16 @@ def test_4096_reservation_is_compatible_with_global_token_caps(tmp_path):
     with pytest.raises(BudgetExceeded):  # a fifth would break the cap: caps still bind
         for _ in range(8):
             g.reserve(m, "x" * 600, 4096)
+
+
+def test_anomalous_200_is_recorded_and_agents_fail_closed(tmp_path):
+    p, f = run(tmp_path, "P4", "--dry-empty200", "1000", "--wall-cap", "60")
+    r = json.loads(f.read_text())
+    assert r["end_reason"] == "agents_exited" and r["empty_acks"] == 0 and r["acked"] == 0
+    assert r["calls"] <= 4 * 3  # each agent stops after 3 anomalies instead of paying until the cap
+    assert r["ledger"]["reservation_kept_calls"] == r["calls"]
+    assert r["ledger"]["reservation_kept_out_tokens"] == r["calls"] * 4096  # reported apart from metered tokens
+    ev = [json.loads(line) for fp in (tmp_path / "o" / "P4").glob("agent*.jsonl") for line in fp.read_text().splitlines()]
+    shapes = [e["anomaly"] for e in ev if e["ev"] == "call"]
+    assert shapes and all(s and s["error_code"] == "empty" and s["body_parsed"] for s in shapes)
+    assert any(e["ev"] == "anomaly_halt" for e in ev)

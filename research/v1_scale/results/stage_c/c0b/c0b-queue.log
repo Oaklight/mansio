@@ -1,0 +1,12 @@
+2026-12-23T06:25:14Z queued frozen=df60ac1886c209b366858b69aabc0413d19f6ecb waiting for key
+2026-12-23T06:25:24Z key held in process env only; waiting for A6 and the exit probe
+2026-12-23T07:14:55Z A6 finished
+2026-12-23T07:14:55Z exit probe finished: 2026-12-23T07:14:50Z probe rc=0
+2026-12-23T07:14:55Z start arm S load=8.63 17.31 17.83
+{"arm": "S", "end_reason": "all_done", "wall_s": 54.04, "acked": 12, "verified": 12, "empty_acks": 0, "calls": 23, "releases": 0, "inflight_max": 1, "children_left_running": 0}
+2026-12-23T07:15:50Z arm S end_reason=all_done
+2026-12-23T07:15:50Z start arm P4 load=5.67 15.02 17.01
+{"arm": "P4", "end_reason": "agents_exited", "wall_s": 6.01, "acked": 0, "verified": 0, "empty_acks": 0, "calls": 1, "releases": 4, "inflight_max": 1, "children_left_running": 0}
+2026-12-23T07:15:56Z arm P4 end_reason=agents_exited
+2026-12-23T07:15:56Z HALT after P4
+2026-12-23T07:15:56Z C0B_DONE

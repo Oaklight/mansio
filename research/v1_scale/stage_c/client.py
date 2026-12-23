@@ -45,9 +45,16 @@ def governed_chat(gov: Governor, model: str, text: str, max_tokens: int, tag: st
         n_in, n_out = u.get("prompt_tokens"), u.get("completion_tokens")
         usd = gov.settle(rid, model, status, n_in, n_out, det_in.get("cached_tokens") or 0,
                          det_out.get("reasoning_tokens") or 0, (time.time() - t0) * 1000, reserved_usd=rusd)
+    anomaly = None
+    if status == 200 and n_in is None:  # 200 without usage: record the shape only (no content, no headers)
+        err = (j or {}).get("error") if isinstance(j, dict) else None
+        anomaly = {"body_parsed": j is not None, "keys": sorted(j)[:8] if isinstance(j, dict) else None,
+                   "n_choices": len((j or {}).get("choices") or []) if isinstance(j, dict) else None,
+                   "error_type": str((err or {}).get("type", ""))[:40] if isinstance(err, dict) else None,
+                   "error_code": str((err or {}).get("code", ""))[:40] if isinstance(err, dict) else None}
     msg = (((j or {}).get("choices") or [{}])[0].get("message") or {})
     return {"model": model, "status": status, "text": msg.get("content") or "", "in": n_in, "out": n_out,
-            "usd": usd, "lat_s": time.time() - t0, "finish": (((j or {}).get("choices") or [{}])[0]).get("finish_reason")}
+            "usd": usd, "lat_s": time.time() - t0, "anomaly": anomaly, "finish": (((j or {}).get("choices") or [{}])[0]).get("finish_reason")}
 
 
 __all__ = ["BudgetExceeded", "governed_chat", "http_transport"]

@@ -70,6 +70,7 @@ def main() -> None:
     ap.add_argument("--wall-cap", type=float, default=600.0)
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--dry-latency", type=float, default=0.2)
+    ap.add_argument("--dry-empty200", type=int, default=0, help="dry only: first N calls return 200 without usage")
     ap.add_argument("--dry-fail", default="", help="task:ncalls,... first calls that fail with HTTP 500 (dry only)")
     a = ap.parse_args()
     host = socket.gethostname()
@@ -116,7 +117,7 @@ def main() -> None:
                    "ledger": ledger, "cap_usd": a.cap, "max_in_tokens": a.max_in_tokens,
                    "max_out_tokens": a.max_out_tokens, "wd": str(wd)}
             if a.dry:
-                cfg["dry"] = {"latency": a.dry_latency, "fail_first_calls": fail}
+                cfg["dry"] = {"latency": a.dry_latency, "fail_first_calls": fail, "empty200_calls": a.dry_empty200}
             (wd / f"agent{i}.cfg.json").write_text(json.dumps(cfg))
             procs[f"a{i}"] = subprocess.Popen(
                 [sys.executable, "-m", "research.v1_scale.stage_c.agent_c", str(wd / f"agent{i}.cfg.json")],

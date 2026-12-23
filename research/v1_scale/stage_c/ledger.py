@@ -210,7 +210,12 @@ class Governor:
                     d["usd"] += r["usd"]
                     d["non200"] += 1
         ti, to = self.token_use(rows)
-        return {"total_usd": round(self.committed(rows), 6), "cap_usd": self.cap,
+        sett_all = [r for r in rows if r["k"] == "settle"]
+        kept = [r["id"] for r in sett_all if r.get("basis") == "reservation_kept"]
+        res_by_id = {r["id"]: r for r in rows if r["k"] == "reserve"}
+        phantom_out = sum(res_by_id[i]["max_out"] for i in kept if i in res_by_id)
+        return {"reservation_kept_calls": len(kept), "reservation_kept_out_tokens": phantom_out,
+                "total_usd": round(self.committed(rows), 6), "cap_usd": self.cap,
                 "tokens_in_committed": ti, "tokens_out_reasoning_committed": to,
                 "token_caps": [self.max_in_tokens, self.max_out_tokens],
                 "enforced_cap_usd": self.enforced, "by_model": by}

@@ -34,6 +34,13 @@ def make_transport(cfg: dict):
         time.sleep(d.get("latency", 0.2))
         m = re.search(r"Write `j(\d+)_(\w+)\(", text)
         tid = f"j{m.group(1)}-s{ {'parse': 0, 'normalize': 1, 'summarize': 2, 'report': 3}[m.group(2)] }"
+        ne = d.get("empty200_calls", 0)  # global: first N calls answer 200 with no usage/choices
+        if ne:
+            marker = wd / "empty200-count"
+            n = int(marker.read_text()) if marker.exists() else 0
+            if n < ne:
+                marker.write_text(str(n + 1))
+                return 200, {"id": "x", "error": {"type": "dry_test", "code": "empty"}}
         k = d.get("fail_first_calls", {}).get(tid, 0)
         if k:
             marker = wd / f"fails-{tid}"
@@ -68,7 +75,13 @@ def main(cfg_path: str) -> None:
             t0 = time.time()
             r = governed_chat(gov, model, text, MAX_TOKENS, tid + ":" + kind, transport)
             emit(ev="call", task=tid, kind=kind, attempt=attempt, t0=t0, t1=time.time(), status=r["status"],
-                 n_in=r["in"], n_out=r["out"], usd=r["usd"], finish=r["finish"])
+                 n_in=r["in"], n_out=r["out"], usd=r["usd"], finish=r["finish"], anomaly=r.get("anomaly"))
+            if r.get("anomaly"):
+                stop["anomalies"] = stop.get("anomalies", 0) + 1
+                if stop["anomalies"] >= 3:  # fail closed: do not keep paying for responses without usage
+                    emit(ev="anomaly_halt", n=stop["anomalies"])
+                    stop["flag"] = True
+                    return r
             if r["status"] == 200:
                 return r
             if r["status"] == 429:
