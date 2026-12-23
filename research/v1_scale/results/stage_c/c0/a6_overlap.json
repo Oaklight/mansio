@@ -1,0 +1,7 @@
+{"note": "C0 live run (nice 19, ~4% of one core, not core-pinned) overlapped these A6 cells on lambda10. Epoch seconds from ledger/cell timestamps.",
+ "c0_window_epoch": [1798006311.5, 1798006451.9],
+ "overlapped_a6_cells": [
+  {"cell": "mansio-n128-h0-uniform-k8-nofault-s20261222", "tree": "opt/po_main", "overlap_s": 43.4, "of_cell_s": 43.4},
+  {"cell": "mansio-n128-h0-uniform-k8-nofault-s20261223", "tree": "opt/po_main", "overlap_s": 29.0, "of_cell_s": 43.3},
+  {"cell": "indexed_pl-n1024-h0-uniform-k8-nofault-s20261223", "tree": "opt/po_main", "overlap_s": 66.4, "of_cell_s": 83.7}],
+ "handling": "A6 verdict script reports O1-O4 with and without these three cells; any verdict that changes is reported as interference-sensitive."}

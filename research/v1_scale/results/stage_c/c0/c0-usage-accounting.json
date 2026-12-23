@@ -1,0 +1,83 @@
+{
+ "basis": "metered tokens are provider-reported usage; USD uses planning rates (estimate); billed amount unconfirmed",
+ "per_model": {
+  "mansio/gpt-6-luna": {
+   "calls": 12,
+   "non200": 0,
+   "in_tokens": 3571,
+   "out_tokens": 4999,
+   "reasoning_tokens_reported": 1288,
+   "in_per_call": 298,
+   "out_per_call": 417,
+   "lat_p50_s": 3.7,
+   "lat_max_s": 6.0,
+   "est_usd_as_logged": 0.002857,
+   "est_usd_if_reasoning_billed_on_top_of_completion": 0.003501,
+   "tasks_verified": 12,
+   "tasks_attempted": 12,
+   "repairs": 0
+  },
+  "mansio/claude-haiku-5.5": {
+   "calls": 12,
+   "non200": 0,
+   "in_tokens": 2091,
+   "out_tokens": 10144,
+   "reasoning_tokens_reported": 3986,
+   "in_per_call": 174,
+   "out_per_call": 845,
+   "lat_p50_s": 4.7,
+   "lat_max_s": 6.9,
+   "est_usd_as_logged": 0.005281,
+   "est_usd_if_reasoning_billed_on_top_of_completion": 0.007274,
+   "tasks_verified": 12,
+   "tasks_attempted": 12,
+   "repairs": 0
+  },
+  "mansio/gemini-3.5-flash-lite": {
+   "calls": 11,
+   "non200": 0,
+   "in_tokens": 3287,
+   "out_tokens": 4260,
+   "reasoning_tokens_reported": 0,
+   "in_per_call": 299,
+   "out_per_call": 387,
+   "lat_p50_s": 1.7,
+   "lat_max_s": 3.3,
+   "est_usd_as_logged": 0.011636,
+   "est_usd_if_reasoning_billed_on_top_of_completion": 0.011636,
+   "tasks_verified": 10,
+   "tasks_attempted": 11,
+   "repairs": 0
+  },
+  "mansio/gemini-3.8-flash": {
+   "calls": 14,
+   "non200": 0,
+   "in_tokens": 5064,
+   "out_tokens": 13070,
+   "reasoning_tokens_reported": 14116,
+   "in_per_call": 362,
+   "out_per_call": 934,
+   "lat_p50_s": 10.1,
+   "lat_max_s": 15.3,
+   "est_usd_as_logged": 0.05281,
+   "est_usd_if_reasoning_billed_on_top_of_completion": 0.105746,
+   "tasks_verified": 12,
+   "tasks_attempted": 12,
+   "repairs": 2
+  }
+ },
+ "totals": {
+  "calls": 49,
+  "in_tokens": 14013,
+  "out_tokens": 32473,
+  "reasoning_tokens_reported": 19390,
+  "est_usd_as_logged_excl_preload": 0.072584,
+  "ledger_total_usd_incl_preload": 0.072618,
+  "est_usd_upper_variant_reasoning_on_top": 0.128157,
+  "sensitivity_usd_at_flat_rate_per_mtok_in_out": {
+   "1/5": 0.273,
+   "3/15": 0.82,
+   "5/25": 1.367
+  }
+ }
+}
