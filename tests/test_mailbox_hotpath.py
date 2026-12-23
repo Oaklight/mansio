@@ -276,19 +276,34 @@ def test_claim_first_of_picks_oldest_pending_among_ids(db: str) -> None:
             mb.ack(replace(taken, fence=99))
 
 
-def test_claim_first_of_recovers_expired_only_when_needed(db: str) -> None:
+def test_claim_first_of_recovers_expired_only_when_needed(
+    db: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import mansio_v1.mailbox as mailbox_mod
+
     clock = Clock()
+    recoveries: list[int] = []
+    real = mailbox_mod._recover_in_tx
+
+    def counting(*a: object, **kw: object):
+        recoveries.append(1)
+        return real(*a, **kw)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(mailbox_mod, "_recover_in_tx", counting)
     with Mailbox(db, clock=clock) as mb:
         mb.enqueue("r", "b", message_id="m0")
         mb.enqueue("r", "b", message_id="m1")
         first = mb.claim_specific("m0", "r", "w0", lease_ms=1000)
         assert first is not None
-        # live lease: nothing to recover, m0 stays claimed
+        recoveries.clear()
+        # live lease: the recovery UPDATEs must not run at all
         c = mb.claim_first_of(["m0", "m1"], "r", "w1", lease_ms=1000)
         assert c is not None and c.message_id == "m1"
+        assert recoveries == []
         clock.now += 1000  # both leases expire
         again = mb.claim_first_of(["m0", "m1"], "r", "w2", lease_ms=1000)
         assert again is not None and again.message_id == "m0" and again.attempt == 2
+        assert recoveries == [1]  # ran exactly once, because a lease expired
         with pytest.raises(StaleFence):
             mb.ack(first)
 
@@ -317,3 +332,30 @@ def test_expired_final_attempt_goes_dead_and_is_not_redelivered(db: str) -> None
     assert q.claim("a4", "p") is None
     with Mailbox(db) as mb:
         assert mb.get("t").status == "dead"
+
+
+def test_claim_scan_is_bounded_by_one_chunk_past_the_first_ready_row(
+    db: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    q = _q(db)
+    q.add(Task(id="ready", project_id="p", title="r"))
+    for i in range(600):  # deep blocked tail behind the single ready row
+        q.add(Task(id=f"blk{i}", project_id="p", title="b", requires=["never"]))
+    peeks: list[int] = []
+    lookups: list[int] = []
+    real_peek, real_acked = Mailbox.peek_pending, Mailbox.acked_ids
+
+    def peek(self: Mailbox, *a: object, **kw: object):
+        peeks.append(1)
+        return real_peek(self, *a, **kw)
+
+    def acked(self: Mailbox, ids: object):
+        lookups.append(1)
+        return real_acked(self, ids)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Mailbox, "peek_pending", peek)
+    monkeypatch.setattr(Mailbox, "acked_ids", acked)
+    task = q.claim("w", "p")
+    assert task is not None and task.id == "ready"
+    assert len(peeks) == 1  # one page, not the 600-row tail
+    assert len(lookups) == 1  # one chunk's dependency lookup

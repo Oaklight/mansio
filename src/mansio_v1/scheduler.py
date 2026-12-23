@@ -14,7 +14,6 @@ import threading
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from itertools import islice
 from pathlib import Path
 from typing import Any
 
@@ -117,12 +116,9 @@ class MailboxQueue:
         if mbox.has_expired_claims(recipient=pid):
             # Requeue expired claims in L1 without consuming a new attempt.
             mbox.recover_expired(recipient=pid)
-        ready = self._ready_refs(mbox, pid)
+        groups = self._ready_groups(mbox, pid)
         races = 0
-        while True:
-            group = list(islice(ready, self._MAX_RACES))
-            if not group:
-                return None
+        for group in groups:
             ids = [ref.id for ref in group]
             # One write transaction claims the oldest still-pending candidate;
             # candidates lost to other agents cost no write lock.
@@ -148,11 +144,14 @@ class MailboxQueue:
             races += 1
             if races >= self._MAX_GROUPS:
                 return None
+        return None
 
-    def _ready_refs(self, mbox: Mailbox, pid: str) -> Iterator[Any]:
-        """Yield pending rows of ``pid`` whose dependencies are all acked, oldest first.
+    def _ready_groups(self, mbox: Mailbox, pid: str) -> Iterator[list[Any]]:
+        """Yield groups of dependency-ready pending rows of ``pid``, oldest first.
 
-        Read-only and lazy: pages and chunks are fetched only as consumed, and
+        A group is the ready rows of one ``_CHUNK`` (at most ``_MAX_RACES``),
+        so the scan stops one chunk after the first ready row: a deep blocked
+        tail is never read to build a candidate group. Read-only and lazy;
         readiness looks up only the dependencies of the rows scanned.
         """
         after = 0
@@ -167,9 +166,9 @@ class MailboxQueue:
                 ]
                 wanted = {dep for _, deps in parsed for dep in deps}
                 acked = mbox.acked_ids(wanted) if wanted else set()
-                for ref, deps in parsed:
-                    if all(dep in acked for dep in deps):
-                        yield ref
+                group = [ref for ref, deps in parsed if all(dep in acked for dep in deps)]
+                if group:
+                    yield group[: self._MAX_RACES]
             if len(page) < self._PAGE:
                 return
             after = page[-1].rowid
