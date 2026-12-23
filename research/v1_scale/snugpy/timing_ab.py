@@ -41,10 +41,19 @@ HELDOUT_DIR = Path(__file__).parent / "heldout"
 HELDOUT_KERNELS = ("json", "regex", "sqlite", "zlib", "decimal", "heap", "ast", "csv")
 
 
+def _child_env() -> dict:
+    """Minimal env; LD_LIBRARY_PATH is passed through (identically for both sides) because the lambda10 baseline links the
+    toolchain env's shared libs (protocol amendment 1); bytecode writes are off."""
+    env = {"PATH": os.environ.get("PATH", ""), "LC_ALL": "C", "PYTHONHASHSEED": "0", "PYTHONDONTWRITEBYTECODE": "1"}
+    if os.environ.get("LD_LIBRARY_PATH"):
+        env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
+    return env
+
+
 def _run(py: str, args: list[str]) -> tuple[float, float, str, int]:
     t0 = time.perf_counter()
     p = subprocess.Popen([py, *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-                         env={"PATH": os.environ.get("PATH", ""), "LC_ALL": "C", "PYTHONHASHSEED": "0"})
+                         env=_child_env())
     out = p.stdout.read()
     _, status, ru = os.wait4(p.pid, 0)
     return (time.perf_counter() - t0) * 1000.0, float(ru.ru_maxrss), out, os.waitstatus_to_exitcode(status)

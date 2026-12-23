@@ -67,8 +67,10 @@ if [ "$DRY" = 1 ]; then echo "+ (cd '$BASE' && sha256sum -c --quiet ../MANIFEST.
 echo "== isolated copied workspace"
 run timeout -k 10 120 "$PY" -c "from research.v1_scale.snugpy.live_backend import quota_ok; import sys; ok, used = quota_ok('/dev/shm/snugpy-flagship', 700); sys.exit(0 if ok else 3)"
 run timeout -k 10 600 "$PY" -c "from research.v1_scale.snugpy.live_backend import copy_workspace; copy_workspace('$BASE', '$SHM/ws')"
-ENVV=(env -i PATH="$TC/bin:/usr/bin:/bin" LC_ALL=C HOME="$SHM/home" TMPDIR="$SHM/tmp" PYTHONPATH="$SHM/ws" PYTHONDONTWRITEBYTECODE=1 SNUGPY_COMMIT="$COMMIT")
-ENVS=(env -i PATH="/usr/bin:/bin" LC_ALL=C HOME="$SHM/home" TMPDIR="$SHM/tmp" PYTHONDONTWRITEBYTECODE=1)  # for the built python: no PYTHONPATH
+# Protocol amendment 1 (NON-PRODUCTION): lambda10 has no Debian-12 -dev libs, so static-lean uses external_libs=conda (toolchain env).
+run timeout -k 10 60 "$PY" -m research.v1_scale.snugpy.baseline_patch "$SHM/ws" "$SHM/baseline-patch.json"
+ENVV=(env -i PATH="$TC/bin:/usr/bin:/bin" LC_ALL=C HOME="$SHM/home" TMPDIR="$SHM/tmp" PYTHONPATH="$SHM/ws" PYTHONDONTWRITEBYTECODE=1 SNUGPY_COMMIT="$COMMIT" SNUGPY_CONDA_PREFIX="$TC" LD_LIBRARY_PATH="$TC/lib")
+ENVS=(env -i PATH="/usr/bin:/bin" LC_ALL=C HOME="$SHM/home" TMPDIR="$SHM/tmp" PYTHONDONTWRITEBYTECODE=1 LD_LIBRARY_PATH="$TC/lib")  # for the built python: no PYTHONPATH
 STATIC="$SHM/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3"
 run mkdir -p "$SHM/home" "$SHM/tmp"
 WRAP=(taskset -c "$BUILD_CORES" nice -n 19 ionice -c3)
@@ -84,6 +86,7 @@ if ! run bash -c "set -o pipefail; cd '$SHM/ws' && /usr/bin/time -v ${WRAP[*]} t
   fail "build step failed (see $OUT/build.log)" 4
 fi
 run tail -3 "$OUT/build.log"
+if [ "$DRY" != 1 ]; then cp "$SHM/baseline-patch.json" "$OUT/baseline-patch.json"; fi
 if [ "$DRY" != 1 ]; then
   [ -n "$WATCH" ] && kill "$WATCH" 2>/dev/null || true
   [ ! -e "$OUT/quota-kill.txt" ] || fail "/dev/shm cap exceeded during the build" 5
@@ -98,7 +101,7 @@ for i in 1 2 3; do
 done
 echo "== noise floor: baseline-vs-baseline, two sessions (cores $TIME_CORES, after the build)"
 for s in s0 s1; do
-  run taskset -c "$TIME_CORES" timeout -k 30 1800 "$PY" -m research.v1_scale.snugpy.timing_ab --cand "$STATIC" \
+  run env LD_LIBRARY_PATH="$TC/lib" taskset -c "$TIME_CORES" timeout -k 30 1800 "$PY" -m research.v1_scale.snugpy.timing_ab --cand "$STATIC" \
       --base "$STATIC" --pairs 10 --workloads dev --out "$OUT/noise-$s.json" || fail "noise session $s failed" 6
 done
 echo "== held-out kit: record checksums on baseline-ref (3.14.9) and compare with the kit's EXPECTED (3.12 values)"
