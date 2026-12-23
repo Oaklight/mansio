@@ -1,0 +1,186 @@
+{
+ "passed": true,
+ "n_calls": 12,
+ "n_planned": 12,
+ "luna_pattern": "OOOOOOOO",
+ "calls": [
+  {
+   "i": 0,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 5,
+   "lat_s": 2.868,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 1,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 4,
+   "lat_s": 1.626,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 2,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 16,
+   "lat_s": 2.099,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 3,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 4,
+   "lat_s": 1.998,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 4,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 15,
+   "lat_s": 2.468,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 5,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 4,
+   "lat_s": 1.167,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 6,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 5,
+   "lat_s": 1.941,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 7,
+   "model": "mansio/gpt-6-luna",
+   "status": 200,
+   "ok": true,
+   "in": 13,
+   "out": 4,
+   "lat_s": 1.446,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 8,
+   "model": "mansio/claude-haiku-5.5",
+   "status": 200,
+   "ok": true,
+   "in": 18,
+   "out": 4,
+   "lat_s": 2.058,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 9,
+   "model": "mansio/claude-haiku-5.5",
+   "status": 200,
+   "ok": true,
+   "in": 18,
+   "out": 4,
+   "lat_s": 1.071,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 10,
+   "model": "mansio/gemini-3.5-flash-lite",
+   "status": 200,
+   "ok": true,
+   "in": 7,
+   "out": 1,
+   "lat_s": 1.257,
+   "empty_text": false,
+   "anomaly": null
+  },
+  {
+   "i": 11,
+   "model": "mansio/gemini-3.5-flash-lite",
+   "status": 200,
+   "ok": true,
+   "in": 7,
+   "out": 1,
+   "lat_s": 1.207,
+   "empty_text": false,
+   "anomaly": null
+  }
+ ],
+ "ledger_after": {
+  "reservation_kept_calls": 0,
+  "reservation_kept_out_tokens": 0,
+  "total_usd": 0.100616,
+  "cap_usd": 1.0,
+  "tokens_in_committed": 154,
+  "tokens_out_reasoning_committed": 84,
+  "token_caps": [
+   25000,
+   56000
+  ],
+  "enforced_cap_usd": 0.9,
+  "by_model": {
+   "mansio/gpt-6-luna": {
+    "calls": 8,
+    "in": 104,
+    "out": 57,
+    "cached": 0,
+    "reasoning": 17,
+    "usd": 0.10059889999999999,
+    "non200": 0,
+    "preload_calls": 1
+   },
+   "mansio/claude-haiku-5.5": {
+    "calls": 2,
+    "in": 36,
+    "out": 8,
+    "cached": 0,
+    "reasoning": 0,
+    "usd": 7.599999999999999e-06,
+    "non200": 0,
+    "preload_calls": 0
+   },
+   "mansio/gemini-3.5-flash-lite": {
+    "calls": 2,
+    "in": 14,
+    "out": 2,
+    "cached": 0,
+    "reasoning": 0,
+    "usd": 9.2e-06,
+    "non200": 0,
+    "preload_calls": 0
+   }
+  }
+ },
+ "t": "2026-12-23T08:33:06Z"
+}

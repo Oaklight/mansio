@@ -1,0 +1,17 @@
+2026-12-23T08:32:37Z queued frozen=7e54e53621c5ecb28a7c6e9b5feda5c72a7eddec waiting for key
+2026-12-23T08:32:44Z recovery gate load=3.59 3.07 3.33
+recovery passed=True luna=OOOOOOOO calls=12/12
+2026-12-23T08:33:06Z recovery rc=0
+2026-12-23T08:33:06Z start arm S load=4.01 3.19 3.37
+{"arm": "S", "end_reason": "all_done", "wall_s": 53.04, "acked": 12, "verified": 12, "empty_acks": 0, "calls": 12, "releases": 0, "inflight_max": 1, "children_left_running": 0}
+2026-12-23T08:34:00Z arm S end_reason=all_done verified=12
+2026-12-23T08:34:00Z start arm P4 load=4.11 3.37 3.42
+{"arm": "P4", "end_reason": "all_done", "wall_s": 19.53, "acked": 12, "verified": 12, "empty_acks": 0, "calls": 12, "releases": 0, "inflight_max": 4, "children_left_running": 0}
+2026-12-23T08:34:21Z arm P4 end_reason=all_done verified=12
+2026-12-23T08:34:21Z start arm H4 load=4.98 3.64 3.51
+{"arm": "H4", "end_reason": "all_done", "wall_s": 16.52, "acked": 12, "verified": 12, "empty_acks": 0, "calls": 12, "releases": 0, "inflight_max": 4, "children_left_running": 0}
+2026-12-23T08:34:38Z arm H4 end_reason=all_done verified=12
+2026-12-23T08:34:38Z start arm H4x load=4.76 3.67 3.52
+{"arm": "H4x", "end_reason": "all_done", "wall_s": 30.53, "acked": 12, "verified": 12, "empty_acks": 0, "calls": 12, "releases": 0, "inflight_max": 3, "children_left_running": 0}
+2026-12-23T08:35:10Z arm H4x end_reason=all_done verified=12
+2026-12-23T08:35:10Z C0B2_DONE
