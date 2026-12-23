@@ -22,13 +22,15 @@ from research.v1_scale.stage_c.client import BudgetExceeded, governed_chat, http
 from research.v1_scale.stage_c.ledger import Governor, load_prices
 
 ROUTES = {
-    "luna": "anl/gpt-6-luna",
-    "haiku": "anl/claude-haiku-5.5",
-    "flashlite": "anl/gemini-3.5-flash-lite",
-    "flash38": "anl/gemini-3.8-flash",  # comparator
+    "luna": "mansio/gpt-6-luna",
+    "haiku": "mansio/claude-haiku-5.5",
+    "flashlite": "mansio/gemini-3.5-flash-lite",
+    "flash38": "mansio/gemini-3.8-flash",  # comparator
 }
-SMOKE = {"anl/gpt-6-luna": (14, 14), "anl/claude-haiku-5.5": (18, 3),
-         "anl/gemini-3.5-flash-lite": (9, 2), "anl/gemini-3.8-flash": (9, 2)}  # owner-reported tokens
+SMOKE = {"mansio/gpt-6-luna": (14, 14), "mansio/claude-haiku-5.5": (18, 3),
+         "mansio/gemini-3.5-flash-lite": (9, 2), "mansio/gemini-3.8-flash": (9, 2)}  # owner-reported tokens
+# integrator options for later stages (not used in C0; owner-listed): routes only, no calls
+INTEGRATOR_OPTIONS = ("mansio/gpt-6.2-sol", "mansio/claude-sonnet-5.5", "mansio/gemini-4-hydrogen")
 MAX_TOKENS = 2048
 
 

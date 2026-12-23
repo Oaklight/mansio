@@ -12,6 +12,11 @@ demonstrative; no browser handoff; no quota circumvention). Free-model Stage B r
 4. Whether CLI harnesses (subscription accounts) are in scope; if so they run inside their own quota, never rotated.
 5. Destination of "send verified results to paper" (file path or repo) — `未确认`.
 
+Routes (Rosetta catalog, `mansio/` prefix): workers `mansio/gpt-6-luna`, `mansio/claude-haiku-5.5`,
+`mansio/gemini-3.5-flash-lite`; comparator `mansio/gemini-3.8-flash`; integrator options (not used in C0)
+`mansio/gpt-6.2-sol`, `mansio/claude-sonnet-5.5`, `mansio/gemini-4-hydrogen`. Alias smoke checks are owned by the
+owner and are not repeated here. The C0 cost gate (verified price file, hard cap incl. probes) is unchanged.
+
 ## 1. Model tiers (three roles, by price class)
 | Tier | Role | Class | Share of calls |
 |---|---|---|---|

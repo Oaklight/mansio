@@ -9,7 +9,7 @@ from research.v1_scale.stage_c.dry import fake_transport
 from research.v1_scale.stage_c.ledger import BudgetExceeded, Governor, PriceError, load_prices
 from research.v1_scale.stage_c.run_c0 import ROUTES, check
 
-M = "anl/test-model"
+M = "mansio/test-model"
 
 
 def prices(tmp_path, verified=True):
@@ -83,4 +83,4 @@ def test_reference_solutions_pass_and_mutants_fail():
 
 
 def test_routes_are_the_four_owner_routes():
-    assert set(ROUTES.values()) == {"anl/gpt-6-luna", "anl/claude-haiku-5.5", "anl/gemini-3.5-flash-lite", "anl/gemini-3.8-flash"}
+    assert set(ROUTES.values()) == {"mansio/gpt-6-luna", "mansio/claude-haiku-5.5", "mansio/gemini-3.5-flash-lite", "mansio/gemini-3.8-flash"}
