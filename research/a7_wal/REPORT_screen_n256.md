@@ -50,3 +50,14 @@ All 11 cells: drained, 3072/3072 verified, 0 wrong results, 0 dependency violati
 Per the preregistered rule (Amendment 1), no variant moves commit tail, WAL size or RSS by >= 20% in a good direction, so no confirmation run (H=0, 3 seeds) and no production
 change are justified. The N=512 screen is dropped because the coordinator's wlock v2 result showed that N=512 can drain with the same FULL/WAL settings. FULL durability
 is unchanged. Open limits: one seed, one host window, N=256 only, `ckthread` arms did not exercise an active checkpointer, WAL size at N=512+ not measured.
+
+## Evidence integrity
+- All 16 raw files (11 cell JSONs, `screen-n256-r2.log`, 4 `INVALID-*` logs) were hashed on lambda10 (`REMOTE_SHA256SUMS`) and in this repo after copying; every hash matches (checked 2026-12-23).
+  `SHA256SUMS` in the results directory covers the repo copies plus `SUMMARY.txt`. The per-shard `events.json.gz` archives stay on lambda10 (`/var/tmp/pding/a7/work-wal/events`) and are not in git;
+  each cell JSON records their sha256 (`events_sha256`).
+- Provenance file on lambda10: `/var/tmp/pding/a7/trees/wal-e8f2e0d1/PROVENANCE.txt`. Cell JSON `provenance.git_head/src_tree` are empty because the tree was a `git archive` without `.git`; use the hashes above.
+- The `a7` block in each cell JSON is written by `research/a7_wal/run.py` (commit timing, 1 Hz WAL size); `stock` has no `a7` shard counters by design.
+
+## Protocol as run (no deviation except the listed bug fixes)
+`research/a7_wal/PREREGISTRATION.md` plus Amendment 1; cells shuffled with seed 20261223; seed 20261201; N=256, H=20N, poll 20 ms, lease 8 s, `mansio` system, shards K=8, cap 150 s.
+Deviations: (a) N=512 screening dropped before running (coordinator evidence); (b) H=0 and 3-seed confirmation not run because no variant passed the screen; (c) suite checker bugs described above, fixed in `e8f2e0d1` and `4de4b318`, never affected cell execution.
