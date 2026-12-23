@@ -29,6 +29,7 @@ created and kept owner-only (mode ``0600``).
 
 from __future__ import annotations
 
+import collections
 import fcntl
 import os
 import random
@@ -45,25 +46,55 @@ from typing import Self
 
 MAILBOX_SCHEMA_VERSION = 1
 
-# Cross-process writer gate (advisory flock on a sidecar file). Waiters poll with a jittered
-# exponential backoff between these bounds; threads of one process do not poll at all (see _PathGate).
-_GATE_POLL_MIN_S = 0.0002
-_GATE_POLL_MAX_S = 0.005
+# Cross-process writer gate (advisory flock on a sidecar file). The poll interval is constant with jitter, like the
+# SQLite retry loop it replaces: a growing backoff would make the longest waiter the least likely to win.
+_GATE_RETRY_BASE_S = 0.0005
+_GATE_RETRY_JITTER_S = 0.0015
 
 
 class _PathGate:
-    """Process-wide writer admission for one database file.
+    """Process-wide, strictly FIFO writer admission for one database file.
 
     Many ``Mailbox`` connections in one process (one per agent thread) would otherwise all retry
     ``BEGIN IMMEDIATE`` every millisecond; those wake-ups compete for the GIL with the one thread that
-    holds the SQLite write lock and stretch its hold time. Here the threads block on a plain lock
-    instead (no polling), so at most one thread per process contends in the kernel/SQLite.
+    holds the SQLite write lock and stretch its hold time. Threads instead queue here and block (no polling).
+    ``release`` hands ownership directly to the longest waiter, so a newly arriving thread cannot barge ahead
+    of one that has been waiting (a plain ``threading.Lock`` allows that and starved waiters for seconds).
     """
 
-    __slots__ = ("__weakref__", "lock")
+    __slots__ = ("__weakref__", "_held", "_m", "_q")
 
     def __init__(self) -> None:
-        self.lock = threading.Lock()
+        self._m = threading.Lock()
+        self._q: collections.deque[threading.Event] = collections.deque()
+        self._held = False
+
+    def acquire(self, timeout: float) -> bool:
+        with self._m:
+            if not self._held and not self._q:
+                self._held = True
+                return True
+            ev = threading.Event()
+            self._q.append(ev)
+        if ev.wait(max(timeout, 0.0)):
+            return True  # release() handed ownership to us
+        with self._m:
+            if ev.is_set():  # handed over just as the wait timed out: we own it
+                return True
+            self._q.remove(ev)
+            return False
+
+    def release(self) -> None:
+        with self._m:
+            if self._q:
+                self._q.popleft().set()  # ownership passes; ``_held`` stays True
+            else:
+                self._held = False
+
+    def reset_after_fork(self) -> None:
+        self._m = threading.Lock()
+        self._q = collections.deque()
+        self._held = False
 
 
 _GATES: weakref.WeakValueDictionary[str, _PathGate] = weakref.WeakValueDictionary()
@@ -84,7 +115,7 @@ def _reset_gates_after_fork() -> None:
     global _GATES_GUARD
     _GATES_GUARD = threading.Lock()
     for gate in list(_GATES.values()):
-        gate.lock = threading.Lock()
+        gate.reset_after_fork()
 
 
 os.register_at_fork(after_in_child=_reset_gates_after_fork)
@@ -564,9 +595,8 @@ class Mailbox:
         gate, fd = self._gate, self._gate_fd
         if gate is None or fd is None:
             return
-        if not gate.lock.acquire(timeout=max(deadline - time.monotonic(), 0.0)):
+        if not gate.acquire(max(deadline - time.monotonic(), 0.0)):
             raise sqlite3.OperationalError("database is locked")
-        delay = _GATE_POLL_MIN_S
         try:
             while True:
                 try:
@@ -577,10 +607,11 @@ class Mailbox:
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
                         raise sqlite3.OperationalError("database is locked") from None
-                    time.sleep(min(remaining, delay * (0.5 + self._retry_rng.random())))
-                    delay = min(delay * 1.5, _GATE_POLL_MAX_S)
+                    time.sleep(
+                        min(remaining, _GATE_RETRY_BASE_S + self._retry_rng.random() * _GATE_RETRY_JITTER_S)
+                    )
         except BaseException:
-            gate.lock.release()
+            gate.release()
             raise
 
     def _release_gate(self) -> None:
@@ -589,7 +620,7 @@ class Mailbox:
             try:
                 fcntl.flock(self._gate_fd, fcntl.LOCK_UN)
             finally:
-                self._gate.lock.release()
+                self._gate.release()
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:

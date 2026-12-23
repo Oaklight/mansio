@@ -30,3 +30,12 @@ seeing candidate data; any deviation is listed as an amendment with its reason.
 ## Reporting limits
 One host, shared-load window (load average recorded per cell, other tenants unconfirmed), 3 seeds, thread-per-agent
 harness, fixed 2 s mean work. Results apply to this workload family. No general-superiority claim. Not exactly-once.
+
+## Amendment A1 (2026-12-23, before any v3 data)
+Disclosure: wlock v2 failed X3 at N=128 (see `NEGATIVE_RESULTS.md`); a partial, still-running N=512 block (1 seed per arm)
+was also looked at before it finished (main collapsed, v2 drained). v3 was designed after seeing those data: strict FIFO
+hand-off in-process (no barging) and a constant jittered cross-process poll (no exponential backoff).
+Thresholds X1-X4 and the decision rule are unchanged. To limit forking paths, v3 is evaluated on the original seeds
+(20261222-24) AND on a fresh confirmation seed set (20261225-27) at N=128 and N=256 (H=0 and 20/agent), main re-run
+interleaved in the same blocks; X3 must hold on both sets. N=512/1024 for v3 run only if X3 holds. v2's results stay in the
+record. Both versions are reported; only a version that satisfies the rule can be merged.

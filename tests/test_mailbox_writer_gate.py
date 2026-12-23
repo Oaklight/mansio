@@ -198,10 +198,13 @@ def test_forked_child_is_not_blocked_by_a_lock_held_in_the_parent(tmp_path):
     held = threading.Event()
     stop = threading.Event()
 
-    def hold():  # a parent thread owns the in-process lock when fork happens
-        with gate.lock:
+    def hold():  # a parent thread owns the in-process gate when fork happens
+        assert gate.acquire(5)
+        try:
             held.set()
             stop.wait(10)
+        finally:
+            gate.release()
 
     t = threading.Thread(target=hold)
     t.start()
@@ -247,3 +250,94 @@ def test_gate_registry_does_not_keep_closed_mailboxes_alive(tmp_path):
     del box
     gc.collect()
     assert key not in mbx._GATES
+
+
+# -- v3: strictly FIFO hand-off (a plain Lock let late arrivals barge and starved waiters) -----------------
+
+
+def test_gate_hands_off_in_strict_arrival_order():
+    import time as _t
+
+    import mansio_v1.mailbox as mbx
+
+    gate = mbx._PathGate()
+    assert gate.acquire(1)
+    order, ready = [], []
+
+    def waiter(i):
+        ready.append(i)
+        assert gate.acquire(10)
+        order.append(i)
+        gate.release()
+
+    threads = []
+    for i in range(12):
+        t = threading.Thread(target=waiter, args=(i,))
+        t.start()
+        while len(ready) <= i:  # arrival order is made deterministic
+            _t.sleep(0.001)
+        _t.sleep(0.01)  # let it block in acquire() before the next arrives
+        threads.append(t)
+    gate.release()
+    for t in threads:
+        t.join(10)
+    assert order == list(range(12))
+
+
+def test_gate_late_arrival_cannot_barge_ahead_of_a_waiter():
+    import time as _t
+
+    import mansio_v1.mailbox as mbx
+
+    gate = mbx._PathGate()
+    assert gate.acquire(1)
+    got = []
+    first = threading.Thread(target=lambda: (gate.acquire(10), got.append("first"), gate.release()))
+    first.start()
+    _t.sleep(0.05)  # `first` is queued
+    gate.release()  # ownership passes to `first` immediately
+    assert gate.acquire(0.0) is False  # a newcomer cannot take it while `first` is waking up
+    first.join(5)
+    assert got == ["first"]
+    assert gate.acquire(1)  # free afterwards
+    gate.release()
+
+
+def test_gate_timeout_removes_the_waiter_and_keeps_the_queue_consistent():
+    import mansio_v1.mailbox as mbx
+
+    gate = mbx._PathGate()
+    assert gate.acquire(1)
+    assert gate.acquire(0.05) is False  # times out, must leave the queue
+    assert not gate._q
+    gate.release()
+    assert gate.acquire(0.05)  # still usable; nothing was lost or double-granted
+    gate.release()
+
+
+def test_gate_handoff_race_with_timeout_never_loses_or_duplicates_ownership():
+    import mansio_v1.mailbox as mbx
+
+    gate = mbx._PathGate()
+    inside = [0]
+    peak = [0]
+    guard = threading.Lock()
+
+    def work():
+        for _ in range(200):
+            if gate.acquire(0.001):  # short timeouts provoke hand-off/timeout races
+                with guard:
+                    inside[0] += 1
+                    peak[0] = max(peak[0], inside[0])
+                with guard:
+                    inside[0] -= 1
+                gate.release()
+
+    ts = [threading.Thread(target=work) for _ in range(8)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join(30)
+    assert peak[0] == 1
+    assert gate.acquire(1)  # not left held by a lost hand-off
+    gate.release()
