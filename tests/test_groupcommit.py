@@ -66,10 +66,8 @@ def test_batch_shares_one_commit_and_results_are_durable(db: str) -> None:
         claims = _claims(mb, 8)
     gate = threading.Event()
     results: dict[int, object] = {}
-    # Hold the committer inside the first batch so the rest queue behind it.
-    with GroupCommitter(
-        db, config=GroupCommitConfig(window_ms=200, max_batch=8)
-    ) as gc:
+    # Long window + max_batch == 8: the batch closes only when all 8 arrived.
+    with GroupCommitter(db, config=_one_batch(8)) as gc:
         def run(i: int) -> None:
             gate.wait()
             results[i] = gc.ack(claims[i], result=f"r{i}")
@@ -81,8 +79,8 @@ def test_batch_shares_one_commit_and_results_are_durable(db: str) -> None:
         for t in ts:
             t.join()
         assert gc.stats.ops == 8
-        assert gc.stats.batches < 8  # fewer commits than ops
-        assert gc.stats.max_batch_seen > 1
+        assert gc.stats.batches == 1  # one commit for eight ops
+        assert gc.stats.max_batch_seen == 8
     with Mailbox(db) as mb:
         for i in range(8):
             m = mb.get(f"m{i}")
@@ -238,13 +236,13 @@ def test_crash_before_commit_leaves_claims_recoverable(db: str, tmp_path: Path) 
             mb.ack(claims[0])
 
 
-def test_close_fails_queued_ops_and_rejects_new(db: str) -> None:
+def test_closed_committer_rejects_new_ops(db: str) -> None:
+    from mansio_v1.mailbox import MailboxError
+
     with Mailbox(db) as mb:
         (c,) = _claims(mb, 1)
     gc = GroupCommitter(db)
     gc.close()
-    from mansio_v1.mailbox import MailboxError
-
     with pytest.raises(MailboxError):
         gc.ack(c)
 
@@ -404,3 +402,43 @@ def test_forked_child_fails_fast_and_queue_rebuilds_its_committer(tmp_path: Path
     os.waitpid(pid, 0)
     assert status == b"\x00"
     q.close()
+
+
+def test_close_of_stuck_committer_fails_queued_ops_and_thread_exits_when_unstuck(
+    db: str,
+) -> None:
+    from mansio_v1.mailbox import MailboxError
+
+    with Mailbox(db) as mb:
+        first, second = _claims(mb, 2)
+    release = threading.Event()
+    entered = threading.Event()
+
+    def stall() -> None:
+        entered.set()
+        release.wait(30)
+
+    gc = GroupCommitter(db, busy_timeout_ms=300, submit_margin_s=0.3, before_commit=stall)
+    errs: dict[str, object] = {}
+
+    def call(name: str, claim: object) -> None:
+        try:
+            gc.ack(claim)  # type: ignore[arg-type]
+        except Exception as exc:  # noqa: BLE001
+            errs[name] = exc
+
+    t1 = threading.Thread(target=call, args=("first", first))
+    t1.start()
+    assert entered.wait(5)
+    t2 = threading.Thread(target=call, args=("second", second))
+    t2.start()
+    time.sleep(0.1)  # second is queued behind the stuck batch
+    gc.close()  # bounded join, then fails what is queued
+    t1.join(5)
+    t2.join(5)
+    assert isinstance(errs.get("second"), MailboxError)
+    with pytest.raises(MailboxError):
+        gc.ack(second)  # closed
+    release.set()
+    gc._thread.join(5)
+    assert not gc._thread.is_alive()  # the stop marker was restored

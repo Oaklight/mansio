@@ -200,6 +200,10 @@ class GroupCommitter:
             self._q.put(_STOP)
         self._thread.join(timeout=self._wait_s)
         self._drain_failed()  # a stuck committer must not strand queued callers
+        if self._thread.is_alive():
+            # The drain may have consumed the stop marker; put it back so the
+            # thread exits instead of blocking on an empty queue once unstuck.
+            self._q.put(_STOP)
 
     def __enter__(self) -> Self:
         return self
