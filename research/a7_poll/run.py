@@ -22,15 +22,18 @@ def main() -> None:
     orig_matrix = runner.matrix
 
     def matrix(block):
-        if block == "a7":  # matched A/B: baseline vs hub variants, N=256/512/1024, H=0 and 20N
-            cells = [
-                runner.Cell(s, n, seed, h)
-                for n in (256, 512, 1024)
-                for s in ("mansio", "mansio_hub", "mansio_hub_thr")
-                for h in (0, 20)
-                for seed in runner.SEEDS[:2]
-            ]
-            import random
+        import random
+
+        C, S = runner.Cell, runner.SEEDS
+        cells = []
+        if block == "a7_main":  # prereg X2/X3: main vs hub, N=128..1024, H=0 and 20N, 3 seeds
+            cells = [C(s, n, seed, h) for n in (128, 256, 512, 1024) for s in ("mansio", "mansio_hub")
+                     for h in ((0,) if n == 128 else (0, 20)) for seed in S]
+        elif block == "a7_ablate":  # hub with work on threads (separates polling from work threads), H=0
+            cells = [C(s, n, seed, 0) for n in (256, 512, 1024) for s in ("mansio_hub", "mansio_hub_thr") for seed in S]
+        elif block == "a7_faults":  # prereg X1 fault block: crash and pause with the hub
+            cells = [C("mansio_hub", 128, seed, 0, fault=f) for f in ("crash", "pause") for seed in S]
+        if cells:
             random.Random(20261223).shuffle(cells)
             return cells
         return orig_matrix(block)
