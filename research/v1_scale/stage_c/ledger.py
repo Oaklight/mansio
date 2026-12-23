@@ -61,7 +61,10 @@ def cost_usd(p: Price, n_in: int, n_out: int, n_cached: int = 0) -> float:
 class Governor:
     """cap_usd is the hard total including probes/preloads; margin shrinks the enforced cap."""
 
-    def __init__(self, ledger_path: str, cap_usd: float, prices: dict[str, Price], margin: float = 0.10):
+    def __init__(self, ledger_path: str, cap_usd: float, prices: dict[str, Price], margin: float = 0.10,
+                 max_in_tokens: int | None = None, max_out_tokens: int | None = None):
+        self.max_in_tokens = max_in_tokens  # price-independent caps (out includes reasoning)
+        self.max_out_tokens = max_out_tokens
         self.path = ledger_path
         self.lock_path = ledger_path + ".lock"
         self.cap = cap_usd
@@ -96,6 +99,23 @@ class Governor:
                 tot += s["usd"] if s else r["usd"]  # unsettled reservation stays fully charged
         return tot
 
+    @staticmethod
+    def token_use(rows: list[dict]) -> tuple[int, int]:
+        """(input, output+reasoning) tokens: settled usage where known, else the reservation's worst case."""
+        settled = {r["id"]: r for r in rows if r["k"] == "settle"}
+        ti = to = 0
+        for r in rows:
+            if r["k"] != "reserve":
+                continue
+            s = settled.get(r["id"])
+            if s and s.get("in") is not None:
+                ti += s["in"]
+                to += (s["out"] or 0) + (s.get("reasoning") or 0)
+            else:
+                ti += r.get("est_in", 0)
+                to += r.get("max_out", 0)
+        return ti, to
+
     def spent(self) -> float:
         f = self._with_lock()
         try:
@@ -122,11 +142,17 @@ class Governor:
         usd = cost_usd(p, est_in_tokens(prompt_text), max_out)
         f = self._with_lock()
         try:
-            if self.committed(self._rows()) + usd > self.enforced:
+            rows = self._rows()
+            if self.committed(rows) + usd > self.enforced:
                 raise BudgetExceeded(f"cap {self.cap} (enforced {self.enforced:.4f}) would be exceeded")
+            ei = est_in_tokens(prompt_text)
+            ti, to = self.token_use(rows)
+            if (self.max_in_tokens is not None and ti + ei > self.max_in_tokens) or (
+                    self.max_out_tokens is not None and to + max_out > self.max_out_tokens):
+                raise BudgetExceeded(f"token cap would be exceeded (in {ti}+{ei}, out {to}+{max_out})")
             rid = uuid.uuid4().hex[:12]
             self._append({"k": "reserve", "id": rid, "t": time.time(), "model": model, "usd": usd,
-                          "max_out": max_out, "tag": tag})
+                          "est_in": ei, "max_out": max_out, "tag": tag})
             return rid, usd
         finally:
             f.close()
@@ -183,5 +209,8 @@ class Governor:
                 else:
                     d["usd"] += r["usd"]
                     d["non200"] += 1
+        ti, to = self.token_use(rows)
         return {"total_usd": round(self.committed(rows), 6), "cap_usd": self.cap,
+                "tokens_in_committed": ti, "tokens_out_reasoning_committed": to,
+                "token_caps": [self.max_in_tokens, self.max_out_tokens],
                 "enforced_cap_usd": self.enforced, "by_model": by}

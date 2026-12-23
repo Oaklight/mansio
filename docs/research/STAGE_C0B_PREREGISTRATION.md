@@ -22,7 +22,7 @@ Wall-clock per arm; launched vs actually in-flight agents (1 s samples); calls, 
 - Added token cap that does not depend on prices: at most 20,000 input and 30,000 output+reasoning tokens for the whole of C0b. Expected use from the C0 profile: about 4 arms x 12-13 calls, about 15k input and 20-25k output tokens. Worst case at a flat 5/25 USD per Mtok is 0.85 USD for C0b alone. Any arm that would pass either cap is not started.
 - The governor reserves `max_tokens` before each call; a failed call without a usable code block is never acked (see code gates).
 
-## Code gates before the first call
+## Code gates before the first call (status 2026-12-23: all three `已完成` offline, `已验证` by `tests/test_stage_c_arms.py`; no live call made)
 1. New Stage C agent and arm runner built on `governed_chat`; unlike the Stage B agent it does not ack on a failed call (the lease handles retry), and the arm runner terminates all children in `finally`.
 2. Offline dry test of all four arms with the fake transport, including a simulated kill, passes.
 3. Reasoning tokens are recorded separately and the estimate is reported both ways (completion only; completion plus reasoning).
