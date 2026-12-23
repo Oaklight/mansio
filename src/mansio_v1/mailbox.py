@@ -628,28 +628,44 @@ class Mailbox:
         is absent, belongs to another recipient, or is not ``pending`` (for
         example dependency-blocked or already claimed).
         """
+        self._check_claim_specific_args(message_id, recipient, owner, lease_ms)
+        with self._tx() as conn:
+            return self._claim_specific_in_tx(
+                conn, message_id, recipient, owner, lease_ms
+            )
+
+    @staticmethod
+    def _check_claim_specific_args(
+        message_id: str, recipient: str, owner: str, lease_ms: int
+    ) -> None:
         _require_text("message_id", message_id)
         _require_text("recipient", recipient)
         _require_text("owner", owner)
         if lease_ms <= 0:
             raise ValueError("lease_ms must be positive")
-        with self._tx() as conn:
-            now = self._now()
-            _recover_in_tx(
-                conn, now, recipient=recipient, max_attempts=self._max_attempts
-            )
-            row = conn.execute(
-                "SELECT id, recipient, status, sender, body, attempt, fence, revision "
-                "FROM mailbox_messages WHERE id = ?",
-                (message_id,),
-            ).fetchone()
-            if (
-                row is None
-                or row["recipient"] != recipient
-                or row["status"] != "pending"
-            ):
-                return None
-            return self._claim_row_in_tx(conn, row, recipient, owner, now, lease_ms)
+
+    def _claim_specific_in_tx(
+        self,
+        conn: sqlite3.Connection,
+        message_id: str,
+        recipient: str,
+        owner: str,
+        lease_ms: int,
+    ) -> Claim | None:
+        now = self._now()
+        self._recover_if_expired(conn, now, recipient)
+        row = conn.execute(
+            "SELECT id, recipient, status, sender, body, attempt, fence, revision "
+            "FROM mailbox_messages WHERE id = ?",
+            (message_id,),
+        ).fetchone()
+        if (
+            row is None
+            or row["recipient"] != recipient
+            or row["status"] != "pending"
+        ):
+            return None
+        return self._claim_row_in_tx(conn, row, recipient, owner, now, lease_ms)
 
     def release(self, claim: Claim) -> Message:
         """Atomically return a live claimed message to ``pending``.
@@ -734,29 +750,110 @@ class Mailbox:
 
     def renew(self, claim: Claim, *, lease_ms: int) -> Claim:
         """Extend a live claim's lease. Advances revision and returns a new Claim."""
+        self._check_renew_args(claim, lease_ms)
+        with self._tx() as conn:
+            return self._renew_in_tx(conn, claim, lease_ms)
+
+    @staticmethod
+    def _check_renew_args(claim: Claim, lease_ms: int) -> None:
         if not isinstance(claim, Claim):
             raise TypeError("claim must be a Claim")
         if lease_ms <= 0:
             raise ValueError("lease_ms must be positive")
-        with self._tx() as conn:
-            now = self._now()
-            row = self._fetch_claim_row(conn, claim.message_id)
-            if row["status"] == "claimed" and now >= row["lease_until_ms"]:
-                raise StaleFence(claim.message_id, "lease_expired")
-            if row["fence"] != claim.fence or row["claim_owner"] != claim.owner:
-                raise StaleFence(claim.message_id, "fenced")
-            if row["status"] != "claimed":
-                raise InvalidTransition(claim.message_id, row["status"], "renew")
-            if row["revision"] != claim.revision:
-                raise RevisionConflict(claim.message_id, claim.revision, row["revision"])
-            new_revision = row["revision"] + 1
-            new_lease_until = now + lease_ms
-            conn.execute(
-                "UPDATE mailbox_messages SET revision = ?, lease_until_ms = ?, updated_at_ms = ? "
-                "WHERE id = ?",
-                (new_revision, new_lease_until, now, claim.message_id),
-            )
-            return replace(claim, revision=new_revision, lease_until_ms=new_lease_until)
+
+    def _renew_in_tx(
+        self, conn: sqlite3.Connection, claim: Claim, lease_ms: int
+    ) -> Claim:
+        now = self._now()
+        row = self._fetch_claim_row(conn, claim.message_id)
+        if row["status"] == "claimed" and now >= row["lease_until_ms"]:
+            raise StaleFence(claim.message_id, "lease_expired")
+        if row["fence"] != claim.fence or row["claim_owner"] != claim.owner:
+            raise StaleFence(claim.message_id, "fenced")
+        if row["status"] != "claimed":
+            raise InvalidTransition(claim.message_id, row["status"], "renew")
+        if row["revision"] != claim.revision:
+            raise RevisionConflict(claim.message_id, claim.revision, row["revision"])
+        new_revision = row["revision"] + 1
+        new_lease_until = now + lease_ms
+        conn.execute(
+            "UPDATE mailbox_messages SET revision = ?, lease_until_ms = ?, updated_at_ms = ? "
+            "WHERE id = ?",
+            (new_revision, new_lease_until, now, claim.message_id),
+        )
+        return replace(claim, revision=new_revision, lease_until_ms=new_lease_until)
+
+    # -- group commit ------------------------------------------------------
+
+    def apply_batch(
+        self,
+        ops: Sequence[Callable[[sqlite3.Connection], object]],
+        *,
+        before_commit: Callable[[], None] | None = None,
+    ) -> list[tuple[bool, object]]:
+        """Run ``ops`` in ONE write transaction with per-operation isolation.
+
+        Each op runs inside its own SAVEPOINT. An op that raises is rolled back
+        alone and reported as ``(False, exception)``; the others still commit.
+        One COMMIT (one fsync under ``synchronous=FULL``) covers every
+        surviving op. If BEGIN or COMMIT fails, nothing is durable and every
+        entry is ``(False, error)``. ``before_commit`` is a test hook that
+        runs after all ops and before COMMIT. Results are meaningful only
+        after this method returns: until COMMIT succeeds nothing is durable,
+        so callers must not acknowledge or notify earlier.
+        """
+        outcomes: list[tuple[bool, object]] = []
+        conn = self._conn
+        try:
+            self._begin_immediate(conn)
+        except sqlite3.Error as exc:
+            return [(False, exc) for _ in ops]
+        try:
+            for op in ops:
+                conn.execute("SAVEPOINT gc_op")
+                try:
+                    value = op(conn)
+                except Exception as exc:  # noqa: BLE001 - isolated per op
+                    conn.execute("ROLLBACK TO gc_op")
+                    conn.execute("RELEASE gc_op")
+                    outcomes.append((False, exc))
+                else:
+                    conn.execute("RELEASE gc_op")
+                    outcomes.append((True, value))
+            if before_commit is not None:
+                before_commit()
+            conn.execute("COMMIT")
+        except BaseException as exc:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            if isinstance(exc, Exception):
+                return [(False, exc) for _ in ops]
+            raise
+        return outcomes
+
+    def op_ack(
+        self,
+        claim: Claim,
+        result: str | None = None,
+        next_messages: Iterable[OutgoingMessage] = (),
+    ) -> Callable[[sqlite3.Connection], Message]:
+        """Build a batchable ACK (+ successors); arguments are checked now."""
+        drafts = self._check_ack_args(claim, result, next_messages)
+        return lambda conn: self._ack_in_tx(conn, claim, result, drafts)
+
+    def op_renew(
+        self, claim: Claim, lease_ms: int
+    ) -> Callable[[sqlite3.Connection], Claim]:
+        self._check_renew_args(claim, lease_ms)
+        return lambda conn: self._renew_in_tx(conn, claim, lease_ms)
+
+    def op_claim_specific(
+        self, message_id: str, recipient: str, owner: str, lease_ms: int
+    ) -> Callable[[sqlite3.Connection], Claim | None]:
+        self._check_claim_specific_args(message_id, recipient, owner, lease_ms)
+        return lambda conn: self._claim_specific_in_tx(
+            conn, message_id, recipient, owner, lease_ms
+        )
 
     # -- ack / supersede -------------------------------------------------
 
@@ -812,6 +909,14 @@ class Mailbox:
         conflicting id/body rolls back the whole transaction. Replaying the
         committed ACK with the same successors returns the stored message.
         """
+        drafts = self._check_ack_args(claim, result, next_messages)
+        with self._tx() as conn:
+            return self._ack_in_tx(conn, claim, result, drafts)
+
+    @staticmethod
+    def _check_ack_args(
+        claim: Claim, result: str | None, next_messages: Iterable[OutgoingMessage]
+    ) -> tuple[OutgoingMessage, ...]:
         if not isinstance(claim, Claim):
             raise TypeError("claim must be a Claim")
         if result is not None:
@@ -826,53 +931,61 @@ class Mailbox:
             _require_text("message_id", draft.message_id)
             if draft.message_id == claim.message_id:
                 raise IdConflict(draft.message_id)
-        with self._tx() as conn:
-            now = self._now()
-            row = self._fetch_claim_row(conn, claim.message_id)
-            if (
-                row["status"] == "acked"
-                and row["fence"] == claim.fence
-                and row["claim_owner"] == claim.owner
-            ):
-                self._validate_acked_replay(conn, drafts)
-                return _message_from_row(row)
-            self._require_live_claim(conn, claim, operation="ack")
-            for draft in drafts:
-                existing = conn.execute(
-                    "SELECT * FROM mailbox_messages WHERE id = ?",
-                    (draft.message_id,),
-                ).fetchone()
-                if existing is not None:
-                    if (
-                        existing["recipient"] != draft.recipient
-                        or existing["sender"] != draft.sender
-                        or existing["body"] != draft.body
-                    ):
-                        raise IdConflict(draft.message_id)
-                    continue
-                conn.execute(
-                    "INSERT INTO mailbox_messages ("
-                    "id, recipient, sender, body, status, revision, attempt, fence, "
-                    "created_at_ms, updated_at_ms"
-                    ") VALUES (?, ?, ?, ?, 'pending', 1, 0, 0, ?, ?)",
-                    (
-                        draft.message_id,
-                        draft.recipient,
-                        draft.sender,
-                        draft.body,
-                        now,
-                        now,
-                    ),
-                )
-            conn.execute(
-                "UPDATE mailbox_messages SET status = 'acked', revision = revision + 1, "
-                "acked_at_ms = ?, updated_at_ms = ?, result = ? WHERE id = ?",
-                (now, now, result, claim.message_id),
-            )
-            updated = conn.execute(
-                "SELECT * FROM mailbox_messages WHERE id = ?", (claim.message_id,)
+        return drafts
+
+    def _ack_in_tx(
+        self,
+        conn: sqlite3.Connection,
+        claim: Claim,
+        result: str | None,
+        drafts: tuple[OutgoingMessage, ...],
+    ) -> Message:
+        now = self._now()
+        row = self._fetch_claim_row(conn, claim.message_id)
+        if (
+            row["status"] == "acked"
+            and row["fence"] == claim.fence
+            and row["claim_owner"] == claim.owner
+        ):
+            self._validate_acked_replay(conn, drafts)
+            return _message_from_row(row)
+        self._require_live_claim(conn, claim, operation="ack")
+        for draft in drafts:
+            existing = conn.execute(
+                "SELECT * FROM mailbox_messages WHERE id = ?",
+                (draft.message_id,),
             ).fetchone()
-            return _message_from_row(updated)
+            if existing is not None:
+                if (
+                    existing["recipient"] != draft.recipient
+                    or existing["sender"] != draft.sender
+                    or existing["body"] != draft.body
+                ):
+                    raise IdConflict(draft.message_id)
+                continue
+            conn.execute(
+                "INSERT INTO mailbox_messages ("
+                "id, recipient, sender, body, status, revision, attempt, fence, "
+                "created_at_ms, updated_at_ms"
+                ") VALUES (?, ?, ?, ?, 'pending', 1, 0, 0, ?, ?)",
+                (
+                    draft.message_id,
+                    draft.recipient,
+                    draft.sender,
+                    draft.body,
+                    now,
+                    now,
+                ),
+            )
+        conn.execute(
+            "UPDATE mailbox_messages SET status = 'acked', revision = revision + 1, "
+            "acked_at_ms = ?, updated_at_ms = ?, result = ? WHERE id = ?",
+            (now, now, result, claim.message_id),
+        )
+        updated = conn.execute(
+            "SELECT * FROM mailbox_messages WHERE id = ?", (claim.message_id,)
+        ).fetchone()
+        return _message_from_row(updated)
 
     @staticmethod
     def _validate_acked_replay(
@@ -1124,3 +1237,12 @@ class Mailbox:
         if row is None:
             return None
         return self._claim_row_in_tx(conn, row, recipient, owner, now, lease_ms)
+
+    def op_claim_first_of(
+        self, message_ids: Sequence[str], recipient: str, owner: str, lease_ms: int
+    ) -> Callable[[sqlite3.Connection], Claim | None]:
+        self._check_claim_first_of_args(message_ids, recipient, owner, lease_ms)
+        ids = tuple(message_ids)
+        return lambda conn: self._claim_first_of_in_tx(
+            conn, ids, recipient, owner, lease_ms
+        )
