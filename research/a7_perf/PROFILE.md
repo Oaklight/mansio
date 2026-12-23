@@ -32,3 +32,17 @@ N=512/1024 also show 1,872 / 5,017 `claim:OperationalError` (busy timeout 10 s) 
   transactions); skip the recovery UPDATEs when no lease has expired.
 - poll: back-off/jitter for agents that just lost a race; avoid re-peeking identical heads.
 - wal: not implicated by this profile (no fsync/checkpoint signal at N=512); verify with the sampler before spending effort.
+
+## Sampler pass (profile-main2: main `5e2401f3`, lambda10, 2026-12-23 09:52-09:55Z, seed 20261222, H=0)
+Raw: `results/profile-main2/` (9 shard-process sample files per N, plus cell records). Wall-clock stack samples every 10 ms of every
+thread, agent work and between-poll sleeps excluded ("non-work" = thread inside Mansio/queue code).
+
+| N | cell | non-work samples in write admission (`_begin_immediate`) | of which `BEGIN IMMEDIATE` attempt (:480) / retry sleep (:489) | `COMMIT` (`_tx:497`) | read-only polling (`has_expired_claims`, `acked_ids`, `peek_pending`) |
+|---|---|---|---|---|---|
+| 256 | drained, 95.6 tps | 84.2% | 12.3% / 72.0% | 2.1% | 9.4% |
+| 512 | infeasible_early, 2.8 tps | 99.4% | 44.2% / 55.2% | 0.0% | 0.3% |
+
+Confirms the reading above: threads spend essentially all non-idle time retrying the write lock; fsync/commit and
+checkpointing do not appear. The retry loop (0.5-2 ms jittered sleeps, many threads per shard process) is the scale limiter
+for main at N >= 512. Wall-clock samples show where threads wait, not CPU; the 11 of 12 busy cores in the cell record
+supply the CPU side. Single seed per N: diagnostic only.
