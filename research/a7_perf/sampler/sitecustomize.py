@@ -19,7 +19,11 @@ import threading
 import time
 
 _DIR = os.environ.get("A7_PROFILE_DIR")
-_ARGV = " ".join(sys.argv)
+try:  # sys.argv is not final when ``-m`` modules import sitecustomize; the kernel cmdline is
+    with open("/proc/self/cmdline", "rb") as _fh:
+        _ARGV = _fh.read().replace(b"\0", b" ").decode(errors="replace")
+except OSError:
+    _ARGV = " ".join(sys.argv)
 
 
 def _classify(frame):
