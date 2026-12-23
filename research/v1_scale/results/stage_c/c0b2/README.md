@@ -1,6 +1,6 @@
 # Stage C0b2: rerun of all four arms (lambda10, 2026-12-23 08:32-08:35 UTC)
 
-Protocol: `docs/research/STAGE_C0B_PREREGISTRATION.md`, Amendment C0b-A2 (frozen before any call). Code frozen at `7e54e53` (`src/mansio_v1` tree `9441b16…`, the A6 source; clean). One run per arm, executed once by `stage_c/queue_c0b2.sh` in tmux `v1scale-C0b2`. A read-only check beforehand found no other Stage C process and no `c0b2` file. Routes `mansio/gpt-6-luna`, `mansio/claude-haiku-5.5`, `mansio/gemini-3.5-flash-lite` only. Estimate-basis rates (`c0-rate-assumptions.json`, price verification waived by the owner). The invalid first C0b run (`../c0b/`) is unchanged and not mixed in.
+Protocol: `docs/research/STAGE_C0B_PREREGISTRATION.md`, Amendment C0b-A2 (frozen before any call). Code frozen at `7e54e53` (`src/mansio_v1` tree `9441b16…`, the A6 source; clean). One run per arm, executed once by `stage_c/queue_c0b2.sh` in tmux `v1scale-C0b2`. A read-only check beforehand found no other Stage C process and no `c0b2` file. Routes `mansio/gpt-6-luna`, `mansio/claude-haiku-5.5`, `mansio/gemini-3.5-flash-lite` only. Estimate-basis rates (`c0-rate-assumptions.json`, price verification waived by the owner). The invalid first C0b run (`../c0b/`, marked invalid by `INVALID_ARMS.md` in PR #650) is unchanged and not mixed in.
 
 Context `未确认`: the owner reported that the Luna anomaly came from a model setting on one upstream lane and is fixed. We did not verify that. What we measured is below.
 
@@ -17,7 +17,7 @@ All 12 calls returned HTTP 200 with usage, no anomaly shape. Luna pattern `OOOOO
 
 - **Wall-clock ratios (one run per arm, 3 jobs / 12 tasks):** S/P4 = 2.72, S/H4 = 3.21. H4x took 1.85x the H4 wall-clock.
 - **Handoff (H4x):** task `j0-s1` was started by `a2` (haiku, killed), then finished by `a3` (flash-lite) after 25.03 s, which is the 25 s lease. This is a cross-model handoff inside one harness. Resume delay is lease-bound by design.
-- **Anomalies:** 0 in 60 settled calls (all HTTP 200 with usage). 0 repair calls, 0 non-200.
+- **Anomalies:** 0 in 60 settled calls (48 arm calls + 12 recovery calls; all HTTP 200 with usage). 0 repair calls, 0 non-200 at arm level. The `non200: 1` for Haiku in `H4x.json` `ledger.by_model` is the killed agent's unsettled reservation, not an HTTP error.
 - **Provenance:** each arm JSON has `git_head=7e54e53…`, `src_tree=9441b16…`, `dirty=false`, `usd_basis=estimate`.
 
 ## Tokens and estimated dollars (`ledger-c0b2.jsonl`, 61 reserves, 60 settles)
