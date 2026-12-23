@@ -32,11 +32,14 @@ independent connections keep using ``Mailbox`` directly.
 from __future__ import annotations
 
 import logging
+import os
 import queue
 import threading
 import time
+import weakref
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import Future
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Self
@@ -51,6 +54,18 @@ from mansio_v1.mailbox import (
 
 _LOG = logging.getLogger(__name__)
 _STOP = object()
+_LIVE: weakref.WeakSet[GroupCommitter] = weakref.WeakSet()
+
+
+def _after_fork_in_child() -> None:
+    # Threads do not survive fork: a committer inherited by the child has no
+    # thread. Mark it dead so every call fails at once instead of hanging.
+    for committer in list(_LIVE):
+        committer._mark_dead("group committer is not usable after fork")
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_after_fork_in_child)
 
 
 @dataclass(frozen=True)
@@ -100,7 +115,15 @@ class GroupCommitter:
         max_attempts: int = 3,
         busy_timeout_ms: int = 10_000,
         before_commit: Callable[[], None] | None = None,
+        submit_margin_s: float = 1.0,
     ) -> None:
+        # A caller never waits longer than busy_timeout + window + margin: a
+        # dead or stuck committer surfaces as MailboxError, not a hang.
+        self._wait_s = (
+            busy_timeout_ms / 1000.0
+            + (config.window_ms if config else 0.0) / 1000.0
+            + submit_margin_s
+        )
         self._config = config or GroupCommitConfig()
         self._before_commit = before_commit  # test hook: crash/failure injection
         self.stats = GroupCommitStats()
@@ -119,6 +142,7 @@ class GroupCommitter:
         self._ready.wait()
         if self._init_error is not None:
             raise self._init_error
+        _LIVE.add(self)
 
     # -- public operations (block until the batch is durable) ---------------
 
@@ -168,12 +192,14 @@ class GroupCommitter:
         return self._submit(op, on_commit)  # type: ignore[return-value]
 
     def close(self) -> None:
+        """Commit what is already queued, then stop; fail whatever cannot finish."""
         with self._lock:
             if self._closed:
                 return
             self._closed = True
             self._q.put(_STOP)
-        self._thread.join()
+        self._thread.join(timeout=self._wait_s)
+        self._drain_failed()  # a stuck committer must not strand queued callers
 
     def __enter__(self) -> Self:
         return self
@@ -189,9 +215,25 @@ class GroupCommitter:
         item = _Item(op, on_commit)
         with self._lock:
             if self._closed:
-                raise MailboxError("group committer is closed")
+                raise MailboxError(self._closed_reason)
             self._q.put(item)
-        return item.future.result()
+        try:
+            return item.future.result(timeout=self._wait_s)
+        except FutureTimeout:
+            if item.future.cancel():
+                # Never started: it will be skipped, nothing was written.
+                raise MailboxError("group commit timed out; operation not applied") from None
+            raise MailboxError(
+                "group commit timed out; outcome unknown (the batch may still commit)"
+            ) from None
+
+    def _mark_dead(self, reason: str) -> None:
+        self._closed_reason = reason
+        self._closed = True
+        # A lock held by a parent thread at fork time stays locked in the child.
+        self._lock = threading.Lock()
+
+    _closed_reason = "group committer is closed"
 
     def _run(
         self,
@@ -245,8 +287,19 @@ class GroupCommitter:
             first = self._q.get()
             if first is _STOP:
                 return
-            batch, stop = self._collect(first)  # type: ignore[arg-type]
-            self._commit(batch)
+            batch: list[_Item] = []
+            try:
+                batch, stop = self._collect(first)  # type: ignore[arg-type]
+                # Drop callers that already timed out and cancelled.
+                batch = [i for i in batch if i.future.set_running_or_notify_cancel()]
+                if batch:
+                    self._commit(batch)
+            except BaseException as exc:
+                err = MailboxError(f"group committer failed: {exc!r}")
+                for item in batch:
+                    if not item.future.done():
+                        item.future.set_exception(err)
+                raise
             if stop:
                 return
 
@@ -285,6 +338,6 @@ class GroupCommitter:
                 item = self._q.get_nowait()
             except queue.Empty:
                 return
-            if isinstance(item, _Item) and not item.future.done():
+            if isinstance(item, _Item) and item.future.set_running_or_notify_cancel():
                 item.future.set_exception(err)
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import textwrap
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -275,3 +277,130 @@ def test_mailbox_queue_group_commit_matches_plain_semantics(tmp_path: Path) -> N
         assert b is not None and b.id == "b"
     finally:
         q.close()
+
+
+# -- committer failure modes: bounded failure, explicit close, fork -----------
+
+
+class _Die(BaseException):
+    """Escapes ``except Exception`` like a real interpreter-level failure."""
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+def test_dead_committer_fails_the_batch_and_every_later_call(db: str) -> None:
+    from mansio_v1.mailbox import MailboxError
+
+    with Mailbox(db) as mb:
+        a, b = _claims(mb, 2)
+
+    def die() -> None:
+        raise _Die
+
+    gc = GroupCommitter(db, before_commit=die)
+    start = time.monotonic()
+    with pytest.raises(MailboxError):
+        gc.ack(a)
+    with pytest.raises(MailboxError):
+        gc.ack(b)  # the thread is gone: fail at once, no hang
+    assert time.monotonic() - start < 5
+    gc.close()
+    with Mailbox(db) as mb:
+        assert mb.get("m0").status == "claimed"  # type: ignore[union-attr]
+
+
+def test_stuck_committer_times_out_and_unstarted_ops_are_never_applied(db: str) -> None:
+    from mansio_v1.mailbox import MailboxError
+
+    with Mailbox(db) as mb:
+        first, second = _claims(mb, 2)
+    release = threading.Event()
+    entered = threading.Event()
+
+    def stall() -> None:
+        entered.set()
+        release.wait(30)
+
+    gc = GroupCommitter(
+        db, busy_timeout_ms=200, submit_margin_s=0.2, before_commit=stall
+    )
+    out: dict[str, object] = {}
+
+    def run_first() -> None:
+        try:
+            gc.ack(first)
+        except Exception as exc:  # noqa: BLE001
+            out["first"] = exc
+
+    t = threading.Thread(target=run_first)
+    t.start()
+    assert entered.wait(5)
+    start = time.monotonic()
+    with pytest.raises(MailboxError, match="not applied"):
+        gc.ack(second)  # queued behind the stuck batch
+    assert time.monotonic() - start < 3  # bounded by busy_timeout + margin
+    t.join(5)
+    assert isinstance(out["first"], MailboxError)
+    assert "outcome unknown" in str(out["first"])
+    release.set()
+    gc.close()
+    with Mailbox(db) as mb:
+        assert mb.get("m1").status == "claimed"  # cancelled op was skipped
+        assert mb.get("m1").result is None  # type: ignore[union-attr]
+
+
+def test_close_commits_queued_ops_then_rejects(db: str) -> None:
+    from mansio_v1.mailbox import MailboxError
+
+    with Mailbox(db) as mb:
+        claims = _claims(mb, 4)
+    gc = GroupCommitter(db, config=GroupCommitConfig(window_ms=300, max_batch=64))
+    results: list[object] = [None] * 4
+
+    def run(i: int) -> None:
+        try:
+            results[i] = gc.ack(claims[i])
+        except Exception as exc:  # noqa: BLE001
+            results[i] = exc
+
+    ts = [threading.Thread(target=run, args=(i,)) for i in range(4)]
+    for t in ts:
+        t.start()
+    time.sleep(0.1)  # all four are queued inside the window
+    gc.close()
+    for t in ts:
+        t.join(5)
+    assert all(getattr(r, "status", None) == "acked" for r in results)
+    with pytest.raises(MailboxError):
+        gc.ack(claims[0])
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs fork")
+def test_forked_child_fails_fast_and_queue_rebuilds_its_committer(tmp_path: Path) -> None:
+    from mansio_v1.mailbox import MailboxError
+
+    q = MailboxQueue(tmp_path / "q.db", lease_ms=60_000, group_commit=GroupCommitConfig())
+    q.add(Task(id="a", project_id="p", title="a"))
+    q.add(Task(id="b", project_id="p", title="b"))
+    inherited = q._gc_ref
+    assert inherited is not None
+    r, w = os.pipe()
+    pid = os.fork()
+    if pid == 0:  # child
+        code = 1
+        try:
+            try:
+                inherited.claim_specific("a", "p", "child", lease_ms=1000)
+            except MailboxError:
+                code = 2  # inherited committer fails fast
+            task = q.claim("child", "p")  # queue builds a fresh committer
+            if task is not None and q._gc_ref is not inherited:
+                code = 0 if code == 2 else 3
+            q.close()
+        finally:
+            os.write(w, bytes([code]))
+            os._exit(0)
+    os.close(w)
+    status = os.read(r, 1)
+    os.waitpid(pid, 0)
+    assert status == b"\x00"
+    q.close()

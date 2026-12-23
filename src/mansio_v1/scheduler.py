@@ -9,6 +9,7 @@ per-agent round-robin fairness, single-flight scheduler threads, and a thin
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from collections.abc import Iterator
@@ -54,16 +55,30 @@ class MailboxQueue:
         self._local = threading.local()
         # Optional: claim_specific / ack / renew share one batched commit.
         # Off by default; every other operation keeps its own connection.
-        self._gc: GroupCommitter | None = None
+        self._gc_config = group_commit
+        self._gc_pid = os.getpid()
+        self._gc_ref: GroupCommitter | None = None
         if group_commit is not None:
             self._mbox()  # create the schema before the committer opens
-            self._gc = GroupCommitter(
-                self.db_path, config=group_commit, max_attempts=self._mbox()._max_attempts
-            )
+            self._gc_ref = self._new_committer(group_commit)
+
+    def _new_committer(self, config: GroupCommitConfig) -> GroupCommitter:
+        return GroupCommitter(
+            self.db_path, config=config, max_attempts=self._mbox()._max_attempts
+        )
+
+    @property
+    def _gc(self) -> GroupCommitter | None:
+        # A forked child inherits a committer without its thread; start its own.
+        if self._gc_config is not None and self._gc_pid != os.getpid():
+            self._local = threading.local()
+            self._gc_pid = os.getpid()
+            self._gc_ref = self._new_committer(self._gc_config)
+        return self._gc_ref
 
     def close(self) -> None:
-        if self._gc is not None:
-            self._gc.close()
+        if self._gc_ref is not None and self._gc_pid == os.getpid():
+            self._gc_ref.close()
 
     def _mbox(self) -> Mailbox:
         if not hasattr(self._local, "mbox"):
