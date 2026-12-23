@@ -991,6 +991,19 @@ class Mailbox:
         ).fetchall()
         return [PendingRef(row[0], row[1], row[2]) for row in rows]
 
+    def pending_counts(self) -> dict[str, int]:
+        """Return ``{recipient: pending message count}`` in one read-only query.
+
+        Lets one shared poller discover which inboxes have work instead of
+        every agent probing its own inbox. The result is a hint snapshot:
+        claiming still re-validates under the write lock.
+        """
+        rows = self._conn.execute(
+            "SELECT recipient, COUNT(*) FROM mailbox_messages "
+            "WHERE status = 'pending' GROUP BY recipient"
+        ).fetchall()
+        return {row[0]: row[1] for row in rows}
+
     def acked_ids(self, message_ids: Iterable[str]) -> set[str]:
         """Return the subset of ``message_ids`` currently in status ``acked``.
 
