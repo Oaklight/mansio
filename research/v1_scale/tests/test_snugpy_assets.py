@@ -62,8 +62,9 @@ def test_p0_script_dry_and_guards(tmp_path):
 
 def test_p0_script_has_trap_pipefail_and_no_masking_tail():
     t = (SN / "protocol" / "p0_baseline.sh").read_text()
-    assert "trap cleanup EXIT" in t and "trap 'exit 130' INT" in t and "trap 'exit 143' TERM" in t
-    assert "pkill -TERM -P $$" in t and "chmod -R u+w" in t
+    assert "trap cleanup EXIT" in t and "trap 'exit 130' INT" in t and "trap 'exit 143' TERM" in t and "trap 'exit 129' HUP" in t
+    assert "kill_session TERM" in t and "pgrep -s $$" in t and "setsid bash" in t and "chmod -R u+w" in t
+    assert "kill_session TERM \"$BASHPID\"" in t and "6144" in t and "freeze-check-post-build" in t
     assert "; tail -3" not in t and "SNUGPY_COMMIT" in t and "PYTHONDONTWRITEBYTECODE=1" in t
     assert t.count("set -o pipefail") >= 4
 
