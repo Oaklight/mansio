@@ -33,8 +33,10 @@ import fcntl
 import os
 import random
 import sqlite3
+import threading
 import time
 import uuid
+import weakref
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -43,8 +45,49 @@ from typing import Self
 
 MAILBOX_SCHEMA_VERSION = 1
 
-# Poll interval for the advisory writer gate (kernel flock, no SQLite round trip).
-_GATE_POLL_S = 0.0002
+# Cross-process writer gate (advisory flock on a sidecar file). Waiters poll with a jittered
+# exponential backoff between these bounds; threads of one process do not poll at all (see _PathGate).
+_GATE_POLL_MIN_S = 0.0002
+_GATE_POLL_MAX_S = 0.005
+
+
+class _PathGate:
+    """Process-wide writer admission for one database file.
+
+    Many ``Mailbox`` connections in one process (one per agent thread) would otherwise all retry
+    ``BEGIN IMMEDIATE`` every millisecond; those wake-ups compete for the GIL with the one thread that
+    holds the SQLite write lock and stretch its hold time. Here the threads block on a plain lock
+    instead (no polling), so at most one thread per process contends in the kernel/SQLite.
+    """
+
+    __slots__ = ("__weakref__", "lock")
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+
+
+_GATES: weakref.WeakValueDictionary[str, _PathGate] = weakref.WeakValueDictionary()
+_GATES_GUARD = threading.Lock()
+
+
+def _gate_for(path: str) -> _PathGate:
+    key = os.path.realpath(path)
+    with _GATES_GUARD:
+        gate = _GATES.get(key)
+        if gate is None:
+            gate = _GATES[key] = _PathGate()
+        return gate
+
+
+def _reset_gates_after_fork() -> None:
+    # A lock held by a thread that does not exist in the child would never be released.
+    global _GATES_GUARD
+    _GATES_GUARD = threading.Lock()
+    for gate in list(_GATES.values()):
+        gate.lock = threading.Lock()
+
+
+os.register_at_fork(after_in_child=_reset_gates_after_fork)
 
 _SCHEMA = (
     """
@@ -374,9 +417,11 @@ class Mailbox:
             self._secure_db_files(create=True)
         self._conn = self._connect(busy_timeout_ms)
         self._gate_fd: int | None = None
+        self._gate: _PathGate | None = None
         self._gate_held = False
         try:
             if not self._is_memory:
+                self._gate = _gate_for(self._path)
                 self._gate_fd = os.open(
                     self._path + "-wlock", os.O_RDWR | os.O_CREAT, 0o600
                 )
@@ -386,6 +431,9 @@ class Mailbox:
             self._init_schema()
         except BaseException:
             self._conn.close()
+            if self._gate_fd is not None:
+                os.close(self._gate_fd)
+                self._gate_fd = None
             raise
         if not self._is_memory:
             self._secure_db_files(create=False)
@@ -506,34 +554,42 @@ class Mailbox:
             raise
 
     def _acquire_gate(self, deadline: float) -> None:
-        """Queue for the advisory writer gate before contending in SQLite.
+        """Admit this writer: process-wide lock first, then the cross-process flock.
 
-        SQLite WAL has one writer, so concurrent ``BEGIN IMMEDIATE`` callers
-        only poll for it. A ``flock`` on a sidecar file lets the kernel hand
-        the writer slot to a waiter without sleep/retry cycles. The gate is a
-        throughput/latency optimization only: ownership of the SQLite write
-        lock still decides correctness, a crashed holder releases the flock
-        automatically, and a gate that cannot be taken before ``deadline``
-        raises the same busy error as SQLite would.
+        Pure admission control. Correctness still rests on SQLite's own write lock and the
+        fence/revision checks inside the transaction: a crashed holder releases its flock
+        automatically, other writers that do not use the gate only contend in SQLite as before,
+        and a wait that exceeds ``deadline`` raises the same busy error SQLite would.
         """
-        fd = self._gate_fd
-        if fd is None:
+        gate, fd = self._gate, self._gate_fd
+        if gate is None or fd is None:
             return
-        while True:
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                self._gate_held = True
-                return
-            except BlockingIOError:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise sqlite3.OperationalError("database is locked") from None
-                time.sleep(min(remaining, _GATE_POLL_S))
+        if not gate.lock.acquire(timeout=max(deadline - time.monotonic(), 0.0)):
+            raise sqlite3.OperationalError("database is locked")
+        delay = _GATE_POLL_MIN_S
+        try:
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    self._gate_held = True
+                    return
+                except BlockingIOError:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise sqlite3.OperationalError("database is locked") from None
+                    time.sleep(min(remaining, delay * (0.5 + self._retry_rng.random())))
+                    delay = min(delay * 1.5, _GATE_POLL_MAX_S)
+        except BaseException:
+            gate.lock.release()
+            raise
 
     def _release_gate(self) -> None:
-        if self._gate_held and self._gate_fd is not None:
+        if self._gate_held and self._gate_fd is not None and self._gate is not None:
             self._gate_held = False
-            fcntl.flock(self._gate_fd, fcntl.LOCK_UN)
+            try:
+                fcntl.flock(self._gate_fd, fcntl.LOCK_UN)
+            finally:
+                self._gate.lock.release()
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
