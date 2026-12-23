@@ -11,15 +11,12 @@ from __future__ import annotations
 import json
 import threading
 import time
-from dataclasses import dataclass
-from dataclasses import field
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mansio_v1.mailbox import Claim, InvalidTransition
-from mansio_v1.mailbox import Mailbox
-from mansio_v1.mailbox import RevisionConflict
-from mansio_v1.mailbox import StaleFence
+from mansio_v1.groupcommit import GroupCommitConfig, GroupCommitter
+from mansio_v1.mailbox import Claim, InvalidTransition, Mailbox, RevisionConflict, StaleFence
 
 
 @dataclass
@@ -41,12 +38,30 @@ class MailboxQueue:
     completion/release fencing; there is no in-memory lease table.
     """
 
-    def __init__(self, db_path: Path, lease_ms: int = 120000) -> None:
+    def __init__(
+        self,
+        db_path: Path,
+        lease_ms: int = 120000,
+        *,
+        group_commit: GroupCommitConfig | None = None,
+    ) -> None:
         if lease_ms < 1000:
             raise ValueError("lease_ms must be >= 1000")
         self.db_path = Path(db_path)
         self.lease_ms = lease_ms
         self._local = threading.local()
+        # Optional: claim_specific / ack / renew share one batched commit.
+        # Off by default; every other operation keeps its own connection.
+        self._gc: GroupCommitter | None = None
+        if group_commit is not None:
+            self._mbox()  # create the schema before the committer opens
+            self._gc = GroupCommitter(
+                self.db_path, config=group_commit, max_attempts=self._mbox()._max_attempts
+            )
+
+    def close(self) -> None:
+        if self._gc is not None:
+            self._gc.close()
 
     def _mbox(self) -> Mailbox:
         if not hasattr(self._local, "mbox"):
@@ -101,9 +116,14 @@ class MailboxQueue:
                 for ref, deps in parsed:
                     if not all(dep in acked for dep in deps):
                         continue
-                    claim = mbox.claim_specific(
-                        ref.id, pid, agent_id, lease_ms=self.lease_ms
-                    )
+                    if self._gc is not None:
+                        claim = self._gc.claim_specific(
+                            ref.id, pid, agent_id, lease_ms=self.lease_ms
+                        )
+                    else:
+                        claim = mbox.claim_specific(
+                            ref.id, pid, agent_id, lease_ms=self.lease_ms
+                        )
                     if claim is None:
                         races += 1
                         if races >= self._MAX_RACES:
@@ -152,7 +172,27 @@ class MailboxQueue:
     ) -> None:
         receipt = self._check_receipt(claim, agent_id, task_id, fence)
         try:
-            self._mbox().ack(receipt, result=outcome)
+            if self._gc is not None:
+                self._gc.ack(receipt, result=outcome)
+            else:
+                self._mbox().ack(receipt, result=outcome)
+        except (StaleFence, RevisionConflict, InvalidTransition) as exc:
+            raise PermissionError(str(exc)) from exc
+
+    def renew(
+        self,
+        agent_id: str,
+        task_id: str,
+        *,
+        fence: int | None = None,
+        claim: Claim | None = None,
+    ) -> Claim:
+        """Extend the lease of a live claim; returns the new receipt."""
+        receipt = self._check_receipt(claim, agent_id, task_id, fence)
+        try:
+            if self._gc is not None:
+                return self._gc.renew(receipt, lease_ms=self.lease_ms)
+            return self._mbox().renew(receipt, lease_ms=self.lease_ms)
         except (StaleFence, RevisionConflict, InvalidTransition) as exc:
             raise PermissionError(str(exc)) from exc
 
