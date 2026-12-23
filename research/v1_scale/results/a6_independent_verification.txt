@@ -1,0 +1,16 @@
+PASS raw sha256 of all cells match recorded 96 cells, mismatches=[]
+PASS O1 supported, 83 drained, no violations 83 drained
+PASS O2 ceilings equal committed {"mansio|0.02|0": 256, "mansio|0.02|20": 256}
+PASS O2 history independence (mansio ceiling H=20 >= H=0, both polls) 
+PASS O3 per-N worse lists and headlines equal committed {'0.02|0': ([256, 1024], True), '0.02|20': ([1024], False), '0.25|0': ([128, 256, 1024], True), '0.25|20': ([256, 1024], True)}
+PASS O4 verdicts equal committed 
+PASS O5 all 24 fault cells pass (verified, no dead/double ack, reclaims>0, p95<=5 s) 24 fault cells, max p95=3.81
+PASS O5 committed says all 8 groups supported 
+PASS overlap exclusion removes exactly 3 cells 
+PASS O2 unchanged without overlap cells 
+PASS overlap: changed O3 entries equal committed (with/without lists) {'0.02|0': ([256, 1024], [128, 256, 1024])}
+PASS overlap: changed O4 entries equal committed {'128|0': ('none', 'better')}
+PASS overlap: no O3 headline flips 
+PASS overlap: only committed fields changed (O3, O4) 
+
+FAILED: none
