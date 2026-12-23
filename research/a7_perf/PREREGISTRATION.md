@@ -39,3 +39,10 @@ Thresholds X1-X4 and the decision rule are unchanged. To limit forking paths, v3
 (20261222-24) AND on a fresh confirmation seed set (20261225-27) at N=128 and N=256 (H=0 and 20/agent), main re-run
 interleaved in the same blocks; X3 must hold on both sets. N=512/1024 for v3 run only if X3 holds. v2's results stay in the
 record. Both versions are reported; only a version that satisfies the rule can be merged.
+
+### Amendment A1 revision (still before any v3 data)
+While preparing v3 the repository test `test_production_modules_do_not_import_research_or_fcntl` failed: production code must not
+use `fcntl`/file+flock (`docs/architecture/v1-layer-convergence.md`; flock queues are research comparators only). The v2
+cross-process flock gate (and the original prototype) therefore cannot be merged regardless of performance. **v3 is the
+process-wide strictly FIFO in-process admission only, with no OS locks**; cross-process contention is left to main's existing
+SQLite retry loop. This supersedes the "constant jittered cross-process poll" wording in A1. Evaluation protocol of A1 unchanged.

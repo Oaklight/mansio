@@ -30,7 +30,6 @@ created and kept owner-only (mode ``0600``).
 from __future__ import annotations
 
 import collections
-import fcntl
 import os
 import random
 import sqlite3
@@ -46,20 +45,15 @@ from typing import Self
 
 MAILBOX_SCHEMA_VERSION = 1
 
-# Cross-process writer gate (advisory flock on a sidecar file). The poll interval is constant with jitter, like the
-# SQLite retry loop it replaces: a growing backoff would make the longest waiter the least likely to win.
-_GATE_RETRY_BASE_S = 0.0005
-_GATE_RETRY_JITTER_S = 0.0015
-
-
 class _PathGate:
-    """Process-wide, strictly FIFO writer admission for one database file.
+    """Process-wide, strictly FIFO writer admission for one database file (no OS locks).
 
     Many ``Mailbox`` connections in one process (one per agent thread) would otherwise all retry
     ``BEGIN IMMEDIATE`` every millisecond; those wake-ups compete for the GIL with the one thread that
     holds the SQLite write lock and stretch its hold time. Threads instead queue here and block (no polling).
     ``release`` hands ownership directly to the longest waiter, so a newly arriving thread cannot barge ahead
     of one that has been waiting (a plain ``threading.Lock`` allows that and starved waiters for seconds).
+    Writers in other processes still contend in SQLite through the retry loop in ``_begin_immediate``.
     """
 
     __slots__ = ("__weakref__", "_held", "_m", "_q")
@@ -447,24 +441,17 @@ class Mailbox:
             Path(self._path).parent.mkdir(parents=True, exist_ok=True)
             self._secure_db_files(create=True)
         self._conn = self._connect(busy_timeout_ms)
-        self._gate_fd: int | None = None
         self._gate: _PathGate | None = None
         self._gate_held = False
         try:
             if not self._is_memory:
                 self._gate = _gate_for(self._path)
-                self._gate_fd = os.open(
-                    self._path + "-wlock", os.O_RDWR | os.O_CREAT, 0o600
-                )
             # Writes use _begin_immediate's short jittered retry loop instead
             # of SQLite's default busy-handler backoff (1-100 ms sleeps).
             self._conn.execute("PRAGMA busy_timeout = 0")
             self._init_schema()
         except BaseException:
             self._conn.close()
-            if self._gate_fd is not None:
-                os.close(self._gate_fd)
-                self._gate_fd = None
             raise
         if not self._is_memory:
             self._secure_db_files(create=False)
@@ -557,7 +544,9 @@ class Mailbox:
     def _begin_immediate(self, conn: sqlite3.Connection) -> None:
         """Acquire the write lock with short, jittered retries.
 
-        SQLite's default busy handler sleeps 1, 2, 5, 10, ..., 100 ms between
+        Threads of this process first queue FIFO behind ``_acquire_gate`` so only one of
+        them at a time retries here; the retry loop then mostly resolves contention with
+        other processes. SQLite's default busy handler sleeps 1, 2, 5, 10, ..., 100 ms between
         attempts. Under multi-worker contention a waiter can sleep through
         many short free windows while an eager worker re-enters the lock; a
         bounded 0.5-2 ms jittered retry keeps every waiter in contention. The
@@ -585,42 +574,24 @@ class Mailbox:
             raise
 
     def _acquire_gate(self, deadline: float) -> None:
-        """Admit this writer: process-wide lock first, then the cross-process flock.
+        """Queue behind other writer threads of this process for one database file.
 
-        Pure admission control. Correctness still rests on SQLite's own write lock and the
-        fence/revision checks inside the transaction: a crashed holder releases its flock
-        automatically, other writers that do not use the gate only contend in SQLite as before,
-        and a wait that exceeds ``deadline`` raises the same busy error SQLite would.
+        Pure admission control in front of ``BEGIN IMMEDIATE``. Correctness still rests on
+        SQLite's own write lock and the fence/revision checks inside the transaction; other
+        writers (other processes, or code that does not use the gate) only contend in SQLite as
+        before, and a wait beyond ``deadline`` raises the same busy error SQLite would.
         """
-        gate, fd = self._gate, self._gate_fd
-        if gate is None or fd is None:
+        gate = self._gate
+        if gate is None:
             return
         if not gate.acquire(max(deadline - time.monotonic(), 0.0)):
             raise sqlite3.OperationalError("database is locked")
-        try:
-            while True:
-                try:
-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    self._gate_held = True
-                    return
-                except BlockingIOError:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        raise sqlite3.OperationalError("database is locked") from None
-                    time.sleep(
-                        min(remaining, _GATE_RETRY_BASE_S + self._retry_rng.random() * _GATE_RETRY_JITTER_S)
-                    )
-        except BaseException:
-            gate.release()
-            raise
+        self._gate_held = True
 
     def _release_gate(self) -> None:
-        if self._gate_held and self._gate_fd is not None and self._gate is not None:
+        if self._gate_held and self._gate is not None:
             self._gate_held = False
-            try:
-                fcntl.flock(self._gate_fd, fcntl.LOCK_UN)
-            finally:
-                self._gate.release()
+            self._gate.release()
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
@@ -638,9 +609,6 @@ class Mailbox:
 
     def close(self) -> None:
         self._conn.close()
-        if self._gate_fd is not None:
-            os.close(self._gate_fd)
-            self._gate_fd = None
 
     def __enter__(self) -> Self:
         return self

@@ -1,23 +1,26 @@
-"""Advisory writer gate: correctness must not depend on it, and it must not leak."""
+"""Process-wide FIFO writer admission: correctness must not depend on it, it must not starve or leak."""
 
 from __future__ import annotations
 
-import fcntl
 import multiprocessing as mp
 import os
 import sqlite3
 import threading
+import time
 
 import pytest
 
+import mansio_v1.mailbox as mbx
 from mansio_v1.mailbox import Claim, Mailbox, MailboxError, StaleFence
 
 
-def _hold_gate_then_die(path: str, ready) -> None:
-    fd = os.open(path + "-wlock", os.O_RDWR | os.O_CREAT, 0o600)
-    fcntl.flock(fd, fcntl.LOCK_EX)
-    ready.set()
-    os._exit(0)  # no unlock, no close: the kernel must release the flock
+def test_no_os_locks_or_sidecar_files(tmp_path):
+    """Architecture rule: production code uses no fcntl/flock; coordination stays in SQLite."""
+    assert not hasattr(mbx, "fcntl")
+    box = Mailbox(tmp_path / "m.db")
+    box.enqueue("r", "b", message_id="m1")
+    box.close()
+    assert not any(p.name.endswith("-wlock") for p in tmp_path.iterdir())
 
 
 def test_gate_released_after_commit_and_rollback(tmp_path):
@@ -37,36 +40,103 @@ def test_gate_released_after_commit_and_rollback(tmp_path):
     box.close()
 
 
-def test_gate_file_is_owner_only(tmp_path):
-    Mailbox(tmp_path / "m.db").close()
-    assert (os.stat(tmp_path / "m.db-wlock").st_mode & 0o777) == 0o600
-
-
-def test_crashed_gate_holder_does_not_block_writers(tmp_path):
+def test_threads_of_one_process_are_admitted_one_at_a_time_without_polling(tmp_path, monkeypatch):
     path = str(tmp_path / "m.db")
-    box = Mailbox(path, busy_timeout_ms=3000)
-    ctx = mp.get_context("fork")
-    ready = ctx.Event()
-    proc = ctx.Process(target=_hold_gate_then_die, args=(path, ready))
-    proc.start()
-    ready.wait(5)
-    proc.join(5)
-    box.enqueue("r", "b", message_id="m1")  # would hang/time out if flock leaked
-    box.close()
+    Mailbox(path).close()
+    holders = []
+    peak = [0]
+    guard = threading.Lock()
+    real_acq, real_rel = Mailbox._acquire_gate, Mailbox._release_gate
+
+    def acq(self, deadline):
+        real_acq(self, deadline)
+        with guard:
+            holders.append(1)
+            peak[0] = max(peak[0], len(holders))
+
+    def rel(self):
+        if self._gate_held:
+            with guard:
+                holders.pop()
+        real_rel(self)
+
+    monkeypatch.setattr(Mailbox, "_acquire_gate", acq)
+    monkeypatch.setattr(Mailbox, "_release_gate", rel)
+    sleeps = []
+    real_sleep = mbx.time.sleep
+    monkeypatch.setattr(mbx.time, "sleep", lambda d: (sleeps.append(d), real_sleep(d))[1])
+
+    def work(i):
+        box = Mailbox(path)
+        try:
+            for j in range(15):
+                box.enqueue(f"r{i}", "x", message_id=f"m{i}-{j}")
+        finally:
+            box.close()
+
+    threads = [threading.Thread(target=work, args=(i,)) for i in range(16)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    assert peak[0] == 1  # never two admitted writers in one process
+    assert sleeps == []  # waiting threads blocked in the gate; nobody polled or retried
+    check = Mailbox(path)
+    assert len(check.list_messages()) == 16 * 15
+    check.close()
 
 
 def test_gate_wait_is_bounded_by_busy_timeout(tmp_path):
     path = str(tmp_path / "m.db")
-    box = Mailbox(path, busy_timeout_ms=100)
-    fd = os.open(path + "-wlock", os.O_RDWR)
-    fcntl.flock(fd, fcntl.LOCK_EX)  # separate open file description: contends
-    try:
-        with pytest.raises(sqlite3.OperationalError):
-            box.enqueue("r", "b", message_id="m1")
-    finally:
-        os.close(fd)
-    assert not box._gate_held
-    box.enqueue("r", "b", message_id="m1")
+    Mailbox(path).close()
+    waiter = Mailbox(path, busy_timeout_ms=150)
+    release = threading.Event()
+    inside = threading.Event()
+
+    def hold():
+        holder = Mailbox(path)  # sqlite connections are thread-bound
+        with holder._tx():
+            inside.set()
+            release.wait(10)
+        holder.close()
+
+    t = threading.Thread(target=hold)
+    t.start()
+    inside.wait(5)
+    start = time.monotonic()
+    with pytest.raises(sqlite3.OperationalError):
+        waiter.enqueue("r", "b", message_id="m1")
+    assert 0.1 <= time.monotonic() - start < 2.0
+    assert not waiter._gate_held
+    release.set()
+    t.join(5)
+    waiter.enqueue("r", "b", message_id="m1")  # gate usable again
+    waiter.close()
+
+
+def _write_from_other_process(path, n, q):
+    box = Mailbox(path, busy_timeout_ms=10_000)
+    for i in range(n):
+        box.enqueue("xproc", "x", message_id=f"x{os.getpid()}-{i}")
+    box.close()
+    q.put("ok")
+
+
+def test_other_processes_still_contend_in_sqlite_and_all_writes_land(tmp_path):
+    path = str(tmp_path / "m.db")
+    Mailbox(path).close()
+    ctx = mp.get_context("spawn")
+    q = ctx.Queue()
+    procs = [ctx.Process(target=_write_from_other_process, args=(path, 30, q)) for _ in range(3)]
+    for p in procs:
+        p.start()
+    box = Mailbox(path)
+    for i in range(30):
+        box.enqueue("xproc", "x", message_id=f"local-{i}")
+    for p in procs:
+        p.join(60)
+        assert p.exitcode == 0
+    assert len(box.list_messages(recipient="xproc")) == 120
     box.close()
 
 
@@ -108,90 +178,7 @@ def test_concurrent_claim_ack_exactly_once_with_expiry(tmp_path):
     seed.close()
 
 
-# -- process-wide admission (v2): threads block instead of polling --------------------------------
-
-
-def test_threads_of_one_process_are_admitted_one_at_a_time_without_polling(tmp_path, monkeypatch):
-    import mansio_v1.mailbox as mbx
-
-    path = str(tmp_path / "m.db")
-    Mailbox(path).close()
-    holders = []
-    peak = [0]
-    guard = threading.Lock()
-    real_acq, real_rel = Mailbox._acquire_gate, Mailbox._release_gate
-
-    def acq(self, deadline):
-        real_acq(self, deadline)
-        with guard:
-            holders.append(1)
-            peak[0] = max(peak[0], len(holders))
-
-    def rel(self):
-        if self._gate_held:
-            with guard:
-                holders.pop()
-        real_rel(self)
-
-    monkeypatch.setattr(Mailbox, "_acquire_gate", acq)
-    monkeypatch.setattr(Mailbox, "_release_gate", rel)
-    sleeps = []
-    real_sleep = mbx.time.sleep
-    monkeypatch.setattr(mbx.time, "sleep", lambda d: (sleeps.append(d), real_sleep(d))[1])
-
-    def work(i):
-        box = Mailbox(path)
-        try:
-            for j in range(15):
-                box.enqueue(f"r{i}", "x", message_id=f"m{i}-{j}")
-        finally:
-            box.close()
-
-    threads = [threading.Thread(target=work, args=(i,)) for i in range(16)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(60)
-    assert peak[0] == 1  # never two admitted writers in one process
-    assert sleeps == []  # waiting threads blocked on the lock; nobody polled or retried
-    check = Mailbox(path)
-    assert len(check.list_messages()) == 16 * 15
-    check.close()
-
-
-def test_process_lock_wait_is_bounded_by_busy_timeout(tmp_path):
-    import time as _t
-
-    path = str(tmp_path / "m.db")
-    Mailbox(path).close()
-    waiter = Mailbox(path, busy_timeout_ms=150)
-    release = threading.Event()
-    inside = threading.Event()
-
-    def hold():
-        holder = Mailbox(path)  # sqlite connections are thread-bound
-        with holder._tx():
-            inside.set()
-            release.wait(10)
-        holder.close()
-
-    t = threading.Thread(target=hold)
-    t.start()
-    inside.wait(5)
-    start = _t.monotonic()
-    with pytest.raises(sqlite3.OperationalError):
-        waiter.enqueue("r", "b", message_id="m1")
-    assert 0.1 <= _t.monotonic() - start < 2.0
-    assert not waiter._gate_held
-    release.set()
-    t.join(5)
-    waiter.enqueue("r", "b", message_id="m1")  # gate usable again
-    waiter.close()
-
-
-def test_forked_child_is_not_blocked_by_a_lock_held_in_the_parent(tmp_path):
-    import mansio_v1.mailbox as mbx
-
+def test_forked_child_is_not_blocked_by_a_gate_held_in_the_parent(tmp_path):
     path = str(tmp_path / "m.db")
     Mailbox(path).close()
     gate = mbx._gate_for(path)
@@ -225,22 +212,8 @@ def test_forked_child_is_not_blocked_by_a_lock_held_in_the_parent(tmp_path):
     assert p.exitcode == 0 and q.get(timeout=2) == "ok"
 
 
-def test_constructor_failure_does_not_leak_the_gate_fd(tmp_path, monkeypatch):
-    before = len(os.listdir("/proc/self/fd"))
-
-    def boom(self):
-        raise RuntimeError("schema failed")
-
-    monkeypatch.setattr(Mailbox, "_init_schema", boom)
-    with pytest.raises(RuntimeError):
-        Mailbox(tmp_path / "m.db")
-    assert len(os.listdir("/proc/self/fd")) == before
-
-
 def test_gate_registry_does_not_keep_closed_mailboxes_alive(tmp_path):
     import gc
-
-    import mansio_v1.mailbox as mbx
 
     path = str(tmp_path / "m.db")
     box = Mailbox(path)
@@ -252,14 +225,10 @@ def test_gate_registry_does_not_keep_closed_mailboxes_alive(tmp_path):
     assert key not in mbx._GATES
 
 
-# -- v3: strictly FIFO hand-off (a plain Lock let late arrivals barge and starved waiters) -----------------
+# -- strictly FIFO hand-off (a plain Lock let late arrivals barge and starved waiters) ----------------------
 
 
 def test_gate_hands_off_in_strict_arrival_order():
-    import time as _t
-
-    import mansio_v1.mailbox as mbx
-
     gate = mbx._PathGate()
     assert gate.acquire(1)
     order, ready = [], []
@@ -275,8 +244,8 @@ def test_gate_hands_off_in_strict_arrival_order():
         t = threading.Thread(target=waiter, args=(i,))
         t.start()
         while len(ready) <= i:  # arrival order is made deterministic
-            _t.sleep(0.001)
-        _t.sleep(0.01)  # let it block in acquire() before the next arrives
+            time.sleep(0.001)
+        time.sleep(0.01)  # let it block in acquire() before the next arrives
         threads.append(t)
     gate.release()
     for t in threads:
@@ -285,16 +254,12 @@ def test_gate_hands_off_in_strict_arrival_order():
 
 
 def test_gate_late_arrival_cannot_barge_ahead_of_a_waiter():
-    import time as _t
-
-    import mansio_v1.mailbox as mbx
-
     gate = mbx._PathGate()
     assert gate.acquire(1)
     got = []
     first = threading.Thread(target=lambda: (gate.acquire(10), got.append("first"), gate.release()))
     first.start()
-    _t.sleep(0.05)  # `first` is queued
+    time.sleep(0.05)  # `first` is queued
     gate.release()  # ownership passes to `first` immediately
     assert gate.acquire(0.0) is False  # a newcomer cannot take it while `first` is waking up
     first.join(5)
@@ -304,8 +269,6 @@ def test_gate_late_arrival_cannot_barge_ahead_of_a_waiter():
 
 
 def test_gate_timeout_removes_the_waiter_and_keeps_the_queue_consistent():
-    import mansio_v1.mailbox as mbx
-
     gate = mbx._PathGate()
     assert gate.acquire(1)
     assert gate.acquire(0.05) is False  # times out, must leave the queue
@@ -316,8 +279,6 @@ def test_gate_timeout_removes_the_waiter_and_keeps_the_queue_consistent():
 
 
 def test_gate_handoff_race_with_timeout_never_loses_or_duplicates_ownership():
-    import mansio_v1.mailbox as mbx
-
     gate = mbx._PathGate()
     inside = [0]
     peak = [0]
