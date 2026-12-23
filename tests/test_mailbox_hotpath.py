@@ -7,11 +7,12 @@ import json
 import sqlite3
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from mansio_v1.mailbox import Mailbox
+from mansio_v1.mailbox import Mailbox, StaleFence
 from mansio_v1.scheduler import MailboxQueue, Task
 
 
@@ -243,18 +244,68 @@ def test_lost_race_falls_through_to_next_ready_candidate(
     q = _q(db)
     q.add(Task(id="a", project_id="p", title="a"))
     q.add(Task(id="b", project_id="p", title="b"))
-    real = Mailbox.claim_specific
-    calls: list[str] = []
+    real = Mailbox.claim_first_of
+    calls: list[tuple[str, ...]] = []
 
-    def flaky(self: Mailbox, message_id: str, *args: object, **kw: object):
-        calls.append(message_id)
-        if message_id == "a":
-            return None  # another agent took it first
-        return real(self, message_id, *args, **kw)
+    def raced(self: Mailbox, ids: object, *args: object, **kw: object):
+        calls.append(tuple(ids))  # type: ignore[arg-type]
+        # another agent takes "a" between the read-only peek and our claim
+        with Mailbox(db) as other:
+            assert other.claim_specific("a", "p", "rival", lease_ms=60_000)
+        return real(self, ids, *args, **kw)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(Mailbox, "claim_specific", flaky)
+    monkeypatch.setattr(Mailbox, "claim_first_of", raced)
     assert q.claim("w", "p").id == "b"
-    assert calls == ["a", "b"]
+    assert calls == [("a", "b")]  # one claim transaction for both candidates
+
+
+def test_claim_first_of_picks_oldest_pending_among_ids(db: str) -> None:
+    with Mailbox(db) as mb:
+        for i in range(4):
+            mb.enqueue("r", f"b{i}", message_id=f"m{i}")
+        mb.enqueue("other", "x", message_id="o0")
+        taken = mb.claim_specific("m1", "r", "w0", lease_ms=60_000)
+        assert taken is not None
+        c = mb.claim_first_of(["o0", "m3", "m1", "m2"], "r", "w1", lease_ms=60_000)
+        # o0 is another recipient, m1 is claimed: oldest remaining is m2
+        assert c is not None and c.message_id == "m2" and c.fence == 1 and c.attempt == 1
+        assert mb.claim_first_of(["m1", "o0", "nope"], "r", "w1", lease_ms=1000) is None
+        with pytest.raises(ValueError):
+            mb.claim_first_of([], "r", "w1", lease_ms=1000)
+        with pytest.raises(StaleFence):
+            mb.ack(replace(taken, fence=99))
+
+
+def test_claim_first_of_recovers_expired_only_when_needed(
+    db: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import mansio_v1.mailbox as mailbox_mod
+
+    clock = Clock()
+    recoveries: list[int] = []
+    real = mailbox_mod._recover_in_tx
+
+    def counting(*a: object, **kw: object):
+        recoveries.append(1)
+        return real(*a, **kw)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(mailbox_mod, "_recover_in_tx", counting)
+    with Mailbox(db, clock=clock) as mb:
+        mb.enqueue("r", "b", message_id="m0")
+        mb.enqueue("r", "b", message_id="m1")
+        first = mb.claim_specific("m0", "r", "w0", lease_ms=1000)
+        assert first is not None
+        recoveries.clear()
+        # live lease: the recovery UPDATEs must not run at all
+        c = mb.claim_first_of(["m0", "m1"], "r", "w1", lease_ms=1000)
+        assert c is not None and c.message_id == "m1"
+        assert recoveries == []
+        clock.now += 1000  # both leases expire
+        again = mb.claim_first_of(["m0", "m1"], "r", "w2", lease_ms=1000)
+        assert again is not None and again.message_id == "m0" and again.attempt == 2
+        assert recoveries == [1]  # ran exactly once, because a lease expired
+        with pytest.raises(StaleFence):
+            mb.ack(first)
 
 
 def test_expired_claim_is_recovered_fenced_and_redelivered(db: str) -> None:
@@ -281,3 +332,30 @@ def test_expired_final_attempt_goes_dead_and_is_not_redelivered(db: str) -> None
     assert q.claim("a4", "p") is None
     with Mailbox(db) as mb:
         assert mb.get("t").status == "dead"
+
+
+def test_claim_scan_is_bounded_by_one_chunk_past_the_first_ready_row(
+    db: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    q = _q(db)
+    q.add(Task(id="ready", project_id="p", title="r"))
+    for i in range(600):  # deep blocked tail behind the single ready row
+        q.add(Task(id=f"blk{i}", project_id="p", title="b", requires=["never"]))
+    peeks: list[int] = []
+    lookups: list[int] = []
+    real_peek, real_acked = Mailbox.peek_pending, Mailbox.acked_ids
+
+    def peek(self: Mailbox, *a: object, **kw: object):
+        peeks.append(1)
+        return real_peek(self, *a, **kw)
+
+    def acked(self: Mailbox, ids: object):
+        lookups.append(1)
+        return real_acked(self, ids)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Mailbox, "peek_pending", peek)
+    monkeypatch.setattr(Mailbox, "acked_ids", acked)
+    task = q.claim("w", "p")
+    assert task is not None and task.id == "ready"
+    assert len(peeks) == 1  # one page, not the 600-row tail
+    assert len(lookups) == 1  # one chunk's dependency lookup
