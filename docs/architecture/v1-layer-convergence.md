@@ -209,7 +209,8 @@ schema version change is needed.
 | `agentabi_adapter.py` | `mansio_v1.runtime` | none | mailbox SQL |
 | `rosetta.py` | `mansio_v1.runtime` | none | mailbox SQL |
 | `worker.py` | `db` (L3 journal connection only), `mailbox`, `artifacts`, `envelope`, `runtime` | `runtime_meta`, `runtime_effects` | mailbox/artifact SQL |
-| `scheduler.py` | `mailbox` | none | `db.connect`/raw SQL; mailbox SQL; file+flock core in `src` |
+| `groupcommit.py` | `mailbox` | none | `db.connect`/raw SQL; mailbox SQL (batches only call `Mailbox` op builders) |
+| `scheduler.py` | `mailbox`, `groupcommit` | none | `db.connect`/raw SQL; mailbox SQL; file+flock core in `src` |
 
 `tests/test_architecture_boundaries.py` checks the current tree and will
 check newly added top-level modules when present. It is deliberately a static
