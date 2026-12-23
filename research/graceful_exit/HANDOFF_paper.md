@@ -23,8 +23,9 @@ item 12. Tests: `tests/test_worker_graceful_exit.py`.
 - After the adapter was invoked the turn is finished; a failing invoke keeps its
   lease; a journaled effect is ACKed from the journal. SIGKILL, crash and
   partition rely on lease expiry, unchanged.
-- Measured (small n, see `README.md` for definitions): SIGTERM → pending is on
-  the order of milliseconds; SIGKILL → reclaimable is about the lease length.
+- Measured on lambda10 (small n, see `README.md` for definitions; p50 / max):
+  SIGTERM → pending 9.0 / 42 ms (n = 15); SIGKILL → reclaimable 1503 / 1506 ms
+  with a 1500 ms lease (n = 5); L1 release 0.22 / 4.3 ms (n = 200).
 
 ## What must not be stated
 - Not exactly-once. Delivery stays at-least-once; adapter invocation can repeat

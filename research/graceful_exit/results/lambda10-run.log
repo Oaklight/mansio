@@ -1,0 +1,7 @@
+2026-12-23T05:58:31Z waiting for A6 pid 2601401
+2026-12-23T07:14:32Z A6 exited
+2026-12-23T07:14:32Z start probe (other-R=0 avail=231G)
+2026-12-23T07:14:50Z probe rc=0
+run indexed_pl-n256-h20-uniform-k8-nofault-s20261223-p0.25
+  -> ok drained verified=3072 tps=86.5 peak5=134.0 wait_p95=1666ms
+A6_DONE

@@ -60,16 +60,32 @@ not repeated at `52270c6`.
 One SIGKILL run (2387 ms) exceeded the 1500 ms lease by about 0.9 s. The cause is
 未确认 (no per-run trace was kept); with n = 5 it is not interpreted.
 
-### lambda10
+### lambda10 (formal evidence)
 
-`results/latency-lambda10-<sha>.json` is produced by
-`/var/tmp/pding/mansio-v1-exit/exit_wait.sh`, which waits for the A6 campaign to
-exit, checks resource limits, then runs the probe once under
-`taskset -c 0 nice -n 19` with `ulimit -t 120 -v 2097152 -n 256 -f 65536`, live
-SQLite under `/var/tmp/pding/mansio-v1/active` (node-local ext4). Staged source:
-`52270c6`; merged main `8f8cf244` has byte-identical `src/`, `tests/` and
-`research/graceful_exit/` (only two unrelated `docs/research/` files differ).
-Status: see the evidence PR; site-owner approval is `unconfirmed`.
+`results/latency-lambda10-52270c601fadab2f0094c02ea05505b857fc2797.json`, run log in
+`results/lambda10-run.log`. Python 3.12.16, node-local ext4 under
+`/var/tmp/pding/mansio-v1/active`, `taskset -c 0 nice -n 19`,
+`ulimit -t 120 -v 2097152 -n 256 -f 65536`, lease 1500 ms, `synchronous=FULL`.
+Launched by `exit_wait.sh` after the A6 campaign exited (A6 exit 07:14:32Z, probe
+07:14:32Z to 07:14:50Z, other-user runnable tasks 0, 231 GiB available), so it did
+not overlap A6. Source `52270c6`; merged main `8f8cf244` has byte-identical
+`src/`, `tests/` and `research/graceful_exit/`. `check_result.py`: PASS.
+
+| metric | n | p50 | max |
+| --- | --- | --- | --- |
+| L1 release (ms) | 200 | 0.217 | 4.31 |
+| L1 claim (ms) | 200 | 0.218 | 12.54 |
+| SIGTERM → pending (ms) | 15 | 9.02 | 42.25 |
+| SIGKILL → reclaimable (ms) | 5 | 1503.4 | 1505.7 |
+
+SIGKILL latency matches the 1500 ms lease to within the 5 ms poll, i.e. a killed
+worker's claim becomes available only at lease expiry. SIGTERM release is about
+170 times faster at p50 for this lease; with a 60 s production-like lease the gap
+grows with the lease, since SIGTERM latency does not depend on it. The pding-x1
+outlier (2387 ms) did not recur here (n = 5, cause still 未确认).
+
+Site-owner approval for this run is `unconfirmed`; the probe is about 18 s on one
+pinned CPU.
 
 Validate a result before committing it:
 
