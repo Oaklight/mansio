@@ -63,3 +63,12 @@ Should-fix (not blocking): hooks raising KeyboardInterrupt/SystemExit leak the c
 Nits: cleanup error drops a pending cancel; "never awaited" warning for a cancelled sync-returns-coroutine; `_loop = None` without the lock.
 Not verified: real multi-process contention and crash timing, agents that never return, other Python versions, eager task factory.
 Consequence: code review gate for #656 is satisfied at eb4b1245. Merge also needs the data at this head and the owner's decision on the failed X3 CPU gate. Code frozen at eb4b1245 for the validation run.
+
+## REVIEW: batch #657 (claim_first_of only), head 3f55a56b — FAIL (2026-12-23)
+Reviewer: fresh read-only opus agent, given diff + contract list (no coordinator conclusions). Results below are the reviewer's report; coordinator did not re-run (`未验证`).
+- **M1 (must-fix)**: `scheduler.py` `_MAX_GROUPS = 1`; a lost race on the first ready group returns `None` even when a ready task exists in a later chunk. Base continued up to 8 lost races. Liveness/throughput only, not safety. Repro `rev/repro_crosschunk.py` (base -> b, head -> None). Reviewer-tested fix: `_MAX_GROUPS = 8` (repro returns b, suite passes). Add a cross-chunk test.
+- S1 any-dependency mutation survives (no 2-dep test); S2 lease-1 mutation survives; S3 no-rollback mutation survives.
+- Nits: no `len(message_ids)` bound; `_ready_groups` docstring.
+- Verified by reviewer: claim row update identical (attempt/fence/revision/lease), order, scoping, recovery pre-check equal; FULL/WAL/BEGIN IMMEDIATE; no SQL in scheduler; architecture tests 6 pass; stress 4 runs (400 tasks, 4x4; 8-proc lease expiry) 0 double claims/0 stale acks accepted; 233 passed 1 skipped (py3.14); 15/19 mutations killed.
+- Not verified: merged-with-main tests, benchmarks, lambda10/NFS, crash durability.
+- Coordinator note: the measured evidence (39254803) may have used a different `_MAX_GROUPS`; if the fix changes the executed path, the X3 numbers for A need either a documented equivalence argument or a single new N=128 cell with the owner's budget OK. No rerun without approval.
