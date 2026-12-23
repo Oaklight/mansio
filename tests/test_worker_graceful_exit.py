@@ -333,3 +333,70 @@ def test_serve_backs_off_when_budget_exhausted(tmp_path: Path, monkeypatch) -> N
     monkeypatch.setattr("mansio_v1.worker.time.sleep", sleeps.append)
     w.serve(poll_interval_s=0.01)
     assert len(sleeps) >= 4  # exhausted-budget polls sleep instead of spinning
+
+
+# -- repeated release vs max_attempts (semantics pinned, not changed) ---------
+
+
+def _box(tmp_path, clock, max_attempts=3):
+    box = Mailbox(tmp_path / "ma.db", clock=clock, max_attempts=max_attempts)
+    box.enqueue("alice", BODY, sender="user", message_id="m1")
+    return box
+
+
+def test_repeated_release_keeps_attempt_and_never_dead_letters_by_itself(tmp_path: Path) -> None:
+    clock = Clock()
+    box = _box(tmp_path, clock, max_attempts=3)
+    for i in range(1, 6):  # more releases than max_attempts
+        claim = box.claim("alice", "o", lease_ms=100)
+        assert claim.attempt == i  # release preserves attempt; the next claim adds one
+        box.release(claim)
+        row = _row(box)
+        assert row.status == "pending" and row.attempt == i
+    clock.advance(10_000)  # time passing alone changes nothing for a pending row
+    assert box.recover_expired(recipient="alice").dead == 0
+    final = box.claim("alice", "o", lease_ms=100)
+    assert final.attempt == 6 > 3
+    box.ack(final, result="ok")  # still processable and ACKable past max_attempts
+    assert _row(box).status == "acked"
+
+
+def test_after_max_releases_next_expiry_dead_letters(tmp_path: Path) -> None:
+    """Documented consequence: releases spend the crash-retry budget."""
+    clock = Clock()
+    box = _box(tmp_path, clock, max_attempts=3)
+    for _ in range(3):
+        box.release(box.claim("alice", "o", lease_ms=100))
+    box.claim("alice", "crashy", lease_ms=100)  # attempt 4, then the worker dies
+    clock.advance(101)
+    report = box.recover_expired(recipient="alice")
+    assert (report.requeued, report.dead) == (0, 1)
+    assert _row(box).status == "dead"
+
+
+def test_release_below_budget_still_allows_expiry_retry(tmp_path: Path) -> None:
+    clock = Clock()
+    box = _box(tmp_path, clock, max_attempts=3)
+    box.release(box.claim("alice", "o", lease_ms=100))  # attempt 1 spent
+    box.claim("alice", "crashy", lease_ms=100)  # attempt 2, crash
+    clock.advance(101)
+    assert box.recover_expired(recipient="alice").requeued == 1
+    assert _row(box).status == "pending"
+
+
+def test_worker_graceful_restarts_do_not_exceed_attempt_accounting(tmp_path: Path) -> None:
+    """Each worker-level graceful release adds exactly one attempt; none are lost."""
+    clock = Clock()
+    db, cas, box = _make(tmp_path, clock)
+    box.enqueue("alice", BODY, sender="user", message_id="m1")
+    for n in range(1, 5):
+        w = HookWorker(
+            "alice", box, FakeAdapter(), db_path=db, cas=cas, clock=clock, lease_ms=1000,
+            hooks={"claimed": lambda worker, **_: worker.request_stop()},
+        )
+        assert w.poll_once().status == "released"
+        assert _row(box).attempt == n and _row(box).status == "pending"
+        w.close()
+    w = AgentWorker("alice", box, FakeAdapter(), db_path=db, cas=cas, clock=clock, lease_ms=1000)
+    assert w.poll_once().status == "acked"  # 5th run completes normally
+    w.close()

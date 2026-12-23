@@ -107,9 +107,12 @@ New stdlib modules:
     the external effect is ambiguous. A claim whose effect is already
     journaled is ACKed from the journal, never released. SIGKILL, a crash or
     a partition cannot release; they rely on lease expiry. A released claim
-    keeps its attempt count, as with expiry, so repeated releases still count
-    toward `max_attempts`. This narrows duplicate-work windows; it does not
-    make execution exactly-once.
+    keeps its attempt count, as with expiry, and the next claim adds one.
+    Releases never dead-letter a message by themselves (it stays claimable and
+    ACKable past `max_attempts`), but each release spends one unit of the
+    crash-retry budget: after `max_attempts` releases the next lease expiry
+    moves the message to `dead` instead of requeuing it. This narrows
+    duplicate-work windows; it does not make execution exactly-once.
 
 Schema ownership stays namespaced: `runtime_meta` stores schema version 1 and
 `runtime_effects` holds results. The module never reads or writes
