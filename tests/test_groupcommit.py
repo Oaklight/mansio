@@ -442,3 +442,26 @@ def test_close_of_stuck_committer_fails_queued_ops_and_thread_exits_when_unstuck
     release.set()
     gc._thread.join(5)
     assert not gc._thread.is_alive()  # the stop marker was restored
+
+
+def test_enqueue_busy_timeout_raises_to_caller_and_leaves_no_row(tmp_path: Path) -> None:
+    """A producer whose enqueue loses the write lock past the busy timeout gets
+    OperationalError and no row exists (nothing acked, nothing half-written).
+    ``MailboxQueue.add`` is this ``Mailbox.enqueue`` call; it is the failure seen
+    once per capped N=512 gc cell in the A7 runs."""
+    import sqlite3
+
+    path = tmp_path / "q.db"
+    holder = sqlite3.connect(path, isolation_level=None)
+    try:
+        with Mailbox(path, busy_timeout_ms=50) as box:
+            holder.execute("BEGIN IMMEDIATE")
+            with pytest.raises(sqlite3.OperationalError, match="locked"):
+                box.enqueue("p", "x", sender="p", message_id="t1")
+            holder.execute("ROLLBACK")
+            assert box.list_messages() == []
+            # The caller can retry; the retry is the only row.
+            assert box.enqueue("p", "x", sender="p", message_id="t1").id == "t1"
+            assert [m.id for m in box.list_messages()] == ["t1"]
+    finally:
+        holder.close()
