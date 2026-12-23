@@ -1,0 +1,230 @@
+{
+ "arm": "P4",
+ "dry": false,
+ "host": "lambda10",
+ "end_reason": "agents_exited",
+ "wall_s": 6.01,
+ "agents_launched": 4,
+ "models": [
+  "mansio/gpt-6-luna",
+  "mansio/gpt-6-luna",
+  "mansio/gpt-6-luna",
+  "mansio/gpt-6-luna"
+ ],
+ "lease_ms": 25000,
+ "tasks": 12,
+ "acked": 0,
+ "dead": 0,
+ "verified": 0,
+ "empty_acks": 0,
+ "calls": 1,
+ "non200": 0,
+ "releases": 4,
+ "repair_calls": 0,
+ "inflight_max": 1,
+ "inflight_time_weighted_mean": 1.0,
+ "faults": [],
+ "handoffs": [
+  {
+   "task": "j0-s1",
+   "first": "a1",
+   "first_model": "mansio/gpt-6-luna",
+   "resumer": "a0",
+   "resumer_model": "mansio/gpt-6-luna",
+   "delay_s": 0.01
+  }
+ ],
+ "stale_acks": 0,
+ "children_left_running": 0,
+ "children_needing_sigkill": 0,
+ "ledger_before_arm": {
+  "total_usd": 0.098479,
+  "tokens_in_committed": 8763,
+  "tokens_out_reasoning_committed": 51156
+ },
+ "ledger": {
+  "total_usd": 0.10056,
+  "cap_usd": 1.0,
+  "tokens_in_committed": 9094,
+  "tokens_out_reasoning_committed": 55252,
+  "token_caps": [
+   25000,
+   56000
+  ],
+  "enforced_cap_usd": 0.9,
+  "by_model": {
+   "mansio/gpt-6-luna": {
+    "calls": 24,
+    "in": 3781,
+    "out": 4913,
+    "cached": 0,
+    "reasoning": 1187,
+    "usd": 0.1005599,
+    "non200": 0,
+    "preload_calls": 1
+   }
+  }
+ },
+ "series": [
+  [
+   0.0,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   0.5,
+   11,
+   1,
+   0,
+   0
+  ],
+  [
+   1.0,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   1.5,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   2.0,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   2.5,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   3.0,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   3.5,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   4.0,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   4.5,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   5.0,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   5.5,
+   12,
+   0,
+   0,
+   0
+  ],
+  [
+   6.0,
+   12,
+   0,
+   0,
+   0
+  ]
+ ],
+ "usd_basis": "estimate",
+ "price_file_sha256": "12cca96231f30089616fafdb6d8579b9c16cc724e396b47fd048a5a75d4c93f2",
+ "provenance": {
+  "git_head": "df60ac1886c209b366858b69aabc0413d19f6ecb",
+  "src_tree": "9441b1671ab5555b59fdea2f5a25d08f8d583476",
+  "dirty": false
+ },
+ "per_task": {
+  "j0-s0": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 1
+  },
+  "j0-s1": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 3
+  },
+  "j0-s2": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j0-s3": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j1-s0": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j1-s1": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j1-s2": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j1-s3": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j2-s0": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j2-s1": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j2-s2": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  },
+  "j2-s3": {
+   "status": "pending",
+   "verified": false,
+   "attempt": 0
+  }
+ }
+}

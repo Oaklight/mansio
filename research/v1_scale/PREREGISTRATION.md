@@ -178,3 +178,40 @@ decision rules are unchanged.
   nice 10), not on the coordinating workstation. A partial local campaign was killed after 5
   cells; those raw files are kept as `LOCAL smoke/partial` and are never aggregated with
   lambda10 results. Design, matrix, metrics and rules are unchanged.
+
+## Amendment A6 — post-optimization matched Stage A (written before any post-opt cell ran)
+
+Trigger: PR #645 merged (`main` = `dd94138`). Optimized source = the `src/mansio_v1` tree
+`9441b16…` (last changed in `3570e65`, identical at `899f71e` and `dd94138`). Baseline source = tree
+`f6d2e9b…` (`3bd4c64`; used by all original data). Original results (A1–A5, `results/summary.*`,
+`results/verdicts.json`) are immutable and are not edited.
+
+Design. Host lambda10 only, same pinning/nice, same harness code except the two changes below.
+New blocks: `po_main` (N∈{128,256,1024}, H∈{0,20N}, 3 seeds, poll 20 ms; systems `mansio`,
+`indexed_pl`), `po_poll250` (same, 2 seeds, poll 250 ms), `po_faults` (N=128, crash and pause, 3 seeds;
+systems `mansio`, `indexed`, `indexed_pl`). `mansio` runs on the optimized tree. A control with the
+baseline source tree (same harness commit, only `src` replaced) re-runs `mansio` at N∈{128,256},
+H∈{0,20N}, 3 seeds, poll 20 ms, and `po_faults` for `mansio`, so that optimized-vs-original deltas
+are paired in time on the same host state. N=1024 control is not re-run (the original cells already
+ended `infeasible_early` with 0 verified tasks).
+Harness changes: (i) each shard appends a claim line to `*.claims.jsonl` at claim return, so
+claims of a SIGKILLed shard are durable; reclaim delay is computed from that log (original crash cells
+had `reclaims`=0 because the claim record was created only after the work sleep); (ii) new blocks.
+`indexed_pl` is now also run at poll 20 ms (it was run only at 250 ms in the original data).
+
+Metrics are those of Stage A (peak-5 s rate, claim-hit p99, ready-wait p95/p99, CPU ms/task, lock wait,
+backlog, fairness, RSS, host load/PSI, `host_cpu_limited`, correctness counters), plus the shard CPU
+cores. Hypotheses:
+- **O1 correctness**: same as S1 on every drained cell.
+- **O2 history independence**: optimized `mansio` sustained ceiling at H=20N ≥ its ceiling at H=0
+  (falsified if smaller), per poll setting.
+- **O3 matched baseline**: S3 rule against `indexed_pl` at H=0, poll 20 ms, paired seeds; the headline
+  "not competitive" needs ≥3 of 4 metrics worse at ≥2 of the 3 N values (the N set is 3, not 5;
+  the original S3 rule is not changed). Verdicts for H=20N and poll 250 ms are reported the same way.
+- **O4 optimized vs original**: per (N,H) paired-seed deltas against the control, reported as
+  better/worse/no consistent difference on the same four metrics. No threshold verdict.
+- **O5 fault recovery**: as S4, with crash cells now measured: every seed's reclaim-delay p95 ≤ 5 s
+  after lease expiry; all tasks verified; no stale ack accepted.
+- Cells with `host_cpu_limited` set, or `infeasible_early`, are reported as host-limited, never as a
+  scheduler ceiling. Sustained = drained, 100% verified, ready-wait p95 ≤ 4.0 s, all seeds.
+Known context from the perf report (not a result here): write-lock queueing at ≥16 agents is open.

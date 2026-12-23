@@ -1,0 +1,907 @@
+{
+ "stage": "C0",
+ "dry": false,
+ "host": "lambda10",
+ "git_head": "9f24374c457a572c47e6fc1cb1c909f952cc4a54",
+ "wall_s": 140.49008536338806,
+ "jobs": 3,
+ "tasks": 12,
+ "max_tokens": 2048,
+ "usd_basis": "estimate",
+ "price_file_sha256": "12cca96231f30089616fafdb6d8579b9c16cc724e396b47fd048a5a75d4c93f2",
+ "ledger": {
+  "total_usd": 0.072618,
+  "cap_usd": 1.0,
+  "enforced_cap_usd": 0.9,
+  "by_model": {
+   "mansio/gpt-6-luna": {
+    "calls": 12,
+    "in": 3585,
+    "out": 5013,
+    "cached": 0,
+    "reasoning": 1288,
+    "usd": 0.0028650000000000004,
+    "non200": 0,
+    "preload_calls": 1
+   },
+   "mansio/claude-haiku-5.5": {
+    "calls": 12,
+    "in": 2109,
+    "out": 10147,
+    "cached": 0,
+    "reasoning": 3986,
+    "usd": 0.0052844,
+    "non200": 0,
+    "preload_calls": 1
+   },
+   "mansio/gemini-3.5-flash-lite": {
+    "calls": 11,
+    "in": 3296,
+    "out": 4262,
+    "cached": 0,
+    "reasoning": 0,
+    "usd": 0.011643799999999998,
+    "non200": 0,
+    "preload_calls": 1
+   },
+   "mansio/gemini-3.8-flash": {
+    "calls": 14,
+    "in": 5073,
+    "out": 13072,
+    "cached": 0,
+    "reasoning": 14116,
+    "usd": 0.05282475,
+    "non200": 0,
+    "preload_calls": 1
+   }
+  }
+ },
+ "per_model": {
+  "mansio/gemini-3.5-flash-lite": {
+   "tasks_attempted": 11,
+   "verified": 10,
+   "repairs": 0,
+   "calls": 11,
+   "usd": 0.011636,
+   "records": [
+    {
+     "task": "j0-s0",
+     "calls": 1,
+     "usd": 0.0009935,
+     "in": 220,
+     "out": 371,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.1896207332611084,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s1",
+     "calls": 1,
+     "usd": 0.0005543,
+     "in": 131,
+     "out": 206,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 1.5340759754180908,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s2",
+     "calls": 1,
+     "usd": 0.0005518,
+     "in": 131,
+     "out": 205,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 1.662320852279663,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s3",
+     "calls": 1,
+     "usd": 0.0027665,
+     "in": 955,
+     "out": 992,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.3124940395355225,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s0",
+     "calls": 1,
+     "usd": 0.000881,
+     "in": 220,
+     "out": 326,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 1.9334509372711182,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s1",
+     "calls": 1,
+     "usd": 0.0005317999999999999,
+     "in": 131,
+     "out": 197,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 1.7495582103729248,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s2",
+     "calls": 1,
+     "usd": 0.0005143,
+     "in": 131,
+     "out": 190,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 1.6471552848815918,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s3",
+     "calls": 1,
+     "usd": 0.0026558000000000003,
+     "in": 886,
+     "out": 956,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.098323345184326,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s0",
+     "calls": 1,
+     "usd": 0.0011585,
+     "in": 220,
+     "out": 437,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 2.210958957672119,
+     "finish": [
+      "stop"
+     ],
+     "verified": false,
+     "fail": "input [\" Gear ,41, 69.55 \", \"\", \"washer,3,abc\", \"washer,4,.5\", \" Gear ,30, 25 \", \"   bolt  ,59, 41 ,HW\", \" Gear ,59, 85 , tools \"] expected [{\"name\": \"Gear\", \"q"
+    },
+    {
+     "task": "j2-s1",
+     "calls": 1,
+     "usd": 0.0005468,
+     "in": 131,
+     "out": 203,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 1.4888269901275635,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s2",
+     "calls": 1,
+     "usd": 0.0004818,
+     "in": 131,
+     "out": 177,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 1.540740966796875,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s3",
+     "verified": false,
+     "fail": "dep_not_verified",
+     "calls": 0,
+     "usd": 0.0
+    }
+   ]
+  },
+  "mansio/gpt-6-luna": {
+   "tasks_attempted": 12,
+   "verified": 12,
+   "repairs": 0,
+   "calls": 12,
+   "usd": 0.002857,
+   "records": [
+    {
+     "task": "j0-s0",
+     "calls": 1,
+     "usd": 0.0002205,
+     "in": 220,
+     "out": 397,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 5.088447332382202,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s1",
+     "calls": 1,
+     "usd": 0.0001371,
+     "in": 136,
+     "out": 247,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.802844285964966,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s2",
+     "calls": 1,
+     "usd": 0.00016419999999999998,
+     "in": 132,
+     "out": 302,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.1082048416137695,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s3",
+     "calls": 1,
+     "usd": 0.00044760000000000004,
+     "in": 691,
+     "out": 757,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 5.958689212799072,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s0",
+     "calls": 1,
+     "usd": 0.000231,
+     "in": 220,
+     "out": 418,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.7011303901672363,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s1",
+     "calls": 1,
+     "usd": 0.0001306,
+     "in": 136,
+     "out": 234,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 2.8015527725219727,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s2",
+     "calls": 1,
+     "usd": 0.0001617,
+     "in": 132,
+     "out": 297,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.5479836463928223,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s3",
+     "calls": 1,
+     "usd": 0.0004497,
+     "in": 707,
+     "out": 758,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 4.935230255126953,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s0",
+     "calls": 1,
+     "usd": 0.000225,
+     "in": 220,
+     "out": 406,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.556389570236206,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s1",
+     "calls": 1,
+     "usd": 0.00012159999999999999,
+     "in": 136,
+     "out": 216,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 2.802928924560547,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s2",
+     "calls": 1,
+     "usd": 0.0001177,
+     "in": 132,
+     "out": 209,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 2.3579909801483154,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s3",
+     "calls": 1,
+     "usd": 0.0004499,
+     "in": 709,
+     "out": 758,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 5.845457553863525,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    }
+   ]
+  },
+  "mansio/claude-haiku-5.5": {
+   "tasks_attempted": 12,
+   "verified": 12,
+   "repairs": 0,
+   "calls": 12,
+   "usd": 0.005281,
+   "records": [
+    {
+     "task": "j0-s0",
+     "calls": 1,
+     "usd": 0.0005372,
+     "in": 312,
+     "out": 1012,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 6.099665641784668,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s1",
+     "calls": 1,
+     "usd": 0.00020319999999999998,
+     "in": 202,
+     "out": 366,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.2077629566192627,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s2",
+     "calls": 1,
+     "usd": 0.0002154,
+     "in": 179,
+     "out": 395,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.013895034790039,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s3",
+     "calls": 1,
+     "usd": 0.0008079,
+     "in": 4,
+     "out": 1615,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 6.933526039123535,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s0",
+     "calls": 1,
+     "usd": 0.0005287,
+     "in": 312,
+     "out": 995,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 4.831589460372925,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s1",
+     "calls": 1,
+     "usd": 0.0002272,
+     "in": 202,
+     "out": 414,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.436736583709717,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s2",
+     "calls": 1,
+     "usd": 0.0002004,
+     "in": 179,
+     "out": 365,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 2.2016077041625977,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s3",
+     "calls": 1,
+     "usd": 0.0008219,
+     "in": 4,
+     "out": 1643,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 6.7246880531311035,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s0",
+     "calls": 1,
+     "usd": 0.0005047,
+     "in": 312,
+     "out": 947,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 4.731065988540649,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s1",
+     "calls": 1,
+     "usd": 0.00021419999999999998,
+     "in": 202,
+     "out": 388,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 3.256626844406128,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s2",
+     "calls": 1,
+     "usd": 0.0002324,
+     "in": 179,
+     "out": 429,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 2.608349084854126,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s3",
+     "calls": 1,
+     "usd": 0.0007879,
+     "in": 4,
+     "out": 1575,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 6.419668674468994,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    }
+   ]
+  },
+  "mansio/gemini-3.8-flash": {
+   "tasks_attempted": 12,
+   "verified": 12,
+   "repairs": 2,
+   "calls": 14,
+   "usd": 0.05281,
+   "records": [
+    {
+     "task": "j0-s0",
+     "calls": 1,
+     "usd": 0.00542625,
+     "in": 220,
+     "out": 1403,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 11.473727703094482,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s1",
+     "calls": 1,
+     "usd": 0.000792,
+     "in": 131,
+     "out": 185,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 7.021178960800171,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s2",
+     "calls": 1,
+     "usd": 0.00352575,
+     "in": 131,
+     "out": 914,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 8.67098331451416,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j0-s3",
+     "calls": 1,
+     "usd": 0.00378375,
+     "in": 830,
+     "out": 843,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 10.695428133010864,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s0",
+     "calls": 2,
+     "usd": 0.00930375,
+     "in": 460,
+     "out": 2389,
+     "repair": true,
+     "status": [
+      200,
+      200
+     ],
+     "lat_s": 17.874326944351196,
+     "finish": [
+      "length",
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s1",
+     "calls": 1,
+     "usd": 0.00336075,
+     "in": 131,
+     "out": 870,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 6.879980564117432,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s2",
+     "calls": 1,
+     "usd": 0.00066075,
+     "in": 131,
+     "out": 150,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 8.932557344436646,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j1-s3",
+     "calls": 1,
+     "usd": 0.0074385,
+     "in": 848,
+     "out": 1814,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 12.870597839355469,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s0",
+     "calls": 1,
+     "usd": 0.00145875,
+     "in": 220,
+     "out": 345,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 12.606483697891235,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s1",
+     "calls": 1,
+     "usd": 0.00426075,
+     "in": 131,
+     "out": 1110,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 6.733499526977539,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s2",
+     "calls": 1,
+     "usd": 0.00066075,
+     "in": 131,
+     "out": 150,
+     "repair": false,
+     "status": [
+      200
+     ],
+     "lat_s": 7.964986801147461,
+     "finish": [
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    },
+    {
+     "task": "j2-s3",
+     "calls": 2,
+     "usd": 0.01213875,
+     "in": 1700,
+     "out": 2897,
+     "repair": true,
+     "status": [
+      200,
+      200
+     ],
+     "lat_s": 27.563233852386475,
+     "finish": [
+      "length",
+      "stop"
+     ],
+     "verified": true,
+     "fail": ""
+    }
+   ]
+  }
+ }
+}

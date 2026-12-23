@@ -1,0 +1,49 @@
+{"k": "preload", "t": 1798010095.8272295, "model": "mansio/gpt-6-luna", "in": 0, "out": 0, "usd": 0.072618, "note": "spend already counted from earlier stage"}
+{"k": "reserve", "id": "82a2b32f3385", "t": 1798010095.981459, "model": "mansio/gpt-6-luna", "usd": 0.0020811, "est_in": 331, "max_out": 4096, "tag": "j0-s0:main"}
+{"k": "settle", "id": "82a2b32f3385", "t": 1798010100.9979477, "model": "mansio/gpt-6-luna", "status": 200, "in": 220, "out": 396, "cached": 0, "reasoning": 115, "usd": 0.00022, "basis": "usage", "lat_ms": 5015.4}
+{"k": "reserve", "id": "99fcdda13932", "t": 1798010101.054019, "model": "mansio/gpt-6-luna", "usd": 0.0020811, "est_in": 331, "max_out": 4096, "tag": "j1-s0:main"}
+{"k": "settle", "id": "99fcdda13932", "t": 1798010102.443298, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020811, "basis": "reservation_kept", "lat_ms": 1387.9}
+{"k": "reserve", "id": "1f0b32b804dc", "t": 1798010102.444897, "model": "mansio/gpt-6-luna", "usd": 0.0020840999999999998, "est_in": 361, "max_out": 4096, "tag": "j1-s0:repair"}
+{"k": "settle", "id": "1f0b32b804dc", "t": 1798010106.001826, "model": "mansio/gpt-6-luna", "status": 200, "in": 238, "out": 373, "cached": 0, "reasoning": 110, "usd": 0.00021030000000000002, "basis": "usage", "lat_ms": 3555.4}
+{"k": "reserve", "id": "bb11832fe6aa", "t": 1798010106.0075464, "model": "mansio/gpt-6-luna", "usd": 0.0020811, "est_in": 331, "max_out": 4096, "tag": "j2-s0:main"}
+{"k": "settle", "id": "bb11832fe6aa", "t": 1798010106.5681646, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020811, "basis": "reservation_kept", "lat_ms": 559.1}
+{"k": "reserve", "id": "1e1ed7c8df63", "t": 1798010106.569956, "model": "mansio/gpt-6-luna", "usd": 0.0020840999999999998, "est_in": 361, "max_out": 4096, "tag": "j2-s0:repair"}
+{"k": "settle", "id": "1e1ed7c8df63", "t": 1798010110.1020002, "model": "mansio/gpt-6-luna", "status": 200, "in": 238, "out": 390, "cached": 0, "reasoning": 109, "usd": 0.0002188, "basis": "usage", "lat_ms": 3530.5}
+{"k": "reserve", "id": "008398860635", "t": 1798010110.1064327, "model": "mansio/gpt-6-luna", "usd": 0.0020731, "est_in": 251, "max_out": 4096, "tag": "j0-s1:main"}
+{"k": "settle", "id": "008398860635", "t": 1798010110.6540341, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020731, "basis": "reservation_kept", "lat_ms": 546.3}
+{"k": "reserve", "id": "4883817cf65a", "t": 1798010110.6559165, "model": "mansio/gpt-6-luna", "usd": 0.0020762, "est_in": 282, "max_out": 4096, "tag": "j0-s1:repair"}
+{"k": "settle", "id": "4883817cf65a", "t": 1798010113.50594, "model": "mansio/gpt-6-luna", "status": 200, "in": 154, "out": 233, "cached": 0, "reasoning": 82, "usd": 0.0001319, "basis": "usage", "lat_ms": 2848.4}
+{"k": "reserve", "id": "12342297c0c2", "t": 1798010113.510791, "model": "mansio/gpt-6-luna", "usd": 0.0020731, "est_in": 251, "max_out": 4096, "tag": "j1-s1:main"}
+{"k": "settle", "id": "12342297c0c2", "t": 1798010114.0614014, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020731, "basis": "reservation_kept", "lat_ms": 549.0}
+{"k": "reserve", "id": "b1912e1766a2", "t": 1798010114.0634444, "model": "mansio/gpt-6-luna", "usd": 0.0020762, "est_in": 282, "max_out": 4096, "tag": "j1-s1:repair"}
+{"k": "settle", "id": "b1912e1766a2", "t": 1798010117.4024668, "model": "mansio/gpt-6-luna", "status": 200, "in": 154, "out": 288, "cached": 0, "reasoning": 123, "usd": 0.0001594, "basis": "usage", "lat_ms": 3337.5}
+{"k": "reserve", "id": "222d455b16d0", "t": 1798010117.4070773, "model": "mansio/gpt-6-luna", "usd": 0.0020731, "est_in": 251, "max_out": 4096, "tag": "j2-s1:main"}
+{"k": "settle", "id": "222d455b16d0", "t": 1798010118.0367863, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020731, "basis": "reservation_kept", "lat_ms": 628.2}
+{"k": "reserve", "id": "da6928532961", "t": 1798010118.0392835, "model": "mansio/gpt-6-luna", "usd": 0.0020762, "est_in": 282, "max_out": 4096, "tag": "j2-s1:repair"}
+{"k": "settle", "id": "da6928532961", "t": 1798010121.6097646, "model": "mansio/gpt-6-luna", "status": 200, "in": 154, "out": 289, "cached": 0, "reasoning": 127, "usd": 0.0001599, "basis": "usage", "lat_ms": 3568.7}
+{"k": "reserve", "id": "897230ca4a08", "t": 1798010121.614208, "model": "mansio/gpt-6-luna", "usd": 0.0020707, "est_in": 227, "max_out": 4096, "tag": "j0-s2:main"}
+{"k": "settle", "id": "897230ca4a08", "t": 1798010122.172597, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020707, "basis": "reservation_kept", "lat_ms": 557.0}
+{"k": "reserve", "id": "652f6d6cd7b1", "t": 1798010122.1743398, "model": "mansio/gpt-6-luna", "usd": 0.0020738, "est_in": 258, "max_out": 4096, "tag": "j0-s2:repair"}
+{"k": "settle", "id": "652f6d6cd7b1", "t": 1798010124.7664163, "model": "mansio/gpt-6-luna", "status": 200, "in": 150, "out": 207, "cached": 0, "reasoning": 79, "usd": 0.0001185, "basis": "usage", "lat_ms": 2590.6}
+{"k": "reserve", "id": "0e89473535b1", "t": 1798010124.770712, "model": "mansio/gpt-6-luna", "usd": 0.0020707, "est_in": 227, "max_out": 4096, "tag": "j1-s2:main"}
+{"k": "settle", "id": "0e89473535b1", "t": 1798010125.355734, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020707, "basis": "reservation_kept", "lat_ms": 583.6}
+{"k": "reserve", "id": "74e31140e8bf", "t": 1798010125.357453, "model": "mansio/gpt-6-luna", "usd": 0.0020738, "est_in": 258, "max_out": 4096, "tag": "j1-s2:repair"}
+{"k": "settle", "id": "74e31140e8bf", "t": 1798010127.792428, "model": "mansio/gpt-6-luna", "status": 200, "in": 150, "out": 196, "cached": 0, "reasoning": 68, "usd": 0.000113, "basis": "usage", "lat_ms": 2433.5}
+{"k": "reserve", "id": "4243b553ce53", "t": 1798010127.7964466, "model": "mansio/gpt-6-luna", "usd": 0.0020707, "est_in": 227, "max_out": 4096, "tag": "j2-s2:main"}
+{"k": "settle", "id": "4243b553ce53", "t": 1798010128.3440764, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020707, "basis": "reservation_kept", "lat_ms": 546.3}
+{"k": "reserve", "id": "fa271ec68d4b", "t": 1798010128.3457441, "model": "mansio/gpt-6-luna", "usd": 0.0020738, "est_in": 258, "max_out": 4096, "tag": "j2-s2:repair"}
+{"k": "settle", "id": "fa271ec68d4b", "t": 1798010131.103216, "model": "mansio/gpt-6-luna", "status": 200, "in": 150, "out": 216, "cached": 0, "reasoning": 88, "usd": 0.000123, "basis": "usage", "lat_ms": 2756.2}
+{"k": "reserve", "id": "5f290289f54f", "t": 1798010131.1078372, "model": "mansio/gpt-6-luna", "usd": 0.0021435, "est_in": 955, "max_out": 4096, "tag": "j0-s3:main"}
+{"k": "settle", "id": "5f290289f54f", "t": 1798010131.6559153, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0021435, "basis": "reservation_kept", "lat_ms": 546.6}
+{"k": "reserve", "id": "e96748db4a09", "t": 1798010131.6579857, "model": "mansio/gpt-6-luna", "usd": 0.0021465, "est_in": 985, "max_out": 4096, "tag": "j0-s3:repair"}
+{"k": "settle", "id": "e96748db4a09", "t": 1798010136.9411438, "model": "mansio/gpt-6-luna", "status": 200, "in": 722, "out": 759, "cached": 0, "reasoning": 83, "usd": 0.0004517, "basis": "usage", "lat_ms": 5281.7}
+{"k": "reserve", "id": "c37f3194e31f", "t": 1798010136.9463503, "model": "mansio/gpt-6-luna", "usd": 0.0021435, "est_in": 955, "max_out": 4096, "tag": "j1-s3:main"}
+{"k": "settle", "id": "c37f3194e31f", "t": 1798010137.5178072, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0021435, "basis": "reservation_kept", "lat_ms": 570.0}
+{"k": "reserve", "id": "097c3848bf7b", "t": 1798010137.5198243, "model": "mansio/gpt-6-luna", "usd": 0.0021465, "est_in": 985, "max_out": 4096, "tag": "j1-s3:repair"}
+{"k": "settle", "id": "097c3848bf7b", "t": 1798010143.0300255, "model": "mansio/gpt-6-luna", "status": 200, "in": 718, "out": 766, "cached": 0, "reasoning": 87, "usd": 0.0004548, "basis": "usage", "lat_ms": 5508.6}
+{"k": "reserve", "id": "6022c0db2c9a", "t": 1798010143.0362437, "model": "mansio/gpt-6-luna", "usd": 0.0021456, "est_in": 976, "max_out": 4096, "tag": "j2-s3:main"}
+{"k": "settle", "id": "6022c0db2c9a", "t": 1798010143.6227534, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0021456, "basis": "reservation_kept", "lat_ms": 585.1}
+{"k": "reserve", "id": "93196f4b4c45", "t": 1798010143.6247566, "model": "mansio/gpt-6-luna", "usd": 0.0021486, "est_in": 1006, "max_out": 4096, "tag": "j2-s3:repair"}
+{"k": "settle", "id": "93196f4b4c45", "t": 1798010149.6867552, "model": "mansio/gpt-6-luna", "status": 200, "in": 733, "out": 800, "cached": 0, "reasoning": 116, "usd": 0.0004733, "basis": "usage", "lat_ms": 6060.6}
+{"k": "reserve", "id": "95decee9927f", "t": 1798010150.9966452, "model": "mansio/gpt-6-luna", "usd": 0.0020811, "est_in": 331, "max_out": 4096, "tag": "j0-s0:main"}
+{"k": "settle", "id": "95decee9927f", "t": 1798010151.529373, "model": "mansio/gpt-6-luna", "status": 200, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0020811, "basis": "reservation_kept", "lat_ms": 531.9}

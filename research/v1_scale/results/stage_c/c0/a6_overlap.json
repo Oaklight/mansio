@@ -1,0 +1,33 @@
+{
+ "note": "C0 live run (nice 19, ~4% of one core, not core-pinned) overlapped these A6 cells on lambda10. Epoch seconds from ledger/cell timestamps.",
+ "c0_window_epoch": [
+  1798006311.5,
+  1798006451.9
+ ],
+ "overlapped_a6_cells": [
+  {
+   "cell": "mansio-n128-h0-uniform-k8-nofault-s20261222",
+   "tree": "opt/po_main",
+   "overlap_s": 43.4,
+   "of_cell_s": 43.4
+  },
+  {
+   "cell": "mansio-n128-h0-uniform-k8-nofault-s20261223",
+   "tree": "opt/po_main",
+   "overlap_s": 29.0,
+   "of_cell_s": 43.3
+  },
+  {
+   "cell": "indexed_pl-n1024-h0-uniform-k8-nofault-s20261223",
+   "tree": "opt/po_main",
+   "overlap_s": 66.4,
+   "of_cell_s": 83.7
+  }
+ ],
+ "handling": "A6 verdict script reports O1-O4 with and without these three cells; any verdict that changes is reported as interference-sensitive.",
+ "audit_2026-12-23": {
+  "recomputed_from_lambda10_raw": "identical overlap values",
+  "descriptive_check": "overlapped seeds vs the one non-overlapped seed of the same config (n=1 each, A6 in progress): mansio n128 H0 peak5 67.0/66.4 vs 67.2, claim-hit p99 137.5/124.7 vs 137.5 ms, CPU 13.8/13.4 vs 12.7 ms/task; indexed_pl n1024 H0 peak5 518.2(not overlapped)/514.0 vs 514.6, p99 688/797 vs 1121 ms. No interference visible; not a statistical test.",
+  "final_handling": "overlap-sensitivity (with/without) still applied in the A6 verdicts"
+ }
+}

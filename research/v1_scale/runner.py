@@ -57,10 +57,19 @@ class Cell:
     @property
     def id(self) -> str:
         mode = "perproc" if self.shards == 0 else f"k{self.k}"
-        return (
+        base = (
             f"{self.system}-n{self.n}-h{self.hist_per_agent}-{self.arrival}-{mode}-"
             f"{self.fault or 'nofault'}-s{self.seed}"
         )
+        # non-default parameters get a suffix so work dirs/event archives cannot collide
+        # (default-parameter ids are unchanged, so original data keeps its names)
+        d = Cell.__dataclass_fields__
+        extra = [
+            f"{tag}{getattr(self, f)}"
+            for tag, f in (("p", "poll_s"), ("w", "work_mean_s"), ("W", "window_s"), ("L", "lease_ms"), ("C", "cap_s"))
+            if getattr(self, f) != d[f].default
+        ]
+        return base + ("-" + "-".join(extra) if extra else "")
 
     def params(self) -> Params:
         return Params(
@@ -110,6 +119,23 @@ def matrix(block: str) -> list[Cell]:
     elif block == "faults":
         for f in ("crash", "pause"):
             for s in systems:
+                for seed in SEEDS:
+                    cells.append(Cell(s, 128, seed, 0, fault=f))
+    elif block == "po_main":  # post-optimization Stage A (A6): mansio (src under test) vs indexed_pl
+        for n in (128, 256, 1024):
+            for s in ("mansio", "indexed_pl"):
+                for h in (0, 20):
+                    for seed in SEEDS:
+                        cells.append(Cell(s, n, seed, h))
+    elif block == "po_poll250":
+        for n in (128, 256, 1024):
+            for s in ("mansio", "indexed_pl"):
+                for h in (0, 20):
+                    for seed in SEEDS[:2]:
+                        cells.append(Cell(s, n, seed, h, poll_s=0.25))
+    elif block == "po_faults":  # re-run of faults with durable claim log (reclaim instrumentation fix)
+        for f in ("crash", "pause"):
+            for s in ("mansio", "indexed", "indexed_pl"):
                 for seed in SEEDS:
                     cells.append(Cell(s, 128, seed, 0, fault=f))
     else:
@@ -563,11 +589,23 @@ def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_
             proj_done[t.project] = proj_done.get(t.project, 0) + 1
     p95s = {p: pct(v, 0.95) for p, v in proj_waits.items()}
     med_p95 = pct(list(p95s.values()), 0.5) if p95s else float("nan")
+    # reclaim delay from durable claim-time log (includes claims whose shard was killed before ack)
+    starts: dict[str, list[float]] = {}
+    n_logged = 0
+    for p in sorted(wd.glob("*.claims.jsonl")):
+        for line in p.read_text().splitlines():
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue  # torn last line of a killed process
+            starts.setdefault(rec[0], []).append(rec[4])
+            n_logged += 1
     reclaim = []
-    for tid, cs in per_task.items():
-        cs = sorted(cs, key=lambda c: c[4])
-        for a, b in zip(cs, cs[1:]):
-            reclaim.append(b[4] - (a[4] + cell.lease_ms / 1000))
+    for tid, ts in starts.items():
+        ts.sort()
+        for a, b in zip(ts, ts[1:]):
+            reclaim.append(b - (a + cell.lease_ms / 1000))
+    orphaned_claims = n_logged - len(claims)
     backlog_series = [s[2] for s in series]
     cpu_series = [s[8] for s in series if len(s) > 8]
     allowed = len(os.sched_getaffinity(0))
@@ -662,6 +700,9 @@ def analyze_cell(cell, wl, spec, final, wd, t0, t_end, series, sample_cost, max_
         },
         "recovery": {
             "reclaims": len(reclaim),
+            "claim_log_rows": n_logged,
+            "claims_without_ack_record": orphaned_claims,
+            "source": "claims.jsonl (v2)",
             "delay_after_lease_expiry_s_p50": pct(reclaim, 0.5),
             "p95": pct(reclaim, 0.95),
             "max": max(reclaim, default=float("nan")),
@@ -707,6 +748,9 @@ def main() -> None:
     c.add_argument("--lease-ms", type=int, default=8000)
     c.add_argument("--out", required=True)
     a = ap.parse_args()
+    from research.v1_scale.hostguard import require_lambda10
+
+    require_lambda10("runner.py")
     WORKROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

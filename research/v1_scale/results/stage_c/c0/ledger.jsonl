@@ -1,0 +1,102 @@
+{"k": "preload", "t": 1798006311.4686425, "model": "mansio/gpt-6-luna", "in": 14, "out": 14, "usd": 8.400000000000001e-06, "note": "owner-reported smoke call"}
+{"k": "preload", "t": 1798006311.4708772, "model": "mansio/claude-haiku-5.5", "in": 18, "out": 3, "usd": 3.2999999999999997e-06, "note": "owner-reported smoke call"}
+{"k": "preload", "t": 1798006311.4714317, "model": "mansio/gemini-3.5-flash-lite", "in": 9, "out": 2, "usd": 7.699999999999999e-06, "note": "owner-reported smoke call"}
+{"k": "preload", "t": 1798006311.4718995, "model": "mansio/gemini-3.8-flash", "in": 9, "out": 2, "usd": 1.425e-05, "note": "owner-reported smoke call"}
+{"k": "reserve", "id": "2e6b8aa63cc8", "t": 1798006311.473734, "model": "mansio/gpt-6-luna", "usd": 0.0010570999999999998, "max_out": 2048, "tag": "j0-s0"}
+{"k": "reserve", "id": "8690493c8013", "t": 1798006311.4747417, "model": "mansio/claude-haiku-5.5", "usd": 0.0010570999999999998, "max_out": 2048, "tag": "j0-s0"}
+{"k": "reserve", "id": "2eab84c981d1", "t": 1798006311.4755282, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0052193000000000005, "max_out": 2048, "tag": "j0-s0"}
+{"k": "reserve", "id": "11d6f214c676", "t": 1798006311.4764307, "model": "mansio/gemini-3.8-flash", "usd": 0.00792825, "max_out": 2048, "tag": "j0-s0"}
+{"k": "settle", "id": "2eab84c981d1", "t": 1798006314.6639042, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 220, "out": 371, "cached": 0, "reasoning": 0, "usd": 0.0009935, "basis": "usage", "lat_ms": 3187.2}
+{"k": "reserve", "id": "ef4c3082de99", "t": 1798006314.778683, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0051953, "max_out": 2048, "tag": "j0-s1"}
+{"k": "settle", "id": "ef4c3082de99", "t": 1798006316.3121955, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 131, "out": 206, "cached": 0, "reasoning": 0, "usd": 0.0005543, "basis": "usage", "lat_ms": 1531.7}
+{"k": "reserve", "id": "a266c768fdf6", "t": 1798006316.4242904, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0051881, "max_out": 2048, "tag": "j0-s2"}
+{"k": "settle", "id": "2e6b8aa63cc8", "t": 1798006316.5617015, "model": "mansio/gpt-6-luna", "status": 200, "in": 220, "out": 397, "cached": 0, "reasoning": 138, "usd": 0.0002205, "basis": "usage", "lat_ms": 5086.6}
+{"k": "reserve", "id": "ae2a1e28e57e", "t": 1798006316.6735861, "model": "mansio/gpt-6-luna", "usd": 0.0010490999999999999, "max_out": 2048, "tag": "j0-s1"}
+{"k": "settle", "id": "8690493c8013", "t": 1798006317.573504, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 312, "out": 1012, "cached": 0, "reasoning": 542, "usd": 0.0005372, "basis": "usage", "lat_ms": 6097.6}
+{"k": "reserve", "id": "8ffe86fb963b", "t": 1798006317.6840093, "model": "mansio/claude-haiku-5.5", "usd": 0.0010490999999999999, "max_out": 2048, "tag": "j0-s1"}
+{"k": "settle", "id": "a266c768fdf6", "t": 1798006318.086646, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 131, "out": 205, "cached": 0, "reasoning": 0, "usd": 0.0005518, "basis": "usage", "lat_ms": 1660.4}
+{"k": "reserve", "id": "77dbbe7a5622", "t": 1798006318.1928463, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0054707, "max_out": 2048, "tag": "j0-s3"}
+{"k": "settle", "id": "ae2a1e28e57e", "t": 1798006320.4765997, "model": "mansio/gpt-6-luna", "status": 200, "in": 136, "out": 247, "cached": 0, "reasoning": 96, "usd": 0.0001371, "basis": "usage", "lat_ms": 3801.1}
+{"k": "reserve", "id": "2555280d571f", "t": 1798006320.5852847, "model": "mansio/gpt-6-luna", "usd": 0.0010467, "max_out": 2048, "tag": "j0-s2"}
+{"k": "settle", "id": "8ffe86fb963b", "t": 1798006320.8918867, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 202, "out": 366, "cached": 0, "reasoning": 120, "usd": 0.00020319999999999998, "basis": "usage", "lat_ms": 3206.1}
+{"k": "reserve", "id": "2913669eeada", "t": 1798006321.003566, "model": "mansio/claude-haiku-5.5", "usd": 0.0010467, "max_out": 2048, "tag": "j0-s2"}
+{"k": "settle", "id": "77dbbe7a5622", "t": 1798006321.5049608, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 955, "out": 992, "cached": 0, "reasoning": 0, "usd": 0.0027665, "basis": "usage", "lat_ms": 3310.1}
+{"k": "reserve", "id": "cd5b2ff4af01", "t": 1798006321.6184034, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0052193000000000005, "max_out": 2048, "tag": "j1-s0"}
+{"k": "settle", "id": "11d6f214c676", "t": 1798006322.949561, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 220, "out": 1403, "cached": 0, "reasoning": 1081, "usd": 0.00542625, "basis": "usage", "lat_ms": 11472.0}
+{"k": "reserve", "id": "01e186af92f3", "t": 1798006323.0530655, "model": "mansio/gemini-3.8-flash", "usd": 0.00786825, "max_out": 2048, "tag": "j0-s1"}
+{"k": "settle", "id": "cd5b2ff4af01", "t": 1798006323.5524743, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 220, "out": 326, "cached": 0, "reasoning": 0, "usd": 0.000881, "basis": "usage", "lat_ms": 1931.7}
+{"k": "reserve", "id": "94d90df335fb", "t": 1798006323.6602447, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0051953, "max_out": 2048, "tag": "j1-s1"}
+{"k": "settle", "id": "2555280d571f", "t": 1798006323.693642, "model": "mansio/gpt-6-luna", "status": 200, "in": 132, "out": 302, "cached": 0, "reasoning": 164, "usd": 0.00016419999999999998, "basis": "usage", "lat_ms": 3106.6}
+{"k": "reserve", "id": "aeb6e29cb694", "t": 1798006323.79481, "model": "mansio/gpt-6-luna", "usd": 0.0011182, "max_out": 2048, "tag": "j0-s3"}
+{"k": "settle", "id": "2913669eeada", "t": 1798006324.0175912, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 179, "out": 395, "cached": 0, "reasoning": 190, "usd": 0.0002154, "basis": "usage", "lat_ms": 3012.1}
+{"k": "reserve", "id": "bafc9f937412", "t": 1798006324.1233366, "model": "mansio/claude-haiku-5.5", "usd": 0.0011340999999999999, "max_out": 2048, "tag": "j0-s3"}
+{"k": "settle", "id": "94d90df335fb", "t": 1798006325.409082, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 131, "out": 197, "cached": 0, "reasoning": 0, "usd": 0.0005317999999999999, "basis": "usage", "lat_ms": 1747.0}
+{"k": "reserve", "id": "c6fcd4fc459f", "t": 1798006325.517856, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0051881, "max_out": 2048, "tag": "j1-s2"}
+{"k": "settle", "id": "c6fcd4fc459f", "t": 1798006327.1652334, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 131, "out": 190, "cached": 0, "reasoning": 0, "usd": 0.0005143, "basis": "usage", "lat_ms": 1645.4}
+{"k": "reserve", "id": "5d97abf6476c", "t": 1798006327.2631876, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0054497, "max_out": 2048, "tag": "j1-s3"}
+{"k": "settle", "id": "aeb6e29cb694", "t": 1798006329.752383, "model": "mansio/gpt-6-luna", "status": 200, "in": 691, "out": 757, "cached": 0, "reasoning": 91, "usd": 0.00044760000000000004, "basis": "usage", "lat_ms": 5955.8}
+{"k": "reserve", "id": "8c943261d26c", "t": 1798006329.864088, "model": "mansio/gpt-6-luna", "usd": 0.0010570999999999998, "max_out": 2048, "tag": "j1-s0"}
+{"k": "settle", "id": "01e186af92f3", "t": 1798006330.074545, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 131, "out": 185, "cached": 0, "reasoning": 638, "usd": 0.000792, "basis": "usage", "lat_ms": 7019.8}
+{"k": "reserve", "id": "42b9f7a57067", "t": 1798006330.1735098, "model": "mansio/gemini-3.8-flash", "usd": 0.00785025, "max_out": 2048, "tag": "j0-s2"}
+{"k": "settle", "id": "5d97abf6476c", "t": 1798006330.360829, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 886, "out": 956, "cached": 0, "reasoning": 0, "usd": 0.0026558000000000003, "basis": "usage", "lat_ms": 3095.9}
+{"k": "reserve", "id": "37228012828d", "t": 1798006330.474976, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0052193000000000005, "max_out": 2048, "tag": "j2-s0"}
+{"k": "settle", "id": "bafc9f937412", "t": 1798006331.0566514, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 4, "out": 1615, "cached": 0, "reasoning": 502, "usd": 0.0008079, "basis": "usage", "lat_ms": 6931.3}
+{"k": "reserve", "id": "6676a368b2cc", "t": 1798006331.165568, "model": "mansio/claude-haiku-5.5", "usd": 0.0010570999999999998, "max_out": 2048, "tag": "j1-s0"}
+{"k": "settle", "id": "37228012828d", "t": 1798006332.6859236, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 220, "out": 437, "cached": 0, "reasoning": 0, "usd": 0.0011585, "basis": "usage", "lat_ms": 2208.9}
+{"k": "reserve", "id": "2f6f7871314a", "t": 1798006332.7912645, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0051953, "max_out": 2048, "tag": "j2-s1"}
+{"k": "settle", "id": "8c943261d26c", "t": 1798006333.5650449, "model": "mansio/gpt-6-luna", "status": 200, "in": 220, "out": 418, "cached": 0, "reasoning": 144, "usd": 0.000231, "basis": "usage", "lat_ms": 3699.3}
+{"k": "reserve", "id": "1a7bec3f2fa8", "t": 1798006333.6679707, "model": "mansio/gpt-6-luna", "usd": 0.0010490999999999999, "max_out": 2048, "tag": "j1-s1"}
+{"k": "settle", "id": "2f6f7871314a", "t": 1798006334.2804139, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 131, "out": 203, "cached": 0, "reasoning": 0, "usd": 0.0005468, "basis": "usage", "lat_ms": 1487.5}
+{"k": "reserve", "id": "a7d0d1fb8972", "t": 1798006334.3783147, "model": "mansio/gemini-3.5-flash-lite", "usd": 0.0051881, "max_out": 2048, "tag": "j2-s2"}
+{"k": "settle", "id": "a7d0d1fb8972", "t": 1798006335.9189677, "model": "mansio/gemini-3.5-flash-lite", "status": 200, "in": 131, "out": 177, "cached": 0, "reasoning": 0, "usd": 0.0004818, "basis": "usage", "lat_ms": 1538.8}
+{"k": "settle", "id": "6676a368b2cc", "t": 1798006335.9973512, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 312, "out": 995, "cached": 0, "reasoning": 469, "usd": 0.0005287, "basis": "usage", "lat_ms": 4829.8}
+{"k": "reserve", "id": "2e41fae841ee", "t": 1798006336.0966725, "model": "mansio/claude-haiku-5.5", "usd": 0.0010490999999999999, "max_out": 2048, "tag": "j1-s1"}
+{"k": "settle", "id": "1a7bec3f2fa8", "t": 1798006336.4695292, "model": "mansio/gpt-6-luna", "status": 200, "in": 136, "out": 234, "cached": 0, "reasoning": 83, "usd": 0.0001306, "basis": "usage", "lat_ms": 2799.7}
+{"k": "reserve", "id": "49056af6b62c", "t": 1798006336.569699, "model": "mansio/gpt-6-luna", "usd": 0.0010467, "max_out": 2048, "tag": "j1-s2"}
+{"k": "settle", "id": "42b9f7a57067", "t": 1798006338.8434875, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 131, "out": 914, "cached": 0, "reasoning": 764, "usd": 0.00352575, "basis": "usage", "lat_ms": 8668.3}
+{"k": "reserve", "id": "491aabf2a1b0", "t": 1798006338.9472244, "model": "mansio/gemini-3.8-flash", "usd": 0.00844575, "max_out": 2048, "tag": "j0-s3"}
+{"k": "settle", "id": "2e41fae841ee", "t": 1798006339.5331357, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 202, "out": 414, "cached": 0, "reasoning": 178, "usd": 0.0002272, "basis": "usage", "lat_ms": 3434.8}
+{"k": "reserve", "id": "ec69be03d211", "t": 1798006339.6370878, "model": "mansio/claude-haiku-5.5", "usd": 0.0010467, "max_out": 2048, "tag": "j1-s2"}
+{"k": "settle", "id": "49056af6b62c", "t": 1798006340.1174357, "model": "mansio/gpt-6-luna", "status": 200, "in": 132, "out": 297, "cached": 0, "reasoning": 158, "usd": 0.0001617, "basis": "usage", "lat_ms": 3546.1}
+{"k": "reserve", "id": "1e596212b37e", "t": 1798006340.2264967, "model": "mansio/gpt-6-luna", "usd": 0.0011207, "max_out": 2048, "tag": "j1-s3"}
+{"k": "settle", "id": "ec69be03d211", "t": 1798006341.8392792, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 179, "out": 365, "cached": 0, "reasoning": 166, "usd": 0.0002004, "basis": "usage", "lat_ms": 2200.0}
+{"k": "reserve", "id": "76bd83adaff6", "t": 1798006341.9531693, "model": "mansio/claude-haiku-5.5", "usd": 0.0011358, "max_out": 2048, "tag": "j1-s3"}
+{"k": "settle", "id": "1e596212b37e", "t": 1798006345.161915, "model": "mansio/gpt-6-luna", "status": 200, "in": 707, "out": 758, "cached": 0, "reasoning": 78, "usd": 0.0004497, "basis": "usage", "lat_ms": 4933.6}
+{"k": "reserve", "id": "93ee61b6a92a", "t": 1798006345.2717445, "model": "mansio/gpt-6-luna", "usd": 0.0010570999999999998, "max_out": 2048, "tag": "j2-s0"}
+{"k": "settle", "id": "76bd83adaff6", "t": 1798006348.6777093, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 4, "out": 1643, "cached": 0, "reasoning": 488, "usd": 0.0008219, "basis": "usage", "lat_ms": 6722.7}
+{"k": "reserve", "id": "b4c97e730b73", "t": 1798006348.7856655, "model": "mansio/claude-haiku-5.5", "usd": 0.0010570999999999998, "max_out": 2048, "tag": "j2-s0"}
+{"k": "settle", "id": "93ee61b6a92a", "t": 1798006348.828129, "model": "mansio/gpt-6-luna", "status": 200, "in": 220, "out": 406, "cached": 0, "reasoning": 120, "usd": 0.000225, "basis": "usage", "lat_ms": 3554.9}
+{"k": "reserve", "id": "73affae733cc", "t": 1798006348.9297335, "model": "mansio/gpt-6-luna", "usd": 0.0010490999999999999, "max_out": 2048, "tag": "j2-s1"}
+{"k": "settle", "id": "491aabf2a1b0", "t": 1798006349.6431775, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 830, "out": 843, "cached": 0, "reasoning": 1198, "usd": 0.00378375, "basis": "usage", "lat_ms": 10694.0}
+{"k": "reserve", "id": "1dfefb6447c2", "t": 1798006349.7437086, "model": "mansio/gemini-3.8-flash", "usd": 0.00792825, "max_out": 2048, "tag": "j1-s0"}
+{"k": "settle", "id": "73affae733cc", "t": 1798006351.7323213, "model": "mansio/gpt-6-luna", "status": 200, "in": 136, "out": 216, "cached": 0, "reasoning": 64, "usd": 0.00012159999999999999, "basis": "usage", "lat_ms": 2801.4}
+{"k": "reserve", "id": "48490034754d", "t": 1798006351.8261414, "model": "mansio/gpt-6-luna", "usd": 0.0010467, "max_out": 2048, "tag": "j2-s2"}
+{"k": "settle", "id": "b4c97e730b73", "t": 1798006353.5164287, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 312, "out": 947, "cached": 0, "reasoning": 468, "usd": 0.0005047, "basis": "usage", "lat_ms": 4729.4}
+{"k": "reserve", "id": "0b5619df5199", "t": 1798006353.6274083, "model": "mansio/claude-haiku-5.5", "usd": 0.0010490999999999999, "max_out": 2048, "tag": "j2-s1"}
+{"k": "settle", "id": "48490034754d", "t": 1798006354.183906, "model": "mansio/gpt-6-luna", "status": 200, "in": 132, "out": 209, "cached": 0, "reasoning": 81, "usd": 0.0001177, "basis": "usage", "lat_ms": 2356.5}
+{"k": "reserve", "id": "d0cf74d018bf", "t": 1798006354.287624, "model": "mansio/gpt-6-luna", "usd": 0.0011218, "max_out": 2048, "tag": "j2-s3"}
+{"k": "settle", "id": "0b5619df5199", "t": 1798006356.8839676, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 202, "out": 388, "cached": 0, "reasoning": 148, "usd": 0.00021419999999999998, "basis": "usage", "lat_ms": 3255.4}
+{"k": "reserve", "id": "c8e4a8c5661e", "t": 1798006356.9916615, "model": "mansio/claude-haiku-5.5", "usd": 0.0010467, "max_out": 2048, "tag": "j2-s2"}
+{"k": "settle", "id": "c8e4a8c5661e", "t": 1798006359.5996642, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 179, "out": 429, "cached": 0, "reasoning": 240, "usd": 0.0002324, "basis": "usage", "lat_ms": 2606.6}
+{"k": "reserve", "id": "0a9895930087", "t": 1798006359.7047694, "model": "mansio/claude-haiku-5.5", "usd": 0.0011307, "max_out": 2048, "tag": "j2-s3"}
+{"k": "settle", "id": "1dfefb6447c2", "t": 1798006359.8512511, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 220, "out": 2044, "cached": 0, "reasoning": 1771, "usd": 0.00783, "basis": "usage", "lat_ms": 10106.3}
+{"k": "reserve", "id": "bd9445a74ddc", "t": 1798006359.854032, "model": "mansio/gemini-3.8-flash", "usd": 0.00795225, "max_out": 2048, "tag": "j1-s0-repair"}
+{"k": "settle", "id": "d0cf74d018bf", "t": 1798006360.1331565, "model": "mansio/gpt-6-luna", "status": 200, "in": 709, "out": 758, "cached": 0, "reasoning": 71, "usd": 0.0004499, "basis": "usage", "lat_ms": 5844.1}
+{"k": "settle", "id": "0a9895930087", "t": 1798006366.12441, "model": "mansio/claude-haiku-5.5", "status": 200, "in": 4, "out": 1575, "cached": 0, "reasoning": 475, "usd": 0.0007879, "basis": "usage", "lat_ms": 6418.2}
+{"k": "settle", "id": "bd9445a74ddc", "t": 1798006367.6219451, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 240, "out": 345, "cached": 0, "reasoning": 868, "usd": 0.00147375, "basis": "usage", "lat_ms": 7765.0}
+{"k": "reserve", "id": "90bba94f48fb", "t": 1798006367.6708214, "model": "mansio/gemini-3.8-flash", "usd": 0.00786825, "max_out": 2048, "tag": "j1-s1"}
+{"k": "settle", "id": "90bba94f48fb", "t": 1798006374.550418, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 131, "out": 870, "cached": 0, "reasoning": 690, "usd": 0.00336075, "basis": "usage", "lat_ms": 6878.7}
+{"k": "reserve", "id": "0c0484da478f", "t": 1798006374.6685617, "model": "mansio/gemini-3.8-flash", "usd": 0.00785025, "max_out": 2048, "tag": "j1-s2"}
+{"k": "settle", "id": "0c0484da478f", "t": 1798006383.600332, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 131, "out": 150, "cached": 0, "reasoning": 784, "usd": 0.00066075, "basis": "usage", "lat_ms": 8930.1}
+{"k": "reserve", "id": "6646d36b33f1", "t": 1798006383.7094493, "model": "mansio/gemini-3.8-flash", "usd": 0.00844125, "max_out": 2048, "tag": "j1-s3"}
+{"k": "settle", "id": "6646d36b33f1", "t": 1798006396.5809636, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 848, "out": 1814, "cached": 0, "reasoning": 963, "usd": 0.0074385, "basis": "usage", "lat_ms": 12868.8}
+{"k": "reserve", "id": "a544ffc7f262", "t": 1798006396.6839583, "model": "mansio/gemini-3.8-flash", "usd": 0.00792825, "max_out": 2048, "tag": "j2-s0"}
+{"k": "settle", "id": "a544ffc7f262", "t": 1798006409.2905533, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 220, "out": 345, "cached": 0, "reasoning": 1247, "usd": 0.00145875, "basis": "usage", "lat_ms": 12605.0}
+{"k": "reserve", "id": "d70e5bd35e9f", "t": 1798006409.3961594, "model": "mansio/gemini-3.8-flash", "usd": 0.00786825, "max_out": 2048, "tag": "j2-s1"}
+{"k": "settle", "id": "d70e5bd35e9f", "t": 1798006416.1290777, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 131, "out": 1110, "cached": 0, "reasoning": 938, "usd": 0.00426075, "basis": "usage", "lat_ms": 6731.6}
+{"k": "reserve", "id": "5ea0c4495257", "t": 1798006416.2358305, "model": "mansio/gemini-3.8-flash", "usd": 0.00785025, "max_out": 2048, "tag": "j2-s2"}
+{"k": "settle", "id": "5ea0c4495257", "t": 1798006424.200126, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 131, "out": 150, "cached": 0, "reasoning": 749, "usd": 0.00066075, "basis": "usage", "lat_ms": 7962.9}
+{"k": "reserve", "id": "4a0a20f03d90", "t": 1798006424.3065386, "model": "mansio/gemini-3.8-flash", "usd": 0.008442, "max_out": 2048, "tag": "j2-s3"}
+{"k": "settle", "id": "4a0a20f03d90", "t": 1798006439.560761, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 840, "out": 2044, "cached": 0, "reasoning": 1330, "usd": 0.008295, "basis": "usage", "lat_ms": 15252.5}
+{"k": "reserve", "id": "b7093a075a68", "t": 1798006439.5636885, "model": "mansio/gemini-3.8-flash", "usd": 0.00846675, "max_out": 2048, "tag": "j2-s3-repair"}
+{"k": "settle", "id": "b7093a075a68", "t": 1798006451.8729627, "model": "mansio/gemini-3.8-flash", "status": 200, "in": 860, "out": 853, "cached": 0, "reasoning": 1095, "usd": 0.00384375, "basis": "usage", "lat_ms": 12307.8}
