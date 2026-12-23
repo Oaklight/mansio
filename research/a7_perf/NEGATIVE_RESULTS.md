@@ -17,3 +17,14 @@ Cause (single-cell evidence, N=128 H=20): wlock seeds 20261223/24 show a maximum
 (sustain rule 4.0 s). This is write-admission starvation: a plain `threading.Lock` lets late arrivals barge ahead, and the
 exponential cross-process backoff (0.2 -> 5 ms) makes the longest waiter the slowest to retry. Same failure class as the
 write-lock starvation regression recorded in the Rosetta gateway_db README. v2 is not merged.
+
+### v2 at N=512 (complete, block `ab-wlock-n512`, 10:13-10:28Z, 3 seeds x H in {0, 20}/agent)
+| arm | cells drained / sustained | tps (median) | peak-5s | claim-hit p99 ms | ready-wait p95 ms | CPU ms/task | errors | wrong / dep / double-ack |
+|---|---|---|---|---|---|---|---|---|
+| main H=0 | 0/6 (infeasible_early) | 1.7 | 6.8 | 18990 | 55421 | 6763 | 6335 | 0 / 0 / 0 |
+| wlock v2 H=0 | 3/3, 3/3 | 173.6 | 266.6 | 1362 | 2256 | 10.4 | 0 | 0 / 0 / 0 |
+| main H=20 | 0/3 (infeasible_early) | 2.0 | 6.0 | 18990 | 54871 | 5625 | 6323 | 0 / 0 / 0 |
+| wlock v2 H=20 | 3/3, 3/3 | 179.3 | 264.2 | 1298 | 2188 | 10.2 | 0 | 0 / 0 / 0 |
+
+X2 (sustains strictly more combinations at N=512) holds for v2, X1 holds, but X3 failed at N=128, so v2 is not merged. This
+is the result that motivates v3 (same admission idea without the starvation and without fcntl).
