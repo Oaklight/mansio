@@ -18,3 +18,13 @@ Provenance note: the lambda10 batch opt tree directory is named `perf-a7-batch-o
 
 Open nits for a follow-up PR (not in the measured head): batch N1 (BaseException from `on_commit` after COMMIT reported as
 committer failure), N3 (unlocked committer rebuild after fork), N4 (fork hook on import when off); N2 (COMMIT I/O error ambiguity) is documented.
+
+## poll hub exact head 215ff38d34108cf2c97dfd3cc1e576c6c1c6261b (PR #656, draft) - REVIEW: FAIL (2026-12-23)
+Independent read-only reviewer (fresh agent, given the diff scope and the contract list, not the coordinator's conclusions). `src/` and `tests/` of 215ff38d equal those of 8ae57a1e and of the lambda10 tree `perf-a7-poll-8ae57a1e` that produced the v3 data. Reviewer-reported results; the repro scripts are in the coordinator scratchpad (`repro/repro.py`, `mut.sh`) and I have not re-run them (`未验证` by the coordinator).
+Must-fix:
+1. `hub.py` run() finally / `_drain` (about lines 189-262): stop() during an in-flight claim leaves the task claimed (tasks spawned after the `gather` snapshot are not awaited; `_drain` ignores `_stop`; release is sent after `_db.shutdown`); `stop(cancel_inflight=True)` drops the claimed Task without release; a cancel while `done()` is queued can leave it neither acked nor released (by reading, not reproduced).
+2. `hub.py` ~290: an agent function raising the builtin `TimeoutError` (same class as `asyncio.TimeoutError` on Python >= 3.11) goes down the task-timeout path: released instead of acked as `error:`; repro: 41 calls, 41 releases, 0 acks in 0.5 s (hot retry loop, release does not consume an attempt).
+3. `hub.py` ~195: per-thread `Mailbox` connections are not closed on stop (4 hub connections still open after run() returned).
+Should-fix: hook callbacks (`on_claim_attempt`, `on_claim`) raising leak a claim; missing tests for bounded DB threads, per-inbox serial drain and agent rotation (mutations survived); DESIGN.md mismatches code (`expired_recipients`, scoped scan description); `run()` twice silently does nothing.
+Contract items verified preserved by the reviewer: mailbox.py additions are two read-only SELECT methods using covering-index seeks; claim/ack/release only via unchanged MailboxQueue; ack only after the agent function returns; no research/fcntl import; tests/test_hub.py, test_architecture_boundaries.py, test_mailbox.py pass (63) at 215ff38d.
+Consequence: #656 cannot merge at this head. Any fix changes `src/`, so the measured evidence no longer describes the new head by identity; re-validation scope is to be proposed by poll and decided by the coordinator.
