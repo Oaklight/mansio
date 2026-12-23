@@ -34,7 +34,7 @@ import random
 import sqlite3
 import time
 import uuid
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -1051,3 +1051,76 @@ class Mailbox:
         if row is None:
             raise NotFound(message_id)
         return row
+
+    # -- batched candidate claim ---------------------------------------------
+
+    def _recover_if_expired(
+        self, conn: sqlite3.Connection, now: int, recipient: str
+    ) -> None:
+        """Run the recovery UPDATEs only when a lease for ``recipient`` expired."""
+        expired = conn.execute(
+            "SELECT 1 FROM mailbox_messages WHERE recipient = ? "
+            "AND status = 'claimed' AND lease_until_ms IS NOT NULL "
+            "AND lease_until_ms <= ? LIMIT 1",
+            (recipient, now),
+        ).fetchone()
+        if expired is not None:
+            _recover_in_tx(
+                conn, now, recipient=recipient, max_attempts=self._max_attempts
+            )
+
+    def claim_first_of(
+        self,
+        message_ids: Sequence[str],
+        recipient: str,
+        owner: str,
+        *,
+        lease_ms: int,
+    ) -> Claim | None:
+        """Claim the oldest still-pending message among ``message_ids``.
+
+        One write transaction replaces one transaction per candidate: losing a
+        race on a candidate costs a row filter, not a write lock. Returns
+        ``None`` when none of the ids is pending for ``recipient``. Same
+        recipient scoping, recovery and fence/attempt/revision effects as
+        :meth:`claim_specific` for the row it picks.
+        """
+        self._check_claim_first_of_args(message_ids, recipient, owner, lease_ms)
+        with self._tx() as conn:
+            return self._claim_first_of_in_tx(
+                conn, tuple(message_ids), recipient, owner, lease_ms
+            )
+
+    @staticmethod
+    def _check_claim_first_of_args(
+        message_ids: Sequence[str], recipient: str, owner: str, lease_ms: int
+    ) -> None:
+        if not message_ids:
+            raise ValueError("message_ids must be non-empty")
+        for mid in message_ids:
+            _require_text("message_id", mid)
+        _require_text("recipient", recipient)
+        _require_text("owner", owner)
+        if lease_ms <= 0:
+            raise ValueError("lease_ms must be positive")
+
+    def _claim_first_of_in_tx(
+        self,
+        conn: sqlite3.Connection,
+        message_ids: tuple[str, ...],
+        recipient: str,
+        owner: str,
+        lease_ms: int,
+    ) -> Claim | None:
+        now = self._now()
+        self._recover_if_expired(conn, now, recipient)
+        marks = ",".join("?" * len(message_ids))
+        row = conn.execute(
+            "SELECT id, sender, body, attempt, fence, revision FROM mailbox_messages "
+            f"WHERE recipient = ? AND status = 'pending' AND id IN ({marks}) "
+            "ORDER BY rowid LIMIT 1",
+            (recipient, *message_ids),
+        ).fetchone()
+        if row is None:
+            return None
+        return self._claim_row_in_tx(conn, row, recipient, owner, now, lease_ms)
