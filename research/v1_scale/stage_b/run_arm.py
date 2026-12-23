@@ -44,6 +44,9 @@ def main() -> None:
     ap.add_argument("--rep", type=int, default=1)
     ap.add_argument("--out", default=str(ROOT / "results"))
     a = ap.parse_args()
+    from research.v1_scale.hostguard import require_lambda10
+
+    require_lambda10("stage_b/run_arm.py")
     models = ARMS[a.arm]
     n = len(models)
     run = f"{a.arm}-r{a.rep}"

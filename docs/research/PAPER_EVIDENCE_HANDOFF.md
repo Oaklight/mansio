@@ -1,4 +1,6 @@
-# Paper evidence handoff (engineering side) — updated 2026-12-23
+# Paper evidence handoff (engineering side)
+
+Execution rule (owner, 2026-12-23): all formal experiments, benchmarks, performance and real-model runs execute only on lambda10; pding-x1 is for development, light unit tests, analysis and paper builds. See `EXECUTION_HOST_POLICY.md`. — updated 2026-12-23
 
 Only items with a stated check are listed as verified. Paper repo: `~/projects/mansio-paper-system-rewrite` (it already integrates Stage A/B).
 

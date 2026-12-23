@@ -748,6 +748,9 @@ def main() -> None:
     c.add_argument("--lease-ms", type=int, default=8000)
     c.add_argument("--out", required=True)
     a = ap.parse_args()
+    from research.v1_scale.hostguard import require_lambda10
+
+    require_lambda10("runner.py")
     WORKROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

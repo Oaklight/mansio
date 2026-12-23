@@ -131,6 +131,9 @@ def summarize(recs: list[dict]) -> dict:
 
 
 def main() -> None:
+    from research.v1_scale.hostguard import require_lambda10
+
+    require_lambda10("stage_b/probe.py")
     if not (os.environ.get("ROSETTA_API_KEY") or os.environ.get("MANSIO_ROSETTA_API_KEY")):
         sys.exit("API key env not set")
     out_dir = Path("/var/tmp/pding/mansio-v1-scale/stage_b")

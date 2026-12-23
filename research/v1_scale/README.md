@@ -5,6 +5,9 @@ Frozen design: `PREREGISTRATION.md` (Stage A, amendments A1-A5), `STAGE_B_PROBE_
 `STAGE_B_PREREGISTRATION.md`. Verdict rules were applied as written; no definition was changed after seeing data.
 Prior-work setups used for comparison: `docs/research/SCALE_PRIOR_WORK_SETUPS.md`. Scope guard: `docs/research/AUTHOR_MOTIVATION_SCALE_ADDENDUM.md`.
 
+## Execution host rule
+Formal runs execute only on lambda10 (see `docs/research/EXECUTION_HOST_POLICY.md`); entry points refuse to run elsewhere (`hostguard.py`).
+
 ## Provenance
 - Host for all evidence: `lambda10` (12 allowed cores, `taskset -c 0-11 nice -n 10`, node-local ext4 `/var/tmp`, Python 3.12.16, SQLite 3.54.1, kernel 5.15).
 - Stage A code: git `c28e04f`, clean tree, production `src/mansio_v1` unmodified.
