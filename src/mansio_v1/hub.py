@@ -305,14 +305,20 @@ class AgentHub:
         their agents; agent work finishes (or is cancelled and released);
         then DB-thread connections are closed. Single use per instance.
 
-        Limits: shutdown waits for running agent functions, so an async agent
-        that never returns keeps ``run()`` from returning, and cancelling
-        ``run()`` is deferred until cleanup finishes (it is re-raised after).
-        An agent that swallows ``CancelledError`` under ``cancel_inflight``
-        keeps running to completion and its result is ACKed. The pool
-        shutdowns block, so they run on a worker thread, not on the loop.
-        A sync agent function must not call :meth:`db_blocking` after
-        ``run()`` has returned (the DB pool is closed).
+        Limits (see DESIGN.md): shutdown waits for running agent functions, so
+        an async agent or a sync function that never returns keeps ``run()``
+        from returning; cancelling ``run()`` is deferred until cleanup
+        finishes and re-raised after. Under ``cancel_inflight`` (and on a
+        task timeout) the claim is released and the agent's result is
+        discarded, also when the agent swallows ``CancelledError``; the task
+        is redelivered, and a sync function's thread keeps running, so side
+        effects can repeat. An async agent that blocks the event loop defeats
+        ``task_timeout_s``. After three failed ACK attempts the claim stays
+        claimed until lease expiry. ``KeyboardInterrupt``/``SystemExit`` in an
+        agent releases that claim, but ``asyncio.run`` teardown may leave other
+        in-flight claims to lease expiry. The pool shutdowns block, so they run
+        on a worker thread. A sync agent function must not call
+        :meth:`db_blocking` after ``run()`` has returned (the pool is closed).
         """
         with self._lock:
             if self._started:
@@ -331,10 +337,11 @@ class AgentHub:
                     break
                 self._wake.clear()  # before the tick: a hint set during it survives
                 await self._tick()
+                waiter = asyncio.ensure_future(self._wake.wait())
                 try:
-                    await asyncio.wait_for(self._wake.wait(), self.poll_interval_s)
-                except asyncio.TimeoutError:
-                    pass
+                    await asyncio.wait({waiter}, timeout=self.poll_interval_s)
+                finally:
+                    waiter.cancel()
         finally:
             await self._shielded_shutdown()
 
@@ -491,14 +498,18 @@ class AgentHub:
         """
         loop = asyncio.get_running_loop()
         fn = agent.fn
-        if inspect.iscoroutinefunction(fn) or inspect.iscoroutinefunction(
-            getattr(fn, "__call__", None)
-        ):
-            work: asyncio.Future[Any] = asyncio.ensure_future(_guard_async(agent.fn(task)))
-        else:
-            work = asyncio.ensure_future(
-                loop.run_in_executor(self._work_pool(), _guard_sync, agent.fn, task)
-            )
+
+        async def call() -> Any:
+            if inspect.iscoroutinefunction(fn) or inspect.iscoroutinefunction(
+                getattr(fn, "__call__", None)
+            ):
+                return await _guard_async(fn(task))
+            result = await loop.run_in_executor(self._work_pool(), _guard_sync, fn, task)
+            if inspect.isawaitable(result):  # a plain function returning a coroutine
+                result = await _guard_async(result)
+            return result
+
+        work: asyncio.Future[Any] = asyncio.ensure_future(call())
         cancel = asyncio.ensure_future(self._cancel.wait())  # type: ignore[union-attr]
         try:
             done, _ = await asyncio.wait(

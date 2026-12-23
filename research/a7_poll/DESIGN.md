@@ -76,5 +76,8 @@ Per-inbox claims are serial and idle agents rotate (`test_claims_are_serial_per_
 - The DB pool is a small dedicated pool (`_DbPool`): each thread closes its own connection when it receives the stop sentinel and then exits, so no thread can take two
   sentinels and no scheduling assumption or barrier is needed (`test_each_db_thread_closes_its_own_connection_deterministically`).
 - `KeyboardInterrupt`/`SystemExit` from an agent function: the claim is released (fenced) first, then the exception propagates (`test_system_exit_in_agent_releases_the_claim_then_propagates`).
-- Limits (also in the `run()` docstring): an async agent that never returns keeps `run()` from returning, and an external cancel of `run()` is deferred until cleanup is done;
-  an agent that swallows `CancelledError` under `cancel_inflight` runs to completion and is ACKed; a sync agent function cannot be interrupted and must not call `db_blocking` after `run()` returned.
+- Limits (also in the `run()` docstring): an async agent or sync function that never returns keeps `run()` from returning, and an external cancel of `run()` is deferred until cleanup is done and then re-raised.
+  Under `cancel_inflight` (and on a task timeout) the claim is **released and the agent's result is discarded**, including when the agent swallows `CancelledError`: the task is redelivered
+  (with `task_timeout_s` on every retry), and a sync function's thread keeps running, so its side effects can repeat. An async agent that blocks the event loop defeats `task_timeout_s`.
+  After three failed ACK attempts the claim stays claimed until lease expiry. `KeyboardInterrupt`/`SystemExit` in an agent releases that agent's claim, but `asyncio.run` teardown may leave other in-flight
+  claims to lease expiry. A sync agent function must not call `db_blocking` after `run()` returned. A plain function that returns an awaitable is awaited (not ACKed as `<coroutine object>`).

@@ -780,3 +780,69 @@ def test_each_db_thread_closes_its_own_connection_deterministically(tmp_path: Pa
 
         asyncio.run(main())
         assert len(opened) == 4 and opened == closed  # each closed, by its own thread
+
+
+@pytest.mark.parametrize("k", [0, 1, 2, 3])
+def test_external_cancel_racing_the_wake_wait_is_reraised(tmp_path: Path, k: int) -> None:
+    """Python 3.11: wait_for() swallowed a cancel that arrived as the wait completed."""
+    for trial in range(5):
+        q = MailboxQueue(tmp_path / f"m{k}{trial}.db", lease_ms=5000)
+        hub = AgentHub(q, db_threads=1, poll_interval_s=10.0)  # loop parked in the wake wait
+
+        async def fn(task: Task) -> str:
+            return "x"
+
+        hub.register("a", ["p"], fn)
+
+        async def main() -> str:
+            runner = asyncio.ensure_future(hub.run())
+            await asyncio.sleep(0.05)
+            hub.stop()
+            for _ in range(k):
+                await asyncio.sleep(0)
+            runner.cancel()
+            try:
+                await runner
+                return "returned"
+            except asyncio.CancelledError:
+                return "cancelled"
+
+        assert asyncio.run(main()) == "cancelled"
+
+
+def test_stop_between_claim_and_handoff_never_leaks_the_claim(tmp_path: Path) -> None:
+    """The claim returned by a DB thread must reach a task (ACK/release) with no yield in between."""
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    _add(q, "t0", "p")
+    holder: list[AgentHub] = []
+
+    def stop_on_hit(dt: float, hit: bool) -> None:
+        if hit:
+            holder[0].stop()  # lands exactly between claim() returning and the hand-off
+
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01, on_claim_attempt=stop_on_hit)
+    holder.append(hub)
+
+    async def fn(task: Task) -> str:
+        return "ok"
+
+    hub.register("a", ["p"], fn)
+    asyncio.run(hub.run(timeout_s=10))
+    assert "claimed" not in {st for _, st in _statuses(db)}
+    assert hub.stats.claims == hub.stats.done + hub.stats.released
+
+
+def test_sync_function_returning_a_coroutine_is_awaited(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=5000)
+    _add(q, "t0", "p")
+
+    async def inner() -> str:
+        return "awaited"
+
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+    hub.register("a", ["p"], lambda task: inner())
+    _run(hub, lambda: hub.stats.done == 1)
+    with Mailbox(str(db)) as mb:
+        assert mb.get("t0").result == "awaited"
