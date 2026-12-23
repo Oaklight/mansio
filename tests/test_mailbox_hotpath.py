@@ -430,3 +430,29 @@ def test_claim_first_of_rolls_back_when_the_transaction_fails(
         row = mb.get("m0")
         assert (row.status, row.fence, row.attempt, row.revision) == ("pending", 0, 0, 1)
         assert mb.claim_first_of(["m0"], "r", "w", lease_ms=1_000) is not None
+
+
+@pytest.mark.parametrize(("lost_chunks", "expect"), [(7, "r7"), (8, None)])
+def test_claim_gives_up_after_exactly_max_groups_lost_chunks(
+    db: str, monkeypatch: pytest.MonkeyPatch, lost_chunks: int, expect: str | None
+) -> None:
+    q = _q(db)
+    assert q._MAX_GROUPS == 8  # pins the lost-race budget (same as the pre-batch 8)
+    for k in range(9):  # one ready row at the head of each chunk of 8
+        q.add(Task(id=f"r{k}", project_id="p", title="r"))
+        for i in range(7):
+            q.add(Task(id=f"b{k}-{i}", project_id="p", title="b", requires=["never"]))
+    real = Mailbox.claim_first_of
+    rivals: list[int] = []
+
+    def raced(self: Mailbox, ids: object, *args: object, **kw: object):
+        if len(rivals) < lost_chunks:
+            victim = f"r{len(rivals)}"
+            rivals.append(1)
+            with Mailbox(db) as other:  # a rival takes this group's only ready row
+                assert other.claim_specific(victim, "p", "rival", lease_ms=60_000)
+        return real(self, ids, *args, **kw)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Mailbox, "claim_first_of", raced)
+    task = q.claim("w", "p")
+    assert (task.id if task else None) == expect
