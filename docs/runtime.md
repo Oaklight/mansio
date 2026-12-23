@@ -105,7 +105,10 @@ New stdlib modules:
     the claim: after the adapter was invoked the turn is finished normally
     (journal, ACK, reply), and a failing adapter call keeps its lease, because
     the external effect is ambiguous. A claim whose effect is already
-    journaled is ACKed from the journal, never released. SIGKILL, a crash or
+    journaled is ACKed from the journal, never released (a `stale` row from an
+    older body does not count and is left untouched). Stop is permanent for a
+    worker instance; a second signal during `serve` restores the previous
+    handlers and re-raises it, so a hung adapter can still be interrupted. SIGKILL, a crash or
     a partition cannot release; they rely on lease expiry. A released claim
     keeps its attempt count, as with expiry, and the next claim adds one.
     Releases never dead-letter a message by themselves (it stays claimable and

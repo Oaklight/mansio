@@ -299,7 +299,7 @@ def test_sigterm_releases_immediately_sigkill_waits_for_expiry(tmp_path: Path) -
     # SIGKILL: the claim stays until the lease expires, then expiry recovers it.
     d2 = tmp_path / "kill"
     d2.mkdir()
-    lease = 1500
+    lease = 3000
     db, proc = _spawn(d2, lease_ms=lease)
     t_kill = time.monotonic()
     proc.kill()
@@ -400,3 +400,37 @@ def test_worker_graceful_restarts_do_not_exceed_attempt_accounting(tmp_path: Pat
     w = AgentWorker("alice", box, FakeAdapter(), db_path=db, cas=cas, clock=clock, lease_ms=1000)
     assert w.poll_once().status == "acked"  # 5th run completes normally
     w.close()
+
+
+def test_serve_restores_c_level_handler_and_partial_install(tmp_path: Path, monkeypatch) -> None:
+    _, w, _ = _worker(tmp_path, Clock())
+    calls = []
+    real = signal.signal
+
+    def fake(signum, handler):
+        calls.append((signum, handler))
+        if handler is not signal.SIG_DFL and signum == signal.SIGINT and len(calls) == 2:
+            raise OSError("cannot install SIGINT")
+        return None if signum == signal.SIGTERM else real(signum, handler)
+
+    monkeypatch.setattr("mansio_v1.worker.signal.signal", fake)
+    with pytest.raises(OSError):
+        w.serve(poll_interval_s=0.01, install_signal_handlers=True)
+    # SIGTERM was installed, SIGINT failed: SIGTERM is restored (None -> SIG_DFL).
+    assert calls[-1] == (signal.SIGTERM, signal.SIG_DFL)
+
+
+def test_second_signal_restores_previous_handler(tmp_path: Path) -> None:
+    _, w, _ = _worker(tmp_path, Clock())
+    seen = []
+    prev = signal.signal(signal.SIGTERM, lambda *a: seen.append("prev"))
+    try:
+        # Park the loop in a hook so a second signal can arrive mid-serve.
+        w.hooks["claimed"] = lambda worker, **_: (
+            os.kill(os.getpid(), signal.SIGTERM), os.kill(os.getpid(), signal.SIGTERM)
+        )
+        w.serve(poll_interval_s=0.01, install_signal_handlers=True)
+        assert seen == ["prev"]  # 2nd signal reached the previous handler
+        assert signal.getsignal(signal.SIGTERM) is not None
+    finally:
+        signal.signal(signal.SIGTERM, prev)

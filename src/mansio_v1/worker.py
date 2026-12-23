@@ -473,7 +473,8 @@ class AgentWorker:
         is released through the fenced ``Mailbox.release``. Once the adapter has
         been invoked the turn is finished normally (journal, ACK, reply),
         because an external effect may already exist. A crash or SIGKILL is
-        covered only by lease expiry.
+        covered only by lease expiry. Stop is permanent for this instance:
+        it is never cleared, so build a new worker to resume.
         """
         self._stop_requested = True
 
@@ -488,29 +489,40 @@ class AgentWorker:
         Signal handlers can be installed only from the main thread. The
         previous handlers are restored on return. The loop returns after the
         in-flight ``poll_once`` finishes, so no claim is held on return except
-        one deliberately left to lease expiry (see :meth:`request_stop`).
+        one deliberately left to lease expiry (see :meth:`request_stop`). A
+        second signal restores the previous handlers and re-raises the signal.
         """
         if poll_interval_s <= 0:
             raise ValueError("poll_interval_s must be positive")
         previous: dict[int, Any] = {}
-        if install_signal_handlers:
-            if threading.current_thread() is not threading.main_thread():
-                raise ValueError("signal handlers require the main thread")
 
-            def _handler(signum: int, frame: Any) -> None:
-                _ = (signum, frame)
-                self._stop_requested = True
+        def _restore() -> None:
+            for signum, handler in previous.items():
+                # signal.signal() returns None for a handler installed from C.
+                signal.signal(signum, signal.SIG_DFL if handler is None else handler)
 
-            for signum in (signal.SIGTERM, signal.SIGINT):
-                previous[signum] = signal.signal(signum, _handler)
+        def _handler(signum: int, frame: Any) -> None:
+            _ = frame
+            if self._stop_requested:
+                # Second signal: give up the graceful path and let the previous
+                # disposition (default: terminate; SIGINT: KeyboardInterrupt) act.
+                _restore()
+                signal.raise_signal(signum)
+                return
+            self._stop_requested = True
+
         try:
+            if install_signal_handlers:
+                if threading.current_thread() is not threading.main_thread():
+                    raise ValueError("signal handlers require the main thread")
+                for signum in (signal.SIGTERM, signal.SIGINT):
+                    previous[signum] = signal.signal(signum, _handler)
             while not self._stop_requested:
-                if self.poll_once().message_id is None:
+                if self.poll_once().message_id is None and not self._stop_requested:
                     # Nothing handled (idle, deferred, budget or breaker): back off.
                     time.sleep(poll_interval_s)
         finally:
-            for signum, handler in previous.items():
-                signal.signal(signum, handler)
+            _restore()
 
     def send(
         self,
@@ -790,7 +802,8 @@ class AgentWorker:
         if not reused:
             if self._stop_requested:
                 # Last point before any adapter work: no external effect can
-                # exist for this claim and the journal has no row to preserve.
+                # exist for this claim. (A journal row in state ``stale`` may
+                # exist for an older body; it is left untouched.)
                 return self._release_on_stop(claim, woke=woke)
             artifact_content: bytes | None = None
             if envelope.artifact is not None:
