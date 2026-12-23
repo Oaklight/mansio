@@ -100,7 +100,12 @@ def run(name: str, reps: int = 1) -> str:
 
 if __name__ == "__main__":
     n = sys.argv[1]
-    sums = run(n, int(sys.argv[2]) if len(sys.argv) > 2 else 1)
+    record = "--record" in sys.argv[2:]
+    args = [a for a in sys.argv[2:] if a != "--record"]
+    sums = run(n, int(args[0]) if args else 1)
+    if record:  # P0: print the value measured on this interpreter without comparing (compared and recorded by P0)
+        print(f"{n} RECORD {sums}")
+        sys.exit(0)
     exp = EXPECTED.get(n)
     if exp is not None and exp != sums:
         print(f"{n} WRONG {sums} != {exp}")

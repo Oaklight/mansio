@@ -125,19 +125,34 @@ def quota_ok(shm_root: str, need_mb: float, cap_mb: float = 6144.0) -> tuple[boo
     return used + need_mb <= cap_mb, used
 
 
+def _make_user_writable(root: Path) -> None:
+    """chmod u+w on `root` and everything below it (never follows symlinks, never touches anything outside root)."""
+    if root.is_symlink() or not root.exists():
+        return
+    os.chmod(root, os.stat(root).st_mode | 0o700)
+    for cur, dirs, files in os.walk(root):
+        for n in dirs + files:
+            p = os.path.join(cur, n)
+            if not os.path.islink(p):
+                os.chmod(p, os.stat(p).st_mode | (0o700 if os.path.isdir(p) else 0o200))
+
+
 def copy_workspace(base_repo: str | Path, dst: str | Path) -> None:
     """Copy the SnugPy tree (scripts, configs, snugpy_build, tests, benchmarks) without build products, then link the
-    shared read-only `sources/`. Made writable (configs and patches are edited in the copy)."""
+    shared read-only `sources/`. Works when the base is read-only (a-w): the copy is made user-writable (configs and
+    patches are edited in the copy) before the symlink is created; on any failure the partial copy is removed."""
     base_repo, dst = Path(base_repo), Path(dst)
     assert_not_under(base_repo, dst)
-    shutil.copytree(base_repo, dst, symlinks=True, ignore=lambda d, names: [n for n in names if n in COPY_IGNORE
-                                                                          and Path(d) == base_repo])
-    for root, dirs, files in os.walk(dst):
-        for n in dirs + files:
-            p = os.path.join(root, n)
-            if not os.path.islink(p):
-                os.chmod(p, os.stat(p).st_mode | 0o200)
-    (dst / "sources").symlink_to(base_repo / "sources")
+    try:
+        shutil.copytree(base_repo, dst, symlinks=True, ignore=lambda d, names: [n for n in names if n in COPY_IGNORE
+                                                                              and Path(d) == base_repo])
+        _make_user_writable(dst)
+        (dst / "sources").symlink_to(base_repo / "sources")
+    except BaseException:
+        if dst.exists() and not dst.is_symlink():
+            _make_user_writable(dst)
+            shutil.rmtree(dst, ignore_errors=True)
+        raise
 
 
 # -- command construction (pure) --------------------------------------------------------------------------------------
