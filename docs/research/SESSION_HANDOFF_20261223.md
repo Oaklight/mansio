@@ -1,7 +1,7 @@
 # Session handoff — scale evaluation (written 2026-12-23, before the C0b re-run)
 
 State of record (verify before acting; nothing here replaces the evidence files):
-- main = e9ea9b0 (PRs #645 perf, #647 Stage A/B, #649 A6/C0/C0b harness). Open: #650 (audit docs, head acae8c8e8fd3b26899336908b83ce2bd1054b5a9).
+- main = 5e2401f at the time of writing (PRs #645 perf, #647 Stage A/B, #649 A6/C0/C0b harness at e9ea9b0, then #648 graceful-exit evidence). Open: #650 (audit docs; its head moves, see the PR; it also shows the #648 files because its base is e9ea9b0). C0b2 rerun: branch research/v1-scale-c0b2-20261223 (frozen 7e54e53, src tree 9441b16 = A6 source, not main's current src e56ad26).
 - Stage A original (144 cells) and A6 (96 cells) are done and independently re-verified (research/v1_scale/results/a6_independent_verification.txt). Raw archives: raw-l10 sha256 5bfc1543...d06a, raw-a6 sha256 082a8567...dc84 (lambda10 /var/tmp/pding/mansio-v1-scale and l10-archive*).
 - C0 (49 calls) done; C0b first attempt: only arm S valid for correctness, P4 invalid; kept unchanged in research/v1_scale/results/stage_c/c0b/ (see INVALID_ARMS.md).
 - Owner operations confirmation (user-provided, not independently verified): the Luna anomaly came from a model setting on one upstream lane and has been fixed.
