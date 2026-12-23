@@ -978,7 +978,8 @@ class Mailbox:
         Read-only: takes no write lock and materializes only ``rowid``, ``id``
         and ``body``. Resume a scan with ``after_rowid`` set to the last
         returned ``rowid``. The result is a snapshot; callers must claim with
-        :meth:`claim_specific`, which re-validates under the write lock.
+        :meth:`claim_specific` or :meth:`claim_first_of`, which re-validate under
+        the write lock.
         """
         _require_text("recipient", recipient)
         if limit < 1:
