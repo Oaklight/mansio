@@ -429,7 +429,9 @@ def test_stop_during_inflight_claim_leaves_no_claimed_task(tmp_path: Path, cance
 
     asyncio.run(main())
     assert "claimed" not in {st for _, st in _statuses(db)}
-    assert hub.stats.claims == hub.stats.done + hub.stats.released
+    # the one claim taken during stop was released unseen, not run and ACKed
+    assert hub.stats.claims == 1 and hub.stats.released == 1 and hub.stats.done == 0
+    assert {st for _, st in _statuses(db)} == {"pending"}
 
 
 def test_agent_raising_timeouterror_is_acked_as_error_not_released(tmp_path: Path) -> None:
@@ -592,3 +594,101 @@ def test_idle_agents_take_turns(tmp_path: Path) -> None:
 
     asyncio.run(main())
     assert by_agent == {"a0": 3, "a1": 3, "a2": 3}
+
+
+def test_external_cancel_of_run_during_shutdown_still_finishes_cleanup(tmp_path: Path, monkeypatch) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    _add(q, "t0", "p")
+    closed: list[str] = []
+    real_close = Mailbox.close
+
+    def close(self):
+        closed.append(threading.current_thread().name)
+        real_close(self)
+
+    monkeypatch.setattr(Mailbox, "close", close)
+    hub = AgentHub(q, db_threads=2, poll_interval_s=0.01)
+    started = threading.Event()
+
+    async def fn(task: Task) -> str:
+        started.set()
+        await asyncio.sleep(0.5)
+        return "ok"
+
+    hub.register("a", ["p"], fn)
+
+    async def main() -> bool:
+        runner = asyncio.ensure_future(hub.run(timeout_s=20))
+        while not started.is_set():
+            await asyncio.sleep(0.005)
+        hub.stop()
+        try:
+            await asyncio.wait_for(runner, 0.1)  # cancels run() mid-shutdown
+        except (asyncio.TimeoutError, asyncio.CancelledError):
+            return True
+        return False
+
+    assert asyncio.run(main())
+    assert _statuses(db) == [("t0", "acked")]  # ACKed, not left claimed
+    assert any(n.startswith("hub-db") for n in closed)
+    assert hub._db._shutdown  # pool stopped
+
+
+def test_stop_and_notify_after_run_are_noops(tmp_path: Path) -> None:
+    q = MailboxQueue(tmp_path / "m.db", lease_ms=5000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+
+    async def fn(task: Task) -> str:
+        return "x"
+
+    hub.register("a", ["p"], fn)
+    asyncio.run(hub.run(timeout_s=0.1))
+    hub.stop()
+    hub.notify()
+
+
+def test_every_db_thread_connection_is_closed(tmp_path: Path, monkeypatch) -> None:
+    opened: list[int] = []
+    closed: list[int] = []
+    real_init, real_close = Mailbox.__init__, Mailbox.close
+
+    def init(self, *a, **k):
+        real_init(self, *a, **k)
+        if threading.current_thread().name.startswith("hub-db"):
+            opened.append(id(self))
+
+    def close(self):
+        if threading.current_thread().name.startswith("hub-db"):
+            closed.append(id(self))
+        real_close(self)
+
+    monkeypatch.setattr(Mailbox, "__init__", init)
+    monkeypatch.setattr(Mailbox, "close", close)
+    for trial in range(80):
+        q = MailboxQueue(tmp_path / f"m{trial}.db", lease_ms=5000)
+        hub = AgentHub(q, db_threads=4, poll_interval_s=0.005)
+
+        async def fn(task: Task) -> str:
+            return "x"
+
+        hub.register("a", ["p"], fn)
+        _add(q, "t0", "p")
+        _run(hub, lambda: hub.stats.done == 1)
+    assert opened and sorted(opened) == sorted(closed)
+
+
+def test_callable_object_with_async_call_is_awaited(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=5000)
+    _add(q, "t0", "p")
+
+    class Agent:
+        async def __call__(self, task: Task) -> str:
+            return "from-object"
+
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+    hub.register("a", ["p"], Agent())
+    _run(hub, lambda: hub.stats.done == 1)
+    with Mailbox(str(db)) as mb:
+        assert mb.get("t0").result == "from-object"
