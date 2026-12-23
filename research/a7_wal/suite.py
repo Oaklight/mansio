@@ -86,7 +86,7 @@ def main() -> None:
             continue
         d.mkdir(parents=True, exist_ok=True)
         r = subprocess.run(cell_cmd(sys.executable, a.cpus, n, s, h, d), cwd=REPO, env=cell_env(v))
-        got = sorted(d.glob(f"mansio-n{n}-h{h}-*-s{s}-*.json"))
+        got = sorted(d.glob(f"mansio-n{n}-h{h}-*-s{s}*.json"))
         if r.returncode or not got:
             failures.append((v, n, h, s, r.returncode))
             print(f"  CELL FAILED rc={r.returncode} outputs={len(got)}", flush=True)

@@ -95,3 +95,10 @@ def test_suite_fails_loudly_when_cell_cannot_run(tmp_path):
         cwd=REPO, env=env, capture_output=True, text=True,
     )
     assert r.returncode != 0
+
+
+def test_suite_output_glob_matches_real_cell_filename():
+    import fnmatch
+
+    name = "mansio-n256-h20-uniform-k8-nofault-s20261201.json"
+    assert fnmatch.fnmatch(name, "mansio-n256-h20-*-s20261201*.json")
