@@ -1,21 +1,11 @@
-# Stage C (paid real-model scaling) — proposal only, no spend
+# Stage C real-model scaling
 
-Status: `未开始`. Nothing in this file has been run or charged. Authorization so far: plan only
-(budget ceiling about 350 USD in total). Scope guard: `AUTHOR_MOTIVATION_SCALE_ADDENDUM.md` (heterogeneous
-personal fleet with task continuity; verifiable multi-module decomposition with wall-clock reduction; small,
-demonstrative; no browser handoff; no quota circumvention). Free-model Stage B results stay as they are.
-
-## 0. Items I need from the owner before any call
-1. Route and key for each provider (Rosetta is free-approved only; paid routes were excluded earlier). Keys stay in env, never in files or command lines.
-2. The exact GPT and Gemini model IDs the account may use. I only know the Claude IDs (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-2`); GPT/Gemini IDs and all current prices are `未确认`.
-3. Per-account rate limits (RPM/TPM/concurrency) as shown by the provider; the plan never exceeds them.
-4. Whether CLI harnesses (subscription accounts) are in scope; if so they run inside their own quota, never rotated.
-5. Destination of "send verified results to paper" (file path or repo) — `未确认`.
+C0 uses Rosetta on lambda10. Pass --estimated-rates with the planning rate file. Enforce the pilot budget on estimated costs and record actual usage separately. Provider price verification is optional. Keep keys in the runtime environment only.
 
 Routes (Rosetta catalog, `mansio/` prefix): workers `mansio/gpt-6-luna`, `mansio/claude-haiku-5.5`,
 `mansio/gemini-3.5-flash-lite`; comparator `mansio/gemini-3.8-flash`; integrator options (not used in C0)
 `mansio/gpt-6.2-sol`, `mansio/claude-sonnet-5.5`, `mansio/gemini-4-hydrogen`. Alias smoke checks are owned by the
-owner and are not repeated here. The C0 cost gate (verified price file, hard cap incl. probes) is unchanged.
+owner and are not repeated here. Include prior probes in the estimate.
 
 ## 1. Model tiers (three roles, by price class)
 | Tier | Role | Class | Share of calls |
@@ -23,7 +13,7 @@ owner and are not repeated here. The C0 cost gate (verified price file, hard cap
 | T1 | worker, bulk module tasks | small/cheap (Haiku-class, Flash-class, mini-class) | ~70% |
 | T2 | worker for hard modules, repair | mid (Sonnet-class, mid GPT, Pro-class Gemini) | ~25% |
 | T3 | integrator/judge only, few calls | frontier (Opus/Fable-class, top GPT) | ≤5% |
-Price table: one versioned JSON snapshot taken from the provider price pages on the run day, hashed and stored with results. Cost = measured tokens × snapshot price; no price is assumed in this plan.
+Record the rate file hash and billing basis with each run.
 
 ## 2. Workload difficulty
 Stage B was too easy (48/48 verified at every arm, no quality signal). Stage C uses multi-module jobs: a job is 3–6 modules with typed interfaces, an integration step that needs every module, and hidden tests per module and for the whole job. Difficulty is calibrated in C0: choose the level at which the serial T2 pass rate is 40–80%, so that failures, repair and handoff can show. Oracle: hidden tests run in the existing sandbox; artifact hashes recorded. Jobs, seeds and prompts are frozen before C1.

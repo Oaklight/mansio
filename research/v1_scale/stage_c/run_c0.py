@@ -1,7 +1,7 @@
 """Stage C0: bounded calibration pilot. Four ANL routes only; hard USD cap incl. probes; lambda10 only.
 
   python -m research.v1_scale.stage_c.run_c0 --price-file P --out DIR [--jobs 3] [--cap 1.0] [--dry]
-Live runs refuse to start unless host == lambda10, prices are verified, and the env key is set.
+Live runs refuse to start unless host == lambda10, a budget rate file is supplied, and the env key is set.
 """
 
 from __future__ import annotations
@@ -101,6 +101,7 @@ def run_model(gov, model, tasks, transport, out, stop):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--price-file", required=True)
+    ap.add_argument("--estimated-rates", action="store_true", help="Use planning rates and label USD as estimates")
     ap.add_argument("--out", required=True)
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--cap", type=float, default=1.0)
@@ -116,7 +117,7 @@ def main() -> None:
         raise SystemExit("API key not in env")
     names = a.models.split(",")
     models = [ROUTES[n] for n in names]
-    prices = load_prices(a.price_file, models, require_verified=True)
+    prices = load_prices(a.price_file, models, require_verified=not a.estimated_rates)
     out_dir = Path(a.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     ledger = a.ledger or str(out_dir / "ledger.jsonl")
@@ -144,6 +145,7 @@ def main() -> None:
     res = {
         "stage": "C0", "dry": a.dry, "host": host, "git_head": head, "wall_s": time.time() - t0,
         "jobs": a.jobs, "tasks": len(tasks), "max_tokens": MAX_TOKENS,
+        "usd_basis": "estimate" if a.estimated_rates else "verified rates",
         "price_file_sha256": hashlib.sha256(Path(a.price_file).read_bytes()).hexdigest(),
         "ledger": summ, "per_model": {},
     }

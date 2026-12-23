@@ -1,7 +1,7 @@
 """Price table + append-only cost ledger + hard budget governor (cross-thread/process via flock).
 
-The ledger holds no prompt text, headers or keys. Cost is computed from provider-reported usage and a
-price table whose entries must be marked verified before any live call.
+The ledger holds no prompt text, headers or keys. Cost is computed from provider-reported usage and the
+supplied rates. Planning rates yield estimates, not provider charges.
 """
 
 from __future__ import annotations
