@@ -1,0 +1,205 @@
+{
+ "models": [
+  "mansio/nemochonk-nano"
+ ],
+ "halt": null,
+ "calls": 15,
+ "summary": {
+  "mansio/nemochonk-nano": {
+   "calls": 15,
+   "clean": 15,
+   "non200": 0,
+   "empty": 0,
+   "anomalies": 0,
+   "lat_median_s": 1.001,
+   "lat_max_s": 1.133,
+   "seq_clean": "7/7",
+   "c2_clean": "8/8",
+   "lane_clean_c1": true,
+   "lane_clean_c2": true
+  }
+ },
+ "records": [
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "base",
+   "status": 200,
+   "lat_s": 1.103,
+   "in": 22,
+   "out": 39,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038987.3276088
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "seq",
+   "status": 200,
+   "lat_s": 0.949,
+   "in": 22,
+   "out": 27,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038988.2776573
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "seq",
+   "status": 200,
+   "lat_s": 1.126,
+   "in": 22,
+   "out": 26,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038989.40452
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "seq",
+   "status": 200,
+   "lat_s": 1.005,
+   "in": 22,
+   "out": 48,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038990.4112763
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "seq",
+   "status": 200,
+   "lat_s": 1.006,
+   "in": 22,
+   "out": 25,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038991.4188333
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "seq",
+   "status": 200,
+   "lat_s": 0.955,
+   "in": 22,
+   "out": 23,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038992.3749254
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "seq",
+   "status": 200,
+   "lat_s": 1.082,
+   "in": 22,
+   "out": 38,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038993.4589067
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 0.883,
+   "in": 22,
+   "out": 24,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038994.3440387
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 1.114,
+   "in": 22,
+   "out": 28,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038994.575809
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 0.966,
+   "in": 22,
+   "out": 35,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038995.3110275
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 0.952,
+   "in": 22,
+   "out": 39,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038995.5295606
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 1.001,
+   "in": 22,
+   "out": 29,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038996.3136082
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 0.974,
+   "in": 22,
+   "out": 25,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038996.5050204
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 0.94,
+   "in": 22,
+   "out": 29,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038997.256004
+  },
+  {
+   "model": "mansio/nemochonk-nano",
+   "wave": "c2",
+   "status": 200,
+   "lat_s": 1.133,
+   "in": 22,
+   "out": 35,
+   "empty": false,
+   "anomaly": null,
+   "finish": "stop",
+   "t": 1798038997.6397927
+  }
+ ],
+ "t": "2026-12-23T15:16:37Z"
+}

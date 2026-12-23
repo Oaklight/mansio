@@ -1,0 +1,35 @@
+2026-12-23T15:14:12Z waiting for key
+2026-12-23T15:14:20Z probe start load=58.10 44.77 30.18
+{
+ "halt": "error_burst",
+ "calls": 18,
+ "summary": {
+  "mansio/ergo": {
+   "calls": 3,
+   "clean": 0,
+   "non200": 3,
+   "empty": 3,
+   "anomalies": 0,
+   "lat_median_s": null,
+   "lat_max_s": null,
+   "seq_clean": "0/3",
+   "c2_clean": "0/0",
+   "lane_clean_c1": false,
+   "lane_clean_c2": false
+  },
+  "mansio/nemochonk-flash": {
+   "calls": 15,
+   "clean": 15,
+   "non200": 0,
+   "empty": 0,
+   "anomalies": 0,
+   "lat_median_s": 1.022,
+   "lat_max_s": 1.226,
+   "seq_clean": "7/7",
+   "c2_clean": "8/8",
+   "lane_clean_c1": true,
+   "lane_clean_c2": true
+  }
+ }
+}
+2026-12-23T15:14:33Z probe rc=0

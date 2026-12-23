@@ -1,0 +1,22 @@
+2026-12-23T15:16:21Z waiting for key
+2026-12-23T15:16:26Z probe start load=20.26 38.39 29.97
+{
+ "halt": null,
+ "calls": 15,
+ "summary": {
+  "mansio/nemochonk-nano": {
+   "calls": 15,
+   "clean": 15,
+   "non200": 0,
+   "empty": 0,
+   "anomalies": 0,
+   "lat_median_s": 1.001,
+   "lat_max_s": 1.133,
+   "seq_clean": "7/7",
+   "c2_clean": "8/8",
+   "lane_clean_c1": true,
+   "lane_clean_c2": true
+  }
+ }
+}
+2026-12-23T15:16:37Z probe rc=0
