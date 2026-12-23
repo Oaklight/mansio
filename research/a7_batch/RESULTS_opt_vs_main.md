@@ -2,6 +2,9 @@
 
 Status: all cells `已完成` and analyzed: base/opt (36 + 36), opt faults (6), gc0/gc2 (24), gc faults (6), N=128 base/opt/gc0/gc2 (12); all rc=0. Sections: opt vs main first, then gc (added after the `a7batch3-*` slots).
 
+## Split of #655 (owner direction)
+Measured head `39254803` contains both changes. It is split as (A) `perf/a7-claim-first-of-20261223`, `claim_first_of` only (no group commit), base `e58a3b1b`, and (B) this branch `perf/a7-group-commit-20261223`, group commit stacked on A. A's `src/` is a subset of the measured `src/` (gc code removed; the opt cells ran with gc off, so the executed path is the same) but it is **not** the measured hash; A and B need their own exact-head review. Both carry one lint-equivalent edit in `MailboxQueue.claim` (`enumerate` instead of a manual counter, ruff SIM113); B's `src/` differs from `39254803` only by that edit. Evidence status: A = X1/X4 met, X3 (N=128) met, X2 not met alone. B = see the verdict above; it needs its own exact-head review and fault block before any merge.
+
 ## Provenance
 - Host lambda10, `taskset -c 0-11 nice -n 10`, node-local ext4, through `/var/tmp/pding/a7/slot.sh` (tags `a7batch2-*` for base/opt, `a7batch3-*` for gc and N=128), Python 3.12.16, SQLite 3.54.1, `synchronous=FULL`, WAL.
 - Baseline tree `perf-a7-batch-base-e58a3b1b` = `git archive e58a3b1b` (main; `src/` identical to the `5e2401f3` profiled by the coordinator) + the `research/a7_batch` overlay.
