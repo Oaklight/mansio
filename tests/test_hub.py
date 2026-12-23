@@ -156,3 +156,206 @@ def test_expired_lease_is_recovered_and_stale_ack_fenced(tmp_path: Path) -> None
         pass
     with Mailbox(str(db)) as mb:
         assert mb.get("t0").result == "recovered"
+
+
+# -- failure, shutdown and fairness behaviour (review questions) -------------
+
+
+def _status(db: Path, tid: str):
+    with Mailbox(str(db)) as mb:
+        m = mb.get(tid)
+        return m.status, m.fence, m.result
+
+
+def test_agent_exception_acks_error_outcome(tmp_path: Path) -> None:
+    """Same contract as BipartiteScheduler: an exception is ACKed as ``error:<exc>``."""
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=5000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+
+    async def boom(task: Task) -> str:
+        raise RuntimeError("bad")
+
+    hub.register("a", ["p"], boom)
+    _add(q, "t0", "p")
+    _run(hub, lambda: hub.stats.done == 1)
+    assert _status(db, "t0") == ("acked", 1, "error:bad")
+
+
+def test_cancel_inflight_releases_claim_and_fences_old_receipt(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+    started = threading.Event()
+    claimed: list[Task] = []
+
+    async def slow(task: Task) -> str:
+        claimed.append(task)
+        started.set()
+        await asyncio.sleep(30)
+        return "never"
+
+    hub.register("a", ["p"], slow)
+    _add(q, "t0", "p")
+
+    async def main() -> None:
+        runner = asyncio.ensure_future(hub.run(timeout_s=20))
+        while not started.is_set():
+            await asyncio.sleep(0.01)
+        hub.stop(cancel_inflight=True)
+        await runner
+
+    asyncio.run(main())
+    status, fence, _ = _status(db, "t0")
+    assert status == "pending" and fence == 2  # released at once, not left to expiry
+    assert hub.stats.released == 1
+    try:
+        q.done("a", "t0", "late", claim=claimed[0].claim)
+        raise AssertionError("stale ack accepted")
+    except PermissionError:
+        pass
+
+
+def test_default_shutdown_lets_inflight_task_finish_and_ack(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=5000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+    started = threading.Event()
+
+    async def fn(task: Task) -> str:
+        started.set()
+        await asyncio.sleep(0.2)
+        return "finished"
+
+    hub.register("a", ["p"], fn)
+    _add(q, "t0", "p")
+
+    async def main() -> None:
+        runner = asyncio.ensure_future(hub.run(timeout_s=20))
+        while not started.is_set():
+            await asyncio.sleep(0.01)
+        hub.stop()
+        await runner
+
+    asyncio.run(main())
+    assert _status(db, "t0") == ("acked", 1, "finished")
+
+
+def test_async_timeout_releases_and_another_agent_retries(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01, task_timeout_s=0.2)
+    calls: list[str] = []
+
+    async def fn(task: Task) -> str:
+        calls.append(task.id)
+        if len(calls) == 1:
+            await asyncio.sleep(5)  # hangs: times out
+        return "second"
+
+    hub.register("a", ["p"], fn)
+    _add(q, "t0", "p")
+    _run(hub, lambda: hub.stats.done == 1)
+    assert hub.stats.timeouts == 1 and hub.stats.released == 1
+    assert _status(db, "t0") == ("acked", 3, "second")  # claim, release, claim
+
+
+def test_fairness_with_fewer_db_threads_than_busy_agents(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=20000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+    per_project: dict[str, int] = {}
+
+    async def fn(task: Task) -> str:
+        await asyncio.sleep(0.02)
+        per_project[task.project_id] = per_project.get(task.project_id, 0) + 1
+        return "x"
+
+    for i in range(30):
+        hub.register(f"a{i}", [f"p{i % 10}"], fn)
+    for p in range(10):
+        for k in range(4):
+            _add(q, f"t{p}-{k}", f"p{p}")
+    _run(hub, lambda: hub.stats.done == 40, timeout_s=20)
+    assert per_project == {f"p{p}": 4 for p in range(10)}  # no project starved
+
+
+def test_stale_pending_counts_cost_one_claim_per_interval(tmp_path: Path, monkeypatch) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=5000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.02)
+    real = Mailbox.pending_counts
+    monkeypatch.setattr(Mailbox, "pending_counts", lambda self: {**real(self), "ghost": 50})
+    done: list[str] = []
+
+    async def fn(task: Task) -> str:
+        done.append(task.id)
+        return "x"
+
+    for i in range(5):
+        hub.register(f"g{i}", ["ghost"], fn)
+    hub.register("a", ["p"], fn)
+    _add(q, "t0", "p")
+    t0 = time.monotonic()
+    _run(hub, lambda: done == ["t0"])
+    # ghost inbox is over-reported 50x but is probed at most once per tick
+    ticks = hub.stats.ticks
+    assert done == ["t0"]
+    assert hub.stats.empty_claims <= ticks
+    assert time.monotonic() - t0 < 5
+
+
+def test_hub_in_a_second_process_shares_the_database(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=5000)
+    for i in range(30):
+        _add(q, f"t{i}", "p")
+    child = f"""
+import asyncio, sys
+from pathlib import Path
+from mansio_v1.hub import AgentHub
+from mansio_v1.scheduler import MailboxQueue
+hub = AgentHub(MailboxQueue(Path({str(db)!r}), lease_ms=5000), db_threads=2, poll_interval_s=0.01)
+async def fn(task):
+    await asyncio.sleep(0.01)
+    return "child"
+hub.register("c1", ["p"], fn)
+hub.register("c2", ["p"], fn)
+asyncio.run(hub.run(timeout_s=2.5))
+print(hub.stats.done, hub.stats.stale_acks)
+"""
+    proc = subprocess.Popen([sys.executable, "-c", child], stdout=subprocess.PIPE, text=True)
+    hub = AgentHub(q, db_threads=2, poll_interval_s=0.01)
+
+    async def fn(task: Task) -> str:
+        await asyncio.sleep(0.01)
+        return "parent"
+
+    hub.register("p1", ["p"], fn)
+    hub.register("p2", ["p"], fn)
+    _run(hub, lambda: False, timeout_s=2.5)
+    out, _ = proc.communicate(timeout=20)
+    child_done, child_stale = map(int, out.split())
+    assert child_done + hub.stats.done == 30
+    assert child_stale == 0 and hub.stats.stale_acks == 0
+    with Mailbox(str(db)) as mb:
+        assert {m.status for m in mb.list_messages()} == {"acked"}
+
+
+def test_notify_without_running_loop_is_a_noop_and_polling_still_delivers(tmp_path: Path) -> None:
+    q = MailboxQueue(tmp_path / "m.db", lease_ms=5000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.05)
+    hub.notify()  # no loop yet: lost hint
+    done: list[str] = []
+
+    async def fn(task: Task) -> str:
+        done.append(task.id)
+        return "x"
+
+    hub.register("a", ["p"], fn)
+    _add(q, "t0", "p")
+    _run(hub, lambda: done == ["t0"])
+    assert done == ["t0"]

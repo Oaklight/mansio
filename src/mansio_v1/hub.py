@@ -52,6 +52,8 @@ class HubStats:
     done: int = 0
     stale_acks: int = 0
     recoveries: int = 0
+    timeouts: int = 0
+    released: int = 0
     errors: dict[str, int] = field(default_factory=dict)
 
     def err(self, name: str) -> None:
@@ -77,6 +79,7 @@ class AgentHub:
         db_threads: int = 4,
         work_threads: int | None = None,
         poll_interval_s: float = 0.02,
+        task_timeout_s: float | None = None,
         on_claim: Callable[[Task, str], None] | None = None,
         on_done: Callable[[Task, str, str], None] | None = None,
     ) -> None:
@@ -86,6 +89,8 @@ class AgentHub:
             raise ValueError("poll_interval_s must be positive")
         self.queue = queue
         self.poll_interval_s = poll_interval_s
+        self._task_timeout_s = task_timeout_s
+        self._cancel_inflight = False
         self.stats = HubStats()
         self._db = ThreadPoolExecutor(db_threads, thread_name_prefix="hub-db")
         self._work_threads = work_threads
@@ -93,6 +98,7 @@ class AgentHub:
         self._agents: dict[str, _Agent] = {}
         self._subs: dict[str, list[_Agent]] = {}
         self._blocked_until: dict[str, float] = {}
+        self._draining: set[str] = set()
         self._on_claim = on_claim
         self._on_done = on_done
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -123,9 +129,12 @@ class AgentHub:
         if loop is not None and wake is not None:
             loop.call_soon_threadsafe(wake.set)
 
-    def stop(self) -> None:
+    def stop(self, *, cancel_inflight: bool = False) -> None:
+        """Stop polling. In-flight tasks finish and ACK, unless ``cancel_inflight``:
+        then they are cancelled and their claims released (fenced) at once."""
         loop, stop = self._loop, self._stop
         if loop is not None and stop is not None:
+            self._cancel_inflight = cancel_inflight
             loop.call_soon_threadsafe(stop.set)
             loop.call_soon_threadsafe(self._wake.set)  # type: ignore[union-attr]
 
@@ -175,6 +184,9 @@ class AgentHub:
                     pass
         finally:
             if self._tasks:
+                if self._cancel_inflight:
+                    for t in self._tasks:
+                        t.cancel()
                 await asyncio.gather(*self._tasks, return_exceptions=True)
             self._db.shutdown(wait=True)
             if self._work is not None:
@@ -194,47 +206,90 @@ class AgentHub:
             self._wake.set()  # type: ignore[union-attr]
         now = time.monotonic()
         for project, n in counts.items():
-            agents = self._subs.get(project)
-            if not agents or n <= 0:
-                continue
-            if self._blocked_until.get(project, 0.0) > now:
-                continue
-            idle = [a for a in agents if not a.busy]
-            # One claim attempt per pending row at most, never more than idle agents.
-            for agent in idle[:n]:
-                agent.busy = True
-                self._spawn(self._agent_turn(agent, project))
+            if (
+                n > 0
+                and project in self._subs
+                and project not in self._draining
+                and self._blocked_until.get(project, 0.0) <= now
+            ):
+                self._draining.add(project)
+                self._spawn(self._drain(project, n))
 
     def _spawn(self, coro: Awaitable[None]) -> None:
         task = asyncio.ensure_future(coro)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
-    async def _agent_turn(self, agent: _Agent, project: str) -> None:
+    async def _drain(self, project: str, pending: int) -> None:
+        """Claim for one inbox, one attempt at a time, for at most ``pending`` rows.
+
+        Serial per inbox: the first claim that finds nothing ready (dependencies,
+        a lost race, or an over-reported count) ends the attempt, so a stale
+        count costs one claim per interval, not one per idle agent. Inboxes are
+        drained concurrently. Agents rotate so none is starved.
+        """
+        try:
+            agents = self._subs[project]
+            for _ in range(pending):
+                agent = next((a for a in agents if not a.busy), None)
+                if agent is None:
+                    return
+                agents.remove(agent)
+                agents.append(agent)
+                agent.busy = True
+                self.stats.claim_attempts += 1
+                try:
+                    task = await self.db(self.queue.claim, agent.id, project)
+                except Exception as exc:  # noqa: BLE001
+                    agent.busy = False
+                    self.stats.err("claim:" + type(exc).__name__)
+                    return
+                if task is None:
+                    agent.busy = False
+                    self.stats.empty_claims += 1
+                    self._blocked_until[project] = time.monotonic() + self.poll_interval_s
+                    return
+                self.stats.claims += 1
+                self._spawn(self._run_task(agent, task))
+        finally:
+            self._draining.discard(project)
+
+    async def _release(self, task: Task) -> None:
+        try:
+            await self.db(
+                lambda: self.queue.release(
+                    task.claim.owner, task.id, claim=task.claim  # type: ignore[union-attr]
+                )
+            )
+            self.stats.released += 1
+        except PermissionError:
+            self.stats.stale_acks += 1  # lease already lost: expiry recovery owns it
+        except Exception as exc:  # noqa: BLE001
+            self.stats.err("release:" + type(exc).__name__)
+
+    async def _run_task(self, agent: _Agent, task: Task) -> None:
         released = False
         try:
-            self.stats.claim_attempts += 1
-            try:
-                task = await self.db(self.queue.claim, agent.id, project)
-            except Exception as exc:  # noqa: BLE001
-                self.stats.err("claim:" + type(exc).__name__)
-                return
-            if task is None:
-                # Pending rows exist but none is ready (dependencies) or a race
-                # was lost: do not retry this inbox before the next interval.
-                self.stats.empty_claims += 1
-                self._blocked_until[project] = time.monotonic() + self.poll_interval_s
-                return
-            self.stats.claims += 1
             if self._on_claim is not None:
                 self._on_claim(task, agent.id)
             try:
                 if inspect.iscoroutinefunction(agent.fn):
-                    outcome = await agent.fn(task)
+                    work: Awaitable[Any] = agent.fn(task)
                 else:
-                    outcome = await asyncio.get_running_loop().run_in_executor(
+                    work = asyncio.get_running_loop().run_in_executor(
                         self._work_pool(), agent.fn, task
                     )
+                outcome = await asyncio.wait_for(work, self._task_timeout_s)
+            except asyncio.TimeoutError:
+                # No result: give the task back now (fenced) so another agent
+                # retries it; a sync function's thread cannot be interrupted and
+                # its late result is discarded.
+                self.stats.timeouts += 1
+                await self._release(task)
+                return
+            except asyncio.CancelledError:
+                await asyncio.shield(self._release(task))
+                raise
             except Exception as exc:  # noqa: BLE001
                 outcome = f"error:{exc}"
             status = "error"

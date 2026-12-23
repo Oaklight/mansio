@@ -23,7 +23,7 @@ def dump(cfg, stats):
     _dump(cfg, stats)
 
 
-HUB_SYSTEMS = ("mansio_hub", "mansio_hub_thr")
+HUB_SYSTEMS = ("mansio_hub", "mansio_hub_thr", "mansio_hub_db128")
 
 
 def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
@@ -39,7 +39,8 @@ def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
 
     h = sysq.handle()
     recs: dict[str, list] = {}
-    asyncio_work = cfg["system"] == "mansio_hub"
+    asyncio_work = cfg["system"] != "mansio_hub_thr"
+    db_threads = 128 if cfg["system"] == "mansio_hub_db128" else cfg.get("db_threads", 8)
 
     def on_claim(task, aid):
         t_claim = time.time()
@@ -60,7 +61,7 @@ def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
 
     hub = AgentHub(
         sysq.queue,
-        db_threads=cfg.get("db_threads", 8),
+        db_threads=db_threads,
         poll_interval_s=cfg["poll_s"],
         on_claim=on_claim,
         on_done=on_done,
@@ -114,7 +115,7 @@ def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
                 pass
 
     cfg["_hubstats"] = hub.stats
-    cfg["_extra"] = {"n_agents": len(agents), "db_threads": cfg.get("db_threads", 8)}
+    cfg["_extra"] = {"n_agents": len(agents), "db_threads": db_threads}
     threading.Thread(target=periodic, daemon=True).start()
     _wait_until(cfg["t0"])
     cfg["_extra"]["late_start_s"] = max(0.0, time.time() - cfg["t0"])

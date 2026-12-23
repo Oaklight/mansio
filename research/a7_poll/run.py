@@ -27,10 +27,14 @@ def main() -> None:
         C, S = runner.Cell, runner.SEEDS
         cells = []
         if block == "a7_main":  # prereg X2/X3: main vs hub, N=128..1024, H=0 and 20N, 3 seeds
-            cells = [C(s, n, seed, h) for n in (128, 256, 512, 1024) for s in ("mansio", "mansio_hub")
+            cells = [C(s, n, seed, h) for n in (128, 256, 512, 1024) for s in ("mansio", "mansio_hub", "indexed_pl")
                      for h in ((0,) if n == 128 else (0, 20)) for seed in S]
-        elif block == "a7_ablate":  # hub with work on threads (separates polling from work threads), H=0
-            cells = [C(s, n, seed, 0) for n in (256, 512, 1024) for s in ("mansio_hub", "mansio_hub_thr") for seed in S]
+        elif block == "a7_ablate":  # H=0. hub (1 poller, 8 DB threads/shard) vs db128 (1 poller, 128 DB threads/shard:
+            # isolates bounded connections) vs thr (work on threads: isolates async work)
+            cells = [C(s, n, seed, 0) for n in (256, 512, 1024)
+                     for s in ("mansio_hub", "mansio_hub_db128", "mansio_hub_thr") for seed in S]
+        elif block == "a7_wlock":  # run with PYTHONPATH=<wlock tree>/src: thread-per-agent + in-process write admission
+            cells = [C("mansio", n, seed, h) for n in (256, 512, 1024) for h in (0, 20) for seed in S]
         elif block == "a7_faults":  # prereg X1 fault block: crash and pause with the hub
             cells = [C("mansio_hub", 128, seed, 0, fault=f) for f in ("crash", "pause") for seed in S]
         if cells:
