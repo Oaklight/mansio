@@ -48,3 +48,14 @@ lambda10, interleaved, 3 seeds per block (20261223-24 fresh-run block s1/s2 comb
 - X3 NOT met: N=128 claim-hit p99 203 ms vs 131-138 ms (1.55x / 1.48x; bound 1.10x). Peak-5s 1.01x and CPU ms/task 0.93-0.96x pass. N=256 passes (p99 1.05x at H=0, 0.89x at H=20).
 - Decision per frozen rule: not merged as-is. The p99 regression at low N is the same size as v2's, so FIFO ordering did not remove it; the cost is queueing in the gate on the claim path.
 - Any follow-up (e.g. gate enabled only above a thread-count threshold) is a new post-hoc design and needs its own preregistration amendment.
+
+## v4 (934dd95d, queue only above 8 local contenders) vs main e58a3b1b - X3 NOT MET at N=128 (Amendment A2 outcome)
+
+lambda10, interleaved, fresh seeds 20261228-30, 3 seeds per arm and condition. Summary: `results/ab-wlock4-summary.md`.
+
+- X1: 0 wrong results, 0 dependency violations, 0 double acks in all cells. Fault block not run (X3 failed).
+- X2 met: N=512 and N=1024 sustain 3/3 per H (main 0/3). N=512 ~181 tps, N=1024 ~276 tps (peak-5s ~519), ready-wait p95 3.2 s at N=1024, 0 errors.
+- X3 NOT met: N=128 claim-hit p99 184.3 ms vs 137.5 (H=0, 1.34x) and 131.0 (H=20, 1.41x); bound 1.10x. Peak-5s (0.99-1.01x) and CPU ms/task (0.95-0.97x) pass. N=256 passes (p99 1.00x at H=0, 0.71x at H=20).
+- Improvement over v3 (1.55x -> 1.34-1.41x) but not enough. Per A2 the threshold is not re-tuned; recorded as a negative result.
+- Limit of the metric: claim_hit_p99_ms is a histogram bucket edge (137.5 -> 184.3 is one bucket step), so the X3 ratio at N=128 is quantized to bucket granularity. This does not change the frozen decision.
+- Interpretation (inference, untested): at N=128 each shard has ~16 agent threads, so contender counts exceed 8 often enough for the queue to engage; queueing then adds tail latency on the claim path.
