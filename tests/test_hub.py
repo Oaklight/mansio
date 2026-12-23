@@ -520,7 +520,7 @@ def test_run_is_single_use_stop_before_run_and_register_after_run(tmp_path: Path
     t0 = time.monotonic()
     asyncio.run(hub.run(timeout_s=30))
     assert time.monotonic() - t0 < 5
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="only once"):
         asyncio.run(hub.run(timeout_s=1))
     with pytest.raises(RuntimeError):
         hub.register("b", ["p"], fn)
@@ -632,7 +632,7 @@ def test_external_cancel_of_run_during_shutdown_still_finishes_cleanup(tmp_path:
     assert asyncio.run(main())
     assert _statuses(db) == [("t0", "acked")]  # ACKed, not left claimed
     assert any(n.startswith("hub-db") for n in closed)
-    assert hub._db._shutdown  # pool stopped
+    assert hub._db.closed  # pool stopped
 
 
 def test_stop_and_notify_after_run_are_noops(tmp_path: Path) -> None:
@@ -692,3 +692,91 @@ def test_callable_object_with_async_call_is_awaited(tmp_path: Path) -> None:
     _run(hub, lambda: hub.stats.done == 1)
     with Mailbox(str(db)) as mb:
         assert mb.get("t0").result == "from-object"
+
+
+@pytest.mark.parametrize("trial", range(20))
+def test_stop_right_after_run_starts_never_hangs(tmp_path: Path, trial: int) -> None:
+    """Python >= 3.12: gather() over finished tasks does not yield; shutdown must not spin."""
+    q = MailboxQueue(tmp_path / "m.db", lease_ms=5000)
+    hub = AgentHub(q, db_threads=2, poll_interval_s=0.005)
+
+    async def fn(task: Task) -> str:
+        await asyncio.sleep(0.001)
+        return "x"
+
+    for i in range(3):
+        hub.register(f"a{i}", [f"p{j}" for j in range(5)], fn)
+    for j in range(5):
+        _add(q, f"t{j}", f"p{j}")
+
+    async def main() -> None:
+        runner = asyncio.ensure_future(hub.run())
+        await asyncio.sleep(0.001 * (trial % 4))  # 0, 1, 2, 3 ms: stop lands mid-claim
+        hub.stop()
+        await asyncio.wait_for(runner, 10)
+
+    asyncio.run(main())
+    assert "claimed" not in {st for _, st in _statuses(tmp_path / "m.db")}
+
+
+@pytest.mark.parametrize("sync", [False, True])
+def test_system_exit_in_agent_releases_the_claim_then_propagates(tmp_path: Path, sync: bool) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    _add(q, "t0", "p")
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+
+    if sync:
+        def fn(task: Task) -> str:
+            raise SystemExit(3)
+    else:
+        async def fn(task: Task) -> str:  # type: ignore[misc]
+            raise SystemExit(3)
+
+    hub.register("a", ["p"], fn)
+    with pytest.raises(SystemExit):
+        asyncio.run(hub.run(timeout_s=10))
+    assert _statuses(db) == [("t0", "pending")]  # released (fenced), not left claimed
+
+
+def test_each_db_thread_closes_its_own_connection_deterministically(tmp_path: Path, monkeypatch) -> None:
+    opened: dict[int, str] = {}
+    closed: dict[int, str] = {}
+    real_init, real_close = Mailbox.__init__, Mailbox.close
+
+    def init(self, *a, **k):
+        real_init(self, *a, **k)
+        if threading.current_thread().name.startswith("hub-db"):
+            opened[id(self)] = threading.current_thread().name
+
+    def close(self):
+        if threading.current_thread().name.startswith("hub-db"):
+            closed[id(self)] = threading.current_thread().name
+        real_close(self)
+
+    monkeypatch.setattr(Mailbox, "__init__", init)
+    monkeypatch.setattr(Mailbox, "close", close)
+    for trial in range(20):
+        opened.clear()
+        closed.clear()
+        q = MailboxQueue(tmp_path / f"m{trial}.db", lease_ms=5000)
+        hub = AgentHub(q, db_threads=4, poll_interval_s=0.005)
+        gate = threading.Barrier(4)
+
+        async def fn(task: Task) -> str:
+            return "x"
+
+        hub.register("a", ["p"], fn)
+
+        def touch() -> None:  # four concurrent jobs: all four pool threads open a connection
+            q._mbox()
+            gate.wait(timeout=10)
+
+        async def main() -> None:
+            runner = asyncio.ensure_future(hub.run(timeout_s=20))
+            await asyncio.gather(*[hub.db(touch) for _ in range(4)])
+            hub.stop()
+            await runner
+
+        asyncio.run(main())
+        assert len(opened) == 4 and opened == closed  # each closed, by its own thread

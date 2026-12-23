@@ -29,11 +29,12 @@ pollers on the same database; ``claim_specific`` serialises them.
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import inspect
+import queue as _queue
 import sqlite3
 import threading
 import time
-from collections import deque
 from collections.abc import Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -58,6 +59,89 @@ class HubStats:
 
     def err(self, name: str) -> None:
         self.errors[name] = self.errors.get(name, 0) + 1
+
+
+class _DbPool:
+    """``size`` daemon threads, each owning its thread-local connection.
+
+    A thread that receives the stop sentinel runs ``on_exit`` (closes its own
+    connection) and exits, so it cannot take a second sentinel: every thread
+    closes exactly its own connection, with no scheduling assumption.
+    """
+
+    def __init__(self, size: int, on_exit: Callable[[], None]) -> None:
+        self._size = size
+        self._on_exit = on_exit
+        self._jobs: _queue.SimpleQueue[Any] = _queue.SimpleQueue()
+        self._threads: list[threading.Thread] = []
+        self._lock = threading.Lock()
+        self._closed = False
+        self.exit_errors = 0
+
+    def submit(self, fn: Callable[..., Any], *args: Any) -> concurrent.futures.Future[Any]:
+        fut: concurrent.futures.Future[Any] = concurrent.futures.Future()
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("DB pool is shut down")
+            if len(self._threads) < self._size:
+                t = threading.Thread(
+                    target=self._worker, name=f"hub-db-{len(self._threads)}", daemon=True
+                )
+                self._threads.append(t)
+                t.start()
+            self._jobs.put((fut, fn, args))
+        return fut
+
+    def _worker(self) -> None:
+        while True:
+            item = self._jobs.get()
+            if item is None:
+                break
+            fut, fn, args = item
+            if not fut.set_running_or_notify_cancel():
+                continue
+            try:
+                fut.set_result(fn(*args))
+            except BaseException as exc:  # noqa: BLE001
+                fut.set_exception(exc)
+        try:
+            self._on_exit()
+        except Exception:  # noqa: BLE001
+            self.exit_errors += 1
+
+    def shutdown(self) -> None:
+        with self._lock:
+            self._closed = True
+            threads = list(self._threads)
+        for _ in threads:
+            self._jobs.put(None)
+        for t in threads:
+            t.join()
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+
+@dataclass
+class _Fatal:
+    """A ``KeyboardInterrupt``/``SystemExit`` raised by an agent function."""
+
+    exc: BaseException
+
+
+async def _guard_async(coro: Awaitable[Any]) -> Any:
+    try:
+        return await coro
+    except (KeyboardInterrupt, SystemExit) as exc:
+        return _Fatal(exc)
+
+
+def _guard_sync(fn: Callable[..., Any], task: Task) -> Any:
+    try:
+        return fn(task)
+    except (KeyboardInterrupt, SystemExit) as exc:
+        return _Fatal(exc)
 
 
 @dataclass
@@ -101,8 +185,7 @@ class AgentHub:
         self._task_timeout_s = task_timeout_s
         self.stats = HubStats()
         self._db_threads = db_threads
-        self._db = ThreadPoolExecutor(db_threads, thread_name_prefix="hub-db")
-        self._db_idents: set[int] = set()
+        self._db = _DbPool(db_threads, queue.close_thread)
         self._work_threads = work_threads
         self._work: ThreadPoolExecutor | None = None
         self._agents: dict[str, _Agent] = {}
@@ -178,45 +261,13 @@ class AgentHub:
 
     # -- bounded database access ------------------------------------------
 
-    def _in_db_thread(self, fn: Callable[..., Any], args: tuple[Any, ...]) -> Any:
-        self._db_idents.add(threading.get_ident())
-        return fn(*args)
-
     def db(self, fn: Callable[..., Any], *args: Any) -> Awaitable[Any]:
         """Run ``fn(*args)`` on a DB thread (its thread-local connection)."""
-        return asyncio.get_running_loop().run_in_executor(
-            self._db, self._in_db_thread, fn, args
-        )
+        return asyncio.wrap_future(self._db.submit(fn, *args))
 
     def db_blocking(self, fn: Callable[..., Any], *args: Any) -> Any:
         """Same as :meth:`db` for a work thread; blocks until done."""
-        return self._db.submit(self._in_db_thread, fn, args).result()
-
-    def _close_db_threads(self) -> None:
-        """Close every DB thread's connection, then stop the pool.
-
-        ``max_workers`` jobs wait on one barrier, so each pool thread takes
-        exactly one job (a thread cannot run two) and closes its own connection;
-        threads that never ran a DB call have nothing to close. The pool is
-        shut down even if the barrier breaks.
-        """
-        n = self._db_threads
-        try:
-            barrier = threading.Barrier(n)
-
-            def close_mine() -> None:
-                try:
-                    self.queue.close_thread()
-                finally:
-                    barrier.wait(timeout=10)
-
-            for fut in [self._db.submit(close_mine) for _ in range(n)]:
-                try:
-                    fut.result()
-                except Exception as exc:  # noqa: BLE001
-                    self.stats.err("close:" + type(exc).__name__)
-        finally:
-            self._db.shutdown(wait=True)
+        return self._db.submit(fn, *args).result()
 
     def _hook(self, fn: Callable[..., None] | None, *args: Any) -> None:
         """Call an observer; its failure must never affect a claim."""
@@ -253,6 +304,15 @@ class AgentHub:
         Shutdown: no new claims; in-flight claims are released or handed to
         their agents; agent work finishes (or is cancelled and released);
         then DB-thread connections are closed. Single use per instance.
+
+        Limits: shutdown waits for running agent functions, so an async agent
+        that never returns keeps ``run()`` from returning, and cancelling
+        ``run()`` is deferred until cleanup finishes (it is re-raised after).
+        An agent that swallows ``CancelledError`` under ``cancel_inflight``
+        keeps running to completion and its result is ACKed. The pool
+        shutdowns block, so they run on a worker thread, not on the loop.
+        A sync agent function must not call :meth:`db_blocking` after
+        ``run()`` has returned (the DB pool is closed).
         """
         with self._lock:
             if self._started:
@@ -303,16 +363,20 @@ class AgentHub:
     async def _shutdown(self) -> None:
         self._stop.set()  # type: ignore[union-attr]
         try:
-            while self._drains:  # a claim in flight finishes and is released
-                await asyncio.gather(*list(self._drains), return_exceptions=True)
-            while self._runs:  # no drain is left, so nothing new is spawned
-                await asyncio.gather(*list(self._runs), return_exceptions=True)
+            # Drains first (a claim in flight is released); only then are runs final.
+            for group in (self._drains, self._runs):
+                pending = [t for t in group if not t.done()]
+                if pending:
+                    await asyncio.wait(pending)
         finally:
-            try:
-                if self._work is not None:
-                    self._work.shutdown(wait=True)
-            finally:
-                self._close_db_threads()
+            await asyncio.to_thread(self._stop_pools)
+
+    def _stop_pools(self) -> None:
+        try:
+            if self._work is not None:
+                self._work.shutdown(wait=True)
+        finally:
+            self._db.shutdown()
 
     async def _tick(self) -> None:
         self.stats.ticks += 1
@@ -430,10 +494,10 @@ class AgentHub:
         if inspect.iscoroutinefunction(fn) or inspect.iscoroutinefunction(
             getattr(fn, "__call__", None)
         ):
-            work: asyncio.Future[Any] = asyncio.ensure_future(agent.fn(task))
+            work: asyncio.Future[Any] = asyncio.ensure_future(_guard_async(agent.fn(task)))
         else:
             work = asyncio.ensure_future(
-                loop.run_in_executor(self._work_pool(), agent.fn, task)
+                loop.run_in_executor(self._work_pool(), _guard_sync, agent.fn, task)
             )
         cancel = asyncio.ensure_future(self._cancel.wait())  # type: ignore[union-attr]
         try:
@@ -446,7 +510,12 @@ class AgentHub:
             cancel.cancel()
         if work in done:
             try:
-                return str(work.result())
+                result = work.result()
+                if isinstance(result, _Fatal):
+                    # Give the claim back (fenced) before the process-level exit.
+                    await self._release(task)
+                    raise result.exc
+                return str(result)
             except Exception as exc:  # noqa: BLE001
                 return f"error:{exc}"
             except asyncio.CancelledError:  # the agent coroutine cancelled itself

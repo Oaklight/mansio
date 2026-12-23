@@ -69,3 +69,12 @@ work with a deadline, not by exception type (`test_agent_raising_timeouterror_is
 (`test_hook_exceptions_never_leak_a_claim`). Each DB thread closes its connection before the pool stops, and connections never exceed `db_threads`
 (`test_db_thread_connections_are_closed_and_bounded`). `run()` is single use; `register()` after `run()` is an error (`test_run_is_single_use_stop_before_run_and_register_after_run`).
 Per-inbox claims are serial and idle agents rotate (`test_claims_are_serial_per_inbox_and_agents_rotate`, `test_idle_agents_take_turns`).
+
+## Shutdown, third revision (after the third review)
+- Shutdown is: set stop; ``asyncio.wait`` on the not-yet-done drains, then on the not-yet-done runs (no ``gather``/``while`` loops: on Python >= 3.12 a ``gather`` over
+  finished tasks does not yield, which made the earlier loop spin; `test_stop_right_after_run_starts_never_hangs`, 20 trials, run on 3.11-3.14); then the blocking pool stops run on a worker thread.
+- The DB pool is a small dedicated pool (`_DbPool`): each thread closes its own connection when it receives the stop sentinel and then exits, so no thread can take two
+  sentinels and no scheduling assumption or barrier is needed (`test_each_db_thread_closes_its_own_connection_deterministically`).
+- `KeyboardInterrupt`/`SystemExit` from an agent function: the claim is released (fenced) first, then the exception propagates (`test_system_exit_in_agent_releases_the_claim_then_propagates`).
+- Limits (also in the `run()` docstring): an async agent that never returns keeps `run()` from returning, and an external cancel of `run()` is deferred until cleanup is done;
+  an agent that swallows `CancelledError` under `cancel_inflight` runs to completion and is ACKed; a sync agent function cannot be interrupted and must not call `db_blocking` after `run()` returned.
