@@ -1,0 +1,9 @@
+2026-12-23T20:24:06Z a7poll-v4-hub-n512 queued
+2026-12-23T20:24:06Z a7poll-v4-hub-n512 start load=3.09 1.74 1.56 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-eb4b1245; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only=mansio_hub-n512-h0- --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223-v4/hub-n512
+2026-12-23T20:27:17Z a7poll-v4-hub-n512 end rc=0 load=4.13 2.74 2.00
+2026-12-23T20:27:17Z a7poll-v4-hub-n1024 queued
+2026-12-23T20:27:17Z a7poll-v4-hub-n1024 start load=4.13 2.74 2.00 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-eb4b1245; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only=mansio_hub-n1024-h0- --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223-v4/hub-n1024
+2026-12-23T20:33:42Z a7poll-v4-hub-n1024 end rc=0 load=10.04 7.68 4.49
+2026-12-23T20:33:42Z a7poll-v4-pause queued
+2026-12-23T20:33:42Z a7poll-v4-pause start load=10.04 7.68 4.49 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-eb4b1245; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_faults --only=pause --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223-v4/pause
+2026-12-23T20:36:10Z a7poll-v4-pause end rc=0 load=2.86 5.54 4.14

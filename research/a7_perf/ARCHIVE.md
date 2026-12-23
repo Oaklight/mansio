@@ -24,3 +24,9 @@ Observational evidence only. This work was coordinated by tmux/cross-session mes
 ## Addendum 2026-12-23 18:30Z: poll v2/v3 raw hashes
 - `archive/REMOTE_SHA256SUMS_poll_v2_v3`: sha256 of poll v2 and v3 cell JSONs on lambda10 (`raw/perf-a7-poll-20261223-v2`, `-v3`) plus `slot.log` at that time.
 - v3 (pause fault rerun and H=20N hub vs indexed_pl) ran on lambda10 tree `perf-a7-poll-8ae57a1e` (poll's local commit; PR #656 head is `215ff38d`, which differs only in `research/a7_poll/run.py`, +2 lines). `src/` of both commits is identical (git-archive hash `6f553f55`), and the tree's `src` file hashes equal those of `perf-a7-poll-b07eb88a`.
+
+## Addendum 2026-12-23 (after 20:36Z): poll v4 re-validation of hub `eb4b1245`
+- lambda10 tree `perf-a7-poll-eb4b1245`, slot entries 20:24:06Z–20:36:10Z (all `rc=0`), in `archive/REMOTE_SHA256SUMS_poll_v4.slotlines`. 9 cell JSONs hashed in `archive/REMOTE_SHA256SUMS_poll_v4` (hashes of my read-only copy).
+- Provenance check (coordinator, method: file-by-file sha256 of the 11 `src/**/*.py` on lambda10 vs `git show eb4b1245:<file>`): equal. poll's `src_tree 0a01ef38` is the git tree of `src/mansio_v1` at `eb4b1245`. PR head `1e38cd4b` differs from `eb4b1245` only outside `src/` (`git diff` on `src` empty). Per-cell `provenance` fields are empty (known, noted by poll).
+- Result (hub only, 3 seeds each, H=0): N=512 3/3 drained, 100% verified, ~258 tps, ready-wait p95 2.35 s; N=1024 3/3 drained, ~467 tps, p95 0.44 s; pause fault N=128 3/3 verified, 0 dep violations, 0 double acks (14–16 stale acks rejected, expected). X1 `已验证` for these cells; X2 sustains-count met (main 0/3 at 512/1024 in `ab-wlock4`).
+- X3 CPU gate: **failed, kept failed**. CPU/task 2.1–2.3x vs 1.10x limit (v3 data, N=128/256); not re-run at this head and not reinterpreted. Merge decision rests with the owner.
