@@ -17,3 +17,12 @@ and passes the correctness gate (0 wrong, 0 dependency violations, 0 double acks
 (crash, pause) must pass for the promoted build. Negative and null results are kept in the report.
 Caveat fixed in advance: A6 showed N=1024 mansio is host-CPU-limited (`infeasible_early`); there, only footprint (RSS/WAL) and
 correctness are compared, not throughput.
+
+## Amendment 1 (2026-12-23, before any a7-wal data)
+- The perf lead's baseline profile (`research/a7_perf/PROFILE.md`) shows N=512/1024 collapse on write admission, with no fsync or
+  checkpoint signal. Screening hypothesis for WAL: tuning can only move (a) commit p99/p999 and claim/ack tail at N=256 (drains),
+  (b) WAL max/p99 size, (c) RSS footprint. It is not expected to change sustain at N>=512. Screening is therefore split into two
+  blocks of <=45 min: N=256 H=20N (effect on tail/WAL/RSS) and N=512 H=20N (does any variant avoid the collapse; expected: no).
+- Confirmation thresholds are replaced by the coordinator's `research/a7_perf/PREREGISTRATION.md` (X1-X4). The 20%/-3% screening rule
+  above only selects finalists. If no variant moves commit tail, WAL or RSS by >= 20% at N=256, the outcome is a recorded negative
+  result with no production change.
