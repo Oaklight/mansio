@@ -1,0 +1,95 @@
+2026-12-23T08:41:14Z selftest queued
+2026-12-23T08:45:39Z coord-profile-main queued
+2026-12-23T08:46:46Z wal-screen1 queued
+2026-12-23T09:21:04Z coord-profile-main start load=2.49 2.78 2.98 cmd=./profile_pass.sh
+2026-12-23T09:25:09Z coord-profile-main end rc=0 load=60.87 24.91 11.23
+2026-12-23T09:29:00Z coord-profile2-main queued
+2026-12-23T09:31:34Z wal-screen2 queued
+2026-12-23T09:32:16Z a7poll-main-n128-256 queued
+2026-12-23T09:35:03Z ab-wlock-n128-256 queued
+2026-12-23T09:35:04Z ab-wlock-n512 queued
+2026-12-23T09:35:05Z a7batch-base-n512 queued
+2026-12-23T09:35:05Z ab-wlock-n1024 queued
+2026-12-23T09:37:34Z wal-screen-n256 queued
+2026-12-23T09:37:35Z wal-screen-n512 queued
+2026-12-23T09:52:56Z coord-profile2-main start load=4.17 3.78 4.55 cmd=./profile2.sh
+2026-12-23T09:55:13Z coord-profile2-main end rc=0 load=37.34 13.68 7.86
+2026-12-23T09:55:13Z a7poll-main-n128-256 start load=37.34 13.68 7.86 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-20f2d209; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only '-n128-' --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223/main-n128-256
+2026-12-23T09:55:13Z a7poll-main-n128-256 end rc=2 load=37.34 13.68 7.86
+2026-12-23T09:55:13Z a7poll-main-n256 queued
+2026-12-23T09:55:13Z ab-wlock-n128-256 start load=37.34 13.68 7.86 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock=/var/tmp/pding/a7/trees/wlock-a001f9e5 --ns 128,256 --hs 0,20 --out /var/tmp/pding/a7/raw/ab-wlock
+2026-12-23T10:00:34Z a7poll-main-n128-256 queued
+2026-12-23T10:13:31Z a7poll-main-n256 queued
+2026-12-23T10:13:49Z ab-wlock-n128-256 end rc=0 load=2.99 3.57 4.91
+2026-12-23T10:13:49Z ab-wlock-n512 start load=2.99 3.57 4.91 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock=/var/tmp/pding/a7/trees/wlock-a001f9e5 --ns 512 --hs 0,20 --out /var/tmp/pding/a7/raw/ab-wlock
+2026-12-23T10:23:40Z ab-wlock3-n128-256-s1 queued
+2026-12-23T10:23:41Z ab-wlock3-n128-256-s2 queued
+2026-12-23T10:23:42Z ab-wlock3-n512 queued
+2026-12-23T10:23:43Z ab-wlock3-n1024 queued
+2026-12-23T10:28:50Z ab-wlock-n512 end rc=0 load=18.96 27.32 19.29
+2026-12-23T10:30:46Z a7batch-base-n512 start load=5.28 19.58 17.40 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-batch-base-e58a3b1b; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_batch.run matrix --block a7b_base --only "-n512-" --out /var/tmp/pding/a7/raw/perf-a7-batch-20261223/base
+2026-12-23T10:30:46Z a7batch-base-n512 end rc=2 load=5.28 19.58 17.40
+2026-12-23T10:30:46Z ab-wlock-n1024 start load=5.28 19.58 17.40 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock=/var/tmp/pding/a7/trees/wlock-a001f9e5 --ns 1024 --hs 0,20 --out /var/tmp/pding/a7/raw/ab-wlock
+2026-12-23T10:30:58Z a7batch-opt-n512 queued
+2026-12-23T10:51:36Z ab-wlock-n1024 end rc=0 load=27.54 34.55 29.74
+2026-12-23T10:51:36Z wal-screen-n256 start load=27.54 34.55 29.74 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_wal.suite --out /var/tmp/pding/a7/raw/wal/screen-n256 --variants stock;base;ac4000;ac16000;ckthread16;ckthread64;cache256;cache64;jsl64;partial;sync_normal --ns 256 --hs 20 --seeds 1
+2026-12-23T10:51:36Z wal-screen-n256 end rc=0 load=27.54 34.55 29.74
+2026-12-23T10:51:36Z a7poll-main-n256 start load=27.54 34.55 29.74 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-c0cbc21f; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only=-n256- --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223/main-n256
+2026-12-23T11:06:52Z a7poll-main-n256 end rc=0 load=3.56 4.95 13.30
+2026-12-23T11:06:52Z ab-wlock3-n128-256-s1 start load=3.56 4.95 13.30 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock3=/var/tmp/pding/a7/trees/wlock3-c073cf06 --out /var/tmp/pding/a7/raw/ab-wlock3 --ns 128,256 --hs 0,20 --seeds 20261222,20261223,20261224
+2026-12-23T11:06:53Z a7poll-main-n512 queued
+2026-12-23T11:19:48Z wal-screen-n256-r2 queued
+2026-12-23T11:25:21Z ab-wlock3-n128-256-s1 end rc=0 load=2.87 3.07 6.14
+2026-12-23T11:25:21Z ab-wlock3-n128-256-s2 start load=2.87 3.07 6.14 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock3=/var/tmp/pding/a7/trees/wlock3-c073cf06 --out /var/tmp/pding/a7/raw/ab-wlock3 --ns 128,256 --hs 0,20 --seeds 20261225,20261226,20261227
+2026-12-23T11:44:23Z ab-wlock3-n128-256-s2 end rc=0 load=3.32 3.53 4.25
+2026-12-23T11:44:23Z ab-wlock3-n512 start load=3.32 3.53 4.25 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock3=/var/tmp/pding/a7/trees/wlock3-c073cf06 --out /var/tmp/pding/a7/raw/ab-wlock3 --ns 512 --hs 0,20 --seeds 20261222,20261223,20261224
+2026-12-23T11:59:25Z ab-wlock3-n512 end rc=0 load=20.25 25.66 18.09
+2026-12-23T11:59:25Z ab-wlock3-n1024 start load=20.25 25.66 18.09 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock3=/var/tmp/pding/a7/trees/wlock3-c073cf06 --out /var/tmp/pding/a7/raw/ab-wlock3 --ns 1024 --hs 0,20 --seeds 20261222,20261223,20261224
+2026-12-23T12:19:47Z ab-wlock3-n1024 end rc=0 load=30.10 35.39 30.54
+2026-12-23T12:19:47Z a7batch-opt-n512 start load=30.10 35.39 30.54 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-batch-opt-35d2b62b; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_batch.run matrix --block a7b_base --only "-n512-" --out /var/tmp/pding/a7/raw/perf-a7-batch-20261223/opt
+2026-12-23T12:19:47Z a7batch-opt-n512 end rc=2 load=30.10 35.39 30.54
+2026-12-23T12:19:47Z a7poll-main-n512 start load=30.10 35.39 30.54 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-c0cbc21f; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only=-n512- --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223/main-n512
+2026-12-23T12:19:47Z a7batch-base-n1024 queued
+2026-12-23T12:41:06Z a7poll-main-n512 end rc=0 load=6.99 15.83 21.48
+2026-12-23T12:41:06Z a7poll-main-n1024 queued
+2026-12-23T12:41:06Z wal-screen-n256-r2 start load=6.99 15.83 21.48 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_wal.suite --out /var/tmp/pding/a7/raw/wal/screen-n256-r2 --variants stock;base;ac4000;ac16000;ckthread16;ckthread64;cache256;cache64;jsl64;partial;sync_normal --ns 256 --hs 20 --seeds 1
+2026-12-23T12:50:25Z wal-screen-n256-r2 end rc=1 load=3.20 4.59 12.82
+2026-12-23T12:50:25Z a7batch-base-n1024 start load=3.20 4.59 12.82 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-batch-base-e58a3b1b; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_batch.run matrix --block a7b_base --only "-n1024-" --out /var/tmp/pding/a7/raw/perf-a7-batch-20261223/base
+2026-12-23T12:50:25Z a7batch-base-n1024 end rc=2 load=3.20 4.59 12.82
+2026-12-23T12:50:25Z a7batch-opt-n1024 queued
+2026-12-23T12:50:25Z a7poll-main-n1024 start load=3.20 4.59 12.82 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-c0cbc21f; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only=-n1024- --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223/main-n1024
+2026-12-23T13:18:28Z a7batch-opt-n1024 DEQUEUED (argparse --only bug; requeued as a7batch2-*)
+2026-12-23T13:18:28Z a7batch2-base-n512 queued
+2026-12-23T13:23:57Z a7poll-main-n1024 end rc=0 load=30.83 28.15 25.13
+2026-12-23T13:23:57Z a7poll-main-n128 queued
+2026-12-23T13:23:57Z a7batch2-base-n512 start load=30.83 28.15 25.13 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-batch-base-e58a3b1b; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_batch.run matrix --block a7b_base --only=-n512- --out /var/tmp/pding/a7/raw/perf-a7-batch-20261223/base
+2026-12-23T13:32:40Z a7batch2-base-n512 end rc=0 load=55.58 45.03 34.65
+2026-12-23T13:32:40Z a7poll-main-n128 start load=55.58 45.03 34.65 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-c0cbc21f; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only=-n128- --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223/main-n128
+2026-12-23T13:32:40Z a7batch2-opt-n512 queued
+2026-12-23T13:39:31Z a7poll-main-n128 end rc=0 load=4.97 14.85 23.85
+2026-12-23T13:39:31Z a7poll-wlock3 queued
+2026-12-23T13:39:31Z a7batch2-opt-n512 start load=4.97 14.85 23.85 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-batch-opt-35d2b62b; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_batch.run matrix --block a7b_base --only=-n512- --out /var/tmp/pding/a7/raw/perf-a7-batch-20261223/opt
+2026-12-23T13:48:13Z a7batch2-opt-n512 end rc=0 load=46.96 37.45 31.36
+2026-12-23T13:48:13Z a7batch2-base-n1024 queued
+2026-12-23T13:48:13Z a7poll-wlock3 start load=46.96 37.45 31.36 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-c0cbc21f; ulimit -n $(ulimit -Hn); PYTHONPATH=/var/tmp/pding/a7/trees/wlock3-c073cf06/src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_wlock --only= --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223/wlock3
+2026-12-23T14:12:41Z a7poll-wlock3 end rc=0 load=73.18 47.58 39.26
+2026-12-23T14:12:41Z a7poll-ablate queued
+2026-12-23T14:12:41Z a7batch2-base-n1024 start load=73.18 47.58 39.26 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-batch-base-e58a3b1b; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_batch.run matrix --block a7b_base --only=-n1024- --out /var/tmp/pding/a7/raw/perf-a7-batch-20261223/base
+2026-12-23T14:23:35Z a7batch2-base-n1024 end rc=0 load=64.58 53.28 45.39
+2026-12-23T14:23:35Z a7batch2-opt-n1024 queued
+2026-12-23T14:23:35Z a7poll-ablate start load=64.58 53.28 45.39 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-c0cbc21f; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_ablate --only= --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223/ablate
+2026-12-23T14:59:41Z ab-wlock4-n128-256 queued
+2026-12-23T14:59:42Z ab-wlock4-n512 queued
+2026-12-23T14:59:43Z ab-wlock4-n1024 queued
+2026-12-23T15:03:55Z a7poll-ablate end rc=0 load=22.16 12.28 12.81
+2026-12-23T15:03:55Z a7batch2-opt-n1024 start load=22.16 12.28 12.81 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-batch-opt-35d2b62b; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_batch.run matrix --block a7b_base --only=-n1024- --out /var/tmp/pding/a7/raw/perf-a7-batch-20261223/opt
+2026-12-23T15:04:09Z a7poll-v2-n256 queued
+2026-12-23T15:14:48Z a7batch2-opt-n1024 end rc=0 load=78.45 50.80 32.64
+2026-12-23T15:14:48Z a7batch2-base-n256 queued
+2026-12-23T15:14:48Z ab-wlock4-n128-256 start load=78.45 50.80 32.64 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock4=/var/tmp/pding/a7/trees/wlock4-934dd95d --out /var/tmp/pding/a7/raw/ab-wlock4 --ns 128,256 --hs 0,20 --seeds 20261228,20261229,20261230
+2026-12-23T15:34:08Z ab-wlock4-n128-256 end rc=0 load=4.24 4.62 11.70
+2026-12-23T15:34:08Z ab-wlock4-n512 start load=4.24 4.62 11.70 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock4=/var/tmp/pding/a7/trees/wlock4-934dd95d --out /var/tmp/pding/a7/raw/ab-wlock4 --ns 512 --hs 0,20 --seeds 20261228,20261229,20261230
+2026-12-23T15:49:01Z ab-wlock4-n512 end rc=0 load=23.11 28.83 22.51
+2026-12-23T15:49:01Z ab-wlock4-n1024 start load=23.11 28.83 22.51 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-e58a3b1b,wlock4=/var/tmp/pding/a7/trees/wlock4-934dd95d --out /var/tmp/pding/a7/raw/ab-wlock4 --ns 1024 --hs 0,20 --seeds 20261228,20261229,20261230
+2026-12-23T16:09:22Z ab-wlock4-n1024 end rc=0 load=32.62 37.95 33.86
+2026-12-23T16:09:22Z a7poll-v2-n256 start load=32.62 37.95 33.86 cmd=bash -c cd /var/tmp/pding/a7/trees/perf-a7-poll-b07eb88a; ulimit -n $(ulimit -Hn); PYTHONPATH=src:. taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.a7_poll.run matrix --block a7_main --only=-n256- --out /var/tmp/pding/a7/raw/perf-a7-poll-20261223-v2/n256
