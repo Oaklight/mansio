@@ -35,7 +35,7 @@ import logging
 import queue
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
@@ -153,6 +153,18 @@ class GroupCommitter:
         on_commit: Callable[[Claim | None], None] | None = None,
     ) -> Claim | None:
         op = self._mb.op_claim_specific(message_id, recipient, owner, lease_ms)
+        return self._submit(op, on_commit)  # type: ignore[return-value]
+
+    def claim_first_of(
+        self,
+        message_ids: Sequence[str],
+        recipient: str,
+        owner: str,
+        *,
+        lease_ms: int,
+        on_commit: Callable[[Claim | None], None] | None = None,
+    ) -> Claim | None:
+        op = self._mb.op_claim_first_of(message_ids, recipient, owner, lease_ms)
         return self._submit(op, on_commit)  # type: ignore[return-value]
 
     def close(self) -> None:

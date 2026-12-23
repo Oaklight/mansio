@@ -11,7 +11,9 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
+from itertools import islice
 from pathlib import Path
 from typing import Any
 
@@ -77,8 +79,10 @@ class MailboxQueue:
     _PAGE = 64
     #: Rows parsed and dependency-checked together within a page.
     _CHUNK = 8
-    #: Ready candidates tried per poll when another agent wins the race.
+    #: Ready candidates offered to one claim transaction.
     _MAX_RACES = 8
+    #: Candidate groups tried per poll when other agents win every race.
+    _MAX_GROUPS = 1
 
     def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
         """Claim the oldest dependency-ready pending task of ``project_id``.
@@ -87,9 +91,9 @@ class MailboxQueue:
         unless there is an expired claim to recover or a ready candidate to
         claim, so idle polls never contend with writers. Readiness looks up
         only the dependencies of the rows scanned (primary-key lookups), never
-        the acked history. The claim itself is re-validated under the write
-        lock by ``claim_specific``; losing a race moves on to the next ready
-        candidate. Order is unchanged: oldest ready pending first.
+        the acked history. Up to ``_MAX_RACES`` ready candidates go to one write
+        transaction (``claim_first_of``) that claims the oldest still pending.
+        Order is unchanged: oldest ready pending first.
         """
         if not project_id:
             raise ValueError("project_id is required for MailboxQueue.claim")
@@ -98,14 +102,49 @@ class MailboxQueue:
         if mbox.has_expired_claims(recipient=pid):
             # Requeue expired claims in L1 without consuming a new attempt.
             mbox.recover_expired(recipient=pid)
-        after = 0
+        ready = self._ready_refs(mbox, pid)
         races = 0
+        while True:
+            group = list(islice(ready, self._MAX_RACES))
+            if not group:
+                return None
+            ids = [ref.id for ref in group]
+            # One write transaction claims the oldest still-pending candidate;
+            # candidates lost to other agents cost no write lock.
+            if self._gc is not None:
+                claim = self._gc.claim_first_of(
+                    ids, pid, agent_id, lease_ms=self.lease_ms
+                )
+            else:
+                claim = mbox.claim_first_of(
+                    ids, pid, agent_id, lease_ms=self.lease_ms
+                )
+            if claim is not None:
+                body = json.loads(claim.body)
+                return Task(
+                    id=claim.message_id,
+                    project_id=pid,
+                    title=body["title"],
+                    payload=body["payload"],
+                    requires=body["requires"],
+                    fence=claim.fence,
+                    claim=claim,
+                )
+            races += 1
+            if races >= self._MAX_GROUPS:
+                return None
+
+    def _ready_refs(self, mbox: Mailbox, pid: str) -> Iterator[Any]:
+        """Yield pending rows of ``pid`` whose dependencies are all acked, oldest first.
+
+        Read-only and lazy: pages and chunks are fetched only as consumed, and
+        readiness looks up only the dependencies of the rows scanned.
+        """
+        after = 0
         while True:
             page = mbox.peek_pending(pid, limit=self._PAGE, after_rowid=after)
             if not page:
-                return None
-            # Parse and check readiness a few rows at a time: the head of the
-            # queue is usually ready, so most polls decode a handful of bodies.
+                return
             for lo in range(0, len(page), self._CHUNK):
                 parsed = [
                     (ref, json.loads(ref.body).get("requires", []))
@@ -114,33 +153,10 @@ class MailboxQueue:
                 wanted = {dep for _, deps in parsed for dep in deps}
                 acked = mbox.acked_ids(wanted) if wanted else set()
                 for ref, deps in parsed:
-                    if not all(dep in acked for dep in deps):
-                        continue
-                    if self._gc is not None:
-                        claim = self._gc.claim_specific(
-                            ref.id, pid, agent_id, lease_ms=self.lease_ms
-                        )
-                    else:
-                        claim = mbox.claim_specific(
-                            ref.id, pid, agent_id, lease_ms=self.lease_ms
-                        )
-                    if claim is None:
-                        races += 1
-                        if races >= self._MAX_RACES:
-                            return None
-                        continue
-                    body = json.loads(claim.body)
-                    return Task(
-                        id=claim.message_id,
-                        project_id=pid,
-                        title=body["title"],
-                        payload=body["payload"],
-                        requires=body["requires"],
-                        fence=claim.fence,
-                        claim=claim,
-                    )
+                    if all(dep in acked for dep in deps):
+                        yield ref
             if len(page) < self._PAGE:
-                return None
+                return
             after = page[-1].rowid
 
     @staticmethod
