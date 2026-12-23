@@ -8,3 +8,7 @@ State of record (verify before acting; nothing here replaces the evidence files)
 - Owner authorization (2026-12-23): independent review of exact merged heads (#647 bcef97a, #649 6bc9d6d) and #650; small recovery validation; full C0b re-run (S,P4,H4,H4x) on lambda10 in a NEW directory, cumulative 1 USD estimated budget, token records, no price verification.
 - Rules: formal runs only on lambda10 (hostguard.py); key only via ssh -T stdin into a process env (source ~/projects/llm-rosetta/.env, ROSETTA_API_KEY only); never print or store; do not restart or duplicate runs; no paid model calls beyond the approved C0b re-run.
 - Paper side: session "Mansio paper system-narrative rewrite" waits for the audited handoff; send via SendMessage after the re-run and reviews.
+
+
+## Update after the C0b2 rerun (2026-12-23 08:35Z)
+C0b2 finished: recovery gate passed, S/P4/H4/H4x all_done 12/12, cumulative 0.123 USD (estimate). Evidence on branch `research/v1-scale-c0b2-20261223` (`results/stage_c/c0b2/`). Independent exact-head reviews of #647/#649/#650 are recorded in `REVIEW_RECORD_647_649.md` with `research/v1_scale/ERRATA_20261223.md`. Nothing is running on lambda10. Open owner decisions: C1 (8/32/128 same-workload, needs spend approval), merge of #650 and the C0b2 PR.
