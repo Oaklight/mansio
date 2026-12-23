@@ -6,7 +6,7 @@ Owners: batch, poll (own code and data), coordinator (integration, review schedu
 1. Draft PR from the exact head, main merged in.
 2. Matched interleaved data for that head (provenance: head + src hash), claim-hit latency reported, X-style guards stated before data.
 3. Independent exact-head review PASS recorded (`REVIEWS.md`), CI green.
-Status at 2026-12-23 16:23Z (live): batch `39254803` has a review PASS but no PR and its opt-vs-main data is not summarized; poll `8d131079` (code == `b07eb88a`) has no PR, its v2 data is running (`a7poll-v2-n256`); wlock is closed negative; wal is merged negative. No component has passed the gate yet, so no combined arm exists.
+Status at 2026-12-23 16:23Z (HISTORICAL snapshot, superseded by the outcome section of `ARCHIVE.md`): batch `39254803` has a review PASS but no PR and its opt-vs-main data is not summarized; poll `8d131079` (code == `b07eb88a`) has no PR, its v2 data is running (`a7poll-v2-n256`); wlock is closed negative; wal is merged negative. No component has passed the gate yet, so no combined arm exists.
 
 ## Combined arms (only after the gate, built as a tree overlay of the merged heads)
 main, batch-opt, hub, batch+hub, with `indexed_pl` as the A6 reference. A wlock arm is excluded (negative). Expect hub and batch to interact: hub bounds DB threads per shard (10), batch adds a committer thread, so results are not assumed additive. group-commit is compared separately (gc vs opt).

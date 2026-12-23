@@ -11,7 +11,7 @@ Source: `ab-wlock` block `ab-wlock-n128-256` (lambda10, 3 seeds, main `e58a3b1b`
 | 256 | 0 | 131.0 -> 130.2 | 513.5 -> 566.1 (1.10x) | 1994 -> 2049 | 110.6 -> 102.1 |
 | 256 | 20 | 130.0 -> 132.6 | 594.4 -> 566.1 (0.95x) | 2025 -> 2033 | 131.8 -> 104.9 |
 
-X3 requires claim-hit p99 <= 1.10x main at N=128: **not met** (1.55x, 1.80x). Throughput is not regressed (0.98-1.03x).
+X3 requires claim-hit p99 <= 1.10x main at N=128: **not met** (1.55x, 1.80x). Throughput is not regressed (0.99-1.03x).
 Cause (single-cell evidence, N=128 H=20): wlock seeds 20261223/24 show a maximum `BEGIN IMMEDIATE` wait of 3.63 s / 4.05 s
 (main: 0.15 s), total wait 89 s / 697 s (main 13.5 s), `done` p99 2.7 s / 3.8 s, and in seed 20261224 ready-wait p95 5.45 s
 (sustain rule 4.0 s). This is write-admission starvation: a plain `threading.Lock` lets late arrivals barge ahead, and the
@@ -21,12 +21,12 @@ write-lock starvation regression recorded in the Rosetta gateway_db README. v2 i
 ### v2 at N=512 (complete, block `ab-wlock-n512`, 10:13-10:28Z, 3 seeds x H in {0, 20}/agent)
 | arm | cells drained / sustained | tps (median) | peak-5s | claim-hit p99 ms | ready-wait p95 ms | CPU ms/task | errors | wrong / dep / double-ack |
 |---|---|---|---|---|---|---|---|---|
-| main H=0 | 0/6 (infeasible_early) | 1.7 | 6.8 | 18990 | 55421 | 6763 | 6335 | 0 / 0 / 0 |
+| main H=0 | 0/6 (infeasible_early; cell count differs from the H=20 row (6 vs 3); not re-checked against raw data, `未确认`) | 1.7 | 6.8 | 18990 | 55421 | 6763 | 6335 | 0 / 0 / 0 |
 | wlock v2 H=0 | 3/3, 3/3 | 173.6 | 266.6 | 1362 | 2256 | 10.4 | 0 | 0 / 0 / 0 |
 | main H=20 | 0/3 (infeasible_early) | 2.0 | 6.0 | 18990 | 54871 | 5625 | 6323 | 0 / 0 / 0 |
 | wlock v2 H=20 | 3/3, 3/3 | 179.3 | 264.2 | 1298 | 2188 | 10.2 | 0 | 0 / 0 / 0 |
 
-X2 (sustains strictly more combinations at N=512) holds for v2, X1 holds, but X3 failed at N=128, so v2 is not merged. This
+X2 (sustains strictly more combinations at N=512) holds for v2, X1's counters are 0 (the X1 fault block was not run), but X3 failed at N=128, so v2 is not merged. This
 is the result that motivates v3 (same admission idea without the starvation and without fcntl).
 
 ### v2 at N=1024 (complete, block `ab-wlock-n1024`, finished 10:51Z, 3 seeds x H in {0, 20}/agent)
@@ -41,7 +41,7 @@ v2 numbers say nothing about v3, and v2 cannot be merged (fcntl in production, X
 
 ## v3 (c073cf06, in-process strict-FIFO gate, no fcntl) vs main e58a3b1b — X3 NOT MET at N=128
 
-lambda10, interleaved, 3 seeds per block (20261223-24 fresh-run block s1/s2 combined = 6 seeds at N=128/256; 3 seeds at N=512/1024). Summary: `results/ab-wlock3-summary.md`.
+lambda10, interleaved, 3 seeds per block (N=128/256: two blocks pooled into one median, s1 = 20261222-24 and s2 = 20261225-27 per the slot log, 6 seeds; 3 seeds at N=512/1024. Deviation: amendment A1 asks X3 to hold on each set; per-set X3 was not reported separately. The pooled 1.48-1.55x fails X3). Summary: `results/ab-wlock3-summary.md`.
 
 - X1: 0 wrong results, 0 dependency violations, 0 double acks in all cells. (Fault block not run: candidate fails X3.)
 - X2 met: N=512 and N=1024 sustain 3/3 per H (main 0/3). N=1024: ~274 tps, ready-wait p95 3.3 s, 0 errors.
