@@ -65,8 +65,9 @@ class MailboxQueue:
     _CHUNK = 8
     #: Ready candidates offered to one claim transaction.
     _MAX_RACES = 8
-    #: Candidate groups tried per poll when other agents win every race.
-    _MAX_GROUPS = 1
+    #: Candidate groups (one chunk each) tried per poll when other agents win every race;
+    #: base tried up to 8 lost candidates, so this keeps the same lost-race budget.
+    _MAX_GROUPS = 8
 
     def claim(self, agent_id: str, project_id: str | None = None) -> Task | None:
         """Claim the oldest dependency-ready pending task of ``project_id``.

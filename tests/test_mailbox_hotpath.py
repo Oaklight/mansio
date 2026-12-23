@@ -359,3 +359,74 @@ def test_claim_scan_is_bounded_by_one_chunk_past_the_first_ready_row(
     assert task is not None and task.id == "ready"
     assert len(peeks) == 1  # one page, not the 600-row tail
     assert len(lookups) == 1  # one chunk's dependency lookup
+
+
+def test_lost_race_in_first_chunk_continues_to_a_later_chunk(
+    db: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    q = _q(db)
+    q.add(Task(id="a", project_id="p", title="a"))
+    for i in range(7):  # fills the rest of chunk 1 with blocked rows
+        q.add(Task(id=f"blk{i}", project_id="p", title="b", requires=["never"]))
+    q.add(Task(id="b", project_id="p", title="b"))  # ready, in chunk 2
+    real = Mailbox.claim_first_of
+    rivals: list[int] = []
+
+    def raced(self: Mailbox, ids: object, *args: object, **kw: object):
+        if not rivals:
+            rivals.append(1)
+            with Mailbox(db) as other:
+                assert other.claim_specific("a", "p", "rival", lease_ms=60_000)
+        return real(self, ids, *args, **kw)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Mailbox, "claim_first_of", raced)
+    task = q.claim("w", "p")
+    assert task is not None and task.id == "b"
+
+
+def test_claim_requires_all_dependencies_acked(db: str) -> None:
+    q = _q(db)
+    q.add(Task(id="d1", project_id="p", title="d1"))
+    q.add(Task(id="d2", project_id="p", title="d2"))
+    q.add(Task(id="t", project_id="p", title="t", requires=["d1", "d2"]))
+    first = q.claim("w", "p")
+    second = q.claim("w", "p")
+    assert first is not None and second is not None
+    assert {first.id, second.id} == {"d1", "d2"}
+    q.done("w", first.id, "ok", claim=first.claim)
+    assert q.claim("w", "p") is None  # only one of two dependencies is acked
+    q.done("w", second.id, "ok", claim=second.claim)
+    ready = q.claim("w", "p")
+    assert ready is not None and ready.id == "t"
+
+
+def test_claim_first_of_sets_lease_from_claim_time(db: str) -> None:
+    clock = Clock()
+    with Mailbox(db, clock=clock) as mb:
+        mb.enqueue("r", "b", message_id="m0")
+        claim = mb.claim_first_of(["m0"], "r", "w", lease_ms=7_000)
+        assert claim is not None
+        assert claim.lease_until_ms == claim.claimed_at_ms + 7_000 == clock.now + 7_000
+        row = mb.get("m0")
+        assert row.lease_until_ms == claim.lease_until_ms
+        assert row.revision == claim.revision and row.fence == claim.fence
+
+
+def test_claim_first_of_rolls_back_when_the_transaction_fails(
+    db: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = Mailbox._claim_row_in_tx
+
+    def boom(conn: sqlite3.Connection, *args: object, **kw: object):
+        real(conn, *args, **kw)  # type: ignore[arg-type]
+        raise RuntimeError("fail after the UPDATE")
+
+    with Mailbox(db) as mb:
+        mb.enqueue("r", "b", message_id="m0")
+        monkeypatch.setattr(Mailbox, "_claim_row_in_tx", staticmethod(boom))
+        with pytest.raises(RuntimeError):
+            mb.claim_first_of(["m0"], "r", "w", lease_ms=1_000)
+        monkeypatch.undo()
+        row = mb.get("m0")
+        assert (row.status, row.fence, row.attempt, row.revision) == ("pending", 0, 0, 1)
+        assert mb.claim_first_of(["m0"], "r", "w", lease_ms=1_000) is not None
