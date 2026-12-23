@@ -1,0 +1,5134 @@
+{
+ "meta": {
+  "label": "after",
+  "mansio_v1": "/home/pding/projects/mansio-v1-wlock/src/mansio_v1/mailbox.py",
+  "python": "3.14.10",
+  "sqlite": "3.55.0",
+  "cpus": 22,
+  "host": "pding-x1",
+  "loadavg": [
+   4.55712890625,
+   5.4716796875,
+   5.80078125
+  ],
+  "ts": 1797983863.7502213
+ },
+ "results": [
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 43.186772592901654,
+   "acked": 40,
+   "wall_s": 0.9262095220001356,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 3.3822500008682255,
+     "p95": 17.194992000440834,
+     "p99": 17.21510599963949,
+     "max": 17.21510599963949
+    },
+    "claim": {
+     "n": 40,
+     "p50": 9.014868002850562,
+     "p95": 19.899700000678422,
+     "p99": 20.80915599799482,
+     "max": 20.80915599799482
+    },
+    "ack": {
+     "n": 40,
+     "p50": 7.576698997581843,
+     "p95": 16.94414400117239,
+     "p99": 18.689033000555355,
+     "max": 18.689033000555355
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 3,
+   "busy_wait_s": 0.003091412003414007,
+   "cpu_s": 0.286674,
+   "rss_mb_sum": 19.77734375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 65.17997987331952,
+   "acked": 40,
+   "wall_s": 0.61368536900045,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 3.8870639982633293,
+     "p95": 15.947771000355715,
+     "p99": 22.662481998850126,
+     "max": 22.662481998850126
+    },
+    "claim": {
+     "n": 40,
+     "p50": 3.8009509989933576,
+     "p95": 8.972430001449538,
+     "p99": 10.00607500100159,
+     "max": 10.00607500100159
+    },
+    "ack": {
+     "n": 40,
+     "p50": 4.108020999410655,
+     "p95": 9.596501000487478,
+     "p99": 11.667036000289954,
+     "max": 11.667036000289954
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 0.606905,
+   "rss_mb_sum": 20.0,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 71.2560280103439,
+   "acked": 40,
+   "wall_s": 0.5613560160018096,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 4.625683002814185,
+     "p95": 12.321923997660633,
+     "p99": 14.45966299797874,
+     "max": 14.45966299797874
+    },
+    "claim": {
+     "n": 40,
+     "p50": 3.4908080015156884,
+     "p95": 9.134438001638046,
+     "p99": 10.871374000998912,
+     "max": 10.871374000998912
+    },
+    "ack": {
+     "n": 40,
+     "p50": 3.3223370010091458,
+     "p95": 8.1150530022569,
+     "p99": 8.434154002316063,
+     "max": 8.434154002316063
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 2,
+   "busy_wait_s": 0.0010876819978875574,
+   "cpu_s": 0.9282159999999999,
+   "rss_mb_sum": 20.15234375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 52.0181573592623,
+   "acked": 40,
+   "wall_s": 0.7689622629986843,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 5.769662002421683,
+     "p95": 9.75108700004057,
+     "p99": 15.871878997131716,
+     "max": 15.871878997131716
+    },
+    "claim": {
+     "n": 40,
+     "p50": 5.40681300117285,
+     "p95": 14.57867799763335,
+     "p99": 19.488049001665786,
+     "max": 19.488049001665786
+    },
+    "ack": {
+     "n": 40,
+     "p50": 5.0280489995202515,
+     "p95": 15.110049997019814,
+     "p99": 32.02161500303191,
+     "max": 32.02161500303191
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 1.461822,
+   "rss_mb_sum": 22.0546875,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 93.65082260790015,
+   "acked": 40,
+   "wall_s": 0.42711851200147066,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 2.6715470012277365,
+     "p95": 4.898785999102984,
+     "p99": 9.079892999579897,
+     "max": 9.079892999579897
+    },
+    "claim": {
+     "n": 40,
+     "p50": 3.23401300192927,
+     "p95": 6.708559998514829,
+     "p99": 11.593684001127258,
+     "max": 11.593684001127258
+    },
+    "ack": {
+     "n": 40,
+     "p50": 3.274472001066897,
+     "p95": 9.751131998200435,
+     "p99": 19.39606100131641,
+     "max": 19.39606100131641
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 1.801249,
+   "rss_mb_sum": 23.95703125,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 128.1600454453797,
+   "acked": 40,
+   "wall_s": 0.312109751997923,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 2.4492150005244184,
+     "p95": 3.4535080012574326,
+     "p99": 5.737231000239262,
+     "max": 5.737231000239262
+    },
+    "claim": {
+     "n": 40,
+     "p50": 2.15760400169529,
+     "p95": 4.784887998539489,
+     "p99": 7.75795399749768,
+     "max": 7.75795399749768
+    },
+    "ack": {
+     "n": 40,
+     "p50": 2.0658289977291133,
+     "p95": 8.373539996682666,
+     "p99": 16.309603000991046,
+     "max": 16.309603000991046
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 2.02897,
+   "rss_mb_sum": 26.6484375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 221.53419117502457,
+   "acked": 40,
+   "wall_s": 0.1805590360017959,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 1.5277200000127777,
+     "p95": 2.603428001748398,
+     "p99": 3.757845999643905,
+     "max": 3.757845999643905
+    },
+    "claim": {
+     "n": 40,
+     "p50": 1.3870279981347267,
+     "p95": 1.9034649994864594,
+     "p99": 1.9326299989188556,
+     "max": 1.9326299989188556
+    },
+    "ack": {
+     "n": 40,
+     "p50": 1.3621570033137687,
+     "p95": 1.6091450015665032,
+     "p99": 2.444118999846978,
+     "max": 2.444118999846978
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 2.144662,
+   "rss_mb_sum": 26.5,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 275.42203193592064,
+   "acked": 40,
+   "wall_s": 0.14523166399885667,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 1.2338950000412297,
+     "p95": 1.5348989982157946,
+     "p99": 3.3472030008852016,
+     "max": 3.3472030008852016
+    },
+    "claim": {
+     "n": 40,
+     "p50": 1.1251249998167623,
+     "p95": 1.6826720020617358,
+     "p99": 2.051234001555713,
+     "max": 2.051234001555713
+    },
+    "ack": {
+     "n": 40,
+     "p50": 1.1372660010238178,
+     "p95": 1.3674780020664912,
+     "p99": 1.4489409986708779,
+     "max": 1.4489409986708779
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 2.23567,
+   "rss_mb_sum": 26.9375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 244.47905330958844,
+   "acked": 40,
+   "wall_s": 0.16361319899806404,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 1.19159300083993,
+     "p95": 1.5950300003169104,
+     "p99": 3.572872999939136,
+     "max": 3.572872999939136
+    },
+    "claim": {
+     "n": 40,
+     "p50": 1.3310020003700629,
+     "p95": 1.930328999151243,
+     "p99": 2.063731000816915,
+     "max": 2.063731000816915
+    },
+    "ack": {
+     "n": 40,
+     "p50": 1.3609489978989586,
+     "p95": 1.908324000396533,
+     "p99": 2.244321000034688,
+     "max": 2.244321000034688
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 2.337958,
+   "rss_mb_sum": 26.89453125,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 154.3553096785361,
+   "acked": 40,
+   "wall_s": 0.25914236499738763,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 1.8223530023533385,
+     "p95": 5.001957997592399,
+     "p99": 7.105389002390439,
+     "max": 7.105389002390439
+    },
+    "claim": {
+     "n": 40,
+     "p50": 1.9164170007570647,
+     "p95": 3.131485998892458,
+     "p99": 7.389815000351518,
+     "max": 7.389815000351518
+    },
+    "ack": {
+     "n": 40,
+     "p50": 1.8674169987207279,
+     "p95": 6.398710997018497,
+     "p99": 11.601827998674707,
+     "max": 11.601827998674707
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 2.526264,
+   "rss_mb_sum": 28.8984375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 177.39966183062654,
+   "acked": 40,
+   "wall_s": 0.22547957300048438,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 1.571790999150835,
+     "p95": 2.3079130005498882,
+     "p99": 4.481460000533843,
+     "max": 4.481460000533843
+    },
+    "claim": {
+     "n": 40,
+     "p50": 1.7029840018949471,
+     "p95": 2.6615980023052543,
+     "p99": 6.431322999560507,
+     "max": 6.431322999560507
+    },
+    "ack": {
+     "n": 40,
+     "p50": 1.6819259981275536,
+     "p95": 5.729174001317006,
+     "p99": 10.929965999821434,
+     "max": 10.929965999821434
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 2.685793,
+   "rss_mb_sum": 31.13671875,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 1,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 40
+   },
+   "throughput_msgs_per_s": 191.16094354070282,
+   "acked": 40,
+   "wall_s": 0.20924776399988332,
+   "ms": {
+    "enqueue": {
+     "n": 40,
+     "p50": 1.5243050002027303,
+     "p95": 2.2091770006227307,
+     "p99": 4.84782199782785,
+     "max": 4.84782199782785
+    },
+    "claim": {
+     "n": 40,
+     "p50": 1.5410019987029955,
+     "p95": 2.6724650015239604,
+     "p99": 5.144749997270992,
+     "max": 5.144749997270992
+    },
+    "ack": {
+     "n": 40,
+     "p50": 1.4964500005589798,
+     "p95": 4.989736000425182,
+     "p99": 9.171168003376806,
+     "max": 9.171168003376806
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 0,
+   "busy_wait_s": 0.0,
+   "cpu_s": 2.831023,
+   "rss_mb_sum": 33.4609375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 40,
+    "expected": 40,
+    "all_acked": true,
+    "status": {
+     "acked": 40
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 190.78224994834568,
+   "acked": 160,
+   "wall_s": 0.838652442998864,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 1.325891000306001,
+     "p95": 27.73489999890444,
+     "p99": 208.88210900011472,
+     "max": 216.7467530016438
+    },
+    "claim": {
+     "n": 160,
+     "p50": 1.3735109969275072,
+     "p95": 27.188557000044966,
+     "p99": 39.02126100001624,
+     "max": 63.75645500156679
+    },
+    "ack": {
+     "n": 160,
+     "p50": 1.1874319970957004,
+     "p95": 16.799024000647478,
+     "p99": 37.84235099737998,
+     "max": 72.72690600075293
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 184,
+   "busy_wait_s": 2.417787177979335,
+   "cpu_s": 3.348834,
+   "rss_mb_sum": 134.7109375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 296.6758837506375,
+   "acked": 160,
+   "wall_s": 0.5393090869984007,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 1.1130040002171881,
+     "p95": 18.988117000844795,
+     "p99": 47.28283999793348,
+     "max": 51.16782500044792
+    },
+    "claim": {
+     "n": 160,
+     "p50": 1.1143179981445428,
+     "p95": 16.756242999690585,
+     "p99": 34.110599000996444,
+     "max": 34.23794199989061
+    },
+    "ack": {
+     "n": 160,
+     "p50": 1.0357079991081264,
+     "p95": 15.626201002305606,
+     "p99": 25.91807299904758,
+     "max": 42.3143660009373
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 151,
+   "busy_wait_s": 1.3729727679929056,
+   "cpu_s": 3.715843,
+   "rss_mb_sum": 133.34765625,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 217.49907780132406,
+   "acked": 160,
+   "wall_s": 0.7356353029972524,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 1.0643970017554238,
+     "p95": 16.847698996571125,
+     "p99": 36.072127000807086,
+     "max": 46.10181099997135
+    },
+    "claim": {
+     "n": 160,
+     "p50": 1.9329829992784653,
+     "p95": 20.35063799849013,
+     "p99": 72.25803799883579,
+     "max": 94.13046700137784
+    },
+    "ack": {
+     "n": 160,
+     "p50": 1.6428569979325403,
+     "p95": 29.293978001078358,
+     "p99": 46.82138100179145,
+     "max": 74.94582100116531
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 163,
+   "busy_wait_s": 1.8581241120264167,
+   "cpu_s": 4.260646,
+   "rss_mb_sum": 133.609375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 38.32569406156426,
+   "acked": 160,
+   "wall_s": 4.174745009000617,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 19.276765997346956,
+     "p95": 88.6572410017834,
+     "p99": 148.03616700010025,
+     "max": 197.58945899957325
+    },
+    "claim": {
+     "n": 160,
+     "p50": 29.032943999482086,
+     "p95": 110.32763800176326,
+     "p99": 133.42615899819066,
+     "max": 148.36057699722005
+    },
+    "ack": {
+     "n": 160,
+     "p50": 21.027923001383897,
+     "p95": 92.44698200200219,
+     "p99": 158.07480800140183,
+     "max": 188.85397399935755
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 344,
+   "busy_wait_s": 11.523482654956752,
+   "cpu_s": 8.037434000000001,
+   "rss_mb_sum": 133.578125,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 56.36237911816692,
+   "acked": 160,
+   "wall_s": 2.8387729989990476,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 18.233770002552774,
+     "p95": 106.64485300003435,
+     "p99": 130.60366200079443,
+     "max": 174.16822900122497
+    },
+    "claim": {
+     "n": 160,
+     "p50": 16.33287399818073,
+     "p95": 53.24018100145622,
+     "p99": 59.76902600014,
+     "max": 62.84345200037933
+    },
+    "ack": {
+     "n": 160,
+     "p50": 13.407653001195285,
+     "p95": 54.23425600019982,
+     "p99": 85.7746350011439,
+     "max": 161.95788599725347
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 383,
+   "busy_wait_s": 7.848756410981878,
+   "cpu_s": 11.076963,
+   "rss_mb_sum": 133.734375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 102.86746835544142,
+   "acked": 160,
+   "wall_s": 1.5553994140027498,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 8.11584000257426,
+     "p95": 42.754091999086086,
+     "p99": 54.57670899704681,
+     "max": 57.27200699766399
+    },
+    "claim": {
+     "n": 160,
+     "p50": 10.992576997523429,
+     "p95": 38.67636399809271,
+     "p99": 65.26860799931455,
+     "max": 68.6332980003499
+    },
+    "ack": {
+     "n": 160,
+     "p50": 5.475632999150548,
+     "p95": 37.62519399970188,
+     "p99": 48.68655599784688,
+     "max": 57.56368000220391
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 329,
+   "busy_wait_s": 4.453796334997605,
+   "cpu_s": 12.698704,
+   "rss_mb_sum": 133.234375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 221.69747876252464,
+   "acked": 160,
+   "wall_s": 0.7217041929980041,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 2.297708997502923,
+     "p95": 21.67548400029773,
+     "p99": 34.01077200032887,
+     "max": 53.90273599914508
+    },
+    "claim": {
+     "n": 163,
+     "p50": 3.7502410013985354,
+     "p95": 15.661992998502683,
+     "p99": 38.76411000237567,
+     "max": 46.43763400235912
+    },
+    "ack": {
+     "n": 160,
+     "p50": 1.8654539999261033,
+     "p95": 16.89071000146214,
+     "p99": 44.888029999128776,
+     "max": 52.839823001704644
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 263,
+   "busy_wait_s": 2.163347012035956,
+   "cpu_s": 13.32802,
+   "rss_mb_sum": 133.796875,
+   "starvation_min_over_max": 0.5769230769230769,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 214.5486096040707,
+   "acked": 160,
+   "wall_s": 0.7457517450020532,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 3.1257219998224173,
+     "p95": 22.96117300284095,
+     "p99": 36.885698998958105,
+     "max": 51.64515000069514
+    },
+    "claim": {
+     "n": 164,
+     "p50": 4.5353749992500525,
+     "p95": 23.773953998897923,
+     "p99": 33.46339999916381,
+     "max": 35.64480299974093
+    },
+    "ack": {
+     "n": 160,
+     "p50": 1.487142999394564,
+     "p95": 23.91970600001514,
+     "p99": 46.75723000036669,
+     "max": 60.567865999473725
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 238,
+   "busy_wait_s": 2.229427228008717,
+   "cpu_s": 13.985396,
+   "rss_mb_sum": 133.609375,
+   "starvation_min_over_max": 0.6875,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 187.97711727779225,
+   "acked": 160,
+   "wall_s": 0.8511674309993396,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 1.683506001427304,
+     "p95": 26.661888001399348,
+     "p99": 37.945780997688416,
+     "max": 39.78339099921868
+    },
+    "claim": {
+     "n": 165,
+     "p50": 6.06971800152678,
+     "p95": 28.160664998722496,
+     "p99": 47.95003600156633,
+     "max": 78.65463899725
+    },
+    "ack": {
+     "n": 160,
+     "p50": 3.445180002017878,
+     "p95": 18.982068002515007,
+     "p99": 29.554715001722798,
+     "max": 38.50998000052641
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 265,
+   "busy_wait_s": 2.5448237780219642,
+   "cpu_s": 14.73761,
+   "rss_mb_sum": 133.60546875,
+   "starvation_min_over_max": 0.8409090909090909,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 138.20625317282904,
+   "acked": 160,
+   "wall_s": 1.1576900200016098,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 4.830471996683627,
+     "p95": 31.082721001439495,
+     "p99": 43.008798002119875,
+     "max": 62.685977998626186
+    },
+    "claim": {
+     "n": 165,
+     "p50": 5.52780299767619,
+     "p95": 30.317565997393103,
+     "p99": 63.4609709995857,
+     "max": 77.66793899645563
+    },
+    "ack": {
+     "n": 160,
+     "p50": 4.471148997254204,
+     "p95": 33.67030500157853,
+     "p99": 41.38986100224429,
+     "max": 55.790539998270106
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 293,
+   "busy_wait_s": 3.4683471209827985,
+   "cpu_s": 15.807538,
+   "rss_mb_sum": 133.703125,
+   "starvation_min_over_max": 0.7608695652173914,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 160.34617552727232,
+   "acked": 160,
+   "wall_s": 0.997841074000462,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 2.0031180029036477,
+     "p95": 36.886327998217894,
+     "p99": 74.27016799920239,
+     "max": 84.88185200258158
+    },
+    "claim": {
+     "n": 165,
+     "p50": 4.054462999192765,
+     "p95": 36.46303099958459,
+     "p99": 78.63604100202792,
+     "max": 117.74334399888176
+    },
+    "ack": {
+     "n": 160,
+     "p50": 2.1591590011666995,
+     "p95": 27.417556000727927,
+     "p99": 61.39004900251166,
+     "max": 65.2299720022711
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 219,
+   "busy_wait_s": 2.985594597968884,
+   "cpu_s": 16.670085999999998,
+   "rss_mb_sum": 133.71484375,
+   "starvation_min_over_max": 0.42857142857142855,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 176.15126084096744,
+   "acked": 160,
+   "wall_s": 0.9083102740005415,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 2.1580220018222462,
+     "p95": 31.252630997187225,
+     "p99": 48.851210998691386,
+     "max": 54.006513997592265
+    },
+    "claim": {
+     "n": 163,
+     "p50": 5.559769997489639,
+     "p95": 26.394961001642514,
+     "p99": 49.39738499888335,
+     "max": 60.175995000463445
+    },
+    "ack": {
+     "n": 160,
+     "p50": 1.8475709985068534,
+     "p95": 22.61637000265182,
+     "p99": 40.01612900174223,
+     "max": 41.116144002444344
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 237,
+   "busy_wait_s": 2.721786148031242,
+   "cpu_s": 17.424121,
+   "rss_mb_sum": 133.6875,
+   "starvation_min_over_max": 0.6530612244897959,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 225.87362800103506,
+   "acked": 640,
+   "wall_s": 2.833442777999153,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 16.05620099871885,
+     "p95": 65.83728899931884,
+     "p99": 117.04989200006821,
+     "max": 316.4224619977176
+    },
+    "claim": {
+     "n": 640,
+     "p50": 14.107797000178834,
+     "p95": 62.595266001153504,
+     "p99": 177.06238000027952,
+     "max": 277.5337989987747
+    },
+    "ack": {
+     "n": 640,
+     "p50": 11.804574998677708,
+     "p95": 63.01587200141512,
+     "p99": 163.83788399980403,
+     "max": 229.16924899982405
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1731,
+   "busy_wait_s": 39.315562403138756,
+   "cpu_s": 21.187227,
+   "rss_mb_sum": 535.421875,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 251.39930937484095,
+   "acked": 640,
+   "wall_s": 2.5457508280014736,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 15.058282999234507,
+     "p95": 72.25127999845427,
+     "p99": 105.79051999957301,
+     "max": 155.42589700271492
+    },
+    "claim": {
+     "n": 640,
+     "p50": 14.455657998041715,
+     "p95": 64.13191499814275,
+     "p99": 95.88575499947183,
+     "max": 172.85324900149135
+    },
+    "ack": {
+     "n": 640,
+     "p50": 9.910775999742327,
+     "p95": 54.7654469992267,
+     "p99": 86.8067079973116,
+     "max": 125.28040400138707
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1731,
+   "busy_wait_s": 35.85413190693362,
+   "cpu_s": 24.477196,
+   "rss_mb_sum": 544.62890625,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 225.27981784409232,
+   "acked": 640,
+   "wall_s": 2.840911388000677,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 20.543110000289744,
+     "p95": 84.11567000075593,
+     "p99": 125.6267349999689,
+     "max": 164.44548900108202
+    },
+    "claim": {
+     "n": 640,
+     "p50": 13.65028500003973,
+     "p95": 63.97203400047147,
+     "p99": 88.22481199968024,
+     "max": 132.00363400028436
+    },
+    "ack": {
+     "n": 640,
+     "p50": 11.891203001141548,
+     "p95": 68.2333059994562,
+     "p99": 98.14588700101012,
+     "max": 121.62636900029611
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1766,
+   "busy_wait_s": 40.96893425088638,
+   "cpu_s": 28.57603,
+   "rss_mb_sum": 550.390625,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 139.13828212122303,
+   "acked": 640,
+   "wall_s": 4.599740562000079,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 20.589578998624347,
+     "p95": 88.84555700205965,
+     "p99": 147.4560280003061,
+     "max": 226.85753399855457
+    },
+    "claim": {
+     "n": 640,
+     "p50": 29.391610998573015,
+     "p95": 102.2484519999125,
+     "p99": 168.21071499725804,
+     "max": 259.17132700124057
+    },
+    "ack": {
+     "n": 640,
+     "p50": 29.456831001880346,
+     "p95": 121.72531499891193,
+     "p99": 185.438526001235,
+     "max": 296.9058859998768
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1817,
+   "busy_wait_s": 65.66293524398861,
+   "cpu_s": 35.503742,
+   "rss_mb_sum": 560.98828125,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 133.65127107964108,
+   "acked": 640,
+   "wall_s": 4.788581468998018,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 27.56140700148535,
+     "p95": 116.17190000106348,
+     "p99": 176.91132699837908,
+     "max": 211.6702669991355
+    },
+    "claim": {
+     "n": 640,
+     "p50": 26.885778999712784,
+     "p95": 116.97973300033482,
+     "p99": 165.06500099785626,
+     "max": 250.90053000167245
+    },
+    "ack": {
+     "n": 640,
+     "p50": 23.749235999275697,
+     "p95": 109.90459899767302,
+     "p99": 182.29368000174873,
+     "max": 317.1008079989406
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1791,
+   "busy_wait_s": 68.59053703703103,
+   "cpu_s": 43.064682000000005,
+   "rss_mb_sum": 593.96875,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 134.9845305345139,
+   "acked": 640,
+   "wall_s": 4.741284037998412,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 23.55593299944303,
+     "p95": 89.93363099943963,
+     "p99": 130.22028699924704,
+     "max": 186.0547520009277
+    },
+    "claim": {
+     "n": 640,
+     "p50": 26.503197001147782,
+     "p95": 104.86470900286804,
+     "p99": 163.65148200202384,
+     "max": 235.59928000031505
+    },
+    "ack": {
+     "n": 640,
+     "p50": 27.826582998386584,
+     "p95": 128.23824400038575,
+     "p99": 197.60081100321258,
+     "max": 276.1204709968297
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1807,
+   "busy_wait_s": 66.34666653090244,
+   "cpu_s": 50.156499,
+   "rss_mb_sum": 627.59765625,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 209.09283214496955,
+   "acked": 640,
+   "wall_s": 3.060841414000606,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 18.22340999933658,
+     "p95": 74.21827599682729,
+     "p99": 112.79252999884193,
+     "max": 142.30218200100353
+    },
+    "claim": {
+     "n": 685,
+     "p50": 18.758491998596583,
+     "p95": 72.04446600007941,
+     "p99": 107.09885499818483,
+     "max": 159.9265330005437
+    },
+    "ack": {
+     "n": 640,
+     "p50": 17.67630799804465,
+     "p95": 69.27716499922099,
+     "p99": 105.99351199925877,
+     "max": 202.4992829974508
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1862,
+   "busy_wait_s": 45.79541586407504,
+   "cpu_s": 55.138236,
+   "rss_mb_sum": 655.1796875,
+   "starvation_min_over_max": 0.5245901639344263,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 227.8125638486054,
+   "acked": 640,
+   "wall_s": 2.80932705899977,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 16.935018000367563,
+     "p95": 71.01402000262169,
+     "p99": 104.7168490003969,
+     "max": 188.78580900127417
+    },
+    "claim": {
+     "n": 666,
+     "p50": 15.411446998768952,
+     "p95": 71.22089000040432,
+     "p99": 105.24123499999405,
+     "max": 139.92518599843606
+    },
+    "ack": {
+     "n": 640,
+     "p50": 15.521244997216854,
+     "p95": 64.49766700097825,
+     "p99": 100.7381230010651,
+     "max": 125.4478509981709
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1823,
+   "busy_wait_s": 42.0797217700856,
+   "cpu_s": 59.266197,
+   "rss_mb_sum": 660.984375,
+   "starvation_min_over_max": 0.673469387755102,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 226.39755928807594,
+   "acked": 640,
+   "wall_s": 2.8268855989990698,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 15.4844279968529,
+     "p95": 64.10096199761028,
+     "p99": 101.7215150022821,
+     "max": 172.68410199903883
+    },
+    "claim": {
+     "n": 686,
+     "p50": 16.25475800028653,
+     "p95": 67.66321300165146,
+     "p99": 135.77174999954877,
+     "max": 173.7730390013894
+    },
+    "ack": {
+     "n": 640,
+     "p50": 14.837533999525476,
+     "p95": 72.10824299909291,
+     "p99": 104.19502299919259,
+     "max": 247.82169600075576
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1856,
+   "busy_wait_s": 42.299021250000806,
+   "cpu_s": 63.462385,
+   "rss_mb_sum": 666.44921875,
+   "starvation_min_over_max": 0.58,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 123.85872823020445,
+   "acked": 640,
+   "wall_s": 5.1671772279987636,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 21.83561299898429,
+     "p95": 96.52881399961188,
+     "p99": 143.23916099965572,
+     "max": 205.024680999486
+    },
+    "claim": {
+     "n": 709,
+     "p50": 28.022096001222963,
+     "p95": 129.82010199993965,
+     "p99": 292.20002699730685,
+     "max": 508.06470200041076
+    },
+    "ack": {
+     "n": 640,
+     "p50": 31.76878699741792,
+     "p95": 144.1284899992752,
+     "p99": 388.65285700012464,
+     "max": 460.85953999863705
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1922,
+   "busy_wait_s": 77.42132355405556,
+   "cpu_s": 71.445508,
+   "rss_mb_sum": 684.671875,
+   "starvation_min_over_max": 0.6808510638297872,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 131.60851972701826,
+   "acked": 640,
+   "wall_s": 4.862907062000886,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 23.45762500044657,
+     "p95": 98.33482799876947,
+     "p99": 147.02728300107992,
+     "max": 180.8421779969649
+    },
+    "claim": {
+     "n": 695,
+     "p50": 29.7369180007081,
+     "p95": 135.18255700182635,
+     "p99": 186.72694799897727,
+     "max": 239.38022600123077
+    },
+    "ack": {
+     "n": 640,
+     "p50": 26.688576999731595,
+     "p95": 119.82405899834703,
+     "p99": 204.69054299974232,
+     "max": 253.08143200163613
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1906,
+   "busy_wait_s": 72.87704391593797,
+   "cpu_s": 79.169588,
+   "rss_mb_sum": 719.88671875,
+   "starvation_min_over_max": 0.6346153846153846,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 132.4067225661372,
+   "acked": 640,
+   "wall_s": 4.833591434002301,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 24.77148300022236,
+     "p95": 100.92975499719614,
+     "p99": 160.31085600116057,
+     "max": 175.63347399845952
+    },
+    "claim": {
+     "n": 669,
+     "p50": 31.605865002347855,
+     "p95": 117.57319100070163,
+     "p99": 181.81774399999995,
+     "max": 301.58052100159694
+    },
+    "ack": {
+     "n": 640,
+     "p50": 29.00785500241909,
+     "p95": 124.98710400177515,
+     "p99": 209.83989099840983,
+     "max": 312.25570699825766
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1882,
+   "busy_wait_s": 72.4852641948928,
+   "cpu_s": 86.77245300000001,
+   "rss_mb_sum": 754.3515625,
+   "starvation_min_over_max": 0.62,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 196.94650452783137,
+   "acked": 1280,
+   "wall_s": 6.499226798001473,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 34.76194600079907,
+     "p95": 169.7134179994464,
+     "p99": 271.34618399941246,
+     "max": 446.69429100031266
+    },
+    "claim": {
+     "n": 1280,
+     "p50": 30.47011799935717,
+     "p95": 153.43362600106047,
+     "p99": 253.3322559975204,
+     "max": 401.90747900123824
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 33.34958000050392,
+     "p95": 164.46077700311434,
+     "p99": 252.46296299883397,
+     "max": 446.5050489998248
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 3810,
+   "busy_wait_s": 193.7221988991514,
+   "cpu_s": 103.672927,
+   "rss_mb_sum": 1548.0625,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 237.24584422199388,
+   "acked": 1280,
+   "wall_s": 5.395247297998139,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 32.47456799726933,
+     "p95": 149.41078199990443,
+     "p99": 225.35142200285918,
+     "max": 406.912831000227
+    },
+    "claim": {
+     "n": 1280,
+     "p50": 28.286202999879606,
+     "p95": 123.90260600295733,
+     "p99": 190.9900149985333,
+     "max": 255.93023200053722
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 25.857566000922816,
+     "p95": 116.58206499851076,
+     "p99": 179.5454970015271,
+     "max": 346.3881610005046
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 3751,
+   "busy_wait_s": 158.83752761789583,
+   "cpu_s": 115.879222,
+   "rss_mb_sum": 1553.9921875,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 118.88830691402336,
+   "acked": 1280,
+   "wall_s": 10.766407842998888,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 35.95884400056093,
+     "p95": 191.30888300060178,
+     "p99": 412.6400860004651,
+     "max": 837.3761369985004
+    },
+    "claim": {
+     "n": 1315,
+     "p50": 51.89670199979446,
+     "p95": 413.37946400017245,
+     "p99": 768.9385109988507,
+     "max": 1528.520831001515
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 44.73257399877184,
+     "p95": 282.4645700020483,
+     "p99": 430.10788899846375,
+     "max": 711.4183240009879
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 3860,
+   "busy_wait_s": 325.10526103797383,
+   "cpu_s": 153.364356,
+   "rss_mb_sum": 1554.68359375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 35,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 126.87730978262253,
+   "acked": 1280,
+   "wall_s": 10.088486287997512,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 52.323789001093246,
+     "p95": 235.04384700208902,
+     "p99": 346.6658090001147,
+     "max": 638.0060800001957
+    },
+    "claim": {
+     "n": 1285,
+     "p50": 56.63911900046514,
+     "p95": 231.92803399797413,
+     "p99": 392.3418490012409,
+     "max": 1003.0046950014366
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 56.55317700075102,
+     "p95": 233.28186000071582,
+     "p99": 343.48848200170323,
+     "max": 459.61258500028634
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 3800,
+   "busy_wait_s": 296.9069323149706,
+   "cpu_s": 180.495454,
+   "rss_mb_sum": 1554.3515625,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 5,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 121.3099795027272,
+   "acked": 1280,
+   "wall_s": 10.551481463000528,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 57.327640999574214,
+     "p95": 227.68083900155034,
+     "p99": 329.43969900225056,
+     "max": 645.5263980024029
+    },
+    "claim": {
+     "n": 1285,
+     "p50": 60.326590999466134,
+     "p95": 270.9952000004705,
+     "p99": 435.9233050017792,
+     "max": 1188.5475739982212
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 56.42150299900095,
+     "p95": 254.13166100042872,
+     "p99": 364.4239759996708,
+     "max": 487.69275000086054
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 3803,
+   "busy_wait_s": 308.48982253108625,
+   "cpu_s": 209.379236,
+   "rss_mb_sum": 1554.375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 5,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "independent",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 10.649828279950272,
+   "acked": 1278,
+   "wall_s": 120.00193490499805,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 50.226355000631884,
+     "p95": 204.88688600016758,
+     "p99": 326.54808900042553,
+     "max": 752.4409129982814
+    },
+    "claim": {
+     "n": 87776,
+     "p50": 0.17880100131151266,
+     "p95": 0.850447999255266,
+     "p99": 43.196864000492496,
+     "max": 2487.995420000516
+    },
+    "ack": {
+     "n": 1278,
+     "p50": 57.88866600050824,
+     "p95": 339.2080810008338,
+     "p99": 462.4668610013032,
+     "max": 495.1870389995747
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 8563,
+   "busy_wait_s": 475.4860842340822,
+   "cpu_s": 285.124368,
+   "rss_mb_sum": 1554.83203125,
+   "starvation_min_over_max": 0.975,
+   "stale_acks": 78,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": false,
+    "status": {
+     "acked": 1278,
+     "dead": 2
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": false
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 76.65647311264661,
+   "acked": 1280,
+   "wall_s": 16.697872313001426,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 91.72005200161948,
+     "p95": 516.5288429998327,
+     "p99": 1007.4982789992646,
+     "max": 1294.1216100007296
+    },
+    "claim": {
+     "n": 1374,
+     "p50": 83.66354499958106,
+     "p95": 367.4338750024617,
+     "p99": 682.6927190013521,
+     "max": 1144.7771649982315
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 90.47876800104859,
+     "p95": 331.8745200012927,
+     "p99": 421.07785700136446,
+     "max": 493.7102359981509
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 3959,
+   "busy_wait_s": 517.1441164829994,
+   "cpu_s": 372.78634,
+   "rss_mb_sum": 1639.0234375,
+   "starvation_min_over_max": 0.6530612244897959,
+   "stale_acks": 21,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 85.41094478979349,
+   "acked": 1280,
+   "wall_s": 14.986369758000365,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 94.45798699744046,
+     "p95": 384.49100800062297,
+     "p99": 576.2460669975553,
+     "max": 861.1073970023426
+    },
+    "claim": {
+     "n": 1443,
+     "p50": 69.4881079980405,
+     "p95": 330.28652500070166,
+     "p99": 481.95494200263056,
+     "max": 861.118175998854
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 85.86377300161985,
+     "p95": 318.4879779983021,
+     "p99": 402.9190789988206,
+     "max": 499.57392500073183
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 4014,
+   "busy_wait_s": 464.0346902521487,
+   "cpu_s": 450.736484,
+   "rss_mb_sum": 1638.51171875,
+   "starvation_min_over_max": 0.5686274509803921,
+   "stale_acks": 13,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 89.08149193929052,
+   "acked": 1280,
+   "wall_s": 14.368865767002717,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 82.5401360016258,
+     "p95": 363.519484999415,
+     "p99": 611.1263230013719,
+     "max": 892.3651799996151
+    },
+    "claim": {
+     "n": 1443,
+     "p50": 70.81719200141379,
+     "p95": 336.6150789988751,
+     "p99": 546.9845219995477,
+     "max": 719.8313689987117
+    },
+    "ack": {
+     "n": 1280,
+     "p50": 80.61601599911228,
+     "p95": 316.76233599864645,
+     "p99": 419.1800840017095,
+     "max": 490.00671899921144
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 4012,
+   "busy_wait_s": 444.87442093794743,
+   "cpu_s": 524.771436,
+   "rss_mb_sum": 1639.71875,
+   "starvation_min_over_max": 0.4444444444444444,
+   "stale_acks": 10,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": true,
+    "status": {
+     "acked": 1280
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 10.6563242742284,
+   "acked": 1279,
+   "wall_s": 120.02262385100039,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 117.03989600209752,
+     "p95": 491.6667139987112,
+     "p99": 853.794435999589,
+     "max": 1508.1815100020322
+    },
+    "claim": {
+     "n": 226398,
+     "p50": 7.765274996927474,
+     "p95": 34.48762100015301,
+     "p99": 60.85266299851355,
+     "max": 1564.8850079996919
+    },
+    "ack": {
+     "n": 1279,
+     "p50": 118.43865699847811,
+     "p95": 413.6360569973476,
+     "p99": 481.10180500225397,
+     "max": 580.0209500011988
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 222561,
+   "busy_wait_s": 3246.3985221054863,
+   "cpu_s": 1110.466336,
+   "rss_mb_sum": 1638.76171875,
+   "starvation_min_over_max": 0.42857142857142855,
+   "stale_acks": 147,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": false,
+    "status": {
+     "acked": 1279,
+     "dead": 1
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": false
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 10.648095663869496,
+   "acked": 1278,
+   "wall_s": 120.02146114599964,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 114.08653800026514,
+     "p95": 650.505247998808,
+     "p99": 1106.5117010002723,
+     "max": 1348.7463460005529
+    },
+    "claim": {
+     "n": 288124,
+     "p50": 5.054999997810228,
+     "p95": 27.125111999339424,
+     "p99": 56.64917099784361,
+     "max": 1544.378582999343
+    },
+    "ack": {
+     "n": 1278,
+     "p50": 138.3620160013379,
+     "p95": 421.3486600019678,
+     "p99": 479.913677998411,
+     "max": 513.2999859997653
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 277162,
+   "busy_wait_s": 3115.710463765572,
+   "cpu_s": 1624.453497,
+   "rss_mb_sum": 1774.875,
+   "starvation_min_over_max": 0.6153846153846154,
+   "stale_acks": 140,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": false,
+    "status": {
+     "acked": 1278,
+     "dead": 2
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": false
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 32,
+    "shape": "hot",
+    "bytes": 65536,
+    "kind": "matrix",
+    "target": 1280
+   },
+   "throughput_msgs_per_s": 10.39833580536488,
+   "acked": 1248,
+   "wall_s": 120.01920531900032,
+   "ms": {
+    "enqueue": {
+     "n": 1280,
+     "p50": 128.11588600015966,
+     "p95": 959.8991879975074,
+     "p99": 1263.643926999066,
+     "max": 1677.469114001724
+    },
+    "claim": {
+     "n": 198775,
+     "p50": 6.0961800008954015,
+     "p95": 36.57372999805375,
+     "p99": 93.21111099779955,
+     "max": 5003.323339999042
+    },
+    "ack": {
+     "n": 1248,
+     "p50": 139.84355800130288,
+     "p95": 433.3555580014945,
+     "p99": 490.9751140003209,
+     "max": 521.5640979986347
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 193464,
+   "busy_wait_s": 3291.660523533079,
+   "cpu_s": 2118.106518,
+   "rss_mb_sum": 1836.171875,
+   "starvation_min_over_max": 0.4807692307692308,
+   "stale_acks": 307,
+   "invariants": {
+    "messages": 1280,
+    "expected": 1280,
+    "all_acked": false,
+    "status": {
+     "acked": 1248,
+     "dead": 32
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": false
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 82.52587417604965,
+   "acked": 160,
+   "wall_s": 1.9387858850022894,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 13.207453997893026,
+     "p95": 55.713625999487704,
+     "p99": 128.85499000185519,
+     "max": 205.31282199954148
+    },
+    "claim": {
+     "n": 165,
+     "p50": 11.875980999320745,
+     "p95": 33.1826120018377,
+     "p99": 42.826986998989014,
+     "max": 49.639643999398686
+    },
+    "ack": {
+     "n": 160,
+     "p50": 10.682929001632147,
+     "p95": 32.39736899922718,
+     "p99": 38.02300199822639,
+     "max": 59.4964699994307
+    },
+    "read": {
+     "n": 8046,
+     "p50": 0.11809399802586995,
+     "p95": 0.7304570026462898,
+     "p99": 1.2458429991966113,
+     "max": 11.577252000279259
+    }
+   },
+   "busy_retries": 403,
+   "busy_wait_s": 5.814385814010166,
+   "cpu_s": 2122.355775,
+   "rss_mb_sum": 458.875,
+   "starvation_min_over_max": 0.782608695652174,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 52.34368568017897,
+   "acked": 160,
+   "wall_s": 3.0567201739977463,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 18.667145999643253,
+     "p95": 94.02853699793923,
+     "p99": 963.7284140007978,
+     "max": 985.8429429987154
+    },
+    "claim": {
+     "n": 166,
+     "p50": 10.309737001080066,
+     "p95": 39.37203899840824,
+     "p99": 54.23090899785166,
+     "max": 61.34803900204133
+    },
+    "ack": {
+     "n": 160,
+     "p50": 9.672062002209714,
+     "p95": 28.269426002225373,
+     "p99": 39.51728399988497,
+     "max": 53.665557999920566
+    },
+    "read": {
+     "n": 7704,
+     "p50": 0.13665199730894528,
+     "p95": 0.850333999551367,
+     "p99": 2.2030010004527867,
+     "max": 7.17417700070655
+    }
+   },
+   "busy_retries": 396,
+   "busy_wait_s": 9.162941624985251,
+   "cpu_s": 2127.112066,
+   "rss_mb_sum": 458.86328125,
+   "starvation_min_over_max": 0.8372093023255814,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 149.5975820833972,
+   "acked": 160,
+   "wall_s": 1.069536003000394,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 8.82957299836562,
+     "p95": 26.880740999331465,
+     "p99": 32.97441699760384,
+     "max": 36.489953999989666
+    },
+    "claim": {
+     "n": 163,
+     "p50": 7.348137001827126,
+     "p95": 23.254100000485778,
+     "p99": 30.66239200052223,
+     "max": 33.02926299875253
+    },
+    "ack": {
+     "n": 160,
+     "p50": 3.8530899983015843,
+     "p95": 24.93443099956494,
+     "p99": 33.16161400289275,
+     "max": 48.21103399808635
+    },
+    "read": {
+     "n": 10504,
+     "p50": 0.04372400144347921,
+     "p95": 0.3670839978440199,
+     "p99": 0.5236489996605087,
+     "max": 0.9737100008351263
+    }
+   },
+   "busy_retries": 340,
+   "busy_wait_s": 3.2065662720051478,
+   "cpu_s": 2129.389858,
+   "rss_mb_sum": 458.828125,
+   "starvation_min_over_max": 0.9024390243902439,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 168.66659959791693,
+   "acked": 160,
+   "wall_s": 0.9486169779993361,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 5.462174998683622,
+     "p95": 21.18716699987999,
+     "p99": 40.089057001750916,
+     "max": 48.43736100156093
+    },
+    "claim": {
+     "n": 160,
+     "p50": 7.163229998695897,
+     "p95": 26.040741002361756,
+     "p99": 57.519079997291556,
+     "max": 71.79962100053672
+    },
+    "ack": {
+     "n": 160,
+     "p50": 3.240188001655042,
+     "p95": 19.277249000879237,
+     "p99": 30.72691900160862,
+     "max": 34.26391199900536
+    },
+    "read": {
+     "n": 10902,
+     "p50": 0.026441000954946503,
+     "p95": 0.30905400126357563,
+     "p99": 0.48169500223593786,
+     "max": 0.8311160017910879
+    }
+   },
+   "busy_retries": 313,
+   "busy_wait_s": 2.7548844670491235,
+   "cpu_s": 2131.182858,
+   "rss_mb_sum": 458.859375,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 188.93617151740676,
+   "acked": 160,
+   "wall_s": 0.8468468409992056,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 2.863906996935839,
+     "p95": 23.95286199680413,
+     "p99": 36.411261000466766,
+     "max": 65.53784599964274
+    },
+    "claim": {
+     "n": 160,
+     "p50": 3.9627080004720483,
+     "p95": 22.521761999087175,
+     "p99": 36.27180799958296,
+     "max": 40.11340500073857
+    },
+    "ack": {
+     "n": 160,
+     "p50": 2.15487899913569,
+     "p95": 16.59631599977729,
+     "p99": 23.987880998902256,
+     "max": 36.13666399905924
+    },
+    "read": {
+     "n": 10920,
+     "p50": 0.03039099829038605,
+     "p95": 0.26427100237924606,
+     "p99": 0.3656569970189594,
+     "max": 1.6300429997500032
+    }
+   },
+   "busy_retries": 249,
+   "busy_wait_s": 2.141018444977817,
+   "cpu_s": 2132.714484,
+   "rss_mb_sum": 458.90625,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 195.79801526108926,
+   "acked": 160,
+   "wall_s": 0.8171686510031577,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 2.866825998353306,
+     "p95": 24.38307600095868,
+     "p99": 30.72303500084672,
+     "max": 53.47041799905128
+    },
+    "claim": {
+     "n": 160,
+     "p50": 4.811030001292238,
+     "p95": 25.73678300177562,
+     "p99": 35.522116002539406,
+     "max": 37.42462000082014
+    },
+    "ack": {
+     "n": 160,
+     "p50": 2.6193390003754757,
+     "p95": 21.86911699755001,
+     "p99": 38.93889999744715,
+     "max": 44.781018998037325
+    },
+    "read": {
+     "n": 10956,
+     "p50": 0.03140000262646936,
+     "p95": 0.20822599981329404,
+     "p99": 0.2927630011981819,
+     "max": 0.7115849984984379
+    }
+   },
+   "busy_retries": 257,
+   "busy_wait_s": 2.357109982993279,
+   "cpu_s": 2134.1720370000003,
+   "rss_mb_sum": 458.828125,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 300,
+    "slow": 1,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "slow",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 91.98228607911086,
+   "acked": 160,
+   "wall_s": 1.7394653559967992,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 1.2734789997921325,
+     "p95": 17.810517001635162,
+     "p99": 27.70862499892246,
+     "max": 39.228528999956325
+    },
+    "claim": {
+     "n": 473,
+     "p50": 0.12899799912702292,
+     "p95": 11.201732999325031,
+     "p99": 29.64374799921643,
+     "max": 893.2986809995782
+    },
+    "ack": {
+     "n": 160,
+     "p50": 1.310908999585081,
+     "p95": 18.795159998262534,
+     "p99": 34.28523100228631,
+     "max": 892.8749740007333
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 181,
+   "busy_wait_s": 4.158030141978088,
+   "cpu_s": 2134.856503,
+   "rss_mb_sum": 229.5859375,
+   "starvation_min_over_max": 0.03508771929824561,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 300,
+    "slow": 1,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "slow",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 136.84294713556858,
+   "acked": 160,
+   "wall_s": 1.1692235759983305,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 1.8837520001397934,
+     "p95": 20.785231001354987,
+     "p99": 33.29676499924972,
+     "max": 64.40540600306122
+    },
+    "claim": {
+     "n": 431,
+     "p50": 0.41171599877998233,
+     "p95": 15.405740999995032,
+     "p99": 22.838191001937957,
+     "max": 38.19638600180042
+    },
+    "ack": {
+     "n": 160,
+     "p50": 2.630613002111204,
+     "p95": 18.973468002513982,
+     "p99": 29.088004001096124,
+     "max": 44.26364500250202
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 297,
+   "busy_wait_s": 2.183416433956154,
+   "cpu_s": 2135.81212,
+   "rss_mb_sum": 229.6796875,
+   "starvation_min_over_max": 0.046875,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 300,
+    "slow": 1,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "slow",
+    "target": 160
+   },
+   "throughput_msgs_per_s": 67.95591311204912,
+   "acked": 160,
+   "wall_s": 2.3544676640012767,
+   "ms": {
+    "enqueue": {
+     "n": 160,
+     "p50": 9.063116998731857,
+     "p95": 29.510485001082998,
+     "p99": 38.39692000110517,
+     "max": 40.58501100007561
+    },
+    "claim": {
+     "n": 457,
+     "p50": 0.22468699899036437,
+     "p95": 18.014649001997896,
+     "p99": 33.326841999951284,
+     "max": 895.3010170007474
+    },
+    "ack": {
+     "n": 160,
+     "p50": 3.2994690009218175,
+     "p95": 20.00273600060609,
+     "p99": 35.76322200024151,
+     "max": 894.7093539973139
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 345,
+   "busy_wait_s": 5.723239814957196,
+   "cpu_s": 2137.329292,
+   "rss_mb_sum": 229.6484375,
+   "starvation_min_over_max": 0.05172413793103448,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 160,
+    "expected": 160,
+    "all_acked": true,
+    "status": {
+     "acked": 160
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 1,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "crash",
+    "target": 121
+   },
+   "throughput_msgs_per_s": 232.96363057688382,
+   "acked": 121,
+   "wall_s": 0.5193943779995607,
+   "ms": {
+    "enqueue": {
+     "n": 120,
+     "p50": 1.2097190010535996,
+     "p95": 18.84391600106028,
+     "p99": 34.38185800041538,
+     "max": 40.41730200333404
+    },
+    "claim": {
+     "n": 123,
+     "p50": 1.6986310001811944,
+     "p95": 19.728985000256216,
+     "p99": 35.52197400131263,
+     "max": 41.841718997602584
+    },
+    "ack": {
+     "n": 121,
+     "p50": 1.4721490006195381,
+     "p95": 13.040892998105846,
+     "p99": 34.204255000076955,
+     "max": 37.91388099853066
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 132,
+   "busy_wait_s": 1.0459681739594089,
+   "cpu_s": 2137.761939,
+   "rss_mb_sum": 172.05859375,
+   "starvation_min_over_max": 0.9069767441860465,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 121,
+    "expected": 121,
+    "all_acked": true,
+    "status": {
+     "acked": 121
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 1,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "crash",
+    "target": 121
+   },
+   "throughput_msgs_per_s": 211.22597302224224,
+   "acked": 121,
+   "wall_s": 0.5728462189981656,
+   "ms": {
+    "enqueue": {
+     "n": 120,
+     "p50": 1.5410740015795454,
+     "p95": 20.668619999923976,
+     "p99": 29.226548998849466,
+     "max": 37.09541799980798
+    },
+    "claim": {
+     "n": 125,
+     "p50": 1.6504000013810582,
+     "p95": 19.4971640012227,
+     "p99": 27.680576000420842,
+     "max": 35.52461299841525
+    },
+    "ack": {
+     "n": 121,
+     "p50": 1.5960300006554462,
+     "p95": 16.8029079977714,
+     "p99": 25.899986998410895,
+     "max": 31.07227899818099
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 139,
+   "busy_wait_s": 1.148062986023433,
+   "cpu_s": 2138.250779,
+   "rss_mb_sum": 172.08984375,
+   "starvation_min_over_max": 0.43333333333333335,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 121,
+    "expected": 121,
+    "all_acked": true,
+    "status": {
+     "acked": 121
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 1,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 4,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "crash",
+    "target": 121
+   },
+   "throughput_msgs_per_s": 152.98766352399122,
+   "acked": 121,
+   "wall_s": 0.7909134449982957,
+   "ms": {
+    "enqueue": {
+     "n": 120,
+     "p50": 1.8442760010657366,
+     "p95": 17.4306400003843,
+     "p99": 24.006526997254696,
+     "max": 24.86338800008525
+    },
+    "claim": {
+     "n": 123,
+     "p50": 5.4309130027832,
+     "p95": 20.843337999394862,
+     "p99": 24.361962998227682,
+     "max": 30.539062001480488
+    },
+    "ack": {
+     "n": 121,
+     "p50": 2.9657840022991877,
+     "p95": 19.298046998301288,
+     "p99": 40.49177799970494,
+     "max": 59.762699998827884
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 198,
+   "busy_wait_s": 1.5909079709963407,
+   "cpu_s": 2138.983262,
+   "rss_mb_sum": 172.08984375,
+   "starvation_min_over_max": 0.7954545454545454,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 121,
+    "expected": 121,
+    "all_acked": true,
+    "status": {
+     "acked": 121
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 154.3771636771895,
+   "acked": 640,
+   "wall_s": 4.145690883000498,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 27.681801999278832,
+     "p95": 107.22750300192274,
+     "p99": 170.58221000115736,
+     "max": 333.3088889994542
+    },
+    "claim": {
+     "n": 677,
+     "p50": 21.515540000109468,
+     "p95": 100.0967359977949,
+     "p99": 158.3575059994473,
+     "max": 240.39389900281094
+    },
+    "ack": {
+     "n": 640,
+     "p50": 21.382078997703502,
+     "p95": 99.3529250008578,
+     "p99": 151.54004600117332,
+     "max": 188.68556699817418
+    },
+    "read": {
+     "n": 9632,
+     "p50": 0.1433690013072919,
+     "p95": 0.4580220011121128,
+     "p99": 0.714668000000529,
+     "max": 4.4337880026432686
+    }
+   },
+   "busy_retries": 1926,
+   "busy_wait_s": 61.9947307089642,
+   "cpu_s": 2149.071779,
+   "rss_mb_sum": 1147.7109375,
+   "starvation_min_over_max": 0.6808510638297872,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 165.91690343233523,
+   "acked": 640,
+   "wall_s": 3.857352606999484,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 22.673676001431886,
+     "p95": 90.05339999930584,
+     "p99": 138.6916060000658,
+     "max": 224.60895599942887
+    },
+    "claim": {
+     "n": 676,
+     "p50": 21.855469000001904,
+     "p95": 98.76798599725589,
+     "p99": 170.7011299986334,
+     "max": 282.5150019998546
+    },
+    "ack": {
+     "n": 640,
+     "p50": 20.7461690006312,
+     "p95": 93.98128000248107,
+     "p99": 163.40636200038716,
+     "max": 270.8073560024786
+    },
+    "read": {
+     "n": 9834,
+     "p50": 0.13033199866185896,
+     "p95": 0.39674300205660984,
+     "p99": 0.5000260025553871,
+     "max": 4.5714859988947865
+    }
+   },
+   "busy_retries": 1928,
+   "busy_wait_s": 57.74102433189546,
+   "cpu_s": 2158.439844,
+   "rss_mb_sum": 1147.19140625,
+   "starvation_min_over_max": 0.5576923076923077,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 144.4053478547565,
+   "acked": 640,
+   "wall_s": 4.4319688260002295,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 30.64681799878599,
+     "p95": 127.59355600064737,
+     "p99": 203.52650499989977,
+     "max": 307.48938000033377
+    },
+    "claim": {
+     "n": 670,
+     "p50": 22.29601499857381,
+     "p95": 97.06889500012039,
+     "p99": 161.96612500061747,
+     "max": 218.73759600202902
+    },
+    "ack": {
+     "n": 640,
+     "p50": 21.32182200148236,
+     "p95": 89.6130559995072,
+     "p99": 132.49681100205635,
+     "max": 177.24414600161253
+    },
+    "read": {
+     "n": 9228,
+     "p50": 0.17625799955567345,
+     "p95": 0.6123000021034386,
+     "p99": 0.7685400014452171,
+     "max": 1.3482770009431988
+    }
+   },
+   "busy_retries": 1928,
+   "busy_wait_s": 66.36398077102785,
+   "cpu_s": 2170.971266,
+   "rss_mb_sum": 1147.2890625,
+   "starvation_min_over_max": 0.6666666666666666,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 180.72677722601682,
+   "acked": 640,
+   "wall_s": 3.541257193999627,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 21.783236999908695,
+     "p95": 81.63923000029172,
+     "p99": 117.55552099930355,
+     "max": 207.11412799937534
+    },
+    "claim": {
+     "n": 640,
+     "p50": 18.285275000380352,
+     "p95": 83.76301899988903,
+     "p99": 143.43085400105338,
+     "max": 214.78670599753968
+    },
+    "ack": {
+     "n": 640,
+     "p50": 19.24793099897215,
+     "p95": 76.02958400093485,
+     "p99": 117.52063899984933,
+     "max": 138.78171900068992
+    },
+    "read": {
+     "n": 9924,
+     "p50": 0.07873099821154028,
+     "p95": 0.44169100146973506,
+     "p99": 0.5487919988809153,
+     "max": 3.491511000902392
+    }
+   },
+   "busy_retries": 1843,
+   "busy_wait_s": 50.22338157201739,
+   "cpu_s": 2179.267692,
+   "rss_mb_sum": 1147.7421875,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 175.57540086807154,
+   "acked": 640,
+   "wall_s": 3.645157561000815,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 22.249368001212133,
+     "p95": 96.14395099924877,
+     "p99": 151.97590599927935,
+     "max": 260.92893900204217
+    },
+    "claim": {
+     "n": 640,
+     "p50": 19.308509999973467,
+     "p95": 83.90426600089995,
+     "p99": 120.31335699793999,
+     "max": 168.80476299775182
+    },
+    "ack": {
+     "n": 640,
+     "p50": 17.25742800044827,
+     "p95": 71.68120200003614,
+     "p99": 114.69896999915363,
+     "max": 258.7173610008904
+    },
+    "read": {
+     "n": 9924,
+     "p50": 0.09588299872120842,
+     "p95": 0.44720000005327165,
+     "p99": 0.5585749968304299,
+     "max": 1.3205350005591754
+    }
+   },
+   "busy_retries": 1846,
+   "busy_wait_s": 51.50922127697777,
+   "cpu_s": 2188.070614,
+   "rss_mb_sum": 1147.48828125,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 0,
+    "readers": 4,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "independent",
+    "bytes": 256,
+    "kind": "read+write",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 168.30226055561582,
+   "acked": 640,
+   "wall_s": 3.8026821380008187,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 21.02702300180681,
+     "p95": 85.7820189994527,
+     "p99": 130.2832470028079,
+     "max": 193.72421099978965
+    },
+    "claim": {
+     "n": 640,
+     "p50": 21.22356600011699,
+     "p95": 94.45935400071903,
+     "p99": 149.50339599818108,
+     "max": 282.9756110004382
+    },
+    "ack": {
+     "n": 640,
+     "p50": 20.63558899681084,
+     "p95": 89.46403400113923,
+     "p99": 150.8462560013868,
+     "max": 223.28235199893243
+    },
+    "read": {
+     "n": 9812,
+     "p50": 0.08868700024322607,
+     "p95": 0.45478799802367575,
+     "p99": 0.5810949987790082,
+     "max": 3.537840999342734
+    }
+   },
+   "busy_retries": 1879,
+   "busy_wait_s": 54.84953610990851,
+   "cpu_s": 2197.519886,
+   "rss_mb_sum": 1147.4296875,
+   "starvation_min_over_max": 1.0,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 300,
+    "slow": 4,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "slow",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 137.53008664854232,
+   "acked": 640,
+   "wall_s": 4.65352720699957,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 19.483023999782745,
+     "p95": 76.9691569985298,
+     "p99": 122.25281800056109,
+     "max": 175.65865099822986
+    },
+    "claim": {
+     "n": 3395,
+     "p50": 0.32034600008046255,
+     "p95": 28.493773999798577,
+     "p99": 65.83671299813432,
+     "max": 986.1024370002269
+    },
+    "ack": {
+     "n": 640,
+     "p50": 13.264844001241727,
+     "p95": 62.02339200171991,
+     "p99": 98.76622399679036,
+     "max": 975.0859420018969
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 2590,
+   "busy_wait_s": 55.48251542802245,
+   "cpu_s": 2203.877723,
+   "rss_mb_sum": 918.3984375,
+   "starvation_min_over_max": 0.0967741935483871,
+   "stale_acks": 3,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 300,
+    "slow": 4,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "slow",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 152.29174893946833,
+   "acked": 640,
+   "wall_s": 4.202460109998356,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 16.105040998809272,
+     "p95": 73.23462600106723,
+     "p99": 93.05787300036172,
+     "max": 114.05798200212303
+    },
+    "claim": {
+     "n": 2169,
+     "p50": 0.5705330004275311,
+     "p95": 37.95256299781613,
+     "p99": 93.27344800112769,
+     "max": 907.8332139979466
+    },
+    "ack": {
+     "n": 640,
+     "p50": 13.856556000973796,
+     "p95": 59.03258000034839,
+     "p99": 91.14177599985851,
+     "max": 906.2422189999779
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 2337,
+   "busy_wait_s": 52.376335564076726,
+   "cpu_s": 2209.132203,
+   "rss_mb_sum": 918.078125,
+   "starvation_min_over_max": 0.1016949152542373,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 300,
+    "slow": 4,
+    "crash": 0,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "slow",
+    "target": 640
+   },
+   "throughput_msgs_per_s": 202.36744475297206,
+   "acked": 640,
+   "wall_s": 3.162564022000879,
+   "ms": {
+    "enqueue": {
+     "n": 640,
+     "p50": 14.897642999130767,
+     "p95": 59.901029999309685,
+     "p99": 88.10282800186542,
+     "max": 152.05919700019876
+    },
+    "claim": {
+     "n": 2333,
+     "p50": 0.4096789998584427,
+     "p95": 35.05632599990349,
+     "p99": 71.20697199934511,
+     "max": 171.17545000292012
+    },
+    "ack": {
+     "n": 640,
+     "p50": 10.624898997775745,
+     "p95": 56.932876999781,
+     "p99": 99.07630599991535,
+     "max": 184.79241299792193
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 2269,
+   "busy_wait_s": 36.77283151201118,
+   "cpu_s": 2213.199584,
+   "rss_mb_sum": 918.21484375,
+   "starvation_min_over_max": 0.09836065573770492,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 640,
+    "expected": 640,
+    "all_acked": true,
+    "status": {
+     "acked": 640
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 4,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "crash",
+    "target": 484
+   },
+   "throughput_msgs_per_s": 243.23535588753032,
+   "acked": 484,
+   "wall_s": 1.9898422999976901,
+   "ms": {
+    "enqueue": {
+     "n": 480,
+     "p50": 10.03312800094136,
+     "p95": 50.99162099941168,
+     "p99": 96.1719400002039,
+     "max": 167.43899499851977
+    },
+    "claim": {
+     "n": 506,
+     "p50": 11.418367001169827,
+     "p95": 47.657374998379964,
+     "p99": 69.61687599687139,
+     "max": 129.3089440005133
+    },
+    "ack": {
+     "n": 484,
+     "p50": 10.562816001765896,
+     "p95": 53.67840799954138,
+     "p99": 81.48892999815871,
+     "max": 103.68188199936412
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1298,
+   "busy_wait_s": 21.850990972001455,
+   "cpu_s": 2215.6877059999997,
+   "rss_mb_sum": 688.42578125,
+   "starvation_min_over_max": 0.5686274509803921,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 484,
+    "expected": 484,
+    "all_acked": true,
+    "status": {
+     "acked": 484
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 0
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 4,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "crash",
+    "target": 484
+   },
+   "throughput_msgs_per_s": 237.39650758129744,
+   "acked": 484,
+   "wall_s": 2.0387831519983592,
+   "ms": {
+    "enqueue": {
+     "n": 480,
+     "p50": 10.82985299944994,
+     "p95": 55.33416899925214,
+     "p99": 97.1554739990097,
+     "max": 175.8304609975312
+    },
+    "claim": {
+     "n": 497,
+     "p50": 12.744756000756752,
+     "p95": 46.861762002663454,
+     "p99": 75.47941400116542,
+     "max": 149.37042400197242
+    },
+    "ack": {
+     "n": 484,
+     "p50": 10.373919998528436,
+     "p95": 50.426554000296164,
+     "p99": 76.2572990024637,
+     "max": 111.51593099930324
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1237,
+   "busy_wait_s": 22.409718898015853,
+   "cpu_s": 2218.244744,
+   "rss_mb_sum": 688.75,
+   "starvation_min_over_max": 0.6808510638297872,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 484,
+    "expected": 484,
+    "all_acked": true,
+    "status": {
+     "acked": 484
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 1
+  },
+  {
+   "cfg": {
+    "cycles": 40,
+    "max_attempts": 3,
+    "timeout_s": 120,
+    "workdir": "/var/tmp/pding-mbx-bench",
+    "slow_ms": 0,
+    "slow": 0,
+    "crash": 4,
+    "readers": 0,
+    "reader_s": 3.0,
+    "agents": 16,
+    "shape": "hot",
+    "bytes": 256,
+    "kind": "crash",
+    "target": 484
+   },
+   "throughput_msgs_per_s": 222.64148353168096,
+   "acked": 484,
+   "wall_s": 2.1738985579977452,
+   "ms": {
+    "enqueue": {
+     "n": 480,
+     "p50": 11.620212000707397,
+     "p95": 50.70288800197886,
+     "p99": 76.06718600072782,
+     "max": 139.9635390007461
+    },
+    "claim": {
+     "n": 503,
+     "p50": 13.397745999100152,
+     "p95": 51.81210699811345,
+     "p99": 78.48938199822442,
+     "max": 206.50092500000028
+    },
+    "ack": {
+     "n": 484,
+     "p50": 11.156174998177448,
+     "p95": 49.84839600001578,
+     "p99": 72.18556999941939,
+     "max": 103.80960000111372
+    },
+    "read": {
+     "n": 0,
+     "p50": 0.0,
+     "p95": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "busy_retries": 1312,
+   "busy_wait_s": 23.80162510791706,
+   "cpu_s": 2221.1278730000004,
+   "rss_mb_sum": 688.078125,
+   "starvation_min_over_max": 0.5925925925925926,
+   "stale_acks": 0,
+   "invariants": {
+    "messages": 484,
+    "expected": 484,
+    "all_acked": true,
+    "status": {
+     "acked": 484
+    },
+    "double_ack_observed": false,
+    "attempt_gt_max": 0,
+    "fence_lt_attempt": 0,
+    "acked_with_owner_cleared": 0,
+    "ok": true
+   },
+   "rep": 2
+  }
+ ]
+}

@@ -29,6 +29,7 @@ created and kept owner-only (mode ``0600``).
 
 from __future__ import annotations
 
+import fcntl
 import os
 import random
 import sqlite3
@@ -41,6 +42,9 @@ from pathlib import Path
 from typing import Self
 
 MAILBOX_SCHEMA_VERSION = 1
+
+# Poll interval for the advisory writer gate (kernel flock, no SQLite round trip).
+_GATE_POLL_S = 0.0002
 
 _SCHEMA = (
     """
@@ -369,7 +373,13 @@ class Mailbox:
             Path(self._path).parent.mkdir(parents=True, exist_ok=True)
             self._secure_db_files(create=True)
         self._conn = self._connect(busy_timeout_ms)
+        self._gate_fd: int | None = None
+        self._gate_held = False
         try:
+            if not self._is_memory:
+                self._gate_fd = os.open(
+                    self._path + "-wlock", os.O_RDWR | os.O_CREAT, 0o600
+                )
             # Writes use _begin_immediate's short jittered retry loop instead
             # of SQLite's default busy-handler backoff (1-100 ms sleeps).
             self._conn.execute("PRAGMA busy_timeout = 0")
@@ -475,18 +485,55 @@ class Mailbox:
         total wait remains bounded by ``busy_timeout_ms``.
         """
         deadline = time.monotonic() + self._busy_timeout_ms / 1000.0
+        self._acquire_gate(deadline)
+        try:
+            while True:
+                try:
+                    conn.execute("BEGIN IMMEDIATE")
+                    return
+                except sqlite3.OperationalError as exc:
+                    message = str(exc).lower()
+                    if "locked" not in message and "busy" not in message:
+                        raise
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise
+                    time.sleep(
+                        min(remaining, 0.0005 + self._retry_rng.random() * 0.0015)
+                    )
+        except BaseException:
+            self._release_gate()
+            raise
+
+    def _acquire_gate(self, deadline: float) -> None:
+        """Queue for the advisory writer gate before contending in SQLite.
+
+        SQLite WAL has one writer, so concurrent ``BEGIN IMMEDIATE`` callers
+        only poll for it. A ``flock`` on a sidecar file lets the kernel hand
+        the writer slot to a waiter without sleep/retry cycles. The gate is a
+        throughput/latency optimization only: ownership of the SQLite write
+        lock still decides correctness, a crashed holder releases the flock
+        automatically, and a gate that cannot be taken before ``deadline``
+        raises the same busy error as SQLite would.
+        """
+        fd = self._gate_fd
+        if fd is None:
+            return
         while True:
             try:
-                conn.execute("BEGIN IMMEDIATE")
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self._gate_held = True
                 return
-            except sqlite3.OperationalError as exc:
-                message = str(exc).lower()
-                if "locked" not in message and "busy" not in message:
-                    raise
+            except BlockingIOError:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    raise
-                time.sleep(min(remaining, 0.0005 + self._retry_rng.random() * 0.0015))
+                    raise sqlite3.OperationalError("database is locked") from None
+                time.sleep(min(remaining, _GATE_POLL_S))
+
+    def _release_gate(self) -> None:
+        if self._gate_held and self._gate_fd is not None:
+            self._gate_held = False
+            fcntl.flock(self._gate_fd, fcntl.LOCK_UN)
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
@@ -499,9 +546,14 @@ class Mailbox:
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
             raise
+        finally:
+            self._release_gate()
 
     def close(self) -> None:
         self._conn.close()
+        if self._gate_fd is not None:
+            os.close(self._gate_fd)
+            self._gate_fd = None
 
     def __enter__(self) -> Self:
         return self
@@ -731,6 +783,8 @@ class Mailbox:
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
             raise
+        finally:
+            self._release_gate()
 
     def renew(self, claim: Claim, *, lease_ms: int) -> Claim:
         """Extend a live claim's lease. Advances revision and returns a new Claim."""
