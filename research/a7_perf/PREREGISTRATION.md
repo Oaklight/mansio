@@ -46,3 +46,7 @@ use `fcntl`/file+flock (`docs/architecture/v1-layer-convergence.md`; flock queue
 cross-process flock gate (and the original prototype) therefore cannot be merged regardless of performance. **v3 is the
 process-wide strictly FIFO in-process admission only, with no OS locks**; cross-process contention is left to main's existing
 SQLite retry loop. This supersedes the "constant jittered cross-process poll" wording in A1. Evaluation protocol of A1 unchanged.
+
+### Amendment A1 scheduling note (before v3 data)
+Queue wait on lambda10 is long, so v3's N=512/1024 blocks are queued together with the N=128/256 blocks instead of afterwards.
+Their results are interpreted only if X3 holds on both seed sets; otherwise they are recorded but not used for a merge decision.
