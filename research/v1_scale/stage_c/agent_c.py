@@ -15,7 +15,9 @@ from research.v1_scale.stage_b.pipeline import extract_code
 from research.v1_scale.stage_c import workload as W
 from research.v1_scale.stage_c.client import BudgetExceeded, governed_chat, http_transport
 from research.v1_scale.stage_c.ledger import Governor, load_prices
-from research.v1_scale.stage_c.run_c0 import MAX_TOKENS, check
+from research.v1_scale.stage_c.run_c0 import check
+
+MAX_TOKENS = 4096  # frozen for C0b (C0 used 2048 and truncated reasoning-heavy calls)
 
 PROJECTS = ["p0", "p1", "p2"]
 

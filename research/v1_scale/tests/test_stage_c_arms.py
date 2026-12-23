@@ -70,3 +70,30 @@ def test_live_mode_is_guarded(tmp_path):
            "--price-file", pricefile(tmp_path)]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=ENV)
     assert p.returncode != 0 and ("lambda10" in p.stderr or "approval" in p.stderr)
+
+
+def test_shared_ledger_accumulates_across_arms_and_charges_killed_reservations(tmp_path):
+    """Two 'arms' share one ledger: an unsettled reservation (killed worker) keeps counting for the next arm."""
+    m = ROUTES["luna"]
+    pr = load_prices(pricefile(tmp_path), [m])
+    path = str(tmp_path / "shared.jsonl")
+    g1 = Governor(path, 1.0, pr, max_in_tokens=25000, max_out_tokens=56000)
+    g1.reserve(m, "x" * 300, 4096)  # never settled: the worker was killed
+    g2 = Governor(path, 1.0, pr, max_in_tokens=25000, max_out_tokens=56000)  # next arm, same ledger
+    assert g2.summary()["tokens_out_reasoning_committed"] == 4096
+    assert g2.spent() > 0
+
+
+def test_4096_reservation_is_compatible_with_global_token_caps(tmp_path):
+    """Worst case 4 concurrent reservations of 4096 must still fit when settled use is at the expected C0b total."""
+    m = ROUTES["luna"]
+    pr = load_prices(pricefile(tmp_path), [m])
+    g = Governor(str(tmp_path / "l.jsonl"), 100.0, pr, max_in_tokens=25000, max_out_tokens=56000)
+    for _ in range(31):  # ~31k settled output+reasoning (expected C0b total from the C0 profile)
+        rid, usd = g.reserve(m, "x" * 600, 4096)
+        g.settle(rid, m, 200, 300, 1000, 0, 0, 10.0, reserved_usd=usd)
+    held = [g.reserve(m, "x" * 600, 4096) for _ in range(4)]  # 4 agents in flight at the very end
+    assert len(held) == 4
+    with pytest.raises(BudgetExceeded):  # a fifth would break the cap: caps still bind
+        for _ in range(8):
+            g.reserve(m, "x" * 600, 4096)

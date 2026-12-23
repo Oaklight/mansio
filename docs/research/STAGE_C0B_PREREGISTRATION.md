@@ -32,3 +32,12 @@ Only for these 12 tasks, these routes, at most 4 concurrent agents: measured wal
 
 ## Not in this step
 Harder workload level, 32/128 agents, the integrator routes (`gpt-6.2-sol`, `claude-sonnet-5.5`, `gemini-4-hydrogen`): each needs a separate owner decision because it adds spend.
+
+## Amendment C0b-A1 (2026-12-23, before any C0b call)
+Owner authorized the live run and kept the cumulative 1.00 USD estimated cap (0.90 enforced) with measured token recording; price verification waived. Changes and protocol, frozen before execution:
+1. **One ledger for all four arms** (`--ledger`, one file). The C0 spend (0.072618 USD, estimate basis) is preloaded once. Unsettled reservations (a SIGKILLed worker) stay charged at their reserved price and worst-case tokens for the rest of the experiment; nothing resets between arms.
+2. **`max_tokens` 4096** per call (reservation also 4096). Global token caps raised to 25,000 input and 56,000 output+reasoning: the C0 profile predicts about 31k output+reasoning in total (about 15k input), 4 agents in flight can hold 16,384 reserved output tokens, so refusals can start only above about 39.6k settled, 28% over the expectation. Tested in `tests/test_stage_c_arms.py`. The dollar cap on estimated rates is unchanged and still binds first.
+3. **Order and halting**: S, P4, H4, H4x, sequentially, one repeat each. The sequence halts if an arm ends for any reason other than `all_done` (budget refusal, 429, agents exited); no later arm is started.
+4. **Isolation from other work on lambda10**: the one-shot job (`stage_c/queue_c0b.sh`, tmux `v1scale-C0b`) starts only after A6 has finished (`A6_DONE`) and the existing graceful-exit latency probe has written `probe rc=`; bounded waits are logged, never skipped silently. A lock file and a `c0b.started` marker prevent a second start; the runner refuses to overwrite an existing arm result.
+5. **Key handling**: the key is read from the owner's `.env` (one entry only) and sent once over `ssh -T` stdin to a mode-600 FIFO; it exists only in the job's process environment. Not in files, arguments or logs. `ROSETTA_CONNECT_TO=127.0.0.1:18443`.
+6. **Reporting**: per-arm wall-clock, in-flight, tokens (reasoning separate), estimate USD both ways (completion only and plus reasoning), calls and HTTP statuses, verified counts, empty acks (must be 0), handoffs, children left running (must be 0), host load at each arm start. Provenance: git head, `src` tree, price-file sha256.

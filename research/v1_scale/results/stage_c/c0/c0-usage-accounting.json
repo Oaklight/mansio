@@ -15,7 +15,9 @@
    "est_usd_if_reasoning_billed_on_top_of_completion": 0.003501,
    "tasks_verified": 12,
    "tasks_attempted": 12,
-   "repairs": 0
+   "repairs": 0,
+   "tasks_failed": 0,
+   "tasks_skipped": 0
   },
   "mansio/claude-haiku-5.5": {
    "calls": 12,
@@ -31,7 +33,9 @@
    "est_usd_if_reasoning_billed_on_top_of_completion": 0.007274,
    "tasks_verified": 12,
    "tasks_attempted": 12,
-   "repairs": 0
+   "repairs": 0,
+   "tasks_failed": 0,
+   "tasks_skipped": 0
   },
   "mansio/gemini-3.5-flash-lite": {
    "calls": 11,
@@ -47,7 +51,9 @@
    "est_usd_if_reasoning_billed_on_top_of_completion": 0.011636,
    "tasks_verified": 10,
    "tasks_attempted": 11,
-   "repairs": 0
+   "repairs": 0,
+   "tasks_failed": 1,
+   "tasks_skipped": 1
   },
   "mansio/gemini-3.8-flash": {
    "calls": 14,
@@ -63,7 +69,9 @@
    "est_usd_if_reasoning_billed_on_top_of_completion": 0.105746,
    "tasks_verified": 12,
    "tasks_attempted": 12,
-   "repairs": 2
+   "repairs": 2,
+   "tasks_failed": 0,
+   "tasks_skipped": 0
   }
  },
  "totals": {

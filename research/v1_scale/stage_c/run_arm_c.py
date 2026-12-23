@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import signal
@@ -61,8 +62,9 @@ def main() -> None:
     ap.add_argument("--estimated-rates", action="store_true")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--cap", type=float, default=1.0)
-    ap.add_argument("--max-in-tokens", type=int, default=20000)
-    ap.add_argument("--max-out-tokens", type=int, default=30000)
+    ap.add_argument("--max-in-tokens", type=int, default=25000)
+    ap.add_argument("--max-out-tokens", type=int, default=56000)
+    ap.add_argument("--ledger", default="", help="ledger shared by ALL arms of the experiment (cumulative caps)")
     ap.add_argument("--preload-usd", type=float, default=0.0, help="USD already spent (e.g. C0), counted in the cap")
     ap.add_argument("--lease-ms", type=int, default=25000)
     ap.add_argument("--wall-cap", type=float, default=600.0)
@@ -88,10 +90,11 @@ def main() -> None:
     shutil.rmtree(wd, ignore_errors=True)
     wd.mkdir(parents=True, mode=0o700)
     prices = load_prices(a.price_file, sorted(set(models)), require_verified=not a.estimated_rates)
-    ledger = str(out / f"ledger-{a.arm}.jsonl")
+    ledger = a.ledger or str(out / "ledger-c0b.jsonl")
     gov = Governor(ledger, a.cap, prices, max_in_tokens=a.max_in_tokens, max_out_tokens=a.max_out_tokens)
-    if a.preload_usd:
+    if a.preload_usd and not any(r["k"] == "preload" for r in gov._rows()):  # once per shared ledger
         gov.preload(models[0], 0, 0, a.preload_usd, "spend already counted from earlier stage")
+    ledger_before = gov.summary()
     tasks = W.build(20261222, a.jobs)
     db = wd / "q.db"
     q = MailboxQueue(db, lease_ms=a.lease_ms)
@@ -186,7 +189,17 @@ def main() -> None:
         "inflight_max": best, "inflight_time_weighted_mean": round(area / max(span, 1e-9), 2),
         "faults": faults, "handoffs": handoffs, "stale_acks": sum(1 for e in ev if e["ev"] == "ack" and not e["ok"]),
         "children_left_running": left, "children_needing_sigkill": sigkilled,
+        "ledger_before_arm": {k: ledger_before[k] for k in ("total_usd", "tokens_in_committed",
+                                                           "tokens_out_reasoning_committed")},
         "ledger": gov.summary(), "series": series,
+        "usd_basis": "estimate" if a.estimated_rates else "verified rates",
+        "price_file_sha256": hashlib.sha256(Path(a.price_file).read_bytes()).hexdigest(),
+        "provenance": {"git_head": subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True,
+                                                  text=True).stdout.strip(),
+                       "src_tree": subprocess.run(["git", "rev-parse", "HEAD:src/mansio_v1"], cwd=REPO,
+                                                  capture_output=True, text=True).stdout.strip(),
+                       "dirty": bool(subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_output=True,
+                                                    text=True).stdout.strip())},
         "per_task": {k: {"status": r[1], "verified": ver[k], "attempt": r[3]} for k, r in rows.items()},
     }
     (out / f"{a.arm}.json").write_text(json.dumps(res, indent=1))

@@ -18,9 +18,9 @@ Ledger 102 lines = 4 owner-smoke preloads + 49 reserves + 49 settles; every rese
 |---|---|---|---|---|---|---|---|
 | mansio/gpt-6-luna | 12/12 | 0 | 12 | 3571 | 4999 | 1288 | 3.7 / 6.0 |
 | mansio/claude-haiku-5.5 | 12/12 | 0 | 12 | 2091 | 10144 | 3986 | 4.7 / 6.9 |
-| mansio/gemini-3.5-flash-lite | 10 attempted: 10 verified; 1 failed hidden tests (`j2-s0`), 1 skipped (`j2-s3`, dependency not verified) | 0 | 11 | 3287 | 4260 | 0 | 1.7 / 3.3 |
+| mansio/gemini-3.5-flash-lite | 10 verified of 11 attempted; 1 failed hidden tests (`j2-s0`); 1 skipped without a call (`j2-s3`, dependency not verified) = 12 task slots | 0 | 11 | 3287 | 4260 | 0 | 1.7 / 3.3 |
 | mansio/gemini-3.8-flash (comparator) | 12/12 | 2 | 14 | 5064 | 13070 | 14116 | 10.1 / 15.3 |
-Totals: 14,013 input, 32,473 output, 19,390 reasoning tokens (as reported); wall 140 s. Two Flash 3.8 calls ended `finish_reason=length` at `max_tokens=2048` and were repaired.
+Task slots: 48 = 46 verified + 1 failed hidden tests + 1 skipped (dependency). Totals: 14,013 input, 32,473 output, 19,390 reasoning tokens (as reported); wall 140 s. Two Flash 3.8 calls ended `finish_reason=length` at `max_tokens=2048` and were repaired.
 
 ## What this does and does not show
 - Difficulty: three of four routes passed every task. This workload does not separate the tiers; do not use it for a quality claim. A harder level is needed for any quality or repair comparison (owner decision, adds spend).
