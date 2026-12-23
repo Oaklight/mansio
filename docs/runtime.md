@@ -93,6 +93,29 @@ New stdlib modules:
     exceptions call `report(False)` before propagating, so a half-open trial
     cannot stay in flight forever. Non-exception failure statuses report a
     failed trial.
+12. **Graceful exit.** `request_stop()` (signal-safe: it only sets a flag) or
+    `serve(install_signal_handlers=True)` on SIGTERM/SIGINT makes `poll_once`
+    return `stopping` without claiming. A claim already taken but not yet
+    handed to the adapter is returned with the existing fenced
+    `Mailbox.release` (exact owner, fence, revision, live lease), so another
+    worker can claim it without waiting for lease expiry. Outcomes:
+    `released`, or `release_stale` when the release lost a race (a committed
+    ACK, an expiry reclaim, or an earlier release); `release_stale` changes
+    nothing. The release is attempted only where no adapter work exists for
+    the claim: after the adapter was invoked the turn is finished normally
+    (journal, ACK, reply), and a failing adapter call keeps its lease, because
+    the external effect is ambiguous. A claim whose effect is already
+    journaled is ACKed from the journal, never released (a `stale` row from an
+    older body does not count and is left untouched). Stop is permanent for a
+    worker instance; a second signal during `serve` restores the previous
+    handlers and re-raises it, so a hung adapter can still be interrupted. SIGKILL, a crash or
+    a partition cannot release; they rely on lease expiry. A released claim
+    keeps its attempt count, as with expiry, and the next claim adds one.
+    Releases never dead-letter a message by themselves (it stays claimable and
+    ACKable past `max_attempts`), but each release spends one unit of the
+    crash-retry budget: after `max_attempts` releases the next lease expiry
+    moves the message to `dead` instead of requeuing it. This narrows
+    duplicate-work windows; it does not make execution exactly-once.
 
 Schema ownership stays namespaced: `runtime_meta` stores schema version 1 and
 `runtime_effects` holds results. The module never reads or writes
