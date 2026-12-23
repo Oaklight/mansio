@@ -1,9 +1,9 @@
 # A7 batch: opt (claim_first_of) vs main, lambda10
 
-Status: base/opt matched cells `已完成` (36 + 36 cells, 6 fault cells, all rc=0). gc variants and the N=128 X3 pair are `进行中` (queued, see the end).
+Status: all cells `已完成` and analyzed: base/opt (36 + 36), opt faults (6), gc0/gc2 (24), gc faults (6), N=128 base/opt/gc0/gc2 (12); all rc=0. Sections: opt vs main first, then gc (added after the `a7batch3-*` slots).
 
 ## Provenance
-- Host lambda10, `taskset -c 0-11 nice -n 10`, node-local ext4, through `/var/tmp/pding/a7/slot.sh` (tags `a7batch2-*`), Python 3.12.16, SQLite 3.54.1, `synchronous=FULL`, WAL.
+- Host lambda10, `taskset -c 0-11 nice -n 10`, node-local ext4, through `/var/tmp/pding/a7/slot.sh` (tags `a7batch2-*` for base/opt, `a7batch3-*` for gc and N=128), Python 3.12.16, SQLite 3.54.1, `synchronous=FULL`, WAL.
 - Baseline tree `perf-a7-batch-base-e58a3b1b` = `git archive e58a3b1b` (main; `src/` identical to the `5e2401f3` profiled by the coordinator) + the `research/a7_batch` overlay.
 - Candidate tree: **commit `39254803`**, `src/` content hash `1d9398361dd544b9` (coordinator-verified identical to `git archive 39254803`). The directory is named `perf-a7-batch-opt-35d2b62b` for historical reasons (it was created from `35d2b62b` and refreshed in place to `39254803` before any run started; `TREE_HEAD` in the directory says `39254803`). Do not read it as `35d2b62b`.
 - The harness cell records have empty `git_head`/`src_tree` fields because the trees have no `.git`; provenance above is the authority.
@@ -31,21 +31,57 @@ Status: base/opt matched cells `已完成` (36 + 36 cells, 6 fault cells, all rc
 
 Fault block (opt, N=128, crash and pause, 3 seeds each): 6/6 drained, 1536/1536 verified, 0 dead, 0 wrong, 0 dependency violations, 0 double-accepted acks, 0 missing rows; pause cells rejected 16 stale acks each; reclaim-delay p95 at most 2.03 s (limit 5 s).
 
+## Group commit and N=128 (same head `39254803`, same slot rules)
+gc0 = `window_ms=0`, gc2 = `window_ms=2`; both use `claim_first_of` through the committer (so gc vs main and gc vs opt are separate comparisons and are not additive). N=128 rows: `base-n128` = main, `opt-n128` = opt, then gc0/gc2 (those three ran back to back in one slot; main ran in the slot before, load1 7 vs 4).
+
+| N | H | variant | end (3 seeds) | verified | tps | peak-5s | claim-hit p50/p99 ms | ready-wait p95 ms | CPU ms/task | lock calls | lock max s | >5 ms | errors | host-cpu-limited | load1 | violations |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 128 | 0 | base-n128 | drain,drain,drain | [1536, 1536, 1536]/1536 | 49.0 | 67.4 | 1/131 | 1574 | 12 | 4448 | 0.14 | 299 | 0 | 0/3 | 7 | 0 |
+| 128 | 0 | opt-n128 | drain,drain,drain | [1536, 1536, 1536]/1536 | 48.6 | 67.4 | 1/103 | 1708 | 13 | 4372 | 0.12 | 257 | 0 | 0/3 | 4 | 0 |
+| 128 | 0 | mansio_gc0 | drain,drain,drain | [1536, 1536, 1536]/1536 | 48.9 | 67.2 | 1/69 | 1567 | 13 | 4288 | 0.08 | 158 | 0 | 0/3 | 4 | 0 |
+| 128 | 0 | mansio_gc2 | drain,drain,drain | [1536, 1536, 1536]/1536 | 47.9 | 67.0 | 4/69 | 1594 | 15 | 4244 | 0.07 | 151 | 0 | 0/3 | 4 | 0 |
+| 256 | 0 | mansio_gc0 | drain,drain,drain | [3072, 3072, 3072]/3072 | 95.2 | 130.2 | 2/247 | 2011 | 13 | 8496 | 0.29 | 374 | 0 | 0/3 | 3 | 0 |
+| 256 | 0 | mansio_gc2 | drain,drain,drain | [3072, 3072, 3072]/3072 | 96.0 | 129.4 | 4/247 | 1874 | 12 | 8209 | 0.28 | 338 | 0 | 0/3 | 4 | 0 |
+| 256 | 20 | mansio_gc0 | drain,drain,drain | [3072, 3072, 3072]/3072 | 96.0 | 130.0 | 2/247 | 1908 | 12 | 8487 | 0.28 | 382 | 0 | 0/3 | 5 | 0 |
+| 256 | 20 | mansio_gc2 | drain,drain,drain | [3072, 3072, 3072]/3072 | 94.4 | 130.0 | 4/203 | 2048 | 12 | 8189 | 0.25 | 340 | 0 | 0/3 | 3 | 0 |
+| 512 | 0 | mansio_gc0 | drain,cap,cap | [6144, 6140, 6139]/6144 | 136.1 | 265.2 | 2/12241 | 12408 | 71 | 17075 | 10.01 | 1552 | 361 | 0/3 | 9 | 0 |
+| 512 | 0 | mansio_gc2 | drain,cap,drain | [6144, 6140, 6144]/6144 | 137.1 | 265.2 | 4/12853 | 13053 | 33 | 15844 | 10.01 | 1310 | 383 | 0/3 | 5 | 0 |
+| 512 | 20 | mansio_gc0 | drain,drain,cap | [6144, 6144, 6139]/6144 | 136.1 | 262.2 | 2/12853 | 12850 | 32 | 17116 | 10.01 | 1554 | 382 | 0/3 | 5 | 0 |
+| 512 | 20 | mansio_gc2 | drain,cap,cap | [6144, 6140, 6139]/6144 | 131.3 | 261.8 | 4/12853 | 13163 | 73 | 15777 | 10.01 | 1311 | 380 | 0/3 | 9 | 0 |
+| 1024 | 0 | mansio_gc0 | infea,infea,infea | [0, 0, 0]/12288 | 0.0 | 0.0 | 9591/18086 | 38062 | 666091 | 4700 | 10.04 | 4679 | 4975 | 3/3 | 59 | 0 |
+| 1024 | 0 | mansio_gc2 | infea,infea,infea | [0, 0, 0]/12288 | 0.0 | 0.0 | 9134/18086 | 52869 | 666169 | 4695 | 10.04 | 4674 | 5000 | 3/3 | 52 | 0 |
+| 1024 | 20 | mansio_gc0 | infea,infea,infea | [0, 0, 0]/12288 | 0.0 | 0.0 | 10574/18990 | 44744 | 666226 | 4690 | 10.04 | 4672 | 4998 | 3/3 | 59 | 0 |
+| 1024 | 20 | mansio_gc2 | infea,infea,infea | [0, 0, 0]/12288 | 0.0 | 0.0 | 10574/19939 | nan | 666421 | 4724 | 10.04 | 4703 | 4998 | 3/3 | 61 | 0 |
+
+Raw: `results/raw_gc_n128.tgz` (sha256 `87b527be08ee8455c83b831476ce998149243013a50c88d8432e15e4f907ea8e`). Per-seed values behind the claims below (CPU ms/task, claim-hit p99 ms):
+- N=128 H=0 CPU: main 12.40/12.38/13.01, opt 13.09/12.80/14.49, gc0 13.43/11.91/14.00, gc2 13.83/14.69/15.60. p99: main 131/138/131, opt 103/89/103, gc0 66/69/69, gc2 77/66/69.
+- N=256 H=0 claim-hit p99: main 566/878/1177, opt 489/655/878, gc0 184/315/247, gc2 247/213/286 (gc ranges do not overlap main's). H=20N: main 922/1017/624, gc0 247/259/224, gc2 203/184/235.
+- N=512 gc cells: 6/12 drained, 6/12 ended `cap`. Every cap cell has exactly 1 missing row (1 `enqueue:OperationalError`, i.e. an enqueue that hit the 10 s busy timeout) and 3-4 pending rows; the last ack was at 44-49 s of a 150 s cap. Inference (not checked row by row): the pending rows are dependents of the missing row, so the cell cannot finish. CPU/task of those cells (about 72 ms) includes the idle wait to the cap and is not comparable; drained cells show 30-33 ms/task.
+- gc fault block (gc0, N=128, crash and pause, 3 seeds each): 6/6 drained, 1536/1536 verified, 0 wrong results, 0 dependency violations, 0 double-accepted acks.
+
+Reading (descriptive): at N=512 gc changes the regime: 136 tasks/s and peak-5s 265 versus 1.6 tasks/s for main, ready-wait p95 still 12-13 s (offered load is above service rate), `lock.max_s` still 10.01 s but slow waits 1,300-1,550 versus 3,500 and OperationalErrors ~370 versus ~2,150 per cell. N=1024 stays at 0 tasks for gc and main. Confound: the committer serializes a shard's writes in one process, so gc is also an in-process write-admission change (8 committers across 8 shard processes); I did not separate the two effects. Sampler profile of gc cells was not taken in this phase (`未验证`). Host load before cells: 3-5 at N<=256, 5-9 for gc N=512, 52-72 for main/opt N>=512 and gc N=1024 (shared host).
+
 ## Verdict against the frozen preregistration
-- **X1 correctness: met** for opt (all 42 cells: 0 wrong results, 0 dependency violations, 0 double-accepted acks; fault block passes).
-- **X4 durability contract: met** by diff review and tests (synchronous=FULL, WAL, fence/lease/ACK/revision checks unchanged; `_*_in_tx` moves are behavior-preserving).
-- **X2 scale: not met on the primary clause.** At N=512 and N=1024 (H=0 and 20N) opt sustains in 0 combinations, same as main (all 12 cells per variant `infeasible_early`, `host_cpu_limited`). The second clause applies at N=256 (largest N where both sustain): claim-hit p99 878 -> 655 ms (-25.4%) at H=0 and 922 -> 566 ms (-38.6%) at H=20N, ready-wait p95 and CPU/task not worse. The H=0 improvement clears the 25% threshold by 0.4 points, and per-seed values overlap (main 566/878/1177 ms, opt 489/655/878 ms at H=0), so I do not claim it as an effect.
-- **X3 no regression:** N=256 H=0: peak-5s 131.0 -> 131.6, p99 lower, CPU/task equal: no regression. **N=128 is not measured yet** (queued as `a7batch3-*-n128`), so X3 is `未确认`.
-- Decision rule needs X2 and X3: **not decided**; standalone, the candidate does not remove the N>=512 collapse.
+Standalone opt (`claim_first_of` only):
+- X1 met (all cells + fault block, 0 violations). X4 met (diff review + tests).
+- X2 not met: 0 sustained combinations at N=512/1024 for main and opt. The N=256 clause (claim-hit p99 -25.4% H0, -38.6% H20, ready-wait and CPU not worse) is borderline and per-seed ranges overlap, so no effect is claimed.
+- X3 met at N=128 H=0: peak-5s 67.4 vs 67.4, p99 131 -> 103 ms, CPU 12.40 -> 13.09 (x1.056), ready-wait p95 1574 -> 1708 ms. N=256 H=0: no regression.
+- Decision: **standalone negative at N>=512; no standalone merge.**
+
+Group commit (`window_ms=0` = gc0, `2` = gc2), against main (gc vs opt is in the table; not additive):
+- X1: met for the correctness counters in all 36 gc cells (0 wrong results, 0 dependency violations, 0 double-accepted acks) and the fault block (6/6 drained and verified). Caveat: `all_verified` is false in 6 of 12 gc N=512 cells because of one enqueue lost to the busy timeout (see above); main has the same error class in thousands. X4: met by design/diff review and tests (reviewed PASS at this head); fsync behavior itself was not separately measured (`未确认`).
+- X2 primary clause: **not met**. A cell "sustains" only if it drains before the cap with ready-wait p95 <= 4 s; gc N=512 has p95 12-13 s and 6/12 cap endings, so gc sustains 0 combinations, same as main. N=1024: 0 for all.
+- X2 secondary clause (largest N where both sustain = 256): gc0 claim-hit p99 878 -> 247 ms (-72%, H0) and 922 -> 247 ms (-73%, H20); ready-wait p95 2089 -> 2011 and 2249 -> 1908; CPU/task +5.8% at H0 (11.91 -> 12.60) and -4% at H20. This clause is **met for gc0** (and gc2: 247, 203 ms; CPU 11.70 and 12.35). Whether the secondary clause alone is enough is the coordinator's call.
+- X3: gc0 at N=128 H=0: peak-5s 67.2 vs 67.4 (x0.997), claim-hit p99 131 -> 69 ms (x0.53), CPU 12.40 -> 13.43 (x1.083, within 1.10 but per-seed ranges overlap and the main cells ran at a different load). gc0 at N=256 H=0: peak-5s x0.994, CPU x1.058. gc2 at N=128: CPU 14.69 (x1.185) **fails** the 1.10 limit; its window adds no benefit over gc0.
+- Decision per the merge rule (X1 and X4 and X2 and X3): gc0 meets X1/X4/X3 and X2 only through the secondary clause; the primary clause (more sustained combinations at 512/1024) is not met. gc2 fails X3. Default stays OFF in any case.
 
 ## What the data say (descriptive, not preregistered)
 - N=512: verified tasks per cell 84-102 -> 125-153 (about +40%), CPU/task 7.0 -> 5.1 s, lock calls per verified 37 -> 27, yet throughput stays ~2 tasks/s and every cell hits the 10 s busy timeout (lock max 10.02 s, ~3,500 slow waits, ~2,100 OperationalErrors per cell). N=1024: 0-3 tasks verified in both variants.
 - N=256: lock calls per cell 8,891 -> 8,728 (-1.8%): there are almost no lost-race write transactions to remove at this scale, so claim_first_of changes little there.
-- Reading (inference): the collapse is write-admission retry storm, as the coordinator profile says; reducing lost-race transactions is not enough on its own. This is a negative result for opt standalone at N>=512. It remains a candidate to stack with an admission fix (wlock); interaction is not assumed.
+- Reading (inference): the collapse is write-admission retry storm, as the coordinator profile says; reducing lost-race transactions is not enough on its own. This is a standalone negative result for opt at N>=512.
 - Liveness watch item from review (single-row candidate group lost -> poll returns None): at N=256 ready-wait p95 was 2111 vs 2089 ms (+1%), no signal; at N>=512 it is not separable from the collapse.
 
 ## Pending
-- gc variants (`mansio_gc0`, `mansio_gc2`) at N=512/1024/256 and the gc fault cells, on the hardened head `39254803` (queue `a7batch3-*`); gc vs opt will be reported separately (the committer also removes in-process retries, a confound with wlock).
-- N=128 base/opt pair for X3.
+- Nothing queued. hub+opt and any wlock interaction are outside this PR (coordinator decision).
 
 Limits: one host, shared load, 3 seeds, thread-per-agent harness with fixed 2 s mean work; claims apply to this workload family only.
