@@ -1,0 +1,48 @@
+# A7 poll: shared polling hub (`mansio_v1.hub.AgentHub`)
+
+Status: implementation `已完成`, local unit tests `已验证`; lambda10 evidence `进行中` (see `RESULTS.md` when present).
+
+## What changes
+Thread-per-agent polling (one thread + one SQLite connection + several queries per agent per interval) is replaced, for
+callers that opt in, by one poller and `db_threads` connections:
+- one tick = `Mailbox.pending_counts()` (one read-only `GROUP BY`) + `has_expired_claims()` (+ `recover_expired()` when true);
+- per inbox with pending rows, claims run **serially** (`_drain`), at most `pending` attempts; the first claim that finds
+  nothing ready ends the attempt and the inbox is not retried before the next interval;
+- all DB calls (scan, claim, ACK, release) run on `db_threads` threads, each with one `Mailbox` (via `MailboxQueue`'s
+  thread-local), so connections do not grow with agents;
+- `async def` agent functions run on the loop (no thread while waiting); sync functions run on a work pool.
+Unchanged: `synchronous=FULL`, WAL, claim/ACK code paths (`MailboxQueue.claim/done/release`, `Mailbox.claim_specific/ack`),
+fence/lease/revision checks, dependency readiness lookups. Only addition outside `hub.py`: read-only `Mailbox.pending_counts()`.
+Not changed here: write admission (`_begin_immediate`), PRAGMAs, SQL bodies (other A7 branches).
+
+## Review questions -> behaviour -> test
+| question | behaviour | test |
+|---|---|---|
+| agent function raises | ACKed as `error:<exc>` (same as `BipartiteScheduler`); not released | `test_agent_exception_acks_error_outcome` |
+| agent task cancelled / hub stopped with `cancel_inflight=True` | claim released at once through fenced `release`; old receipt's ACK is rejected | `test_cancel_inflight_releases_claim_and_fences_old_receipt` |
+| hub shutdown, claims in flight (default) | in-flight tasks finish and ACK before `run()` returns; pools shut down | `test_default_shutdown_lets_inflight_task_finish_and_ack`, `test_many_agents_few_connections_and_dependency_order` (no thread left) |
+| agent hard crash / process kill | lease expiry; recovered by the scan; stale ACK rejected | `test_expired_lease_is_recovered_and_stale_ack_fenced` |
+| async agent timeout (`task_timeout_s`) | claim released (fenced), another attempt retries; late result of a sync thread is discarded | `test_async_timeout_releases_and_another_agent_retries` |
+| fairness with `db_threads` < busy agents | DB executor is FIFO; agents rotate within an inbox; no inbox starved | `test_fairness_with_fewer_db_threads_than_busy_agents` |
+| stale/over-reported `pending_counts` | one failed claim per inbox per interval (not one per idle agent) | `test_stale_pending_counts_cost_one_claim_per_interval` |
+| multi-process hubs on one DB | `claim_specific` re-validates under the write lock; no double ACK | `test_hub_in_a_second_process_shares_the_database` |
+| independent non-hub claimer | same | `test_independent_process_style_claimer_never_double_acks` |
+| wake hint loss / external producer | `notify()` only shortens the wait; the interval scan is the source of truth | `test_missed_hint_and_external_producer_are_reconciled`, `test_notify_without_running_loop_is_a_noop_and_polling_still_delivers` |
+| dependency isolation | readiness is still checked per scanned row via `acked_ids`; dependent never claimed early | `test_many_agents_few_connections_and_dependency_order` |
+
+Known limits: a sync agent function cannot be interrupted (its thread runs to completion; the result is discarded after a
+timeout); `cancel_inflight` cancels only async functions' tasks. The scan is `GROUP BY` over the inbox index, so its cost
+grows with total rows (incl. acked history); measured at H=0 and H=20N in the A7 cells. No back-pressure on the number of
+simultaneously busy agents beyond the work pool size. Hub-level delivery is at-least-once (lease expiry), not exactly-once.
+
+## Measurement plan (frozen before data; preregistered thresholds in `research/a7_perf/PREREGISTRATION.md`)
+Harness: `research/a7_poll/run.py` wraps the unchanged `research/v1_scale` runner; hub systems start `research.a7_poll.shard`.
+Arms (same tree, same host window, interleaved by the runner's seeded shuffle): `mansio` (thread-per-agent, = main plus the
+read-only method), `mansio_hub`, `indexed_pl` (scale's matched baseline with per-process write mutex) in `a7_main`;
+`mansio` under the writelock branch `a001f9e5` source in `a7_wlock` (so the hub is not credited for what an in-process
+admission lock also fixes); `a7_ablate` at H=0: `mansio_hub` (8 DB threads/shard), `mansio_hub_db128` (same poller, 128 DB
+threads/shard: isolates bounded connections), `mansio_hub_thr` (work on a thread pool: isolates async work); `a7_faults`
+crash/pause. Reported per cell next to tps and p99: `lock.calls` (BEGIN IMMEDIATE attempts), lock wait, CPU ms/task,
+claim-hit p50/p95/p99, ready-wait p95, threads per shard, RSS, connections opened.
+Caveat: `mansio_hub*` agents' simulated work is `asyncio.sleep` (or `time.sleep` in `_thr`), the baseline uses `time.sleep`
+in a thread per agent; this is the point of the comparison (waiting agents hold no thread) and `_thr` separates it.
