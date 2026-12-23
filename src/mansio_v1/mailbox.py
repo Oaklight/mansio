@@ -56,12 +56,23 @@ class _PathGate:
     Writers in other processes still contend in SQLite through the retry loop in ``_begin_immediate``.
     """
 
-    __slots__ = ("__weakref__", "_held", "_m", "_q")
+    __slots__ = ("__weakref__", "_active", "_held", "_m", "_q")
 
     def __init__(self) -> None:
         self._m = threading.Lock()
         self._q: collections.deque[threading.Event] = collections.deque()
         self._held = False
+        self._active = 0  # writer threads of this process between enter() and leave()
+
+    def enter(self) -> int:
+        """Count this thread as contending for the write lock; return the contender count including it."""
+        with self._m:
+            self._active += 1
+            return self._active
+
+    def leave(self) -> None:
+        with self._m:
+            self._active -= 1
 
     def acquire(self, timeout: float) -> bool:
         with self._m:
@@ -89,6 +100,7 @@ class _PathGate:
         self._m = threading.Lock()
         self._q = collections.deque()
         self._held = False
+        self._active = 0
 
 
 _GATES: weakref.WeakValueDictionary[str, _PathGate] = weakref.WeakValueDictionary()
@@ -426,7 +438,11 @@ class Mailbox:
         clock: Callable[[], int] | None = None,
         max_attempts: int = 3,
         busy_timeout_ms: int = 10_000,
+        write_queue_threshold: int = 8,
     ) -> None:
+        if write_queue_threshold < 0:
+            raise ValueError("write_queue_threshold must be non-negative")
+        self._write_queue_threshold = write_queue_threshold
         if max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
         if busy_timeout_ms < 0:
@@ -443,6 +459,7 @@ class Mailbox:
         self._conn = self._connect(busy_timeout_ms)
         self._gate: _PathGate | None = None
         self._gate_held = False
+        self._gate_entered = False
         try:
             if not self._is_memory:
                 self._gate = _gate_for(self._path)
@@ -584,14 +601,28 @@ class Mailbox:
         gate = self._gate
         if gate is None:
             return
+        # Local-contention policy: a thread that finds at most ``write_queue_threshold`` writer
+        # threads of this process contending (itself included) goes straight to SQLite, exactly as
+        # before; only when more are contending does it queue FIFO. The retry storm that the queue
+        # removes only exists when many threads retry at once, so light load pays no queueing cost.
+        self._gate_entered = True
+        if gate.enter() <= self._write_queue_threshold:
+            return
         if not gate.acquire(max(deadline - time.monotonic(), 0.0)):
+            self._release_gate()  # undo enter(): the caller's cleanup only covers the retry loop
             raise sqlite3.OperationalError("database is locked")
         self._gate_held = True
 
     def _release_gate(self) -> None:
-        if self._gate_held and self._gate is not None:
+        gate = self._gate
+        if gate is None:
+            return
+        if self._gate_held:
             self._gate_held = False
-            self._gate.release()
+            gate.release()
+        if self._gate_entered:
+            self._gate_entered = False
+            gate.leave()
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
