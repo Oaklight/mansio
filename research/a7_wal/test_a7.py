@@ -75,3 +75,23 @@ def test_partial_layout_used_by_claim_and_recovery(tmp_path):
     assert any("a7_pending" in p for p in r["plan"]), r["plan"]
     assert any("a7_claimed" in p for p in r["plan2"]), r["plan2"]
     assert r["statuses"] == ["acked", "claimed", "pending", "pending", "pending"]
+
+
+def test_suite_repo_root_and_env():
+    from research.a7_wal import suite
+
+    assert (suite.REPO / "research" / "a7_wal" / "suite.py").exists()
+    assert (suite.REPO / "src" / "mansio_v1").is_dir()
+    env = suite.cell_env("ac4000")
+    assert env["PYTHONPATH"].startswith(str(suite.REPO / "src"))
+    assert suite.cell_cmd("py", "0-11", 256, 1, 20, "d")[6:8] == ["py", "-m"]
+
+
+def test_suite_fails_loudly_when_cell_cannot_run(tmp_path):
+    env = dict(os.environ, PYTHONPATH=f"{REPO / 'src'}:{REPO}")
+    r = subprocess.run(
+        [sys.executable, "-c",
+         "import research.a7_wal.suite as s, sys; s.REPO = s.Path('/nonexistent'); s.preflight(sys.executable)"],
+        cwd=REPO, env=env, capture_output=True, text=True,
+    )
+    assert r.returncode != 0

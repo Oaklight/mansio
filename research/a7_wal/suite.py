@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[2]  # research/a7_wal/suite.py -> repo root
 
 
 def plan(variants, ns, hs, seeds, order_seed=20261223):
@@ -27,6 +27,31 @@ def plan(variants, ns, hs, seeds, order_seed=20261223):
     ]
     random.Random(order_seed).shuffle(cells)
     return cells
+
+
+def cell_cmd(py, cpus, n, s, h, d):
+    return [
+        "taskset", "-c", cpus, "nice", "-n", "10", py, "-m", "research.a7_wal.run",
+        "--system", "mansio", "--n", str(n), "--seed", str(s), "--hist-per-agent", str(h),
+        "--out", str(d),
+    ]
+
+
+def cell_env(variant):
+    return dict(
+        os.environ, A7_VARIANT=variant, A7_WORKROOT="/var/tmp/pding/a7/work-wal",
+        PYTHONPATH=f"{REPO / 'src'}:{REPO}",
+    )
+
+
+def preflight(py) -> None:
+    """Fail before any cell if the tree cannot import the harness (cwd/PYTHONPATH check)."""
+    r = subprocess.run(
+        [py, "-c", "import research.a7_wal.run, mansio_v1"], cwd=REPO, env=cell_env("base"),
+        capture_output=True, text=True,
+    )
+    if r.returncode:
+        raise SystemExit(f"preflight failed (repo={REPO}): {r.stderr.strip()[-300:]}")
 
 
 def main() -> None:
@@ -51,19 +76,23 @@ def main() -> None:
         seeds,
     )
     out = Path(a.out)
+    failures: list = []
+    if not a.dry_run:
+        preflight(sys.executable)
     for v, n, h, s in cells:
         d = out / v.replace(",", "+")
         print(f"{time.strftime('%H:%M:%S')} {v} n={n} h={h} seed={s}", flush=True)
         if a.dry_run:
             continue
         d.mkdir(parents=True, exist_ok=True)
-        env = dict(os.environ, A7_VARIANT=v, A7_WORKROOT="/var/tmp/pding/a7/work-wal", PYTHONPATH=f"{REPO / 'src'}:{REPO}")
-        cmd = [
-            "taskset", "-c", a.cpus, "nice", "-n", "10", sys.executable, "-m",
-            "research.a7_wal.run", "--system", "mansio", "--n", str(n),
-            "--seed", str(s), "--hist-per-agent", str(h), "--out", str(d),
-        ]
-        subprocess.run(cmd, cwd=REPO, env=env, check=False)
+        r = subprocess.run(cell_cmd(sys.executable, a.cpus, n, s, h, d), cwd=REPO, env=cell_env(v))
+        got = sorted(d.glob(f"mansio-n{n}-h{h}-*-s{s}-*.json"))
+        if r.returncode or not got:
+            failures.append((v, n, h, s, r.returncode))
+            print(f"  CELL FAILED rc={r.returncode} outputs={len(got)}", flush=True)
+    if failures:
+        print("FAILED CELLS:", failures, flush=True)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
