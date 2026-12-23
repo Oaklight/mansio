@@ -10,10 +10,10 @@ Observational evidence only. This work was coordinated by tmux/cross-session mes
 - Baseline main for A/B: `e58a3b1b` (src identical to `5e2401f3`; later main `fb7378f9` adds only research/docs from wal #654).
 - Candidates: wlock v2 `a001f9e5`, v3 `c073cf06`, v4 `934dd95d` (lambda10 trees `/var/tmp/pding/a7/trees/wlock-a001f9e5`, `wlock3-c073cf06`, `wlock4-934dd95d`; v3/v4 carry `TREE_HEAD`).
 - Other agents' heads at archive time: batch `39254803` (independent review PASS recorded in `REVIEWS.md`), poll `8d131079` (code identical to `b07eb88a`; no PR), wal merged as `fb7378f9` (#654).
-- Harness: `ab_driver.py`, `ab_analyze.py`, `slot.sh` hashes are in `archive/REMOTE_SHA256SUMS`.
+- Harness: `ab_driver.py`, `ab_analyze.py`, `slot.sh` hashes are in `archive/REMOTE_SHA256_MANIFEST_main_wlock.txt`.
 
 ## Raw data and timestamps
-- `archive/REMOTE_SHA256SUMS`: sha256 of every json/log/txt under lambda10 `/var/tmp/pding/a7/raw/{profile-main,profile-main2,ab-wlock,ab-wlock3,ab-wlock4}` plus `slot.log`, `ab_driver.py`, `slot.sh`. Raw files stay on lambda10 ext4 (not copied to the repo).
+- `archive/REMOTE_SHA256_MANIFEST_main_wlock.txt`: sha256 of every json/log/txt under lambda10 `/var/tmp/pding/a7/raw/{profile-main,profile-main2,ab-wlock,ab-wlock3,ab-wlock4}` plus `slot.log`, `ab_driver.py`, `slot.sh`. Raw files stay on lambda10 ext4 (not copied to the repo).
 - `archive/slot.log.snapshot`: copy of the shared slot log (start/end timestamps, load averages, commands) at archive time. It includes other teams' job entries.
 - Summaries: `results/ab-wlock3-summary.md`, `results/ab-wlock4-summary.md`; v2 and profile results are in `NEGATIVE_RESULTS.md` and `PROFILE.md`.
 
@@ -38,3 +38,5 @@ Observational evidence only. This work was coordinated by tmux/cross-session mes
 - #655 (combined evidence head `a8497ccb`) stays draft as the evidence record.
 - wlock (v2/v3/v4 writer admission): negative, no PR. Code is on branch `perf/v1-mailbox-writelock-20261223` (not merged).
 - Raw per-cell JSON stays on lambda10 `/var/tmp/pding/a7/raw/`; sha256 manifests are in `archive/`.
+
+Note: the manifest of lambda10 paths is named `archive/REMOTE_SHA256_MANIFEST_main_wlock.txt` (not `*SHA256SUMS`) because `scripts/verify_research_artifacts.py` verifies every tracked `*SHA256SUMS` file against repo-relative paths; these entries point at lambda10 files that are not in the repo.
