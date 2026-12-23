@@ -37,7 +37,7 @@ All 11 cells: drained, 3072/3072 verified, 0 wrong results, 0 dependency violati
   stays near 4 MB at N=256, H=20N, so the in-commit checkpoint tail is small. There is no checkpoint tail to remove at this scale.
 - Larger checkpoint intervals (ac4000, ac16000) and a checkpointer thread (ckthread16/64) make the WAL 3.6-3.7x larger (15.2-15.8 MB vs 4.25 MB) and buy nothing: same
   tps, no better tail (claim-hit p99 466 to 594 ms vs 466, within the noise floor). Negative result; the thread variants reported 0 checkpoint runs because the
-  16 MB trigger sits at the edge of observed sizes (a checkpoint thread never fired), so these arms mostly equal `ac0` and are not a test of an active checkpointer.
+  16 MB trigger sits at the edge of observed sizes (a checkpoint thread never fired), so these arms behave like a no-checkpoint arm (as do ac4000/ac16000, see addenda) and are not a test of an active checkpointer.
 - Cache size: `cache64` lowers summed shard RSS 327 to 312 MB (-4.6%), `cache256` no change. Below the 20% bar. Connection count (256 per tree) dominates, not page cache.
 - `partial` hot/cold index: no gain; 2.6% more lock calls and 27% more slow (>5 ms) lock waits than `base` in this single seed (inference: not distinguishable
   from noise without more seeds). RSS +5%.
