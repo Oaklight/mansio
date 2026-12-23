@@ -28,3 +28,13 @@ write-lock starvation regression recorded in the Rosetta gateway_db README. v2 i
 
 X2 (sustains strictly more combinations at N=512) holds for v2, X1 holds, but X3 failed at N=128, so v2 is not merged. This
 is the result that motivates v3 (same admission idea without the starvation and without fcntl).
+
+### v2 at N=1024 (complete, block `ab-wlock-n1024`, finished 10:51Z, 3 seeds x H in {0, 20}/agent)
+| arm | drained / sustained | verified | tps (median) | peak-5s | claim-hit p99 ms | ready-wait p95 ms | max `BEGIN IMMEDIATE` wait | shard CPU (cores, p50) | errors | wrong / dep / double-ack |
+|---|---|---|---|---|---|---|---|---|---|---|
+| main (6 cells) | 0 / 0 | 0-3 of 12288 | 0.0 | 0.2-0.4 | 13496-18990 | 53765-57446 | 10.0 s (timeout) | 11.0-11.1 (host_cpu_limited) | about 5,070 per cell | 0 / 0 / 0 |
+| wlock v2 (6 cells) | 6 / 6 | 12288 of 12288 each | 240-277 | 445-488 | 2697-3123 | 2831-3688 | 3.1-6.1 s | 1.6-3.1 | 0 | 0 / 0 / 0 |
+
+Peak-5s of v2 is close to the workload's worker-bound ceiling (N / mean work 2 s = 512 tasks/s). Even so, the 3-6 s maximum
+admission wait shows the starvation signature of v2 persists at this scale; v3 (FIFO hand-off) is meant to remove it. These
+v2 numbers say nothing about v3, and v2 cannot be merged (fcntl in production, X3 failure at N=128).
