@@ -180,8 +180,8 @@ def timing_argv(py: str, cand_py: str, base_py: str, out_json: str, pairs: int =
             "--workloads", workloads, "--out", out_json]
 
 
-def heldout_argv(py: str, target_py: str, out_json: str) -> list[str]:
-    return [py, "-m", "research.v1_scale.snugpy.heldout.run_kit", "--python", target_py, "--out", out_json]
+def heldout_argv(py: str, cand_py: str, base_py: str, out_json: str, pairs: int = 10) -> list[str]:
+    return timing_argv(py, cand_py, base_py, out_json, pairs, workloads="heldout")
 
 
 # -- parsing ----------------------------------------------------------------------------------------------------------
@@ -233,10 +233,12 @@ class LiveBackend:
     def __init__(self, base_dir: str = BASE_DIR, shm_root: str = "/dev/shm/snugpy-flagship", out_root: str = "",
                  build_cores: str = "36-47", timing_cores: str = "12-15", toolchain: str = TOOLCHAIN,
                  harness_py: str = "/homes/pding/ml_lab/envs/pyco/bin/python3.12", jobs: int = 4,
-                 regrtest_list: str = "", allow_exec: bool = False, quota_mb: float = 6144.0):
+                 regrtest_list: str = "", allow_exec: bool = False, quota_mb: float = 6144.0,
+                 code_dir: str = "/var/tmp/pding/snugpy-flagship/code"):
         self.base_dir, self.shm_root, self.out_root = base_dir, shm_root, out_root
         self.build_cores, self.timing_cores, self.toolchain = build_cores, timing_cores, toolchain
         self.py, self.jobs, self.allow_exec, self.quota_mb = harness_py, jobs, allow_exec, quota_mb
+        self.code_dir = code_dir
         self.regrtest = [ln.strip() for ln in (Path(regrtest_list).read_text().splitlines() if regrtest_list else [])
                          if ln.strip() and not ln.startswith("#")]
         assert_not_under(base_dir, shm_root)
@@ -274,13 +276,14 @@ class LiveBackend:
             out = str(L.out / "timing.json")
             steps += [{"name": "timing_ab", "argv": wrap(timing_argv(self.py, str(L.prefix / "bin" / "python3"),
                                                                      ctx.get("baseline_py", ""), out), self.timing_cores, cap_s=900),
-                       "cwd": str(L.ws), "env": dict(env, PYTHONPATH=str(Path(self.base_dir).parent / "code")), "cap": 900,
+                       "cwd": str(L.ws), "env": dict(env, PYTHONPATH=self.code_dir), "cap": 900,
                        "parse": "timing", "exclusive_timing": True}]
         elif tier == "T4":
             out = str(L.out / "heldout.json")
             steps += [{"name": "full_gate", "argv": wrap(full_gate_argv(tc_py, self.jobs), self.build_cores, cap_s=7200),
                        "cwd": str(L.ws), "env": env, "cap": 7200, "parse": "gate_full"},
-                      {"name": "heldout", "argv": wrap(heldout_argv(self.py, str(L.prefix / "bin" / "python3"), out),
+                      {"name": "heldout", "argv": wrap(heldout_argv(self.py, str(L.prefix / "bin" / "python3"),
+                                                                 ctx.get("baseline_py", ""), out),
                                                        self.timing_cores, cap_s=900), "cwd": str(L.ws), "env": env, "cap": 900,
                        "parse": "heldout", "exclusive_timing": True}]
         else:
@@ -338,6 +341,13 @@ class LiveBackend:
                 kind = step.get("parse")
                 if kind == "metrics":
                     res["metrics"] = parse_metrics_json((L.results / "metrics.json").read_text())
+                elif kind in ("timing", "heldout") and p.returncode == 0:
+                    tj = json.loads((L.out / ("timing.json" if kind == "timing" else "heldout.json")).read_text())
+                    slim = {d: {k: v[k] for k in ("delta", "hw", "control_hw", "significant", "pairs")} for d, v in tj.items()}
+                    if kind == "timing":
+                        res["timing"] = slim
+                    else:
+                        res["extra"]["heldout"] = slim
                 elif kind == "regrtest":
                     rr = parse_regrtest(p.stdout + p.stderr)
                     res["gates"]["regrtest_dev"] = rr["ok"]
