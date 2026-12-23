@@ -6,6 +6,14 @@ from SIGKILL to the row becoming claimable again (lease expiry, `--lease-ms`).
 The child is `tests.test_worker_graceful_exit.CHILD`: a worker that has claimed a
 message and is parked before the adapter runs.
 
+## Execution policy (user directive, 2026-12-23)
+
+All formal experiments, benchmarks, performance tests, real-model experiments and
+large-scale tests run only on remote lambda10 (node-local ext4, bounded, pinned).
+pding-x1 is for development, light unit tests, result analysis and paper builds.
+If lambda10 is unavailable, wait or report; never fall back to local execution.
+Existing running experiments are not restarted.
+
 ## Timing definitions (audited against `latency.py`)
 
 | metric | start | end | n |
@@ -31,7 +39,11 @@ message and is parked before the adapter runs.
 
 ## Results
 
-### pding-x1 (supplementary, not the requested host)
+### pding-x1 (not formal evidence)
+
+This run was a local probe made while lambda10 was unreachable. It predates the
+execution policy above, would not be repeated there, and must not be cited as the
+benchmark result; it only checks that the probe script works.
 
 `results/latency-pding-x1.json`: btrfs `/home`, `taskset -c 0 nice -n 19`, lease
 1500 ms, `synchronous=FULL`. Source commit in the JSON is `4465a74`, which

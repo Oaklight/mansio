@@ -1,5 +1,14 @@
 # Handoff to the paper agent: graceful-exit fenced release
 
+**Execution policy** (user directive, 2026-12-23)
+
+All formal experiments, benchmarks, performance tests, real-model experiments and
+large-scale tests run only on remote lambda10 (node-local ext4, bounded, pinned).
+pding-x1 is for development, light unit tests, result analysis and paper builds.
+If lambda10 is unavailable, wait or report; never fall back to local execution.
+Existing running experiments are not restarted.
+
+
 Source: PR #646, merged as `8f8cf244ca5083ce8d2e5f7fbb45785591263f76`; code
 identical to `52270c601fadab2f0094c02ea05505b857fc2797`. Doc: `docs/runtime.md`
 item 12. Tests: `tests/test_worker_graceful_exit.py`.
@@ -25,8 +34,8 @@ item 12. Tests: `tests/test_worker_graceful_exit.py`.
 - Releases are not free: each spends one unit of the crash-retry budget
   (`attempt` is preserved). After `max_attempts` releases the next lease expiry
   dead-letters the message. Repeated release alone does not dead-letter it.
-- pding-x1 numbers come from `4465a74`, not `52270c6`; lambda10 numbers, when
-  present, are the primary evidence for the requested host.
+- pding-x1 numbers are a local script check (`4465a74`), not formal evidence; only
+  lambda10 numbers may be cited, and only once they exist.
 
 ## Open (reviewer-level, not changed)
 - Attempt refund on release would change the L1 contract; undecided.

@@ -11,3 +11,12 @@
 - [x] Implementation, focused + full tests.
 - [x] Post-change runs; H3' not supported (REPORT.md).
 - [ ] PR (not merged). Coordination note for `mansio-scale-eval` (file + SHA).
+
+## Execution policy (user directive, 2026-12-23)
+
+All formal experiments, benchmarks, performance tests, real-model experiments and
+large-scale tests run only on remote lambda10 (node-local ext4, bounded, pinned).
+pding-x1 is for development, light unit tests, result analysis and paper builds.
+If lambda10 is unavailable, wait or report; never fall back to local execution.
+Existing running experiments are not restarted.
+
