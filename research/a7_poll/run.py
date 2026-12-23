@@ -35,6 +35,8 @@ def main() -> None:
                      for s in ("mansio_hub", "mansio_hub_db128", "mansio_hub_thr") for seed in S]
         elif block == "a7_wlock":  # run with PYTHONPATH=<wlock tree>/src: thread-per-agent + in-process write admission
             cells = [C("mansio", n, seed, h) for n in (256, 512, 1024) for h in (0, 20) for seed in S]
+        elif block == "a7_h20":  # X2 coverage at H=20N: hub vs indexed_pl matched, interleaved (main data: coordinator ab-wlock4)
+            cells = [C(s, n, seed, 20) for n in (512, 1024) for s in ("mansio_hub", "indexed_pl") for seed in S]
         elif block == "a7_faults":  # prereg X1 fault block: crash and pause with the hub
             cells = [C("mansio_hub", 128, seed, 0, fault=f) for f in ("crash", "pause") for seed in S]
         if cells:
