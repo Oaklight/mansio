@@ -1,7 +1,14 @@
 # A7 poll: shared polling hub - results
 
-Head under test: `b07eb88a` (hub v2); `src/mansio_v1` tree `3bbcd4b1eb53142a3f1419912d5a62a2159cf4af` (unchanged by the later merge of main; later
-commits touch only `research/`). Host lambda10, `taskset -c 0-11 nice -n 10`, via `slot.sh`, node-local ext4, Python 3.12, `synchronous=FULL`, WAL.
+**Which head each table belongs to** (the PR head moved after independent review; hub source changed in `d0d40728`, `9ba9b3bf`, `6e5529b6`, `eb4b1245`):
+| data | head measured | `src/mansio_v1` tree | valid for the current PR source (`eb4b1245`)? |
+|---|---|---|---|
+| `results/` (v1) | `c0cbc21f` | `d2a39439...` | no (history; also source of the `mansio`/`indexed_pl` N=512/1024 baselines) |
+| `results-v2/` | `b07eb88a` (= `215ff38d` src) | `3bbcd4b1...` | no: describes `215ff38d` only |
+| `results-v3/` | `8ae57a1e` (src = `215ff38d`) | `3bbcd4b1...` | no: describes `215ff38d` only |
+| `results-v4/` | `eb4b1245` | `0a01ef38a7d84a7e2c6a17e96e4aded658a76d4e` | **yes** (hub only: N=512/1024 H=0 and pause N=128) |
+The sections below up to "v4" are `215ff38d`/`b07eb88a` data unless stated; they are kept as evidence for those heads.
+Head `b07eb88a` (hub v2) measured here; `src/mansio_v1` tree `3bbcd4b1eb53142a3f1419912d5a62a2159cf4af`. Host lambda10, `taskset -c 0-11 nice -n 10`, via `slot.sh`, node-local ext4, Python 3.12, `synchronous=FULL`, WAL.
 Harness: unmodified `research/v1_scale` runner via `research/a7_poll/run.py`. 3 seeds (20261222-24), medians; `lock max s` is the max over cells;
 `lock calls/>5ms` are BEGIN IMMEDIATE attempts / slow attempts summed over shards. Raw cells: `results-v2/` (head `b07eb88a`, provenance in
 `results-v2/PROVENANCE.json`), `results/` (hub v1 `c0cbc21f`, kept as history; `results/INVALID-wlock3/` is invalid and must not be cited).
@@ -73,3 +80,16 @@ reliable**; tps (from database ack times), CPU/task, lock statistics and correct
 (shard output is not retained; candidate: final per-shard dump under 8.9 of 12 cores at N=1024). Evidence it is not hub-specific: `indexed_pl` N=1024 H=20N lost 1524 of 12288 records in two v1 seeds,
 and hub N=128 crash cells lose 15-20 by design (killed shard). Hub N=1024 H=20N under hub v1 (`results/`, all records present) had Jain 0.96, wait p95 0.43-0.50 s.
 No service-fairness conclusion is drawn from the low Jain; per-project fairness (`jain_proj_completed_over_offered` = 1.0) is unaffected. The cells are kept.
+
+## v4 (head `eb4b1245`, the current PR source; hub only, 3 seeds, tree `0a01ef38...`)
+| N | H | cell | drained | peak-5s tps | claim-hit p50 / p99 ms | ready-wait p95 s | CPU ms/task | lock calls | lock max s | threads/shard | v2 (`215ff38d`) tps / CPU for comparison |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 512 | 0 | mansio_hub | 3/3 | 258.2 | 6.1 / 213 | 2.35 | 21.3 | 17358 | 0.15 | 10 | 257.6 / 19.8 |
+| 1024 | 0 | mansio_hub | 3/3 | 467.2 | 20.5 / 422 | 0.44 | 49.7 | 46893 | 0.44 | 10 | 488.6 / 44.9 |
+| 128 | pause | mansio_hub | 3/3 | 65.0 | 2.5 / 108 | 2.92 | 31.7 | 4428 | 0.12 | 10 | v3: 65.4 / 29.7 |
+- **X1 on the current source:** pause 3/3 drained, 100% verified, 0 wrong results, 0 dependency violations, 0 double-accepted ACKs, 0 missing rows, 14-16 stale ACKs rejected per cell. N=512/1024: 6/6 cells 100% verified, 0 violations. Crash faults were not re-run on `eb4b1245` (not in the approved scope); the crash evidence is for `215ff38d`.
+- **X2 on the current source:** hub sustains N=512 and N=1024 at H=0 (3/3 drained, ready-wait p95 2.35 s and 0.44 s). H=20N was not re-run on `eb4b1245`; that evidence is for `215ff38d` (v3).
+  Main and `indexed_pl` were not re-run for this head; they stay the earlier-campaign numbers above.
+- **Cost of the review fixes (descriptive, not a gate):** N=1024 throughput 467 vs 489 tps (-4%) and CPU/task 49.7 vs 44.9 ms (+11%); N=512 within 1% on throughput, CPU +8%. Single comparison, 3 seeds each, different time windows; cause not isolated.
+- **X3 on the current source: not re-measured** (N=128/256 vs main were outside the approved re-validation). The failed CPU result for `215ff38d` (2.1-2.3x) stands as the only measurement; do not read it as a pass for `eb4b1245`.
+- Record loss: N=512 seed 20261223 lost 1527 shard-side claim records (`claims_without_ack_record`), as in v3; DB and durable claim log are complete (6144/6144 verified), so ready-wait/Jain for that seed cover a subset. tps, CPU and correctness are unaffected.

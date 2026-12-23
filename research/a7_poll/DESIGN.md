@@ -81,3 +81,13 @@ Per-inbox claims are serial and idle agents rotate (`test_claims_are_serial_per_
   (with `task_timeout_s` on every retry), and a sync function's thread keeps running, so its side effects can repeat. An async agent that blocks the event loop defeats `task_timeout_s`.
   After three failed ACK attempts the claim stays claimed until lease expiry. `KeyboardInterrupt`/`SystemExit` in an agent releases that agent's claim, but `asyncio.run` teardown may leave other in-flight
   claims to lease expiry. A sync agent function must not call `db_blocking` after `run()` returned. A plain function that returns an awaitable is awaited (not ACKed as `<coroutine object>`).
+
+## Known limits and follow-ups (source frozen at `eb4b1245`; items below go to a follow-up PR, not this one)
+Code items found in review and deliberately not fixed here:
+- an observer hook that raises a `BaseException` (not `Exception`) after a claim can leak that claim until lease expiry;
+- `_release` is a single attempt: a failed release leaves the claim to lease expiry (no retry), like the 3-attempt ACK that ends in `claimed` until expiry;
+- `KeyboardInterrupt` plus `asyncio.run` teardown can leave other in-flight claims to lease expiry.
+Behaviour limits (documented in the `run()` docstring): never-returning agents block `run()`; under `cancel_inflight` or on timeout the result is discarded and the task redelivered, and a sync function's thread keeps running (duplicate side effects possible);
+an async agent that blocks the loop defeats `task_timeout_s`; `db_blocking` must not be called after `run()` returned.
+Documentation mismatches fixed in this text: the scan is scoped (`expired_recipients`), not a global `GROUP BY`; a swallowed `CancelledError` is released, not ACKed.
+Evidence limits: see `RESULTS.md` (heads per table; X3 not re-measured on `eb4b1245`; N=512/1024 baselines from an earlier campaign; shard-side record loss at N>=512).
