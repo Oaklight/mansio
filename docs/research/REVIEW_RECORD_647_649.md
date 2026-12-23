@@ -29,7 +29,7 @@ Three read-only reviewers (forked subagents, each given only the exact head) rev
 - (nit) sandbox does not isolate `/proc` environ; ready-wait p95 for cells with unclaimed tasks understates; wall-clock ratio range rounding.
 
 **#649 `6bc9d6d`**
-- (important) O3 "not competitive" at H=0/20 ms counts the host-limited N=1024 cells as "worse"; without N=1024 the 2-of-3 rule is not met. Stated in `ERRATA_20261223.md`; the verdict is unchanged but must not be read as a scheduler-performance finding for N=1024.
+- (important) O3 "not competitive" counts the host-limited N=1024 cells as "worse"; without N=1024 the 2-of-3 rule is not met at H=0/20 ms and H=20N/250 ms (it is still met at H=0/250 ms; see the corrected `ERRATA_20261223.md` item 6). Stated in `ERRATA_20261223.md`; the verdict is unchanged but must not be read as a scheduler-performance finding for N=1024.
 - (important) Reasoning tokens are not priced in the ledger USD, and the promised "USD both ways" figure is missing from the C0b result files. C0b2 reports both ways from the ledger settle rows (Amendment C0b-A2 item 7).
 - (nit) partial-usage 200 without `completion_tokens` charged 0 output; `_rows()` skips a torn line; `queue_c0b.sh` FIFO `read -t` does not time out without a writer (fixed in `queue_c0b2.sh` by a read-write open); overlap-sensitivity groups reduced to n=1 seeds; a false-abort window in the queue loop.
 
