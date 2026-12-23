@@ -38,13 +38,13 @@ def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
     from mansio_v1.hub import AgentHub
 
     h = sysq.handle()
-    recs: dict[str, list] = {}
+    recs: dict[tuple[str, int], list] = {}  # keyed by claim (id, fence): a reclaimed task may run twice in one shard
     asyncio_work = cfg["system"] != "mansio_hub_thr"
     db_threads = 128 if cfg["system"] == "mansio_hub_db128" else cfg.get("db_threads", 8)
 
     def on_claim(task, aid):
         t_claim = time.time()
-        recs[task.id] = [task.id, aid, task.claim.attempt, task.fence, t_claim, None, None, "none"]
+        recs[(task.id, task.fence)] = [task.id, aid, task.claim.attempt, task.fence, t_claim, None, None, "none"]
         if stats.claim_log is not None:  # durable at claim time: survives SIGKILL
             line = json.dumps([task.id, aid, task.claim.attempt, task.fence, t_claim]) + "\n"
             with stats.lock:
@@ -52,7 +52,7 @@ def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
                 stats.claim_log.flush()
 
     def on_done(task, aid, status):
-        rec = recs.pop(task.id)
+        rec = recs.pop((task.id, task.fence))
         rec[6] = time.time()
         rec[7] = {"ok": "ok", "stale": "stale"}.get(status, "error")
         stats.h["done"].add(rec[6] - rec[5])
@@ -70,7 +70,7 @@ def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
 
     def finish(task, deps_out, bad):
         out = "BAD_DEP" if bad else output_of(task.id, params.seed, task.payload["stage"], deps_out)
-        recs[task.id][5] = time.time()  # ack start (includes loop scheduling delay)
+        recs[(task.id, task.fence)][5] = time.time()  # ack start (includes loop scheduling delay)
         return out
 
     async def fn_async(task):
