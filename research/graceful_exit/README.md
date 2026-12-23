@@ -6,31 +6,69 @@ from SIGKILL to the row becoming claimable again (lease expiry, `--lease-ms`).
 The child is `tests.test_worker_graceful_exit.CHILD`: a worker that has claimed a
 message and is parked before the adapter runs.
 
+## Timing definitions (audited against `latency.py`)
+
+| metric | start | end | n |
+| --- | --- | --- | --- |
+| L1 `release` | before `Mailbox.release` call | call returns (commit done, `synchronous=FULL`) | 200 |
+| L1 `claim` | before `Mailbox.claim` | call returns | 200 |
+| SIGTERM → pending | parent calls `send_signal(SIGTERM)` | parent, a different process, reads `status == 'pending'` (0.5 ms poll) | 15 |
+| SIGKILL → reclaimable | parent calls `kill()` | another owner's `claim()` returns a row (5 ms poll) | 5 |
+
+- Clocks: `time.perf_counter()` in the parent. The lease runs on wall-clock ms in
+  the child and starts at the child's claim, slightly before the parent's start
+  mark, so SIGKILL latency is at most `lease_ms` plus the 5 ms poll, minus that gap.
+- SIGTERM latency includes the child's stop-check loop (5 ms sleep in the test hook)
+  and the parent's 0.5 ms poll. It is a visible-to-another-process latency, not
+  process-exit time. Process exit is not timed.
+- Percentiles use index `int(q * n)` on the sorted sample. For n < 100 both p95 and
+  p99 equal the maximum (n = 15 and n = 5 here). Read p50 and max only; p95/p99 in
+  the JSON are the maximum for those rows.
+- No warm-up run is discarded. Each SIGTERM/SIGKILL run uses a fresh process and a
+  fresh database file. L1 runs share one database file.
+- Probe is the unstarted-claim case only: the child parks right after `claimed`,
+  before the adapter. Adapter, journal and ACK paths are not timed.
+
 ## Results
 
-`results/latency-pding-x1.json` — host pding-x1, btrfs `/home`, `taskset -c 0
-nice -n 19`, 200 L1 operations, 15 SIGTERM runs, 5 SIGKILL runs, lease 1500 ms,
-`synchronous=FULL` (mailbox default). Source commit is in the JSON.
+### pding-x1 (supplementary, not the requested host)
 
-| metric | p50 | p95 | max |
-| --- | --- | --- | --- |
-| L1 release (ms) | 0.62 | 1.01 | 2.17 |
-| SIGTERM → pending (ms) | 10.2 | 33.2 | 33.2 |
-| SIGKILL → reclaimable (ms) | 1513 | 2387 | 2387 |
+`results/latency-pding-x1.json`: btrfs `/home`, `taskset -c 0 nice -n 19`, lease
+1500 ms, `synchronous=FULL`. Source commit in the JSON is `4465a74`, which
+predates the review fixes in `52270c6`; those fixes (signal restore, second
+signal, no extra sleep after stop) are outside the timed path, but the run was
+not repeated at `52270c6`.
 
-SIGKILL latency is the remaining lease plus the 5 ms probe period; it scales with
-`lease_ms`, whereas SIGTERM latency does not.
+| metric | p50 | max |
+| --- | --- | --- |
+| L1 release (ms) | 0.62 | 2.17 |
+| SIGTERM → pending (ms) | 10.2 | 33.2 |
+| SIGKILL → reclaimable (ms) | 1513 | 2387 |
 
-**lambda10: 阻塞 / not measured.** `ssh lambda10` failed twice with
-`Ncat: Error: general SOCKS server failure`. The probe is unchanged and small, so
-the lambda10 run is: copy this checkout, then
-`MANSIO_SOURCE_COMMIT=<sha> taskset -c 0 nice -n 19 ~/ml_lab/envs/pyco/bin/python3.12
-research/graceful_exit/latency.py --dir /var/tmp/pding/mansio-v1/active --out <json>`
-(live SQLite on node-local ext4, never NFS). Site-owner approval is `unconfirmed`.
+One SIGKILL run (2387 ms) exceeded the 1500 ms lease by about 0.9 s. The cause is
+未确认 (no per-run trace was kept); with n = 5 it is not interpreted.
+
+### lambda10
+
+`results/latency-lambda10-<sha>.json` is produced by
+`/var/tmp/pding/mansio-v1-exit/exit_wait.sh`, which waits for the A6 campaign to
+exit, checks resource limits, then runs the probe once under
+`taskset -c 0 nice -n 19` with `ulimit -t 120 -v 2097152 -n 256 -f 65536`, live
+SQLite under `/var/tmp/pding/mansio-v1/active` (node-local ext4). Staged source:
+`52270c6`; merged main `8f8cf244` has byte-identical `src/`, `tests/` and
+`research/graceful_exit/` (only two unrelated `docs/research/` files differ).
+Status: see the evidence PR; site-owner approval is `unconfirmed`.
+
+Validate a result before committing it:
+
+```
+python research/graceful_exit/check_result.py RESULT.json --host lambda10 \
+    --src-sha 52270c601fadab2f0094c02ea05505b857fc2797
+(cd results && sha256sum -c SHA256SUMS) && python scripts/verify_research_artifacts.py
+```
 
 ## Limits
 
 n is small (15 and 5); the figures show orders of magnitude, not tail behaviour.
-The probe covers the unstarted-claim case only. It says nothing about exactly-once
-execution: a crash after the adapter ran, or SIGKILL, still relies on lease expiry
-and at-least-once redelivery.
+The probe says nothing about exactly-once execution: a crash after the adapter
+ran, or SIGKILL, still relies on lease expiry and at-least-once redelivery.

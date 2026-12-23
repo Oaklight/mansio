@@ -1,0 +1,33 @@
+# Handoff to the paper agent: graceful-exit fenced release
+
+Source: PR #646, merged as `8f8cf244ca5083ce8d2e5f7fbb45785591263f76`; code
+identical to `52270c601fadab2f0094c02ea05505b857fc2797`. Doc: `docs/runtime.md`
+item 12. Tests: `tests/test_worker_graceful_exit.py`.
+
+## What can be stated
+- On SIGTERM/SIGINT a worker stops claiming. A claim taken but not yet handed to
+  the adapter is returned with the existing fenced `Mailbox.release` (exact owner,
+  fence, revision, live lease), so another worker can take it without waiting for
+  lease expiry.
+- The release loses safely to a committed ACK, an expiry reclaim or an earlier
+  release (`release_stale`, nothing written). Tests pin each case.
+- After the adapter was invoked the turn is finished; a failing invoke keeps its
+  lease; a journaled effect is ACKed from the journal. SIGKILL, crash and
+  partition rely on lease expiry, unchanged.
+- Measured (small n, see `README.md` for definitions): SIGTERM → pending is on
+  the order of milliseconds; SIGKILL → reclaimable is about the lease length.
+
+## What must not be stated
+- Not exactly-once. Delivery stays at-least-once; adapter invocation can repeat
+  after a crash before the journal commit, and a failing invoke is not released.
+- No claim of general speedup or capacity: n = 15 (SIGTERM) and 5 (SIGKILL), one
+  CPU, one workload shape, probe covers the unstarted-claim case only.
+- Releases are not free: each spends one unit of the crash-retry budget
+  (`attempt` is preserved). After `max_attempts` releases the next lease expiry
+  dead-letters the message. Repeated release alone does not dead-letter it.
+- pding-x1 numbers come from `4465a74`, not `52270c6`; lambda10 numbers, when
+  present, are the primary evidence for the requested host.
+
+## Open (reviewer-level, not changed)
+- Attempt refund on release would change the L1 contract; undecided.
+- A release counts as a breaker success (stop flag is sticky; small effect).
