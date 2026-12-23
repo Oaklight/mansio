@@ -20,3 +20,7 @@ Observational evidence only. This work was coordinated by tmux/cross-session mes
 ## Agent trajectories (available only)
 - Coordinator session transcript: `~/.claude-school/projects/-home-pding-projects-mansio-v1-perf/e4ed2652-5999-45d2-b837-0b56d88eaa05.jsonl`, sha256 prefix `36ebbe3cf4dc52ce` at archive time. Not copied into the repo (contains private context).
 - batch, poll, wal agent trajectories: not archived by the coordinator; availability `未确认`. Their branch commits, reports, and review records are the available record.
+
+## Addendum 2026-12-23 18:30Z: poll v2/v3 raw hashes
+- `archive/REMOTE_SHA256SUMS_poll_v2_v3`: sha256 of poll v2 and v3 cell JSONs on lambda10 (`raw/perf-a7-poll-20261223-v2`, `-v3`) plus `slot.log` at that time.
+- v3 (pause fault rerun and H=20N hub vs indexed_pl) ran on lambda10 tree `perf-a7-poll-8ae57a1e` (poll's local commit; PR #656 head is `215ff38d`, which differs only in `research/a7_poll/run.py`, +2 lines). `src/` of both commits is identical (git-archive hash `6f553f55`), and the tree's `src` file hashes equal those of `perf-a7-poll-b07eb88a`.
