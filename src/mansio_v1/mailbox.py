@@ -991,18 +991,56 @@ class Mailbox:
         ).fetchall()
         return [PendingRef(row[0], row[1], row[2]) for row in rows]
 
-    def pending_counts(self) -> dict[str, int]:
-        """Return ``{recipient: pending message count}`` in one read-only query.
+    def pending_counts(self, recipients: Iterable[str] | None = None) -> dict[str, int]:
+        """Return ``{recipient: pending message count}`` with read-only queries.
 
-        Lets one shared poller discover which inboxes have work instead of
-        every agent probing its own inbox. The result is a hint snapshot:
-        claiming still re-validates under the write lock.
+        With ``recipients`` the lookup is an index seek per recipient on
+        ``(recipient, status)``, so its cost follows the pending rows of those
+        inboxes, not the table size or acked history. Lets one shared poller
+        discover which inboxes have work instead of every agent probing its
+        own. The result is a hint snapshot: claiming re-validates under the
+        write lock.
         """
-        rows = self._conn.execute(
-            "SELECT recipient, COUNT(*) FROM mailbox_messages "
-            "WHERE status = 'pending' GROUP BY recipient"
-        ).fetchall()
-        return {row[0]: row[1] for row in rows}
+        if recipients is None:
+            rows = self._conn.execute(
+                "SELECT recipient, COUNT(*) FROM mailbox_messages "
+                "WHERE status = 'pending' GROUP BY recipient"
+            ).fetchall()
+            return {row[0]: row[1] for row in rows}
+        wanted = list(dict.fromkeys(recipients))
+        found: dict[str, int] = {}
+        for start in range(0, len(wanted), 500):
+            chunk = wanted[start : start + 500]
+            marks = ",".join("?" for _ in chunk)
+            rows = self._conn.execute(
+                "SELECT recipient, COUNT(*) FROM mailbox_messages "
+                f"WHERE recipient IN ({marks}) AND status = 'pending' "
+                "GROUP BY recipient",
+                chunk,
+            ).fetchall()
+            found.update((row[0], row[1]) for row in rows)
+        return found
+
+    def expired_recipients(self, recipients: Iterable[str]) -> set[str]:
+        """Return the subset of ``recipients`` that hold a lease at or before now.
+
+        Read-only, index seeks per recipient; the set-based counterpart of
+        :meth:`has_expired_claims` for a poller serving many inboxes.
+        """
+        wanted = list(dict.fromkeys(recipients))
+        now = self._now()
+        found: set[str] = set()
+        for start in range(0, len(wanted), 500):
+            chunk = wanted[start : start + 500]
+            marks = ",".join("?" for _ in chunk)
+            rows = self._conn.execute(
+                "SELECT DISTINCT recipient FROM mailbox_messages "
+                f"WHERE recipient IN ({marks}) AND status = 'claimed' "
+                "AND lease_until_ms IS NOT NULL AND lease_until_ms <= ?",
+                [*chunk, now],
+            ).fetchall()
+            found.update(row[0] for row in rows)
+        return found
 
     def acked_ids(self, message_ids: Iterable[str]) -> set[str]:
         """Return the subset of ``message_ids`` currently in status ``acked``.

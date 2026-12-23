@@ -5,7 +5,7 @@ connection and several queries per agent per poll interval, even when idle.
 ``AgentHub`` keeps agents as cheap in-memory records and does this instead:
 
 * **One poller.** Each tick runs one ``Mailbox.pending_counts`` query (plus one
-  ``has_expired_claims`` check) for all agents, then attempts claims only for
+  ``expired_recipients`` check) over its inboxes, for all agents, then attempts claims only for
   inboxes that have pending rows and idle subscribed agents.
 * **Bounded DB connections.** Every database call (scan, claim, ACK, release)
   runs on one of ``db_threads`` threads; each owns one ``Mailbox`` connection
@@ -82,6 +82,7 @@ class AgentHub:
         task_timeout_s: float | None = None,
         on_claim: Callable[[Task, str], None] | None = None,
         on_done: Callable[[Task, str, str], None] | None = None,
+        on_claim_attempt: Callable[[float, bool], None] | None = None,
     ) -> None:
         if db_threads < 1:
             raise ValueError("db_threads must be positive")
@@ -101,6 +102,7 @@ class AgentHub:
         self._draining: set[str] = set()
         self._on_claim = on_claim
         self._on_done = on_done
+        self._on_attempt = on_claim_attempt
         self._loop: asyncio.AbstractEventLoop | None = None
         self._wake: asyncio.Event | None = None
         self._stop: asyncio.Event | None = None
@@ -150,13 +152,15 @@ class AgentHub:
 
     # -- main loop -----------------------------------------------------------
 
-    def _scan(self) -> tuple[dict[str, int], bool]:
+    def _scan(self) -> tuple[dict[str, int], int]:
+        """One tick's reads: pending counts and expired leases of subscribed inboxes."""
         mbox = self.queue._mbox()
-        counts = mbox.pending_counts()
-        expired = mbox.has_expired_claims()
-        if expired:
-            mbox.recover_expired()
-        return counts, expired
+        recipients = list(self._subs)
+        counts = mbox.pending_counts(recipients)
+        expired = mbox.expired_recipients(recipients)
+        for recipient in expired:
+            mbox.recover_expired(recipient=recipient)
+        return counts, len(expired)
 
     def _work_pool(self) -> ThreadPoolExecutor:
         if self._work is None:
@@ -201,7 +205,7 @@ class AgentHub:
             return
         self.stats.scan_queries += 1
         if expired:
-            self.stats.recoveries += 1
+            self.stats.recoveries += expired
             # Expired claims became pending; rescan next tick sees them.
             self._wake.set()  # type: ignore[union-attr]
         now = time.monotonic()
@@ -238,8 +242,11 @@ class AgentHub:
                 agents.append(agent)
                 agent.busy = True
                 self.stats.claim_attempts += 1
+                t0 = time.perf_counter()
                 try:
                     task = await self.db(self.queue.claim, agent.id, project)
+                    if self._on_attempt is not None:
+                        self._on_attempt(time.perf_counter() - t0, task is not None)
                 except Exception as exc:  # noqa: BLE001
                     agent.busy = False
                     self.stats.err("claim:" + type(exc).__name__)

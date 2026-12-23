@@ -285,7 +285,7 @@ def test_stale_pending_counts_cost_one_claim_per_interval(tmp_path: Path, monkey
     q = MailboxQueue(db, lease_ms=5000)
     hub = AgentHub(q, db_threads=1, poll_interval_s=0.02)
     real = Mailbox.pending_counts
-    monkeypatch.setattr(Mailbox, "pending_counts", lambda self: {**real(self), "ghost": 50})
+    monkeypatch.setattr(Mailbox, "pending_counts", lambda self, recipients=None: {**real(self, recipients), "ghost": 50})
     done: list[str] = []
 
     async def fn(task: Task) -> str:
@@ -359,3 +359,28 @@ def test_notify_without_running_loop_is_a_noop_and_polling_still_delivers(tmp_pa
     _add(q, "t0", "p")
     _run(hub, lambda: done == ["t0"])
     assert done == ["t0"]
+
+
+def test_scoped_scan_queries_use_the_inbox_index_and_ignore_history(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=1000)
+    for i in range(50):
+        _add(q, f"h{i}", "hist")  # an unrelated inbox with history
+    for i in range(3):
+        _add(q, f"t{i}", "p")
+    claimed = q.claim("x", "p")
+    assert claimed is not None
+    with Mailbox(str(db)) as mb:
+        assert mb.pending_counts(["p", "nobody"]) == {"p": 2}
+        assert mb.pending_counts() == {"hist": 50, "p": 2}
+        assert mb.expired_recipients(["p", "hist"]) == set()
+        plan = " ".join(
+            str(r[3]) for r in mb._conn.execute(
+                "EXPLAIN QUERY PLAN SELECT recipient, COUNT(*) FROM mailbox_messages "
+                "WHERE recipient IN (?, ?) AND status = 'pending' GROUP BY recipient", ["p", "q"]
+            )
+        )
+        assert "idx_mailbox_messages_inbox" in plan and "recipient=? AND status=?" in plan
+    time.sleep(1.1)
+    with Mailbox(str(db)) as mb:
+        assert mb.expired_recipients(["p", "hist"]) == {"p"}

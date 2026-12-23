@@ -65,6 +65,7 @@ def run_hub(cfg, wl, spec, params, sysq, stats, stop, agents) -> None:
         poll_interval_s=cfg["poll_s"],
         on_claim=on_claim,
         on_done=on_done,
+        on_claim_attempt=lambda dt, hit: stats.h["claim_hit" if hit else "claim_empty"].add(dt),
     )
 
     def finish(task, deps_out, bad):
