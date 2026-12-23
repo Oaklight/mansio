@@ -16,4 +16,4 @@ Only items with a stated check are listed as verified. Paper repo: `~/projects/m
 
 Do not cite from this table: any C0 dollar figure as a cost; any Stage C result as evidence about 32/128/1024 agents.
 
-Raw data retained: lambda10 `raw-l10/` (Stage A original, tar sha256 above), `raw-a6/` (A6, in progress, not modified), `c0-live-dec23/` (C0 originals), `c0-estimates.json`; nothing deleted. Preliminary A6 numbers seen during the overlap audit are not results and must not be quoted before O1-O5 are computed.
+Raw data retained, nothing deleted: lambda10 `raw-l10/` (Stage A original, tar sha256 `5bfc1543...d06a`), `raw-a6/` (A6, 96 cells, tar sha256 above), `c0-live-dec23/` (C0), `c0b-results/` and agent logs (C0b), `c0-estimates.json`. Local copies: `/var/tmp/pding/mansio-v1-scale/l10-archive*`.
