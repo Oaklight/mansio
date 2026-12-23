@@ -59,3 +59,7 @@ Context: v3 (strict-FIFO gate always on) met X1/X2 and failed X3 at N=128 (claim
 - This is post-hoc relative to v3 (designed after the X3 failure). Mitigation: independent fresh seeds 20261228-30 (never used before), same thresholds X1-X4, single threshold value, no per-arm re-tuning. If X3 fails again at any N, v4 is recorded as a negative result and not rescued by changing the threshold.
 - Matrix: main `e58a3b1b` vs v4 (head recorded in the tree's TREE_HEAD), interleaved, N=128,256 x H=0,20 and N=512,1024 x H=0,20, 3 seeds each. X1-X4 unchanged. Fault block (crash/pause) runs only if X2 and X3 hold.
 - Not claimed: general superiority; exactly-once; behaviour with writers in other processes (they still contend in SQLite).
+
+
+## Erratum (appended 2026-12-23, frozen text above not rewritten)
+The amendment text above that says v3 "met X1/X2" is over-stated: the X1 fault block was not run for v2, v3 or v4 (see `NEGATIVE_RESULTS.md`). Only the X1 counters (0 wrong, 0 dependency violations, 0 double acks) were checked in the A/B cells. The X3 failures are unaffected.
