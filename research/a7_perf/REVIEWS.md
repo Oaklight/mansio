@@ -72,3 +72,11 @@ Reviewer: fresh read-only opus agent, given diff + contract list (no coordinator
 - Verified by reviewer: claim row update identical (attempt/fence/revision/lease), order, scoping, recovery pre-check equal; FULL/WAL/BEGIN IMMEDIATE; no SQL in scheduler; architecture tests 6 pass; stress 4 runs (400 tasks, 4x4; 8-proc lease expiry) 0 double claims/0 stale acks accepted; 233 passed 1 skipped (py3.14); 15/19 mutations killed.
 - Not verified: merged-with-main tests, benchmarks, lambda10/NFS, crash durability.
 - Coordinator note: the measured evidence (39254803) may have used a different `_MAX_GROUPS`; if the fix changes the executed path, the X3 numbers for A need either a documented equivalence argument or a single new N=128 cell with the owner's budget OK. No rerun without approval.
+
+## REVIEW: batch #657 (claim_first_of only), head 6b6e5dfb — PASS (2026-12-23)
+Reviewer: fresh read-only opus agent (diff + contracts only). Reviewer-reported; coordinator did not re-run (`未验证`).
+- M1 fixed. No must-fix. Differential base-vs-head: 338 runs (19 fixed + 150 random layouts, rival injected), 309 identical, 29 head claims where base gave up, 0 where base claims and head does not; worst case equal (8 lost chunks -> both None, 7 -> both claim). No-race cases identical (row state, page reads).
+- 237 passed 1 skipped; arch tests 6/6; ruff check clean on src/tests; 16/16 mutations killed except `_MAX_GROUPS` 2 or 7 survive. Stress 400 tasks (no-expiry and lease-expiry), 0 double claims/dependency violations/stale acks accepted.
+- Should-fix: pin budget=8 with a test (7 lost chunks + free row in chunk 8 -> claimed; 8 lost -> None); tie `_CHUNK==_MAX_RACES` (scheduler.py:133). Nits: peek_pending docstring; ruff format pre-existing; head reads up to 8 chunks (64 rows) per all-lost poll vs base.
+- Not verified: benchmarks, wall time, lambda10.
+- Evidence scope: X1/X4/X3(N=128) numbers were measured on 39254803 (same executed path without a lost race). Standalone X2 not met. Merge is the owner's call.
