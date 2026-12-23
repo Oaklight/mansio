@@ -38,3 +38,13 @@ is the result that motivates v3 (same admission idea without the starvation and 
 Peak-5s of v2 is close to the workload's worker-bound ceiling (N / mean work 2 s = 512 tasks/s). Even so, the 3-6 s maximum
 admission wait shows the starvation signature of v2 persists at this scale; v3 (FIFO hand-off) is meant to remove it. These
 v2 numbers say nothing about v3, and v2 cannot be merged (fcntl in production, X3 failure at N=128).
+
+## v3 (c073cf06, in-process strict-FIFO gate, no fcntl) vs main e58a3b1b — X3 NOT MET at N=128
+
+lambda10, interleaved, 3 seeds per block (20261223-24 fresh-run block s1/s2 combined = 6 seeds at N=128/256; 3 seeds at N=512/1024). Summary: `results/ab-wlock3-summary.md`.
+
+- X1: 0 wrong results, 0 dependency violations, 0 double acks in all cells. (Fault block not run: candidate fails X3.)
+- X2 met: N=512 and N=1024 sustain 3/3 per H (main 0/3). N=1024: ~274 tps, ready-wait p95 3.3 s, 0 errors.
+- X3 NOT met: N=128 claim-hit p99 203 ms vs 131-138 ms (1.55x / 1.48x; bound 1.10x). Peak-5s 1.01x and CPU ms/task 0.93-0.96x pass. N=256 passes (p99 1.05x at H=0, 0.89x at H=20).
+- Decision per frozen rule: not merged as-is. The p99 regression at low N is the same size as v2's, so FIFO ordering did not remove it; the cost is queueing in the gate on the claim path.
+- Any follow-up (e.g. gate enabled only above a thread-count threshold) is a new post-hoc design and needs its own preregistration amendment.
