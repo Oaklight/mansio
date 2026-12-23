@@ -50,3 +50,12 @@ SQLite retry loop. This supersedes the "constant jittered cross-process poll" wo
 ### Amendment A1 scheduling note (before v3 data)
 Queue wait on lambda10 is long, so v3's N=512/1024 blocks are queued together with the N=128/256 blocks instead of afterwards.
 Their results are interpreted only if X3 holds on both seed sets; otherwise they are recorded but not used for a merge decision.
+
+## Amendment A2 (v4, local-contention admission) - frozen before any v4 data
+
+Context: v3 (strict-FIFO gate always on) met X1/X2 and failed X3 at N=128 (claim-hit p99 1.5x main; see NEGATIVE_RESULTS.md). The user approved a v4 whose admission is chosen by *local contention*, not a hard-coded global N.
+
+- Design: a writer thread counts itself as contending (`enter`); if the contender count of its process for that database file, itself included, is `<= write_queue_threshold` (default **8**, fixed now, no tuning on v4 data) it goes straight to SQLite exactly as on main; otherwise it queues FIFO as in v3. Rationale: the retry storm that the queue removes needs many simultaneous retriers; with <=8 there is nothing to remove. Threshold is per-process contender count, so it adapts to load, agent count per shard and hot databases.
+- This is post-hoc relative to v3 (designed after the X3 failure). Mitigation: independent fresh seeds 20261228-30 (never used before), same thresholds X1-X4, single threshold value, no per-arm re-tuning. If X3 fails again at any N, v4 is recorded as a negative result and not rescued by changing the threshold.
+- Matrix: main `e58a3b1b` vs v4 (head recorded in the tree's TREE_HEAD), interleaved, N=128,256 x H=0,20 and N=512,1024 x H=0,20, 3 seeds each. X1-X4 unchanged. Fault block (crash/pause) runs only if X2 and X3 hold.
+- Not claimed: general superiority; exactly-once; behaviour with writers in other processes (they still contend in SQLite).
