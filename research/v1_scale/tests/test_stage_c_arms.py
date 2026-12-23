@@ -110,3 +110,11 @@ def test_anomalous_200_is_recorded_and_agents_fail_closed(tmp_path):
     shapes = [e["anomaly"] for e in ev if e["ev"] == "call"]
     assert shapes and all(s and s["error_code"] == "empty" and s["body_parsed"] for s in shapes)
     assert any(e["ev"] == "anomaly_halt" for e in ev)
+
+
+def test_intermittent_anomalies_do_not_halt_and_never_trigger_repairs(tmp_path):
+    p, f = run(tmp_path, "P4", "--dry-empty200", "2", "--wall-cap", "90")
+    r = json.loads(f.read_text())
+    assert r["end_reason"] == "all_done" and r["verified"] == 12 and r["empty_acks"] == 0
+    assert r["repair_calls"] == 0  # anomalous 200s were released, not repaired
+    assert r["releases"] >= 2

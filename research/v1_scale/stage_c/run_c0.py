@@ -89,7 +89,7 @@ def run_model(gov, model, tasks, transport, out, stop):
             recs.append(rec)
             if src:
                 arts[t["id"]] = src
-            if any(s is not None and s >= 400 and s not in (429,) for s in rec.get("status", [])):
+            if any(s is not None and s >= 400 for s in rec.get("status", [])):
                 stop_reason = f"http {rec['status']}"
                 recs[-1]["halt"] = stop_reason
                 break  # fail closed on first client/server error for this model

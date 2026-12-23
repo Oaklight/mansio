@@ -20,3 +20,6 @@ No parallel-vs-serial or handoff claim can be made from this run: only the seria
 
 ## Next step (needs owner approval; not started)
 Code change, offline-tested: record the response shape (status, top-level keys, error code, content length; no content) for any 200 without usage, count such calls as anomalies and stop an agent after three, and report phantom reservations separately from metered tokens. Then a capped diagnostic of a few calls to learn what the anomalous responses are, before any re-run of P4/H4/H4x under a new frozen commit and an amendment.
+
+## Review notes (PR #649)
+The frozen run code (`df60ac1`) issued a paid `repair` call after every anomalous 200 and counted anomalies only cumulatively; the review flagged both. Fixed afterwards (no repair after an anomaly, release instead; halt after 3 consecutive or 8 total anomalies) and tested offline; the queue script now aborts (exit 7/8) instead of continuing when A6 or the exit probe ends abnormally. Neither abnormal path occurred in this run (`A6_DONE` and `probe rc=0` were present). Any re-run needs a new frozen commit and an amendment.

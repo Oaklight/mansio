@@ -36,7 +36,7 @@ def load(root):
     for f in sorted(glob.glob(f"{root}/*/*/*.json")):
         tree, blk = f.split("/")[-3:-1]
         c = json.load(open(f))
-        cells[(tree, blk, c["cell_id"].split("-C")[0], c["cell"]["poll_s"])] = (c, f)
+        cells[(tree, blk, c["cell_id"], c["cell"]["poll_s"])] = (c, f)
     return cells
 
 
@@ -79,7 +79,7 @@ def analyses(cells, exclude):
     for (sy, poll), hs in sorted(ceil.items()):
         mx = {h: max([n for n, ok in d.items() if ok], default=None) for h, d in hs.items()}
         V["O2"][f"{sy}|poll={poll}"] = {"ceiling_by_H": mx, "by_N": {h: dict(sorted(d.items())) for h, d in hs.items()},
-                                        "history_independent": (mx.get(20) or 0) >= (mx.get(0) or 0) if sy == "mansio" else None}
+                                        "history_independent": (mx.get(20) is not None and mx.get(0) is not None and mx[20] >= mx[0]) if sy == "mansio" else None}
     O3 = {}
     for poll in (0.02, 0.25):
         for h in (0, 20):

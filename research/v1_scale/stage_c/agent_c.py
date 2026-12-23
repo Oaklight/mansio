@@ -77,11 +77,14 @@ def main(cfg_path: str) -> None:
             emit(ev="call", task=tid, kind=kind, attempt=attempt, t0=t0, t1=time.time(), status=r["status"],
                  n_in=r["in"], n_out=r["out"], usd=r["usd"], finish=r["finish"], anomaly=r.get("anomaly"))
             if r.get("anomaly"):
+                stop["consec"] = stop.get("consec", 0) + 1
                 stop["anomalies"] = stop.get("anomalies", 0) + 1
-                if stop["anomalies"] >= 3:  # fail closed: do not keep paying for responses without usage
-                    emit(ev="anomaly_halt", n=stop["anomalies"])
+                # fail closed: 3 in a row, or 8 in total (an every-other-call pattern must not run unbounded)
+                if stop["consec"] >= 3 or stop["anomalies"] >= 8:
+                    emit(ev="anomaly_halt", consecutive=stop["consec"], total=stop["anomalies"])
                     stop["flag"] = True
-                    return r
+                return r
+            stop["consec"] = 0
             if r["status"] == 200:
                 return r
             if r["status"] == 429:
@@ -115,7 +118,8 @@ def main(cfg_path: str) -> None:
                 r = call(text, got.id, "main")
                 code = extract_code(r["text"]) if r["status"] == 200 else None
                 ok, why = check(t, code, W.public_inputs(t)) if code else (False, "no code")
-                if not ok and r["status"] == 200 and not stop["flag"]:
+                # no repair after an anomalous 200 (no usage/content): give the task back instead of paying twice
+                if not ok and r["status"] == 200 and not r.get("anomaly") and not stop["flag"]:
                     r2 = call(text + f"\n\nYour previous module failed a public check: {why}\nReply with the "
                               "corrected full module.", got.id, "repair")
                     code = (extract_code(r2["text"]) if r2["status"] == 200 else None) or code

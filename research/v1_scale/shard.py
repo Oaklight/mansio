@@ -193,7 +193,8 @@ def main(cfg_path: str) -> None:
     sysq = make_system(cfg["system"], Path(cfg["db"]), cfg["lease_ms"])
     stats = Stats()
     if cfg["role"] == "shard":
-        stats.claim_log = open(cfg["out"].replace(".out.json", ".claims.jsonl"), "a")
+        assert cfg["out"].endswith(".out.json"), "claim-log path derives from the .out.json name"
+        stats.claim_log = open(cfg["out"][: -len(".out.json")] + ".claims.jsonl", "a")
     stop = threading.Event()
 
     def on_term(*_a):

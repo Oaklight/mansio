@@ -16,15 +16,17 @@ rm -f $FIFO; export MANSIO_ROSETTA_API_KEY="$K"; unset K
 log "key held in process env only; waiting for A6 and the exit probe"
 for i in $(seq 1 1680); do   # up to 14 h
   grep -q A6_DONE $B/campaign-a6.log && break
-  tmux has-session -t v1scale-A6 2>/dev/null || { log "A6 session gone without A6_DONE (abnormal end)"; break; }
+  tmux has-session -t v1scale-A6 2>/dev/null || { log "ABORT: A6 session gone without A6_DONE (abnormal end); nothing ran"; exit 7; }
   sleep 30
 done
+grep -q A6_DONE $B/campaign-a6.log || { log "ABORT: A6 wait timed out; nothing ran"; exit 7; }
 log "A6 finished"
 for i in $(seq 1 600); do    # up to 5 h
   grep -q 'probe rc=' /var/tmp/pding/mansio-v1-exit/run.log 2>/dev/null && break
-  pgrep -f exit_wait.sh >/dev/null || { log "exit_wait.sh not running and no probe rc line"; break; }
+  pgrep -f exit_wait.sh >/dev/null || { log "ABORT: exit_wait.sh not running and no probe rc line; nothing ran"; exit 8; }
   sleep 30
 done
+grep -q 'probe rc=' /var/tmp/pding/mansio-v1-exit/run.log || { log "ABORT: exit probe wait timed out; nothing ran"; exit 8; }
 log "exit probe finished: $(tail -1 /var/tmp/pding/mansio-v1-exit/run.log 2>/dev/null)"
 touch $B/c0b.started
 export ROSETTA_CONNECT_TO=127.0.0.1:18443 PYTHONPATH=src:. MANSIO_C0B_OWNER_APPROVAL=1

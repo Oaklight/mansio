@@ -30,3 +30,6 @@ The live C0 run (nice 19, ~4% of one core) overlapped three A6 cells (`a6_overla
 
 ## Limits
 One host and shared-load window (load average before cells varied; other tenants `未确认`); 2-3 seeds; thread-per-agent harness with fixed 2 s mean work; claims apply to this workload family only. Not evidence of general superiority over a competent minimal queue.
+
+## Review notes (PR #649)
+Reclaim delay is computed from successive claims of the same task in the durable claim log. The shard workload never releases or nacks tasks, so in the fault cells every successive pair is a lease expiry; across the 24 fault cells the smallest median delay is 0.07 s (positive). After review fixes (`verdicts_a6.py` id handling, `history_independent` for missing ceilings) the verdict output was regenerated and is byte-for-byte identical in content to the committed `a6_verdicts.json`.
