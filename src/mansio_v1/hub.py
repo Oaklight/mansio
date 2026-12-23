@@ -65,12 +65,18 @@ class _Agent:
     id: str
     projects: list[str]
     fn: Callable[..., Any]
-    rot: int = 0
     busy: bool = False
 
 
 class AgentHub:
-    """Many logical agents over one poller and ``db_threads`` connections."""
+    """Many logical agents over one poller and ``db_threads`` connections.
+
+    Invariant: every claim a DB thread returns is handed to exactly one
+    ``_run_task`` coroutine in the same loop step, and that coroutine ends in an
+    ACK or a fenced release (a crash is left to lease expiry). The hub never
+    uses ``Task.cancel``: shutdown and cancellation are signalled with events,
+    so no claim can be dropped between a thread and a coroutine.
+    """
 
     def __init__(
         self,
@@ -88,12 +94,15 @@ class AgentHub:
             raise ValueError("db_threads must be positive")
         if poll_interval_s <= 0:
             raise ValueError("poll_interval_s must be positive")
+        if task_timeout_s is not None and task_timeout_s <= 0:
+            raise ValueError("task_timeout_s must be positive")
         self.queue = queue
         self.poll_interval_s = poll_interval_s
         self._task_timeout_s = task_timeout_s
-        self._cancel_inflight = False
         self.stats = HubStats()
+        self._db_threads = db_threads
         self._db = ThreadPoolExecutor(db_threads, thread_name_prefix="hub-db")
+        self._db_idents: set[int] = set()
         self._work_threads = work_threads
         self._work: ThreadPoolExecutor | None = None
         self._agents: dict[str, _Agent] = {}
@@ -106,8 +115,13 @@ class AgentHub:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._wake: asyncio.Event | None = None
         self._stop: asyncio.Event | None = None
+        self._cancel: asyncio.Event | None = None
+        self._stop_requested = False
+        self._cancel_requested = False
+        self._started = False
         self._lock = threading.Lock()
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._drains: set[asyncio.Task[None]] = set()
+        self._runs: set[asyncio.Task[None]] = set()
 
     # -- registration and hints -----------------------------------------
 
@@ -116,6 +130,8 @@ class AgentHub:
     ) -> None:
         """Register one agent. ``fn(task)`` may be sync or ``async``; its return
         value (str) is the ACK outcome, an exception becomes ``error:<exc>``."""
+        if self._started:
+            raise RuntimeError("register() must be called before run()")
         if agent_id in self._agents:
             raise ValueError(f"duplicate agent id: {agent_id}")
         if not projects:
@@ -132,23 +148,66 @@ class AgentHub:
             loop.call_soon_threadsafe(wake.set)
 
     def stop(self, *, cancel_inflight: bool = False) -> None:
-        """Stop polling. In-flight tasks finish and ACK, unless ``cancel_inflight``:
-        then they are cancelled and their claims released (fenced) at once."""
-        loop, stop = self._loop, self._stop
-        if loop is not None and stop is not None:
-            self._cancel_inflight = cancel_inflight
-            loop.call_soon_threadsafe(stop.set)
-            loop.call_soon_threadsafe(self._wake.set)  # type: ignore[union-attr]
+        """Stop polling; thread-safe, may be called before :meth:`run`.
+
+        New claims stop at once; a claim already taken but not yet handed to its
+        agent is released. In-flight agent work finishes and ACKs, unless
+        ``cancel_inflight``: then async work is cancelled and its claim released
+        (fenced). An ACK already in progress is never interrupted.
+        """
+        with self._lock:
+            self._stop_requested = True
+            self._cancel_requested = self._cancel_requested or cancel_inflight
+            loop = self._loop
+        if loop is not None:
+            loop.call_soon_threadsafe(self._signal)
+
+    def _signal(self) -> None:
+        if self._cancel_requested and self._cancel is not None:
+            self._cancel.set()
+        if self._stop is not None:
+            self._stop.set()
+        if self._wake is not None:
+            self._wake.set()
 
     # -- bounded database access ------------------------------------------
 
+    def _in_db_thread(self, fn: Callable[..., Any], args: tuple[Any, ...]) -> Any:
+        self._db_idents.add(threading.get_ident())
+        return fn(*args)
+
     def db(self, fn: Callable[..., Any], *args: Any) -> Awaitable[Any]:
         """Run ``fn(*args)`` on a DB thread (its thread-local connection)."""
-        return asyncio.get_running_loop().run_in_executor(self._db, fn, *args)
+        return asyncio.get_running_loop().run_in_executor(
+            self._db, self._in_db_thread, fn, args
+        )
 
     def db_blocking(self, fn: Callable[..., Any], *args: Any) -> Any:
         """Same as :meth:`db` for a work thread; blocks until done."""
-        return self._db.submit(fn, *args).result()
+        return self._db.submit(self._in_db_thread, fn, args).result()
+
+    def _close_db_threads(self) -> None:
+        """Close every DB thread's connection, then stop the pool."""
+        n = len(self._db_idents)
+        if n:
+            barrier = threading.Barrier(n)
+
+            def close_mine() -> None:
+                self.queue.close_thread()
+                barrier.wait(timeout=10)  # one job per thread: nobody takes two
+
+            for fut in [self._db.submit(close_mine) for _ in range(n)]:
+                fut.result()
+        self._db.shutdown(wait=True)
+
+    def _hook(self, fn: Callable[..., None] | None, *args: Any) -> None:
+        """Call an observer; its failure must never affect a claim."""
+        if fn is None:
+            return
+        try:
+            fn(*args)
+        except Exception as exc:  # noqa: BLE001
+            self.stats.err("hook:" + type(exc).__name__)
 
     # -- main loop -----------------------------------------------------------
 
@@ -171,30 +230,42 @@ class AgentHub:
         return self._work
 
     async def run(self, *, timeout_s: float | None = None) -> None:
-        """Poll until :meth:`stop` or ``timeout_s``; in-flight work finishes."""
-        self._loop = asyncio.get_running_loop()
-        self._wake = asyncio.Event()
-        self._stop = asyncio.Event()
+        """Poll until :meth:`stop` or ``timeout_s``; then shut down in order.
+
+        Shutdown: no new claims; in-flight claims are released or handed to
+        their agents; agent work finishes (or is cancelled and released);
+        then DB-thread connections are closed. Single use per instance.
+        """
+        with self._lock:
+            if self._started:
+                raise RuntimeError("AgentHub.run() can be called only once")
+            self._started = True
+            self._loop = asyncio.get_running_loop()
+            self._wake = asyncio.Event()
+            self._stop = asyncio.Event()
+            self._cancel = asyncio.Event()
+            if self._stop_requested:
+                self._signal()
         deadline = None if timeout_s is None else time.monotonic() + timeout_s
         try:
             while not self._stop.is_set():
                 if deadline is not None and time.monotonic() >= deadline:
                     break
+                self._wake.clear()  # before the tick: a hint set during it survives
                 await self._tick()
-                self._wake.clear()
                 try:
                     await asyncio.wait_for(self._wake.wait(), self.poll_interval_s)
                 except asyncio.TimeoutError:
                     pass
         finally:
-            if self._tasks:
-                if self._cancel_inflight:
-                    for t in self._tasks:
-                        t.cancel()
-                await asyncio.gather(*self._tasks, return_exceptions=True)
-            self._db.shutdown(wait=True)
+            self._stop.set()
+            while self._drains:  # a claim in flight finishes and is released
+                await asyncio.gather(*list(self._drains), return_exceptions=True)
+            while self._runs:  # no drain is left, so nothing new is spawned
+                await asyncio.gather(*list(self._runs), return_exceptions=True)
             if self._work is not None:
                 self._work.shutdown(wait=True)
+            self._close_db_threads()
 
     async def _tick(self) -> None:
         self.stats.ticks += 1
@@ -217,12 +288,13 @@ class AgentHub:
                 and self._blocked_until.get(project, 0.0) <= now
             ):
                 self._draining.add(project)
-                self._spawn(self._drain(project, n))
+                self._spawn(self._drain(project, n), self._drains)
 
-    def _spawn(self, coro: Awaitable[None]) -> None:
+    @staticmethod
+    def _spawn(coro: Awaitable[None], group: set[asyncio.Task[None]]) -> None:
         task = asyncio.ensure_future(coro)
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        group.add(task)
+        task.add_done_callback(group.discard)
 
     async def _drain(self, project: str, pending: int) -> None:
         """Claim for one inbox, one attempt at a time, for at most ``pending`` rows.
@@ -230,11 +302,14 @@ class AgentHub:
         Serial per inbox: the first claim that finds nothing ready (dependencies,
         a lost race, or an over-reported count) ends the attempt, so a stale
         count costs one claim per interval, not one per idle agent. Inboxes are
-        drained concurrently. Agents rotate so none is starved.
+        drained concurrently. Agents rotate so none is starved. Never cancelled:
+        a claim returned by a DB thread is always handed on or released here.
         """
         try:
             agents = self._subs[project]
             for _ in range(pending):
+                if self._stop.is_set():  # type: ignore[union-attr]
+                    return
                 agent = next((a for a in agents if not a.busy), None)
                 if agent is None:
                     return
@@ -245,19 +320,25 @@ class AgentHub:
                 t0 = time.perf_counter()
                 try:
                     task = await self.db(self.queue.claim, agent.id, project)
-                    if self._on_attempt is not None:
-                        self._on_attempt(time.perf_counter() - t0, task is not None)
                 except Exception as exc:  # noqa: BLE001
                     agent.busy = False
                     self.stats.err("claim:" + type(exc).__name__)
                     return
+                self._hook(self._on_attempt, time.perf_counter() - t0, task is not None)
                 if task is None:
                     agent.busy = False
                     self.stats.empty_claims += 1
                     self._blocked_until[project] = time.monotonic() + self.poll_interval_s
                     return
                 self.stats.claims += 1
-                self._spawn(self._run_task(agent, task))
+                if self._stop.is_set():  # type: ignore[union-attr]
+                    # Claimed after stop was requested: no agent ever saw it.
+                    try:
+                        await self._release(task)
+                    finally:
+                        agent.busy = False
+                    return
+                self._spawn(self._run_task(agent, task), self._runs)
         finally:
             self._draining.discard(project)
 
@@ -275,55 +356,77 @@ class AgentHub:
             self.stats.err("release:" + type(exc).__name__)
 
     async def _run_task(self, agent: _Agent, task: Task) -> None:
-        released = False
+        acked = False
         try:
-            if self._on_claim is not None:
-                self._on_claim(task, agent.id)
-            try:
-                if inspect.iscoroutinefunction(agent.fn):
-                    work: Awaitable[Any] = agent.fn(task)
-                else:
-                    work = asyncio.get_running_loop().run_in_executor(
-                        self._work_pool(), agent.fn, task
-                    )
-                outcome = await asyncio.wait_for(work, self._task_timeout_s)
-            except asyncio.TimeoutError:
-                # No result: give the task back now (fenced) so another agent
-                # retries it; a sync function's thread cannot be interrupted and
-                # its late result is discarded.
-                self.stats.timeouts += 1
-                await self._release(task)
+            self._hook(self._on_claim, task, agent.id)
+            outcome = await self._work_phase(agent, task)
+            if outcome is None:  # timed out or cancelled: already released
                 return
-            except asyncio.CancelledError:
-                await asyncio.shield(self._release(task))
-                raise
-            except Exception as exc:  # noqa: BLE001
-                outcome = f"error:{exc}"
-            status = "error"
-            for _ in range(3):  # same retry budget as the per-agent harness loop
-                try:
-                    await self.db(
-                        lambda: self.queue.done(
-                            agent.id, task.id, str(outcome), claim=task.claim
-                        )
-                    )
-                    self.stats.done += 1
-                    status = "ok"
-                except PermissionError:
-                    self.stats.stale_acks += 1
-                    status = "stale"
-                except sqlite3.OperationalError as exc:
-                    self.stats.err("done:" + type(exc).__name__)
-                    continue
-                except Exception as exc:  # noqa: BLE001
-                    self.stats.err("done:" + type(exc).__name__)
-                break
-            if self._on_done is not None:
-                self._on_done(task, agent.id, status)
-            released = True
+            status = await self._ack_phase(agent, task, outcome)
+            self._hook(self._on_done, task, agent.id, status)
+            acked = True
         finally:
             agent.busy = False
-            if released:
+            if acked:
                 # The ACK may unblock dependents and this agent is free again.
                 self._blocked_until.clear()
                 self._wake.set()  # type: ignore[union-attr]
+
+    async def _work_phase(self, agent: _Agent, task: Task) -> str | None:
+        """Run the agent function. Returns the outcome, or ``None`` after a release.
+
+        A timeout is decided here (nothing finished in time), never from the
+        exception type: an agent that raises ``TimeoutError`` is an error outcome.
+        """
+        loop = asyncio.get_running_loop()
+        if inspect.iscoroutinefunction(agent.fn):
+            work: asyncio.Future[Any] = asyncio.ensure_future(agent.fn(task))
+        else:
+            work = asyncio.ensure_future(
+                loop.run_in_executor(self._work_pool(), agent.fn, task)
+            )
+        cancel = asyncio.ensure_future(self._cancel.wait())  # type: ignore[union-attr]
+        try:
+            done, _ = await asyncio.wait(
+                {work, cancel},
+                timeout=self._task_timeout_s,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+        finally:
+            cancel.cancel()
+        if work in done:
+            try:
+                return str(work.result())
+            except Exception as exc:  # noqa: BLE001
+                return f"error:{exc}"
+            except BaseException as exc:  # noqa: BLE001  (cancelled agent coroutine)
+                return f"error:{type(exc).__name__}"
+        # Not finished: hub cancelled, or the task timed out. Give the claim back
+        # now (fenced); a sync function's thread cannot be interrupted and its
+        # late result is discarded.
+        if not self._cancel.is_set():  # type: ignore[union-attr]
+            self.stats.timeouts += 1
+        work.cancel()
+        await asyncio.gather(work, return_exceptions=True)
+        await self._release(task)
+        return None
+
+    async def _ack_phase(self, agent: _Agent, task: Task, outcome: str) -> str:
+        status = "error"
+        for _ in range(3):  # same retry budget as the per-agent harness loop
+            try:
+                await self.db(
+                    lambda: self.queue.done(agent.id, task.id, outcome, claim=task.claim)
+                )
+                self.stats.done += 1
+                status = "ok"
+            except PermissionError:
+                self.stats.stale_acks += 1
+                status = "stale"
+            except sqlite3.OperationalError as exc:
+                self.stats.err("done:" + type(exc).__name__)
+                continue
+            except Exception as exc:  # noqa: BLE001
+                self.stats.err("done:" + type(exc).__name__)
+            break
+        return status

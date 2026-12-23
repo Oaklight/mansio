@@ -384,3 +384,211 @@ def test_scoped_scan_queries_use_the_inbox_index_and_ignore_history(tmp_path: Pa
     time.sleep(1.1)
     with Mailbox(str(db)) as mb:
         assert mb.expired_recipients(["p", "hist"]) == {"p"}
+
+
+# -- review fixes (exact-head review of 215ff38d) ----------------------------
+
+import pytest  # noqa: E402
+
+
+def _statuses(db: Path) -> list[tuple[str, str]]:
+    with Mailbox(str(db)) as mb:
+        return sorted((m.id, m.status) for m in mb.list_messages())
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_stop_during_inflight_claim_leaves_no_claimed_task(tmp_path: Path, cancel: bool) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    for i in range(5):
+        _add(q, f"t{i}", "p")
+    real = q.claim
+    in_claim = threading.Event()
+
+    def slow_claim(agent: str, project: str):
+        in_claim.set()
+        time.sleep(0.3)
+        return real(agent, project)
+
+    q.claim = slow_claim  # type: ignore[method-assign]
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+
+    async def fn(task: Task) -> str:
+        await asyncio.sleep(0.01)
+        return "ok"
+
+    for i in range(3):
+        hub.register(f"a{i}", ["p"], fn)
+
+    async def main() -> None:
+        runner = asyncio.ensure_future(hub.run(timeout_s=10))
+        while not in_claim.is_set():
+            await asyncio.sleep(0.005)
+        hub.stop(cancel_inflight=cancel)
+        await runner
+
+    asyncio.run(main())
+    assert "claimed" not in {st for _, st in _statuses(db)}
+    assert hub.stats.claims == hub.stats.done + hub.stats.released
+
+
+def test_agent_raising_timeouterror_is_acked_as_error_not_released(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    _add(q, "t0", "p")
+    calls: list[int] = []
+
+    async def fn(task: Task) -> str:
+        calls.append(1)
+        raise TimeoutError("upstream socket timeout")
+
+    for kw in ({}, {"task_timeout_s": 5.0}):
+        hub = AgentHub(MailboxQueue(db, lease_ms=60000), db_threads=1, poll_interval_s=0.01, **kw)
+        hub.register("a", ["p"], fn)
+        if kw:
+            _add(q, "t1", "p")
+        _run(hub, lambda: hub.stats.done >= 1)
+        assert hub.stats.timeouts == 0 and hub.stats.released == 0
+    assert len(calls) == 2  # run once per task, never retried
+    with Mailbox(str(db)) as mb:
+        assert mb.get("t0").result == "error:upstream socket timeout"
+
+
+def test_db_thread_connections_are_closed_and_bounded(tmp_path: Path, monkeypatch) -> None:
+    opened: list[str] = []
+    closed: list[str] = []
+    real_init, real_close = Mailbox.__init__, Mailbox.close
+
+    def init(self, *a, **k):
+        real_init(self, *a, **k)
+        opened.append(threading.current_thread().name)
+
+    def close(self):
+        closed.append(threading.current_thread().name)
+        real_close(self)
+
+    q = MailboxQueue(tmp_path / "m.db", lease_ms=5000)
+    for i in range(30):
+        _add(q, f"t{i}", f"p{i % 10}")
+    monkeypatch.setattr(Mailbox, "__init__", init)
+    monkeypatch.setattr(Mailbox, "close", close)
+    hub = AgentHub(q, db_threads=3, poll_interval_s=0.01)
+
+    async def fn(task: Task) -> str:
+        await asyncio.sleep(0.01)
+        return "x"
+
+    for i in range(40):  # 40 agents, but at most 3 hub connections
+        hub.register(f"a{i}", [f"p{i % 10}"], fn)
+    _run(hub, lambda: hub.stats.done == 30)
+    hub_opens = [n for n in opened if n.startswith("hub-db")]
+    assert 1 <= len(hub_opens) <= 3
+    assert sorted(n for n in closed if n.startswith("hub-db")) == sorted(hub_opens)
+
+
+def test_hook_exceptions_never_leak_a_claim(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=60000)
+    _add(q, "t0", "p")
+
+    def boom(*a):
+        raise RuntimeError("hook")
+
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01,
+                   on_claim_attempt=boom, on_claim=boom, on_done=boom)
+
+    async def fn(task: Task) -> str:
+        return "ok"
+
+    hub.register("a", ["p"], fn)
+    _run(hub, lambda: hub.stats.done == 1)
+    assert _statuses(db) == [("t0", "acked")]
+    assert hub.stats.errors.get("hook:RuntimeError") == 3
+
+
+def test_run_is_single_use_stop_before_run_and_register_after_run(tmp_path: Path) -> None:
+    q = MailboxQueue(tmp_path / "m.db", lease_ms=5000)
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+
+    async def fn(task: Task) -> str:
+        return "x"
+
+    hub.register("a", ["p"], fn)
+    hub.stop()  # before run(): run() returns at once
+    t0 = time.monotonic()
+    asyncio.run(hub.run(timeout_s=30))
+    assert time.monotonic() - t0 < 5
+    with pytest.raises(RuntimeError):
+        asyncio.run(hub.run(timeout_s=1))
+    with pytest.raises(RuntimeError):
+        hub.register("b", ["p"], fn)
+
+
+def test_claims_are_serial_per_inbox_and_agents_rotate(tmp_path: Path) -> None:
+    db = tmp_path / "m.db"
+    q = MailboxQueue(db, lease_ms=20000)
+    real = q.claim
+    live: dict[str, int] = {}
+    peak: dict[str, int] = {}
+    lock = threading.Lock()
+
+    def tracked(agent: str, project: str):
+        with lock:
+            live[project] = live.get(project, 0) + 1
+            peak[project] = max(peak.get(project, 0), live[project])
+        time.sleep(0.003)
+        try:
+            return real(agent, project)
+        finally:
+            with lock:
+                live[project] -= 1
+
+    q.claim = tracked  # type: ignore[method-assign]
+    by_agent: dict[str, int] = {}
+    hub = AgentHub(q, db_threads=4, poll_interval_s=0.01)
+
+    async def fn(task: Task) -> str:
+        return "x"
+
+    async def one(aid: str) -> None:
+        pass
+
+    for i in range(3):
+        aid = f"a{i}"
+
+        async def f(task: Task, aid=aid) -> str:
+            by_agent[aid] = by_agent.get(aid, 0) + 1
+            return "x"
+
+        hub.register(aid, ["p", "q"], f)
+    for i in range(30):
+        _add(q, f"t{i}", "p" if i % 2 else "q")
+    _run(hub, lambda: hub.stats.done == 30)
+    assert max(peak.values()) == 1  # never two concurrent claims for one inbox
+
+
+def test_idle_agents_take_turns(tmp_path: Path) -> None:
+    """Tasks arrive one at a time while all agents are idle: service rotates."""
+    q = MailboxQueue(tmp_path / "m.db", lease_ms=5000)
+    by_agent: dict[str, int] = {}
+    hub = AgentHub(q, db_threads=1, poll_interval_s=0.01)
+    for i in range(3):
+        aid = f"a{i}"
+
+        async def f(task: Task, aid=aid) -> str:
+            by_agent[aid] = by_agent.get(aid, 0) + 1
+            return "x"
+
+        hub.register(aid, ["p"], f)
+
+    async def main() -> None:
+        runner = asyncio.ensure_future(hub.run(timeout_s=20))
+        for i in range(9):
+            await asyncio.get_running_loop().run_in_executor(None, _add, q, f"t{i}", "p")
+            while hub.stats.done < i + 1:
+                await asyncio.sleep(0.005)
+        hub.stop()
+        await runner
+
+    asyncio.run(main())
+    assert by_agent == {"a0": 3, "a1": 3, "a2": 3}

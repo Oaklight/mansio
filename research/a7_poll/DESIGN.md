@@ -5,7 +5,7 @@ Status: implementation `已完成`, local unit tests `已验证`; lambda10 evide
 ## What changes
 Thread-per-agent polling (one thread + one SQLite connection + several queries per agent per interval) is replaced, for
 callers that opt in, by one poller and `db_threads` connections:
-- one tick = `Mailbox.pending_counts()` (one read-only `GROUP BY`) + `has_expired_claims()` (+ `recover_expired()` when true);
+- one tick = `Mailbox.pending_counts(recipients)` + `Mailbox.expired_recipients(recipients)` over the hub's subscribed inboxes only (index seeks on `(recipient, status)`; cost follows pending rows, not table size or history), then `recover_expired(recipient=r)` for each inbox with an expired lease;
 - per inbox with pending rows, claims run **serially** (`_drain`), at most `pending` attempts; the first claim that finds
   nothing ready ends the attempt and the inbox is not retried before the next interval;
 - all DB calls (scan, claim, ACK, release) run on `db_threads` threads, each with one `Mailbox` (via `MailboxQueue`'s
@@ -18,9 +18,9 @@ Not changed here: write admission (`_begin_immediate`), PRAGMAs, SQL bodies (oth
 ## Review questions -> behaviour -> test
 | question | behaviour | test |
 |---|---|---|
-| agent function raises | ACKed as `error:<exc>` (same as `BipartiteScheduler`); not released | `test_agent_exception_acks_error_outcome` |
+| agent raises (incl. builtin `TimeoutError`) | ACKed as `error:<exc>` (same as `BipartiteScheduler`); not released | `test_agent_exception_acks_error_outcome` |
 | agent task cancelled / hub stopped with `cancel_inflight=True` | claim released at once through fenced `release`; old receipt's ACK is rejected | `test_cancel_inflight_releases_claim_and_fences_old_receipt` |
-| hub shutdown, claims in flight (default) | in-flight tasks finish and ACK before `run()` returns; pools shut down | `test_default_shutdown_lets_inflight_task_finish_and_ack`, `test_many_agents_few_connections_and_dependency_order` (no thread left) |
+| hub shutdown, claims in flight (default) | claims still being taken are released; running agents finish and ACK before `run()` returns; DB-thread connections are closed, then the pools stop (no `Task.cancel` is used) | `test_default_shutdown_lets_inflight_task_finish_and_ack`, `test_many_agents_few_connections_and_dependency_order` (no thread left) |
 | agent hard crash / process kill | lease expiry; recovered by the scan; stale ACK rejected | `test_expired_lease_is_recovered_and_stale_ack_fenced` |
 | async agent timeout (`task_timeout_s`) | claim released (fenced), another attempt retries; late result of a sync thread is discarded | `test_async_timeout_releases_and_another_agent_retries` |
 | fairness with `db_threads` < busy agents | DB executor is FIFO; agents rotate within an inbox; no inbox starved | `test_fairness_with_fewer_db_threads_than_busy_agents` |
@@ -31,8 +31,8 @@ Not changed here: write admission (`_begin_immediate`), PRAGMAs, SQL bodies (oth
 | dependency isolation | readiness is still checked per scanned row via `acked_ids`; dependent never claimed early | `test_many_agents_few_connections_and_dependency_order` |
 
 Known limits: a sync agent function cannot be interrupted (its thread runs to completion; the result is discarded after a
-timeout); `cancel_inflight` cancels only async functions' tasks. The scan is `GROUP BY` over the inbox index, so its cost
-grows with total rows (incl. acked history); measured at H=0 and H=20N in the A7 cells. No back-pressure on the number of
+timeout); `cancel_inflight` cancels only async functions' tasks. The scan is scoped to the hub's own inboxes (index seeks), so its cost does not grow with acked history
+(`test_scoped_scan_queries_use_the_inbox_index_and_ignore_history`); the remaining hub CPU cost is not identified (see RESULTS.md). No back-pressure on the number of
 simultaneously busy agents beyond the work pool size. Hub-level delivery is at-least-once (lease expiry), not exactly-once.
 
 ## Measurement plan (frozen before data; preregistered thresholds in `research/a7_perf/PREREGISTRATION.md`)
@@ -60,3 +60,12 @@ in a thread per agent; this is the point of the comparison (waiting agents hold 
   `tests/test_architecture_boundaries.py::test_production_modules_do_not_import_research_or_fcntl` forbids that in `src/`. It is in the
   tables as the matched baseline only. The hub is the production-viable route (no OS locks, `Mailbox` unchanged) to N>=512 in a
   form that does not need a thread and a connection per agent.
+
+## Shutdown and failure invariants (after review of `215ff38d`)
+Every claim returned by a DB thread is handed to one `_run_task` in the same loop step; that coroutine ends in an ACK or a fenced release.
+`stop()` (before or during `run()`, optionally `cancel_inflight`) sets events; drains are never cancelled, so a claim in flight is released
+(`test_stop_during_inflight_claim_leaves_no_claimed_task`). An ACK in progress is never interrupted. A timeout is decided by waiting on the
+work with a deadline, not by exception type (`test_agent_raising_timeouterror_is_acked_as_error_not_released`). Observer hooks cannot affect a claim
+(`test_hook_exceptions_never_leak_a_claim`). Each DB thread closes its connection before the pool stops, and connections never exceed `db_threads`
+(`test_db_thread_connections_are_closed_and_bounded`). `run()` is single use; `register()` after `run()` is an error (`test_run_is_single_use_stop_before_run_and_register_after_run`).
+Per-inbox claims are serial and idle agents rotate (`test_claims_are_serial_per_inbox_and_agents_rotate`, `test_idle_agents_take_turns`).

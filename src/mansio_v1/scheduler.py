@@ -53,6 +53,13 @@ class MailboxQueue:
             self._local.mbox = Mailbox(str(self.db_path))
         return self._local.mbox  # type: ignore[no-any-return]
 
+    def close_thread(self) -> None:
+        """Close the calling thread's mailbox connection, if it opened one."""
+        mbox = getattr(self._local, "mbox", None)
+        if mbox is not None:
+            del self._local.mbox
+            mbox.close()
+
     def add(self, task: Task) -> str:
         body = json.dumps({"title": task.title, "payload": task.payload, "requires": task.requires})
         self._mbox().enqueue(task.project_id, body, sender=task.project_id, message_id=task.id)
