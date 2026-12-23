@@ -80,3 +80,10 @@ Reviewer: fresh read-only opus agent (diff + contracts only). Reviewer-reported;
 - Should-fix: pin budget=8 with a test (7 lost chunks + free row in chunk 8 -> claimed; 8 lost -> None); tie `_CHUNK==_MAX_RACES` (scheduler.py:133). Nits: peek_pending docstring; ruff format pre-existing; head reads up to 8 chunks (64 rows) per all-lost poll vs base.
 - Not verified: benchmarks, wall time, lambda10.
 - Evidence scope: X1/X4/X3(N=128) numbers were measured on 39254803 (same executed path without a lost race). Standalone X2 not met. Merge is the owner's call.
+
+## REVIEW: batch #660 (nits follow-up to #657), head ee2d9d20 — PASS (2026-12-23)
+Reviewer: fresh read-only opus agent. Reviewer-reported; coordinator did not re-run (`未验证`).
+- src AST equal to main modulo docstrings and one class-level assert; import OK under python, -O, -OO; mutating `_CHUNK`/`_MAX_RACES` alone makes import raise (not under -O).
+- New budget test deterministic (20/20); `_MAX_GROUPS` 1/2/7/9 all killed (9 only via the behaviour check, as designed).
+- 239 passed 1 skipped; arch tests 6/6; ruff clean. Nits only (comment wording, redundant pin line, `victim in ids` assert).
+- Not verified: CI, Python 3.11-3.13, mypy, load.
