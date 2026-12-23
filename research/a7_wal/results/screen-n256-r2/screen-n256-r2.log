@@ -1,0 +1,45 @@
+06:41:06 cache64 n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=92.3 peak5=135.6 wait_p95=1719ms
+  CELL FAILED rc=0 outputs=0
+06:41:56 ac4000 n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=90.3 peak5=136.4 wait_p95=1838ms
+  CELL FAILED rc=0 outputs=0
+06:42:47 ac16000 n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=89.2 peak5=135.6 wait_p95=1688ms
+  CELL FAILED rc=0 outputs=0
+06:43:38 cache256 n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=92.5 peak5=137.0 wait_p95=1689ms
+  CELL FAILED rc=0 outputs=0
+06:44:29 stock n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=91.7 peak5=136.0 wait_p95=1655ms
+  CELL FAILED rc=0 outputs=0
+06:45:19 ckthread64 n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=89.3 peak5=136.6 wait_p95=1737ms
+  CELL FAILED rc=0 outputs=0
+06:46:11 ckthread16 n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=92.2 peak5=136.4 wait_p95=1779ms
+  CELL FAILED rc=0 outputs=0
+06:47:01 base n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=90.1 peak5=135.4 wait_p95=1713ms
+  CELL FAILED rc=0 outputs=0
+06:47:53 partial n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=92.0 peak5=137.4 wait_p95=1763ms
+  CELL FAILED rc=0 outputs=0
+06:48:43 jsl64 n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=89.5 peak5=136.0 wait_p95=1687ms
+  CELL FAILED rc=0 outputs=0
+06:49:35 sync_normal n=256 h=20 seed=20261201
+run mansio-n256-h20-uniform-k8-nofault-s20261201
+  -> ok drained verified=3072 tps=90.6 peak5=134.8 wait_p95=1587ms
+  CELL FAILED rc=0 outputs=0
+FAILED CELLS: [('cache64', 256, 20, 20261201, 0), ('ac4000', 256, 20, 20261201, 0), ('ac16000', 256, 20, 20261201, 0), ('cache256', 256, 20, 20261201, 0), ('stock', 256, 20, 20261201, 0), ('ckthread64', 256, 20, 20261201, 0), ('ckthread16', 256, 20, 20261201, 0), ('base', 256, 20, 20261201, 0), ('partial', 256, 20, 20261201, 0), ('jsl64', 256, 20, 20261201, 0), ('sync_normal', 256, 20, 20261201, 0)]
