@@ -1,0 +1,94 @@
+"""Cross-process FIFO slot semaphore built on flock (no daemon). Used for the oracle slots and for the global
+in-flight model-request limiter. A holder that dies releases its slot (kernel drops the flock); a waiter that dies
+leaves a ticket file that the others reap (dead pid)."""
+
+from __future__ import annotations
+
+import fcntl
+import os
+import time
+from pathlib import Path
+
+
+class Held:
+    def __init__(self, fd, index: int, waited_s: float):
+        self._fd, self.index, self.waited_s = fd, index, waited_s
+
+    def release(self) -> None:
+        if self._fd is not None:
+            try:
+                fcntl.flock(self._fd, fcntl.LOCK_UN)
+            finally:
+                self._fd.close()
+                self._fd = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.release()
+
+
+class FileSlots:
+    def __init__(self, root: str | Path, n: int, name: str = "slots", poll_s: float = 0.004):
+        if n < 1:
+            raise ValueError("slots must be >= 1")
+        self.n, self.poll_s = n, poll_s
+        self.dir = Path(root) / name
+        self.tickets = self.dir / "tickets"
+        self.tickets.mkdir(parents=True, exist_ok=True)
+        self.counter = self.dir / "counter"
+
+    def _next_ticket(self) -> int:
+        with open(self.counter, "a+") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.seek(0)
+            s = f.read().strip()
+            n = int(s) if s else 0
+            f.seek(0)
+            f.truncate()
+            f.write(str(n + 1))
+            return n
+
+    def _reap_dead(self) -> None:
+        for t in self.tickets.iterdir():
+            try:
+                pid = int(t.read_text() or 0)
+            except (OSError, ValueError):
+                continue
+            if pid and pid != os.getpid():
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    t.unlink(missing_ok=True)
+                except PermissionError:
+                    pass
+
+    def acquire(self, timeout: float | None = None) -> Held:
+        t0 = time.time()
+        tid = f"{self._next_ticket():012d}"
+        tf = self.tickets / tid
+        tf.write_text(str(os.getpid()))
+        n_poll = 0
+        try:
+            while True:
+                n_poll += 1
+                if n_poll % 50 == 0:
+                    self._reap_dead()
+                names = sorted(os.listdir(self.tickets))
+                if names and names[0] == tid:
+                    for i in range(self.n):
+                        fd = open(self.dir / f"slot{i}", "a")
+                        try:
+                            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        except BlockingIOError:
+                            fd.close()
+                            continue
+                        tf.unlink(missing_ok=True)
+                        return Held(fd, i, time.time() - t0)
+                if timeout is not None and time.time() - t0 > timeout:
+                    raise TimeoutError("slot wait timeout")
+                time.sleep(self.poll_s)
+        except BaseException:
+            tf.unlink(missing_ok=True)
+            raise
