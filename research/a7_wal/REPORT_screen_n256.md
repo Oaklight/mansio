@@ -35,7 +35,7 @@ All 11 cells: drained, 3072/3072 verified, 0 wrong results, 0 dependency violati
 ## Reading (inference from one seed; no variant reaches the preregistered 20% bar)
 - COMMIT is cheap on this host: mean 0.49 ms, worst 5.4 ms in `base`, no commit at or above 50 ms in any variant. With the default `wal_autocheckpoint`, the WAL
   stays near 4 MB at N=256, H=20N, so the in-commit checkpoint tail is small. There is no checkpoint tail to remove at this scale.
-- Larger checkpoint intervals (ac4000, ac16000) and a checkpointer thread (ckthread16/64) make the WAL 3.7x larger (15-16 MB vs 4.25 MB) and buy nothing: same
+- Larger checkpoint intervals (ac4000, ac16000) and a checkpointer thread (ckthread16/64) make the WAL 3.6-3.7x larger (15.2-15.8 MB vs 4.25 MB) and buy nothing: same
   tps, no better tail (claim-hit p99 466 to 594 ms vs 466, within the noise floor). Negative result; the thread variants reported 0 checkpoint runs because the
   16 MB trigger sits at the edge of observed sizes (a checkpoint thread never fired), so these arms mostly equal `ac0` and are not a test of an active checkpointer.
 - Cache size: `cache64` lowers summed shard RSS 327 to 312 MB (-4.6%), `cache256` no change. Below the 20% bar. Connection count (256 per tree) dominates, not page cache.
@@ -61,3 +61,15 @@ is unchanged. Open limits: one seed, one host window, N=256 only, `ckthread` arm
 ## Protocol as run (no deviation except the listed bug fixes)
 `research/a7_wal/PREREGISTRATION.md` plus Amendment 1; cells shuffled with seed 20261223; seed 20261201; N=256, H=20N, poll 20 ms, lease 8 s, `mansio` system, shards K=8, cap 150 s.
 Deviations: (a) N=512 screening dropped before running (coordinator evidence); (b) H=0 and 3-seed confirmation not run because no variant passed the screen; (c) suite checker bugs described above, fixed in `e8f2e0d1` and `4de4b318`, never affected cell execution.
+
+## Review addenda (independent exact-head review of `e7bba971`, verdict PASS with nits; all numbers above were re-derived from the raw JSONs by the reviewer)
+- `ac4000`, `ac16000`, `ckthread16`, `ckthread64`: WAL p50 = p99 = max (15.2-15.8 MB), below the 4000-page (~16.4 MB) and 16 MB triggers, so **none of the four arms ever checkpointed**.
+  They test "no checkpoint at all", not a tuned checkpoint policy. The WAL metric is a file-size high-water mark (the WAL file does not shrink), so it measures peak size, not run-time growth.
+- `jsl64`: `journal_size_limit` = 64 MiB while the WAL peaked at 4.2 MB, so it cannot truncate anything; the arm is null by construction.
+- Noise: single-seed claim-hit p99 ranges 383-594 ms across arms, including `sync_normal`. Its -18% p99 and `ac4000`'s +27% p99 are both inside that range and are not signal. The
+  `sync_normal` commit-mean drop (0.12 vs 0.49 ms) is the only effect larger than the noise and is a diagnostic about fsync cost, not a candidate. The p99 values look bucketed (coarse histogram; inference, not checked in code).
+- Commit p99/p999 columns in the cell JSONs are degenerate: commits under the 2 ms sampling floor count as 0, so only mean and max are used. `ckthread64` (30.2 ms) and `cache256` (14.2 ms) show larger single max commits without any checkpoint
+  having run, which also points to host noise rather than a policy effect.
+- Preregistration references: `research/a7_perf/PROFILE.md` and `research/a7_perf/PREREGISTRATION.md` (X1-X4) live on branch `perf/v1-mailbox-writelock-20261223` (commits `1d0b20b4`, `a8e0e995`), not on main.
+  **Amendment 2 (written after seeing the profile, before any a7-wal data, recorded here for completeness):** N=512 screening was dropped because the coordinator's profile showed a write-admission collapse and its wlock v2 run drained N=512 with the same FULL/WAL settings. This changes the primary-metric scope from N=512+256 to N=256.
+- `INVALID-modulenotfound-screen-n512.log` and `screen1`/`screen2` logs are empty files from queued launches that failed or were cancelled; they are kept as failed-launch records.

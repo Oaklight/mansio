@@ -1,6 +1,6 @@
 """Interleaved A/B driver for the A7 WAL study (lambda10 only).
 
-    python -m research.v1_scale.a7.suite --out DIR --variants base,ac4000 --ns 512 \
+    python -m research.a7_wal.suite --out DIR --variants base,ac4000 --ns 512 \
         --hs 20 --seeds 1 [--dry-run]
 
 Cells of all variants are shuffled with a fixed seed so drift hits every variant alike.
@@ -27,6 +27,10 @@ def plan(variants, ns, hs, seeds, order_seed=20261223):
     ]
     random.Random(order_seed).shuffle(cells)
     return cells
+
+
+def out_glob(n, h, s):
+    return f"mansio-n{n}-h{h}-*-s{s}*.json"
 
 
 def cell_cmd(py, cpus, n, s, h, d):
@@ -86,7 +90,7 @@ def main() -> None:
             continue
         d.mkdir(parents=True, exist_ok=True)
         r = subprocess.run(cell_cmd(sys.executable, a.cpus, n, s, h, d), cwd=REPO, env=cell_env(v))
-        got = sorted(d.glob(f"mansio-n{n}-h{h}-*-s{s}*.json"))
+        got = sorted(d.glob(out_glob(n, h, s)))
         if r.returncode or not got:
             failures.append((v, n, h, s, r.returncode))
             print(f"  CELL FAILED rc={r.returncode} outputs={len(got)}", flush=True)

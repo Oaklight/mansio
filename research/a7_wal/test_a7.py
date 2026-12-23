@@ -100,5 +100,8 @@ def test_suite_fails_loudly_when_cell_cannot_run(tmp_path):
 def test_suite_output_glob_matches_real_cell_filename():
     import fnmatch
 
-    name = "mansio-n256-h20-uniform-k8-nofault-s20261201.json"
-    assert fnmatch.fnmatch(name, "mansio-n256-h20-*-s20261201*.json")
+    from research.a7_wal import suite
+
+    name = "mansio-n256-h20-uniform-k8-nofault-s20261201.json"  # real harness file name
+    assert fnmatch.fnmatch(name, suite.out_glob(256, 20, 20261201))
+    assert not fnmatch.fnmatch(name, suite.out_glob(512, 20, 20261201))
