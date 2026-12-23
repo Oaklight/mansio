@@ -35,8 +35,10 @@ item 12. Tests: `tests/test_worker_graceful_exit.py`.
 - Releases are not free: each spends one unit of the crash-retry budget
   (`attempt` is preserved). After `max_attempts` releases the next lease expiry
   dead-letters the message. Repeated release alone does not dead-letter it.
-- pding-x1 numbers are a local script check (`4465a74`), not formal evidence; only
-  lambda10 numbers may be cited, and only once they exist.
+- pding-x1 numbers are a local script check (`4465a74`), not formal evidence; cite
+  only the lambda10 numbers.
+- SIGTERM latency was measured at a 1500 ms lease only; do not extrapolate it to
+  other lease lengths or quote a speedup factor.
 
 ## Open (reviewer-level, not changed)
 - Attempt refund on release would change the L1 contract; undecided.
