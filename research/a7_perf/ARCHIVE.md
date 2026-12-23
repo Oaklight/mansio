@@ -1,0 +1,22 @@
+# A7 observational archive (harvest, 2026-12-23)
+
+Observational evidence only. This work was coordinated by tmux/cross-session messages, not by Mansio, so it says nothing about Mansio-coordinated engineering. A prospective run is a separate protocol (`research/self_hosted/PROTOCOL.md` on branch `a7/self-hosted-protocol-20261223`).
+
+## Final status of the writer-admission line (wlock): CLOSED AS NEGATIVE
+- v2 (`a001f9e5`, fcntl sidecar), v3 (`c073cf06`, FIFO gate), v4 (`934dd95d`, queue above 8 local contenders): each met X1 and X2 (N=512/1024 sustain where main collapses) and each failed X3 at N=128 (claim-hit p99 1.55x / 1.55x / 1.34-1.41x vs bound 1.10x). Original criteria applied; no post-hoc X3 revision. Details: `NEGATIVE_RESULTS.md`, `PREREGISTRATION.md` (A1, A2).
+- No PR; branch `perf/v1-mailbox-writelock-20261223` is kept as evidence.
+
+## Pinned commits and trees
+- Baseline main for A/B: `e58a3b1b` (src identical to `5e2401f3`; later main `fb7378f9` adds only research/docs from wal #654).
+- Candidates: wlock v2 `a001f9e5`, v3 `c073cf06`, v4 `934dd95d` (lambda10 trees `/var/tmp/pding/a7/trees/wlock-a001f9e5`, `wlock3-c073cf06`, `wlock4-934dd95d`; v3/v4 carry `TREE_HEAD`).
+- Other agents' heads at archive time: batch `39254803` (independent review PASS recorded in `REVIEWS.md`), poll `8d131079` (code identical to `b07eb88a`; no PR), wal merged as `fb7378f9` (#654).
+- Harness: `ab_driver.py`, `ab_analyze.py`, `slot.sh` hashes are in `archive/REMOTE_SHA256SUMS`.
+
+## Raw data and timestamps
+- `archive/REMOTE_SHA256SUMS`: sha256 of every json/log/txt under lambda10 `/var/tmp/pding/a7/raw/{profile-main,profile-main2,ab-wlock,ab-wlock3,ab-wlock4}` plus `slot.log`, `ab_driver.py`, `slot.sh`. Raw files stay on lambda10 ext4 (not copied to the repo).
+- `archive/slot.log.snapshot`: copy of the shared slot log (start/end timestamps, load averages, commands) at archive time. It includes other teams' job entries.
+- Summaries: `results/ab-wlock3-summary.md`, `results/ab-wlock4-summary.md`; v2 and profile results are in `NEGATIVE_RESULTS.md` and `PROFILE.md`.
+
+## Agent trajectories (available only)
+- Coordinator session transcript: `~/.claude-school/projects/-home-pding-projects-mansio-v1-perf/e4ed2652-5999-45d2-b837-0b56d88eaa05.jsonl`, sha256 prefix `36ebbe3cf4dc52ce` at archive time. Not copied into the repo (contains private context).
+- batch, poll, wal agent trajectories: not archived by the coordinator; availability `未确认`. Their branch commits, reports, and review records are the available record.
