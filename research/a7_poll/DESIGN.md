@@ -46,3 +46,17 @@ crash/pause. Reported per cell next to tps and p99: `lock.calls` (BEGIN IMMEDIAT
 claim-hit p50/p95/p99, ready-wait p95, threads per shard, RSS, connections opened.
 Caveat: `mansio_hub*` agents' simulated work is `asyncio.sleep` (or `time.sleep` in `_thr`), the baseline uses `time.sleep`
 in a thread per agent; this is the point of the comparison (waiting agents hold no thread) and `_thr` separates it.
+
+## Execution model and comparator status (read before comparing numbers)
+- **Different execution model.** The hub is not a drop-in for the thread-per-agent harness. Logical agents are records on one poller;
+  an agent holds no thread or connection while idle or (for `async def` functions) while working. The workload therefore needed this
+  adaptation, in `research/a7_poll/shard.py` only: (1) the simulated 2 s of work is `await asyncio.sleep` (`mansio_hub`) instead of
+  `time.sleep` in a per-agent thread; `mansio_hub_thr` keeps `time.sleep` on a work-thread pool to isolate this factor; (2) dependency
+  fetches go through `hub.db` (the bounded DB threads) instead of a per-thread connection; (3) per-claim records are keyed by
+  (task id, fence) and written from the hub's `on_claim`/`on_done` callbacks; (4) claim latency is measured around the DB-thread
+  claim, so it includes the executor hop. The task set, dependencies, oracle, leases, and runner are unchanged.
+  A real agent that blocks a thread on an LLM call would use the sync path (`work_threads`), which keeps threads proportional to busy agents.
+- **`indexed_pl` is a research comparator, not a production route.** It uses a file+flock queue and per-process write mutex;
+  `tests/test_architecture_boundaries.py::test_production_modules_do_not_import_research_or_fcntl` forbids that in `src/`. It is in the
+  tables as the matched baseline only. The hub is the production-viable route (no OS locks, `Mailbox` unchanged) to N>=512 in a
+  form that does not need a thread and a connection per agent.

@@ -37,11 +37,11 @@ Ablation (v1, H=0, `results/ablate/`): `mansio_hub_db128` (same poller, 128 DB t
 sustained both: the bounded connection count, not only the single poller, is what matters. `mansio_hub_thr` (work on threads) also sustained (N=1024: 502 tps).
 
 ## Preregistered gates (against `mansio`/main)
-- **X1 correctness: crash 3/3 pass; pause 2/3 clean, 1 seed invalid because of a harness bug, rerun not done.** All drained cells: 0 dependency violations, 0 double-accepted ACK, 0 missing rows.
+- **X1 correctness: crash 3/3 pass; pause 3/3 pass on the fixed harness (v3: drained, 100% verified, 0 violations, 15-16 stale ACKs rejected per cell).** The first pause run (v2) had one seed with a harness bug: All drained cells: 0 dependency violations, 0 double-accepted ACK, 0 missing rows.
   Pause seed 20261223 showed 4 wrong results. Cause (inference from the code path, confirmed by the fix not yet re-measured): `research/a7_poll/shard.py` keyed its per-claim record by task id;
   after SIGCONT a reclaimed task ran twice in one shard, the stale coroutine popped the new record, the new coroutine hit `KeyError`, and the hub ACKed the agent exception as `error:<exc>`
-  (same contract as `BipartiteScheduler`). Fixed (key = task id + fence) in the harness; hub and mailbox code are not involved. The fault block must be re-run on the fixed harness: `未验证`.
-- **X2 scale: met** (3 seeds): hub sustains N=512 and N=1024 where main sustains neither (H=0 on v2; H=20N on v1).
+  (same contract as `BipartiteScheduler`). Fixed (key = task id + fence) in the harness; hub and mailbox code are not involved. The v3 rerun (head `8ae57a1e`, src unchanged) is the pause evidence; the v2 pause cells stay in `results-v2/faults` as history.
+- **X2 scale: met** (3 seeds): hub sustains N=512 and N=1024 where main sustains neither, at H=0 (v2) and H=20N (v3: matched with `indexed_pl`; main 0/3 at both H in the coordinator's interleaved `ab-wlock4` data, not re-run here).
 - **X3 no regression at N=128/256, H=0: FAILED on CPU.** peak-5s 0.96x / 0.97x (>= 0.95 ok); claim-hit p99 0.71x / 0.22x (ok); **CPU ms/task 2.27x / 2.09x (limit 1.10x)**.
   Ready-wait p95 is also worse (+40% at N=128, +20% at N=256; not an X3 criterion).
 - **X4 durability contract:** diff touches no PRAGMA, no write admission, no claim/ack SQL; only `hub.py`, two read-only `Mailbox` methods, tests. Independent diff review pending.
@@ -54,3 +54,22 @@ sustained both: the bounded connection count, not only the single poller, is wha
 - Hub claim p50 is higher (2.5-18.6 ms vs 0.6-1.3) because every claim pays an executor hop; p99 is lower.
 - `indexed_pl` (per-process write mutex) matches the hub's N=512/1024 throughput at 2-8x lower CPU/task (N=512: 5.2 vs 19.8 ms). The hub's distinct property is bounded threads/connections, not CPU.
   It should be judged together with the wlock branch, not instead of it.
+
+## v3 (head `8ae57a1e`, src tree identical): H=20N, hub vs `indexed_pl` interleaved, and pause faults
+| N | H | system | drained | peak-5s tps | claim-hit p50 / p99 ms | CPU ms/task | lock calls | lock max s | threads/shard |
+|---|---|---|---|---|---|---|---|---|---|
+| 512 | 20N | mansio_hub | 3/3 | 256.4 | 5.8 / 247 | 21.1 | 17479 | 0.90 | 10 |
+| 512 | 20N | indexed_pl | 3/3 | 261.8 | 0.5 / 383 | 5.0 | 16764 | 0.54 | 66 |
+| 1024 | 20N | mansio_hub | 3/3 | 453.2 | 21.5 / 402 | 33.8 | 33225 | 0.42 | 10 |
+| 1024 | 20N | indexed_pl | 3/3 | 515.0 | 0.6 / 688 | 10.0 | 33650 | 1.08 | 128 |
+Pause (N=128, hub, 3 seeds): 3/3 drained, 100% verified, 0 violations, 65.4 tps, CPU 29.7 ms/task, 15-16 stale ACKs rejected per cell.
+
+### Hub N=1024 H=20N: low agent-Jain and wait p95 0.38 s are a recording artifact, not unfair service
+Per-agent Jain was 0.48 / 0.60 / 0.96 for the three hub seeds (others 0.94-0.98), with 512 / 384 / 0 agents "with zero completions" (multiples of the 128 agents of one shard).
+The same cells show the cause: the durable claim log has all 12288 claims in every seed and the database has 12288/12288 acked and verified, but the shards' final
+records contain only 6125 / 7685 / 12288 claims (`claims_without_ack_record` 6163 / 4603 / 0, `never_claimed` the same). Per-agent completions, ready-wait and
+claim-hit statistics are computed from those shard records, so for these two seeds they cover only a subset of tasks and the Jain and wait p95 (0.38 s) values are **not
+reliable**; tps (from database ack times), CPU/task, lock statistics and correctness do not depend on those records. Why the records are missing is **未确认**
+(shard output is not retained; candidate: final per-shard dump under 8.9 of 12 cores at N=1024). Evidence it is not hub-specific: `indexed_pl` N=1024 H=20N lost 1524 of 12288 records in two v1 seeds,
+and hub N=128 crash cells lose 15-20 by design (killed shard). Hub N=1024 H=20N under hub v1 (`results/`, all records present) had Jain 0.96, wait p95 0.43-0.50 s.
+No service-fairness conclusion is drawn from the low Jain; per-project fairness (`jain_proj_completed_over_offered` = 1.0) is unaffected. The cells are kept.
