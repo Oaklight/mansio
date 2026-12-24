@@ -71,6 +71,7 @@ class Cfg:
     baseline_py: str = ""             # persistent baseline-ref interpreter for T3/T4 (ctx["baseline_py"])
     difficulty: str = "D2"            # D0/D1/D2: allowed families, counted dimensions (p1_matrix.DIFFICULTY)
     memory: bool = False              # agent keeps a short memory of its own earlier task outcomes (identity continuity)
+    phase_timeout_s: float = 7200.0   # PhaseLock acquire timeout (P1: 6 h, T4 holds the lock exclusively)
     fail_backoff_s: float = 0.05      # sleep after a failed model call (live: seconds, not milliseconds)
 
 
@@ -206,7 +207,7 @@ def oracle_loop(cfg: Cfg, wid: str, queues: dict, backend, jobs_dir: Path, plock
         p = got.payload
         t_claim = time.time()
         try:
-            held = plock.exclusive() if p["tier"] == "T3" else plock.shared()
+            held = plock.exclusive() if p["tier"] in ("T3", "T4") else plock.shared()  # T4 has a held-out timing step: SMT siblings (12-23 vs 36-47)
         except TimeoutError as e:  # could not get the phase lock: give the claim back, the job is untouched
             emit(ev="phase_timeout", worker=wid, id=got.id, err=str(e)[:80])
             try:
@@ -633,7 +634,7 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     stop, stop_o = threading.Event(), threading.Event()
     counters = {"tokens": 0}
     crash = {"armed": cfg.crash_once}
-    plock = PhaseLock(run_dir / "phase")
+    plock = PhaseLock(run_dir / "phase", timeout_s=cfg.phase_timeout_s)
     emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, cfg={kk: vv for kk, vv in cfg.__dict__.items()},
          baseline=ctl.baseline)
     threads = []

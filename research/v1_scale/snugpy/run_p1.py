@@ -46,12 +46,17 @@ def freeze_runtime(pinned_sha: str, repo: str | None = None) -> dict:
     Returns the record for the manifest; raises SystemExit otherwise."""
     if len(pinned_sha) < 7 or not all(c in "0123456789abcdef" for c in pinned_sha.lower()):
         raise SystemExit("--mansio-sha must be a hex commit id (>= 7 chars)")
+    explicit = bool(repo)
     repo = mansio_runtime(repo)
     head, dirty = git(repo, "rev-parse", "HEAD"), git(repo, "status", "--porcelain", "--untracked-files=no")
     if not head.startswith(pinned_sha.lower()):
         raise SystemExit(f"Mansio runtime HEAD {head[:12]} != pinned {pinned_sha}")
     if dirty:
         raise SystemExit("Mansio runtime checkout has uncommitted changes; refusing")
+    if explicit:   # the package that is actually imported must come from the pinned checkout, not from another src/ on the path
+        import mansio_v1
+        if not Path(mansio_v1.__file__).resolve().is_relative_to(Path(repo).resolve()):
+            raise SystemExit(f"imported mansio_v1 ({mansio_v1.__file__}) is not from the pinned checkout {repo}")
     return {"repo": repo, "head": head, "clean": True}
 
 
@@ -67,7 +72,7 @@ def cell_cfg(a, run_dir: Path, baseline: dict, live: dict) -> Cfg:
                oracle_workers=a.oracle_workers, finalize_k=d["finalize_k"], max_turns=M.CELL["max_turns"], seed=a.seed,
                drain_s=float(a.drain_s if a.drain_s is not None else M.CELL["drain_s"]), base_dir=a.base_dir or None,
                baseline=baseline, agent_mode="process", live=live, baseline_py=a.baseline_py, difficulty=a.difficulty,
-               memory=a.memory, fail_backoff_s=a.fail_backoff_s)
+               memory=a.memory, fail_backoff_s=a.fail_backoff_s, phase_timeout_s=6 * 3600.0)
 
 
 def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
@@ -111,6 +116,7 @@ def main(argv=None) -> int:
     ap.add_argument("--mansio-repo", default="")
     ap.add_argument("--p0-dir", default=str(P0_DIR))
     ap.add_argument("--base-dir", default="")
+    ap.add_argument("--shm-root", default="/dev/shm/snugpy-flagship/p1")
     ap.add_argument("--baseline-py", default="")
     ap.add_argument("--wall-s", type=float, default=0)
     ap.add_argument("--drain-s", type=float, default=None)
@@ -174,7 +180,7 @@ def main(argv=None) -> int:
     backend = None
     if live_mode:
         from research.v1_scale.snugpy.live_backend import LiveBackend
-        backend = LiveBackend(base_dir=a.base_dir, out_root=str(run_dir / "oracle-out"), expected_patch=load_pin(p0),
+        backend = LiveBackend(base_dir=a.base_dir, shm_root=a.shm_root, out_root=str(run_dir / "oracle-out"), expected_patch=load_pin(p0),
                               regrtest_list=str(HERE / "protocol" / "regrtest_dev.txt"), allow_exec=True)
     else:
         backend = SimBackend(seed=cfg.seed, scale=float(os.environ.get("P1_DRY_SCALE", "0")), baseline=baseline)

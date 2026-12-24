@@ -107,13 +107,25 @@ def test_existing_cell_dir_is_not_rerun(tmp_path):
         run_p1.main(["--arm", "A3", "--agents", "4", "--difficulty", "D0", "--out", str(tmp_path), "--dry", "--label", "x"])
 
 
+def test_freeze_runtime_requires_imported_package_from_pinned_checkout(tmp_path, monkeypatch):
+    import mansio_v1
+    repo = Path(mansio_v1.__file__).resolve().parents[2]
+    monkeypatch.setattr(run_p1, "git", lambda r, *a: "abc1234deadbeef" if a[0] == "rev-parse" else "")
+    assert run_p1.freeze_runtime("abc1234", str(repo))["clean"]            # package is imported from this checkout
+    other = tmp_path / "other"
+    other.mkdir()
+    with pytest.raises(SystemExit, match="not from the pinned checkout"):
+        run_p1.freeze_runtime("abc1234", str(other))
+
+
 def test_freeze_runtime(tmp_path):
     r = tmp_path / "r"
     subprocess.run(["git", "init", "-q", str(r)], check=True)
     subprocess.run(["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"], check=True)
     head = subprocess.run(["git", "-C", str(r), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    assert run_p1.freeze_runtime(head[:10], str(r))["clean"]
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="not from the pinned checkout"):   # clean + right SHA, but not the imported package
+        run_p1.freeze_runtime(head[:10], str(r))
+    with pytest.raises(SystemExit, match="!= pinned"):
         run_p1.freeze_runtime("deadbeef", str(r))
     with pytest.raises(SystemExit):
         run_p1.freeze_runtime("zz", str(r))
@@ -154,3 +166,93 @@ def test_matrix_shape_and_gates():
 def test_p0_baseline_loads_from_committed_results():
     b = run_p1.load_pin(run_p1.P0_DIR)
     assert b["non_production_absolute_size_rss"] is True
+
+
+# -- launcher script (static checks and dry/guard runs only; the script is never started for real here) --------------------
+def _sh(env_extra, *args):
+    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/"), **env_extra}
+    return subprocess.run(["bash", str(SCRIPT), *args], capture_output=True, text=True, env=env, timeout=60)
+
+
+def test_launcher_syntax_and_static_policy():
+    assert subprocess.run(["bash", "-n", str(SCRIPT)]).returncode == 0
+    s = SCRIPT.read_text()
+    assert "set -euo pipefail" in s and "set -x" not in s and "xtrace" not in s
+    for needle in ("setsid", "kill_session", "trap cleanup EXIT", "mkfifo -m 600", "read -r -t", "ROSETTA_CONNECT_TO=127.0.0.1:18443",
+                   "MANSIO_STAGE_D_APPROVAL", "MANSIO_SHA", "baseline-ref", "baseline_patch", "free-zero-rates.json",
+                   "taskset -c", "36-47", "--limit 2", "prefix.sha256", "P0 pin"):
+        assert needle in s, needle
+    # the key is only ever read from the FIFO into the environment: never echoed, never in an argument list
+    assert "echo $ROSETTA" not in s and '"$ROSETTA_API_KEY"' not in s.replace('[ -n "$ROSETTA_API_KEY" ]', "")
+    assert "ROSETTA_API_KEY=" not in s.replace("read -r -t \"$KEY_WAIT_S\" -u 3 ROSETTA_API_KEY", "")
+    assert "12-15" in s or "timing" in s
+
+
+def test_launcher_refuses_off_lambda10_and_bad_step(tmp_path):
+    r = _sh({"P1_STEP": "cells", "P1_CELLS": "A3:4:D0"})
+    assert r.returncode == 2 and "lambda10" in r.stderr
+    r = _sh({"P1_STEP": "bogus", "P1_DRY": "1"})
+    assert r.returncode == 2 and "baseline or cells" in r.stderr
+
+
+def test_launcher_dry_baseline_and_cells_print_plan_and_create_nothing(tmp_path):
+    root = tmp_path / "root"
+    base = {"P1_DRY": "1", "P1_ROOT": str(root), "SNUGPY_BASE": str(tmp_path / "b/snugpy"), "SNUGPY_CODE": str(REPO)}
+    r = _sh({**base, "P1_STEP": "baseline"})
+    assert r.returncode == 0, r.stderr
+    assert "baseline_patch" in r.stdout and "build baseline-ref" in r.stdout and "cp -a" in r.stdout
+    r = _sh({**base, "P1_STEP": "cells", "P1_CELLS": "A1:1:D0 A3:4:D1", "MANSIO_SHA": "70d87804", "MANSIO_REPO": "/x/mansio"})
+    assert r.returncode == 0, r.stderr
+    assert "--arm A1 --agents 1 --difficulty D0" in r.stdout and "--arm A3 --agents 4 --difficulty D1" in r.stdout
+    assert "--limit 2" in r.stdout and "--mansio-sha 70d87804" in r.stdout and "ROSETTA" not in r.stdout
+    assert not root.exists()
+    for bad in ("mansio/inkling-2-small", "mansio/muse-spark-open", "mansio/subq-savant-1.4-free", "x/y"):
+        r = _sh({**base, "P1_STEP": "cells", "P1_CELLS": "A3:4:D0", "MANSIO_SHA": "70d87804", "MANSIO_REPO": "/x", "P1_MODELS": bad})
+        assert r.returncode == 2 and "not allowed" in r.stderr, bad
+    r = _sh({**base, "P1_STEP": "cells", "P1_CELLS": "A3:4:D0"})
+    assert r.returncode == 2 and "MANSIO_SHA" in r.stderr
+
+
+def test_fifo_key_read_pattern_times_out_and_delivers(tmp_path):
+    """The exact read pattern of the launcher: O_RDWR open (no block), `read -t`, writer on the FIFO; the value never appears
+    in the process list of the helper."""
+    snippet = ('F=%s/.k; mkfifo -m 600 $F; exec 3<> $F; '
+               '{ IFS= read -r -t "$W" -u 3 K; } && echo "got:${#K}" || echo timeout; exec 3<&-')
+    t = subprocess.run(["bash", "-c", snippet % tmp_path], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "W": "1"}, timeout=20)
+    assert t.stdout.strip() == "timeout"
+    (tmp_path / ".k").unlink()
+    p = subprocess.Popen(["bash", "-c", snippet % tmp_path], stdout=subprocess.PIPE, text=True, env={"PATH": os.environ["PATH"], "W": "10"})
+    import time
+    for _ in range(100):
+        if (tmp_path / ".k").exists():
+            break
+        time.sleep(0.05)
+    w = subprocess.run(["bash", "-c", f"cat > {tmp_path}/.k"], input="SECRETVALUE123\n", text=True, timeout=10)
+    out = p.communicate(timeout=15)[0]
+    assert w.returncode == 0 and out.strip() == "got:14" and oct((tmp_path / ".k").stat().st_mode & 0o777) == "0o600"
+
+
+def test_report_over_dry_cells_fails_closed_without_evidence(tmp_path):
+    from research.v1_scale.snugpy import p1_report
+    cell(tmp_path, arm="A3", agents=2, label="p1-D2-A3-n2-s11")
+    cell(tmp_path, arm="A2", agents=2, label="p1-D2-A2-n2-s11")
+    rep = p1_report.report(tmp_path)
+    assert set(rep["cells"]) == {"p1-D2-A3-n2-s11", "p1-D2-A2-n2-s11"}
+    grp = rep["equal_budget_and_wall"]["D2-n2-s11"]
+    assert set(grp["arms"]) == set(rep["cells"]) and grp["cut_tokens"] > 0
+    g = rep["gates"]["gates"]
+    assert g["G4_frozen_base"] is False and g["G6_host_isolation"] is False     # no freeze files / isolation evidence: closed
+    assert g["G3_no_lost_no_empty_acks"] and g["G7_accounting"] and g["G8_request_cap"]
+    assert rep["gates"]["pass"] is False and "unconfirmed" in rep["composite"]
+
+
+def test_leak_scan_and_noise_rule(tmp_path):
+    from research.v1_scale.snugpy import p1_report
+    d = tmp_path / "c"
+    d.mkdir()
+    (d / "events.jsonl").write_text('{"x": "read heldout/kernels.py"}\n')
+    assert p1_report.leak_scan([d], p1_report.leak_terms(None)) >= 2
+    (d / "events.jsonl").write_text('{"x": "fine"}\n')
+    assert p1_report.leak_scan([d], p1_report.leak_terms(None)) == 0
+    assert p1_report.noise_ok({"startup_ms": 22.0, "noise": {"startup_ms": 1.9}})
+    assert not p1_report.noise_ok({"startup_ms": 22.0, "noise": {"startup_ms": 3.0}})

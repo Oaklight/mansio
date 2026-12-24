@@ -1,0 +1,82 @@
+# SnugPy flagship — P1 free-model pilot: matrix, budgets, gates, operating procedure (2026-12-23)
+
+Status: design and offline-tested code `已完成` (dry runs only); no P1 cell has run, no model call has been made, nothing here is
+`已验证` on lambda10. Frozen with this commit: `snugpy/p1_matrix.py` (its sha256 goes into every cell manifest). Any change after
+the first P1 cell needs an amendment and a new label. This extends `SNUGPY_FLAGSHIP_PROTOCOL.md` section 10 and
+`SNUGPY_AMENDMENT1_20261223.md`; it changes no verdict definition.
+
+## 1. What is new in this phase
+- **Process-per-agent live mode** (`snugpy/live_agent.py`, `run_snugpy.Cfg(agent_mode="process")`): each agent is one OS process
+  and one persistent identity. It claims `explore` tasks from the shared Mansio queue (SQLite WAL, own fence), runs multi-turn
+  tool loops (`list`, `read_file`, `read_evidence`, `write_patch`, `propose`, `submit`), shares positive and negative evidence
+  through the evidence store and claim registry (arm rules A1-A4 unchanged), and acks its own result. A failed model call
+  releases the task (never an empty ack). `Cfg.memory` (off by default) lets an identity carry a short outcome memory across its
+  own tasks; it is reported as a separate option, not mixed into the arms.
+- **Governed model path**: Governor ledger (zero-rate free routes only; a route with a non-zero price is refused), exact route ids
+  from an allow-list, cross-process in-flight limiter (FileSlots) with **at most 2 requests in flight over all agents**, a 429/5xx/any
+  non-200 burst halt (3 within 60 s -> `halt.flag`, all agents stop), anomaly halt (3 consecutive or 8 total 200s without usage).
+  No fallback between routes: a failing call fails.
+- **Launcher** `snugpy/protocol/p1_launch.sh` (lambda10 only; `MANSIO_STAGE_D_APPROVAL=1`; key through a mode-600 FIFO; pinned Mansio
+  runtime SHA; persistent baseline-ref step; session-wide cleanup; `/dev/shm` cap watcher).
+- **Runner** `snugpy/run_p1.py` (one cell per call, never into an existing directory; manifest written before the run),
+  **report** `snugpy/p1_report.py`, **matrix and gates** `snugpy/p1_matrix.py`.
+
+## 2. Matrix
+Topology `intra` only (no hybrid/mixed in phase 1). Arms: A1 single context-managed agent, A2 independent parallel (private
+evidence, one final merge), A3 shared Mansio (evidence store, claim registry, dynamic spawn), A4 A3 without negative evidence.
+Agents 1/4/8; difficulty D0/D1/D2 (families, counted dimensions and finalists in `p1_matrix.DIFFICULTY`). A1 exists only at 1 agent
+and is the matched baseline for the 4/8-agent cells: 30 cells in total (`p1_matrix.cells()`), run in the order 1, 4, 8 agents,
+D0 first. Seeds: one mandatory (11); a second (12) only if the first shows usable variance. Routes: `mansio/nemochonk-flash`
+(homogeneous baseline), `mansio/ergo` (secondary, needs a clean re-probe first: it answered 503 3/3 earlier), `mansio/nemochonk-nano`
+(auxiliary/independent capability control only). Refused: `inkling-2-small`, `muse-spark-open`, `subq-savant-1.4-free`, anything not
+on the allow-list.
+
+## 3. Budgets (per cell; `p1_matrix.CELL`)
+| | 1 agent | 4 agents | 8 agents |
+|---|---|---|---|
+| explore wall cap | 5400 s | 5400 s | 5400 s |
+| max explore tasks | 24 | 48 | 72 |
+| request cap (design bound) | 400 | 800 | 1200 |
+Common: token budget 4 000 000 (in+out), drain 1800 s, 6 turns per task, 3 oracle workers, finalists D0/D1 1, D2 2, in-flight
+limit 2, paid cap 0 USD. T4 (full regression + held-out) takes the phase lock exclusively (SMT siblings: timing cores 12-15 share
+physical cores with build cores 36-39), so finalists run serially after the drain.
+**Comparisons.** *Equal wall:* hypervolume at the smallest wall time reached among the arms of one (difficulty, agents, seed) group.
+*Equal budget:* hypervolume at the smallest common value of tokens, and separately of oracle seconds. Both come from cutting the
+same event log (`p1_report`). Fixed-wall and fixed-budget are reported side by side, never merged.
+
+## 4. Readouts
+Primary: Pareto frontier of eligible candidates (size, startup, RSS minimised, throughput as a fourth dominance dimension),
+hypervolume against baseline-ref over wall / tokens / oracle seconds, **verified yield** (finalists that pass T4 with held-out
+confirmation per agent-hour; "acknowledged" is reported separately and is never "verified"), duplicate exploration, claim denials,
+oracle queue wait, dev-overfit rate, false-reject audit rate, oracle queue as the bottleneck. No composite: the 30/25/35/10 mapping
+is `未确认`, so Pareto is primary and no weighted number is computed until the owner supplies the mapping in an amendment.
+A null result (no frontier extension in any arm) is valid and reported.
+
+## 5. Pre-registered gates for 16/32/128 (G1-G10 in `p1_matrix.GATES`)
+P1 passes only if all hold: G1 baseline reproduced (every job's patch record equals the P0 pin), G2 noise floor present with startup
+control half-width <= 10% of baseline startup, G3 no lost tasks and no empty acks, G4 frozen base unchanged, G5 no held-out leakage
+(scan of events, agent output, evidence store), G6 host isolation (operator evidence file; the report fails closed without it),
+G7 complete token/request accounting (ledger settles == model calls), G8 observed in-flight <= 2 and at most one burst-halted
+cell, G9 T2 false-reject audit rate <= 10% and no infra error leaked into negative evidence, G10 in every A3 cell with >= 4 agents
+at least 3 agents had proposals reach the oracle. A null scientific result does not fail P1 and does not unlock scale by itself:
+16/32/128 also need a gateway-capacity agreement for the request limiter and the A7 lane coordination. Free-model pilots are not
+capacity evidence.
+
+## 6. Operating procedure (lambda10 only; nothing below has been run)
+1. Deploy the reviewed head to `$ROOT/code`; deploy a clean checkout of Mansio main at the pinned SHA (proposal `70d87804`, no v3
+   write-admission) to a separate directory outside `/var/tmp/pding/mansio-v1-scale` and A7's; `P1_STEP=baseline` first (no key, no
+   model call; compares the patched `profiles.toml` hash with the P0 pin).
+2. `P1_STEP=cells P1_CELLS="A1:1:D0 ..." MANSIO_SHA=<sha> MANSIO_REPO=<dir>` in the background (`nohup`, output to a log file);
+   the script prints `WAITING_FOR_KEY`; the operator pipes the single variable `ROSETTA_API_KEY` from the env file over `ssh -T`
+   stdin into `$RUN/.keyfifo`. The key is never in an argument list, file or log. `ROSETTA_CONNECT_TO=127.0.0.1:18443`.
+3. Announce the start and the finalist timing windows to the A7 coordinator before they begin (CPUs 12-15, <= 30 min each, A7 holds
+   new jobs); A7 otherwise runs on CPUs 0-11. Stop at the first halted cell. Never run two launchers.
+4. `python -m research.v1_scale.snugpy.p1_report <runs dir> <heldout-record.txt> <isolation-evidence-file>` after the run.
+
+## 7. Known limits / decisions for the owner
+- D0/D1 finalists run T4 (full CPython regression, up to 2 h worst case each). Choose finalists 1/1/2 (as set) or skip T4 for D0.
+- `ergo` cells wait for a clean re-probe; if it stays at 503 the secondary route is not used (no fallback, reported).
+- The agents' prompts are not logged (held-out scan covers events, outputs, evidence). A prompt log would help audits but raises
+  the leak surface; not enabled.
+- Equal-budget cuts use the smallest common budget, which can be small when one arm stops early (reported with the cut values).
+- The sim universe and `FakeModel` behind the dry mode say nothing about real model quality.
