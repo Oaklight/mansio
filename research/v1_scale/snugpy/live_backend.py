@@ -255,7 +255,8 @@ def parse_metrics_json(text: str) -> dict:
             "rss_kib": d.get("rss_kib")}
 
 
-# two-sided 95% Student t critical values by degrees of freedom (pairs - 1); df > 30 uses 2.04 (>= the df=30 value)
+# two-sided 95% Student t critical values by degrees of freedom (pairs - 1); df > 30 uses the df=30 value 2.042, which is
+# >= the true value for every larger df (conservative: the half-width is never understated)
 _T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228, 11: 2.201,
         12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086, 21: 2.080,
         22: 2.074, 23: 2.069, 24: 2.064, 25: 2.060, 26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042}
@@ -264,7 +265,7 @@ _T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8
 def t_crit(df: int) -> float:
     if df < 1:
         return float("inf")
-    return _T95.get(df, 2.04)
+    return _T95.get(df, 2.042)
 
 
 def ab_stats(base: list[float], cand: list[float], control: list[float] | None = None, higher_better: bool = False) -> dict:
@@ -286,6 +287,9 @@ def ab_stats(base: list[float], cand: list[float], control: list[float] | None =
 
 
 # -- backend ----------------------------------------------------------------------------------------------------------
+PATCH_KEYS = ("script_sha256", "profiles_sha256_before", "profiles_sha256_after")
+
+
 class LiveBackend:
     name = "live"
 
@@ -298,6 +302,8 @@ class LiveBackend:
         self.build_cores, self.timing_cores, self.toolchain = build_cores, timing_cores, toolchain
         self.py, self.jobs, self.allow_exec, self.quota_mb = harness_py, jobs, allow_exec, quota_mb
         self.code_dir = code_dir
+        if expected_patch is not None and not all(expected_patch.get(k) for k in PATCH_KEYS):
+            raise ValueError(f"expected_patch must carry {PATCH_KEYS}")
         self.expected_patch = expected_patch  # P0 baseline-patch.json record: script + profiles.toml sha256 pins
         self.regrtest = [ln.strip() for ln in (Path(regrtest_list).read_text().splitlines() if regrtest_list else [])
                          if ln.strip() and not ln.startswith("#")]
@@ -393,8 +399,8 @@ class LiveBackend:
         """None if this workspace carries exactly the pinned amendment-1 patch, else a reason string."""
         exp = self.expected_patch or {}
         got = json.loads((L.out / "baseline-patch.json").read_text())
-        for k in ("script_sha256", "profiles_sha256_before", "profiles_sha256_after"):
-            if got.get(k) != exp.get(k):
+        for k in PATCH_KEYS:   # a key missing on either side is a failure, never a vacuous match
+            if not got.get(k) or not exp.get(k) or got[k] != exp[k]:
                 return f"{k}: {got.get(k)} != pinned {exp.get(k)}"
         return None
 
@@ -420,9 +426,12 @@ class LiveBackend:
             res = self._run_steps(tier, cand, ctx, L, res, t0)
             # keep the workspace for the next tier when this tier succeeded (a later tier exists), or when a T2-T4 job hit an
             # infrastructure failure (the retry reuses the T1 tree); candidate failures and T4 completion free it
-            keep = (bool(res["ok"]) and tier != "T4") or (tier != "T1" and str(res.get("cls")).startswith("infra_error"))
+            # a T2 candidate failure keeps the tree too: the controller may queue a false-reject audit that reuses it, and it
+            # drops the tree itself (cleanup) when no audit follows; run end drops anything left
+            keep = (bool(res["ok"]) and tier != "T4") or (tier != "T1" and str(res.get("cls")).startswith("infra_error")) \
+                or (tier == "T2" and not res["ok"] and not str(res.get("cls")).startswith("infra_error"))
             return res
-        except BaseException as e:  # harness/host problem: typed infra_error, never a candidate verdict
+        except Exception as e:  # harness/host problem: typed infra_error, never a candidate verdict (Ctrl-C/exit propagate)
             res = self._infra(res, L, t0, f"harness:{type(e).__name__}", str(e)[:200])
             keep = tier != "T1"   # a retried T2-T4 job needs the T1 tree; a half-built T1 tree is always discarded
             return res
@@ -462,13 +471,23 @@ class LiveBackend:
             try:
                 p = subprocess.run(step["argv"], cwd=step["cwd"], env=step["env"], capture_output=True, text=True,
                                    timeout=step["cap"] + STEP_GRACE_S)
-            except subprocess.TimeoutExpired:
-                return self._infra(res, L, t0, "timeout", step["name"])
-            (L.out / f"{step['name']}.log").write_text((p.stdout or "")[-20000:] + (p.stderr or "")[-5000:])
-            if p.returncode in (124, 137):  # `timeout` fired (TERM/KILL): host load, not a verdict on the candidate
-                return self._infra(res, L, t0, "timeout", step["name"])
+            except subprocess.TimeoutExpired:   # even `timeout -k` did not end it: a hang of the candidate's step
+                return self._fail(res, L, f"timeout:{step['name']}", t0)
+            logtxt = (p.stdout or "")[-20000:] + (p.stderr or "")[-5000:]
+            (L.out / f"{step['name']}.log").write_text(logtxt)
             kind = step.get("parse")
+            if p.returncode != 0:
+                # host faults first: they say nothing about the candidate and are never shared as negative evidence
+                why = self._host_fault(logtxt)
+                if why:
+                    return self._infra(res, L, t0, why, step["name"])
+                if p.returncode == 124:   # `timeout` fired: the step hung or ran past its cap (candidate-attributable)
+                    return self._fail(res, L, f"timeout:{step['name']}", t0)
+                if p.returncode == 137 or p.returncode < 0 or p.returncode in (134, 139):   # KILL/ABRT/SEGV
+                    return self._fail(res, L, f"crash:{step['name']}", t0)
             if kind in ("timing", "heldout"):
+                if p.returncode == 3:   # timing_ab: a workload failed on a candidate/baseline interpreter (WorkloadFailed)
+                    return self._fail(res, L, f"crash:{step['name']}", t0)
                 if p.returncode != 0:
                     return self._infra(res, L, t0, "harness:" + step["name"], f"rc={p.returncode}")
                 tj = json.loads((L.out / ("timing.json" if kind == "timing" else "heldout.json")).read_text())
@@ -491,6 +510,18 @@ class LiveBackend:
         res["cost_s"] = round(time.time() - t0, 2)
         self._write_result(L, res)
         return res
+
+    def _host_fault(self, log: str) -> str | None:
+        """Typed host faults: out of space/quota (also the /dev/shm watcher's kill) -> `disk`."""
+        low = log.lower()
+        if "no space left on device" in low or "disk quota exceeded" in low or "errno 28" in low:
+            return "disk"
+        try:
+            if dir_size_mb(self.shm_root) > self.quota_mb:
+                return "disk"
+        except OSError:
+            pass
+        return None
 
     @staticmethod
     def _write_result(L: Layout, res: dict) -> None:

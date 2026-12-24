@@ -41,6 +41,11 @@ HELDOUT_DIR = Path(__file__).parent / "heldout"
 HELDOUT_KERNELS = ("json", "regex", "sqlite", "zlib", "decimal", "heap", "ast", "csv")
 
 
+class WorkloadFailed(RuntimeError):
+    """A workload exited non-zero on a measured interpreter. `main` exits with code 3 so the oracle can tell a candidate
+    crash from a harness error (any other exception: exit 1 = infrastructure)."""
+
+
 def _child_env() -> dict:
     """Minimal env; LD_LIBRARY_PATH is passed through (identically for both sides) because the lambda10 baseline links the
     toolchain env's shared libs (protocol amendment 1); bytecode writes are off."""
@@ -63,19 +68,29 @@ def measure_dev(py: str) -> dict:
     ms, rss, _, rc = _run(py, ["-c", "pass"])
     _, _, out, rc2 = _run(py, ["-c", DEV_KERNEL])
     if rc or rc2:
-        raise RuntimeError("workload failed")
+        raise WorkloadFailed("workload failed")
     return {"startup_ms": ms, "rss_kib": rss, "throughput": float(out.strip())}
 
 
+HELDOUT_IMPORTS = "import json, re, sqlite3, zlib, decimal, heapq, ast, csv"
+
+
 def measure_heldout(py: str) -> dict:
-    t = 0.0
+    """Held-out measurement of every non-deterministic dimension (size is deterministic and comes from T1/T4 metrics).
+    startup_ms: wall time of importing the held-out kernels' module set; rss_kib: peak RSS over the kernel processes;
+    throughput: kernels per second. All three are independent of the dev workload (`measure_dev`)."""
+    ms, _, _, rc = _run(py, ["-c", HELDOUT_IMPORTS])
+    if rc:
+        raise WorkloadFailed("held-out import set failed")
+    t, peak = 0.0, 0.0
     for k in HELDOUT_KERNELS:
         t0 = time.perf_counter()
-        _, _, out, rc = _run(py, [str(HELDOUT_DIR / "kernels.py"), k, "2"])
+        _, rss, out, rc = _run(py, [str(HELDOUT_DIR / "kernels.py"), k, "2"])
         if rc != 0 or " OK " not in out:
-            raise RuntimeError(f"held-out kernel {k} failed: {out.strip()[:80]}")
+            raise WorkloadFailed(f"held-out kernel {k} failed: {out.strip()[:80]}")
         t += time.perf_counter() - t0
-    return {"throughput": len(HELDOUT_KERNELS) * 2 / t}
+        peak = max(peak, rss)
+    return {"startup_ms": ms, "rss_kib": peak, "throughput": len(HELDOUT_KERNELS) * 2 / t}
 
 
 def run_pairs(cand: str, base: str, pairs: int, workloads: str, measure=None) -> dict:
@@ -102,7 +117,11 @@ def main() -> None:
     ap.add_argument("--workloads", choices=["dev", "heldout"], default="dev")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    res = run_pairs(a.cand, a.base, a.pairs, a.workloads)
+    try:
+        res = run_pairs(a.cand, a.base, a.pairs, a.workloads)
+    except WorkloadFailed as e:
+        print(f"workload failed: {e}", file=sys.stderr)
+        return 3
     tmp = a.out + ".tmp"
     Path(tmp).write_text(json.dumps(res))
     os.replace(tmp, a.out)
