@@ -113,6 +113,7 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
             raise Halt("halt flag")
         held = limiter.acquire()
         t0 = time.time()
+        t1 = t0
         try:
             r = governed_chat(gov, model_id, text, int(live.get("max_tokens", MAX_TOKENS)), f"{task}|t{turn}", transport,
                               timeout=float(live.get("timeout_s", 120.0)))
@@ -124,8 +125,9 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
             record_error(0)
             raise ModelFailure(f"transport error {type(e).__name__}") from None
         finally:
-            held.release()
-        emit(ev="model_call", agent=aid, task=task, turn=turn, model=model_id, t0=t0, t1=time.time(), lim_wait=held.waited_s,
+            t1 = time.time()   # BEFORE the slot is released: a t1 taken after release overlaps the next holder's t0 and
+            held.release()     # made the max_inflight check (G8) read 3 although the limiter never allowed more than 2
+        emit(ev="model_call", agent=aid, task=task, turn=turn, model=model_id, t0=t0, t1=t1, lim_wait=held.waited_s,
              status=r["status"], n_in=r["in"], n_out=r["out"], usd=r["usd"], anomaly=r.get("anomaly"))
         if r["status"] != 200:
             record_error(r["status"])

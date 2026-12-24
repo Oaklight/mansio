@@ -12,6 +12,7 @@
 set -euo pipefail
 # own session; `setsid -w` waits for the child when setsid has to fork, so the caller sees the real exit code
 if [ -z "${P1_SESSION:-}" ] && [ "${P1_DRY:-0}" != 1 ]; then exec env P1_SESSION=1 setsid -w bash "$0" "$@"; fi
+unset MANSIO_ALLOW_LOCAL_SMOKE   # local-smoke bypass never reaches a launcher-started process
 ROOT=/var/tmp/pding/snugpy-flagship   # pinned: no environment override
 BASE=${SNUGPY_BASE:-$ROOT/base/snugpy}
 CODE=${SNUGPY_CODE:-$ROOT/code}
@@ -22,11 +23,11 @@ RUNID=${P1_RUNID:-p1-$(date -u +%Y%m%dT%H%M%SZ)}
 RUN=${P1_OUT:-$ROOT/runs/$RUNID}
 SHM=${P1_SHM:-/dev/shm/snugpy-flagship/p1}
 BASEREF=${P1_BASEREF:-$ROOT/baseline-ref}
-BUILD_CORES=${BUILD_CORES:-36-47}
+BUILD_CORES=36-47   # pinned (A7 owns 0-11); no environment override
 MODELS=${P1_MODELS:-mansio/nemochonk-flash}
 PRICE=${P1_PRICE_FILE:-$ROOT/free-zero-rates.json}
 MANSIO_SHA=${MANSIO_SHA:-}
-MANSIO_REPO=${MANSIO_REPO:-}
+MANSIO_REPO=${MANSIO_REPO:-}   # live: must be $ROOT/mansio-runtime (checked below)
 P0DIR=$CODE/research/v1_scale/results/snugpy/p0
 COMMIT=f940dd53d16315c5a055e9252037a7c6627c683c
 DRY=${P1_DRY:-0}
@@ -37,6 +38,13 @@ run() { echo "+ $*"; if [ "$DRY" != 1 ]; then "$@" & local rp=$!; wait "$rp"; fi
 case "$STEP" in baseline|cells) ;; *) echo "P1_STEP must be baseline or cells" >&2; exit 2;; esac
 
 if [ "$DRY" != 1 ]; then
+  # every path/tool variable is pinned to its known value on a live run (overrides exist only for dry-run tests)
+  [ "$BASE" = "$ROOT/base/snugpy" ] || { echo "SNUGPY_BASE must be $ROOT/base/snugpy" >&2; exit 2; }
+  [ "$CODE" = "$ROOT/code" ] || { echo "SNUGPY_CODE must be $ROOT/code" >&2; exit 2; }
+  [ "$TC" = /homes/pding/ml_lab/envs/snugpy ] || { echo "SNUGPY_TOOLCHAIN must be /homes/pding/ml_lab/envs/snugpy" >&2; exit 2; }
+  [ "$PY" = /homes/pding/ml_lab/envs/pyco/bin/python3.12 ] || { echo "HARNESS_PY must be the pyco python3.12" >&2; exit 2; }
+  [ "$PRICE" = "$ROOT/free-zero-rates.json" ] || { echo "P1_PRICE_FILE must be $ROOT/free-zero-rates.json" >&2; exit 2; }
+  [ -z "$MANSIO_REPO" ] || [ "$MANSIO_REPO" = "$ROOT/mansio-runtime" ] || { echo "MANSIO_REPO must be $ROOT/mansio-runtime" >&2; exit 2; }
   [ "$(hostname)" = lambda10 ] || { echo "P1 runs only on lambda10 (host=$(hostname))" >&2; exit 2; }
   [ "${MANSIO_STAGE_D_APPROVAL:-}" = 1 ] || { echo "needs MANSIO_STAGE_D_APPROVAL=1" >&2; exit 2; }
   case "$SHM" in /dev/shm/snugpy-flagship/?*) ;; *) echo "P1_SHM must be /dev/shm/snugpy-flagship/<sub>" >&2; exit 2;; esac
@@ -152,7 +160,14 @@ export PYTHONPATH="$MANSIO_REPO/src:$CODE"
 COMMON=(--models "$MODELS" --price-file "$PRICE" --mansio-sha "$MANSIO_SHA" --mansio-repo "$MANSIO_REPO" --base-dir "$BASE"
         --baseline-py "$BASEREF/prefix/bin/python3" --out "$RUN" --shm-root "$SHM" --limit 2)
 [ "$DRY" = 1 ] && COMMON+=(--dry)
-for c in $P1_CELLS; do
+# strict validation of every cell id before anything is interpolated into a glob or a python string
+VALID_CELLS=$("$PY" -c "from research.v1_scale.snugpy.p1_matrix import cells; print(' '.join(f\"{c['arm']}:{c['agents']}:{c['difficulty']}\" for c in cells()))") \
+  || fail "cannot load the P1 matrix" 2
+read -r -a CELL_LIST <<< "$P1_CELLS"
+for c in "${CELL_LIST[@]}"; do
+  [[ "$c" =~ ^A[1-4]:[0-9]+:D[0-9]$ ]] && [[ " $VALID_CELLS " == *" $c "* ]] || fail "cell id '$c' is not in the P1 matrix" 2
+done
+for c in "${CELL_LIST[@]}"; do
   IFS=: read -r arm n diff <<< "$c"
   echo "== cell $arm n=$n $diff"
   run env LD_LIBRARY_PATH="$TC/lib" MANSIO_STAGE_D_APPROVAL=1 taskset -c "$BUILD_CORES" nice -n 10 timeout -k 60 28800 "$PY" -m research.v1_scale.snugpy.run_p1 \
