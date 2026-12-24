@@ -161,7 +161,8 @@ COMMON=(--models "$MODELS" --price-file "$PRICE" --mansio-sha "$MANSIO_SHA" --ma
         --baseline-py "$BASEREF/prefix/bin/python3" --out "$RUN" --shm-root "$SHM" --limit 2)
 [ "$DRY" = 1 ] && COMMON+=(--dry)
 # strict validation of every cell id before anything is interpolated into a glob or a python string
-VALID_CELLS=$("$PY" -c "from research.v1_scale.snugpy.p1_matrix import cells; print(' '.join(f\"{c['arm']}:{c['agents']}:{c['difficulty']}\" for c in cells()))") \
+VPY=$PY; [ "$DRY" != 1 ] || [ -x "$VPY" ] || VPY=python3   # a dry run may happen off lambda10 (no pyco python there)
+VALID_CELLS=$("$VPY" -c "from research.v1_scale.snugpy.p1_matrix import cells; print(' '.join(f\"{c['arm']}:{c['agents']}:{c['difficulty']}\" for c in cells()))") \
   || fail "cannot load the P1 matrix" 2
 read -r -a CELL_LIST <<< "$P1_CELLS"
 for c in "${CELL_LIST[@]}"; do
