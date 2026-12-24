@@ -6,7 +6,7 @@ Context: the A4 N=2048 preflight (`SCALE_2048_4096_RESULTS.md`) hit the cap with
 Aggregate poll rate is held at its N=512 value (512 / 0.02 s = 25,600 polls/s): `poll_s(N) = 0.02 * N / 512`, i.e. N=1024 -> 0.04 s, N=2048 -> 0.08 s, N=4096 -> 0.16 s. Cores, shard count (8), work model, workload size (12 tasks per agent), lease (8 s) and the gate (ON, env `MANSIO_V1_LOCAL_WRITE_ADMISSION=1`) are unchanged. Cap 400 s for N >= 2048 (300 s was A4's value; the extra time is only headroom, the stop rules below still apply). Cells with a non-default poll interval are not comparable to the 20 ms cells in latency terms (an idle agent now notices work up to `poll_s` later); they are reported as their own series.
 
 ## Arm and provenance
-Single arm: the commit that adds `--poll-s` to the `runner.py cell` CLI (default unchanged, 0.02) on top of main `87f08b8f`; `src/` is identical to merged main `ebc14c34` (src hash `ebbbfb01b8d4b4c6`, checked before the run). Tree head and src hash recorded.
+Single arm: the commit that adds `--poll-s` to the `runner.py cell` CLI (default unchanged, 0.02) on top of main `87f08b8f`; `src/` is identical to main `87f08b8f` (src hash `841adf08d0e233c9`, computed from the lambda10 tree). It differs from the A4 tree (`ebc14c34`, src hash `ebbbfb01b8d4b4c6`) only by the `Mailbox` docstring change merged in #664 (AST of `mailbox.py` identical modulo docstrings). Tree head and src hash are recorded in the run.
 
 ## Cells (fresh seeds, never used)
 1. Bridge: N=1024, poll 0.04, H=0, seed 20270130 (checks that the scaled poll rate still sustains at a size that already sustained at poll 0.02; this is a new configuration, not a rerun).
