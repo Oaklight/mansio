@@ -145,8 +145,13 @@ def test_agents_inherit_the_launcher_pythonpath():
 
 
 def test_matching_runtime_passes_in_dry_cell(tmp_path, monkeypatch):
-    _git_status_is(monkeypatch, "")
-    monkeypatch.setattr(run_p1, "freeze_runtime", lambda sha, repo=None: {"repo": str(REPO), "head": head_of(REPO), "clean": True})
+    # agents are separate processes and require a CLEAN pinned checkout: use a fresh clone of the committed HEAD (the dev worktree
+    # may be dirty while editing) and point the agents' PYTHONPATH at it
+    clone = tmp_path / "pinned"
+    subprocess.run(["git", "clone", "-q", "--no-local", str(REPO), str(clone)], check=True, capture_output=True)
+    pin = head_of(clone)
+    monkeypatch.setenv("PYTHONPATH", f"{clone}/src:{clone}")
+    monkeypatch.setattr(run_p1, "freeze_runtime", lambda sha, repo=None: {"repo": str(clone), "head": pin, "clean": True})
     rc, d, ev = cell(tmp_path, "--mansio-sha", "abcdef0", wall="4")
     ck = json.loads((d / "cell_checks.json").read_text())
     starts = [e for e in ev if e["ev"] == "agent_start"]
@@ -382,3 +387,107 @@ def test_retry_followed_by_audit_actually_runs_the_audit(tmp_path):
         assert (0, 0, 0) in calls and (1, 0, 1) in calls and (1, 1, 0) in calls, calls   # original, timeout retry, audit
     neg = [e for e in ev if e["ev"] == "evidence" and str(e.get("cls") or "").startswith("timeout:")]
     assert neg and all(e["cls"] == "timeout:T2_regrtest|retries=1" for e in neg)
+
+
+# -- round 3: G9 handling of A1, adapter pin, held-out record, leak scan, a1_vs_n, launcher ------------------------------------
+def test_g9_a1_family_may_be_insufficient_others_may_not():
+    ev = lambda cs: M.evaluate_gates(cs, True, True, True, 0, True)   # noqa: E731
+    a1 = dict(OK_CELL, arm="A1", agents=1, n_t2_audits=1)
+    r = ev([OK_CELL, a1])
+    assert r["gates"]["G9_oracle_sound"] is True and r["g9_insufficient_families"] == ["A1-D1"]   # reported, not blocking
+    assert ev([a1])["gates"]["G9_oracle_sound"] is False                                           # nothing evaluable
+    assert ev([OK_CELL, dict(a1, arm="A2")])["gates"]["G9_oracle_sound"] is False                  # only A1 is exempt
+    assert ev([OK_CELL, dict(a1, infra_leaked=1)])["gates"]["G9_oracle_sound"] is False            # a leak fails whatever the count
+    assert ev([OK_CELL])["g9_insufficient_families"] == []
+
+
+def test_report_requires_heldout_record_and_one_unchanged_adapter(tmp_path):
+    rc, d, ev = cell(tmp_path, label="p1-D2-A3-n2-s11")
+    with pytest.raises(SystemExit):
+        p1_report.report(tmp_path)                                    # no --heldout-record: refuse, do not evaluate G5
+    with pytest.raises(SystemExit):
+        p1_report.report(tmp_path, heldout_record=str(tmp_path / "nope.txt"))
+    rep = p1_report.report(tmp_path, heldout_record=str(HELD))
+    assert rep["adapter_pin"]["ok"] is True
+    mf = d / "MANIFEST_P1.json"
+    m = json.loads(mf.read_text())
+    m["adapter_sources"]["run_snugpy.py"] = "0" * 64                  # a cell produced by different code
+    mf.write_text(json.dumps(m))
+    rep = p1_report.report(tmp_path, heldout_record=str(HELD))
+    assert rep["adapter_pin"]["ok"] is False and rep["gates"]["pass"] is False
+    assert "PIN_MISMATCH:adapter_sources" in rep["gates"]["failed"]
+
+
+def test_leak_scan_covers_every_file_but_raw_oracle_logs(tmp_path):
+    d = tmp_path / "c"
+    (d / "oracle-out" / "j1").mkdir(parents=True)
+    (d / "notes").mkdir()
+    terms = ["heldout/kernels.py"]
+    (d / "oracle-out" / "j1" / "t4.log").write_text("ran heldout/kernels.py\n")      # the oracle names its own harness
+    assert p1_report.leak_scan([d], terms) == 0
+    (d / "notes" / "x.md").write_text("see heldout/kernels.py")                      # any other file counts
+    assert p1_report.leak_scan([d], terms) == 1
+    (d / "oracle-out" / "j1" / "result.json").write_bytes(b"\x00heldout/kernels.py")  # typed results given to agents count too
+    assert p1_report.leak_scan([d], terms) == 2
+
+
+def test_a1_vs_n_direct_and_same_oracle_seconds_definition(tmp_path):
+    from research.v1_scale.snugpy.analyze_snugpy import analyze, explore_oracle_s, load
+    cell(tmp_path, arm="A1", agents=1, label="p1-D2-A1-n1-s11")
+    cell(tmp_path, arm="A3", agents=2, label="p1-D2-A3-n2-s11")
+    cells = sorted(d for d in tmp_path.iterdir() if (d / "cell_checks.json").exists())
+    rows = {}
+    for d in cells:
+        man = json.loads((d / "MANIFEST_P1.json").read_text())
+        a = analyze(d)
+        rows[d.name] = {"difficulty": man["difficulty"], "arm": man["arm"], "agents": man["agents"], "seed": man["seed"],
+                        "wall_s": a["wall_s"], "tokens": a["tokens"]}
+    out = p1_report.a1_vs_n(cells, rows)["D2-s11"]
+    orc = min(explore_oracle_s(load(d)) for d in cells)
+    assert out["cut"]["oracle_s"] == pytest.approx(orc)                 # one definition for analyze, report and a1_vs_n
+    assert out["cut"]["wall_s"] == min(r["wall_s"] for r in rows.values())
+    assert set(out["cells"]) == {"p1-D2-A1-n1-s11", "p1-D2-A3-n2-s11"}
+    assert all(c["a1"] is not None and "hv_at_wall" in c for c in out["cells"].values())
+
+
+def _launch(env_extra):
+    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/"), **env_extra}
+    return subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True, env=env, timeout=60)
+
+
+def test_launcher_rejects_cells_outside_the_matrix_and_odd_strings():
+    base = {"P1_DRY": "1", "P1_STEP": "cells", "MANSIO_SHA": "70d87804", "MANSIO_REPO": "/x", "SNUGPY_CODE": str(REPO)}
+    assert _launch({**base, "P1_CELLS": "A3:4:D1"}).returncode == 0
+    for bad in ("A3:5:D1", "A1:4:D0", "A3:4:D9", "A3:4:D1;touch_x", "A3:4:D1/../x", "$(id):4:D0", "A5:1:D0"):
+        r = _launch({**base, "P1_CELLS": bad})
+        assert r.returncode == 2 and "not in the P1 matrix" in r.stderr, (bad, r.stderr)
+
+
+def test_launcher_pins_build_cores_and_live_paths():
+    s = SCRIPT.read_text()
+    assert "BUILD_CORES=36-47" in s and "${BUILD_CORES:-" not in s
+    r = _launch({"P1_DRY": "1", "P1_STEP": "baseline", "BUILD_CORES": "0-11", "SNUGPY_BASE": "/nonexistent/b/snugpy", "SNUGPY_CODE": str(REPO)})
+    assert r.returncode == 0 and "taskset -c 0-11" not in r.stdout and "taskset -c 36-47" in r.stdout     # override is ignored
+    r = _launch({"P1_STEP": "baseline", "MANSIO_STAGE_D_APPROVAL": "1", "SNUGPY_CODE": "/tmp/evil"})        # live: path must be pinned
+    assert r.returncode == 2 and "SNUGPY_CODE must be" in r.stderr
+    r = _launch({"P1_STEP": "baseline", "MANSIO_STAGE_D_APPROVAL": "1", "SNUGPY_TOOLCHAIN": "/tmp/evil"})
+    assert r.returncode == 2 and "SNUGPY_TOOLCHAIN must be" in r.stderr
+    assert "unset MANSIO_ALLOW_LOCAL_SMOKE" in s
+    assert "prefix.sha256" in s and "interpreter.sha256" in s and "--baseline-sha256" in s
+
+
+def test_live_run_refuses_a_baseline_interpreter_that_does_not_match_its_pin(tmp_path, monkeypatch):
+    py = tmp_path / "python3"
+    py.write_text("#!/bin/sh\n")
+    base = ["--arm", "A3", "--agents", "2", "--difficulty", "D2", "--out", str(tmp_path / "o"), "--mansio-sha", "abcdef0",
+            "--base-dir", str(tmp_path), "--baseline-py", str(py), "--price-file", str(tmp_path / "p.json")]
+    monkeypatch.setenv("MANSIO_STAGE_D_APPROVAL", "1")
+    monkeypatch.setenv("ROSETTA_API_KEY", "x")
+    import research.v1_scale.hostguard as hg
+    monkeypatch.setattr(hg, "require_lambda10", lambda *_a, **_k: None)
+    with pytest.raises(SystemExit, match="mansio-repo"):
+        run_p1.main(base)                                                 # live without the pinned repo is refused
+    with pytest.raises(SystemExit, match="sha256"):
+        run_p1.main(base + ["--mansio-repo", str(REPO), "--baseline-sha256", "0" * 64])
+    with pytest.raises(SystemExit, match="sha256"):
+        run_p1.main(base + ["--mansio-repo", str(REPO)])
