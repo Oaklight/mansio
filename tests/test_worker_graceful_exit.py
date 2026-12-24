@@ -362,12 +362,29 @@ def test_repeated_release_keeps_attempt_and_never_dead_letters_by_itself(tmp_pat
 
 
 def test_after_max_releases_next_expiry_dead_letters(tmp_path: Path) -> None:
-    """Documented consequence: releases spend the crash-retry budget."""
+    """Documented consequence: releases spend the crash-retry budget.
+
+    This is past the tight boundary; see the max_attempts - 1 test below.
+    """
     clock = Clock()
     box = _box(tmp_path, clock, max_attempts=3)
     for _ in range(3):
         box.release(box.claim("alice", "o", lease_ms=100))
     box.claim("alice", "crashy", lease_ms=100)  # attempt 4, then the worker dies
+    clock.advance(101)
+    report = box.recover_expired(recipient="alice")
+    assert (report.requeued, report.dead) == (0, 1)
+    assert _row(box).status == "dead"
+
+
+def test_after_max_minus_one_releases_next_expiry_dead_letters(tmp_path: Path) -> None:
+    """Tight budget boundary (#662): M-1 releases leave the next claim final."""
+    clock = Clock()
+    box = _box(tmp_path, clock, max_attempts=3)
+    for _ in range(2):  # max_attempts - 1 releases
+        box.release(box.claim("alice", "o", lease_ms=100))
+    final = box.claim("alice", "crashy", lease_ms=100)  # attempt 3 == max_attempts
+    assert final.attempt == 3
     clock.advance(101)
     report = box.recover_expired(recipient="alice")
     assert (report.requeued, report.dead) == (0, 1)
