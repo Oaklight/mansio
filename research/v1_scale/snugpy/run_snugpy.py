@@ -199,6 +199,24 @@ def build_prompt(task_id, ns, tools: SnugTools, transcript, turn, cfg: Cfg, arm:
     return "\n".join(parts + transcript)
 
 
+def propose_code(res: str) -> str:
+    """Leak-safe T0 outcome code for the `propose_result` diagnostic event (Amendment 3). Never echoes model text: only a
+    short fixed code (t0:<code> / accepted / already_claimed / family_not_allowed / proposal_limit / error)."""
+    if res.startswith("accepted "):
+        return "accepted"
+    if res.startswith("already claimed"):
+        return "already_claimed"
+    if res.startswith("error: family"):
+        return "family_not_allowed"
+    if res.startswith("error: proposal limit"):
+        return "proposal_limit"
+    if res.startswith("rejected by T0: t0:"):
+        return "t0:" + res[len("rejected by T0: t0:"):].split(":")[0].split()[0]
+    if res.startswith("rejected by T0"):
+        return "t0:other"
+    return "error"
+
+
 def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceStore, model, emit, stop,
                counters: dict) -> None:
     ns = {"A1": f"a1:{aid}", "A2": f"agent:{aid}"}.get(cfg.arm) or ("shared" if cfg.topology == "intra" else f"proj:{proj}")
@@ -238,6 +256,8 @@ def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceSt
             tt = time.time()
             res = tools.call(*tool)
             emit(ev="tool", agent=aid, task=task.id, tool=tool[0], t0=tt, t1=time.time())
+            if tool[0] == "propose":   # Amendment 3: leak-safe T0 outcome code (the first E2E cell had 20/20 rejects and no cause)
+                emit(ev="propose_result", agent=aid, task=task.id, code=propose_code(res))
             transcript.append(f"[turn {turn}] {tool[0]} -> {res}")
             if tools.submitted:
                 break

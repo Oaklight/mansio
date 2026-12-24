@@ -133,3 +133,7 @@ passes the interpreter hash to `run_p1`, which refuses a different interpreter a
   free routes only, failed transport calls logged for G7, candidate-profile member order. `p1_matrix.py` is unchanged
   (pin `dcec2b00…`). Cells after this amendment use the run label `p1b-…`; the first live cell `p1-D0-A1-n1-s11` is pilot
   evidence only (adapter pin mismatch under the fixed code, by design).
+- **Amendment 3 (2026-12-24, before any P1 matrix cell):** `docs/research/SNUGPY_AMENDMENT3_20261224.md`. Adds the leak-safe
+  `propose_result` event (`accepted` / `already_claimed` / `family_not_allowed` / `proposal_limit` / `t0:<fixed code>`) so a
+  T0-rejected proposal can be diagnosed without storing prompts or model text. No gate, budget, arm, prompt or verdict change;
+  `p1_matrix.py` unchanged.
