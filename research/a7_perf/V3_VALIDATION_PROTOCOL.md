@@ -32,3 +32,9 @@ PR #658 (group commit, draft) calls `_begin_immediate` in its committer without 
 
 ## After integration: logical 2048/4096 scale (owner-approved, free, no model calls) - A4, to be frozen separately
 Single-cell preflight (1 seed, cap 150 s, 8 shard processes) at N=2048 then 4096 on the merged main, same harness and metrics, bounded by `ulimit -n`, the cap and slot limits; 3 seeds only if the preflight drains cleanly. Protocol document to be committed and frozen before those runs.
+
+## Known limits of the gate (from independent review of c66744b3, reviewer-reported)
+- Not async-exception safe at every bytecode boundary: an asynchronous exception delivered at certain points (for example on entry to `_PathGate.release`, or between `acquire` returning and `_gate_held = True`) can leave the gate held until all Mailbox objects for that path are garbage-collected. The same injection storm also leaks open SQLite transactions on main (72-164 per run on main, 212-351 on the branch), so this is not a new kind of fragility, but the recovery differs. The real `Mailbox.enqueue` path showed 0 wedges in 16 runs of ~6-8k async exceptions.
+- Not re-entrant: a nested write transaction on the same Mailbox waits `busy_timeout_ms`, then fails with `database is locked` (documented, tested).
+- Fork: a child that inherits a stale `_gate_held=True` from a holder that forked mid-transaction can create two owners (contrived; sharing an SQLite connection across fork is unsupported).
+- `busy_timeout_ms` larger than `threading.TIMEOUT_MAX` raises `OverflowError` when contended.

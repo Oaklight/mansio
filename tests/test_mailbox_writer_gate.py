@@ -376,3 +376,41 @@ def test_nested_write_transaction_on_the_same_mailbox_fails_after_busy_timeout(t
                 pass
     assert 0.25 <= time.monotonic() - t0 < 3.0
     mb.close()
+
+
+def test_gate_waiter_handed_ownership_as_its_wait_times_out_owns_the_gate(monkeypatch):
+    gate = mbx._PathGate()
+    assert gate.acquire(1.0)
+    real_wait = threading.Event.wait
+    out: list[bool] = []
+
+    def handed_then_false(self, timeout=None):
+        if threading.current_thread().name != "gate-waiter":
+            return real_wait(self, timeout)
+        gate.release()  # ownership handed over, but wait() reports a timeout
+        return False
+
+    monkeypatch.setattr(threading.Event, "wait", handed_then_false)
+    t = threading.Thread(target=lambda: out.append(gate.acquire(5.0)), name="gate-waiter")
+    t.start()
+    t.join(5)
+    monkeypatch.setattr(threading.Event, "wait", real_wait)
+    assert out == [True] and gate._held is True and len(gate._q) == 0
+    gate.release()
+    assert gate._held is False
+
+
+def test_gate_is_released_when_begin_immediate_times_out_against_another_connection(tmp_path):
+    path = tmp_path / "mb.db"
+    mb = Mailbox(path, busy_timeout_ms=100)
+    other = sqlite3.connect(path, isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    try:
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            mb.enqueue("a", "body")
+    finally:
+        other.execute("ROLLBACK")
+        other.close()
+    assert mb._gate is not None and mb._gate._held is False and mb._gate_held is False
+    mb.enqueue("a", "body2")  # the gate is free: a later write succeeds
+    mb.close()
