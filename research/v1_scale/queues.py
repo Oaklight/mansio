@@ -134,7 +134,12 @@ class MansioSystem:
         from mansio_v1.scheduler import MailboxQueue
 
         self.db = Path(db)
-        self.queue = MailboxQueue(self.db, lease_ms=lease_ms)
+        # explicit opt-in (default off): MANSIO_V1_LOCAL_WRITE_ADMISSION=1 enables the FIFO write gate
+        self.queue = MailboxQueue(
+            self.db,
+            lease_ms=lease_ms,
+            local_write_admission=os.environ.get("MANSIO_V1_LOCAL_WRITE_ADMISSION") == "1",
+        )
         self._local = threading.local()
 
     def setup(self) -> None:

@@ -1,0 +1,23 @@
+A7V3MAIN_START 2026-12-24T02:38:33Z
+2026-12-24T02:38:33Z v3m-n128-s1 queued
+2026-12-24T02:38:33Z v3m-n128-s1 start load=0.85 2.13 1.83 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-70d87804,v3=/var/tmp/pding/a7/trees/wlock-v3-c66744b3 --out /var/tmp/pding/a7/raw/ab-v3main --ns 128 --hs 0,20 --seeds 20270104,20270105,20270106
+2026-12-24T02:47:32Z v3m-n128-s1 end rc=0 load=7.03 4.18 2.72
+2026-12-24T02:47:32Z v3m-n128-s2 queued
+2026-12-24T02:47:32Z v3m-n128-s2 start load=7.03 4.18 2.72 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-70d87804,v3=/var/tmp/pding/a7/trees/wlock-v3-c66744b3 --out /var/tmp/pding/a7/raw/ab-v3main --ns 128 --hs 0,20 --seeds 20270107,20270108,20270109
+2026-12-24T02:56:18Z v3m-n128-s2 end rc=0 load=1.88 4.09 3.69
+2026-12-24T02:56:18Z v3m-n256-s1 queued
+2026-12-24T02:56:18Z v3m-n256-s1 start load=1.88 4.09 3.69 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-70d87804,v3=/var/tmp/pding/a7/trees/wlock-v3-c66744b3 --out /var/tmp/pding/a7/raw/ab-v3main --ns 256 --hs 0,20 --seeds 20270104,20270105,20270106
+2026-12-24T03:06:30Z v3m-n256-s1 end rc=0 load=1.85 1.94 2.63
+2026-12-24T03:06:30Z v3m-n256-s2 queued
+2026-12-24T03:06:30Z v3m-n256-s2 start load=1.85 1.94 2.63 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-70d87804,v3=/var/tmp/pding/a7/trees/wlock-v3-c66744b3 --out /var/tmp/pding/a7/raw/ab-v3main --ns 256 --hs 0,20 --seeds 20270107,20270108,20270109
+2026-12-24T03:16:39Z v3m-n256-s2 end rc=0 load=2.89 2.50 2.58
+2026-12-24T03:16:39Z v3m-n512 queued
+2026-12-24T03:16:39Z v3m-n512 start load=2.89 2.50 2.58 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-70d87804,v3=/var/tmp/pding/a7/trees/wlock-v3-c66744b3 --out /var/tmp/pding/a7/raw/ab-v3main --ns 512 --hs 0,20 --seeds 20270101,20270102,20270103
+2026-12-24T03:31:40Z v3m-n512 end rc=0 load=17.68 23.05 15.73
+2026-12-24T03:31:41Z v3m-n1024 queued
+2026-12-24T03:31:41Z v3m-n1024 start load=17.68 23.05 15.73 cmd=/homes/pding/ml_lab/envs/pyco/bin/python3.12 ab_driver.py --arms main=/var/tmp/pding/a7/trees/main-70d87804,v3=/var/tmp/pding/a7/trees/wlock-v3-c66744b3 --out /var/tmp/pding/a7/raw/ab-v3main --ns 1024 --hs 0,20 --seeds 20270101,20270102,20270103
+2026-12-24T03:51:56Z v3m-n1024 end rc=0 load=28.65 37.64 30.93
+2026-12-24T03:51:56Z v3m-faults queued
+2026-12-24T03:51:56Z v3m-faults start load=28.65 37.64 30.93 cmd=bash -c cd /var/tmp/pding/a7/trees/wlock-v3-c66744b3; PY=/homes/pding/ml_lab/envs/pyco/bin/python3.12; O=/var/tmp/pding/a7/raw/ab-v3main; for f in crash pause; do for s in 20270110 20270111 20270112; do PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 taskset -c 0-11 nice -n 10 $PY -m research.v1_scale.runner cell --system mansio --n 128 --seed $s --fault $f --out $O/faults/v3-$f-$s; done; done
+2026-12-24T03:56:33Z v3m-faults end rc=0 load=1.02 15.25 23.09
+A7V3MAIN_DONE 2026-12-24T03:56:33Z

@@ -29,11 +29,14 @@ created and kept owner-only (mode ``0600``).
 
 from __future__ import annotations
 
+import collections
 import os
 import random
 import sqlite3
+import threading
 import time
 import uuid
+import weakref
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -41,6 +44,89 @@ from pathlib import Path
 from typing import Self
 
 MAILBOX_SCHEMA_VERSION = 1
+
+class _PathGate:
+    """Process-wide, strictly FIFO writer admission for one database file (no OS locks).
+
+    Many ``Mailbox`` connections in one process (one per agent thread) would otherwise all retry
+    ``BEGIN IMMEDIATE`` every millisecond; those wake-ups compete for the GIL with the one thread that
+    holds the SQLite write lock and stretch its hold time. Threads instead queue here and block (no polling).
+    ``release`` hands ownership directly to the longest waiter, so a newly arriving thread cannot barge ahead
+    of one that has been waiting (a plain ``threading.Lock`` allows that and starved waiters for seconds).
+    Writers in other processes still contend in SQLite through the retry loop in ``_begin_immediate``.
+    """
+
+    __slots__ = ("__weakref__", "_held", "_m", "_q")
+
+    def __init__(self) -> None:
+        self._m = threading.Lock()
+        self._q: collections.deque[threading.Event] = collections.deque()
+        self._held = False
+
+    def acquire(self, timeout: float) -> bool:
+        with self._m:
+            if not self._held and not self._q:
+                self._held = True
+                return True
+            ev = threading.Event()
+            self._q.append(ev)
+        try:
+            woken = ev.wait(max(timeout, 0.0))
+        except BaseException:
+            # Interrupted while queued (KeyboardInterrupt/SystemExit/async exception): never leave
+            # a dead waiter in the queue, and pass on ownership if it was already handed to us.
+            with self._m:
+                if ev.is_set():
+                    self._release_locked()
+                else:
+                    self._q.remove(ev)
+            raise
+        if woken:
+            return True  # release() handed ownership to us
+        with self._m:
+            if ev.is_set():  # handed over just as the wait timed out: we own it
+                return True
+            self._q.remove(ev)
+            return False
+
+    def _release_locked(self) -> None:
+        if self._q:
+            self._q.popleft().set()  # ownership passes; ``_held`` stays True
+        else:
+            self._held = False
+
+    def release(self) -> None:
+        with self._m:
+            self._release_locked()
+
+    def reset_after_fork(self) -> None:
+        self._m = threading.Lock()
+        self._q = collections.deque()
+        self._held = False
+
+
+_GATES: weakref.WeakValueDictionary[str, _PathGate] = weakref.WeakValueDictionary()
+_GATES_GUARD = threading.Lock()
+
+
+def _gate_for(path: str) -> _PathGate:
+    key = os.path.realpath(path)
+    with _GATES_GUARD:
+        gate = _GATES.get(key)
+        if gate is None:
+            gate = _GATES[key] = _PathGate()
+        return gate
+
+
+def _reset_gates_after_fork() -> None:
+    # A lock held by a thread that does not exist in the child would never be released.
+    global _GATES_GUARD
+    _GATES_GUARD = threading.Lock()
+    for gate in list(_GATES.values()):
+        gate.reset_after_fork()
+
+
+os.register_at_fork(after_in_child=_reset_gates_after_fork)
 
 _SCHEMA = (
     """
@@ -345,6 +431,15 @@ class Mailbox:
     ``clock`` returns integer milliseconds and is injectable for deterministic
     tests. ``max_attempts`` bounds redelivery after lease expiry; a claim whose
     lease expires on its final attempt moves to ``dead``.
+
+    ``local_write_admission`` (default ``False``, explicit opt-in): threads of this process that
+    write to the same database file queue strictly FIFO before ``BEGIN IMMEDIATE`` instead of all
+    retrying it. It removes the retry storm that collapses throughput at several hundred writer
+    threads per process; the measured cost is a higher claim latency tail at small N (about 1.2-1.5x
+    claim-hit p99 at N=128, see research/a7_perf). Other processes still contend in SQLite. The
+    gate is memory-only, is not re-entrant (a nested write on the same Mailbox waits
+    ``busy_timeout_ms`` and fails with ``database is locked``) and is not safe against
+    asynchronous exceptions delivered at every bytecode boundary.
     """
 
     def __init__(
@@ -354,6 +449,7 @@ class Mailbox:
         clock: Callable[[], int] | None = None,
         max_attempts: int = 3,
         busy_timeout_ms: int = 10_000,
+        local_write_admission: bool = False,
     ) -> None:
         if max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
@@ -369,7 +465,11 @@ class Mailbox:
             Path(self._path).parent.mkdir(parents=True, exist_ok=True)
             self._secure_db_files(create=True)
         self._conn = self._connect(busy_timeout_ms)
+        self._gate: _PathGate | None = None
+        self._gate_held = False
         try:
+            if local_write_admission and not self._is_memory:
+                self._gate = _gate_for(self._path)
             # Writes use _begin_immediate's short jittered retry loop instead
             # of SQLite's default busy-handler backoff (1-100 ms sleeps).
             self._conn.execute("PRAGMA busy_timeout = 0")
@@ -468,25 +568,59 @@ class Mailbox:
     def _begin_immediate(self, conn: sqlite3.Connection) -> None:
         """Acquire the write lock with short, jittered retries.
 
-        SQLite's default busy handler sleeps 1, 2, 5, 10, ..., 100 ms between
+        Threads of this process first queue FIFO behind ``_acquire_gate`` so only one of
+        them at a time retries here; the retry loop then mostly resolves contention with
+        other processes. SQLite's default busy handler sleeps 1, 2, 5, 10, ..., 100 ms between
         attempts. Under multi-worker contention a waiter can sleep through
         many short free windows while an eager worker re-enters the lock; a
         bounded 0.5-2 ms jittered retry keeps every waiter in contention. The
         total wait remains bounded by ``busy_timeout_ms``.
         """
         deadline = time.monotonic() + self._busy_timeout_ms / 1000.0
-        while True:
-            try:
-                conn.execute("BEGIN IMMEDIATE")
-                return
-            except sqlite3.OperationalError as exc:
-                message = str(exc).lower()
-                if "locked" not in message and "busy" not in message:
-                    raise
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise
-                time.sleep(min(remaining, 0.0005 + self._retry_rng.random() * 0.0015))
+        self._acquire_gate(deadline)
+        try:
+            while True:
+                try:
+                    conn.execute("BEGIN IMMEDIATE")
+                    return
+                except sqlite3.OperationalError as exc:
+                    message = str(exc).lower()
+                    if "locked" not in message and "busy" not in message:
+                        raise
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise
+                    time.sleep(
+                        min(remaining, 0.0005 + self._retry_rng.random() * 0.0015)
+                    )
+        except BaseException:
+            self._release_gate()
+            raise
+
+    def _acquire_gate(self, deadline: float) -> None:
+        """Queue behind other writer threads of this process for one database file.
+
+        Pure admission control in front of ``BEGIN IMMEDIATE``. Correctness still rests on
+        SQLite's own write lock and the fence/revision checks inside the transaction; other
+        writers (other processes, or code that does not use the gate) only contend in SQLite as
+        before, and a wait beyond ``deadline`` raises the same busy error SQLite would.
+
+        Not re-entrant: a thread that starts a second write transaction on the same database
+        while holding the gate waits for itself and fails with ``database is locked`` after
+        ``busy_timeout_ms`` (before the gate this failed at once with "cannot start a transaction
+        within a transaction").
+        """
+        gate = self._gate
+        if gate is None:
+            return
+        if not gate.acquire(max(deadline - time.monotonic(), 0.0)):
+            raise sqlite3.OperationalError("database is locked")
+        self._gate_held = True
+
+    def _release_gate(self) -> None:
+        if self._gate_held and self._gate is not None:
+            self._gate_held = False
+            self._gate.release()
 
     @contextmanager
     def _tx(self) -> Iterator[sqlite3.Connection]:
@@ -499,6 +633,8 @@ class Mailbox:
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
             raise
+        finally:
+            self._release_gate()
 
     def close(self) -> None:
         self._conn.close()
@@ -731,6 +867,8 @@ class Mailbox:
             if conn.in_transaction:
                 conn.execute("ROLLBACK")
             raise
+        finally:
+            self._release_gate()
 
     def renew(self, claim: Claim, *, lease_ms: int) -> Claim:
         """Extend a live claim's lease. Advances revision and returns a new Claim."""
