@@ -10,8 +10,9 @@
 # Cores: agents/oracle builds on 36-47 (nice, ionice via the backend wrap), timing on 12-15 under the exclusive phase lock.
 # Never touches CPUs 0-11/24-35, /var/tmp/pding/a7, /var/tmp/pding/mansio-v1-scale, /tmp/pding-gwbench-phase2.
 set -euo pipefail
-if [ -z "${P1_SESSION:-}" ] && [ "${P1_DRY:-0}" != 1 ]; then exec env P1_SESSION=1 setsid bash "$0" "$@"; fi
-ROOT=${P1_ROOT:-/var/tmp/pding/snugpy-flagship}
+# own session; `setsid -w` waits for the child when setsid has to fork, so the caller sees the real exit code
+if [ -z "${P1_SESSION:-}" ] && [ "${P1_DRY:-0}" != 1 ]; then exec env P1_SESSION=1 setsid -w bash "$0" "$@"; fi
+ROOT=/var/tmp/pding/snugpy-flagship   # pinned: no environment override
 BASE=${SNUGPY_BASE:-$ROOT/base/snugpy}
 CODE=${SNUGPY_CODE:-$ROOT/code}
 TC=${SNUGPY_TOOLCHAIN:-/homes/pding/ml_lab/envs/snugpy}
@@ -42,6 +43,7 @@ if [ "$DRY" != 1 ]; then
   case "$RUN" in "$ROOT"/runs/?*) ;; *) echo "P1_OUT must be $ROOT/runs/<sub>" >&2; exit 2;; esac
   case "$BASEREF" in "$ROOT"/baseline-ref*) ;; *) echo "P1_BASEREF must be under $ROOT/baseline-ref" >&2; exit 2;; esac
   case "$SHM$RUN$BASEREF" in *..*) echo "no .. in paths" >&2; exit 2;; esac
+  [ "$(ps -o sid= -p $$ | tr -d ' ')" = "$$" ] || { echo "not a session leader (P1_SESSION preset?); refusing: cleanup would signal nothing" >&2; exit 2; }
   [ -x /usr/bin/time ] || { echo "missing /usr/bin/time" >&2; exit 2; }
   for t in gcc clang ld.lld make patchelf python3; do [ -x "$TC/bin/$t" ] || { echo "missing $TC/bin/$t" >&2; exit 2; }; done
   [ ! -w "$BASE/sources" ] || { echo "frozen base is writable; refusing" >&2; exit 2; }
@@ -107,12 +109,22 @@ if [ "$STEP" = baseline ]; then
     GOT=$(python3 -c "import json;print(json.load(open('$RUN/baseline-patch.json'))['profiles_sha256_after'])")
     [ "$PIN" = "$GOT" ] || fail "patched profiles.toml sha256 $GOT != P0 pin $PIN" 8
   fi
+  echo "== measure the rebuilt interpreter (same measure path as P0) and compare core_stripped_bytes with the P0 pin"
+  WRAP=(taskset -c "$BUILD_CORES" nice -n 19 ionice -c3)
+  run bash -c "set -o pipefail; cd '$SHM/ws' && ${WRAP[*]} timeout -k 30 900 ${ENVV[*]} '$TC/bin/python3' -m snugpy_build.cli measure 3.14 static-lean linux-x86_64 > '$RUN/measure.log' 2>&1 && cp results/v3.14.9/linux-x86_64/static-lean/metrics.json '$RUN/metrics.json'" || fail "baseline measure failed (see $RUN/measure.log)" 5
+  if [ "$DRY" != 1 ]; then
+    PINB=$(python3 -c "import json;print(json.load(open('$P0DIR/metrics.json'))['core_stripped_bytes'])")
+    GOTB=$(python3 -c "import json;print(json.load(open('$RUN/metrics.json'))['core_stripped_bytes'])")
+    [ -n "$PINB" ] && [ "$PINB" = "$GOTB" ] || fail "rebuilt baseline core_stripped_bytes $GOTB != P0 pin $PINB (baseline not reproduced)" 8
+    echo "baseline core_stripped_bytes reproduced: $GOTB"
+  fi
   echo "== keep the interpreter prefix (the /dev/shm tree is deleted on exit)"
   run mkdir -p "$BASEREF"
   run cp -a "$SHM/ws/out/v3.14.9/linux-x86_64/static-lean" "$BASEREF/prefix"
   run cp "$RUN/baseline-patch.json" "$BASEREF/baseline-patch.json"
   run bash -c "set -o pipefail; cd '$BASEREF' && find prefix -type f -print0 | sort -z | xargs -0 sha256sum > prefix.sha256 && chmod -R a-w prefix"
   run env -i PATH=/usr/bin:/bin LD_LIBRARY_PATH="$TC/lib" "$BASEREF/prefix/bin/python3" -c "import asyncio, ssl, sqlite3, ctypes; print('baseline-ref imports ok')"
+  run bash -c "sha256sum '$BASEREF/prefix/bin/python3' > '$BASEREF/interpreter.sha256' && cp '$BASEREF/interpreter.sha256' '$RUN/interpreter.sha256'"
   echo "P1 baseline done: interpreter $BASEREF/prefix/bin/python3"
   exit 0
 fi
@@ -131,6 +143,7 @@ if [ "$DRY" != 1 ]; then
   { set +x; IFS= read -r -t "$KEY_WAIT_S" -u 3 ROSETTA_API_KEY; } || fail "no key received within ${KEY_WAIT_S}s" 3
   exec 3<&-
   [ -n "$ROSETTA_API_KEY" ] || fail "empty key" 3
+  [[ "$ROSETTA_API_KEY" =~ ^[A-Za-z0-9._-]+$ ]] || fail "key has characters outside [A-Za-z0-9._-] (CR/LF/space?); value not shown" 3
   export ROSETTA_API_KEY ROSETTA_CONNECT_TO=127.0.0.1:18443
   rm -f "$FIFO"; FIFO=
   watch_shm
@@ -146,8 +159,12 @@ for c in $P1_CELLS; do
       --arm "$arm" --agents "$n" --difficulty "$diff" "${COMMON[@]}" || fail "cell $arm/$n/$diff failed" 5
   if [ "$DRY" != 1 ]; then
     [ ! -e "$RUN/quota-kill.txt" ] || fail "/dev/shm cap exceeded" 5
-    case "$(python3 -c "import json,glob;print(json.load(open(glob.glob('$RUN/p1-$diff-$arm-n$n-s*/summary.json')[0]))['stop_reason'])")" in
-      halt_*|agents_exited) fail "cell $c halted ($RUN) - stopping the matrix; see summary.json" 6;; esac
+    SR=$("$PY" -c "import json,glob;print(json.load(open(glob.glob('$RUN/p1-$diff-$arm-n$n-s*/summary.json')[0]))['stop_reason'])") \
+      || fail "cell $c: summary.json missing or unreadable; stopping (fail closed)" 6
+    case "$SR" in
+      halt_*|agents_exited) fail "cell $c halted ($SR; $RUN) - stopping the matrix; see summary.json" 6;;
+      "") fail "cell $c: empty stop_reason (fail closed)" 6;; esac
+    [ ! -e "$RUN"/p1-$diff-$arm-n$n-s*/SECRET_LEAK.txt ] || fail "cell $c: API key value found in an output file" 6
     freeze_check > "$RUN/freeze-check-after-$arm-$n-$diff.txt" || fail "frozen base changed" 7
   fi
 done
