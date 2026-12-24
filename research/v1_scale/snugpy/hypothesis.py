@@ -43,13 +43,16 @@ _CFLAG_BAD = re.compile(r"^-f(?:plugin|use-ld|sanitize|profile-(?:generate|use)|
                         r"|^-fno-(?:integrated-as)$|plugin|wrapper|specs=|@|^-Wp,|^-Wa,|^-Wl,")
 _LDFLAG_OK = re.compile(r"^(?:-Wl,%s+|-flto(?:=[a-z0-9]+)?|-fno-lto|-fuse-ld=(?:lld|gold|bfd)|-no-pie|-pie|-static-pie|-O[0-3sz]"
                         r"|-fno-[a-z-]+|-fvisibility=[a-z]+)$" % _FLAG)
-_LDFLAG_BAD = re.compile(r"rpath|dynamic-linker|plugin|wrapper|--(?:sysroot|version-script|script)|-T|@|-Wl,-(?:L|l|y)|-Wl,--defsym"
-                         r"|-Wl,--(?:library-path|undefined-version)=|\.\.|/")
+_LDFLAG_BAD = re.compile(r"rpath|dynamic-linker|plugin|wrapper|--(?:sysroot|version-script|script)|-T|@|-Wl,-(?:L|l|y|R)|-Wl,--defsym"
+                         r"|-Wl,--(?:library|undefined-version)|-Wl,-?-?Map|\.\.|/")
 _CONF_OK = re.compile(r"^--(?:enable|disable|with|without)-[a-z0-9][a-z0-9-]*(?:=[A-Za-z0-9_.,+-]+)?$")
 _PATCH_ROOTS = ("Python/", "Objects/", "Modules/", "Include/", "Parser/", "Programs/", "Lib/", "configure.ac",
                 "Makefile.pre.in", "pyconfig.h.in")
-_PATCH_BAD_LINES = re.compile(r"^(?:GIT binary patch|Binary files |new file mode 120000|old mode 120000|rename (?:from|to) |"
-                              r"copy (?:from|to) |similarity index )", re.M)
+_PATCH_BAD_LINES = re.compile(r"^(?:GIT binary patch|Binary files |new file mode 120000|new mode 120000|old mode 120000|"
+                              r"rename (?:from|to) |copy (?:from|to) |similarity index |\*\*\* )", re.M)
+# files whose change would weaken or bypass the compatibility gate itself, or run code at every interpreter start
+_GATE_TOOLING = re.compile(r"^Lib/(?:unittest/|test|doctest\.py$|site\.py$|sitecustomize|usercustomize|idlelib/idle_test/|"
+                           r"lib2to3/tests/|regrtest)")
 
 
 def _tokens(vals: list[str]) -> list[str]:
@@ -92,9 +95,14 @@ def _patch_check(patch: str) -> str | None:
         rel = f[2:]
         if rel.startswith("/") or ".." in rel.split("/") or "\\" in rel or not rel.startswith(_PATCH_ROOTS):
             return "t0:patch_path_not_whitelisted"
+        if _GATE_TOOLING.match(rel):
+            return "t0:test_edit" if rel.startswith(("Lib/test", "Lib/idlelib/idle_test/", "Lib/lib2to3/tests/")) \
+                else "t0:patch_gate_tooling"
     for m in re.findall(r"^diff --git a/(\S+) b/(\S+)", patch, re.M):
         if any(".." in x.split("/") or x.startswith("/") or not x.startswith(_PATCH_ROOTS) for x in m):
             return "t0:patch_path_not_whitelisted"
+        if any(_GATE_TOOLING.match(x) for x in m):
+            return "t0:patch_gate_tooling"
     return None
 
 

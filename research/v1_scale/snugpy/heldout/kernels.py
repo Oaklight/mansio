@@ -87,7 +87,7 @@ def k_csv():
 
 KERNELS = {"json": k_json, "regex": k_regex, "sqlite": k_sqlite, "zlib": k_zlib, "decimal": k_decimal, "heap": k_heap,
            "ast": k_ast, "csv": k_csv}
-# computed on the development host's CPython 3.12; P0 must confirm each value on baseline-ref 3.14.9 before the kit is frozen
+# values confirmed on baseline-ref CPython 3.14.9 by P0 run2 (held-out checksums confirmed, results/snugpy/p0/heldout-baseline.json); the zlib value ends in `True` because the kernel itself returns that suffix
 EXPECTED: dict[str, str] = {'json': 'b532c8c5cdd7b07e', 'regex': 'baabc419bff9fcc9', 'sqlite': '941ecd6e15b6ff32', 'zlib': '64ebbbeed1c4edeaTrue', 'decimal': '2dc979c1a7bd766e', 'heap': '5d6d34e2022e2f81', 'ast': 'e9d1a81efca6e6ac', 'csv': 'f655a8eca2898705'}
 
 

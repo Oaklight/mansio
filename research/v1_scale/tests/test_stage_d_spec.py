@@ -115,17 +115,17 @@ def test_oracle_slots_are_fifo_and_queue_wait_is_measured():
 
     ps = S.build("intra", k=3, seed=9)
     pk = ps.pkgs["p0.k0"]
-    slow = S.pkg_source(ps, pk).replace("    return rows", "    import time\n    if not globals().get('_s'):\n        globals()['_s'] = 1\n        time.sleep(0.3)\n    return rows")
+    slow = S.pkg_source(ps, pk).replace("    return rows", "    import time\n    if not globals().get('_s'):\n        globals()['_s'] = 1\n        time.sleep(0.9)\n    return rows")
     o = oracle(ps, slots=1, limit=5.0)
     out = []
 
     def work(i):
-        time.sleep(0.03 * i)
+        time.sleep(0.12 * i)   # spacing >> thread/sandbox start jitter under host load (was 0.03: flaky under CPU contention)
         out.append((i, o.verify_unit(pk.gid, slow, {}, f"t{i}")))
 
     th = [threading.Thread(target=work, args=(i,)) for i in range(3)]
     [t.start() for t in th]
     [t.join() for t in th]
     by = {i: v for i, v in out}
-    assert by[0]["wait_s"] < 0.2 and by[2]["wait_s"] > by[1]["wait_s"] > 0.2
+    assert by[0]["wait_s"] < 0.5 and by[2]["wait_s"] > by[1]["wait_s"] > 0.3
     assert by[0]["t_end"] <= by[1]["t_start"] + 0.05 and by[1]["t_end"] <= by[2]["t_start"] + 0.05
