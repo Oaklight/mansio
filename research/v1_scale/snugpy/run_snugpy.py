@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import shutil
 import sqlite3
+import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -25,9 +28,11 @@ from research.v1_scale.snugpy.evidence import EvidenceStore
 from research.v1_scale.snugpy.live_backend import job_key
 from research.v1_scale.snugpy.oracle_backend import (BASELINE, SimBackend, improved_dims, lease_ms_for,
                                                      make_candidate)
+from research.v1_scale.snugpy.p1_matrix import DIFFICULTY
 from research.v1_scale.snugpy.phaselock import PhaseLock
 from research.v1_scale.snugpy.tools_snugpy import SnugTools, parse_tool
 
+REPO = Path(__file__).resolve().parents[3]
 ARMS = ("A1", "A2", "A3", "A4")
 TOPOLOGIES = ("intra", "inter")
 TIER_PRIORITY = ("T4", "T3", "T2", "T1")
@@ -60,6 +65,13 @@ class Cfg:
     base_dir: str | None = None
     baseline: dict | None = None   # P0 baseline-ref (oracle_backend.load_p0_baseline); None = sim default table
     max_infra_retries: int = 2
+    # -- P1 live mode (all defaults keep the offline thread behaviour) --
+    agent_mode: str = "thread"        # "thread" (offline) | "process" (one OS process per agent, live_agent.py)
+    live: dict | None = None          # process mode: routes, limiter, ledger, price file, dry transport (see live_agent.py)
+    baseline_py: str = ""             # persistent baseline-ref interpreter for T3/T4 (ctx["baseline_py"])
+    difficulty: str = "D2"            # D0/D1/D2: allowed families, counted dimensions (p1_matrix.DIFFICULTY)
+    memory: bool = False              # agent keeps a short memory of its own earlier task outcomes (identity continuity)
+    fail_backoff_s: float = 0.05      # sleep after a failed model call (live: seconds, not milliseconds)
 
 
 def run_job(backend, jobs_dir: Path, tier: str, cand: dict, ctx: dict, emit=None) -> dict:
@@ -82,25 +94,45 @@ def run_job(backend, jobs_dir: Path, tier: str, cand: dict, ctx: dict, emit=None
 
 
 class Emitter:
+    """One O_APPEND write per event line: atomic across the controller process and the agent processes of one run."""
+
     def __init__(self, path: Path):
-        self.f, self.lock = open(path, "a", buffering=1), threading.Lock()
+        self.fd, self.lock = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), threading.Lock()
 
     def __call__(self, **kw):
         kw.setdefault("t", time.time())
+        line = (json.dumps(kw, sort_keys=True) + "\n").encode()
         with self.lock:
-            self.f.write(json.dumps(kw, sort_keys=True) + "\n")
+            os.write(self.fd, line)
+
+
+class FlagStop:
+    """Stop condition for an agent process: stop.flag (controller), halt.flag (burst/anomaly/budget) or the deadline."""
+
+    def __init__(self, run_dir: Path, deadline: float):
+        self.run_dir, self.deadline = Path(run_dir), deadline
+
+    def is_set(self) -> bool:
+        return (time.time() >= self.deadline or (self.run_dir / "stop.flag").exists()
+                or (self.run_dir / "halt.flag").exists())
 
 
 # -- agent --------------------------------------------------------------------------------------------------------------
-def build_prompt(task_id, ns, tools: SnugTools, transcript, turn, cfg: Cfg, arm: str) -> str:
+def build_prompt(task_id, ns, tools: SnugTools, transcript, turn, cfg: Cfg, arm: str, memory: list | None = None) -> str:
     digest, _ = tools.store.digest(tools.readable, allow_negatives=tools.allow_negatives)
+    tier = DIFFICULTY.get(cfg.difficulty, DIFFICULTY["D2"])
     parts = [f"[[TASK id={task_id} kind=explore arm={arm} turn={turn}]]",
              "You are an engineer agent optimising the SnugPy static-lean CPython 3.14.9 build (size, startup, RSS, "
              "throughput) without breaking the stdlib, ABI or behaviour. Propose novel hypotheses in families F1 "
              "compile/link flags, F2 configure options, F3 post-link, F4 packaging, F5 source patch.",
              "Reply with ONE tool call per turn as ```tool\\n{\"tool\": ..., \"args\": {...}}```. Tools: list(path), "
              "read_file(path), read_evidence(family), write_patch(name, diff), propose(family, description, "
-             "config_delta, patch_ref), submit().", "EVIDENCE:", digest or "(none)"]
+             "config_delta, patch_ref), submit().",
+             f"Difficulty {cfg.difficulty}: allowed families {', '.join(tier['families'])}; counted dimensions "
+             f"{', '.join(tier['dims'])}. Hypotheses outside this scope are rejected.",
+             "Propose at most two NOVEL hypotheses per task, then call submit().", "EVIDENCE:", digest or "(none)"]
+    if memory:
+        parts += ["YOUR MEMORY OF EARLIER TASKS:", " | ".join(memory[-6:])]
     if arm in ("A3", "A4"):
         cl = sorted(p.name for p in (tools.store.root / "claims" / tools.store._safe(ns)).glob("*"))[-40:] \
             if (tools.store.root / "claims" / tools.store._safe(ns)).exists() else []
@@ -113,21 +145,23 @@ def build_prompt(task_id, ns, tools: SnugTools, transcript, turn, cfg: Cfg, arm:
     return "\n".join(parts + transcript)
 
 
-def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceStore, model, emit, stop: threading.Event,
+def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceStore, model, emit, stop,
                counters: dict) -> None:
     ns = {"A1": f"a1:{aid}", "A2": f"agent:{aid}"}.get(cfg.arm) or ("shared" if cfg.topology == "intra" else f"proj:{proj}")
     readable = [ns]
+    memory: list[str] = []
+    fams = DIFFICULTY.get(cfg.difficulty, DIFFICULTY['D2'])['families']
     while not stop.is_set():
         task = q.claim(aid, proj)
         if task is None:
             time.sleep(0.01)
             continue
-        tools = SnugTools(cfg.base_dir, store, ns, readable, aid, allow_negatives=(cfg.arm != "A4"))
+        tools = SnugTools(cfg.base_dir, store, ns, readable, aid, allow_negatives=(cfg.arm != "A4"), allowed_families=fams)
         transcript: list[str] = []
         t0 = time.time()
         failed = False
         for turn in range(1, cfg.max_turns + 1):
-            text = build_prompt(task.id, ns, tools, transcript, turn, cfg, cfg.arm)
+            text = build_prompt(task.id, ns, tools, transcript, turn, cfg, cfg.arm, memory if cfg.memory else None)
             try:
                 r = model(text, aid=aid, task=task.id, turn=turn)
             except Exception as e:  # failed call: release, never an empty ack
@@ -148,8 +182,10 @@ def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceSt
                 break
         if failed:
             q.release(aid, task.id, claim=task.claim)
-            time.sleep(0.05)
+            time.sleep(cfg.fail_backoff_s)
             continue
+        if cfg.memory:
+            memory.append(f"{task.id}: {len(tools.proposals)} proposed, {len(tools.dups)} already claimed, {len(tools.rejected)} rejected")
         out = {"ns": ns, "agent": aid, "proposals": tools.proposals, "dups": tools.dups, "rejected": tools.rejected,
                "turns": len(transcript), "busy_s": round(time.time() - t0, 4)}
         q.done(aid, task.id, json.dumps(out), claim=task.claim)
@@ -284,6 +320,8 @@ class Controller:
         tid = f"o.{self.counter}"
         # independent arms must not share oracle work through the content-addressed job cache: scope the key by ns
         ctx = {"session": session, "rerun": rerun, "scope": ns if self.cfg.arm in ("A1", "A2") else ""}
+        if self.cfg.baseline_py:
+            ctx["baseline_py"] = self.cfg.baseline_py
         self._add(f"oracle-{tier}", tid, {"kind": kind, "tier": tier, "ns": ns, "cand": cand, "ctx": ctx, "parent": parent,
                                           "family": family or cand["members"][0].get("family")}, self.queues[tier])
 
@@ -395,7 +433,8 @@ class Controller:
 
     def _on_t3(self, tid, p, key, info, res) -> None:
         ns, cand, sess = p["ns"], p["cand"], p["ctx"]["session"]
-        imp = improved_dims(info["t1"]["metrics"], res["timing"], self.baseline)
+        dims = DIFFICULTY.get(self.cfg.difficulty, DIFFICULTY["D2"])["dims"]
+        imp = {d: v for d, v in improved_dims(info["t1"]["metrics"], res["timing"], self.baseline).items() if d in dims}
         if sess == "s0":
             info["t3_s0"] = res
             if not imp:
@@ -405,7 +444,8 @@ class Controller:
                 return
             self.add_job("T3", "replicate", ns, cand, session="s1")
             return
-        imp0 = improved_dims(info["t1"]["metrics"], info["t3_s0"]["timing"], self.baseline)
+        imp0 = {d: v for d, v in improved_dims(info["t1"]["metrics"], info["t3_s0"]["timing"], self.baseline).items()
+                if d in dims}
         both = {d: imp0[d] for d in imp0 if d in imp}
         if not both:
             self._evidence(ns, cand, "inconclusive", "T3", "replicate_disagree")
@@ -597,9 +637,24 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, cfg={kk: vv for kk, vv in cfg.__dict__.items()},
          baseline=ctl.baseline)
     threads = []
+    procs: list[subprocess.Popen] = []
+    t_start = time.time()
+    process_mode = cfg.agent_mode == "process"
+    if process_mode and not cfg.live:
+        raise ValueError("agent_mode=process needs cfg.live (routes, limiter, ledger, price file or dry transport)")
     for i in range(k):
         aid = f"ag{i}"
         proj = projs[i % len(projs)]
+        if process_mode:
+            ac = {"cfg": {kk: vv for kk, vv in cfg.__dict__.items()}, "agent": aid, "proj": proj, "run_dir": str(run_dir),
+                  "db": str(db), "deadline": t_start + cfg.wall_s + cfg.drain_s, "live": cfg.live,
+                  "model": cfg.live["models"][i % len(cfg.live["models"])]}
+            (run_dir / f"{aid}.cfg.json").write_text(json.dumps(ac))
+            procs.append(subprocess.Popen([sys.executable, "-m", "research.v1_scale.snugpy.live_agent",
+                                           str(run_dir / f"{aid}.cfg.json")], cwd=REPO, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1",
+                                                             PYTHONPATH=f"{REPO / 'src'}:{REPO}"),
+                                          stdout=open(run_dir / f"{aid}.out", "w"), stderr=subprocess.STDOUT))
+            continue
         # each agent thread gets its own queue object: MailboxQueue keeps one connection per thread
         threads.append(threading.Thread(target=agent_loop, args=(cfg, aid, proj, mk(AGENT_LEASE_MS), store, model, emit,
                                                                  stop, counters), daemon=True))
@@ -623,9 +678,16 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     while True:
         ctl.tick()
         now = time.time()
+        if process_mode:
+            counters["tokens"] = sum(int(f.read_text() or 0) for f in (run_dir / "tokens").glob("*")) \
+                if (run_dir / "tokens").exists() else 0
         if phase == "explore":
             reason = None
-            if now - t0 >= cfg.wall_s:
+            if process_mode and (run_dir / "halt.flag").exists():
+                reason = "halt_" + (run_dir / "halt.flag").read_text().strip()
+            elif process_mode and procs and all(pr.poll() is not None for pr in procs):
+                reason = "agents_exited"
+            elif now - t0 >= cfg.wall_s:
                 reason = "wall"
             elif ctl.explore_added >= cfg.max_explore and ctl.explore_done >= cfg.max_explore:
                 reason = "max_explore"
@@ -636,6 +698,7 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
             if reason:
                 phase, why, t_stop = "drain", reason, now
                 stop.set()
+                (run_dir / "stop.flag").write_text(reason)
                 emit(ev="stop_explore", why=reason, tokens=counters["tokens"], oracle_s=ctl.oracle_s["explore"])
             else:
                 open_ex = ctl.explore_added - ctl.explore_done
@@ -661,6 +724,16 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
         if now - t0 > cfg.wall_s + cfg.drain_s + 3600:
             break
     stop_o.set()
+    (run_dir / "stop.flag").write_text("end")
+    for pr in procs:
+        try:
+            pr.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            pr.terminate()
+            try:
+                pr.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pr.kill()
     for t in threads + otheads:
         t.join(timeout=5)
     ctl.tick()   # last acks that landed after the final loop tick are processed before classification
@@ -671,7 +744,8 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                "tokens": counters["tokens"], "oracle_s": ctl.oracle_s, "lost_tasks": lost,
                "unstarted_at_stop": lost_info["unstarted_at_stop"], "in_flight_at_stop": lost_info["in_flight_at_stop"],
                "infra_failed": ctl.infra_failed, "baseline": ctl.baseline,
-               "crash_fired": crash.get("fired"), "wall_s": round(time.time() - t0, 3),
+               "crash_fired": crash.get("fired"), "agent_mode": cfg.agent_mode, "difficulty": cfg.difficulty,
+               "agent_exit_codes": [pr.returncode for pr in procs], "wall_s": round(time.time() - t0, 3),
                "frontier": {ns: [list(v) for v, _ in fr] for ns, fr in ctl.frontier.items()}}
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     emit(ev="end", **{k2: v for k2, v in summary.items() if k2 != "frontier"})

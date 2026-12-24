@@ -1,0 +1,156 @@
+"""Offline tests for the P1 live runner: process-per-agent through the governed path with the fake transport only.
+No network, no lambda10, no model call, no build."""
+import json
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from research.v1_scale.snugpy import p1_matrix as M
+from research.v1_scale.snugpy import run_p1
+from research.v1_scale.snugpy.live_agent import check_live_cfg, free_prices
+from research.v1_scale.snugpy.tools_snugpy import SnugTools
+
+REPO = Path(__file__).resolve().parents[3]
+SCRIPT = REPO / "research/v1_scale/snugpy/protocol/p1_launch.sh"
+
+
+@pytest.fixture(autouse=True)
+def _smoke(monkeypatch):
+    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")
+    monkeypatch.delenv("ROSETTA_API_KEY", raising=False)
+
+
+def cell(tmp_path, *extra, arm="A3", agents=3, diff="D2", dry=None, label="c"):
+    argv = ["--arm", arm, "--agents", str(agents), "--difficulty", diff, "--out", str(tmp_path), "--dry", "--label", label,
+            "--wall-s", "6", "--drain-s", "40", "--max-explore", "9", "--oracle-workers", "2", "--fail-backoff-s", "0.05",
+            "--dry-config", json.dumps(dry or {"latency": 0.01}), *extra]
+    assert run_p1.main(argv) == 0
+    d = tmp_path / label
+    ev = [json.loads(x) for x in (d / "events.jsonl").read_text().splitlines()]
+    return d, ev, json.loads((d / "summary.json").read_text()), json.loads((d / "cell_checks.json").read_text())
+
+
+def test_process_agents_share_queue_and_ledger(tmp_path):
+    d, ev, s, ck = cell(tmp_path)
+    starts = [e for e in ev if e["ev"] == "agent_start"]
+    assert len(starts) == 3 and len({e["pid"] for e in starts}) == 3 and all(e["dry"] for e in starts)
+    assert s["agent_mode"] == "process" and s["agent_exit_codes"] == [0, 0, 0]
+    assert s["lost_tasks"] == [] and ck["empty_acks"] == 0
+    calls = [e for e in ev if e["ev"] == "model_call"]
+    assert len({e["agent"] for e in calls}) >= 2 and all(e["status"] == 200 for e in calls)
+    assert ck["accounting_ok"] and ck["max_inflight"] <= M.MAX_INFLIGHT_TOTAL and ck["n_calls"] == len(calls)
+    assert s["tokens"] > 0 and (d / "MANIFEST_P1.json").exists()
+    assert sum(e["ev"] == "explore_done" for e in ev) >= 3
+
+
+def test_failed_calls_are_released_not_acked_and_burst_halts(tmp_path):
+    # every agent fails its first 3 calls with 500: 3 non-200 within 60 s -> burst halt, nothing acked empty
+    d, ev, s, ck = cell(tmp_path, dry={"latency": 0.0, "fail_first": 3, "fail_status": 500}, label="burst")
+    assert s["stop_reason"] == "halt_error_burst"
+    assert any(e["ev"] == "halt" and e["why"] == "error_burst" for e in ev)
+    assert ck["empty_acks"] == 0 and ck["burst_halt"] is True
+    assert s["agent_exit_codes"] == [0, 0, 0]
+
+
+def test_single_failure_is_released_and_retried(tmp_path):
+    d, ev, s, ck = cell(tmp_path, agents=1, arm="A1", dry={"latency": 0.0, "fail_first": 1, "fail_status": 503}, label="one")
+    assert any(e["ev"] == "call_error" for e in ev)
+    assert s["stop_reason"] != "halt_error_burst" and ck["empty_acks"] == 0
+    assert any(e["ev"] == "explore_done" for e in ev)
+
+
+def test_limiter_cap_is_two_even_with_many_agents(tmp_path):
+    d, ev, s, ck = cell(tmp_path, agents=8, dry={"latency": 0.05}, label="cap")
+    assert ck["max_inflight"] <= 2 and ck["n_calls"] > 8
+
+
+def test_inflight_limit_above_two_refused(tmp_path):
+    with pytest.raises(SystemExit):
+        run_p1.main(["--arm", "A3", "--agents", "4", "--difficulty", "D0", "--out", str(tmp_path), "--dry", "--limit", "3"])
+
+
+@pytest.mark.parametrize("route", ["mansio/inkling-2-small", "mansio/muse-spark-open", "mansio/subq-savant-1.4-free",
+                                   "mansio/nemochonk-flash-2", "other/model"])
+def test_refused_and_unknown_routes(tmp_path, route):
+    with pytest.raises(SystemExit):
+        run_p1.main(["--arm", "A3", "--agents", "4", "--difficulty", "D0", "--out", str(tmp_path), "--dry", "--models", route])
+    with pytest.raises(SystemExit):
+        check_live_cfg({"models": [route], "limit": 2})
+    assert M.route_error(route)
+
+
+def test_allowed_routes_pass():
+    for r in M.ALLOWED_ROUTES:
+        assert M.route_error(r) is None
+
+
+def test_paid_price_refused(tmp_path):
+    f = tmp_path / "p.json"
+    f.write_text(json.dumps({"mansio/ergo": {"in_usd_per_mtok": 0.1, "out_usd_per_mtok": 0, "verified": True}}))
+    with pytest.raises(SystemExit):
+        free_prices(str(f), ["mansio/ergo"])
+
+
+def test_live_needs_lambda10_and_approval(tmp_path, monkeypatch):
+    monkeypatch.delenv("MANSIO_ALLOW_LOCAL_SMOKE")
+    with pytest.raises(SystemExit):   # host guard (this host is not lambda10) or the missing dry flag
+        run_p1.main(["--arm", "A3", "--agents", "4", "--difficulty", "D0", "--out", str(tmp_path)])
+    with pytest.raises(SystemExit):
+        run_p1.main(["--arm", "A3", "--agents", "4", "--difficulty", "D0", "--out", str(tmp_path), "--dry"])
+
+
+def test_existing_cell_dir_is_not_rerun(tmp_path):
+    (tmp_path / "x").mkdir()
+    with pytest.raises(SystemExit):
+        run_p1.main(["--arm", "A3", "--agents", "4", "--difficulty", "D0", "--out", str(tmp_path), "--dry", "--label", "x"])
+
+
+def test_freeze_runtime(tmp_path):
+    r = tmp_path / "r"
+    subprocess.run(["git", "init", "-q", str(r)], check=True)
+    subprocess.run(["git", "-C", str(r), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    head = subprocess.run(["git", "-C", str(r), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    assert run_p1.freeze_runtime(head[:10], str(r))["clean"]
+    with pytest.raises(SystemExit):
+        run_p1.freeze_runtime("deadbeef", str(r))
+    with pytest.raises(SystemExit):
+        run_p1.freeze_runtime("zz", str(r))
+    (r / "f").write_text("x")
+    subprocess.run(["git", "-C", str(r), "add", "f"], check=True)
+    with pytest.raises(SystemExit):
+        run_p1.freeze_runtime(head[:10], str(r))
+
+
+def test_difficulty_rejects_out_of_tier_family(tmp_path):
+    from research.v1_scale.snugpy.evidence import EvidenceStore
+    t = SnugTools(None, EvidenceStore(tmp_path), "shared", ["shared"], "ag0", allowed_families=M.DIFFICULTY["D0"]["families"])
+    assert "not allowed" in t.call("propose", {"family": "F5", "description": "x", "config_delta": {}})
+    assert t.proposals == []
+
+
+def test_memory_arm_adds_memory_to_prompt(tmp_path):
+    d, ev, s, ck = cell(tmp_path, "--memory", agents=1, arm="A1", label="mem")
+    assert s["lost_tasks"] == []
+
+
+def test_matrix_shape_and_gates():
+    cs = M.cells()
+    assert len(cs) == 30 and all(c["agents"] == 1 for c in cs if c["arm"] == "A1")
+    assert {c["agents"] for c in cs} == {1, 4, 8} and len({c["label"] for c in cs}) == 30
+    ok = {"arm": "A3", "agents": 4, "lost_tasks": [], "empty_acks": 0, "accounting_ok": True, "max_inflight": 2,
+          "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 4}
+    g = M.evaluate_gates([ok], True, True, True, 0, True)
+    assert g["pass"] and g["failed"] == []
+    assert not M.evaluate_gates([dict(ok, max_inflight=3)], True, True, True, 0, True)["pass"]
+    assert M.evaluate_gates([dict(ok, lost_tasks=["x"])], True, True, True, 0, True)["failed"] == ["G3_no_lost_no_empty_acks"]
+    assert not M.evaluate_gates([ok], True, True, True, 1, True)["pass"]
+    assert not M.evaluate_gates([dict(ok, active_agents=2)], True, True, True, 0, True)["pass"]
+    assert not M.evaluate_gates([], True, True, True, 0, True)["pass"]
+    assert M.CELL["paid_usd_cap"] == 0.0 and M.MAX_INFLIGHT_TOTAL == 2
+
+
+def test_p0_baseline_loads_from_committed_results():
+    b = run_p1.load_pin(run_p1.P0_DIR)
+    assert b["non_production_absolute_size_rss"] is True

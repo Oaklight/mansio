@@ -47,7 +47,8 @@ def read_allowed(rel: str) -> bool:
 
 class SnugTools:
     def __init__(self, base: str | Path | None, store: EvidenceStore, ns: str, readable: list[str], agent: str,
-                 allow_negatives: bool = True, share_claims: bool = True, max_proposals: int = 2):
+                 allow_negatives: bool = True, share_claims: bool = True, max_proposals: int = 2,
+                 allowed_families: tuple | None = None):
         self.base = Path(base).resolve() if base else None
         self.store, self.ns, self.readable, self.agent = store, ns, readable, agent
         self.allow_negatives, self.share_claims, self.max_proposals = allow_negatives, share_claims, max_proposals
@@ -56,6 +57,7 @@ class SnugTools:
         self.dups: list[dict] = []
         self.rejected: list[dict] = []
         self.submitted = False
+        self.allowed_families = tuple(allowed_families) if allowed_families else None
 
     def call(self, name: str, args: dict) -> str:
         """Never raises: an agent-supplied bad argument, missing file or permission error is returned as text."""
@@ -107,6 +109,8 @@ class SnugTools:
 
     def _t_propose(self, family: str, description: str, config_delta: dict | None = None, patch_ref: str = "",
                    expected_effect: dict | None = None, risk: str = "medium") -> str:
+        if self.allowed_families and family not in self.allowed_families:
+            return f"error: family {family} is not allowed in this tier; use one of {', '.join(self.allowed_families)}"
         if len(self.proposals) >= self.max_proposals:
             return "error: proposal limit reached; call submit"
         member = Hypothesis(family, description, config_delta or {}, self.patches.get(patch_ref, ""),
