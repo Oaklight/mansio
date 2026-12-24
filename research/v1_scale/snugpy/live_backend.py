@@ -429,7 +429,8 @@ class LiveBackend:
             # a T2 candidate failure keeps the tree too: the controller may queue a false-reject audit that reuses it, and it
             # drops the tree itself (cleanup) when no audit follows; run end drops anything left
             keep = (bool(res["ok"]) and tier != "T4") or (tier != "T1" and str(res.get("cls")).startswith("infra_error")) \
-                or (tier == "T2" and not res["ok"] and not str(res.get("cls")).startswith("infra_error"))
+                or (tier == "T2" and not res["ok"] and not str(res.get("cls")).startswith("infra_error")) \
+                or (tier == "T3" and str(res.get("cls")).startswith("timeout:") and int(ctx.get("rerun", 0)) < 1)  # one retry
             return res
         except Exception as e:  # harness/host problem: typed infra_error, never a candidate verdict (Ctrl-C/exit propagate)
             res = self._infra(res, L, t0, f"harness:{type(e).__name__}", str(e)[:200])

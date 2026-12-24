@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import sys
 import time
 from pathlib import Path
@@ -22,7 +23,7 @@ from mansio_v1.scheduler import MailboxQueue
 from research.v1_scale.snugpy.evidence import EvidenceStore
 from research.v1_scale.snugpy.oracle_backend import SimBackend
 from research.v1_scale.snugpy.p1_matrix import MAX_INFLIGHT_TOTAL, route_error
-from research.v1_scale.snugpy.run_snugpy import Cfg, Emitter, FakeModel, FlagStop, agent_loop
+from research.v1_scale.snugpy.run_snugpy import Cfg, Emitter, FakeModel, FlagStop, SafeError, agent_loop
 from research.v1_scale.stage_c.client import BudgetExceeded, governed_chat, http_transport
 from research.v1_scale.stage_c.ledger import Governor, load_prices
 from research.v1_scale.stage_d.fileslots import FileSlots
@@ -36,7 +37,7 @@ class Halt(Exception):
     pass
 
 
-class ModelFailure(Exception):
+class ModelFailure(SafeError):
     pass
 
 
@@ -67,6 +68,9 @@ def dry_transport(cfg: Cfg, aid: str, dry: dict):
     def tr(model, text, max_tokens, timeout):
         n["calls"] += 1
         time.sleep(float(dry.get("latency", 0.0)))
+        if dry.get("raise_with_env") and n["calls"] <= int(dry.get("raise_first", 2)):
+            # test hook: what http.client raises for a header value ending in CR (its text quotes the value)
+            raise ValueError("Invalid header value b'Bearer %s\\r'" % os.environ.get(dry["raise_with_env"], ""))
         if n["calls"] <= int(dry.get("fail_first", 0)):
             return int(dry.get("fail_status", 500)), None
         if dry.get("empty200_every") and n["calls"] % int(dry["empty200_every"]) == 0:
@@ -116,6 +120,9 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
             halt_flag.write_text("budget")
             emit(ev="halt", agent=aid, why="budget", detail=str(e)[:80])
             raise Halt("budget") from e
+        except Exception as e:  # noqa: BLE001 - transport/library error: class name ONLY (its text can quote the Authorization header)
+            record_error(0)
+            raise ModelFailure(f"transport error {type(e).__name__}") from None
         finally:
             held.release()
         emit(ev="model_call", agent=aid, task=task, turn=turn, model=model_id, t0=t0, t1=time.time(), lim_wait=held.waited_s,
@@ -139,12 +146,34 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
     return model
 
 
+def verify_runtime(live: dict, run: Path, aid: str) -> dict:
+    """The agent must run on the pinned Mansio runtime: the imported mansio_v1 resolves under cfg.live['mansio_repo'] and that
+    checkout's HEAD is cfg.live['mansio_head']. The record goes to runtime.<aid>.json (the controller halts a cell on a mismatch)
+    and into the agent_start event. A run without a pin (dry/offline) records the path only."""
+    import subprocess
+    import mansio_v1
+    path = Path(mansio_v1.__file__).resolve()
+    rec = {"agent": aid, "path": str(path), "repo": live.get("mansio_repo"), "head": None, "ok": True}
+    if live.get("mansio_head"):
+        repo = Path(live["mansio_repo"]).resolve()
+        try:
+            rec["head"] = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=30,
+                                         check=True).stdout.strip()
+        except Exception:  # noqa: BLE001
+            rec["head"] = None
+        rec["ok"] = path.is_relative_to(repo) and rec["head"] == live["mansio_head"]
+    (run / f"runtime.{aid}.json").write_text(json.dumps(rec))
+    return rec
+
+
 def main(cfg_path: str) -> None:
     ac = json.load(open(cfg_path))
     cfg = Cfg(**ac["cfg"])
     live, run, aid = ac["live"], Path(ac["run_dir"]), ac["agent"]
     check_live_cfg(live)
     emit = Emitter(run / "events.jsonl")
+    if os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") == "1" and socket.gethostname().split(".")[0] == "lambda10":
+        raise SystemExit("MANSIO_ALLOW_LOCAL_SMOKE is refused on lambda10")
     if live.get("dry") is None and os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") != "1":
         from research.v1_scale.hostguard import require_lambda10
         require_lambda10("SnugPy P1 live agent")
@@ -154,7 +183,12 @@ def main(cfg_path: str) -> None:
     model = make_model(cfg, aid, ac["model"], run, live, emit, transport)
     q = MailboxQueue(Path(ac["db"]), lease_ms=int(live.get("agent_lease_ms", 120000)))
     store = EvidenceStore(run / "store")
-    emit(ev="agent_start", agent=aid, pid=os.getpid(), model=ac["model"], dry=live.get("dry") is not None)
+    rt = verify_runtime(live, run, aid)
+    emit(ev="agent_start", agent=aid, pid=os.getpid(), model=ac["model"], dry=live.get("dry") is not None,
+         mansio_path=rt["path"], mansio_head=rt["head"], runtime_ok=rt["ok"])
+    if not rt["ok"]:
+        emit(ev="runtime_mismatch", agent=aid, path=rt["path"], head=rt["head"])
+        raise SystemExit("agent runtime is not the pinned Mansio checkout")
     try:
         agent_loop(cfg, aid, ac["proj"], q, store, model, emit, FlagStop(run, ac["deadline"]), {"tokens": 0})
     finally:

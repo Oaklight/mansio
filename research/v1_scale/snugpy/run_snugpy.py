@@ -77,6 +77,28 @@ class Cfg:
     memory: bool = False              # agent keeps a short memory of its own earlier task outcomes (identity continuity)
     phase_timeout_s: float = 7200.0   # PhaseLock acquire timeout (P1: 6 h, T4 holds the lock exclusively)
     fail_backoff_s: float = 0.05      # sleep after a failed model call (live: seconds, not milliseconds)
+    leak_terms: tuple = ()            # held-out terms: a rendered prompt containing one is NEVER sent (logged as prompt_leak)
+
+
+class SafeError(Exception):
+    """An error whose message is written by us (never contains transport/header text): safe to log verbatim. Any other
+    exception from a model call is logged by class name only (an http.client ValueError can quote the Authorization header)."""
+
+
+def runtime_mismatch(run_dir: Path, live: dict | None) -> list[str]:
+    """Agents that reported (runtime.<aid>.json) a mansio_v1 path/HEAD different from the pinned one in cfg.live. [] = fine."""
+    if not live or not live.get("mansio_head"):
+        return []
+    bad = []
+    for f in sorted(Path(run_dir).glob("runtime.*.json")):
+        try:
+            r = json.loads(f.read_text())
+        except ValueError:
+            bad.append(f.name)
+            continue
+        if not r.get("ok") or r.get("head") != live["mansio_head"] or r.get("repo") != live.get("mansio_repo"):
+            bad.append(f.name)
+    return bad
 
 
 class JobBusy(Exception):
@@ -193,10 +215,17 @@ def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceSt
         failed = False
         for turn in range(1, cfg.max_turns + 1):
             text = build_prompt(task.id, ns, tools, transcript, turn, cfg, cfg.arm, memory if cfg.memory else None)
+            # prompts are not logged as text: a hash + length + held-out-term scan result is (the text stays in memory only)
+            leak = sum(1 for t in cfg.leak_terms if t and t in text)
+            emit(ev="prompt", agent=aid, task=task.id, turn=turn, sha256=hashlib.sha256(text.encode()).hexdigest(),
+                 n_chars=len(text), leak_hits=leak)
             try:
+                if leak:
+                    raise SafeError("prompt contains held-out terms; not sent")
                 r = model(text, aid=aid, task=task.id, turn=turn)
             except Exception as e:  # failed call: release, never an empty ack
-                emit(ev="call_error", agent=aid, task=task.id, err=str(e)[:100])
+                emit(ev="call_error", agent=aid, task=task.id,
+                     err=(str(e)[:100] if isinstance(e, SafeError) else type(e).__name__ + ": model call failed"))
                 failed = True
                 break
             emit(ev="call", agent=aid, task=task.id, turn=turn, n_in=r["in"], n_out=r["out"], t0=t0, t1=time.time())
@@ -449,7 +478,17 @@ class Controller:
         if not res["ok"] and is_infra(res):
             self._on_infra(p, key, info, res)
             return
+        cls_s = str(res.get("cls") or "")
+        retries = int((p.get("ctx") or {}).get("rerun", 0))
+        if not res["ok"] and cls_s.startswith("timeout:") and retries < 1:
+            # a timeout on a loaded shared host is not yet a verdict on the candidate: run the job once more, share only if it repeats
+            self.emit(ev="timeout_retry", ns=ns, hash=cand["hash"], tier=tier, cls=cls_s, attempt=1)
+            self.add_job(tier, kind, ns, cand, session=(p.get("ctx") or {}).get("session", ""), rerun=retries + 1,
+                         parent=p.get("parent"), family=p.get("family"))
+            return
         if not res["ok"]:
+            if cls_s.startswith("timeout:"):
+                res = {**res, "cls": f"{cls_s}|retries={retries}"}   # evidence label: a repeated timeout, with the retry count
             self._evidence(ns, cand, "negative", tier, res["cls"])
             info["stage"] = "failed:" + str(res["cls"])
             if tier == "T2" and random.Random(f"{self.cfg.seed}:{cand['hash']}").random() < self.cfg.audit_frac:
@@ -709,10 +748,11 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     counters = {"tokens": 0}
     crash = {"armed": cfg.crash_once}
     plock = PhaseLock(run_dir / "phase", timeout_s=cfg.phase_timeout_s)
-    emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, cfg={kk: vv for kk, vv in cfg.__dict__.items()},
+    emit(ev="start", arm=cfg.arm, topology=cfg.topology, agents=k, cfg={kk: vv for kk, vv in cfg.__dict__.items() if kk != "leak_terms"},
          baseline=ctl.baseline)
     threads = []
     procs: list[subprocess.Popen] = []
+    out_files: list = []
     t_start = time.time()
     process_mode = cfg.agent_mode == "process"
     if process_mode and not cfg.live:
@@ -725,10 +765,14 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                   "db": str(db), "deadline": t_start + cfg.wall_s + cfg.drain_s, "live": cfg.live,
                   "model": cfg.live["models"][i % len(cfg.live["models"])]}
             (run_dir / f"{aid}.cfg.json").write_text(json.dumps(ac))
+            # the runtime comes from the launcher's PYTHONPATH (pinned checkout first); only a run WITHOUT one (offline/dry) falls
+            # back to this checkout. live_agent verifies the imported mansio_v1 against cfg.live["mansio_repo"/"mansio_head"].
+            out_f = open(run_dir / f"{aid}.out", "w")
+            out_files.append(out_f)
             procs.append(subprocess.Popen([sys.executable, "-m", "research.v1_scale.snugpy.live_agent",
                                            str(run_dir / f"{aid}.cfg.json")], cwd=REPO, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1",
-                                                             PYTHONPATH=f"{REPO / 'src'}:{REPO}"),
-                                          stdout=open(run_dir / f"{aid}.out", "w"), stderr=subprocess.STDOUT))
+                                                             PYTHONPATH=os.environ.get("PYTHONPATH") or f"{REPO / 'src'}:{REPO}"),
+                                          stdout=out_f, stderr=subprocess.STDOUT))
             continue
         # each agent thread gets its own queue object: MailboxQueue keeps one connection per thread
         threads.append(threading.Thread(target=agent_loop, args=(cfg, aid, proj, mk(AGENT_LEASE_MS), store, model, emit,
@@ -758,6 +802,9 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                 if (run_dir / "tokens").exists() else 0
         if phase == "explore":
             reason = None
+            if process_mode and not (run_dir / "halt.flag").exists() and runtime_mismatch(run_dir, cfg.live):
+                (run_dir / "halt.flag").write_text("runtime_mismatch")
+                emit(ev="halt", why="runtime_mismatch")
             if process_mode and (run_dir / "halt.flag").exists():
                 reason = "halt_" + (run_dir / "halt.flag").read_text().strip()
             elif process_mode and procs and all(pr.poll() is not None for pr in procs):
@@ -809,6 +856,8 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                 pr.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 pr.kill()
+    for f in out_files:   # the children have exited (or were killed): the parent's handles are not needed any more
+        f.close()
     for t in threads + otheads:
         t.join(timeout=5)
     try:

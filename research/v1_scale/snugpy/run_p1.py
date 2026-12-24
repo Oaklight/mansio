@@ -19,6 +19,7 @@ from pathlib import Path
 
 from research.v1_scale.snugpy import p1_matrix as M
 from research.v1_scale.snugpy.oracle_backend import SimBackend, load_p0_baseline
+from research.v1_scale.snugpy.p1_matrix import leak_terms
 from research.v1_scale.snugpy.run_snugpy import Cfg, run
 
 HERE = Path(__file__).parent
@@ -92,10 +93,22 @@ def cell_checks(run_dir: Path, summary: dict, live: dict) -> dict:
     t2v = [e for e in jobs if e["tier"] == "T2" and e["kind"] != "audit"]
     flips = [e for e in ev if e["ev"] == "audit" and e.get("tier") == "T2" and e.get("rerun_ok")]
     proposing = {e["agent"] for e in ev if e["ev"] == "explore_done" and e.get("proposals", 0) > 0}
+    prompts = [e for e in ev if e["ev"] == "prompt"]
+    rts = [json.loads(f.read_text()) for f in sorted(run_dir.glob("runtime.*.json"))]
+    pin_head = live.get("mansio_head")
+    rt_bad = [r for r in rts if not r.get("ok") or (pin_head and (r.get("head") != pin_head or r.get("repo") != live.get("mansio_repo")))]
+    aud_infra = [e for e in ev if e["ev"] == "audit" and e.get("tier") == "T2" and e.get("rerun_ok") is None]
+    n_aud = len([e for e in ev if e["ev"] == "audit" and e.get("tier") == "T2" and e.get("rerun_ok") is not None])
+    n_jobs = len(jobs)
+    n_infra_fail = sum(1 for e in ev if e["ev"] == "infra_failure")
     return {"arm": summary["arm"], "agents": summary["agents"], "lost_tasks": summary["lost_tasks"],
+            "n_t2_audits": n_aud, "n_t2_audit_flips": len(flips), "n_audit_infra": len(aud_infra),
+            "prompt_events": len(prompts), "prompt_leaks": sum(1 for e in prompts if e.get("leak_hits")),
+            "runtime_reports": len(rts), "runtime_mismatch": len(rt_bad) + max(0, summary["agents"] - len(rts)) if live.get("mansio_head") else 0,
+            "infra_failed_rate": round(n_infra_fail / n_jobs, 4) if n_jobs else 0.0,
             "empty_acks": sum(e["ev"] == "empty_ack" for e in ev), "accounting_ok": len(settles) == len(calls),
             "max_inflight": inflight, "burst_halt": any(e["ev"] == "halt" and e.get("why") == "error_burst" for e in ev),
-            "t2_audit_rate": (len(flips) / len(t2)) if t2 else 0.0,
+            "t2_audit_rate": (len(flips) / n_aud) if n_aud else 0.0,
             "infra_leaked": sum(1 for e in ev if e["ev"] == "evidence" and str(e.get("cls") or "").startswith("infra_error")),
             "active_agents": len(proposing), "n_calls": len(calls), "n_t2_verify": len(t2v)}
 
@@ -169,7 +182,10 @@ def main(argv=None) -> int:
     live = {"models": models, "limit": a.limit, "ledger": str(run_dir / "ledger.jsonl"), "price_file": pf, "cap_usd": 0.01,
             "max_in_tokens": 6_000_000, "max_out_tokens": 2_000_000, "max_tokens": 1024, "timeout_s": 120.0,
             "dry": json.loads(a.dry_config) if a.dry else None}
+    if rt.get("repo") and rt["head"] != "dry":   # every agent verifies against this pin (live_agent.verify_runtime)
+        live["mansio_repo"], live["mansio_head"] = str(Path(rt["repo"]).resolve()), rt["head"]
     cfg = cell_cfg(a, run_dir, baseline, live)
+    cfg.leak_terms = tuple(leak_terms(P0_DIR / "heldout-record.txt"))
     manifest = {"label": label, "arm": a.arm, "agents": a.agents, "difficulty": a.difficulty, "seed": a.seed, "models": models,
                 "dry": a.dry, "mansio_runtime": rt, "baseline": baseline, "difficulty_def": d,
                 "p0_pin": load_pin(p0), "p1_matrix_sha256": sha_file(HERE / "p1_matrix.py"),
@@ -186,10 +202,17 @@ def main(argv=None) -> int:
         backend = SimBackend(seed=cfg.seed, scale=float(os.environ.get("P1_DRY_SCALE", "0")), baseline=baseline)
     summary = run(cfg, backend=backend)
     checks = cell_checks(run_dir, summary, live)
+    checks["difficulty"] = a.difficulty
+    # the key exists only in this process' environment: no output file of the cell may contain it (names only are reported)
+    from research.v1_scale.snugpy.secretscan import scan_dir
+    key_hits = scan_dir(run_dir)
+    checks["key_leak_files"] = key_hits
+    if key_hits:
+        (run_dir / "SECRET_LEAK.txt").write_text("API key value found in: " + ", ".join(key_hits) + "\n")
     (run_dir / "cell_checks.json").write_text(json.dumps(checks, indent=1, sort_keys=True))
     print(json.dumps({"label": label, "stop_reason": summary["stop_reason"], "accepted": summary["accepted"],
                       "verified": summary["verified"], "lost": summary["lost_tasks"], "checks": checks}, default=str))
-    return 0
+    return 4 if key_hits else 0
 
 
 if __name__ == "__main__":
