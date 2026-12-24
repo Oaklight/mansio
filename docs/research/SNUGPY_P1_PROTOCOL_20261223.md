@@ -54,10 +54,14 @@ A null result (no frontier extension in any arm) is valid and reported.
 
 ## 5. Pre-registered gates for 16/32/128 (G1-G10 in `p1_matrix.GATES`)
 P1 passes only if all hold: G1 baseline reproduced (every job's patch record equals the P0 pin), G2 noise floor present with startup
-control half-width <= 10% of baseline startup, G3 no lost tasks and no empty acks, G4 frozen base unchanged, G5 no held-out leakage
-(scan of events, agent output, evidence store), G6 host isolation (operator evidence file; the report fails closed without it),
+control half-width <= 10% of baseline startup, G3 no lost tasks and no empty acks, G4 frozen base unchanged and every agent reported the pinned `mansio_v1` path and HEAD, G5 no held-out leakage
+(scan of events, agent output, ledger and evidence store after each cell, plus each rendered prompt: prompts are NOT stored as text,
+they are logged as sha256 + length + held-out-term hit count and a prompt with a hit is never sent), G6 host isolation (operator
+evidence file whose CONTENT is validated: host lambda10, ISO start/end, build cores 36-47, timing cores 12-15, no forbidden core
+touched, no build concurrent with timing, A7 block state idle or cores 0-11 only; the report fails closed without it),
 G7 complete token/request accounting (ledger settles == model calls), G8 observed in-flight <= 2 and at most one burst-halted
-cell, G9 T2 false-reject audit rate <= 10% and no infra error leaked into negative evidence, G10 in every A3 cell with >= 4 agents
+cell, G9 per (arm, difficulty) family at least 5 completed T2 audits (fewer = insufficient evidence = not passed), false-reject audit
+rate <= 10% and no infra error leaked into negative evidence, G10 in every A3 cell with >= 4 agents
 at least 3 agents had proposals reach the oracle. A null scientific result does not fail P1 and does not unlock scale by itself:
 16/32/128 also need a gateway-capacity agreement for the request limiter and the A7 lane coordination. Free-model pilots are not
 capacity evidence.
@@ -76,7 +80,29 @@ capacity evidence.
 ## 7. Known limits / decisions for the owner
 - D0/D1 finalists run T4 (full CPython regression, up to 2 h worst case each). Choose finalists 1/1/2 (as set) or skip T4 for D0.
 - `ergo` cells wait for a clean re-probe; if it stays at 503 the secondary route is not used (no fallback, reported).
-- The agents' prompts are not logged (held-out scan covers events, outputs, evidence). A prompt log would help audits but raises
-  the leak surface; not enabled.
+- Prompt text is not stored (leak surface). Each prompt is logged as a hash + length + held-out-term count (amendment after the
+  review of 3b1ab60); audits can match hashes, not read prompts.
 - Equal-budget cuts use the smallest common budget, which can be small when one arm stops early (reported with the cut values).
 - The sim universe and `FakeModel` behind the dry mode say nothing about real model quality.
+
+## 8. Pin of the gate table (pre-registered, review of 3b1ab60)
+`p1_matrix.py` holds the gate table, every threshold (`MIN_T2_AUDITS`, `NOISE_MAX_FRAC`, the 2-request cap, budgets), `noise_ok`,
+`isolation_ok`, `leak_terms` and the route allow-list. Its sha256 is pinned here and in `p1_report.PINNED_MATRIX_SHA256`:
+
+`p1_matrix.py sha256 = 67a22a83ede82805a52f3e6c0285ed0924470e9050e8ba9f6fffbcfc9cd0ae04`
+
+Every cell manifest records the hash of the file it ran under. `p1_report` fails closed (`PIN_MISMATCH:p1_matrix.py`, pass = false)
+if the live file or any manifest differs from the pin. A change after the first cell has run needs a protocol amendment, a new
+pin and a new run label; it cannot be applied to data already collected.
+
+## 9. Other hardening after the review of 3b1ab60
+- API key: the launcher accepts only `^[A-Za-z0-9._-]+$` (a trailing CR is refused, value not shown); transport errors are logged by
+  class name only; after each cell every output file is scanned for the key VALUE (in memory only; file names reported; a hit
+  writes `SECRET_LEAK.txt`, fails G5 and the launcher stops the matrix).
+- Agents inherit the launcher's `PYTHONPATH` (pinned Mansio checkout first), verify the imported `mansio_v1` path and HEAD, write
+  `runtime.<aid>.json`; the controller halts a cell on a mismatch.
+- Baseline step: the rebuilt interpreter is measured with the P0 measure path; `core_stripped_bytes` must equal the P0 pin;
+  its sha256 is recorded.
+- A timeout is retried once before it is shared as negative evidence (label `timeout:<step>|retries=1`); `infra_failed_rate` is in
+  the report rows; the report has an A1-vs-n comparison at equal wall, tokens and oracle seconds.
+- Launcher: `ROOT` pinned, `setsid -w`, session-leader assertion, fail-closed `summary.json` check.

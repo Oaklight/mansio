@@ -7,6 +7,10 @@ The 30/25/35/10 weights are unconfirmed: Pareto (hypervolume vs baseline-ref, ve
 
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
+
 ALLOWED_ROUTES = ("mansio/nemochonk-flash", "mansio/ergo", "mansio/nemochonk-nano")
 REFUSED_ROUTE_MARKERS = ("inkling", "muse-spark", "subq-savant")   # excluded by the owner / not confirmed
 PRIMARY_MODEL = "mansio/nemochonk-flash"
@@ -44,17 +48,62 @@ def cells(counts=AGENT_COUNTS, diffs=tuple(DIFFICULTY), arms=ARMS) -> list[dict]
                             "label": f"p1-{d}-{a}-n{n}"})
     return out
 
+MIN_T2_AUDITS = 5          # pre-registered: completed (non-infra) T2 audits needed per (arm, difficulty) family for G9
+NOISE_MAX_FRAC = 0.10      # G2: startup control half-width <= 10% of baseline startup
+LEAK_STATIC_TERMS = ("heldout/", "kernels.py", "heldout-baseline", "heldout-record")
+ISOLATION_KEYS = ("host", "started", "ended", "build_cores", "timing_cores", "forbidden_cores_touched",
+                  "build_concurrent_with_timing", "a7_block_state")
+A7_STATES = ("idle", "running_cores_0-11_only")
+
+
+def leak_terms(heldout_record: Path | None) -> list[str]:
+    terms = list(LEAK_STATIC_TERMS)
+    if heldout_record and Path(heldout_record).exists():
+        for ln in Path(heldout_record).read_text().splitlines():
+            parts = ln.split()
+            if len(parts) >= 3 and parts[1] == "RECORD":
+                terms.append(parts[2][:16])
+    return terms
+
+
+def noise_ok(baseline: dict) -> bool:
+    n = (baseline.get("noise") or {}).get("startup_ms")
+    return n is not None and n <= NOISE_MAX_FRAC * baseline["startup_ms"]
+
+
+def isolation_ok(path: str | Path | None) -> bool:
+    """G6: the operator evidence file must have the required keys with the pre-registered values (content, not existence)."""
+    if not path or not Path(path).exists():
+        return False
+    try:
+        d = json.loads(Path(path).read_text())
+    except ValueError:
+        return False
+    if not isinstance(d, dict) or any(k not in d for k in ISOLATION_KEYS):
+        return False
+    iso = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+    return (d["host"] == "lambda10" and bool(iso.match(str(d["started"]))) and bool(iso.match(str(d["ended"])))
+            and str(d["started"]) <= str(d["ended"]) and d["build_cores"] == "36-47" and d["timing_cores"] == "12-15"
+            and d["forbidden_cores_touched"] == [] and d["build_concurrent_with_timing"] is False
+            and d["a7_block_state"] in A7_STATES)
+
+
 # -- pre-registered gates (decide whether 16/32/128 may follow). Thresholds fixed here, before any result. -------------------
 GATES = {
     "G1_baseline_reproduced": "P0 record loaded and the `baseline_patch` hashes of every job equal the P0 pin",
     "G2_noise_floor": "noise floor from P0 present; startup control half-width <= 10% of baseline startup",
     "G3_no_lost_no_empty_acks": "lost_tasks == [] and empty_ack count == 0 in every cell; failed calls released, never acked empty",
-    "G4_frozen_base": "freeze-check-post-run is base-manifest-ok; no write under the base or production main",
-    "G5_no_heldout_leak": "grep of all prompts/logs for held-out kit names and paths finds nothing",
-    "G6_host_isolation": "no process of ours on CPUs 0-11/24-35; builds only on 36-47; timing only on 12-15 and never concurrent with builds",
+    "G4_frozen_base": ("freeze-check-post-run is base-manifest-ok; no write under the base or production main; every agent "
+                       "reported the pinned mansio_v1 path and HEAD (runtime_mismatch == 0)"),
+    "G5_no_heldout_leak": ("no held-out kit name/path/checksum in events, agent outputs, ledger or evidence store (files scanned after "
+                           "each cell), AND no rendered prompt contained one: prompts are NOT stored as text; each prompt is logged "
+                           "as sha256 + length + held-out-term hit count, and a prompt with a hit is never sent"),
+    "G6_host_isolation": ("operator evidence file (isolation_evidence_ok): host lambda10, start/end timestamps, build cores 36-47, "
+                          "timing cores 12-15, no forbidden core touched, no build concurrent with a timing session, A7 block state"),
     "G7_accounting": "token + oracle-second + request accounting complete in every cell (ledger rows == call events)",
     "G8_request_cap": "max in-flight model requests observed <= 2; no 429/5xx burst halt in more than 1 cell",
-    "G9_oracle_sound": "false-reject audit rate of T2 <= 10% and zero infra_error leaked into negative evidence",
+    "G9_oracle_sound": (f"per (arm, difficulty) family: >= {MIN_T2_AUDITS} completed T2 audits (fewer = insufficient evidence = not "
+                        "passed), audit false-reject rate <= 10%, and zero infra_error leaked into negative evidence"),
     "G10_live_agents": "in the A3 cells with >= 4 agents at least 3 distinct agents each completed >= 1 propose call that reached the oracle",
 }
 # Readouts (descriptive, never gating): verified yield, hypervolume vs wall/tokens/oracle-seconds, duplicates, claim denials,
@@ -79,16 +128,26 @@ def route_error(model: str) -> str | None:
 
 
 def evaluate_gates(cell_summaries: list[dict], baseline_ok: bool, noise_ok: bool, frozen_ok: bool, leak_hits: int,
-                   isolation_ok: bool) -> dict:
+                   isolation_ok: bool) -> dict:   # noqa: F811 - parameter names shadow the helpers above on purpose (stable API)
     """Pure gate evaluation over per-cell checks. Each summary: lost_tasks, empty_acks, accounting_ok, max_inflight,
     burst_halt, t2_audit_rate, infra_leaked, arm, agents, active_agents."""
-    g = {"G1_baseline_reproduced": baseline_ok, "G2_noise_floor": noise_ok, "G4_frozen_base": frozen_ok,
-         "G5_no_heldout_leak": leak_hits == 0, "G6_host_isolation": isolation_ok}
+    g = {"G1_baseline_reproduced": baseline_ok, "G2_noise_floor": noise_ok,
+         "G4_frozen_base": frozen_ok and all(c.get("runtime_mismatch", 1) == 0 for c in cell_summaries) and bool(cell_summaries),
+         "G5_no_heldout_leak": leak_hits == 0 and all(c.get("prompt_leaks", 1) == 0 and not c.get("key_leak_files", ["?"])
+                                                       for c in cell_summaries) and bool(cell_summaries),
+         "G6_host_isolation": isolation_ok}
     g["G3_no_lost_no_empty_acks"] = all(not c["lost_tasks"] and c["empty_acks"] == 0 for c in cell_summaries) and bool(cell_summaries)
     g["G7_accounting"] = all(c["accounting_ok"] for c in cell_summaries) and bool(cell_summaries)
     g["G8_request_cap"] = (all(request_cap_ok(c["max_inflight"]) for c in cell_summaries)
                            and sum(1 for c in cell_summaries if c["burst_halt"]) <= 1)
-    g["G9_oracle_sound"] = all(c["t2_audit_rate"] <= 0.10 and c["infra_leaked"] == 0 for c in cell_summaries)
+    fam: dict = {}
+    for c in cell_summaries:
+        f = fam.setdefault((c.get("arm"), c.get("difficulty")), {"aud": 0, "flip": 0, "leak": 0})
+        f["aud"] += c.get("n_t2_audits", 0)
+        f["flip"] += c.get("n_t2_audit_flips", 0)
+        f["leak"] += c["infra_leaked"]
+    g["G9_oracle_sound"] = bool(fam) and all(f["aud"] >= MIN_T2_AUDITS and f["flip"] <= 0.10 * f["aud"] and f["leak"] == 0
+                                             for f in fam.values())
     a3 = [c for c in cell_summaries if c["arm"] == "A3" and c["agents"] >= 4]
     g["G10_live_agents"] = bool(a3) and all(c["active_agents"] >= 3 for c in a3)
     return {"gates": g, "pass": all(g.values()), "failed": [k for k, v in g.items() if not v]}

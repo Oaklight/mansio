@@ -4,6 +4,7 @@ baseline-ref) and verified yield; the 30/25/35/10 mapping is unconfirmed, so NO 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -12,14 +13,20 @@ from research.v1_scale.snugpy import p1_matrix as M
 from research.v1_scale.snugpy.analyze_snugpy import analyze, compare, load
 
 
-def leak_terms(heldout_record: Path | None) -> list[str]:
-    terms = ["heldout/", "kernels.py", "heldout-baseline", "heldout-record"]
-    if heldout_record and heldout_record.exists():
-        for ln in heldout_record.read_text().splitlines():
-            parts = ln.split()
-            if len(parts) >= 3 and parts[1] == "RECORD":
-                terms.append(parts[2][:16])
-    return terms
+leak_terms = M.leak_terms   # defined in the pinned p1_matrix.py
+
+
+# Pre-registered pin (also in docs/research/SNUGPY_P1_PROTOCOL_20261223.md): sha256 of p1_matrix.py, which holds the gate table,
+# every threshold, noise_ok, isolation_ok, leak_terms and the route allow-list. Any edit after the first cell ran changes the hash;
+# the report then FAILS CLOSED. A deliberate change needs a protocol amendment, a new pin and a new run label.
+PINNED_MATRIX_SHA256 = "67a22a83ede82805a52f3e6c0285ed0924470e9050e8ba9f6fffbcfc9cd0ae04"
+
+
+def matrix_pin_status(cells: list[Path]) -> dict:
+    live = hashlib.sha256((Path(M.__file__)).read_bytes()).hexdigest()
+    manifests = [json.loads((d / "MANIFEST_P1.json").read_text()).get("p1_matrix_sha256") for d in cells]
+    ok = live == PINNED_MATRIX_SHA256 and bool(cells) and all(m == PINNED_MATRIX_SHA256 for m in manifests)
+    return {"ok": ok, "live": live, "pinned": PINNED_MATRIX_SHA256, "manifests": sorted(set(map(str, manifests)))}
 
 
 def leak_scan(cell_dirs: list[Path], terms: list[str]) -> int:
@@ -35,9 +42,28 @@ def leak_scan(cell_dirs: list[Path], terms: list[str]) -> int:
     return hits
 
 
-def noise_ok(baseline: dict) -> bool:
-    n = (baseline.get("noise") or {}).get("startup_ms")
-    return n is not None and n <= 0.10 * baseline["startup_ms"]
+noise_ok = M.noise_ok   # defined in the pinned p1_matrix.py
+
+
+def a1_vs_n(cells: list[Path], rows: dict) -> dict:
+    """Matched single-agent baseline: within one (difficulty, seed) ALL cells (A1 n=1 and the n=4/8 arms) are cut at the same
+    wall time, the same token count and the same oracle-seconds (the smallest value among them), and each cell's hypervolume
+    at the cut is reported next to A1's. Descriptive only; a cell without events stays None."""
+    groups: dict = {}
+    for d in cells:
+        r = rows[d.name]
+        groups.setdefault((r["difficulty"], r["seed"]), []).append(d)
+    out = {}
+    for (diff, seed), ds in sorted(groups.items()):
+        evs = {d.name: load(d) for d in ds}
+        orc = {d.name: sum(j["cost_s"] for j in evs[d.name] if j["ev"] == "job" and j["kind"] != "audit" and j["tier"] != "T4") for d in ds}
+        wall, tok, osec = (min(rows[d.name]["wall_s"] for d in ds), min(rows[d.name]["tokens"] for d in ds), min(orc.values()))
+        cmpd = compare({d.name: d for d in ds}, wall_cut=wall, oracle_cut=osec, token_cut=tok)
+        a1 = next((cmpd[d.name] for d in ds if rows[d.name]["arm"] == "A1"), None)
+        out[f"{diff}-s{seed}"] = {"cut": {"wall_s": wall, "tokens": tok, "oracle_s": osec},
+                                  "cells": {d.name: {"arm": rows[d.name]["arm"], "agents": rows[d.name]["agents"], **cmpd[d.name],
+                                                     "a1": a1} for d in ds}}
+    return out
 
 
 def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: str = "") -> dict:
@@ -49,7 +75,7 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
         a = analyze(d)
         rows[d.name] = {"difficulty": man["difficulty"], "arm": man["arm"], "agents": man["agents"], "seed": man["seed"], **{
             k: a[k] for k in ("wall_s", "stop_reason", "verified", "acknowledged", "verified_per_agent_hour", "duplicate_rate",
-                              "claim_denied", "hv_final", "tokens", "infra_failures", "lost_tasks", "time_to_first_extension_s")}}
+                              "claim_denied", "hv_final", "tokens", "infra_failures", "lost_tasks", "time_to_first_extension_s")}, "infra_failed_rate": json.loads((d / "cell_checks.json").read_text()).get("infra_failed_rate")}
         checks.append(json.loads((d / "cell_checks.json").read_text()))
         groups.setdefault((man["difficulty"], man["agents"], man["seed"]), []).append(d)
     cmp = {}
@@ -68,10 +94,14 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
                                 if e["ev"] in ("evidence", "job", "infra_failure"))
     frozen = bool(cells) and all("base-manifest-ok" in f.read_text() for f in runs_dir.glob("freeze-check*.txt")) \
         and bool(list(runs_dir.glob("freeze-check-after-*.txt")))
-    iso = bool(isolation_evidence) and Path(isolation_evidence).exists()
+    iso = M.isolation_ok(isolation_evidence)
+    pin = matrix_pin_status(cells)
     g = M.evaluate_gates(checks, pin_ok, noise_ok(base) if base else False, frozen,
                          leak_scan(cells, leak_terms(Path(heldout_record) if heldout_record else None)), iso)
-    return {"cells": rows, "equal_budget_and_wall": cmp, "gates": g, "gate_note": M.GATE_NOTE,
+    if not pin["ok"]:   # fail closed: the gate/threshold table is not the pre-registered one
+        g = {**g, "pass": False, "failed": ["PIN_MISMATCH:p1_matrix.py", *g["failed"]]}
+    a1 = a1_vs_n(cells, rows)
+    return {"matrix_pin": pin, "cells": rows, "equal_budget_and_wall": cmp, "a1_vs_n": a1, "gates": g, "gate_note": M.GATE_NOTE,
             "composite": "not produced: the 30/25/35/10 mapping is unconfirmed (Pareto is primary)"}
 
 
