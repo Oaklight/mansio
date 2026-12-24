@@ -90,3 +90,8 @@ Reviewer: fresh read-only opus agent. Reviewer-reported; coordinator did not re-
 
 ## REVIEW: research PR #659, head eea88667 — PASS (2026-12-23)
 First review of 4a06c62a: FAIL (three over-stated X1/X2 sentences; all text, numbers matched). Fixed in eea88667; re-review PASS, no must-fix. Reviewer-reported (`未验证` by coordinator). Open should-fix/nits for a follow-up: `PREREGISTRATION.md:56` "v3 met X1/X2" in frozen A2 (add an appended erratum, do not rewrite); `NEGATIVE_RESULTS.md:24` 0/6 is likely 0/3 per the manifest; `ARCHIVE.md:31` main cells 15:14Z is the N=128/256 block start (N=512 15:34Z, N=1024 15:49Z).
+
+## Review status of #663 (explicit `local_write_admission` flag commit) - owner waiver disclosed (2026-12-24)
+- Exact-head review of `df89217b` (the head merged as `ebc14c34`) by a fresh read-only reviewer: PASS, no must-fix (reviewer-reported; coordinator did not re-run, `未验证`). Gate-only head `c66744b3`: PASS by two independent reviewers.
+- **Owner waiver:** the owner explicitly waived any *additional* independent X4 (durability) review of the already merged #663 flag commit. No further review was dispatched and none is claimed here. This waiver is not a PASS and no PASS is inferred from it.
+- Durability tests retained: `tests/test_mailbox_writer_gate.py` (gate, rollback/commit release, fork reset, flag default OFF, queue passes flag) and `tests/test_mailbox*.py`, `tests/test_architecture_boundaries.py` (no fcntl/flock; synchronous=FULL/WAL unchanged: the #663 diff does not touch those lines). Crash and pause fault block on the gate ON arm: 6/6 pass (V3_MAIN_RESULTS.md). Not tested: power-loss durability, other filesystems.

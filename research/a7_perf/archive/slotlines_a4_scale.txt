@@ -1,0 +1,5 @@
+A7SCALE_START 2026-12-24T04:17:00Z
+2026-12-24T04:17:00Z a4-n2048-s20270120 queued
+2026-12-24T04:17:00Z a4-n2048-s20270120 start load=3.01 4.17 8.27 cmd=bash -c cd /var/tmp/pding/a7/trees/main-ebc14c34; ulimit -n $(ulimit -Hn); MANSIO_V1_LOCAL_WRITE_ADMISSION=1 PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.v1_scale.runner cell --system mansio --n 2048 --seed 20270120 --cap 300 --out /var/tmp/pding/a7/raw/scale-a4/n2048-s20270120
+2026-12-24T04:23:34Z a4-n2048-s20270120 end rc=0 load=101.08 64.77 31.70
+A7SCALE_STOP n2048 not clean 2026-12-24T04:23:34Z
