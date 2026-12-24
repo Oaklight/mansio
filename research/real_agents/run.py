@@ -8,6 +8,7 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from research.v1_scale.stage_d import run_d
 
@@ -68,15 +69,30 @@ def main(argv: list[str]) -> None:
         argv = argv[:k] + argv[k + 2:]
     if "--kill" in argv:
         raise SystemExit("--kill is not supported with shards")
-    a = run_d.parser().parse_args(argv)
+    ap = run_d.parser()
+    ap.add_argument("--est-call-s", type=float, default=30.0, help="worst-case model call seconds, for the lease guard")
+    a = ap.parse_args(argv)
+    if a.limit < 1:
+        raise SystemExit("shard mode needs --limit >= 1 (the limiter is the only in-flight bound)")
+    # A claim's lease keeps running while its identity waits (FIFO) for a limiter slot before every turn. Without renewal
+    # the lease must outlast the worst-case task: turns x ceil(N/L) x call time.
+    need_ms = int(a.max_turns * -(-a.agents // a.limit) * a.est_call_s * 1000)
+    if a.lease_ms < need_ms:
+        print(f"[real_agents] raising --lease-ms {a.lease_ms} -> {need_ms} (turns x ceil(N/L) x est_call_s)", file=sys.stderr)
+        a.lease_ms = need_ms
     if not a.dry and not a.cores:
         a.cores = "36-47"  # same live defaults as run_d.main
     if not a.dry and a.nice == 0:
         a.nice = 19
     install(group, a.agents)
     r = run_d.run(a)
+    errs = [json.loads(ln) for f in Path(a.out).glob("*.agent*.jsonl") for ln in open(f) if '"identity_error"' in ln]
+    if errs:
+        print(json.dumps({"identity_errors": [(e["agent"], e["error"][-200:]) for e in errs]}))
     print(json.dumps({k: r[k] for k in ("label", "end_reason", "wall_s", "acked", "verified_results", "units",
                                         "empty_acks", "children_left_running", "request_limited", "queue_backend")}))
+    if errs:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

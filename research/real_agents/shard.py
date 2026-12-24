@@ -5,6 +5,7 @@ Usage: python -m research.real_agents.shard CFG_PATH [CFG_PATH ...]   (waits for
 
 from __future__ import annotations
 
+import json
 import sys
 import threading
 import time
@@ -19,13 +20,26 @@ def run(paths: list[str], wait_s: float = 60.0) -> int:
 
     def one(p: str) -> None:
         t_end = time.time() + wait_s
-        while not Path(p).exists() and time.time() < t_end:
-            time.sleep(0.05)
+        cfg = None
+        while cfg is None and time.time() < t_end:  # run_d writes the cfg non-atomically: wait for a parseable file
+            try:
+                cfg = json.loads(Path(p).read_text())
+            except (OSError, ValueError):
+                time.sleep(0.05)
         try:
+            if cfg is None:
+                raise RuntimeError(f"cfg never became readable: {p}")
             agent_d.main(p)
         except BaseException:  # a crashed identity must be visible, not silent
-            errs.append(f"{p}: {traceback.format_exc()}")
+            tb = traceback.format_exc()
+            errs.append(f"{p}: {tb}")
             traceback.print_exc()
+            try:  # evidence in the identity's own event log (checker and run.py fail the run on it)
+                with open(cfg["log"] if cfg else p + ".error", "a") as f:
+                    f.write(json.dumps({"ev": "identity_error", "agent": cfg and cfg.get("agent"), "t": time.time(),
+                                        "error": tb[-1500:]}) + "\n")
+            except OSError:
+                pass
 
     ths = [threading.Thread(target=one, args=(p,), name=Path(p).stem, daemon=True) for p in paths]
     for t in ths:

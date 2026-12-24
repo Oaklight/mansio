@@ -62,7 +62,7 @@ def test_trajectory_order_per_agent():
 # mutants: the checker must fail them
 def test_mutant_in_flight_overrun():
     ev, _ = _run(16, 4)
-    assert C.check(ev, 2)  # cap lower than real concurrency -> violation reported
+    assert C.check(ev, 2, tol=0)  # cap lower than real concurrency -> violation reported
 
 
 def test_mutant_double_ack():
@@ -101,3 +101,15 @@ def test_gate_cancel_while_waiting_does_not_leak_slot():
             pass
 
     asyncio.run(main())
+
+
+def test_checker_rejects_empty_and_identity_error_and_accepts_stale_ack_recovery():
+    assert C.check([], 2) == ["no events"]
+    ev, _ = _run(2, 2)
+    assert C.check(ev + [{K.EV: "identity_error", K.AGENT: "a0", K.T: 1.0, "error": "boom"}], 2)
+    # a1 claims t, loses it (lease), its ack is rejected; a2 claims and acks legitimately
+    r = [{K.EV: K.CLAIM, K.AGENT: "a1", K.TASK: "x", K.T: 1.0}, {K.EV: K.CALL, K.AGENT: "a1", K.TASK: "x", K.T0: 1.0, K.T1: 1.1},
+         {K.EV: K.VERDICT, K.AGENT: "a1", K.TASK: "x", K.T: 1.2}, {K.EV: K.ACK, K.AGENT: "a1", K.TASK: "x", K.T: 1.3, "ok": False},
+         {K.EV: K.CLAIM, K.AGENT: "a2", K.TASK: "x", K.T: 1.4}, {K.EV: K.VERDICT, K.AGENT: "a2", K.TASK: "x", K.T: 1.5},
+         {K.EV: K.ACK, K.AGENT: "a2", K.TASK: "x", K.T: 1.6, "ok": True}]
+    assert C.check(r, 2) == []
