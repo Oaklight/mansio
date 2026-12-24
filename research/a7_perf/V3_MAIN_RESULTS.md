@@ -3,7 +3,7 @@
 Run on lambda10 only, one slot job at a time via `slot.sh`, 2026-12-24T02:38:33Z - 03:56:33Z (`archive/slotlines_v3main.txt`, all blocks `rc=0`). Fresh seeds, no cell of an earlier head reused. Raw cell JSON stays on lambda10 `/var/tmp/pding/a7/raw/ab-v3main/`; sha256 of the 78 files in `archive/REMOTE_SHA256_MANIFEST_v3main.txt`.
 
 ## Provenance (coordinator check)
-- main arm: tree `main-70d87804`, `src` hash `1ce1c2ff88091e7`; v3 arm: tree `wlock-v3-c66744b3`, `src` hash `e66cc1d0d9a27f46`. Both equal the git `src` file hashes of those commits (recomputed from git and on lambda10). `research/v1_scale` identical in both trees (diff 0 lines).
+- main arm: tree `main-70d87804`, `src` hash `1ce1c2fff88091e7`; v3 arm: tree `wlock-v3-c66744b3`, `src` hash `e66cc1d0d9a27f46`. Both equal the git `src` file hashes of those commits (recomputed from git and on lambda10). `research/v1_scale` identical in both trees (diff 0 lines).
 - Arms interleaved per cell by `ab_driver.py`; 1-minute load average in slot.log at the end of the N=512 and N=1024 blocks: 17.7 and 28.7 (what else ran on the host `未确认`; both arms ran interleaved under the same conditions).
 
 ## Matched A/B (medians over seeds; table from `ab_analyze.py`)
@@ -40,7 +40,7 @@ N=128/256: 6 seeds (two sets of 3: s1 20270104-06, s2 20270107-09). N=512/1024: 
 Ratios v3/main by seed set (claim-hit p99, CPU/task, peak-5s, ready-wait p95):
 | N | H | set | p99 | CPU | peak5 | ready p95 |
 |---|---|---|---|---|---|---|
-| 128 | 0 | s1 | 1.28x (119->152 ms) | 1.043 | 1.009 | 0.97 |
+| 128 | 0 | s1 | 1.28x (119->152 ms, rounded; pooled ratios computed from unrounded medians) | 1.043 | 1.009 | 0.97 |
 | 128 | 0 | s2 | 1.22x (131->159 ms) | 1.038 | 1.006 | 0.98 |
 | 128 | 20 | s1 | 1.41x (113->159 ms) | 1.029 | 1.003 | 1.05 |
 | 128 | 20 | s2 | 1.48x (108->159 ms) | 0.969 | 0.991 | 1.02 |
