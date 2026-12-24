@@ -588,3 +588,34 @@ def test_prompt_v2_lists_the_t0_schema_for_the_difficulty():
     src = (Path(__file__).parents[1] / "snugpy" / "run_snugpy.py").read_text()
     assert "family_schema(tier)," in src   # build_prompt actually sends it
 
+
+def test_stale_claim_release_and_ack_never_kill_the_agent():
+    """Amendment 6: an expired lease on release/ack is logged and the agent continues (live p1b-cells4: it exited rc=1)."""
+    import types
+    from research.v1_scale.snugpy.run_snugpy import AGENT_LEASE_MS, safe_done, safe_release
+    ev = []
+
+    def emit(**kw):
+        ev.append(kw)
+
+    class Q:
+        def release(self, *a, **k):
+            raise PermissionError("stale claim on 't': lease_expired")
+
+        def done(self, *a, **k):
+            raise PermissionError("stale claim on 't': lease_expired")
+
+    class OK:
+        def release(self, *a, **k):
+            return None
+
+        def done(self, *a, **k):
+            return None
+
+    task = types.SimpleNamespace(id="t", claim=object())
+    assert safe_release(Q(), "ag0", task, emit, agent="ag0") is False
+    assert safe_done(Q(), "ag0", task, {"x": 1}, emit, agent="ag0") is False
+    assert [e["ev"] for e in ev] == ["stale_release", "stale_ack"]
+    assert safe_release(OK(), "ag0", task, emit) is True and safe_done(OK(), "ag0", task, {}, emit) is True
+    assert AGENT_LEASE_MS >= 300000
+

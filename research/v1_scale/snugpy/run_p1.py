@@ -20,7 +20,7 @@ from pathlib import Path
 from research.v1_scale.snugpy import p1_matrix as M
 from research.v1_scale.snugpy.oracle_backend import SimBackend, load_p0_baseline
 from research.v1_scale.snugpy.p1_matrix import leak_terms
-from research.v1_scale.snugpy.run_snugpy import Cfg, run
+from research.v1_scale.snugpy.run_snugpy import AGENT_LEASE_MS, Cfg, run
 
 HERE = Path(__file__).parent
 P0_DIR = HERE.parent / "results" / "snugpy" / "p0"
@@ -201,6 +201,7 @@ def main(argv=None) -> int:
     d = M.DIFFICULTY[a.difficulty]
     live = {"models": models, "limit": a.limit, "ledger": str(run_dir / "ledger.jsonl"), "price_file": pf, "cap_usd": 0.01,
             "max_in_tokens": 6_000_000, "max_out_tokens": 2_000_000, "max_tokens": 1024, "timeout_s": 120.0,
+            "agent_lease_ms": AGENT_LEASE_MS,
             "dry": json.loads(a.dry_config) if a.dry else None}
     if rt.get("repo") and rt["head"] != "dry":   # every agent verifies against this pin (live_agent.verify_runtime)
         live["mansio_repo"], live["mansio_head"] = str(Path(rt["repo"]).resolve()), rt["head"]

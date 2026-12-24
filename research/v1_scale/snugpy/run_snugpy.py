@@ -39,7 +39,8 @@ REPO = Path(__file__).resolve().parents[3]
 ARMS = ("A1", "A2", "A3", "A4")
 TOPOLOGIES = ("intra", "inter")
 TIER_PRIORITY = ("T4", "T3", "T2", "T1")
-AGENT_LEASE_MS = 120000
+AGENT_LEASE_MS = 300000   # explore-task lease: 6 turns x up to 120 s model timeout + backoff (was 120 s; a 502 + long task
+                          # expired the lease and the stale release killed the agent process, found live in p1b-cells4)
 
 
 class WorkerCrash(Exception):
@@ -236,6 +237,27 @@ def propose_code(res: str) -> str:
     return "error"
 
 
+def safe_release(q, aid: str, task, emit, agent: str = "") -> bool:
+    """Release a claim without ever killing the agent: an expired lease raises PermissionError and the claim is no longer
+    ours, but claim() requeues expired claims, so log and continue (found live: a stale release terminated the agent)."""
+    try:
+        q.release(aid, task.id, claim=task.claim)
+        return True
+    except PermissionError as e:
+        emit(ev="stale_release", agent=agent or aid, task=task.id, err=str(e)[:80])
+        return False
+
+
+def safe_done(q, aid: str, task, out: dict, emit, agent: str = "") -> bool:
+    """Ack a finished task; if the lease expired first, log stale_ack and continue instead of crashing the agent."""
+    try:
+        q.done(aid, task.id, json.dumps(out), claim=task.claim)
+        return True
+    except PermissionError as e:
+        emit(ev="stale_ack", agent=agent or aid, task=task.id, err=str(e)[:80])
+        return False
+
+
 def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceStore, model, emit, stop,
                counters: dict) -> None:
     ns = {"A1": f"a1:{aid}", "A2": f"agent:{aid}"}.get(cfg.arm) or ("shared" if cfg.topology == "intra" else f"proj:{proj}")
@@ -281,14 +303,14 @@ def agent_loop(cfg: Cfg, aid: str, proj: str, q: MailboxQueue, store: EvidenceSt
             if tools.submitted:
                 break
         if failed:
-            q.release(aid, task.id, claim=task.claim)
+            safe_release(q, aid, task, emit, agent=aid)
             time.sleep(cfg.fail_backoff_s)
             continue
         if cfg.memory:
             memory.append(f"{task.id}: {len(tools.proposals)} proposed, {len(tools.dups)} already claimed, {len(tools.rejected)} rejected")
         out = {"ns": ns, "agent": aid, "proposals": tools.proposals, "dups": tools.dups, "rejected": tools.rejected,
                "turns": len(transcript), "busy_s": round(time.time() - t0, 4)}
-        q.done(aid, task.id, json.dumps(out), claim=task.claim)
+        safe_done(q, aid, task, out, emit, agent=aid)
 
 
 # -- oracle worker --------------------------------------------------------------------------------------------------------
