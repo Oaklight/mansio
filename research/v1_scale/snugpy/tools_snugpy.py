@@ -16,7 +16,10 @@ READ_ALLOW = ("configs/", "docs/", "benchmarks/workloads/", "snugpy_build/", "sc
               "sources/cpython-3.14.9/configure.ac", "sources/cpython-3.14.9/Makefile.pre.in",
               "sources/cpython-3.14.9/Modules/", "sources/cpython-3.14.9/Python/", "sources/cpython-3.14.9/Objects/",
               "sources/cpython-3.14.9/Include/", "sources/cpython-3.14.9/Misc/NEWS.d/")
-READ_DENY = ("heldout", "held-out", "held_out", "protocol", ".git", ".env", ".tmp", ".cache", "results/", "run_state")
+# denied by path COMPONENT (case-insensitive), not by substring: `Modules/_pickle.c` or a file called `protocols.py` stays
+# readable, while any component named like the held-out kit, the protocol, VCS/secret/cache dirs or run state is blocked
+READ_DENY_EXACT = frozenset({"protocol", ".git", ".tmp", ".cache", "results", "run_state"})
+READ_DENY_PREFIX = ("heldout", "held-out", "held_out", ".env")
 MAX_READ = 6000
 _FENCE = re.compile(r"```tool\s*\n(.*?)```", re.S)
 
@@ -35,9 +38,10 @@ def parse_tool(text: str) -> tuple[str, dict] | None:
 def read_allowed(rel: str) -> bool:
     if not rel or rel.startswith("/") or ".." in Path(rel).parts or "\x00" in rel:
         return False
-    low = rel.lower()
-    if any(d in low for d in READ_DENY):
-        return False
+    for part in Path(rel).parts:
+        low = part.lower()
+        if low in READ_DENY_EXACT or low.startswith(READ_DENY_PREFIX):
+            return False
     return any(rel == a or rel.startswith(a) for a in READ_ALLOW)
 
 
@@ -54,10 +58,16 @@ class SnugTools:
         self.submitted = False
 
     def call(self, name: str, args: dict) -> str:
+        """Never raises: an agent-supplied bad argument, missing file or permission error is returned as text."""
         try:
-            return getattr(self, "_t_" + name)(**args)[:MAX_READ]
+            fn = getattr(self, "_t_" + str(name), None)
+            if fn is None:
+                return "error: unknown tool"
+            return str(fn(**args))[:MAX_READ]
         except TypeError as e:
             return f"error: bad arguments ({e})"[:200]
+        except Exception as e:  # noqa: BLE001 - tool surface must not crash the agent loop
+            return f"error: tool failed ({type(e).__name__})"
 
     def _t_list(self, path: str = "") -> str:
         if self.base is None:
