@@ -120,3 +120,19 @@ def test_candidate_profile_is_independent_of_member_order(tmp_path):
     p1 = b.candidate_profile(SAMPLE, {"members": [a, c]})
     p2 = b.candidate_profile(SAMPLE, {"members": [c, a]})
     assert p1 == p2 and p1["cflags"] == "-Oz -fno-ident -fa -fc"
+
+
+def test_oracle_tmpdir_is_short_and_used_by_every_env(tmp_path):
+    """Amendment 5: the oracle TMPDIR is a short /dev/shm path (forkserver AF_UNIX socket); deep TMPDIR made test_re fail."""
+    L = LB.Layout(str(tmp_path / "b"), "/dev/shm/snugpy-flagship/p1", str(tmp_path / "o"), "t1-abcdef",
+                  "ws-" + "a" * 16 + "-444fa6")
+    assert str(L.tmp).startswith("/dev/shm/sn-") and len(str(L.tmp)) <= 24
+    assert LB.run_env_for(L)["TMPDIR"] == str(L.tmp) and LB.env_for(L)["TMPDIR"] == str(L.tmp)
+
+
+def test_host_fault_classifies_path_too_long(tmp_path):
+    b = LB.LiveBackend(base_dir=str(tmp_path / "b"), shm_root=str(tmp_path / "s"), out_root=str(tmp_path / "o"),
+                       regrtest_list="")
+    assert b._host_fault("OSError: AF_UNIX path too long") == "host:path_too_long"
+    assert b._host_fault("File name too long") == "host:path_too_long"
+    assert b._host_fault("test_re failed: assertion") is None

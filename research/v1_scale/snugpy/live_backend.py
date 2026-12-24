@@ -106,7 +106,10 @@ class Layout:
             assert_not_under(self.base, p)
         self.prefix = self.ws / "out" / "v3.14.9" / TARGET / PROFILE
         self.results = self.ws / "results" / "v3.14.9" / TARGET / PROFILE
-        self.tmp = self.work / "tmp"
+        # A short per-workspace TMPDIR: CPython's multiprocessing forkserver binds its AF_UNIX socket under TMPDIR, and the
+        # deep /dev/shm workspace path made test_re fail with "AF_UNIX path too long" on the full 42-module dev list
+        # (reproduced with the baseline interpreter; a 20-char TMPDIR passes). Amendment 5.
+        self.tmp = Path("/dev/shm") / f"sn-{hashlib.sha256(str(self.work).encode()).hexdigest()[:8]}"
 
     @property
     def result_json(self) -> Path:
@@ -375,7 +378,9 @@ class LiveBackend:
         ok, used = quota_ok(self.shm_root, 700.0, self.quota_mb)
         if not ok:
             raise GuardError(f"/dev/shm quota: {used:.0f} MB used of {self.quota_mb:.0f} MB")
+        _rmtree_writable(L.tmp)
         L.tmp.mkdir(parents=True, exist_ok=True)
+        L.work.mkdir(parents=True, exist_ok=True)
         (L.work / "home").mkdir(exist_ok=True)
         L.out.mkdir(parents=True, exist_ok=True)
         copy_workspace(self.base_dir, L.ws)
@@ -396,6 +401,7 @@ class LiveBackend:
     def cleanup(self, cand: dict, ctx: dict, tier: str = "T1") -> None:
         L = self.layout(tier, cand, ctx)
         _rmtree_writable(L.work)
+        _rmtree_writable(L.tmp)
 
     # -- execution ----------------------------------------------------------------------------------------------
     def check_patch_record(self, L: Layout) -> str | None:
@@ -520,6 +526,8 @@ class LiveBackend:
         low = log.lower()
         if "no space left on device" in low or "disk quota exceeded" in low or "errno 28" in low:
             return "disk"
+        if "af_unix path too long" in low or "file name too long" in low or "filename too long" in low:
+            return "host:path_too_long"   # environment (deep path), never a candidate property (Amendment 5)
         try:
             if dir_size_mb(self.shm_root) > self.quota_mb:
                 return "disk"
