@@ -575,3 +575,16 @@ def test_propose_result_code_is_leak_safe():
     assert propose_code("rejected by T0: ???") == "t0:other"
     assert propose_code("weird") == "error"
 
+
+def test_prompt_v2_lists_the_t0_schema_for_the_difficulty():
+    """Amendment 4: prompt v2 puts T0's per-family config_delta allow-list into the prompt; prompt v1 did not."""
+    from research.v1_scale.snugpy.p1_matrix import DIFFICULTY
+    from research.v1_scale.snugpy.run_snugpy import family_schema
+    d0 = family_schema(DIFFICULTY["D0"])
+    assert "cflags_add" in d0 and "ldflags_remove" in d0 and "post" in d0 and "configure_add" not in d0
+    assert "strip-all" in d0
+    d2 = family_schema(DIFFICULTY["D2"])
+    assert "configure_add" in d2 and "pack" in d2 and "pyc-compile" in d2
+    src = (Path(__file__).parents[1] / "snugpy" / "run_snugpy.py").read_text()
+    assert "family_schema(tier)," in src   # build_prompt actually sends it
+

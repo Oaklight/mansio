@@ -137,3 +137,7 @@ passes the interpreter hash to `run_p1`, which refuses a different interpreter a
   `propose_result` event (`accepted` / `already_claimed` / `family_not_allowed` / `proposal_limit` / `t0:<fixed code>`) so a
   T0-rejected proposal can be diagnosed without storing prompts or model text. No gate, budget, arm, prompt or verdict change;
   `p1_matrix.py` unchanged.
+- **Amendment 4 (2026-12-24, before any accepted proposal or gate evaluation):** `docs/research/SNUGPY_AMENDMENT4_20261224.md`.
+  Prompt v2 includes T0's per-family `config_delta` allow-list (`ALLOWED_KEYS`), the F3/F4 op sets, whitelisted flag shapes and
+  configure-option form, with short examples. Prompt-v1 cells (`p1-cells2`, `p1b-cells1`) are old-prompt pilot evidence only.
+  No gate, threshold, budget, arm, allow-list or verdict change; `p1_matrix.py` unchanged.
