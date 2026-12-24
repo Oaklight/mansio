@@ -9,8 +9,10 @@ The controller reads acked results (single source of truth), writes evidence, ap
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
+import os
 import random
 import shutil
 import sqlite3
@@ -23,8 +25,9 @@ from mansio_v1.scheduler import MailboxQueue, Task
 
 from research.v1_scale.snugpy.evidence import EvidenceStore
 from research.v1_scale.snugpy.live_backend import job_key
+from research.v1_scale.snugpy.tiers import LEASE_MARGIN_S
 from research.v1_scale.snugpy.oracle_backend import (BASELINE, SimBackend, improved_dims, lease_ms_for,
-                                                     make_candidate)
+                                                     load_p0_baseline, make_candidate)
 from research.v1_scale.snugpy.phaselock import PhaseLock
 from research.v1_scale.snugpy.tools_snugpy import SnugTools, parse_tool
 
@@ -58,27 +61,55 @@ class Cfg:
     lease_override_ms: dict = field(default_factory=dict)
     crash_once: bool = False
     base_dir: str | None = None
-    baseline: dict | None = None   # P0 baseline-ref (oracle_backend.load_p0_baseline); None = sim default table
+    baseline: dict | None = None   # P0 baseline-ref (oracle_backend.load_p0_baseline); None = sim default table (SIM ONLY)
+    p0_dir: str | None = None      # P0 output dir; loaded into `baseline` when `baseline` is not given (live runs need it)
+    keep_accepted_trees: int = 0   # live only: trees kept for accepted candidates (0 = 2 x finalize_k); the rest are dropped
     max_infra_retries: int = 2
 
 
+class JobBusy(Exception):
+    """Another worker holds this job (same content-addressed key): this claim must not run it."""
+
+
+def is_infra(res: dict) -> bool:
+    return str(res.get("cls") or "").startswith("infra_error")
+
+
 def run_job(backend, jobs_dir: Path, tier: str, cand: dict, ctx: dict, emit=None) -> dict:
-    """Content-addressed idempotent job: a finished result is reused; a partial directory is discarded."""
+    """Content-addressed idempotent job. A per-job flock (non-blocking) guarantees that two workers never run the same job
+    directory at once: a second claimant gets JobBusy and gives its claim back instead of deleting a directory in use. A
+    finished result is reused; infrastructure results are never cached (a re-claim runs the job again); a leftover partial
+    directory is discarded only while the lock is held."""
     key = job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0)), ctx.get("scope", ""))
+    jobs_dir.mkdir(parents=True, exist_ok=True)
     d = jobs_dir / key
     res_path = d / "result.json"
-    if res_path.exists():
-        r = json.loads(res_path.read_text())
-        r.setdefault("extra", {})["reused"] = True
+    fd = os.open(jobs_dir / f"{key}.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise JobBusy(key) from None
+        if res_path.exists():
+            try:
+                r = json.loads(res_path.read_text())
+            except ValueError:
+                r = None   # torn file: repeat the job
+            if isinstance(r, dict) and "ok" in r and not is_infra(r):
+                r.setdefault("extra", {})["reused"] = True
+                return r
+        if d.exists():
+            shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        r = backend.run(tier, cand, ctx)
+        if not is_infra(r):
+            tmp = d / "result.json.tmp"
+            tmp.write_text(json.dumps(r))
+            tmp.replace(res_path)
         return r
-    if d.exists():
-        shutil.rmtree(d)
-    d.mkdir(parents=True)
-    r = backend.run(tier, cand, ctx)
-    tmp = d / "result.json.tmp"
-    tmp.write_text(json.dumps(r))
-    tmp.replace(res_path)
-    return r
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 class Emitter:
@@ -169,8 +200,10 @@ def oracle_loop(cfg: Cfg, wid: str, queues: dict, backend, jobs_dir: Path, plock
             continue
         p = got.payload
         t_claim = time.time()
+        # the lease starts at the claim: the lock wait must stay inside the lease margin (it is NOT part of the step caps)
+        wait_s = min(LEASE_MARGIN_S * 0.5, cfg.lease_override_ms.get(p["tier"], lease_ms_for(p["tier"])) / 4000.0)
         try:
-            held = plock.exclusive() if p["tier"] == "T3" else plock.shared()
+            held = plock.exclusive(timeout_s=wait_s) if p["tier"] == "T3" else plock.shared(timeout_s=wait_s)
         except TimeoutError as e:  # could not get the phase lock: give the claim back, the job is untouched
             emit(ev="phase_timeout", worker=wid, id=got.id, err=str(e)[:80])
             try:
@@ -182,6 +215,15 @@ def oracle_loop(cfg: Cfg, wid: str, queues: dict, backend, jobs_dir: Path, plock
         t_run = time.time()
         try:
             res = run_job(backend, jobs_dir, p["tier"], p["cand"], p["ctx"])
+        except JobBusy as e:   # the same job runs on another worker: give the claim back, never touch its directory
+            held.release()
+            emit(ev="job_busy", worker=wid, id=got.id, key=str(e))
+            try:
+                queues[p["tier"]].release(wid, got.id, claim=got.claim)
+            except PermissionError:
+                pass
+            time.sleep(0.05)
+            continue
         except Exception as e:  # noqa: BLE001 - a backend exception is an infra failure, never a dead worker thread
             res = {"tier": p["tier"], "ok": False, "cls": "infra_error:worker_exception", "cost_s": 0.0, "metrics": {},
                    "gates": {}, "timing": {}, "improved": {}, "extra": {"infra_detail": f"{type(e).__name__}: {str(e)[:150]}"}}
@@ -223,10 +265,6 @@ def dominates(a, b) -> bool:
     return all(x <= y for x, y in zip(a, b)) and any(x < y for x, y in zip(a, b))
 
 
-def is_infra(res: dict) -> bool:
-    return str(res.get("cls") or "").startswith("infra_error")
-
-
 def heldout_unconfirmed(improved: dict, held: dict, metrics: dict, baseline: dict) -> list[str]:
     """Every improved dimension needs held-out confirmation (protocol 4b): startup/RSS/throughput must be significant in the
     held-out A/B with the same sign; size is deterministic (T4 metrics, when present, must still be below baseline-ref)."""
@@ -244,10 +282,21 @@ def heldout_unconfirmed(improved: dict, held: dict, metrics: dict, baseline: dic
     return out
 
 
+def resolve_baseline(cfg: Cfg, backend=None) -> dict | None:
+    """Baseline-ref of this run: `cfg.baseline`, else the P0 measurement in `cfg.p0_dir`. A live backend REFUSES to run
+    without one (no silent fallback to the simulator's hard-coded table); sim runs may use the default table."""
+    if cfg.baseline is None and cfg.p0_dir:
+        cfg.baseline = load_p0_baseline(cfg.p0_dir)
+    if getattr(backend, "name", "") == "live" and not cfg.baseline:
+        raise SystemExit("live SnugPy run needs the P0 baseline-ref (Cfg.baseline or Cfg.p0_dir); refusing to use the sim table")
+    return cfg.baseline
+
+
 class Controller:
     def __init__(self, cfg: Cfg, run: Path, db: Path, store: EvidenceStore, emit, queues: dict, agent_qs: dict, backend=None):
         self.cfg, self.run, self.store, self.emit, self.queues, self.agent_qs = cfg, run, store, emit, queues, agent_qs
         self.backend = backend
+        resolve_baseline(cfg, backend)
         self.ro = sqlite3.connect(str(db), isolation_level=None, timeout=5)
         self.seen: set[str] = set()
         self.tasks: dict[str, dict] = {}
@@ -345,7 +394,9 @@ class Controller:
         info = self.cands.setdefault(key, {"cand": cand, "stage": tier, "agent": "controller", "dup_of": None})
         if kind == "audit":
             self.oracle_s["audit"] += res["cost_s"]
-            self.emit(ev="audit", hash=cand["hash"], tier=tier, rerun_ok=res["ok"], orig=p["parent"])
+            # an infrastructure result (e.g. the T1 tree is gone) says nothing about the candidate: rerun_ok=None, never False
+            self.emit(ev="audit", hash=cand["hash"], tier=tier, rerun_ok=(None if is_infra(res) else bool(res["ok"])),
+                      infra=is_infra(res), cls=res.get("cls"), orig=p["parent"])
             self._drop(ns, cand)
             return
         if tier == "T4":
@@ -363,7 +414,7 @@ class Controller:
             self._evidence(ns, cand, "negative", tier, res["cls"])
             info["stage"] = "failed:" + str(res["cls"])
             if tier == "T2" and random.Random(f"{self.cfg.seed}:{cand['hash']}").random() < self.cfg.audit_frac:
-                self.add_job("T2", "audit", ns, cand, rerun=1, parent=res["cls"])   # the audit reuses the workspace
+                self.add_job("T2", "audit", ns, cand, rerun=1, parent=res["cls"])   # the audit reuses the kept workspace
             else:
                 self._drop(ns, cand)
             if len(cand["members"]) >= 3 and kind in ("integrate", "bisect"):
@@ -428,7 +479,24 @@ class Controller:
         self.emit(ev="accept", ns=ns, hash=cand["hash"], vec=list(v), vec4=list(v4), value=value,
                   members=len(cand["members"]))
         self.positives.setdefault(ns, []).append((value, key))
+        self._evict_surplus_trees()
         self._maybe_integrate(ns)
+
+    def _evict_surplus_trees(self) -> None:
+        """Live trees of accepted candidates wait in /dev/shm for T4. Keep only the best `keep` by value (default 2 x
+        finalize_k, a margin for hash dedupe); the others can never reach the top finalists, so their trees are released."""
+        keep = self.cfg.keep_accepted_trees or 2 * self.cfg.finalize_k
+        live = [k for k in self.accepted_keys if not self.cands[k].get("tree_dropped")]
+        live.sort(key=lambda k: -self.cands[k]["value"])
+        for k in live[keep:]:
+            self.cands[k]["tree_dropped"] = True
+            self._drop(k.split("|")[0], self.cands[k]["cand"])
+            self.emit(ev="tree_evicted", hash=self.cands[k]["cand"]["hash"])
+
+    def drop_all_trees(self) -> None:
+        """End of run: no candidate keeps a build tree (idempotent; no-op for the simulator)."""
+        for k, info in list(self.cands.items()):
+            self._drop(k.split("|")[0], info["cand"])
 
     def _maybe_integrate(self, ns) -> None:
         if self.cfg.arm == "A2":
@@ -467,7 +535,8 @@ class Controller:
 
     def start_finalize(self) -> None:
         self.finalized = True
-        ranked = sorted((k for k in self.accepted_keys), key=lambda k: -self.cands[k]["value"])
+        ranked = sorted((k for k in self.accepted_keys if not self.cands[k].get("tree_dropped")),
+                        key=lambda k: -self.cands[k]["value"])
         seen_h: set[str] = set()
         for k in ranked:
             h = self.cands[k]["cand"]["hash"]
@@ -479,6 +548,10 @@ class Controller:
             self.final_keys.append(k)
             ns = k.split("|")[0]
             self.add_job("T4", "finalize", ns, self.cands[k]["cand"], session="s1")
+        for k in self.accepted_keys:   # accepted but outside the finalists: release the tree now
+            if k not in self.final_keys and not self.cands[k].get("tree_dropped"):
+                self.cands[k]["tree_dropped"] = True
+                self._drop(k.split("|")[0], self.cands[k]["cand"])
 
     def _on_t4(self, key, info, res) -> None:
         cand = info["cand"]
@@ -576,6 +649,7 @@ class FakeModel:
 # -- run ----------------------------------------------------------------------------------------------------------------
 def run(cfg: Cfg, backend=None, model=None) -> dict:
     run_dir = Path(cfg.run_dir)
+    resolve_baseline(cfg, backend)   # live: refuse before anything is created
     run_dir.mkdir(parents=True, exist_ok=True)
     backend = backend or SimBackend(seed=cfg.seed, baseline=cfg.baseline)
     model = model or FakeModel(backend.universe(), cfg.seed)
@@ -663,7 +737,10 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
     stop_o.set()
     for t in threads + otheads:
         t.join(timeout=5)
-    ctl.tick()   # last acks that landed after the final loop tick are processed before classification
+    try:
+        ctl.tick()   # last acks that landed after the final loop tick are processed before classification
+    finally:
+        ctl.drop_all_trees()   # no build tree outlives the run
     lost_info = ctl.classify_unfinished()
     lost = lost_info["lost"]
     summary = {"arm": cfg.arm, "topology": cfg.topology, "agents": k, "stop_reason": why,
