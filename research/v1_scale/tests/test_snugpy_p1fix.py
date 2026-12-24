@@ -322,3 +322,42 @@ def test_zombie_holder_ticket_is_reaped(tmp_path):
     assert not (fs.tickets / "000000000000").exists()
     child.wait()
     assert not pid_alive(child.pid)
+
+
+# -- round 3 F1: the T2 audit and the timeout retry live in separate job-key namespaces -----------------------------------------
+def test_job_keys_audit_retry_and_infra_retry_are_distinct():
+    from research.v1_scale.snugpy.live_backend import job_key
+    ks = {job_key("T2", "abc"), job_key("T2", "abc", rerun=1), job_key("T2", "abc", rerun=1, audit=1),
+          job_key("T2", "abc", rerun=2), job_key("T2", "abc", rerun=2, audit=1)}
+    assert len(ks) == 5
+
+
+class T2TimeoutBackend(SimBackend):
+    """T2 times out in every normal run (and in the retry); the audit rerun (ctx.audit) is the only successful T2 run."""
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.t2_calls = []
+
+    def run(self, tier, cand, ctx):
+        if tier == "T2":
+            self.t2_calls.append((cand["hash"], int(ctx.get("rerun", 0)), int(ctx.get("audit", 0)), int(ctx.get("timeouts", 0))))
+            if not ctx.get("audit"):
+                return {"tier": tier, "ok": False, "cls": "timeout:T2_regrtest", "cost_s": 5.0, "metrics": {}, "gates": {},
+                        "timing": {}, "improved": {}, "extra": {}}
+        return super().run(tier, cand, ctx)
+
+
+def test_retry_followed_by_audit_actually_runs_the_audit(tmp_path):
+    d = tmp_path / "r"
+    be = T2TimeoutBackend(seed=7)
+    RS.run(RS.Cfg(run_dir=str(d), arm="A3", agents=1, wall_s=2.0, max_explore=2, seed=7, drain_s=20.0, audit_frac=1.0), backend=be)
+    ev = [json.loads(x) for x in (d / "events.jsonl").read_text().splitlines()]
+    aud = [e for e in ev if e["ev"] == "audit" and e.get("tier") == "T2"]
+    assert aud and all(e["rerun_ok"] is True for e in aud)               # the audit ran (and passed): not a replayed timeout
+    by_hash = {}
+    for h, rerun, audit, timeouts in be.t2_calls:
+        by_hash.setdefault(h, []).append((rerun, audit, timeouts))
+    for h, calls in by_hash.items():
+        assert (0, 0, 0) in calls and (1, 0, 1) in calls and (1, 1, 0) in calls, calls   # original, timeout retry, audit
+    neg = [e for e in ev if e["ev"] == "evidence" and str(e.get("cls") or "").startswith("timeout:")]
+    assert neg and all(e["cls"] == "timeout:T2_regrtest|retries=1" for e in neg)

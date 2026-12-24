@@ -117,11 +117,11 @@ def _scope6(scope: str) -> str:
     return hashlib.sha256(scope.encode()).hexdigest()[:6] if scope else ""
 
 
-def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope: str = "") -> str:
+def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope: str = "", audit: int = 0) -> str:
     """Content-addressed job id. `scope` (the namespace of an independent arm) is part of the key, so independent arms never
     share oracle work or results through the job cache (A1/A2); shared arms use scope ""."""
     return f"{tier.lower()}-{cand_hash}" + (f"-{session}" if tier in ("T3", "T4") and session else "") + \
-        (f"-r{rerun}" if rerun else "") + (f"-{_scope6(scope)}" if scope else "")
+        (f"-r{rerun}" if rerun else "") + (f"-a{audit}" if audit else "") + (f"-{_scope6(scope)}" if scope else "")
 
 
 def ws_key(cand_hash: str, scope: str = "") -> str:
@@ -313,7 +313,8 @@ class LiveBackend:
     def layout(self, tier: str, cand: dict, ctx: dict) -> Layout:
         scope = ctx.get("scope", "")
         return Layout(self.base_dir, self.shm_root, self.out_root or "/var/tmp/pding/snugpy-flagship/out",
-                      job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0)), scope),
+                      job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0)), scope,
+                              int(ctx.get("audit", 0))),
                       ws_key(cand["hash"], scope))
 
     def candidate_profile(self, profiles_toml: str, cand: dict) -> dict:
@@ -430,7 +431,7 @@ class LiveBackend:
             # drops the tree itself (cleanup) when no audit follows; run end drops anything left
             keep = (bool(res["ok"]) and tier != "T4") or (tier != "T1" and str(res.get("cls")).startswith("infra_error")) \
                 or (tier == "T2" and not res["ok"] and not str(res.get("cls")).startswith("infra_error")) \
-                or (tier == "T3" and str(res.get("cls")).startswith("timeout:") and int(ctx.get("rerun", 0)) < 1)  # one retry
+                or (tier == "T3" and str(res.get("cls")).startswith("timeout:") and int(ctx.get("timeouts", 0)) < 1)  # one timeout retry
             return res
         except Exception as e:  # harness/host problem: typed infra_error, never a candidate verdict (Ctrl-C/exit propagate)
             res = self._infra(res, L, t0, f"harness:{type(e).__name__}", str(e)[:200])

@@ -114,7 +114,8 @@ def run_job(backend, jobs_dir: Path, tier: str, cand: dict, ctx: dict, emit=None
     directory at once: a second claimant gets JobBusy and gives its claim back instead of deleting a directory in use. A
     finished result is reused; infrastructure results are never cached (a re-claim runs the job again); a leftover partial
     directory is discarded only while the lock is held."""
-    key = job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0)), ctx.get("scope", ""))
+    key = job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0)), ctx.get("scope", ""),
+                  int(ctx.get("audit", 0)))
     jobs_dir.mkdir(parents=True, exist_ok=True)
     d = jobs_dir / key
     res_path = d / "result.json"
@@ -394,11 +395,13 @@ class Controller:
         self._add(proj, tid, {"kind": "explore", "proj": proj}, self.agent_qs[proj])
         self.explore_added += 1
 
-    def add_job(self, tier, kind, ns, cand, session="", rerun=0, parent=None, family=None) -> None:
+    def add_job(self, tier, kind, ns, cand, session="", rerun=0, parent=None, family=None, audit=0, timeouts=0) -> None:
         self.counter += 1
         tid = f"o.{self.counter}"
         # independent arms must not share oracle work through the content-addressed job cache: scope the key by ns
-        ctx = {"session": session, "rerun": rerun, "scope": ns if self.cfg.arm in ("A1", "A2") else ""}
+        # separate namespaces in the job key: `rerun` counts every retry (timeout or infra), `audit` marks the T2 false-reject audit,
+        # `timeouts` counts timeout retries only (label and one-retry rule); an audit never collides with a retry's stored result
+        ctx = {"session": session, "rerun": rerun, "audit": audit, "timeouts": timeouts, "scope": ns if self.cfg.arm in ("A1", "A2") else ""}
         if self.cfg.baseline_py:
             ctx["baseline_py"] = self.cfg.baseline_py
         self._add(f"oracle-{tier}", tid, {"kind": kind, "tier": tier, "ns": ns, "cand": cand, "ctx": ctx, "parent": parent,
@@ -479,11 +482,12 @@ class Controller:
             self._on_infra(p, key, info, res)
             return
         cls_s = str(res.get("cls") or "")
-        retries = int((p.get("ctx") or {}).get("rerun", 0))
+        retries = int((p.get("ctx") or {}).get("timeouts", 0))   # timeout retries only (infra retries are counted apart)
         if not res["ok"] and cls_s.startswith("timeout:") and retries < 1:
             # a timeout on a loaded shared host is not yet a verdict on the candidate: run the job once more, share only if it repeats
             self.emit(ev="timeout_retry", ns=ns, hash=cand["hash"], tier=tier, cls=cls_s, attempt=1)
-            self.add_job(tier, kind, ns, cand, session=(p.get("ctx") or {}).get("session", ""), rerun=retries + 1,
+            self.add_job(tier, kind, ns, cand, session=(p.get("ctx") or {}).get("session", ""),
+                         rerun=int((p.get("ctx") or {}).get("rerun", 0)) + 1, timeouts=retries + 1,
                          parent=p.get("parent"), family=p.get("family"))
             return
         if not res["ok"]:
@@ -492,7 +496,7 @@ class Controller:
             self._evidence(ns, cand, "negative", tier, res["cls"])
             info["stage"] = "failed:" + str(res["cls"])
             if tier == "T2" and random.Random(f"{self.cfg.seed}:{cand['hash']}").random() < self.cfg.audit_frac:
-                self.add_job("T2", "audit", ns, cand, rerun=1, parent=res["cls"])   # the audit reuses the kept workspace
+                self.add_job("T2", "audit", ns, cand, rerun=1, audit=1, parent=res["cls"])   # the audit reuses the kept workspace
             else:
                 self._drop(ns, cand)
             if len(cand["members"]) >= 3 and kind in ("integrate", "bisect"):
@@ -516,7 +520,8 @@ class Controller:
         if used < self.cfg.max_infra_retries:
             self.infra[rk] = used + 1
             self.add_job(tier, p["kind"], p["ns"], p["cand"], session=ctx.get("session", ""),
-                         rerun=int(ctx.get("rerun", 0)) + 1, parent=p.get("parent"), family=p.get("family"))
+                         rerun=int(ctx.get("rerun", 0)) + 1, timeouts=int(ctx.get("timeouts", 0)),
+                         audit=int(ctx.get("audit", 0)), parent=p.get("parent"), family=p.get("family"))
         else:
             info["stage"] = "infra_failed"
             self.infra_failed.append(key)
