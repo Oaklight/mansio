@@ -40,6 +40,11 @@ While claimed, `supersede` returns the message to `pending` with a new body,
 an advanced revision and fence, and `attempt` reset to zero. `acked` and
 `dead` are terminal.
 
+`attempt` counts claims and `release` preserves it, so a release spends one
+claim of the `max_attempts` budget: releases alone never dead-letter a
+message, but after `max_attempts - 1` releases the next claim is the final
+attempt, and if its lease expires the row moves to `dead`.
+
 ## Schema ownership and version
 
 - All tables are namespaced: `mailbox_meta` and `mailbox_messages` (plus

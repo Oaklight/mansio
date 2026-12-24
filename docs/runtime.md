@@ -112,9 +112,10 @@ New stdlib modules:
     a partition cannot release; they rely on lease expiry. A released claim
     keeps its attempt count, as with expiry, and the next claim adds one.
     Releases never dead-letter a message by themselves (it stays claimable and
-    ACKable past `max_attempts`), but each release spends one unit of the
-    crash-retry budget: after `max_attempts` releases the next lease expiry
-    moves the message to `dead` instead of requeuing it. This narrows
+    ACKable past `max_attempts`), but each release spends one claim of the
+    crash-retry budget: `attempt` counts claims, so after `max_attempts - 1`
+    releases the next claim is the final attempt, and if its lease expires the
+    message moves to `dead` instead of being requeued. This narrows
     duplicate-work windows; it does not make execution exactly-once.
 
 Schema ownership stays namespaced: `runtime_meta` stores schema version 1 and

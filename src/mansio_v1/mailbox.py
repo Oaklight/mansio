@@ -9,10 +9,12 @@ database file serialize through SQLite WAL.
 Message state machine::
 
     pending --claim--> claimed --ack--> acked
-              ^          |
-              +--expiry--+  (attempt < max_attempts)
-                         |
-                         +--expiry--> dead  (attempt >= max_attempts)
+       ^                 |
+       +--release--------+  (attempt unchanged)
+       ^                 |
+       +--expiry---------+  (attempt < max_attempts)
+
+    claimed --expiry--> dead  (attempt >= max_attempts)
 
 ``revision`` increases on every mutation. ``fence`` increases on every claim,
 release, and ``supersede``. ``ack`` and ``renew`` require the exact owner, fence,
@@ -429,8 +431,11 @@ class Mailbox:
     """One connection to a SQLite WAL mailbox. Use one instance per thread.
 
     ``clock`` returns integer milliseconds and is injectable for deterministic
-    tests. ``max_attempts`` bounds redelivery after lease expiry; a claim whose
-    lease expires on its final attempt moves to ``dead``.
+    tests. ``max_attempts`` bounds the number of claims: ``attempt`` increments
+    on each claim and is preserved by ``release``, so a release spends one
+    claim of the budget (after ``max_attempts - 1`` releases the next claim is
+    the final attempt). A claimed message whose lease expires with
+    ``attempt >= max_attempts`` moves to ``dead``.
 
     ``local_write_admission`` (default ``False``, explicit opt-in): threads of this process that
     write to the same database file queue strictly FIFO before ``BEGIN IMMEDIATE`` instead of all
@@ -792,7 +797,9 @@ class Mailbox:
 
         Requires the exact owner, fence, revision, and an unexpired lease.
         Advances revision and fence so the released receipt cannot later ACK;
-        the attempt count is preserved for the next claim.
+        the attempt count is preserved for the next claim, so a release spends
+        one claim of the ``max_attempts`` budget (releases alone never
+        dead-letter a message).
         """
         if not isinstance(claim, Claim):
             raise TypeError("claim must be a Claim")
