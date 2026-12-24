@@ -31,6 +31,11 @@ def _median(xs: list[float]) -> float:
     return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2.0
 
 
+BASELINE_DEFINITION = ("size = metrics.json core_stripped_bytes (deterministic); startup_ms, rss_kib, throughput = median of "
+                       "the base-side samples of the P0 interleaved A/B (dev workload: `python -c pass` wall ms and max RSS, "
+                       "dev kernel throughput), i.e. the quantities the T3 deltas are measured in")
+
+
 def load_p0_baseline(p0_dir: str) -> dict:
     """Baseline-ref values and the noise floor from the P0 measurement directory (metrics.json + noise-s*.json).
     Size comes from `metrics.json`; startup/RSS/throughput are the medians of the A/B base samples (the same quantities
@@ -51,6 +56,10 @@ def load_p0_baseline(p0_dir: str) -> dict:
         base[dim] = _median(samples[dim])
     base["noise"] = {k: sum(v) / len(v) for k, v in noise.items()}
     base["source"] = str(d)
+    base["definition"] = BASELINE_DEFINITION
+    # `snugpy_build measure` reports startup/RSS with ANOTHER definition (hyperfine/subprocess median of `import asyncio, ssl,
+    # sqlite3`, RSS of that run). They are kept for reference only and never enter T3 deltas, Pareto vectors or reports.
+    base["metrics_json_other_definition"] = {"startup_ms_median": m.get("startup_ms_median"), "rss_kib": m.get("rss_kib")}
     return base
 
 
