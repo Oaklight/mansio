@@ -1,0 +1,54 @@
+Using random seed: 848835223
+0:00:00 load avg: 5.41 Run 42 tests in parallel using 2 worker processes (timeout: 5 min, worker timeout: 7 min 30 sec)
+0:00:01 load avg: 5.41 [ 1/42] test_array passed
+0:00:01 load avg: 5.41 [ 2/42] test_base64 passed
+0:00:01 load avg: 5.41 [ 3/42] test_bisect passed
+0:00:04 load avg: 5.21 [ 4/42] test_ast passed
+0:00:06 load avg: 5.21 [ 5/42] test_bytes passed
+0:00:07 load avg: 5.21 [ 6/42] test_cmath passed
+0:00:08 load avg: 5.12 [ 7/42] test_codecs passed
+0:00:08 load avg: 5.12 [ 8/42] test_calendar passed
+0:00:08 load avg: 5.12 [ 9/42] test_collections passed
+0:00:09 load avg: 5.12 [10/42] test_contextlib passed
+0:00:09 load avg: 5.12 [11/42] test_copy passed
+0:00:09 load avg: 5.12 [12/42] test_configparser passed
+0:00:10 load avg: 5.12 [13/42] test_csv passed
+0:00:10 load avg: 5.12 [14/42] test_dataclasses passed
+0:00:14 load avg: 4.95 [15/42] test_decimal passed
+0:00:14 load avg: 4.95 [16/42] test_difflib passed
+0:00:15 load avg: 4.95 [17/42] test_datetime passed
+0:00:15 load avg: 4.95 [18/42] test_fractions passed
+0:00:16 load avg: 4.95 [19/42] test_functools passed
+0:00:16 load avg: 4.95 [20/42] test_enum passed
+0:00:18 load avg: 4.95 [21/42] test_gzip passed
+0:00:18 load avg: 4.95 [22/42] test_hashlib passed
+0:00:18 load avg: 4.95 [23/42] test_html passed
+0:00:19 load avg: 4.95 [24/42] test_heapq passed
+0:00:24 load avg: 4.79 [25/42] test_importlib passed
+0:00:25 load avg: 4.79 [26/42] test_itertools passed
+0:00:31 load avg: 4.89 [27/42] test_io passed
+0:00:32 load avg: 4.89 [28/42] test_json passed
+0:00:32 load avg: 4.89 [29/42] test_operator passed
+0:00:33 load avg: 4.74 [30/42] test_math passed
+0:00:36 load avg: 4.74 [31/42] test_pathlib passed
+0:00:36 load avg: 4.74 [32/42] test_re passed
+0:00:39 load avg: 4.60 [33/42] test_pickle passed
+0:00:40 load avg: 4.60 [34/42] test_set passed
+0:00:40 load avg: 4.60 [35/42] test_shutil passed
+0:00:41 load avg: 4.60 [36/42] test_sqlite3 passed
+0:00:41 load avg: 4.60 [37/42] test_string passed
+0:00:42 load avg: 4.60 [38/42] test_struct passed
+0:00:42 load avg: 4.60 [39/42] test_textwrap passed
+0:00:42 load avg: 4.60 [40/42] test_statistics passed
+0:00:43 load avg: 4.47 [41/42] test_zlib passed
+0:00:44 load avg: 4.47 [42/42] test_unicodedata passed
+
+== Tests result: SUCCESS ==
+
+All 42 tests OK.
+
+Total duration: 44.9 sec
+Total tests: run=13,798 skipped=765
+Total test files: run=42/42
+Result: SUCCESS
+45.27 s

@@ -1,0 +1,36 @@
+{"k": "reserve", "id": "2e0fa5d69262", "t": 1798038860.557785, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:base"}
+{"k": "settle", "id": "2e0fa5d69262", "t": 1798038861.7838671, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 52, "cached": 0, "reasoning": 48, "usd": 0.0, "basis": "usage", "lat_ms": 1224.3}
+{"k": "reserve", "id": "1c1e3d2aaffc", "t": 1798038861.7852132, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "1c1e3d2aaffc", "t": 1798038862.8172092, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 34, "cached": 0, "reasoning": 30, "usd": 0.0, "basis": "usage", "lat_ms": 1030.6}
+{"k": "reserve", "id": "8741c14eb0bb", "t": 1798038862.8186927, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "8741c14eb0bb", "t": 1798038863.7304945, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 18, "cached": 0, "reasoning": 14, "usd": 0.0, "basis": "usage", "lat_ms": 910.4}
+{"k": "reserve", "id": "114332804cd8", "t": 1798038863.731992, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "114332804cd8", "t": 1798038864.7019565, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 34, "cached": 0, "reasoning": 30, "usd": 0.0, "basis": "usage", "lat_ms": 968.6}
+{"k": "reserve", "id": "040b9af4866b", "t": 1798038864.7034888, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "040b9af4866b", "t": 1798038865.7227235, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 30, "cached": 0, "reasoning": 26, "usd": 0.0, "basis": "usage", "lat_ms": 1017.7}
+{"k": "reserve", "id": "e38ec9088c34", "t": 1798038865.7243445, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "e38ec9088c34", "t": 1798038866.7804806, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 19, "cached": 0, "reasoning": 15, "usd": 0.0, "basis": "usage", "lat_ms": 1054.4}
+{"k": "reserve", "id": "febeb8447178", "t": 1798038866.78279, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "febeb8447178", "t": 1798038867.8185992, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 41, "cached": 0, "reasoning": 37, "usd": 0.0, "basis": "usage", "lat_ms": 1034.5}
+{"k": "reserve", "id": "d689d5d50db9", "t": 1798038867.8219304, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "reserve", "id": "1af755d4613e", "t": 1798038867.823112, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "settle", "id": "1af755d4613e", "t": 1798038868.8355598, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 27, "cached": 0, "reasoning": 23, "usd": 0.0, "basis": "usage", "lat_ms": 1011.2}
+{"k": "reserve", "id": "9e0efc18c163", "t": 1798038868.8372078, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "settle", "id": "d689d5d50db9", "t": 1798038868.9917004, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 29, "cached": 0, "reasoning": 25, "usd": 0.0, "basis": "usage", "lat_ms": 1168.3}
+{"k": "reserve", "id": "ad418c3266a3", "t": 1798038868.993837, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "settle", "id": "9e0efc18c163", "t": 1798038869.841018, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 34, "cached": 0, "reasoning": 30, "usd": 0.0, "basis": "usage", "lat_ms": 1002.4}
+{"k": "reserve", "id": "9005667ef213", "t": 1798038869.8432062, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "settle", "id": "ad418c3266a3", "t": 1798038869.9246016, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 18, "cached": 0, "reasoning": 14, "usd": 0.0, "basis": "usage", "lat_ms": 929.2}
+{"k": "reserve", "id": "dc446adc6a6a", "t": 1798038869.9268577, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "settle", "id": "dc446adc6a6a", "t": 1798038870.871513, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 19, "cached": 0, "reasoning": 15, "usd": 0.0, "basis": "usage", "lat_ms": 941.6}
+{"k": "settle", "id": "9005667ef213", "t": 1798038870.873462, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 32, "cached": 0, "reasoning": 28, "usd": 0.0, "basis": "usage", "lat_ms": 1026.6}
+{"k": "reserve", "id": "e617225c0200", "t": 1798038870.8752654, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "reserve", "id": "3488e55872cd", "t": 1798038870.876811, "model": "mansio/nemochonk-flash", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:c2"}
+{"k": "settle", "id": "e617225c0200", "t": 1798038871.896623, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 20, "cached": 0, "reasoning": 16, "usd": 0.0, "basis": "usage", "lat_ms": 1019.8}
+{"k": "settle", "id": "3488e55872cd", "t": 1798038871.962601, "model": "mansio/nemochonk-flash", "status": 200, "in": 22, "out": 46, "cached": 0, "reasoning": 42, "usd": 0.0, "basis": "usage", "lat_ms": 1083.9}
+{"k": "reserve", "id": "67a47de1c0e4", "t": 1798038871.9654033, "model": "mansio/ergo", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:base"}
+{"k": "settle", "id": "67a47de1c0e4", "t": 1798038872.4725332, "model": "mansio/ergo", "status": 503, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0, "basis": "assumed_unbilled", "lat_ms": 505.5}
+{"k": "reserve", "id": "6c57373fe394", "t": 1798038872.4748905, "model": "mansio/ergo", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "6c57373fe394", "t": 1798038872.9793231, "model": "mansio/ergo", "status": 503, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0, "basis": "assumed_unbilled", "lat_ms": 502.7}
+{"k": "reserve", "id": "8737c705c1ac", "t": 1798038872.9813116, "model": "mansio/ergo", "usd": 0.0, "est_in": 74, "max_out": 256, "tag": "lane:seq"}
+{"k": "settle", "id": "8737c705c1ac", "t": 1798038873.5722225, "model": "mansio/ergo", "status": 503, "in": null, "out": null, "cached": 0, "reasoning": 0, "usd": 0.0, "basis": "assumed_unbilled", "lat_ms": 589.3}

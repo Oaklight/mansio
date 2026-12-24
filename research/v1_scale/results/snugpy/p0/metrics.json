@@ -1,0 +1,130 @@
+{
+  "abi_result": "not-run",
+  "archive_bytes": null,
+  "archive_format": null,
+  "archive_sha256": null,
+  "cflags": "--gcc-toolchain=/usr -Oz -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-ident -fvisibility=hidden -fno-semantic-interposition",
+  "configure_flags": [
+    "--disable-shared",
+    "--with-ensurepip=install"
+  ],
+  "core_strip_error": null,
+  "core_stripped_bytes": 3947032,
+  "core_unstripped_bytes": 19857760,
+  "cpython_commit_or_sha256": "ead82c07db1f111d613926ed1b6667411d768125",
+  "cpython_sha256": "e02d9ac21cebda6e46435369744a92c65cc7cd8669697694122cf97ffacd1e53",
+  "cpython_tag": "v3.14.9",
+  "cpython_tests": "not-run",
+  "cpython_version": "3.14.9",
+  "default_distribution": "headless",
+  "distributions": {},
+  "eligible": false,
+  "extension_inventory_diff": null,
+  "external_shared_libs": [
+    {
+      "bytes": 940560,
+      "name": "libm.so.6",
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6"
+    },
+    {
+      "bytes": 2220400,
+      "name": "libc.so.6",
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6"
+    }
+  ],
+  "external_shared_libs_bytes": 3160960,
+  "failure_reasons": [],
+  "installed_total_bytes": 341503268,
+  "ldflags": "--gcc-toolchain=/usr -fuse-ld=lld -no-pie -Wl,--gc-sections -Wl,--icf=safe -Wl,--build-id=none -Wl,--as-needed -Wl,--export-dynamic -Wl,-O2",
+  "measurement": {
+    "cache_state": "warm process cache",
+    "measured_at": "2026-12-23T19:26:35Z",
+    "runs": 10,
+    "skip_perf": false,
+    "tool": "hyperfine"
+  },
+  "native_extension_count": 77,
+  "native_extensions_bytes": 16023712,
+  "notes": [
+    "Core bytes count the executable and shared libpython; symlinks and hardlinks count once.",
+    "Installed total uses the stripped packaged tree when available; installed_prefix_bytes retains the unstripped prefix size."
+  ],
+  "package_smoke_result": "not-run",
+  "packaged_installed_bytes": null,
+  "profile": "static-lean",
+  "rss": {
+    "error": null,
+    "startup_normal_kib": 7808
+  },
+  "rss_kib": 7808,
+  "schema_version": 1,
+  "snugpy_commit": "f940dd53d16315c5a055e9252037a7c6627c683c",
+  "startup_imports_ms_median": 119.011594,
+  "startup_ms": {
+    "startup_imports": {
+      "command": "/dev/shm/snugpy-flagship/p0/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3.14 -c 'import asyncio, ssl, sqlite3'",
+      "max_ms": 138.717327,
+      "mean_ms": 121.24725430000001,
+      "median_ms": 119.011594,
+      "min_ms": 111.76598200000001,
+      "runs": 10,
+      "stddev_ms": 8.951976779458922,
+      "tool": "hyperfine"
+    },
+    "startup_normal": {
+      "command": "/dev/shm/snugpy-flagship/p0/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3.14 -c pass",
+      "max_ms": 23.429028000000002,
+      "mean_ms": 21.615475400000008,
+      "median_ms": 21.5145245,
+      "min_ms": 20.628726,
+      "runs": 10,
+      "stddev_ms": 0.8343003705064235,
+      "tool": "hyperfine"
+    },
+    "startup_s": {
+      "command": "/dev/shm/snugpy-flagship/p0/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3.14 -S -c pass",
+      "max_ms": 16.941348,
+      "mean_ms": 14.6232854,
+      "median_ms": 14.721184000000001,
+      "min_ms": 13.599065000000001,
+      "runs": 10,
+      "stddev_ms": 0.9582373368902348,
+      "tool": "hyperfine"
+    }
+  },
+  "startup_ms_median": 21.5145245,
+  "stdlib_source_data_bytes": 48873143,
+  "target": "linux-x86_64",
+  "toolchain": {
+    "cc": "clang version 23.1.6 (https://github.com/conda-forge/clangdev-feedstock 2607ad814147f37fdd84f5bb58ac45576da1a85b)",
+    "ld": "GNU ld (GNU Binutils) 2.46.1",
+    "make": "GNU Make 4.4.1"
+  },
+  "validation_status": "not-run",
+  "workloads": {
+    "cpu": {
+      "command": "/dev/shm/snugpy-flagship/p0/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3.14 /dev/shm/snugpy-flagship/p0/ws/benchmarks/workloads/cpu_bound.py",
+      "max_ms": 606.5260470000001,
+      "mean_ms": 584.7986659000001,
+      "median_ms": 580.8269015000001,
+      "min_ms": 575.264953,
+      "rss_kib": 7760,
+      "runs": 10,
+      "stddev_ms": 10.720206678752731,
+      "tool": "hyperfine"
+    },
+    "io": {
+      "command": "/dev/shm/snugpy-flagship/p0/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3.14 /dev/shm/snugpy-flagship/p0/ws/benchmarks/workloads/io_bound.py",
+      "max_ms": 73.545396,
+      "mean_ms": 60.2664861,
+      "median_ms": 57.15094400000001,
+      "min_ms": 56.28427000000001,
+      "rss_kib": 14764,
+      "runs": 10,
+      "stddev_ms": 6.101042586289993,
+      "tool": "hyperfine"
+    }
+  },
+  "zerodep_commit": "9f872e8d652272c34600b9fda6448fe4fd4436c3",
+  "zerodep_tests": "not-run"
+}

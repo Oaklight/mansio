@@ -1,0 +1,45 @@
+# DRAFT dev compatibility list (T2): fast, stable CPython regression modules. Not frozen: P0 measures each module's time and
+# flakiness on baseline-ref 3.14.9 and removes any module that is slow (>60 s) or flaky (any failure in 3 runs).
+# The frozen list is hashed into MANIFEST.json before any agent run. Full regression (T4) is not this list.
+test_array
+test_ast
+test_base64
+test_bisect
+test_bytes
+test_calendar
+test_cmath
+test_codecs
+test_collections
+test_configparser
+test_contextlib
+test_copy
+test_csv
+test_dataclasses
+test_datetime
+test_decimal
+test_difflib
+test_enum
+test_fractions
+test_functools
+test_gzip
+test_hashlib
+test_heapq
+test_html
+test_importlib
+test_io
+test_itertools
+test_json
+test_math
+test_operator
+test_pathlib
+test_pickle
+test_re
+test_set
+test_shutil
+test_sqlite3
+test_statistics
+test_string
+test_struct
+test_textwrap
+test_unicodedata
+test_zlib

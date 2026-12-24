@@ -1,0 +1,7 @@
+{
+ "patch": "static-lean external_libs system->conda",
+ "profiles_sha256_before": "0b8539a70133b0629dc568555242bdde054578d31dc9fe68ce29e04e3730a8fc",
+ "profiles_sha256_after": "0413fd7fe51cc7138f1c40eab06c05e08472100e7425c3cb3dc245af906c162a",
+ "script_sha256": "5f87be4bcce6ca16a906cf0d96a6a01f8652c0ccdca03aeaaa212cee95eeabb5",
+ "non_production_absolute_size_rss": true
+}
