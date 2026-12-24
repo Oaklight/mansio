@@ -141,3 +141,7 @@ passes the interpreter hash to `run_p1`, which refuses a different interpreter a
   Prompt v2 includes T0's per-family `config_delta` allow-list (`ALLOWED_KEYS`), the F3/F4 op sets, whitelisted flag shapes and
   configure-option form, with short examples. Prompt-v1 cells (`p1-cells2`, `p1b-cells1`) are old-prompt pilot evidence only.
   No gate, threshold, budget, arm, allow-list or verdict change; `p1_matrix.py` unchanged.
+- **Amendment 5 (2026-12-24, before any gate evaluation):** `docs/research/SNUGPY_AMENDMENT5_20261224.md`. The oracle
+  TMPDIR becomes a short `/dev/shm/sn-<8hex>` path (the deep workspace TMPDIR made `test_re` fail with `AF_UNIX path too
+  long` in the full 42-module parallel T2 dev list, reproduced with baseline-ref) and that environment error is classified
+  `host:path_too_long` (infra, never negative evidence). `p1b-cells3` is pre-amendment; rerun as `p1b-cells4`.
