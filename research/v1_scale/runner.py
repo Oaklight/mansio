@@ -746,6 +746,7 @@ def main() -> None:
     c.add_argument("--window", type=float, default=20.0)
     c.add_argument("--cap", type=float, default=150.0)
     c.add_argument("--lease-ms", type=int, default=8000)
+    c.add_argument("--poll-s", type=float, default=0.02)
     c.add_argument("--out", required=True)
     a = ap.parse_args()
     from research.v1_scale.hostguard import require_lambda10
@@ -768,6 +769,7 @@ def main() -> None:
                 a.window,
                 a.lease_ms,
                 a.cap,
+                a.poll_s,
             )
         ]
     else:
