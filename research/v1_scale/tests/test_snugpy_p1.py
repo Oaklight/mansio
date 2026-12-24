@@ -23,11 +23,11 @@ def _smoke(monkeypatch):
     monkeypatch.delenv("ROSETTA_API_KEY", raising=False)
 
 
-def cell(tmp_path, *extra, arm="A3", agents=3, diff="D2", dry=None, label="c"):
+def cell(tmp_path, *extra, arm="A3", agents=3, diff="D2", dry=None, label="c", rc=0):
     argv = ["--arm", arm, "--agents", str(agents), "--difficulty", diff, "--out", str(tmp_path), "--dry", "--label", label,
             "--wall-s", "6", "--drain-s", "40", "--max-explore", "9", "--oracle-workers", "2", "--fail-backoff-s", "0.05",
             "--dry-config", json.dumps(dry or {"latency": 0.01}), *extra]
-    assert run_p1.main(argv) == 0
+    assert run_p1.main(argv) == rc   # review 80bbcee: a halt or leftover work makes the runner return non-zero
     d = tmp_path / label
     ev = [json.loads(x) for x in (d / "events.jsonl").read_text().splitlines()]
     return d, ev, json.loads((d / "summary.json").read_text()), json.loads((d / "cell_checks.json").read_text())
@@ -48,7 +48,7 @@ def test_process_agents_share_queue_and_ledger(tmp_path):
 
 def test_failed_calls_are_released_not_acked_and_burst_halts(tmp_path):
     # every agent fails its first 3 calls with 500: 3 non-200 within 60 s -> burst halt, nothing acked empty
-    d, ev, s, ck = cell(tmp_path, dry={"latency": 0.0, "fail_first": 3, "fail_status": 500}, label="burst")
+    d, ev, s, ck = cell(tmp_path, dry={"latency": 0.0, "fail_first": 3, "fail_status": 500}, label="burst", rc=5)
     assert s["stop_reason"] == "halt_error_burst"
     assert any(e["ev"] == "halt" and e["why"] == "error_burst" for e in ev)
     assert ck["empty_acks"] == 0 and ck["burst_halt"] is True
@@ -241,13 +241,10 @@ def test_report_over_dry_cells_fails_closed_without_evidence(tmp_path):
     cell(tmp_path, arm="A3", agents=2, label="p1-D2-A3-n2-s11")
     cell(tmp_path, arm="A2", agents=2, label="p1-D2-A2-n2-s11")
     rep = p1_report.report(tmp_path, heldout_record=str(HELD))
-    assert set(rep["cells"]) == {"p1-D2-A3-n2-s11", "p1-D2-A2-n2-s11"}
-    grp = rep["equal_budget_and_wall"]["D2-n2-s11"]
-    assert set(grp["arms"]) == set(rep["cells"]) and grp["cut_tokens"] > 0
-    g = rep["gates"]["gates"]
-    assert g["G4_frozen_base"] is False and g["G6_host_isolation"] is False     # no freeze files / isolation evidence: closed
-    assert g["G3_no_lost_no_empty_acks"] and g["G7_accounting"] and g["G8_request_cap"]
-    assert rep["gates"]["pass"] is False and "unconfirmed" in rep["composite"]
+    # review 80bbcee: dry cells are never readouts; a live report over dry cells fails integrity and has no cells
+    assert rep["cells"] == {} and rep["equal_budget_and_wall"] == {}
+    assert rep["integrity"]["dry_cells"] == ["p1-D2-A2-n2-s11", "p1-D2-A3-n2-s11"]
+    assert rep["gates"]["pass"] is False and "integrity" in rep["gates"]["failed"] and "unconfirmed" in rep["composite"]
 
 
 def test_leak_scan_and_noise_rule(tmp_path):

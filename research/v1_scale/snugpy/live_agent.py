@@ -114,6 +114,7 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
         held = limiter.acquire()
         t0 = time.time()
         t1 = t0
+        r, err = None, None
         try:
             r = governed_chat(gov, model_id, text, int(live.get("max_tokens", MAX_TOKENS)), f"{task}|t{turn}", transport,
                               timeout=float(live.get("timeout_s", 120.0)))
@@ -122,11 +123,15 @@ def make_model(cfg: Cfg, aid: str, model_id: str, run: Path, live: dict, emit, t
             emit(ev="halt", agent=aid, why="budget", detail=str(e)[:80])
             raise Halt("budget") from e
         except Exception as e:  # noqa: BLE001 - transport/library error: class name ONLY (its text can quote the Authorization header)
-            record_error(0)
-            raise ModelFailure(f"transport error {type(e).__name__}") from None
+            err = type(e).__name__
         finally:
             t1 = time.time()   # BEFORE the slot is released: a t1 taken after release overlaps the next holder's t0 and
             held.release()     # made the max_inflight check (G8) read 3 although the limiter never allowed more than 2
+        if r is None:   # the governed path settled its ledger row in `finally`, so the call must be logged too (G7 compares them)
+            emit(ev="model_call", agent=aid, task=task, turn=turn, model=model_id, t0=t0, t1=t1, lim_wait=held.waited_s,
+                 status=None, n_in=None, n_out=None, usd=0.0, anomaly=None, error=err)
+            record_error(0)
+            raise ModelFailure(f"transport error {err}")
         emit(ev="model_call", agent=aid, task=task, turn=turn, model=model_id, t0=t0, t1=t1, lim_wait=held.waited_s,
              status=r["status"], n_in=r["in"], n_out=r["out"], usd=r["usd"], anomaly=r.get("anomaly"))
         if r["status"] != 200:
@@ -181,7 +186,9 @@ def main(cfg_path: str) -> None:
     emit = Emitter(run / "events.jsonl")
     if os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") == "1" and socket.gethostname().split(".")[0] == "lambda10":
         raise SystemExit("MANSIO_ALLOW_LOCAL_SMOKE is refused on lambda10")
-    if live.get("dry") is None and os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") != "1":
+    if live.get("dry") is None:
+        if os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") == "1":
+            raise SystemExit("MANSIO_ALLOW_LOCAL_SMOKE must not be set for a live agent (review 03298f02)")
         from research.v1_scale.hostguard import require_lambda10
         require_lambda10("SnugPy P1 live agent")
         if os.environ.get("MANSIO_STAGE_D_APPROVAL") != "1":

@@ -24,6 +24,21 @@ from research.v1_scale.snugpy.run_snugpy import Cfg, run
 
 HERE = Path(__file__).parent
 P0_DIR = HERE.parent / "results" / "snugpy" / "p0"
+# committed P0 files that determine the baseline metrics, noise floor and acceptance values (review 80bbcee)
+P0_PIN_FILES = ("baseline-patch.json", "metrics.json", "noise-s0.json", "noise-s1.json", "heldout-record.txt",
+                "heldout-baseline.json")
+NORMAL_STOP = ("wall", "max_explore", "token_budget", "oracle_budget")
+
+
+def cell_exit_code(summary: dict, key_hits: list) -> int:
+    """Non-zero stops the P1 matrix: a key leak, an abnormal stop reason (final_cap, halt_*), or oracle work left behind
+    (in-flight/unstarted tasks or a live oracle thread) mean the launcher must not start the next cell (review 80bbcee)."""
+    if key_hits:
+        return 4
+    if (summary.get("stop_reason") not in NORMAL_STOP or summary.get("in_flight_at_stop")
+            or summary.get("unstarted_at_stop") or summary.get("oracle_threads_alive_at_end")):
+        return 5
+    return 0
 
 
 def sha_file(p: Path) -> str:
@@ -195,6 +210,12 @@ def main(argv=None) -> int:
                 "dry": a.dry, "mansio_runtime": rt, "baseline": baseline, "difficulty_def": d,
                 "p0_pin": load_pin(p0), "p1_matrix_sha256": sha_file(HERE / "p1_matrix.py"), "baseline_interpreter_sha256": a.baseline_sha256 or None,
                 "price_file_sha256": sha_file(Path(pf)), "limit": a.limit, "cell": M.CELL,
+                # pre-registered inputs pinned before the first agent run (review 03298f02): the T2 module list, the
+                # held-out kit sources and the committed P0 held-out record
+                "regrtest_dev_sha256": sha_file(HERE / "protocol" / "regrtest_dev.txt"),
+                "heldout_kit_sha256": {p.name: sha_file(p) for p in sorted((HERE / "heldout").glob("*.py"))},
+                "heldout_record_sha256": sha_file(P0_DIR / "heldout-record.txt"),
+                "p0_files_sha256": {n: sha_file(p0 / n) for n in P0_PIN_FILES},
                 "adapter_sources": {p.name: sha_file(p) for p in sorted(HERE.glob("*.py"))},
                 "started": time.strftime("%FT%TZ", time.gmtime()), "weights_30_25_35_10": "unconfirmed; Pareto primary"}
     (run_dir / "MANIFEST_P1.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
@@ -217,7 +238,7 @@ def main(argv=None) -> int:
     (run_dir / "cell_checks.json").write_text(json.dumps(checks, indent=1, sort_keys=True))
     print(json.dumps({"label": label, "stop_reason": summary["stop_reason"], "accepted": summary["accepted"],
                       "verified": summary["verified"], "lost": summary["lost_tasks"], "checks": checks}, default=str))
-    return 4 if key_hits else 0
+    return cell_exit_code(summary, key_hits)
 
 
 if __name__ == "__main__":

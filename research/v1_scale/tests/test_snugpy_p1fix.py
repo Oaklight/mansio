@@ -50,6 +50,9 @@ def test_crlf_key_in_transport_error_never_appears_in_any_output(tmp_path, monke
     assert scan_dir(d, [fake]) == [], scan_dir(d, [fake])
     ck = json.loads((d / "cell_checks.json").read_text())
     assert ck["key_leak_files"] == [] and rc == 0 and not (d / "SECRET_LEAK.txt").exists()
+    # review 03298f02: a failed transport call is still logged (status null), so G7 accounting stays comparable
+    assert ck["accounting_ok"] is True
+    assert any(e["ev"] == "model_call" and e.get("status") is None and e.get("error") == "ValueError" for e in ev)
 
 
 def test_secretscan_finds_a_planted_key_by_name_only(tmp_path, monkeypatch):
@@ -170,7 +173,7 @@ def test_report_fails_closed_when_the_table_differs_from_the_pin(tmp_path, monke
     monkeypatch.setattr(p1_report, "PINNED_MATRIX_SHA256", "0" * 64)
     rep = p1_report.report(tmp_path, heldout_record=str(HELD))
     assert rep["matrix_pin"]["ok"] is False and rep["gates"]["pass"] is False
-    assert rep["gates"]["failed"][0] == "PIN_MISMATCH:p1_matrix.py"
+    assert "PIN_MISMATCH:p1_matrix.py" in rep["gates"]["failed"]
     # a manifest written under another table is also a mismatch
     monkeypatch.setattr(p1_report, "PINNED_MATRIX_SHA256", hashlib.sha256(Path(M.__file__).read_bytes()).hexdigest())
     mf = d / "MANIFEST_P1.json"

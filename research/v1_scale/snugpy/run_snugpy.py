@@ -27,7 +27,7 @@ from mansio_v1.scheduler import MailboxQueue, Task
 
 from research.v1_scale.snugpy.evidence import EvidenceStore
 from research.v1_scale.snugpy.live_backend import job_key
-from research.v1_scale.snugpy.tiers import LEASE_MARGIN_S
+from research.v1_scale.snugpy.tiers import LEASE_MARGIN_S, TIER_CAP_S
 from research.v1_scale.snugpy.oracle_backend import (BASELINE, SimBackend, improved_dims, lease_ms_for,
                                                      load_p0_baseline, make_candidate)
 from research.v1_scale.snugpy.p1_matrix import DIFFICULTY
@@ -741,6 +741,17 @@ def fallback_model(cfg: Cfg, backend):
 
 
 # -- run ----------------------------------------------------------------------------------------------------------------
+FINAL_PHASE_MARGIN_S = 600
+
+
+def final_phase_budget_s(cfg: Cfg) -> float:
+    """Seconds allowed after explore stops: the drain window, then every finalist's worst-case T4 job (full gate + held-out,
+    serial under the exclusive phase lock) and a margin. The previous fixed 3600 s was shorter than one T4 job, so a slow D1/D2
+    finalist was cut off and the run still reported the normal stop reason (review 03298f02)."""
+    t4 = TIER_CAP_S["T4"] + LEASE_MARGIN_S
+    return cfg.drain_s + max(1, cfg.finalize_k) * t4 + FINAL_PHASE_MARGIN_S
+
+
 def run(cfg: Cfg, backend=None, model=None) -> dict:
     run_dir = Path(cfg.run_dir)
     resolve_baseline(cfg, backend)   # live: refuse before anything is created
@@ -802,6 +813,7 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
         t.start()
     t0 = time.time()
     why = "wall"
+    final_budget = final_phase_budget_s(cfg)
     # keep k explore tasks open per agent slot (queue depth = agents) until a stop rule fires
     for i in range(k):
         ctl.add_explore(projs[i % len(projs)])
@@ -843,7 +855,10 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                     open_ex += 1
         elif phase == "drain":
             pending_oracle = [t for t, p in ctl.tasks.items() if p["kind"] != "explore" and t not in ctl.seen]
-            if not pending_oracle or now - t_stop > cfg.drain_s:
+            # wait for agents still finishing their last task before deciding the drain is empty (review 80bbcee): an
+            # agent mid-task can still report proposals that must become oracle jobs before the matrix moves on
+            agents_running = any(pr.poll() is None for pr in procs)
+            if (not pending_oracle and not agents_running) or now - t_stop > cfg.drain_s:
                 if cfg.arm == "A2" and not merged:
                     merged = True
                     ctl.final_merge_a2()
@@ -854,10 +869,12 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
             pending = [t for t, p in ctl.tasks.items() if p["kind"] != "explore" and t not in ctl.seen]
             if not pending:
                 break
-            if now - t_stop > cfg.drain_s + 3600:
+            if now - t_stop > final_budget:
+                why = "final_cap"
                 break
         time.sleep(0.01)
-        if now - t0 > cfg.wall_s + cfg.drain_s + 3600:
+        if now - t0 > cfg.wall_s + final_budget:
+            why = "final_cap"
             break
     stop_o.set()
     (run_dir / "stop.flag").write_text("end")
@@ -874,10 +891,14 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
         f.close()
     for t in threads + otheads:
         t.join(timeout=5)
+    oracle_alive = sorted(i for i, t in enumerate(otheads) if t.is_alive())
     try:
         ctl.tick()   # last acks that landed after the final loop tick are processed before classification
     finally:
-        ctl.drop_all_trees()   # no build tree outlives the run
+        if oracle_alive:   # a worker is still inside run_job: dropping its tree under it would corrupt the build
+            emit(ev="trees_kept", threads=oracle_alive, why=why)
+        else:
+            ctl.drop_all_trees()   # no build tree outlives the run
     lost_info = ctl.classify_unfinished()
     lost = lost_info["lost"]
     summary = {"arm": cfg.arm, "topology": cfg.topology, "agents": k, "stop_reason": why,
@@ -887,6 +908,7 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
                "infra_failed": ctl.infra_failed, "baseline": ctl.baseline,
                "crash_fired": crash.get("fired"), "agent_mode": cfg.agent_mode, "difficulty": cfg.difficulty,
                "agent_exit_codes": [pr.returncode for pr in procs], "wall_s": round(time.time() - t0, 3),
+               "oracle_threads_alive_at_end": oracle_alive,
                "frontier": {ns: [list(v) for v, _ in fr] for ns, fr in ctl.frontier.items()}}
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     emit(ev="end", **{k2: v for k2, v in summary.items() if k2 != "frontier"})

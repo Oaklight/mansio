@@ -123,3 +123,13 @@ passes the interpreter hash to `run_p1`, which refuses a different interpreter a
 - A timeout is retried once before it is shared as negative evidence (label `timeout:<step>|retries=1`); `infra_failed_rate` is in
   the report rows; the report has an A1-vs-n comparison at equal wall, tokens and oracle seconds.
 - Launcher: `ROOT` pinned, `setsid -w`, session-leader assertion, fail-closed `summary.json` check.
+
+## 10. Amendments
+- **Amendment 2 (2026-12-24, before any P1 gate or readout was evaluated):** `docs/research/SNUGPY_AMENDMENT2_20261224.md`.
+  Adapter-only fixes from the independent review of `03298f02` and the first live cell (`docs/research/SNUGPY_P1_E2E_20261224.md`):
+  report integrity (recomputed checks, matrix completeness, no dry/crashed/abnormal-stop pass, committed held-out record),
+  pinned T2 module list / held-out kit / held-out record in every manifest, final-phase budget covering serial T4 finalists,
+  key-leak class-name errors in Stage D/lane_probe, no smoke-flag bypass of the lambda10 guard, Stage D live limit {1,2} and
+  free routes only, failed transport calls logged for G7, candidate-profile member order. `p1_matrix.py` is unchanged
+  (pin `dcec2b00…`). Cells after this amendment use the run label `p1b-…`; the first live cell `p1-D0-A1-n1-s11` is pilot
+  evidence only (adapter pin mismatch under the fixed code, by design).

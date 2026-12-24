@@ -6,7 +6,7 @@
 # (never concurrent with our builds); /dev/shm work tree capped by the quota check and deleted on ANY exit.
 set -euo pipefail
 # Own session: every descendant (timeout makes its own process group, so groups are not enough) can be found by session id.
-if [ -z "${P0_SESSION:-}" ] && [ "${P0_DRY:-0}" != 1 ] && [ -z "${P0_STEP:-}" ]; then exec env P0_SESSION=1 setsid bash "$0" "$@"; fi
+if [ -z "${P0_SESSION:-}" ] && [ "${P0_DRY:-0}" != 1 ] && [ -z "${P0_STEP:-}" ]; then exec env P0_SESSION=1 setsid -w bash "$0" "$@"; fi
 BASE=${SNUGPY_BASE:-/var/tmp/pding/snugpy-flagship/base/snugpy}
 CODE=${SNUGPY_CODE:-/var/tmp/pding/snugpy-flagship/code}
 OUT=${P0_OUT:-/var/tmp/pding/snugpy-flagship/p0}

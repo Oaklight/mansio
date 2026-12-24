@@ -110,3 +110,13 @@ def test_sim_and_t0_and_evidence(tmp_path):
     es = EvidenceStore(str(tmp_path))
     es.append("ns", {"h": "a", "family": "F1", "verdict": "negative", "t": 1.0})
     assert es.claim("ns", "a", "ag1") == (True, "ag1") and es.claim("ns", "a", "ag2") == (False, "ag1")
+
+
+def test_candidate_profile_is_independent_of_member_order(tmp_path):
+    """Review 03298f02: candidate_hash is order-independent, so candidate_profile must apply deltas in a canonical order."""
+    b = LB.LiveBackend(base_dir=str(tmp_path / "b"), shm_root=str(tmp_path / "s"), out_root=str(tmp_path / "o"))
+    a = {"family": "F1", "config_delta": {"cflags_add": ["-fa"]}}
+    c = {"family": "F1", "config_delta": {"cflags_add": ["-fc"]}}
+    p1 = b.candidate_profile(SAMPLE, {"members": [a, c]})
+    p2 = b.candidate_profile(SAMPLE, {"members": [c, a]})
+    assert p1 == p2 and p1["cflags"] == "-Oz -fno-ident -fa -fc"

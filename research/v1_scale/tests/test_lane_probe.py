@@ -55,3 +55,17 @@ def test_call_cap(tmp_path):
     st = _state()
     st["calls"] = CALL_CAP
     assert probe_model(_gov(tmp_path), M, ok, st) == [] and st["halt"] == "call_cap"
+
+
+def test_transport_exception_halts_with_class_name_only(tmp_path):
+    """Review 03298f02: an http.client ValueError can quote the Authorization header; the probe must never print it."""
+    fixture_value = "-".join(("FAKEKEY", "abc123XYZ"))   # built from parts: no credential-looking literal in the tree (CI secret scan)
+    calls = []
+
+    def boom(model, text, mt, to):
+        calls.append(model)
+        raise ValueError("Invalid header value b'Bearer %s\\r'" % fixture_value)
+
+    st = _state()
+    recs = probe_model(_gov(tmp_path), M, boom, st)
+    assert recs == [] and st["halt"] == "transport:ValueError" and len(calls) == 1 and fixture_value not in st["halt"]

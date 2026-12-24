@@ -20,14 +20,14 @@ def current_keys() -> list[str]:
     return sorted(set(out))
 
 
-def scan_dir(run_dir: str | Path, keys: list[str] | None = None) -> list[str]:
-    """Relative paths of files under run_dir that contain a key value. Reads every regular file (text and binary)."""
+def scan_paths(paths, root: str | Path, keys: list[str] | None = None) -> list[str]:
+    """Same scan over an explicit file list (e.g. only one run's outputs); returns paths relative to root."""
     keys = current_keys() if keys is None else keys
     if not keys:
         return []
     kb = [k.encode() for k in keys]
-    root, hits = Path(run_dir), []
-    for p in sorted(root.rglob("*")):
+    root, hits = Path(root), []
+    for p in sorted(Path(x) for x in paths):
         if p.is_symlink() or not p.is_file():
             continue
         try:
@@ -37,3 +37,9 @@ def scan_dir(run_dir: str | Path, keys: list[str] | None = None) -> list[str]:
         if any(k in data for k in kb):
             hits.append(str(p.relative_to(root)))
     return hits
+
+
+def scan_dir(run_dir: str | Path, keys: list[str] | None = None) -> list[str]:
+    """Relative paths of files under run_dir that contain a key value. Reads every regular file (text and binary)."""
+    root = Path(run_dir)
+    return scan_paths((p for p in root.rglob("*") if not p.is_symlink() and p.is_file()), root, keys)

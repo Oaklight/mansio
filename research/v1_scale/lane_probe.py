@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import statistics
 import sys
 import threading
@@ -42,6 +43,9 @@ def probe_model(gov, model, transport, state, per_model_conc=2):
             r = governed_chat(gov, model, PROMPT, MAX_TOKENS, tag=f"lane:{wave}", transport=transport, timeout=60.0)
         except BudgetExceeded as e:
             state["halt"] = f"budget:{e}"
+            return None
+        except Exception as e:  # noqa: BLE001 - class name only: an http.client ValueError can quote the Authorization header
+            state["halt"] = f"transport:{type(e).__name__}"
             return None
         rec = {"model": model, "wave": wave, "status": r["status"], "lat_s": round(r["lat_s"], 3), "in": r["in"],
                "out": r["out"], "empty": not r["text"], "anomaly": r["anomaly"], "finish": r["finish"], "t": time.time()}
@@ -87,11 +91,13 @@ def main(argv=None) -> int:
     ap.add_argument("--ledger", required=True)
     ap.add_argument("--price-file", required=True)
     a = ap.parse_args(argv)
-    if os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") != "1":
-        from research.v1_scale.hostguard import require_lambda10
-        require_lambda10("lane_probe")
-        if os.environ.get("MANSIO_STAGE_D_APPROVAL") != "1":
-            raise SystemExit("needs MANSIO_STAGE_D_APPROVAL=1")
+    from research.v1_scale.hostguard import require_lambda10
+    require_lambda10("lane_probe")
+    if os.environ.get("MANSIO_STAGE_D_APPROVAL") != "1":
+        raise SystemExit("needs MANSIO_STAGE_D_APPROVAL=1")
+    key = os.environ.get("MANSIO_ROSETTA_API_KEY") or os.environ.get("ROSETTA_API_KEY") or ""
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", key):
+        raise SystemExit("ROSETTA_API_KEY missing or has characters outside [A-Za-z0-9._-] (value not shown)")
     models = [m for m in a.models.split(",") if m]
     prices = load_prices(a.price_file, models, require_verified=False)
     gov = Governor(a.ledger, 1.0, prices, max_in_tokens=20000, max_out_tokens=20000)

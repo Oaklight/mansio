@@ -10,10 +10,80 @@ import sys
 from pathlib import Path
 
 from research.v1_scale.snugpy import p1_matrix as M
+from research.v1_scale.snugpy import run_p1
 from research.v1_scale.snugpy.analyze_snugpy import analyze, compare, explore_oracle_s, load
+from research.v1_scale.snugpy.secretscan import current_keys, scan_dir
 
 
 leak_terms = M.leak_terms   # defined in the pinned p1_matrix.py
+
+NORMAL_STOP = ("wall", "max_explore", "token_budget", "oracle_budget")
+
+
+def sha(p) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def matrix_expected_labels(seed: int = 11) -> set[str]:
+    """The mandatory P1 matrix (review 03298f02): every (difficulty, agents, arm) cell of the first seed. A report over fewer
+    cells is incomplete and must not pass the gates."""
+    return {f"p1-{c['difficulty']}-{c['arm']}-n{c['agents']}-s{seed}" for c in M.cells()}
+
+
+def allowed_labels() -> set[str]:
+    """Mandatory first-seed labels plus the optional second seed; any other cell label is an unexpected cell (review 80bbcee)."""
+    return matrix_expected_labels(11) | matrix_expected_labels(12)
+
+
+def integrity_status(runs_dir: Path, cells: list[Path]) -> dict:
+    """Fail-closed completeness and authenticity of the runs directory. A cell is any subdirectory; one that lacks a manifest,
+    summary, events or ledger is an incomplete attempt (for example a crashed launch) and fails the report. Dry cells are
+    refused in a live report, and only a normal stop reason with nothing in flight may pass."""
+    dirs = sorted(d for d in runs_dir.iterdir() if d.is_dir())
+    incomplete = sorted(d.name for d in dirs if not ((d / "MANIFEST_P1.json").exists() and (d / "summary.json").exists()
+                                                     and (d / "events.jsonl").exists() and (d / "ledger.jsonl").exists()))
+    present = {d.name for d in cells}
+    missing = sorted(matrix_expected_labels() - present)
+    unexpected = sorted(present - allowed_labels())   # a stray label must not enter the G9/G10 pools or the readouts
+    dry, bad_stop, incomplete_run = [], [], []
+    for d in cells:
+        man = json.loads((d / "MANIFEST_P1.json").read_text())
+        if man.get("dry"):
+            dry.append(d.name)
+            continue
+        try:
+            s = json.loads((d / "summary.json").read_text())
+            start = any(json.loads(ln).get("ev") == "start" for ln in (d / "events.jsonl").read_text().splitlines()
+                        if ln.startswith("{"))
+            settled = (d / "ledger.jsonl").read_text().strip() != ""
+        except (OSError, ValueError):
+            incomplete_run.append(d.name)
+            continue
+        if not start or not settled:
+            incomplete_run.append(d.name)   # the controller's own events/ledger, not a hand-made cell_checks file
+        if (s.get("stop_reason") not in NORMAL_STOP or s.get("in_flight_at_stop") or s.get("oracle_threads_alive_at_end")):
+            bad_stop.append({"cell": d.name, "stop_reason": s.get("stop_reason"),
+                             "in_flight_at_stop": s.get("in_flight_at_stop"),
+                             "oracle_threads_alive_at_end": s.get("oracle_threads_alive_at_end")})
+    ok = not (incomplete or missing or dry or bad_stop or incomplete_run or unexpected)
+    return {"ok": ok, "incomplete_dirs": incomplete, "missing_cells": missing, "unexpected_cells": unexpected,
+            "dry_cells": dry, "abnormal_stop": bad_stop, "incomplete_run": incomplete_run}
+
+
+def pins_status(cells: list[Path]) -> dict:
+    """Every manifest must pin the T2 module list, the held-out kit, the committed P0 held-out record and the committed P0
+    metrics/noise files, and must carry the baseline loaded from those committed files (review 03298f02/80bbcee); a silent
+    edit between cells would otherwise change the audited gate, the held-out confirmation or the acceptance baseline."""
+    from research.v1_scale.snugpy.oracle_backend import load_p0_baseline
+    here = Path(M.__file__).parent
+    live = {"regrtest_dev_sha256": sha(here / "protocol" / "regrtest_dev.txt"),
+            "heldout_kit_sha256": {p.name: sha(p) for p in sorted((here / "heldout").glob("*.py"))},
+            "heldout_record_sha256": sha(run_p1.P0_DIR / "heldout-record.txt"),
+            "p0_files_sha256": {n: sha(run_p1.P0_DIR / n) for n in run_p1.P0_PIN_FILES}}
+    base_live = load_p0_baseline(str(run_p1.P0_DIR))
+    mans = [(d.name, json.loads((d / "MANIFEST_P1.json").read_text())) for d in cells]
+    bad = sorted(n for n, m in mans if any(m.get(k) != v for k, v in live.items()) or m.get("baseline") != base_live)
+    return {"ok": bool(cells) and not bad, "bad_cells": bad, "live": live}
 
 
 # Pre-registered pin (also in docs/research/SNUGPY_P1_PROTOCOL_20261223.md): sha256 of p1_matrix.py, which holds the gate table,
@@ -83,18 +153,47 @@ def a1_vs_n(cells: list[Path], rows: dict) -> dict:
 
 def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: str = "") -> dict:
     runs_dir = Path(runs_dir)
-    cells = sorted(d for d in runs_dir.iterdir() if (d / "cell_checks.json").exists())
+    cells = sorted(d for d in runs_dir.iterdir() if d.is_dir() and (d / "MANIFEST_P1.json").exists())
+    dry_names = {d.name for d in cells if json.loads((d / "MANIFEST_P1.json").read_text()).get("dry")}
+    # readouts and checks come only from live matrix cells; dry runs and unexpected labels never enter them (review 80bbcee)
+    good = [d for d in cells if d.name not in dry_names and d.name in allowed_labels()
+            and (d / "summary.json").exists() and (d / "events.jsonl").exists()]
     rows, checks, groups = {}, [], {}
     for d in cells:
         man = json.loads((d / "MANIFEST_P1.json").read_text())
-        a = analyze(d)
-        rows[d.name] = {"difficulty": man["difficulty"], "arm": man["arm"], "agents": man["agents"], "seed": man["seed"], **{
-            k: a[k] for k in ("wall_s", "stop_reason", "verified", "acknowledged", "verified_per_agent_hour", "duplicate_rate",
-                              "claim_denied", "hv_final", "tokens", "infra_failures", "lost_tasks", "time_to_first_extension_s")}, "infra_failed_rate": json.loads((d / "cell_checks.json").read_text()).get("infra_failed_rate")}
-        checks.append(json.loads((d / "cell_checks.json").read_text()))
+        ck = None
+        if d in good:
+            a = analyze(d)
+            rows[d.name] = {"difficulty": man["difficulty"], "arm": man["arm"], "agents": man["agents"], "seed": man["seed"], **{
+                k: a[k] for k in ("wall_s", "stop_reason", "verified", "acknowledged", "verified_per_agent_hour", "duplicate_rate",
+                                  "claim_denied", "hv_final", "tokens", "infra_failures", "lost_tasks", "time_to_first_extension_s")}}
+            # the per-cell gate facts are RECOMPUTED from events.jsonl/ledger.jsonl/summary.json, never trusted from the
+            # mutable cell_checks.json that the cell wrote (review 03298f02)
+            live = {"ledger": str(d / "ledger.jsonl"), "mansio_head": (man.get("mansio_runtime") or {}).get("head"),
+                    "mansio_repo": (man.get("mansio_runtime") or {}).get("repo")}
+            try:
+                ck = run_p1.cell_checks(d, json.loads((d / "summary.json").read_text()), live)
+            except (OSError, ValueError, KeyError):
+                ck = None
+        if ck is None:   # incomplete/crashed cell: fail-closed placeholder, never dropped from the checks
+            ck = {"arm": man.get("arm"), "agents": man.get("agents"), "lost_tasks": ["cell_incomplete"], "n_t2_audits": 0,
+                  "n_t2_audit_flips": 0, "n_audit_infra": 0, "prompt_events": 0, "prompt_leaks": 1, "runtime_reports": 0,
+                  "runtime_mismatch": 1, "infra_failed_rate": 1.0, "empty_acks": 1, "accounting_ok": False, "max_inflight": 0,
+                  "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 0, "n_calls": 0, "n_t2_verify": 0}
+        ck["difficulty"] = man["difficulty"]
+        if (d / "SECRET_LEAK.txt").exists():
+            ck["key_leak_files"] = ["SECRET_LEAK.txt"]
+        elif current_keys():
+            ck["key_leak_files"] = scan_dir(d)
+        else:
+            ck["key_leak_files"] = []
+        checks.append(ck)
         groups.setdefault((man["difficulty"], man["agents"], man["seed"]), []).append(d)
     cmp = {}
     for (diff, n, seed), ds in sorted(groups.items()):
+        ds = [d for d in ds if d.name in rows]
+        if not ds:
+            continue
         evs = {d.name: load(d) for d in ds}
         walls = [rows[d.name]["wall_s"] for d in ds]
         toks = [rows[d.name]["tokens"] for d in ds]
@@ -105,23 +204,38 @@ def report(runs_dir: str | Path, heldout_record: str = "", isolation_evidence: s
     from research.v1_scale.snugpy.run_p1 import P0_DIR, load_pin
     pin = load_pin(P0_DIR)   # the committed P0 record; every cell's manifest must carry exactly this pin
     pin_ok = bool(cells) and all(json.loads((d / "MANIFEST_P1.json").read_text())["p0_pin"] == pin for d in cells)
-    pin_ok = pin_ok and not any(e.get("cls") == "infra_error:baseline_patch_mismatch" for d in cells for e in load(d)
-                                if e["ev"] in ("evidence", "job", "infra_failure"))
+
+    def _events(d):
+        try:
+            return load(d)
+        except (OSError, ValueError, KeyError):
+            return []   # an incomplete/crashed cell is already a fail-closed integrity failure; do not crash the report
+    pin_ok = pin_ok and not any(e.get("cls") == "infra_error:baseline_patch_mismatch" for d in cells for e in _events(d)
+                                if e.get("ev") in ("evidence", "job", "infra_failure"))
     frozen = bool(cells) and all("base-manifest-ok" in f.read_text() for f in runs_dir.glob("freeze-check*.txt")) \
         and bool(list(runs_dir.glob("freeze-check-after-*.txt")))
     iso = M.isolation_ok(isolation_evidence)
     pin = matrix_pin_status(cells)
     apin = adapter_pin_status(cells)
+    integ = integrity_status(runs_dir, cells)
+    hpin = pins_status(cells)
     if not (heldout_record and Path(heldout_record).is_file()):   # fail closed: without the held-out record G5 cannot scan its checksums
         raise SystemExit("report needs --heldout-record (the P0 held-out record file): refusing to evaluate G5 without it")
+    if sha(heldout_record) != sha(run_p1.P0_DIR / "heldout-record.txt"):   # any other file would silently shrink the G5 scan
+        raise SystemExit("--heldout-record is not the committed P0 held-out record (sha256 differs): refusing")
     g = M.evaluate_gates(checks, pin_ok, noise_ok(base) if base else False, frozen,
-                         leak_scan(cells, leak_terms(Path(heldout_record) if heldout_record else None)), iso)
+                         leak_scan(cells, leak_terms(Path(heldout_record))), iso)
     if not pin["ok"]:   # fail closed: the gate/threshold table is not the pre-registered one
         g = {**g, "pass": False, "failed": ["PIN_MISMATCH:p1_matrix.py", *g["failed"]]}
     if not apin["ok"]:   # the code that produced the cells (or this report) is not one single, unchanged adapter
         g = {**g, "pass": False, "failed": ["PIN_MISMATCH:adapter_sources", *g["failed"]]}
-    a1 = a1_vs_n(cells, rows)
-    return {"matrix_pin": pin, "adapter_pin": apin, "cells": rows, "equal_budget_and_wall": cmp, "a1_vs_n": a1, "gates": g, "gate_note": M.GATE_NOTE,
+    if not integ["ok"]:  # dry/crashed/partial matrix, or an abnormal stop
+        g = {**g, "pass": False, "failed": ["integrity", *g["failed"]]}
+    if not hpin["ok"]:   # T2 module list / held-out kit / held-out record not pinned by the manifests
+        g = {**g, "pass": False, "failed": ["PIN_MISMATCH:regrtest_heldout", *g["failed"]]}
+    a1 = a1_vs_n([d for d in cells if d.name in rows], rows)
+    return {"matrix_pin": pin, "adapter_pin": apin, "integrity": integ, "pins": hpin, "cells": rows, "cell_checks": checks,
+            "equal_budget_and_wall": cmp, "a1_vs_n": a1, "gates": g, "gate_note": M.GATE_NOTE,
             "composite": "not produced: the 30/25/35/10 mapping is unconfirmed (Pareto is primary)"}
 
 

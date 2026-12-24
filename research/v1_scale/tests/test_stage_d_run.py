@@ -194,7 +194,13 @@ def test_live_mode_is_refused_off_lambda10_and_without_approval(tmp_path, monkey
     a = parser().parse_args(["--out", str(tmp_path / "o"), "--price-file", str(pf), "--scratch", str(tmp_path)])
     with pytest.raises(SystemExit):
         run(a)
-    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")  # host guard bypassed: the approval gate still refuses
+    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")  # review 03298f02: the smoke flag must NOT bypass the host guard
+    with pytest.raises(SystemExit, match="only on lambda10"):
+        run(a)
+    import socket
+    from research.v1_scale import hostguard
+    monkeypatch.delenv("MANSIO_ALLOW_LOCAL_SMOKE", raising=False)
+    monkeypatch.setattr(socket, "gethostname", lambda: hostguard.HOST)  # pretend lambda10: the approval gate still refuses
     with pytest.raises(SystemExit, match="MANSIO_STAGE_D_APPROVAL"):
         run(a)
 

@@ -110,11 +110,21 @@ def main(cfg_path: str) -> None:
             raise Halt("halt flag")
         held = limiter.acquire() if limiter else None
         t0 = time.time()
+        r, err = None, None
         try:
             r = governed_chat(gov, model, text, cfg.get("max_tokens", MAX_TOKENS), tag, transport)
+        except BudgetExceeded:
+            raise
+        except Exception as e:  # noqa: BLE001 - class name ONLY: an http.client ValueError can quote the Authorization header
+            err = type(e).__name__
         finally:
             if held:
                 held.release()
+        if r is None:   # the governed path already settled its ledger row, so the call is logged as well
+            emit(ev="call", task=tag.split("|")[0], tag=tag, model=model, t0=t0, t1=time.time(),
+                 lim_wait=held.waited_s if held else 0.0, status=None, n_in=None, n_out=None, usd=0.0, error=err)
+            record_error(0)
+            raise ModelFailure(f"transport error {err}")
         emit(ev="call", task=tag.split("|")[0], tag=tag, model=model, t0=t0, t1=time.time(), lim_wait=held.waited_s if held else 0.0,
              status=r["status"], n_in=r["in"], n_out=r["out"], usd=r["usd"], anomaly=r.get("anomaly"))
         s = r["status"]

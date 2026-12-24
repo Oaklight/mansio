@@ -318,8 +318,10 @@ class LiveBackend:
                       ws_key(cand["hash"], scope))
 
     def candidate_profile(self, profiles_toml: str, cand: dict) -> dict:
+        """The candidate hash is order-independent over its members, so the profile must be too: apply the deltas in a
+        canonical member order, otherwise two paths with the same hash can build different profiles (review 03298f02)."""
         prof = parse_profile_table(profiles_toml, PROFILE)
-        for m in cand["members"]:
+        for m in sorted(cand["members"], key=lambda x: json.dumps(x, sort_keys=True)):
             prof = apply_delta_to_profile(prof, m.get("config_delta") or {})
         return prof
 

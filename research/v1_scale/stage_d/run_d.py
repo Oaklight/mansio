@@ -101,6 +101,9 @@ def run(a: argparse.Namespace) -> dict:
             raise SystemExit("live Stage D needs `unshare -rn` (network-isolated oracle sandbox); it failed on this host")
     if a.cumulative and a.agents != 1:
         raise SystemExit("--cumulative is a serial-arm option (agents must be 1)")
+    if not dry and not (1 <= a.limit <= 2):
+        raise SystemExit(f"--limit {a.limit}: the shared gateway allows at most 2 concurrent model requests in total "
+                         "(and 0 disables the limiter); live Stage D needs --limit 1 or 2 (review 03298f02)")
     pset = S.build(a.topology, a.m, a.k, a.seed, a.difficulty, a.release_edges, a.pool_mode, a.agents)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -126,6 +129,10 @@ def run(a: argparse.Namespace) -> dict:
     load_start = list(os.getloadavg())
     models = a.models.split(",")
     prices = load_prices(a.price_file, sorted(set(models)), require_verified=not a.estimated_rates)
+    if not dry:   # the pilot budget is not expanded: a live Stage D run may only use zero-rate routes (owner constraint)
+        for m, p in prices.items():
+            if p.in_per_mtok or p.out_per_mtok or p.cached_in_per_mtok:
+                raise SystemExit(f"route {m} has a non-zero price; live Stage D uses free routes only (review 03298f02)")
     ledger = a.ledger or str(run_dir / "ledger.jsonl")
     gov = Governor(ledger, a.cap, prices, max_in_tokens=a.max_in_tokens, max_out_tokens=a.max_out_tokens)
     if a.preload_usd and not any(r["k"] == "preload" for r in gov._rows()):
@@ -157,6 +164,7 @@ def run(a: argparse.Namespace) -> dict:
     reason = "wall_cap"
     diag = None
     sigkilled = 0
+    key_leak_files: list = []
     try:
         for i in range(a.agents):
             ag = f"a{i}"
@@ -214,6 +222,12 @@ def run(a: argparse.Namespace) -> dict:
     finally:
         (run_dir / "stop.flag").write_text("stop")
         sigkilled = reap(procs)
+        if not dry:   # scan as soon as the agents are dead: a later exception cannot skip it (review 80bbcee)
+            from research.v1_scale.snugpy.secretscan import scan_paths
+            key_leak_files = scan_paths([p for p in run_dir.rglob("*") if p.is_file()], run_dir)
+            if key_leak_files:
+                (out / f"{label}.SECRET_LEAK.txt").write_text(
+                    "API key value found in scratch outputs: " + ", ".join(key_leak_files) + "\n")
     left = sum(1 for p in procs.values() if p.poll() is None)
     wall = time.time() - t0
     load_end = list(os.getloadavg())
@@ -260,6 +274,7 @@ def run(a: argparse.Namespace) -> dict:
     shutil.copytree(run_dir / "store" / "objects", out / f"{label}.objects", dirs_exist_ok=True)
     shutil.copy(db, out / f"{label}.queue.db")
     ro.close()
+    res["key_leak_files"] = key_leak_files
     shutil.rmtree(run_dir, ignore_errors=True)
     res["scratch_cleaned"] = not run_dir.exists()
     (out / f"{label}.json").write_text(json.dumps(res, indent=1, default=str))
@@ -352,7 +367,10 @@ def main() -> None:
         a.nice = 19
     r = run(a)
     print(json.dumps({k: r[k] for k in ("label", "end_reason", "wall_s", "acked", "verified_results", "units",
-                                        "empty_acks", "children_left_running", "request_limited", "queue_backend")}))
+                                        "empty_acks", "children_left_running", "request_limited", "queue_backend",
+                                        "key_leak_files")}))
+    if r.get("key_leak_files"):   # fail closed: a key value was found in this run's outputs (review 80bbcee)
+        raise SystemExit(4)
 
 
 if __name__ == "__main__":
