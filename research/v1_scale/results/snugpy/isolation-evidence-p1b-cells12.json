@@ -1,0 +1,17 @@
+{
+ "host": "lambda10",
+ "started": "2026-12-24T17:24:30Z",
+ "ended": "2026-12-24T19:34:50Z",
+ "build_cores": "36-47",
+ "timing_cores": "12-15",
+ "forbidden_cores_touched": [],
+ "build_concurrent_with_timing": false,
+ "a7_block_state": "idle",
+ "sampler_log": "logs/isolation-p1b-cells12.txt",
+ "sampler_samples": 256,
+ "worker_affinity_violations": 0,
+ "sampler_instants_with_timing_workers": 0,
+ "sampler_instants_with_build_workers": 250,
+ "note": "parent launcher bash processes are intentionally unpinned (aff 0-47); the affinity rule applies to build/oracle/timing workers. forbidden_cores_touched lists raw log lines if any worker showed another affinity.",
+ "timing_core_observation": "not directly observed: the first sampler pgrep pattern did not match timing_ab workers, so no 12-15 affinity was recorded; timing core pinning is by construction (live_backend.wrap taskset -c 12-15) and the exclusive phase lock. G6 passed on the recorded evidence; timing-core observation is UNCONFIRMED for this window. The versioned sampler (protocol/isolation_sampler.sh) fixes the blind spot for later windows."
+}
