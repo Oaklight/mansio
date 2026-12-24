@@ -4,7 +4,7 @@ Run on lambda10 only, one slot job at a time via `slot.sh`, 2026-12-24T02:38:33Z
 
 ## Provenance (coordinator check)
 - main arm: tree `main-70d87804`, `src` hash `1ce1c2ff88091e7`; v3 arm: tree `wlock-v3-c66744b3`, `src` hash `e66cc1d0d9a27f46`. Both equal the git `src` file hashes of those commits (recomputed from git and on lambda10). `research/v1_scale` identical in both trees (diff 0 lines).
-- Arms interleaved per cell by `ab_driver.py`; host load during N=512/1024/fault blocks was 17-37 (load average at block start, other users on the host `未确认`).
+- Arms interleaved per cell by `ab_driver.py`; 1-minute load average in slot.log at the end of the N=512 and N=1024 blocks: 17.7 and 28.7 (what else ran on the host `未确认`; both arms ran interleaved under the same conditions).
 
 ## Matched A/B (medians over seeds; table from `ab_analyze.py`)
 | N | H/agent | arm | seeds | drained | sustained | tps | peak5 | claim_hit_p99_ms | ready_wait_p95_ms | cpu_ms_per_task | lock_wait_s | errors | wrong_result | dep_violations | double_ack |
@@ -29,7 +29,7 @@ Run on lambda10 only, one slot job at a time via `slot.sh`, 2026-12-24T02:38:33Z
 N=128/256: 6 seeds (two sets of 3: s1 20270104-06, s2 20270107-09). N=512/1024: 3 seeds (20270101-03).
 
 ## X1 (correctness, mandatory): holds
-- 0 wrong results, 0 dependency violations, 0 double acks, 0 errors in all 72 A/B cells of the v3 arm (main's N>=512 cells hit the cap with busy-timeout errors).
+- 0 wrong results, 0 dependency violations, 0 double acks, 0 errors in all 36 v3-arm A/B cells (main's N>=512 cells hit the cap with busy-timeout errors).
 - Fault block, v3 arm, N=128 H=0, seeds 20270110-12: crash (SIGKILL shard 0 + respawn) 3/3 and pause (SIGSTOP/SIGCONT) 3/3 drained, all rows verified, 0 dependency violations, 0 double accepted acks; pause rejected 16 stale acks per cell (expected fencing); crash recovery delay after lease expiry p95 0.65-1.06 s, pause p95 1.33-3.83 s. No main fault baseline was run (not needed for X1).
 
 ## X2 (scale, primary): holds
