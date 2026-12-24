@@ -90,7 +90,10 @@ def main(argv: list[str]) -> None:
     if errs:
         print(json.dumps({"identity_errors": [(e["agent"], e["error"][-200:]) for e in errs]}))
     print(json.dumps({k: r[k] for k in ("label", "end_reason", "wall_s", "acked", "verified_results", "units",
-                                        "empty_acks", "children_left_running", "request_limited", "queue_backend")}))
+                                        "empty_acks", "children_left_running", "request_limited", "queue_backend",
+                                        "key_leak_files")}))
+    if r.get("key_leak_files"):  # fail closed, as run_d.main does
+        raise SystemExit(4)
     if errs:
         raise SystemExit(1)
 
