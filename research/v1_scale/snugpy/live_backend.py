@@ -13,6 +13,7 @@ them and is guarded (lambda10, MANSIO_STAGE_D_APPROVAL=1, `allow_exec=True`)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -23,6 +24,11 @@ import subprocess
 import time
 from pathlib import Path
 
+from research.v1_scale.snugpy import baseline_patch
+from research.v1_scale.snugpy.hypothesis import normalize_patch
+from research.v1_scale.snugpy.tiers import STEP_CAPS, STEP_GRACE_S
+
+SNUGPY_COMMIT = "f940dd53d16315c5a055e9252037a7c6627c683c"
 PROFILE = "static-lean"
 TARGET = "linux-x86_64"
 VERSION = "3.14"
@@ -87,10 +93,13 @@ def parse_profile_table(profiles_toml: str, name: str) -> dict:
 
 # -- layout and quota ------------------------------------------------------------------------------------------------
 class Layout:
-    def __init__(self, base_dir: str, shm_root: str, out_root: str, key: str):
+    """`key` names the JOB (tier, session, rerun, scope): its small outputs live in `<out_root>/jobs/<key>`.
+    `ws_key` names the candidate WORKSPACE (hash + scope) that T1 builds and T2-T4 reuse: `<shm_root>/job-<ws_key>`."""
+
+    def __init__(self, base_dir: str, shm_root: str, out_root: str, key: str, ws_key: str | None = None):
         self.base = Path(base_dir)
         self.repo = self.base  # the frozen SnugPy checkout
-        self.work = Path(shm_root) / f"job-{key}"          # build trees, regrtest TMPDIR (RAM, deleted after the job)
+        self.work = Path(shm_root) / f"job-{ws_key or key}"  # build trees, regrtest TMPDIR (RAM, deleted after the candidate)
         self.ws = self.work / "ws"                          # copied workspace root
         self.out = Path(out_root) / "jobs" / key             # small outputs kept on disk (result.json, logs, patch)
         for p in (self.work, self.out):
@@ -104,9 +113,19 @@ class Layout:
         return self.out / "result.json"
 
 
-def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0) -> str:
+def _scope6(scope: str) -> str:
+    return hashlib.sha256(scope.encode()).hexdigest()[:6] if scope else ""
+
+
+def job_key(tier: str, cand_hash: str, session: str = "", rerun: int = 0, scope: str = "") -> str:
+    """Content-addressed job id. `scope` (the namespace of an independent arm) is part of the key, so independent arms never
+    share oracle work or results through the job cache (A1/A2); shared arms use scope ""."""
     return f"{tier.lower()}-{cand_hash}" + (f"-{session}" if tier in ("T3", "T4") and session else "") + \
-        (f"-r{rerun}" if rerun else "")
+        (f"-r{rerun}" if rerun else "") + (f"-{_scope6(scope)}" if scope else "")
+
+
+def ws_key(cand_hash: str, scope: str = "") -> str:
+    return f"ws-{cand_hash}" + (f"-{_scope6(scope)}" if scope else "")
 
 
 def dir_size_mb(path: str | Path) -> float:
@@ -166,8 +185,22 @@ def wrap(argv: list[str], cores: str, nice: int = 19, ionice: bool = True, cap_s
 
 
 def env_for(layout: Layout, toolchain: str = TOOLCHAIN) -> dict:
+    """Environment of `snugpy_build.cli` steps (build, measure, smoke, full gate). Amendment 1: the baseline patch makes
+    static-lean link the toolchain env's libs, so SNUGPY_CONDA_PREFIX and LD_LIBRARY_PATH point there (same as P0)."""
     return {"PATH": f"{toolchain}/bin:/usr/bin:/bin", "PYTHONPATH": str(layout.ws), "TMPDIR": str(layout.tmp),
-            "HOME": str(layout.work / "home"), "LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1"}
+            "HOME": str(layout.work / "home"), "LC_ALL": "C", "PYTHONDONTWRITEBYTECODE": "1",
+            "SNUGPY_COMMIT": SNUGPY_COMMIT, "SNUGPY_CONDA_PREFIX": toolchain, "LD_LIBRARY_PATH": f"{toolchain}/lib"}
+
+
+def run_env_for(layout: Layout, toolchain: str = TOOLCHAIN) -> dict:
+    """Environment for RUNNING the built interpreter (regrtest): no PYTHONPATH, system PATH, toolchain libs (as in P0)."""
+    return {"PATH": "/usr/bin:/bin", "TMPDIR": str(layout.tmp), "HOME": str(layout.work / "home"), "LC_ALL": "C",
+            "PYTHONDONTWRITEBYTECODE": "1", "LD_LIBRARY_PATH": f"{toolchain}/lib"}
+
+
+def timing_env_for(layout: Layout, code_dir: str, toolchain: str = TOOLCHAIN) -> dict:
+    """Environment of the timing harness (code from `code_dir`); LD_LIBRARY_PATH is inherited by both A/B sides alike."""
+    return dict(run_env_for(layout, toolchain), PYTHONPATH=code_dir)
 
 
 def build_argv(py: str, jobs: int = 4) -> list[str]:
@@ -222,6 +255,18 @@ def parse_metrics_json(text: str) -> dict:
             "rss_kib": d.get("rss_kib")}
 
 
+# two-sided 95% Student t critical values by degrees of freedom (pairs - 1); df > 30 uses 2.04 (>= the df=30 value)
+_T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228, 11: 2.201,
+        12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086, 21: 2.080,
+        22: 2.074, 23: 2.069, 24: 2.064, 25: 2.060, 26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042}
+
+
+def t_crit(df: int) -> float:
+    if df < 1:
+        return float("inf")
+    return _T95.get(df, 2.04)
+
+
 def ab_stats(base: list[float], cand: list[float], control: list[float] | None = None, higher_better: bool = False) -> dict:
     """Interleaved A/B statistics (paired by index): mean delta (cand - base), 95% CI half-width, and the control
     (baseline-vs-baseline) half-width, then the protocol 4b rule."""
@@ -230,12 +275,11 @@ def ab_stats(base: list[float], cand: list[float], control: list[float] | None =
     d = [cand[i] - base[i] for i in range(n)]
     mean = statistics.fmean(d)
     sd = statistics.stdev(d) if n > 1 else float("inf")
-    t = {5: 2.78, 6: 2.57, 7: 2.45, 8: 2.36, 9: 2.31, 10: 2.26, 15: 2.14, 20: 2.09}.get(n, 2.0)
-    hw = t * sd / math.sqrt(n)
+    hw = t_crit(n - 1) * sd / math.sqrt(n)
     chw = 0.0
     if control:
         c = [control[i] - base[i] for i in range(min(len(control), len(base)))]
-        chw = (2.26 * statistics.stdev(c) / math.sqrt(len(c))) if len(c) > 1 else float("inf")
+        chw = (t_crit(len(c) - 1) * statistics.stdev(c) / math.sqrt(len(c))) if len(c) > 1 else float("inf")
     bv = statistics.fmean(base)
     return {"delta": mean, "hw": hw, "control_hw": chw, "significant": noise_rule(mean, bv, hw, chw), "pairs": n,
             "higher_better": higher_better}
@@ -249,19 +293,22 @@ class LiveBackend:
                  build_cores: str = "36-47", timing_cores: str = "12-15", toolchain: str = TOOLCHAIN,
                  harness_py: str = "/homes/pding/ml_lab/envs/pyco/bin/python3.12", jobs: int = 4,
                  regrtest_list: str = "", allow_exec: bool = False, quota_mb: float = 6144.0,
-                 code_dir: str = "/var/tmp/pding/snugpy-flagship/code"):
+                 code_dir: str = "/var/tmp/pding/snugpy-flagship/code", expected_patch: dict | None = None):
         self.base_dir, self.shm_root, self.out_root = base_dir, shm_root, out_root
         self.build_cores, self.timing_cores, self.toolchain = build_cores, timing_cores, toolchain
         self.py, self.jobs, self.allow_exec, self.quota_mb = harness_py, jobs, allow_exec, quota_mb
         self.code_dir = code_dir
+        self.expected_patch = expected_patch  # P0 baseline-patch.json record: script + profiles.toml sha256 pins
         self.regrtest = [ln.strip() for ln in (Path(regrtest_list).read_text().splitlines() if regrtest_list else [])
                          if ln.strip() and not ln.startswith("#")]
         assert_not_under(base_dir, shm_root)
         assert_not_under(base_dir, out_root or "/var/tmp/pding/snugpy-flagship/out")
 
     def layout(self, tier: str, cand: dict, ctx: dict) -> Layout:
+        scope = ctx.get("scope", "")
         return Layout(self.base_dir, self.shm_root, self.out_root or "/var/tmp/pding/snugpy-flagship/out",
-                      job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0))))
+                      job_key(tier, cand["hash"], ctx.get("session", ""), int(ctx.get("rerun", 0)), scope),
+                      ws_key(cand["hash"], scope))
 
     def candidate_profile(self, profiles_toml: str, cand: dict) -> dict:
         prof = parse_profile_table(profiles_toml, PROFILE)
@@ -270,43 +317,51 @@ class LiveBackend:
         return prof
 
     def plan(self, tier: str, cand: dict, ctx: dict | None = None) -> list[dict]:
-        """Steps for one tier (no side effects). Build steps run on build cores; timing steps on timing cores."""
+        """Steps for one tier (no side effects). Build steps run on build cores; timing steps on timing cores. Every cap
+        comes from `tiers.STEP_CAPS`, the table the queue leases are derived from. T2-T4 reuse the T1 workspace of the
+        same candidate (and scope): `L.ws`/`L.prefix` do not depend on the tier."""
         ctx = ctx or {}
         L = self.layout(tier, cand, ctx)
-        env = env_for(L, self.toolchain)
+        caps = STEP_CAPS[tier]
+        env, renv = env_for(L, self.toolchain), run_env_for(L, self.toolchain)
+        tenv = timing_env_for(L, self.code_dir, self.toolchain)
         tc_py = f"{self.toolchain}/bin/python3"
+        cand_py = str(L.prefix / "bin" / "python3")
         steps = []
         if tier == "T1":
-            steps += [{"name": "copy", "kind": "py", "fn": "prepare", "cap": 600},
-                      {"name": "build", "argv": wrap(build_argv(tc_py, self.jobs), self.build_cores, cap_s=1800), "cwd": str(L.ws),
-                       "env": env, "cap": 1800, "parse": "build"},
-                      {"name": "measure_size", "argv": wrap(measure_argv(tc_py), self.build_cores, cap_s=900), "cwd": str(L.ws),
-                       "env": env, "cap": 900, "parse": "metrics"}]
+            steps += [{"name": "copy", "kind": "py", "fn": "prepare", "cap": caps["copy"]},
+                      {"name": "build", "argv": wrap(build_argv(tc_py, self.jobs), self.build_cores, cap_s=caps["build"]),
+                       "cwd": str(L.ws), "env": env, "cap": caps["build"], "parse": "build"},
+                      {"name": "measure_size", "argv": wrap(measure_argv(tc_py), self.build_cores, cap_s=caps["measure_size"]),
+                       "cwd": str(L.ws), "env": env, "cap": caps["measure_size"], "parse": "metrics"}]
         elif tier == "T2":
-            steps += [{"name": "smoke", "argv": wrap(smoke_argv(tc_py), self.build_cores, cap_s=900), "cwd": str(L.ws), "env": env,
-                       "cap": 900, "parse": "smoke"},
-                      {"name": "regrtest_dev", "argv": wrap(regrtest_argv(L, self.regrtest), self.build_cores, cap_s=1200),
-                       "cwd": str(L.ws), "env": env, "cap": 1200, "parse": "regrtest"}]
+            steps += [{"name": "smoke", "argv": wrap(smoke_argv(tc_py), self.build_cores, cap_s=caps["smoke"]), "cwd": str(L.ws),
+                       "env": env, "cap": caps["smoke"], "parse": "smoke"},
+                      {"name": "regrtest_dev", "argv": wrap(regrtest_argv(L, self.regrtest), self.build_cores,
+                                                            cap_s=caps["regrtest_dev"]),
+                       "cwd": str(L.ws), "env": renv, "cap": caps["regrtest_dev"], "parse": "regrtest"}]
         elif tier == "T3":
             out = str(L.out / "timing.json")
-            steps += [{"name": "timing_ab", "argv": wrap(timing_argv(self.py, str(L.prefix / "bin" / "python3"),
-                                                                     ctx.get("baseline_py", ""), out), self.timing_cores, cap_s=900),
-                       "cwd": str(L.ws), "env": dict(env, PYTHONPATH=self.code_dir), "cap": 900,
-                       "parse": "timing", "exclusive_timing": True}]
+            steps += [{"name": "timing_ab", "argv": wrap(timing_argv(self.py, cand_py, ctx.get("baseline_py", ""), out),
+                                                         self.timing_cores, cap_s=caps["timing_ab"]),
+                       "cwd": str(L.ws), "env": tenv, "cap": caps["timing_ab"], "parse": "timing", "exclusive_timing": True,
+                       "needs_baseline_py": True}]
         elif tier == "T4":
             out = str(L.out / "heldout.json")
-            steps += [{"name": "full_gate", "argv": wrap(full_gate_argv(tc_py, self.jobs), self.build_cores, cap_s=7200),
-                       "cwd": str(L.ws), "env": env, "cap": 7200, "parse": "gate_full"},
-                      {"name": "heldout", "argv": wrap(heldout_argv(self.py, str(L.prefix / "bin" / "python3"),
-                                                                 ctx.get("baseline_py", ""), out),
-                                                       self.timing_cores, cap_s=900), "cwd": str(L.ws), "env": env, "cap": 900,
-                       "parse": "heldout", "exclusive_timing": True}]
+            steps += [{"name": "full_gate", "argv": wrap(full_gate_argv(tc_py, self.jobs), self.build_cores,
+                                                         cap_s=caps["full_gate"]),
+                       "cwd": str(L.ws), "env": env, "cap": caps["full_gate"], "parse": "gate_full"},
+                      {"name": "heldout", "argv": wrap(heldout_argv(self.py, cand_py, ctx.get("baseline_py", ""), out),
+                                                       self.timing_cores, cap_s=caps["heldout"]),
+                       "cwd": str(L.ws), "env": tenv, "cap": caps["heldout"], "parse": "heldout", "exclusive_timing": True,
+                       "needs_baseline_py": True}]
         else:
             raise ValueError(tier)
         return steps
 
     def prepare(self, cand: dict, ctx: dict) -> Layout:
-        """Create the isolated workspace for one candidate (T1). Raises GuardError if it would touch the base."""
+        """Create the isolated workspace for one candidate (T1). Raises GuardError if it would touch the base. Order:
+        copy, amendment-1 baseline patch (identical for every arm), candidate profile override, candidate patches."""
         L = self.layout("T1", cand, ctx)
         ok, used = quota_ok(self.shm_root, 700.0, self.quota_mb)
         if not ok:
@@ -315,19 +370,33 @@ class LiveBackend:
         (L.work / "home").mkdir(exist_ok=True)
         L.out.mkdir(parents=True, exist_ok=True)
         copy_workspace(self.base_dir, L.ws)
+        rec = baseline_patch.apply(L.ws)
+        (L.out / "baseline-patch.json").write_text(json.dumps(rec, indent=1) + "\n")
         pt = (L.ws / "configs" / "profiles.toml")
         text = pt.read_text()
         pt.write_text(render_profile_override(text, PROFILE, self.candidate_profile(text, cand)))
-        for m in cand["members"]:
-            if m.get("patch", "").strip():
-                d = L.ws / "patches" / VERSION
-                d.mkdir(parents=True, exist_ok=True)
-                (d / f"cand-{hash(m['patch']) & 0xffffffff:08x}.patch").write_text(m["patch"] if m["patch"].endswith("\n") else m["patch"] + "\n")
+        # patches are applied by name order; the name is the sha256 of the (newline-normalised) patch, so the order is
+        # canonical for a member set and independent of Python's per-process str hash seed
+        for m in sorted((m for m in cand["members"] if m.get("patch", "").strip()), key=lambda m: patch_digest(m["patch"])):
+            d = L.ws / "patches" / VERSION
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"cand-{patch_digest(m['patch'])[:16]}.patch").write_text(
+                m["patch"] if m["patch"].endswith("\n") else m["patch"] + "\n")
         return L
 
     def cleanup(self, cand: dict, ctx: dict, tier: str = "T1") -> None:
         L = self.layout(tier, cand, ctx)
-        shutil.rmtree(L.work, ignore_errors=True)
+        _rmtree_writable(L.work)
+
+    # -- execution ----------------------------------------------------------------------------------------------
+    def check_patch_record(self, L: Layout) -> str | None:
+        """None if this workspace carries exactly the pinned amendment-1 patch, else a reason string."""
+        exp = self.expected_patch or {}
+        got = json.loads((L.out / "baseline-patch.json").read_text())
+        for k in ("script_sha256", "profiles_sha256_before", "profiles_sha256_after"):
+            if got.get(k) != exp.get(k):
+                return f"{k}: {got.get(k)} != pinned {exp.get(k)}"
+        return None
 
     def run(self, tier: str, cand: dict, ctx: dict) -> dict:
         if not self.allow_exec:
@@ -336,54 +405,127 @@ class LiveBackend:
         require_lambda10("SnugPy live oracle")
         if os.environ.get("MANSIO_STAGE_D_APPROVAL") != "1":
             raise GuardError("needs MANSIO_STAGE_D_APPROVAL=1")
+        if not self.expected_patch:
+            raise GuardError("LiveBackend needs expected_patch (the P0 baseline-patch.json record): no arm may build without it")
         t0 = time.time()
+        L = self.layout(tier, cand, ctx)
+        r = self._read_result(L)
+        if r is not None:  # idempotent re-claim: a completed job output is reused, never rebuilt
+            r.setdefault("extra", {})["reused"] = True
+            return r
         res = {"tier": tier, "ok": True, "cls": None, "cost_s": 0.0, "metrics": {}, "gates": {}, "timing": {},
                "improved": {}, "extra": {"live": True}}
-        L = self.layout(tier, cand, ctx)
-        if L.result_json.exists():  # idempotent re-claim: completed job output is reused, never rebuilt
-            r = json.loads(L.result_json.read_text())
-            r["extra"]["reused"] = True
-            return r
+        keep = False
         try:
-            for step in self.plan(tier, cand, ctx):
-                if step.get("kind") == "py":
-                    self.prepare(cand, ctx)
-                    continue
-                p = subprocess.run(step["argv"], cwd=step["cwd"], env=step["env"], capture_output=True, text=True,
-                                   timeout=step["cap"] + 60)
-                (L.out).mkdir(parents=True, exist_ok=True)
-                (L.out / f"{step['name']}.log").write_text((p.stdout or "")[-20000:] + (p.stderr or "")[-5000:])
-                kind = step.get("parse")
-                if kind == "metrics":
-                    res["metrics"] = parse_metrics_json((L.results / "metrics.json").read_text())
-                elif kind in ("timing", "heldout") and p.returncode == 0:
-                    tj = json.loads((L.out / ("timing.json" if kind == "timing" else "heldout.json")).read_text())
-                    slim = {d: {k: v[k] for k in ("delta", "hw", "control_hw", "significant", "pairs")} for d, v in tj.items()}
-                    if kind == "timing":
-                        res["timing"] = slim
-                    else:
-                        res["extra"]["heldout"] = slim
-                elif kind == "regrtest":
-                    rr = parse_regrtest(p.stdout + p.stderr)
-                    res["gates"]["regrtest_dev"] = rr["ok"]
-                    if not rr["ok"]:
-                        return self._fail(res, L, "gate:regrtest_dev", t0, rr["failed"][:10])
-                elif p.returncode != 0:
-                    return self._fail(res, L, f"{step['name']}_failed" if kind != "build" else "build_error", t0)
-            res["cost_s"] = round(time.time() - t0, 2)
-            L.out.mkdir(parents=True, exist_ok=True)
-            tmp = L.out / "result.json.tmp"
-            tmp.write_text(json.dumps(res))
-            os.replace(tmp, L.result_json)
+            res = self._run_steps(tier, cand, ctx, L, res, t0)
+            # keep the workspace for the next tier when this tier succeeded (a later tier exists), or when a T2-T4 job hit an
+            # infrastructure failure (the retry reuses the T1 tree); candidate failures and T4 completion free it
+            keep = (bool(res["ok"]) and tier != "T4") or (tier != "T1" and str(res.get("cls")).startswith("infra_error"))
+            return res
+        except BaseException as e:  # harness/host problem: typed infra_error, never a candidate verdict
+            res = self._infra(res, L, t0, f"harness:{type(e).__name__}", str(e)[:200])
+            keep = tier != "T1"   # a retried T2-T4 job needs the T1 tree; a half-built T1 tree is always discarded
             return res
         finally:
-            if tier in ("T3", "T4"):
-                pass  # the T1 tree is kept for T2-T4 of the same candidate and deleted by the controller (cleanup)
+            if not keep:
+                _rmtree_writable(L.work)
+
+    @staticmethod
+    def _read_result(L: Layout) -> dict | None:
+        try:
+            r = json.loads(L.result_json.read_text())
+            return r if isinstance(r, dict) and "ok" in r else None
+        except (OSError, ValueError):
+            return None  # missing or torn file: the job is repeated
+
+    def _run_steps(self, tier: str, cand: dict, ctx: dict, L: Layout, res: dict, t0: float) -> dict:
+        L.out.mkdir(parents=True, exist_ok=True)
+        if tier == "T1":
+            _rmtree_writable(L.work)  # a crashed earlier attempt may have left a partial tree
+        else:
+            py = L.prefix / "bin" / "python3"
+            if not py.exists():
+                return self._infra(res, L, t0, "workspace_missing", f"{py} (T1 tree gone; rebuild the candidate)")
+        for step in self.plan(tier, cand, ctx):
+            if step.get("kind") == "py":
+                try:
+                    self.prepare(cand, ctx)
+                except GuardError as e:
+                    return self._infra(res, L, t0, "quota", str(e))
+                why = self.check_patch_record(L)
+                if why:
+                    return self._infra(res, L, t0, "baseline_patch_mismatch", why)
+                res["extra"]["baseline_patch"] = json.loads((L.out / "baseline-patch.json").read_text())
+                continue
+            if step.get("needs_baseline_py") and not (ctx.get("baseline_py") and Path(ctx["baseline_py"]).exists()):
+                return self._infra(res, L, t0, "baseline_py_missing", str(ctx.get("baseline_py")))
+            try:
+                p = subprocess.run(step["argv"], cwd=step["cwd"], env=step["env"], capture_output=True, text=True,
+                                   timeout=step["cap"] + STEP_GRACE_S)
+            except subprocess.TimeoutExpired:
+                return self._infra(res, L, t0, "timeout", step["name"])
+            (L.out / f"{step['name']}.log").write_text((p.stdout or "")[-20000:] + (p.stderr or "")[-5000:])
+            if p.returncode in (124, 137):  # `timeout` fired (TERM/KILL): host load, not a verdict on the candidate
+                return self._infra(res, L, t0, "timeout", step["name"])
+            kind = step.get("parse")
+            if kind in ("timing", "heldout"):
+                if p.returncode != 0:
+                    return self._infra(res, L, t0, "harness:" + step["name"], f"rc={p.returncode}")
+                tj = json.loads((L.out / ("timing.json" if kind == "timing" else "heldout.json")).read_text())
+                slim = {d: {k: v[k] for k in ("delta", "hw", "control_hw", "significant", "pairs")} for d, v in tj.items()}
+                if kind == "timing":
+                    res["timing"] = slim
+                else:
+                    res["extra"]["heldout"] = slim
+            elif kind == "regrtest":
+                rr = parse_regrtest(p.stdout + p.stderr)
+                res["gates"]["regrtest_dev"] = rr["ok"]
+                if not rr["ok"]:
+                    return self._fail(res, L, "gate:regrtest_dev", t0, rr["failed"][:10])
+            elif p.returncode != 0:
+                cls = {"build": "build_error", "metrics": "measure_failed", "smoke": "gate:smoke",
+                       "gate_full": "gate:full_regression"}.get(kind, f"{step['name']}_failed")
+                return self._fail(res, L, cls, t0)
+            elif kind == "metrics":
+                res["metrics"] = parse_metrics_json((L.results / "metrics.json").read_text())
+        res["cost_s"] = round(time.time() - t0, 2)
+        self._write_result(L, res)
+        return res
+
+    @staticmethod
+    def _write_result(L: Layout, res: dict) -> None:
+        L.out.mkdir(parents=True, exist_ok=True)
+        tmp = L.out / "result.json.tmp"
+        with open(tmp, "w") as f:
+            f.write(json.dumps(res))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, L.result_json)  # atomic: a reader sees the whole result or none
 
     def _fail(self, res: dict, L: Layout, cls: str, t0: float, failed: list | None = None) -> dict:
         res.update(ok=False, cls=cls, cost_s=round(time.time() - t0, 2))
         if failed:
             res["extra"]["failed"] = failed
-        L.out.mkdir(parents=True, exist_ok=True)
-        (L.out / "result.json").write_text(json.dumps(res))
+        self._write_result(L, res)
         return res
+
+    def _infra(self, res: dict, L: Layout, t0: float, kind: str, detail: str = "") -> dict:
+        """Typed infrastructure failure. NOT cached as result.json (a re-claim of the same job runs again) and the
+        controller never turns it into shared negative evidence."""
+        res.update(ok=False, cls=f"infra_error:{kind}", cost_s=round(time.time() - t0, 2))
+        res["extra"]["infra_detail"] = detail
+        try:
+            L.out.mkdir(parents=True, exist_ok=True)
+            (L.out / "infra.json").write_text(json.dumps(res))
+        except OSError:
+            pass
+        return res
+
+
+def patch_digest(patch: str) -> str:
+    return hashlib.sha256(normalize_patch(patch).encode()).hexdigest()
+
+
+def _rmtree_writable(path: Path) -> None:
+    _make_user_writable(Path(path))
+    shutil.rmtree(path, ignore_errors=True)
