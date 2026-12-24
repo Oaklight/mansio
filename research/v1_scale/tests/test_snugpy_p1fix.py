@@ -18,6 +18,7 @@ from research.v1_scale.snugpy.oracle_backend import SimBackend
 from research.v1_scale.snugpy.secretscan import scan_dir
 
 REPO = Path(__file__).resolve().parents[3]
+HELD = REPO / "research/v1_scale/results/snugpy/p0/heldout-record.txt"
 SCRIPT = REPO / "research/v1_scale/snugpy/protocol/p1_launch.sh"
 DOC = REPO / "docs/research/SNUGPY_P1_PROTOCOL_20261223.md"
 
@@ -89,7 +90,26 @@ def head_of(repo):
     return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
 
 
-def test_verify_runtime_checks_path_and_head(tmp_path):
+def _git_status_is(monkeypatch, out: str):
+    """The dev worktree is dirty while editing: pin what `git status --porcelain` says (all other subprocess calls pass through)."""
+    real = subprocess.run
+
+    def fake(cmd, *a, **k):
+        if isinstance(cmd, list) and cmd[:1] == ["git"] and "status" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
+        return real(cmd, *a, **k)
+    monkeypatch.setattr(subprocess, "run", fake)
+
+
+def test_verify_runtime_rejects_a_dirty_or_untracked_pinned_tree(tmp_path, monkeypatch):
+    live = {"mansio_repo": str(REPO), "mansio_head": head_of(REPO)}
+    _git_status_is(monkeypatch, "?? src/mansio_v1/shadow.py\n")
+    r = verify_runtime(live, tmp_path, "agx")
+    assert r["ok"] is False and r["clean"] is False
+
+
+def test_verify_runtime_checks_path_and_head(tmp_path, monkeypatch):
+    _git_status_is(monkeypatch, "")
     h = head_of(REPO)
     live = {"mansio_repo": str(REPO), "mansio_head": h}
     assert verify_runtime(live, tmp_path, "ag0")["ok"] is True
@@ -125,6 +145,7 @@ def test_agents_inherit_the_launcher_pythonpath():
 
 
 def test_matching_runtime_passes_in_dry_cell(tmp_path, monkeypatch):
+    _git_status_is(monkeypatch, "")
     monkeypatch.setattr(run_p1, "freeze_runtime", lambda sha, repo=None: {"repo": str(REPO), "head": head_of(REPO), "clean": True})
     rc, d, ev = cell(tmp_path, "--mansio-sha", "abcdef0", wall="4")
     ck = json.loads((d / "cell_checks.json").read_text())
@@ -142,7 +163,7 @@ def test_matrix_file_matches_the_pin_in_report_and_doc():
 def test_report_fails_closed_when_the_table_differs_from_the_pin(tmp_path, monkeypatch):
     rc, d, ev = cell(tmp_path, label="p1-D2-A3-n2-s11")
     monkeypatch.setattr(p1_report, "PINNED_MATRIX_SHA256", "0" * 64)
-    rep = p1_report.report(tmp_path)
+    rep = p1_report.report(tmp_path, heldout_record=str(HELD))
     assert rep["matrix_pin"]["ok"] is False and rep["gates"]["pass"] is False
     assert rep["gates"]["failed"][0] == "PIN_MISMATCH:p1_matrix.py"
     # a manifest written under another table is also a mismatch

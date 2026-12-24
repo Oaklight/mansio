@@ -13,6 +13,7 @@ from research.v1_scale.snugpy.live_agent import check_live_cfg, free_prices
 from research.v1_scale.snugpy.tools_snugpy import SnugTools
 
 REPO = Path(__file__).resolve().parents[3]
+HELD = REPO / "research/v1_scale/results/snugpy/p0/heldout-record.txt"
 SCRIPT = REPO / "research/v1_scale/snugpy/protocol/p1_launch.sh"
 
 
@@ -239,7 +240,7 @@ def test_report_over_dry_cells_fails_closed_without_evidence(tmp_path):
     from research.v1_scale.snugpy import p1_report
     cell(tmp_path, arm="A3", agents=2, label="p1-D2-A3-n2-s11")
     cell(tmp_path, arm="A2", agents=2, label="p1-D2-A2-n2-s11")
-    rep = p1_report.report(tmp_path)
+    rep = p1_report.report(tmp_path, heldout_record=str(HELD))
     assert set(rep["cells"]) == {"p1-D2-A3-n2-s11", "p1-D2-A2-n2-s11"}
     grp = rep["equal_budget_and_wall"]["D2-n2-s11"]
     assert set(grp["arms"]) == set(rep["cells"]) and grp["cut_tokens"] > 0

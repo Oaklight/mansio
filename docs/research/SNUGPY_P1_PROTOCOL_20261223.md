@@ -89,11 +89,28 @@ capacity evidence.
 `p1_matrix.py` holds the gate table, every threshold (`MIN_T2_AUDITS`, `NOISE_MAX_FRAC`, the 2-request cap, budgets), `noise_ok`,
 `isolation_ok`, `leak_terms` and the route allow-list. Its sha256 is pinned here and in `p1_report.PINNED_MATRIX_SHA256`:
 
-`p1_matrix.py sha256 = 67a22a83ede82805a52f3e6c0285ed0924470e9050e8ba9f6fffbcfc9cd0ae04`
+`p1_matrix.py sha256 = dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed`
 
 Every cell manifest records the hash of the file it ran under. `p1_report` fails closed (`PIN_MISMATCH:p1_matrix.py`, pass = false)
 if the live file or any manifest differs from the pin. A change after the first cell has run needs a protocol amendment, a new
 pin and a new run label; it cannot be applied to data already collected.
+
+**Pin revised before any P1 data (review of 498dc54).** The previous pin was `67a22a83ede82805a52f3e6c0285ed0924470e9050e8ba9f6fffbcfc9cd0ae04`.
+The only change in `p1_matrix.py` is the G9 rule below. No cell has been run, no model has been called, so this revision cannot have been
+influenced by data. Any later change needs a new amendment and run label.
+
+**G9 and families that cannot reach the audit minimum (pre-registered).** Only the single-agent arm A1 (n=1: few explore tasks, few T2
+failures to sample) may fall short of `MIN_T2_AUDITS` completed T2 audits. Such a family is listed in `g9_insufficient_families` as
+"insufficient evidence": it is not a pass and it does not block. Every other (arm, difficulty) family must reach the minimum, at least one
+family must be evaluable, every evaluable family needs a false-reject rate <= 10%, and any infra_error leaked into negative evidence
+fails G9 whatever the audit count.
+
+**Further pins (round 3).** `p1_report` fails closed (`PIN_MISMATCH:adapter_sources`) unless every manifest carries the same
+`adapter_sources` hashes and they equal the live files (`snugpy/*.py`, so also `p1_report.py`, `run_p1.py`, `run_snugpy.py`,
+`live_agent.py`). `p1_report.report` REQUIRES the P0 held-out record (it refuses to run without it) and scans EVERY file under each cell
+directory except raw oracle tier logs (`oracle-out/**/*.log`; the oracle itself runs the held-out harness and agents never get those
+logs). The launcher verifies `prefix.sha256` and `interpreter.sha256` (written at baseline-build time) at the start of every cell and
+passes the interpreter hash to `run_p1`, which refuses a different interpreter and records it in the manifest.
 
 ## 9. Other hardening after the review of 3b1ab60
 - API key: the launcher accepts only `^[A-Za-z0-9._-]+$` (a trailing CR is refused, value not shown); transport errors are logged by
