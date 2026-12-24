@@ -160,11 +160,11 @@ def test_full_t1_t2_flow_reuse_and_cleanup(tmp_path, monkeypatch, live_env):
 def test_torn_result_is_rerun_and_infra_is_not_cached(tmp_path, monkeypatch, live_env):
     b, _ = mk_backend(tmp_path)
     c = cand_of()
-    fr = FakeRun(b, raise_for={"build": subprocess.TimeoutExpired("x", 1)})
+    fr = FakeRun(b, raise_for={"build": OSError(28, "No space left on device")})
     monkeypatch.setattr(LB.subprocess, "run", fr)
     r = b.run("T1", c, {})
     L = b.layout("T1", c, {})
-    assert r["cls"] == "infra_error:timeout" and not L.result_json.exists() and not L.work.exists()   # cleaned in finally
+    assert r["cls"] == "infra_error:harness:OSError" and not L.result_json.exists() and not L.work.exists()   # cleaned in finally
     monkeypatch.setattr(LB.subprocess, "run", FakeRun(b))
     L.out.mkdir(parents=True, exist_ok=True)
     L.result_json.write_text('{"ok": tr')                                   # torn file from a crash
@@ -172,7 +172,7 @@ def test_torn_result_is_rerun_and_infra_is_not_cached(tmp_path, monkeypatch, liv
     assert r["ok"] and json.loads(L.result_json.read_text())["ok"]
 
 
-def test_candidate_failure_is_cached_and_cleaned_and_timeout_rc_is_infra(tmp_path, monkeypatch, live_env):
+def test_candidate_failure_is_cached_and_cleaned_and_timeout_rc_is_candidate_class(tmp_path, monkeypatch, live_env):
     b, _ = mk_backend(tmp_path)
     c = cand_of()
     monkeypatch.setattr(LB.subprocess, "run", FakeRun(b, rc={"build": 1}))
@@ -181,7 +181,7 @@ def test_candidate_failure_is_cached_and_cleaned_and_timeout_rc_is_infra(tmp_pat
     assert r["cls"] == "build_error" and L.result_json.exists() and not L.work.exists()
     c2 = cand_of({"cflags_add": ["-fno-common"]})
     monkeypatch.setattr(LB.subprocess, "run", FakeRun(b, rc={"build": 124}))
-    assert b.run("T1", c2, {})["cls"] == "infra_error:timeout"
+    assert b.run("T1", c2, {})["cls"] == "timeout:build"   # rc 124: the step hung past its cap (candidate-attributable, shared)
     c3 = cand_of({"cflags_add": ["-fno-math-errno"]})
     monkeypatch.setattr(LB.subprocess, "run", FakeRun(b, rc={"measure": 2}))
     assert b.run("T1", c3, {})["cls"] == "measure_failed"
