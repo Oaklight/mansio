@@ -59,3 +59,10 @@ lambda10, interleaved, fresh seeds 20261228-30, 3 seeds per arm and condition. S
 - Improvement over v3 (1.55x -> 1.34-1.41x) but not enough. Per A2 the threshold is not re-tuned; recorded as a negative result.
 - Limit of the metric: claim_hit_p99_ms is a histogram bucket edge (137.5 -> 184.3 is one bucket step), so the X3 ratio at N=128 is quantized to bucket granularity. This does not change the frozen decision.
 - Interpretation (inference, untested): at N=128 each shard has ~16 agent threads, so contender counts exceed 8 often enough for the queue to engage; queueing then adds tail latency on the claim path.
+
+## A5 resource-aware scale: N=4096 not clean (2026-12-24)
+Protocol `SCALE_A5_PROTOCOL.md` (frozen before data); gate ON, `poll_s = 0.02 * N / 512`, tree `a5-883826f5` (`src` `841adf08d0e233c9` = main `87f08b8f`), lambda10, fresh seed 20270130. Results: `SCALE_A5_RESULTS.md`; raw hashes: `archive/REMOTE_SHA256_MANIFEST_a5_scale.txt`.
+
+- N=1024 (poll 0.04) and N=2048 (poll 0.08): drained, 100% verified, 0 errors, sustained (ready-wait p95 2.76 s / 3.54 s). Positive cells, not negatives.
+- N=4096 (poll 0.16): **not clean and not sustained**. End reason `cap` at 400 s; 48164/49152 verified (98.0%); 298 `dead` (lease expired `max_attempts` times), 690 pending never claimed, 543 multi-claim tasks, 924 reclaims, 1222 stale acks rejected, 2 claim `OperationalError`; claim-hit p99 9.59 s (exceeds the 8 s lease); ready-wait p95 10.57 s; shard CPU p50 11.12 of 12 allowed cores (`host_cpu_limited` true); load 1m 113.6; PSI cpu `some avg10` 76.4%; 9.98 M polls. Correctness counters 0 (0 wrong / 0 missing rows / 0 dependency violations / 0 double acks).
+- Stop rule fired: seeds 20270131/20270132 and any repeat were not run; no retuning. Cause `未确认` (single arm, no OFF arm, no other shard counts; `src` identical to main).
