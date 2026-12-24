@@ -63,3 +63,10 @@ Context: v3 (strict-FIFO gate always on) met X1/X2 and failed X3 at N=128 (claim
 
 ## Erratum (appended 2026-12-23, frozen text above not rewritten)
 The amendment text above that says v3 "met X1/X2" is over-stated: the X1 fault block was not run for v2, v3 or v4 (see `NEGATIVE_RESULTS.md`). Only the X1 counters (0 wrong, 0 dependency violations, 0 double acks) were checked in the A/B cells. The X3 failures are unaffected.
+
+## Amendment A3 (prospective engineering acceptance policy) - dated 2026-12-23, frozen before any v3-on-main data
+Owner decision (2026-12-23): for engineering acceptance of A7 candidates from now on, **X1 (correctness, including the crash and pause fault block) and X4 (durability/contract unchanged) are mandatory; X2 (scale) is primary; X3 (low-N cost) is measured and disclosed as a tradeoff and is not a veto.**
+- This is **prospective**. The original criteria above, and the verdicts already recorded under them (wlock v2/v3/v4 and hub: X3 failed), are not edited and are not retroactively passed. A candidate evaluated under A3 is reported as "A3 pass/fail", never as "X3 pass".
+- Candidate: wlock v3 (process-wide strictly FIFO in-process write admission, no OS locks), re-applied on latest main (which includes #657 and #660). The earlier v3 data (`c073cf06` on `e58a3b1b`) is not reused for the decision; new matched data on the new head is required. v4 tuning stops.
+- Mode rule (fixed now): if on the new data the N=128 H=0 claim-hit p99 ratio v3/main is > 1.10, or CPU per task ratio > 1.10, or peak-5s ratio < 0.95, v3 ships as an **explicit mode (default OFF)** via a separate, independently reviewed commit that adds a constructor flag; otherwise it ships default ON. No adaptive policy.
+- Protocol: `V3_VALIDATION_PROTOCOL.md` (seeds fresh, never used before: 20270101-20270112).

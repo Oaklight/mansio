@@ -302,3 +302,77 @@ def test_gate_handoff_race_with_timeout_never_loses_or_duplicates_ownership():
     assert peak[0] == 1
     assert gate.acquire(1)  # not left held by a lost hand-off
     gate.release()
+
+
+def test_gate_waiter_interrupted_by_base_exception_does_not_wedge_the_gate(monkeypatch):
+    gate = mbx._PathGate()
+    assert gate.acquire(1.0)  # holder
+    real_wait = threading.Event.wait
+    started = threading.Event()
+    seen: list[BaseException] = []
+
+    def boom(self, timeout=None):
+        if threading.current_thread().name != "gate-waiter":
+            return real_wait(self, timeout)
+        started.set()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(threading.Event, "wait", boom)
+
+    def waiter():
+        try:
+            gate.acquire(5.0)
+        except BaseException as exc:  # noqa: BLE001
+            seen.append(exc)
+
+    t = threading.Thread(target=waiter, name="gate-waiter")
+    t.start()
+    t.join(5)
+    monkeypatch.setattr(threading.Event, "wait", real_wait)
+    assert isinstance(seen[0], KeyboardInterrupt)
+    assert len(gate._q) == 0  # the dead waiter is gone
+    gate.release()
+    assert gate._held is False
+    assert gate.acquire(1.0)  # a later writer is admitted
+    gate.release()
+
+
+def test_gate_waiter_interrupted_after_being_handed_ownership_passes_it_on(monkeypatch):
+    gate = mbx._PathGate()
+    assert gate.acquire(1.0)
+    real_wait = threading.Event.wait
+    seen: list[BaseException] = []
+
+    def handed_then_boom(self, timeout=None):
+        if threading.current_thread().name != "gate-waiter":
+            return real_wait(self, timeout)
+        gate.release()  # ownership is handed to this waiter, then the wait is interrupted
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(threading.Event, "wait", handed_then_boom)
+
+    def waiter():
+        try:
+            gate.acquire(5.0)
+        except BaseException as exc:  # noqa: BLE001
+            seen.append(exc)
+
+    t = threading.Thread(target=waiter, name="gate-waiter")
+    t.start()
+    t.join(5)
+    monkeypatch.setattr(threading.Event, "wait", real_wait)
+    assert isinstance(seen[0], KeyboardInterrupt)
+    assert gate._held is False and len(gate._q) == 0  # ownership was passed on, not leaked
+    assert gate.acquire(1.0)
+    gate.release()
+
+
+def test_nested_write_transaction_on_the_same_mailbox_fails_after_busy_timeout(tmp_path):
+    mb = Mailbox(tmp_path / "mb.db", busy_timeout_ms=300)
+    t0 = time.monotonic()
+    with mb._tx():
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            with mb._tx():
+                pass
+    assert 0.25 <= time.monotonic() - t0 < 3.0
+    mb.close()

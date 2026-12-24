@@ -70,7 +70,18 @@ class _PathGate:
                 return True
             ev = threading.Event()
             self._q.append(ev)
-        if ev.wait(max(timeout, 0.0)):
+        try:
+            woken = ev.wait(max(timeout, 0.0))
+        except BaseException:
+            # Interrupted while queued (KeyboardInterrupt/SystemExit/async exception): never leave
+            # a dead waiter in the queue, and pass on ownership if it was already handed to us.
+            with self._m:
+                if ev.is_set():
+                    self._release_locked()
+                else:
+                    self._q.remove(ev)
+            raise
+        if woken:
             return True  # release() handed ownership to us
         with self._m:
             if ev.is_set():  # handed over just as the wait timed out: we own it
@@ -78,12 +89,15 @@ class _PathGate:
             self._q.remove(ev)
             return False
 
+    def _release_locked(self) -> None:
+        if self._q:
+            self._q.popleft().set()  # ownership passes; ``_held`` stays True
+        else:
+            self._held = False
+
     def release(self) -> None:
         with self._m:
-            if self._q:
-                self._q.popleft().set()  # ownership passes; ``_held`` stays True
-            else:
-                self._held = False
+            self._release_locked()
 
     def reset_after_fork(self) -> None:
         self._m = threading.Lock()
@@ -580,6 +594,11 @@ class Mailbox:
         SQLite's own write lock and the fence/revision checks inside the transaction; other
         writers (other processes, or code that does not use the gate) only contend in SQLite as
         before, and a wait beyond ``deadline`` raises the same busy error SQLite would.
+
+        Not re-entrant: a thread that starts a second write transaction on the same database
+        while holding the gate waits for itself and fails with ``database is locked`` after
+        ``busy_timeout_ms`` (before the gate this failed at once with "cannot start a transaction
+        within a transaction").
         """
         gate = self._gate
         if gate is None:
