@@ -8,6 +8,8 @@ import os
 import time
 from pathlib import Path
 
+from research.v1_scale.stage_d.fileslots import pid_alive
+
 
 class _Held:
     def __init__(self, fd: int, waited: float):
@@ -55,12 +57,7 @@ class PhaseLock:
             return False
         alive = pid > 0
         if alive:
-            try:
-                os.kill(pid, 0)
-            except ProcessLookupError:
-                alive = False
-            except PermissionError:
-                pass
+            alive = pid_alive(pid)
         if not alive or time.time() - t > self.stale_s:
             try:
                 self.pending.unlink()

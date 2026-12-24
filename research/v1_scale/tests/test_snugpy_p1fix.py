@@ -298,3 +298,27 @@ def test_smoke_bypass_refused_on_lambda10(tmp_path, monkeypatch):
                                 "deadline": 0, "live": {"models": ["mansio/nemochonk-flash"], "dry": {}}, "model": "mansio/nemochonk-flash"}))
     with pytest.raises(SystemExit, match="refused on lambda10"):
         live_agent.main(str(cfgf))
+
+
+# --- round 3: zombie tickets (the kill-arm hang) -------------------------------------------------------------------
+def test_zombie_holder_ticket_is_reaped(tmp_path):
+    import os
+    import signal
+    import subprocess
+    import sys
+    from research.v1_scale.stage_d.fileslots import FileSlots, pid_alive
+    fs = FileSlots(tmp_path, 1)
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    (fs.tickets / "000000000000").write_text(str(child.pid))
+    os.kill(child.pid, signal.SIGKILL)
+    for _ in range(200):  # wait until the kernel made it a zombie, WITHOUT wait()
+        if not pid_alive(child.pid):
+            break
+        import time
+        time.sleep(0.01)
+    os.kill(child.pid, 0)  # still answers: this is what hid the dead holder
+    assert not pid_alive(child.pid)
+    fs._reap_dead()
+    assert not (fs.tickets / "000000000000").exists()
+    child.wait()
+    assert not pid_alive(child.pid)

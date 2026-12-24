@@ -187,7 +187,7 @@ def run(a: argparse.Namespace) -> dict:
             if (run_dir / "halt.flag").exists():
                 reason = "halt_" + (run_dir / "halt.flag").read_text().strip()
                 break
-            if all(p.poll() is not None for p in procs.values()):
+            if all([p.poll() is not None for p in procs.values()]):  # list: poll EVERY process each tick (reaps zombies)
                 reason = "agents_exited"
                 break
             if a.kill and not killed and time.time() - t0 >= a.kill_after:
@@ -199,6 +199,10 @@ def run(a: argparse.Namespace) -> dict:
                 victim = a.kill_agent if a.kill_agent in held else None
                 if victim:
                     procs[victim].send_signal(signal.SIGKILL)
+                    try:  # reap it now: an unreaped zombie still answers kill(pid, 0) and would keep its limiter ticket alive
+                        procs[victim].wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        pass
                     faults.append({"t": time.time(), "killed": victim, "task": held[victim]})
                     emit(ev="fault", agent=victim, task=held[victim])
                     killed = True

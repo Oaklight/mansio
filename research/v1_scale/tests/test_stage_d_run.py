@@ -157,9 +157,9 @@ def test_consecutive_anomalous_200_halts(tmp_path):
 
 def test_kill_arm_resume_by_another_agent(tmp_path):
     # --wall-cap 240 (default 60): under heavy CPU contention (10 spinners) 2 agent PROCESSES can need > 60 s just to start and
-    # resume; the cap is a hang guard here, not part of what the test asserts. 7 of 15 runs hit wall_cap at 60 under that load.
+    # resume; the cap is a hang guard. Root cause of the old wall_cap hang was a zombie limiter ticket (fixed in fileslots.pid_alive + run_d reaping).
     r = go(tmp_path, "--agents", "2", "--kill", "--kill-agent", "a1", "--kill-after", "0.0", "--lease-ms", "2500",
-           "--wall-cap", "240", dry_config={"latency": 0.12})
+           "--wall-cap", "60", dry_config={"latency": 0.12})
     assert r["end_reason"] == "all_done" and len(r["faults"]) == 1 and r["units"]["verified"] == 6
     m = r["metrics"]
     assert m["duplicate_acks"] == 0 and r["empty_acks"] == 0

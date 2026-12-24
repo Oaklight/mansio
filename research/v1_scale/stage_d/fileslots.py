@@ -29,6 +29,23 @@ class Held:
         self.release()
 
 
+def pid_alive(pid: int) -> bool:
+    """False if the process is gone OR a zombie (killed but not yet wait()ed by its parent: kill(pid, 0) still succeeds on a
+    zombie, which kept a dead holder's ticket alive forever). PermissionError means it exists (another user): alive."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:
+        with open(f"/proc/{pid}/stat", "rb") as f:
+            raw = f.read()
+        return raw[raw.rindex(b")") + 2:raw.rindex(b")") + 3] not in (b"Z", b"X")  # state char follows ") "
+    except (OSError, ValueError):
+        return True  # no /proc (not Linux) or a race: fall back to kill(0)'s answer
+
+
 class FileSlots:
     def __init__(self, root: str | Path, n: int, name: str = "slots", poll_s: float = 0.004):
         if n < 1:
@@ -57,12 +74,8 @@ class FileSlots:
             except (OSError, ValueError):
                 continue
             if pid and pid != os.getpid():
-                try:
-                    os.kill(pid, 0)
-                except ProcessLookupError:
+                if not pid_alive(pid):
                     t.unlink(missing_ok=True)
-                except PermissionError:
-                    pass
 
     def acquire(self, timeout: float | None = None) -> Held:
         t0 = time.time()
