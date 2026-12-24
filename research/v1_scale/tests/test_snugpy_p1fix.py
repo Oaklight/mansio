@@ -242,9 +242,10 @@ def test_prompts_are_logged_as_hash_and_length_only(tmp_path):
     assert json.loads((d / "cell_checks.json").read_text())["prompt_leaks"] == 0
 
 
-def test_prompt_with_a_heldout_term_is_never_sent(tmp_path, monkeypatch):
-    monkeypatch.setattr(run_p1, "leak_terms", lambda p: ["[[TASK"])    # every rendered prompt contains this
-    rc, d, ev = cell(tmp_path, agents=1, arm="A2", wall="3")
+def test_prompt_with_a_heldout_term_is_never_sent(tmp_path):
+    # amendment 7: the agent recomputes leak_terms inside its own process, so the dry config carries the test term set
+    # (a monkeypatch of run_p1.leak_terms cannot cross the process boundary any more)
+    rc, d, ev = cell(tmp_path, agents=1, arm="A2", wall="3", dry={"latency": 0.0, "leak_terms": ["[[TASK"]})
     assert any(e["ev"] == "prompt" and e["leak_hits"] for e in ev)
     assert not [e for e in ev if e["ev"] == "model_call"]               # nothing reached the model
     assert any(e["ev"] == "call_error" and "held-out" in e["err"] for e in ev)

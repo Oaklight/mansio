@@ -178,9 +178,25 @@ def verify_runtime(live: dict, run: Path, aid: str) -> dict:
     return rec
 
 
+def ensure_leak_terms(cfg: Cfg) -> Cfg:
+    """Amendment 7 (2026-12-24): the agent-readable cfg file no longer carries leak_terms (G5 scans that file), so the
+    agent recomputes the SAME term set inside its own process from the committed P0 held-out record. The record path is
+    a code constant (run_p1.P0_DIR), not config: no held-out name or checksum is written into the run directory."""
+    if not cfg.leak_terms:
+        dry = (cfg.live or {}).get("dry") or {}
+        if dry.get("leak_terms"):
+            # offline dry tests only (same injection pattern as fail_first/raise_with_env); a live run never has dry set
+            cfg.leak_terms = tuple(dry["leak_terms"])
+            return cfg
+        from research.v1_scale.snugpy.p1_matrix import leak_terms
+        from research.v1_scale.snugpy.run_p1 import P0_DIR
+        cfg.leak_terms = tuple(leak_terms(P0_DIR / "heldout-record.txt"))
+    return cfg
+
+
 def main(cfg_path: str) -> None:
     ac = json.load(open(cfg_path))
-    cfg = Cfg(**ac["cfg"])
+    cfg = ensure_leak_terms(Cfg(**ac["cfg"]))
     live, run, aid = ac["live"], Path(ac["run_dir"]), ac["agent"]
     check_live_cfg(live)
     emit = Emitter(run / "events.jsonl")

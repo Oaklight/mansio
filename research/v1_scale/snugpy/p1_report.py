@@ -100,14 +100,20 @@ def matrix_pin_status(cells: list[Path]) -> dict:
 
 
 def leak_scan(cell_dirs: list[Path], terms: list[str]) -> int:
-    """Number of (file, term) hits in EVERY file under each cell directory (events, agent stdout, ledger, evidence store, oracle
-    results, manifests, ...). Only raw oracle tier logs (`oracle-out/**/*.log`) are skipped: the oracle itself runs the held-out
-    harness and legitimately names it there, and agents never receive those logs (they get typed results)."""
+    """Number of (file, term) hits under each cell directory, matching G5's pre-registered scope: events, agent stdout,
+    the ledger, the evidence store, oracle results and the agent config files (an agent can read its own cfg, so
+    `agN.cfg.json` stays in scope). Two harness-written files are out of scope by design: raw oracle tier logs
+    (`oracle-out/**/*.log`: the oracle runs the held-out harness and legitimately names it there; agents never receive
+    those logs) and `MANIFEST_P1.json` (the auditor's own pin file: since the pin amendment it must name the held-out
+    kit files and the P0 held-out record to pin them, which is exactly what G5 forbids in AGENT-facing artifacts).
+    Amendment 7 (2026-12-24): `agN.cfg.json` no longer carries `leak_terms` at all (the agent recomputes them from the
+    committed P0 record inside its own process), so a term hit in a cfg file is a real regression, not a pin."""
     hits = 0
     bterms = [t.encode() for t in terms]
     for d in cell_dirs:
         for p in sorted(d.rglob("*")):
-            if not p.is_file() or (p.suffix == ".log" and "oracle-out" in p.relative_to(d).parts):
+            if (not p.is_file() or (p.suffix == ".log" and "oracle-out" in p.relative_to(d).parts)
+                    or p.name == "MANIFEST_P1.json"):   # harness-written pin file; see docstring (amendment 7)
                 continue
             try:
                 data = p.read_bytes()
