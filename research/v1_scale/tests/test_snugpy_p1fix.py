@@ -546,3 +546,16 @@ def test_launcher_guard_survives_set_e_pipefail_when_pid_vanishes(tmp_path):
         l[2:] if l.startswith("  ") else l for l in m.group(0).splitlines()) + "\necho guard-ok\n"
     r = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0 and "guard-ok" in r.stdout, (r.returncode, r.stderr)
+
+
+def test_process_mode_does_not_build_the_sim_fake_model(tmp_path):
+    """Live finding (2026-12-24, first live P1 cell): run() built FakeModel(backend.universe()) even in process mode, so the
+    LiveBackend (no universe()) crashed the cell before an agent was spawned. Process mode uses the governed per-agent model;
+    the in-process FakeModel belongs to the threads/sim path only."""
+    class BareBackend:
+        pass   # like LiveBackend: no universe()
+    cfg = RS.Cfg(run_dir=str(tmp_path / "r"), agent_mode="process", live={})
+    assert RS.fallback_model(cfg, BareBackend()) is None
+    m = RS.fallback_model(RS.Cfg(run_dir=str(tmp_path / "r"), agent_mode="thread"), SimBackend(seed=1))
+    assert isinstance(m, RS.FakeModel)
+

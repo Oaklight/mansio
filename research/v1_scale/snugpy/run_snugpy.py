@@ -731,13 +731,22 @@ class FakeModel:
         return '```tool\n' + json.dumps({"tool": "propose", "args": args}) + '\n```'
 
 
+def fallback_model(cfg: Cfg, backend):
+    """The in-process FakeModel exists only for the threads path. A process-mode run (dry OR live) uses the governed per-agent
+    model in live_agent.py, and a live backend (LiveBackend) has no sim `universe()`. Found by the first live P1 start: run()
+    built FakeModel(backend.universe()) unconditionally and crashed before any agent was spawned."""
+    if cfg.agent_mode == "process":
+        return None
+    return FakeModel(backend.universe(), cfg.seed)
+
+
 # -- run ----------------------------------------------------------------------------------------------------------------
 def run(cfg: Cfg, backend=None, model=None) -> dict:
     run_dir = Path(cfg.run_dir)
     resolve_baseline(cfg, backend)   # live: refuse before anything is created
     run_dir.mkdir(parents=True, exist_ok=True)
     backend = backend or SimBackend(seed=cfg.seed, baseline=cfg.baseline)
-    model = model or FakeModel(backend.universe(), cfg.seed)
+    model = model or fallback_model(cfg, backend)
     emit = Emitter(run_dir / "events.jsonl")
     db = run_dir / "queue.db"
     store = EvidenceStore(run_dir / "store")
