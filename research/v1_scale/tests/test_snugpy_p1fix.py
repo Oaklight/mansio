@@ -523,3 +523,11 @@ def test_wall_cap_diag_names_the_owner_of_every_ticket(tmp_path):
     child.wait()
     assert d["procs"]["a0"]["alive"] is True and d["tickets"]["limiter"]["000000000000"]["alive"] is True
     assert d["tickets"]["limiter"]["000000000001"] == {"text": "", "alive": None}
+
+
+def test_launcher_guard_ignores_vanished_pgrep_subshell():
+    """Live finding (2026-12-24): pgrep's own $(...) subshell has the script's cmdline and exits before `ps` runs; an empty sid must
+    not count as another launcher (false refusal), while a process in another session must still count."""
+    from pathlib import Path
+    s = (Path(__file__).parents[1] / "snugpy" / "protocol" / "p1_launch.sh").read_text()
+    assert '[ -z "$s" ] || [ "$s" = "$mysid" ] || others=$((others + 1))' in s

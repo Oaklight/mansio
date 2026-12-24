@@ -61,7 +61,8 @@ if [ "$DRY" != 1 ]; then
   # no other P1/P0 of ours may run (two copies would delete each other's trees)
   mysid=$(ps -o sid= -p $$ | tr -d ' '); others=0
   for p in $(pgrep -f '^(/usr/bin/)?bash .*(p1_launch|p0_baseline)\.sh' || true); do
-    [ "$(ps -o sid= -p "$p" 2>/dev/null | tr -d ' ')" = "$mysid" ] || others=$((others + 1))
+    s=$(ps -o sid= -p "$p" 2>/dev/null | tr -d ' ')   # empty = already gone: pgrep's own command-substitution subshell (same cmdline as this script) exits before ps runs
+    [ -z "$s" ] || [ "$s" = "$mysid" ] || others=$((others + 1))
   done
   [ "$others" -le 0 ] || { echo "another P0/P1 launcher is running ($others); refusing" >&2; exit 2; }
 fi
