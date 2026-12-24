@@ -155,7 +155,7 @@ def verify_runtime(live: dict, run: Path, aid: str) -> dict:
     import subprocess
     import mansio_v1
     path = Path(mansio_v1.__file__).resolve()
-    rec = {"agent": aid, "path": str(path), "repo": live.get("mansio_repo"), "head": None, "ok": True}
+    rec = {"agent": aid, "path": str(path), "repo": live.get("mansio_repo"), "head": None, "clean": None, "ok": True}
     if live.get("mansio_head"):
         repo = Path(live["mansio_repo"]).resolve()
         try:
@@ -163,7 +163,12 @@ def verify_runtime(live: dict, run: Path, aid: str) -> dict:
                                          check=True).stdout.strip()
         except Exception:  # noqa: BLE001
             rec["head"] = None
-        rec["ok"] = path.is_relative_to(repo) and rec["head"] == live["mansio_head"]
+        try:   # a dirty pinned tree (tracked edits OR untracked files, e.g. a shadowing module) is not the pinned runtime
+            rec["clean"] = not subprocess.run(["git", "-C", str(repo), "status", "--porcelain"], capture_output=True, text=True,
+                                              timeout=60, check=True).stdout.strip()
+        except Exception:  # noqa: BLE001
+            rec["clean"] = False
+        rec["ok"] = path.is_relative_to(repo) and rec["head"] == live["mansio_head"] and rec["clean"] is True
     (run / f"runtime.{aid}.json").write_text(json.dumps(rec))
     return rec
 

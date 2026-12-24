@@ -157,7 +157,11 @@ if [ "$DRY" != 1 ]; then
   watch_shm
 fi
 export PYTHONPATH="$MANSIO_REPO/src:$CODE"
-COMMON=(--models "$MODELS" --price-file "$PRICE" --mansio-sha "$MANSIO_SHA" --mansio-repo "$MANSIO_REPO" --base-dir "$BASE"
+if [ "$DRY" != 1 ]; then   # baseline-ref pin written at baseline-build time: the prefix and the interpreter must be byte-identical
+  ( cd "$BASEREF" && sha256sum -c --quiet prefix.sha256 && sha256sum -c --quiet interpreter.sha256 ) || fail "baseline-ref prefix/interpreter does not match its build-time pin (refusing)" 7
+  BASESHA=$(cut -d' ' -f1 "$BASEREF/interpreter.sha256")
+else BASESHA=dry; fi
+COMMON=(--baseline-sha256 "$BASESHA" --models "$MODELS" --price-file "$PRICE" --mansio-sha "$MANSIO_SHA" --mansio-repo "$MANSIO_REPO" --base-dir "$BASE"
         --baseline-py "$BASEREF/prefix/bin/python3" --out "$RUN" --shm-root "$SHM" --limit 2)
 [ "$DRY" = 1 ] && COMMON+=(--dry)
 # strict validation of every cell id before anything is interpolated into a glob or a python string

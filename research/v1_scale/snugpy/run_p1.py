@@ -49,11 +49,11 @@ def freeze_runtime(pinned_sha: str, repo: str | None = None) -> dict:
         raise SystemExit("--mansio-sha must be a hex commit id (>= 7 chars)")
     explicit = bool(repo)
     repo = mansio_runtime(repo)
-    head, dirty = git(repo, "rev-parse", "HEAD"), git(repo, "status", "--porcelain", "--untracked-files=no")
+    head, dirty = git(repo, "rev-parse", "HEAD"), git(repo, "status", "--porcelain")   # untracked files count: they can shadow modules
     if not head.startswith(pinned_sha.lower()):
         raise SystemExit(f"Mansio runtime HEAD {head[:12]} != pinned {pinned_sha}")
     if dirty:
-        raise SystemExit("Mansio runtime checkout has uncommitted changes; refusing")
+        raise SystemExit("Mansio runtime checkout has uncommitted or untracked files; refusing")
     if explicit:   # the package that is actually imported must come from the pinned checkout, not from another src/ on the path
         import mansio_v1
         if not Path(mansio_v1.__file__).resolve().is_relative_to(Path(repo).resolve()):
@@ -131,6 +131,7 @@ def main(argv=None) -> int:
     ap.add_argument("--base-dir", default="")
     ap.add_argument("--shm-root", default="/dev/shm/snugpy-flagship/p1")
     ap.add_argument("--baseline-py", default="")
+    ap.add_argument("--baseline-sha256", default="", help="sha256 of the baseline-ref interpreter written at baseline-build time")
     ap.add_argument("--wall-s", type=float, default=0)
     ap.add_argument("--drain-s", type=float, default=None)
     ap.add_argument("--max-explore", type=int, default=0)
@@ -162,6 +163,10 @@ def main(argv=None) -> int:
             raise SystemExit("live P1 needs --mansio-sha --base-dir --baseline-py --price-file")
         if not Path(a.baseline_py).exists():
             raise SystemExit(f"baseline-ref interpreter missing: {a.baseline_py}")
+        if not a.mansio_repo:
+            raise SystemExit("live P1 needs --mansio-repo (the pinned Mansio checkout; the controller verifies its own import)")
+        if not a.baseline_sha256 or sha_file(Path(a.baseline_py)) != a.baseline_sha256:
+            raise SystemExit("baseline-ref interpreter sha256 differs from the pin written at baseline-build time (refusing)")
     elif os.environ.get("MANSIO_ALLOW_LOCAL_SMOKE") != "1":
         raise SystemExit("--dry needs MANSIO_ALLOW_LOCAL_SMOKE=1 (no network, fake model)")
 
@@ -188,7 +193,7 @@ def main(argv=None) -> int:
     cfg.leak_terms = tuple(leak_terms(P0_DIR / "heldout-record.txt"))
     manifest = {"label": label, "arm": a.arm, "agents": a.agents, "difficulty": a.difficulty, "seed": a.seed, "models": models,
                 "dry": a.dry, "mansio_runtime": rt, "baseline": baseline, "difficulty_def": d,
-                "p0_pin": load_pin(p0), "p1_matrix_sha256": sha_file(HERE / "p1_matrix.py"),
+                "p0_pin": load_pin(p0), "p1_matrix_sha256": sha_file(HERE / "p1_matrix.py"), "baseline_interpreter_sha256": a.baseline_sha256 or None,
                 "price_file_sha256": sha_file(Path(pf)), "limit": a.limit, "cell": M.CELL,
                 "adapter_sources": {p.name: sha_file(p) for p in sorted(HERE.glob("*.py"))},
                 "started": time.strftime("%FT%TZ", time.gmtime()), "weights_30_25_35_10": "unconfirmed; Pareto primary"}

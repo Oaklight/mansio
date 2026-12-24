@@ -51,6 +51,12 @@ def pareto(points: list[tuple]) -> list[tuple]:
     return [p for p in points if not any(all(q[i] <= p[i] for i in range(3)) and q != p for q in points)]
 
 
+def explore_oracle_s(ev: list[dict]) -> float:
+    """THE oracle-seconds definition of every equal-oracle comparison: virtual cost of non-audit, non-T4 jobs (what hv_series
+    accumulates). Used by analyze, p1_report and a1_vs_n so the cuts always agree."""
+    return sum(e["cost_s"] for e in ev if e["ev"] == "job" and e["kind"] != "audit" and e["tier"] != "T4")
+
+
 def hv_series(ev: list[dict], x: str = "t", ref=REF) -> list[tuple[float, float]]:
     """Hypervolume of the accepted frontier after each accept; x is wall seconds, 'oracle_s' or 'tokens'."""
     t0 = next(e["t"] for e in ev if e["ev"] == "start")
@@ -60,7 +66,7 @@ def hv_series(ev: list[dict], x: str = "t", ref=REF) -> list[tuple[float, float]
     out = []
     order = sorted(ev, key=lambda e: e["t"])
     for e in order:
-        if e["ev"] == "job" and e["kind"] != "audit" and e["tier"] != "T4":
+        if e["ev"] == "job" and e["kind"] != "audit" and e["tier"] != "T4":   # == explore_oracle_s
             oracle_s += e["cost_s"]
         if e["ev"] == "call":
             tokens += e["n_in"] + e["n_out"]

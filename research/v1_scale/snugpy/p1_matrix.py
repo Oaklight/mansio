@@ -49,6 +49,10 @@ def cells(counts=AGENT_COUNTS, diffs=tuple(DIFFICULTY), arms=ARMS) -> list[dict]
     return out
 
 MIN_T2_AUDITS = 5          # pre-registered: completed (non-infra) T2 audits needed per (arm, difficulty) family for G9
+# Pre-registered handling of families that cannot reach MIN_T2_AUDITS: only the single-agent arm A1 (n=1: few explore tasks, few T2
+# failures to sample) may be "insufficient evidence". Such a family is reported explicitly, is neither a pass nor a blocker; every
+# other family must reach the minimum, and at least one family must be evaluable.
+G9_MAY_BE_INSUFFICIENT = ("A1",)
 NOISE_MAX_FRAC = 0.10      # G2: startup control half-width <= 10% of baseline startup
 LEAK_STATIC_TERMS = ("heldout/", "kernels.py", "heldout-baseline", "heldout-record")
 ISOLATION_KEYS = ("host", "started", "ended", "build_cores", "timing_cores", "forbidden_cores_touched",
@@ -102,8 +106,10 @@ GATES = {
                           "timing cores 12-15, no forbidden core touched, no build concurrent with a timing session, A7 block state"),
     "G7_accounting": "token + oracle-second + request accounting complete in every cell (ledger rows == call events)",
     "G8_request_cap": "max in-flight model requests observed <= 2; no 429/5xx burst halt in more than 1 cell",
-    "G9_oracle_sound": (f"per (arm, difficulty) family: >= {MIN_T2_AUDITS} completed T2 audits (fewer = insufficient evidence = not "
-                        "passed), audit false-reject rate <= 10%, and zero infra_error leaked into negative evidence"),
+    "G9_oracle_sound": (f"per (arm, difficulty) family: >= {MIN_T2_AUDITS} completed T2 audits, audit false-reject rate <= 10%, and "
+                        "zero infra_error leaked into negative evidence. Only A1 families may fall short: they are reported as "
+                        "'insufficient evidence' (not passed, not blocking); any other family below the minimum fails G9, and at "
+                        "least one family must be evaluable"),
     "G10_live_agents": "in the A3 cells with >= 4 agents at least 3 distinct agents each completed >= 1 propose call that reached the oracle",
 }
 # Readouts (descriptive, never gating): verified yield, hypervolume vs wall/tokens/oracle-seconds, duplicates, claim denials,
@@ -146,8 +152,12 @@ def evaluate_gates(cell_summaries: list[dict], baseline_ok: bool, noise_ok: bool
         f["aud"] += c.get("n_t2_audits", 0)
         f["flip"] += c.get("n_t2_audit_flips", 0)
         f["leak"] += c["infra_leaked"]
-    g["G9_oracle_sound"] = bool(fam) and all(f["aud"] >= MIN_T2_AUDITS and f["flip"] <= 0.10 * f["aud"] and f["leak"] == 0
-                                             for f in fam.values())
+    evaluable = {k: f for k, f in fam.items() if f["aud"] >= MIN_T2_AUDITS}
+    insufficient = sorted(f"{k[0]}-{k[1]}" for k, f in fam.items() if f["aud"] < MIN_T2_AUDITS and k[0] in G9_MAY_BE_INSUFFICIENT)
+    blocking = [k for k, f in fam.items() if f["aud"] < MIN_T2_AUDITS and k[0] not in G9_MAY_BE_INSUFFICIENT]
+    g["G9_oracle_sound"] = (bool(evaluable) and not blocking and all(f["flip"] <= 0.10 * f["aud"] for f in evaluable.values())
+                            and all(f["leak"] == 0 for f in fam.values()))   # a leak fails regardless of the audit count
     a3 = [c for c in cell_summaries if c["arm"] == "A3" and c["agents"] >= 4]
     g["G10_live_agents"] = bool(a3) and all(c["active_agents"] >= 3 for c in a3)
-    return {"gates": g, "pass": all(g.values()), "failed": [k for k, v in g.items() if not v]}
+    return {"gates": g, "pass": all(g.values()), "failed": [k for k, v in g.items() if not v],
+            "g9_insufficient_families": insufficient}
