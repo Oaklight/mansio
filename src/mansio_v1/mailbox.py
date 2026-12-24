@@ -434,8 +434,8 @@ class Mailbox:
 
     ``local_write_admission`` (default ``False``, explicit opt-in): threads of this process that
     write to the same database file queue strictly FIFO before ``BEGIN IMMEDIATE`` instead of all
-    retrying it. It removes the retry storm that collapses throughput at several hundred writer
-    threads per process; the measured cost is a higher claim latency tail at small N (about 1.2-1.5x
+    retrying it. It removes the retry storm that collapses throughput at N=512-1024 logical agents (the
+    harness runs 8 shard processes, so about 64-128 writer threads per process); the measured cost is a higher claim latency tail at small N (about 1.2-1.5x
     claim-hit p99 at N=128, see research/a7_perf). Other processes still contend in SQLite. The
     gate is memory-only, is not re-entrant (a nested write on the same Mailbox waits
     ``busy_timeout_ms`` and fails with ``database is locked``) and is not safe against
