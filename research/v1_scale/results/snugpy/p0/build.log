@@ -1,0 +1,28 @@
+[snugpy] preparing v3.14.9 linux-x86_64 static-lean
+[snugpy] configuring static-lean
+[snugpy] building static-lean with 4 jobs
+[snugpy] installing into /dev/shm/snugpy-flagship/p0/ws/out/v3.14.9/linux-x86_64/static-lean
+[snugpy] built v3.14.9 static-lean: /dev/shm/snugpy-flagship/p0/ws/out/v3.14.9/linux-x86_64/static-lean/bin/python3.14
+	Command being timed: "taskset -c 36-47 nice -n 19 ionice -c3 timeout -k 30 1800 env -i PATH=/homes/pding/ml_lab/envs/snugpy/bin:/usr/bin:/bin LC_ALL=C HOME=/dev/shm/snugpy-flagship/p0/home TMPDIR=/dev/shm/snugpy-flagship/p0/tmp PYTHONPATH=/dev/shm/snugpy-flagship/p0/ws PYTHONDONTWRITEBYTECODE=1 SNUGPY_COMMIT=f940dd53d16315c5a055e9252037a7c6627c683c SNUGPY_CONDA_PREFIX=/homes/pding/ml_lab/envs/snugpy LD_LIBRARY_PATH=/homes/pding/ml_lab/envs/snugpy/lib /homes/pding/ml_lab/envs/snugpy/bin/python3 -m snugpy_build.cli build 3.14 static-lean linux-x86_64 --jobs 4"
+	User time (seconds): 205.61
+	System time (seconds): 51.12
+	Percent of CPU this job got: 206%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:04.30
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 469028
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 25510
+	Minor (reclaiming a frame) page faults: 9167337
+	Voluntary context switches: 287679
+	Involuntary context switches: 8508
+	Swaps: 0
+	File system inputs: 24856
+	File system outputs: 32
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

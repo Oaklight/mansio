@@ -15,12 +15,19 @@ from research.v1_scale.snugpy.oracle_backend import BASELINE, hypervolume3
 # Hypervolume is computed on coordinates normalised by baseline-ref, so the three dimensions are commensurate. The
 # reference point lets a candidate trade up to 5% size / 10% startup / 10% RSS against another dimension (protocol
 # section 4b names the reference file; this is the default). Changing it requires a new analysis label.
+# The baseline is the one the run was started with (P0 measurement; recorded in the `start` event), so coordinates are
+# relative to baseline-ref and the reference point is baseline x REF. Runs without a recorded baseline use the sim table.
 BASE3 = (BASELINE["core_stripped_bytes"], BASELINE["startup_ms"], BASELINE["rss_kib"])
 REF = (1.05, 1.10, 1.10)
 
 
-def norm(v) -> tuple:
-    return tuple(v[i] / BASE3[i] for i in range(3))
+def base3_of(ev: list[dict]) -> tuple:
+    b = next((e.get("baseline") for e in ev if e["ev"] == "start"), None) or BASELINE
+    return (b["core_stripped_bytes"], b["startup_ms"], b["rss_kib"])
+
+
+def norm(v, base3: tuple = BASE3) -> tuple:
+    return tuple(v[i] / base3[i] for i in range(3))
 
 
 def load(run_dir: str | Path) -> list[dict]:
@@ -47,6 +54,7 @@ def pareto(points: list[tuple]) -> list[tuple]:
 def hv_series(ev: list[dict], x: str = "t", ref=REF) -> list[tuple[float, float]]:
     """Hypervolume of the accepted frontier after each accept; x is wall seconds, 'oracle_s' or 'tokens'."""
     t0 = next(e["t"] for e in ev if e["ev"] == "start")
+    base3 = base3_of(ev)
     pts: list[tuple] = []
     oracle_s = tokens = 0.0
     out = []
@@ -57,7 +65,7 @@ def hv_series(ev: list[dict], x: str = "t", ref=REF) -> list[tuple[float, float]
         if e["ev"] == "call":
             tokens += e["n_in"] + e["n_out"]
         if e["ev"] == "accept":
-            pts.append(norm(e["vec"]))
+            pts.append(norm(e["vec"], base3))
             xv = {"t": e["t"] - t0, "oracle_s": oracle_s, "tokens": tokens}[x]
             out.append((xv, hypervolume3(pareto(pts), ref)))
     return out
@@ -145,6 +153,10 @@ def analyze(run_dir: str | Path) -> dict:
         "W_over_C": round(work / crit, 2) if crit else None,
         "bound_wall_s": round(max(work / workers, crit), 3),
         "lost_tasks": len(end.get("lost_tasks", [])) if end else None,
+        "unstarted_at_stop": len(end.get("unstarted_at_stop", [])) if end else None,
+        "in_flight_at_stop": len(end.get("in_flight_at_stop", [])) if end else None,
+        "infra_failures": sum(1 for e in ev if e["ev"] == "infra_failure"),
+        "infra_failed_candidates": len(end.get("infra_failed", [])) if end else None,
         "stale_acks": sum(1 for e in ev if e["ev"] == "stale_ack"),
         "reused_jobs": sum(1 for j in jobs if j["reused"]),
         "hv_final": round(hv_series(ev)[-1][1], 6) if accepts else 0.0,

@@ -1,0 +1,24 @@
+{
+ "baseline_ref": {
+  "ast": "e9d1a81efca6e6ac",
+  "csv": "f655a8eca2898705",
+  "decimal": "2dc979c1a7bd766e",
+  "heap": "5d6d34e2022e2f81",
+  "json": "b532c8c5cdd7b07e",
+  "regex": "baabc419bff9fcc9",
+  "sqlite": "941ecd6e15b6ff32",
+  "zlib": "64ebbbeed1c4edeaTrue"
+ },
+ "differ": {},
+ "expected": {
+  "ast": "e9d1a81efca6e6ac",
+  "csv": "f655a8eca2898705",
+  "decimal": "2dc979c1a7bd766e",
+  "heap": "5d6d34e2022e2f81",
+  "json": "b532c8c5cdd7b07e",
+  "regex": "baabc419bff9fcc9",
+  "sqlite": "941ecd6e15b6ff32",
+  "zlib": "64ebbbeed1c4edeaTrue"
+ },
+ "ok": true
+}

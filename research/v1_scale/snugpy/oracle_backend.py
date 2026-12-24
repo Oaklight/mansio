@@ -17,15 +17,41 @@ import time
 from research.v1_scale.snugpy.hypothesis import FAMILIES, Hypothesis, candidate_hash, hypothesis_hash, t0_check
 
 TIERS = ("T0", "T1", "T2", "T3", "T4")
-TIER_CAP_S = {"T1": 1800, "T2": 1200, "T3": 900, "T4": 7200}
-LEASE_MARGIN_S = 300
+from research.v1_scale.snugpy.tiers import LEASE_MARGIN_S, STEP_CAPS, TIER_CAP_S, lease_ms_for  # noqa: E402,F401  (single cap table)
+
+# DEFAULT baseline for the offline sim only. Real runs load the P0 measurement (`load_p0_baseline`), never this table.
 BASELINE = {"core_stripped_bytes": 3946968.0, "startup_ms": 13.0, "rss_kib": 11000.0, "throughput": 100.0}
 DIMS = ("core_stripped_bytes", "startup_ms", "rss_kib")  # SnugPy's Pareto dims, minimized; throughput reported apart
 PAIRS = 10
 
 
-def lease_ms_for(tier: str) -> int:
-    return int((TIER_CAP_S[tier] + LEASE_MARGIN_S) * 1000)
+def _median(xs: list[float]) -> float:
+    xs = sorted(xs)
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2.0
+
+
+def load_p0_baseline(p0_dir: str) -> dict:
+    """Baseline-ref values and the noise floor from the P0 measurement directory (metrics.json + noise-s*.json).
+    Size comes from `metrics.json`; startup/RSS/throughput are the medians of the A/B base samples (the same quantities
+    the T3 deltas are measured in); `noise` holds the mean control half-width per dimension over the noise sessions."""
+    import json
+    from pathlib import Path
+    d = Path(p0_dir)
+    m = json.loads((d / "metrics.json").read_text())
+    base = {"core_stripped_bytes": float(m["core_stripped_bytes"])}
+    noise, samples = {}, {}
+    for f in sorted(d.glob("noise-s*.json")):
+        for dim, v in json.loads(f.read_text()).items():
+            samples.setdefault(dim, []).extend(v["samples"]["base"])
+            noise.setdefault(dim, []).append(float(v["control_hw"]))
+    for dim in ("startup_ms", "rss_kib", "throughput"):
+        if not samples.get(dim):
+            raise ValueError(f"P0 noise files have no {dim} samples in {d}")
+        base[dim] = _median(samples[dim])
+    base["noise"] = {k: sum(v) / len(v) for k, v in noise.items()}
+    base["source"] = str(d)
+    return base
 
 
 def _rng(*parts) -> random.Random:
@@ -236,12 +262,16 @@ class SimBackend(OracleBackend):
             session = ctx.get("session", "s1")
             r = _rng(self.seed, "heldout", cand["hash"], session)
             dev_thr = c["thr"]
-            held_thr = -0.8 * dev_thr if c["flip"] else dev_thr
-            sigma = self.noise["throughput"]
-            hw = 2.0 * sigma / math.sqrt(PAIRS)
-            delta = held_thr + r.gauss(0, sigma / math.sqrt(PAIRS))
-            res["extra"]["heldout"] = {"throughput": {"delta": round(delta, 4), "hw": round(hw, 4),
-                                                       "significant": noise_rule(delta, self.base["throughput"], hw, hw)}}
+            truth = {"startup_ms": c["startup"], "rss_kib": c["rss"],
+                     "throughput": (-0.8 * dev_thr if c["flip"] else dev_thr) * self.base["throughput"] / 100}
+            held = {}
+            for dim, truth_delta in truth.items():   # every dimension the candidate may claim is re-measured held-out
+                sigma = self.noise[dim]
+                hw = 2.0 * sigma / math.sqrt(PAIRS)
+                delta = truth_delta + r.gauss(0, sigma / math.sqrt(PAIRS))
+                held[dim] = {"delta": round(delta, 4), "hw": round(hw, 4),
+                             "significant": noise_rule(delta, self.base[dim], hw, hw)}
+            res["extra"]["heldout"] = held
             res["metrics"] = {"core_stripped_bytes": self.base["core_stripped_bytes"] + c["size"]}
             return res
         raise ValueError(tier)
@@ -271,4 +301,4 @@ def dominates(a: tuple, b: tuple) -> bool:
 from research.v1_scale.snugpy.live_backend import LiveBackend  # noqa: E402,F401  (re-export)
 
 __all__ = ["OracleBackend", "SimBackend", "LiveBackend", "TIERS", "TIER_CAP_S", "BASELINE", "DIMS", "make_candidate",
-           "lease_ms_for", "noise_rule", "improved_dims", "hypervolume3", "dominates", "FAMILIES"]
+           "lease_ms_for", "load_p0_baseline", "noise_rule", "improved_dims", "hypervolume3", "dominates", "FAMILIES"]
