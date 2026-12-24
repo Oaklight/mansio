@@ -1,7 +1,7 @@
 # SnugPy P1b live evidence 2026-12-24
 
 Source: lambda10 `/var/tmp/pding/snugpy-flagship/logs/p1b-evidence-20261224.md` (verbatim copy; run dirs under `/var/tmp/pding/snugpy-flagship/runs/`).
-Status: live pilot evidence. The 1-agent and 4-agent D0 groups are complete; the 8-agent D0 group (p1b-cells12) is in progress.
+Status: D0 groups complete at n=1 (mixed model, disclosed), n=4 and n=8 (nano). D1/D2 not started.
 
 
 Frozen matrix pin dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed unchanged.
@@ -47,3 +47,19 @@ Observation: at n=4 every proposal so far is T3 no_gain (zero measured gain); no
 - Fix: cfg files no longer carry leak_terms (agent recomputes the same set in-process from the committed P0 record); leak_scan skips only MANIFEST_P1.json. Verified live on p1b-cells12: ag0.cfg.json contains no leak_terms.
 - Caveat for the groups above: p1b-cells7/9/11 are PRE-Amendment-7. Their agN.cfg.json files do contain the held-out terms (4 files with hits in cells11, no other file). prompt_leaks=0 in every completed cell, so no term reached a rendered prompt. Their adapter pin differs from the post-amendment adapter by design; do not mix pre- and post-amendment cells in one gate evaluation.
 - p1b-cells12 (8-agent D0, nano) is the first post-Amendment-7 group; an isolation sampler (logs/isolation-p1b-cells12.txt) records affinities for the G6 operator evidence file.
+
+## 8-agent D0 group (p1b-cells12, single model mansio/nemochonk-nano, FIRST post-Amendment-7 group)
+| cell | stop_reason | accepted | verified | model calls | proposals | T3/T4 evidence |
+| A2 n=8 D0 | max_explore | 0 | 0 | 413 (all 200) | 36 | 36x T3 no_gain |
+| A3 n=8 D0 | max_explore | 1 | 0 | 428 (all 200) | 10 | 9x T3 no_gain; 1x T3 positive (hash a71db3c8a03b0cfa, value +0.0069804349192000474) -> T4 gate:full_regression negative |
+| A4 n=8 D0 | max_explore | 0 | 0 | 430 (all 200) | 9 | 9x T3 no_gain |
+All cells: prompt_leaks 0, key_leak_files [], accounting_ok true, lost_tasks [], max_inflight 2, burst_halt false; agN.cfg.json contains no leak_terms (Amendment 7 verified live).
+
+## Gate evaluation of p1b-cells12 (report logs/report-p1b-cells12.json, amendment-7 adapter, G6 evidence file supplied)
+G1 true, G2 true, G3 true, G4 true, G5 TRUE (first time), G6 TRUE (first time), G7 true, G8 true, G10 true.
+G9_oracle_sound FALSE: zero completed T2 audits in every family (audits are sampled only on T2 REJECTION at 25%; the T2 rejection count per cell was 0-2, so no family reached the pre-registered minimum of 5). This is an evidence-insufficiency outcome under the pre-registered rule, not a measured false-reject rate. A protocol amendment is required before any future G9 evaluation can pass; none has been made.
+integrity false only because the 30-cell matrix is partially run (D0 n=1/4/8 done; D1/D2 not started).
+Cross-scale yield summary (D0): 2 T3-positive candidates in total (A2 n=1 flash p1b-cells7, A3 n=8 nano p1b-cells12); BOTH rejected by the T4 full gate (gate:full_regression); verified = 0 everywhere. All other proposals T3 no_gain.
+
+## G6 evidence caveat for this window
+logs/isolation-evidence-p1b-cells12.json records 256 samples, 0 worker affinity violations, A7 idle, no build concurrent with timing. CAVEAT: the first sampler did not match timing_ab workers, so timing-core affinity was not directly observed (pinning is by construction + exclusive phase lock). Marked UNCONFIRMED in the evidence file; the versioned sampler protocol/isolation_sampler.sh fixes this for later windows.

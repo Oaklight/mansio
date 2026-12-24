@@ -1,0 +1,290 @@
+{
+ "matrix_pin": {
+  "ok": true,
+  "live": "dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed",
+  "pinned": "dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed",
+  "manifests": [
+   "dcec2b00528a2d931910fec46d58b0cc97a1308f9787287e3a97eb26677e8fed"
+  ]
+ },
+ "adapter_pin": {
+  "ok": false,
+  "same_across_cells": true,
+  "differs_from_live": [
+   "live_agent.py",
+   "p1_report.py",
+   "run_snugpy.py"
+  ]
+ },
+ "integrity": {
+  "ok": false,
+  "incomplete_dirs": [],
+  "missing_cells": [
+   "p1-D0-A1-n1-s11",
+   "p1-D0-A2-n1-s11",
+   "p1-D0-A2-n8-s11",
+   "p1-D0-A3-n1-s11",
+   "p1-D0-A3-n8-s11",
+   "p1-D0-A4-n1-s11",
+   "p1-D0-A4-n8-s11",
+   "p1-D1-A1-n1-s11",
+   "p1-D1-A2-n1-s11",
+   "p1-D1-A2-n4-s11",
+   "p1-D1-A2-n8-s11",
+   "p1-D1-A3-n1-s11",
+   "p1-D1-A3-n4-s11",
+   "p1-D1-A3-n8-s11",
+   "p1-D1-A4-n1-s11",
+   "p1-D1-A4-n4-s11",
+   "p1-D1-A4-n8-s11",
+   "p1-D2-A1-n1-s11",
+   "p1-D2-A2-n1-s11",
+   "p1-D2-A2-n4-s11",
+   "p1-D2-A2-n8-s11",
+   "p1-D2-A3-n1-s11",
+   "p1-D2-A3-n4-s11",
+   "p1-D2-A3-n8-s11",
+   "p1-D2-A4-n1-s11",
+   "p1-D2-A4-n4-s11",
+   "p1-D2-A4-n8-s11"
+  ],
+  "unexpected_cells": [],
+  "dry_cells": [],
+  "abnormal_stop": [],
+  "incomplete_run": []
+ },
+ "pins": {
+  "ok": true,
+  "bad_cells": [],
+  "live": {
+   "regrtest_dev_sha256": "51ae670a88fcb90799ef6e75b140a317a357b38d7d1b3979ea238b094ee09e18",
+   "heldout_kit_sha256": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "kernels.py": "ac878cadb6d0f8faceb631355d472728f2e6fa60cd3cc70cf578b1c20474d8f2"
+   },
+   "heldout_record_sha256": "7ce8bfe9e5ce0060e0bbfa9c7bb97b7d95d84446da7dfa9348de1db42be8ee92",
+   "p0_files_sha256": {
+    "baseline-patch.json": "c97d7a1bb32968a51efd7a0a2d4af2e11cdf1ea4be3ebffe18adf62788c3fd27",
+    "metrics.json": "1270acacadc1938f8444342bf123a2fb2137a64f77702e1877f2a85bd14ba0b0",
+    "noise-s0.json": "878b8132bca6500a5ffed0aa3d3aa297214f6a1196da03b51c4b850529be2e32",
+    "noise-s1.json": "b4031636e26d67f6b4b8515ed34022f43fe9628191a3a66bb46307158656fd57",
+    "heldout-record.txt": "7ce8bfe9e5ce0060e0bbfa9c7bb97b7d95d84446da7dfa9348de1db42be8ee92",
+    "heldout-baseline.json": "72962868150591d1194516685cd48cb6115f1f96da754f6fb2189154618a1967"
+   }
+  }
+ },
+ "cells": {
+  "p1-D0-A2-n4-s11": {
+   "difficulty": "D0",
+   "arm": "A2",
+   "agents": 4,
+   "seed": 11,
+   "wall_s": 2709.885,
+   "stop_reason": "max_explore",
+   "verified": 0,
+   "acknowledged": 0,
+   "verified_per_agent_hour": 0.0,
+   "duplicate_rate": 0.619,
+   "claim_denied": 40,
+   "hv_final": 0.0,
+   "tokens": 393105,
+   "infra_failures": 0,
+   "lost_tasks": 0,
+   "time_to_first_extension_s": null
+  },
+  "p1-D0-A3-n4-s11": {
+   "difficulty": "D0",
+   "arm": "A3",
+   "agents": 4,
+   "seed": 11,
+   "wall_s": 1083.243,
+   "stop_reason": "max_explore",
+   "verified": 0,
+   "acknowledged": 0,
+   "verified_per_agent_hour": 0.0,
+   "duplicate_rate": 0.0,
+   "claim_denied": 33,
+   "hv_final": 0.0,
+   "tokens": 428323,
+   "infra_failures": 0,
+   "lost_tasks": 0,
+   "time_to_first_extension_s": null
+  },
+  "p1-D0-A4-n4-s11": {
+   "difficulty": "D0",
+   "arm": "A4",
+   "agents": 4,
+   "seed": 11,
+   "wall_s": 1219.689,
+   "stop_reason": "max_explore",
+   "verified": 0,
+   "acknowledged": 0,
+   "verified_per_agent_hour": 0.0,
+   "duplicate_rate": 0.0,
+   "claim_denied": 28,
+   "hv_final": 0.0,
+   "tokens": 442326,
+   "infra_failures": 0,
+   "lost_tasks": 0,
+   "time_to_first_extension_s": null
+  }
+ },
+ "cell_checks": [
+  {
+   "arm": "A2",
+   "agents": 4,
+   "lost_tasks": [],
+   "n_t2_audits": 0,
+   "n_t2_audit_flips": 0,
+   "n_audit_infra": 0,
+   "prompt_events": 275,
+   "prompt_leaks": 0,
+   "runtime_reports": 4,
+   "runtime_mismatch": 0,
+   "infra_failed_rate": 0.0,
+   "empty_acks": 0,
+   "accounting_ok": true,
+   "max_inflight": 2,
+   "burst_halt": false,
+   "t2_audit_rate": 0.0,
+   "infra_leaked": 0,
+   "active_agents": 4,
+   "n_calls": 275,
+   "n_t2_verify": 21,
+   "difficulty": "D0",
+   "key_leak_files": []
+  },
+  {
+   "arm": "A3",
+   "agents": 4,
+   "lost_tasks": [],
+   "n_t2_audits": 0,
+   "n_t2_audit_flips": 0,
+   "n_audit_infra": 0,
+   "prompt_events": 288,
+   "prompt_leaks": 0,
+   "runtime_reports": 4,
+   "runtime_mismatch": 0,
+   "infra_failed_rate": 0.0,
+   "empty_acks": 0,
+   "accounting_ok": true,
+   "max_inflight": 2,
+   "burst_halt": false,
+   "t2_audit_rate": 0.0,
+   "infra_leaked": 0,
+   "active_agents": 3,
+   "n_calls": 288,
+   "n_t2_verify": 9,
+   "difficulty": "D0",
+   "key_leak_files": []
+  },
+  {
+   "arm": "A4",
+   "agents": 4,
+   "lost_tasks": [],
+   "n_t2_audits": 0,
+   "n_t2_audit_flips": 0,
+   "n_audit_infra": 0,
+   "prompt_events": 286,
+   "prompt_leaks": 0,
+   "runtime_reports": 4,
+   "runtime_mismatch": 0,
+   "infra_failed_rate": 0.0,
+   "empty_acks": 0,
+   "accounting_ok": true,
+   "max_inflight": 2,
+   "burst_halt": false,
+   "t2_audit_rate": 0.0,
+   "infra_leaked": 0,
+   "active_agents": 4,
+   "n_calls": 286,
+   "n_t2_verify": 9,
+   "difficulty": "D0",
+   "key_leak_files": []
+  }
+ ],
+ "equal_budget_and_wall": {
+  "D0-n4-s11": {
+   "cut_wall_s": 1083.243,
+   "cut_tokens": 393105,
+   "cut_oracle_s": 1837.51,
+   "arms": {
+    "p1-D0-A2-n4-s11": {
+     "hv_at_wall": 0.0,
+     "hv_at_oracle_s": 0.0,
+     "hv_at_tokens": 0.0
+    },
+    "p1-D0-A3-n4-s11": {
+     "hv_at_wall": 0.0,
+     "hv_at_oracle_s": 0.0,
+     "hv_at_tokens": 0.0
+    },
+    "p1-D0-A4-n4-s11": {
+     "hv_at_wall": 0.0,
+     "hv_at_oracle_s": 0.0,
+     "hv_at_tokens": 0.0
+    }
+   }
+  }
+ },
+ "a1_vs_n": {
+  "D0-s11": {
+   "cut": {
+    "wall_s": 1083.243,
+    "tokens": 393105,
+    "oracle_s": 1837.51
+   },
+   "cells": {
+    "p1-D0-A2-n4-s11": {
+     "arm": "A2",
+     "agents": 4,
+     "hv_at_wall": 0.0,
+     "hv_at_oracle_s": 0.0,
+     "hv_at_tokens": 0.0,
+     "a1": null
+    },
+    "p1-D0-A3-n4-s11": {
+     "arm": "A3",
+     "agents": 4,
+     "hv_at_wall": 0.0,
+     "hv_at_oracle_s": 0.0,
+     "hv_at_tokens": 0.0,
+     "a1": null
+    },
+    "p1-D0-A4-n4-s11": {
+     "arm": "A4",
+     "agents": 4,
+     "hv_at_wall": 0.0,
+     "hv_at_oracle_s": 0.0,
+     "hv_at_tokens": 0.0,
+     "a1": null
+    }
+   }
+  }
+ },
+ "gates": {
+  "gates": {
+   "G1_baseline_reproduced": true,
+   "G2_noise_floor": true,
+   "G4_frozen_base": true,
+   "G5_no_heldout_leak": false,
+   "G6_host_isolation": false,
+   "G3_no_lost_no_empty_acks": true,
+   "G7_accounting": true,
+   "G8_request_cap": true,
+   "G9_oracle_sound": false,
+   "G10_live_agents": true
+  },
+  "pass": false,
+  "failed": [
+   "integrity",
+   "PIN_MISMATCH:adapter_sources",
+   "G5_no_heldout_leak",
+   "G6_host_isolation",
+   "G9_oracle_sound"
+  ],
+  "g9_insufficient_families": []
+ },
+ "gate_note": "P1 passes when G1-G10 all hold. A null scientific result does not fail P1 and does not unlock 16/32/128 by itself: scaling also needs a gateway-capacity agreement for the request limiter (see protocol section 10).",
+ "composite": "not produced: the 30/25/35/10 mapping is unconfirmed (Pareto is primary)"
+}
