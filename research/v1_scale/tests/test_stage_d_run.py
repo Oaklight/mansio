@@ -142,6 +142,13 @@ def test_error_burst_halts_run_and_failed_calls_are_released(tmp_path):
     common_invariants(r)
 
 
+def test_error_burst_counts_every_non_200_status(tmp_path):
+    fc = {"p0.impl.k0.a0": 5}  # 404 is not 429/5xx but still a failed call: three within 60 s halt the run
+    r = go(tmp_path, "--agents", "1", "--k", "4", dry_config={"fail_calls": fc, "fail_status": 404})
+    assert r["end_reason"] == "halt_error_burst" and r["acked"] == 0
+    common_invariants(r)
+
+
 def test_consecutive_anomalous_200_halts(tmp_path):
     r = go(tmp_path, "--agents", "1", dry_config={"empty200": 5})
     assert r["end_reason"] == "halt_anomaly" and r["acked"] == 0

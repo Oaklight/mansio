@@ -150,7 +150,7 @@ def test_oracle_worker_crash_reclaim_is_idempotent(tmp_path):
 def test_run_job_discards_partial_dir(tmp_path):
     b = SimBackend(seed=5)
     cand = __import__("research.v1_scale.snugpy.oracle_backend", fromlist=["x"]).make_candidate([b.universe()[0]])
-    key_dir = tmp_path / f"t1-{cand['hash']}--r0"
+    key_dir = tmp_path / f"t1-{cand['hash']}"
     key_dir.mkdir()
     (key_dir / "junk.part").write_text("x")
     r = run_job(b, tmp_path, "T1", cand, {})

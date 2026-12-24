@@ -77,7 +77,7 @@ def test_quota_and_jobkey():
     finally:
         shutil.rmtree(d)
     assert LB.job_key("T3", "h", "s1") == "t3-h-s1" and LB.job_key("T1", "h", "s1") == "t1-h"
-    assert lease_ms_for("T1") == (1800 + 300) * 1000
+    assert lease_ms_for("T1") == (1800 + 600 + 900 + 3 * 60 + 300) * 1000
 
 
 def test_prepare_copies_without_touching_base(tmp_path):
