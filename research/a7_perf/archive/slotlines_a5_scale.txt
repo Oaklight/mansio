@@ -1,0 +1,11 @@
+A7A5_START 2026-12-24T05:02:53Z
+2026-12-24T05:02:53Z a5-n1024-s20270130 queued
+2026-12-24T05:02:53Z a5-n1024-s20270130 start load=1.16 0.96 3.21 cmd=bash -c cd /var/tmp/pding/a7/trees/a5-883826f5; ulimit -n $(ulimit -Hn); MANSIO_V1_LOCAL_WRITE_ADMISSION=1 PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.v1_scale.runner cell --system mansio --n 1024 --seed 20270130 --poll-s 0.04 --cap 150 --out /var/tmp/pding/a7/raw/scale-a5/n1024-s20270130
+2026-12-24T05:04:23Z a5-n1024-s20270130 end rc=0 load=2.19 1.27 3.10
+2026-12-24T05:04:23Z a5-n2048-s20270130 queued
+2026-12-24T05:04:23Z a5-n2048-s20270130 start load=2.19 1.27 3.10 cmd=bash -c cd /var/tmp/pding/a7/trees/a5-883826f5; ulimit -n $(ulimit -Hn); MANSIO_V1_LOCAL_WRITE_ADMISSION=1 PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.v1_scale.runner cell --system mansio --n 2048 --seed 20270130 --poll-s 0.08 --cap 400 --out /var/tmp/pding/a7/raw/scale-a5/n2048-s20270130
+2026-12-24T05:06:53Z a5-n2048-s20270130 end rc=0 load=13.74 5.03 4.14
+2026-12-24T05:06:53Z a5-n4096-s20270130 queued
+2026-12-24T05:06:53Z a5-n4096-s20270130 start load=13.74 5.03 4.14 cmd=bash -c cd /var/tmp/pding/a7/trees/a5-883826f5; ulimit -n $(ulimit -Hn); MANSIO_V1_LOCAL_WRITE_ADMISSION=1 PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 taskset -c 0-11 nice -n 10 /homes/pding/ml_lab/envs/pyco/bin/python3.12 -m research.v1_scale.runner cell --system mansio --n 4096 --seed 20270130 --poll-s 0.16 --cap 400 --out /var/tmp/pding/a7/raw/scale-a5/n4096-s20270130
+2026-12-24T05:16:37Z a5-n4096-s20270130 end rc=0 load=104.62 75.88 35.21
+A7A5_STOP n4096 2026-12-24T05:16:37Z
