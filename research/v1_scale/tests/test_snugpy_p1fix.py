@@ -1,0 +1,300 @@
+"""Fixes for the FAIL review of 3b1ab60 (P1 runner): key never in outputs, pinned runtime per agent, pinned gate table, G5/G6/G9
+content, baseline step, timeout retry, T0 nits, launcher hardening, flaky-test margin. Offline only (fake transport)."""
+import hashlib
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from research.v1_scale.snugpy import p1_matrix as M
+from research.v1_scale.snugpy import p1_report, run_p1
+from research.v1_scale.snugpy import run_snugpy as RS
+from research.v1_scale.snugpy.hypothesis import Hypothesis, _patch_check, t0_check
+from research.v1_scale.snugpy.live_agent import verify_runtime
+from research.v1_scale.snugpy.oracle_backend import SimBackend
+from research.v1_scale.snugpy.secretscan import scan_dir
+
+REPO = Path(__file__).resolve().parents[3]
+SCRIPT = REPO / "research/v1_scale/snugpy/protocol/p1_launch.sh"
+DOC = REPO / "docs/research/SNUGPY_P1_PROTOCOL_20261223.md"
+
+
+@pytest.fixture(autouse=True)
+def _smoke(monkeypatch):
+    monkeypatch.setenv("MANSIO_ALLOW_LOCAL_SMOKE", "1")
+    monkeypatch.delenv("ROSETTA_API_KEY", raising=False)
+
+
+def cell(tmp_path, *extra, arm="A3", agents=2, dry=None, label="c", wall="5"):
+    argv = ["--arm", arm, "--agents", str(agents), "--difficulty", "D2", "--out", str(tmp_path), "--dry", "--label", label,
+            "--wall-s", wall, "--drain-s", "40", "--max-explore", "6", "--oracle-workers", "2", "--fail-backoff-s", "0.05",
+            "--dry-config", json.dumps(dry or {"latency": 0.01}), *extra]
+    rc = run_p1.main(argv)
+    d = tmp_path / label
+    ev = [json.loads(x) for x in (d / "events.jsonl").read_text().splitlines()]
+    return rc, d, ev
+
+
+# -- P1-1 the key never reaches an output -------------------------------------------------------------------------------------
+def test_crlf_key_in_transport_error_never_appears_in_any_output(tmp_path, monkeypatch):
+    fake = "FAKEKEY-abc123XYZ-notarealkey"
+    monkeypatch.setenv("ROSETTA_API_KEY", fake + "\r")        # a CRLF env file would leave the CR on the value
+    monkeypatch.setenv("TEST_KEY_ECHO", fake + "\r")
+    rc, d, ev = cell(tmp_path, arm="A2", agents=1, dry={"latency": 0.01, "raise_with_env": "TEST_KEY_ECHO", "raise_first": 1})
+    errs = [e for e in ev if e["ev"] == "call_error"]
+    assert errs and any("ValueError" in e["err"] for e in errs) and all(fake not in e["err"] for e in errs)
+    assert scan_dir(d, [fake]) == [], scan_dir(d, [fake])
+    ck = json.loads((d / "cell_checks.json").read_text())
+    assert ck["key_leak_files"] == [] and rc == 0 and not (d / "SECRET_LEAK.txt").exists()
+
+
+def test_secretscan_finds_a_planted_key_by_name_only(tmp_path, monkeypatch):
+    (tmp_path / "a.out").write_text("clean")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "x.jsonl").write_text('{"e": "token LEAKEDKEY-123456 here"}')
+    assert scan_dir(tmp_path, ["LEAKEDKEY-123456"]) == ["sub/x.jsonl"]
+    monkeypatch.setenv("ROSETTA_API_KEY", "LEAKEDKEY-123456\r\n")
+    assert scan_dir(tmp_path) == ["sub/x.jsonl"]            # CR/LF-stripped forms are searched too
+
+
+def test_run_p1_flags_and_fails_a_cell_whose_output_holds_the_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROSETTA_API_KEY", "PLANTEDKEY-99887766")
+    real = RS.run
+
+    def leaky(cfg, backend=None):
+        s = real(cfg, backend=backend)
+        (Path(cfg.run_dir) / "agent.out").write_text("oops PLANTEDKEY-99887766")
+        return s
+    monkeypatch.setattr(run_p1, "run", leaky)
+    rc, d, ev = cell(tmp_path)
+    assert rc == 4 and (d / "SECRET_LEAK.txt").exists()
+    assert "PLANTEDKEY" not in (d / "SECRET_LEAK.txt").read_text()
+    assert json.loads((d / "cell_checks.json").read_text())["key_leak_files"] == ["agent.out"]
+
+
+def test_launcher_rejects_key_with_cr_without_echo():
+    s = SCRIPT.read_text()
+    assert '[[ "$ROSETTA_API_KEY" =~ ^[A-Za-z0-9._-]+$ ]]' in s and "value not shown" in s
+    # same check as the script, on a CR-terminated value
+    ok = subprocess.run(["bash", "-c", '[[ "$K" =~ ^[A-Za-z0-9._-]+$ ]] && echo ok || echo bad'], env={"PATH": os.environ["PATH"], "K": "abc-123\r"},
+                        capture_output=True, text=True).stdout.strip()
+    assert ok == "bad"
+
+
+# -- P1-2 pinned runtime per agent -------------------------------------------------------------------------------------------
+def head_of(repo):
+    return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_verify_runtime_checks_path_and_head(tmp_path):
+    h = head_of(REPO)
+    live = {"mansio_repo": str(REPO), "mansio_head": h}
+    assert verify_runtime(live, tmp_path, "ag0")["ok"] is True
+    assert verify_runtime({**live, "mansio_head": "0" * 40}, tmp_path, "ag1")["ok"] is False
+    assert verify_runtime({**live, "mansio_repo": str(tmp_path)}, tmp_path, "ag2")["ok"] is False   # imported package not under it
+    assert json.loads((tmp_path / "runtime.ag0.json").read_text())["head"] == h
+    assert verify_runtime({}, tmp_path, "ag3")["ok"] is True                                         # no pin (offline): path recorded only
+
+
+def test_runtime_mismatch_helper(tmp_path):
+    live = {"mansio_repo": "/r", "mansio_head": "h1"}
+    (tmp_path / "runtime.ag0.json").write_text(json.dumps({"ok": True, "repo": "/r", "head": "h1"}))
+    assert RS.runtime_mismatch(tmp_path, live) == []
+    (tmp_path / "runtime.ag1.json").write_text(json.dumps({"ok": True, "repo": "/r", "head": "h2"}))
+    assert RS.runtime_mismatch(tmp_path, live) == ["runtime.ag1.json"]
+    assert RS.runtime_mismatch(tmp_path, {}) == []
+
+
+def test_cell_halts_when_agents_run_a_different_runtime(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_p1, "freeze_runtime", lambda sha, repo=None: {"repo": str(REPO), "head": "f" * 40, "clean": True})
+    rc, d, ev = cell(tmp_path, "--mansio-sha", "ffffff0", wall="8")
+    s = json.loads((d / "summary.json").read_text())
+    assert s["stop_reason"] in ("halt_runtime_mismatch", "agents_exited")
+    assert any(e["ev"] == "runtime_mismatch" for e in ev)
+    ck = json.loads((d / "cell_checks.json").read_text())
+    assert ck["runtime_mismatch"] > 0
+    assert M.evaluate_gates([dict(ck, arm="A3", agents=2)], True, True, True, 0, True)["gates"]["G4_frozen_base"] is False
+
+
+def test_agents_inherit_the_launcher_pythonpath():
+    src = Path(RS.__file__).read_text()
+    assert 'PYTHONPATH=os.environ.get("PYTHONPATH") or' in src and "out_files.append" in src and "f.close()" in src
+
+
+def test_matching_runtime_passes_in_dry_cell(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_p1, "freeze_runtime", lambda sha, repo=None: {"repo": str(REPO), "head": head_of(REPO), "clean": True})
+    rc, d, ev = cell(tmp_path, "--mansio-sha", "abcdef0", wall="4")
+    ck = json.loads((d / "cell_checks.json").read_text())
+    starts = [e for e in ev if e["ev"] == "agent_start"]
+    assert ck["runtime_mismatch"] == 0 and ck["runtime_reports"] == 2 and all(e["runtime_ok"] and e["mansio_head"] for e in starts)
+
+
+# -- P1-3 pinned gate table --------------------------------------------------------------------------------------------------
+def test_matrix_file_matches_the_pin_in_report_and_doc():
+    live = hashlib.sha256(Path(M.__file__).read_bytes()).hexdigest()
+    assert p1_report.PINNED_MATRIX_SHA256 == live, f"p1_matrix.py changed: new sha256 {live} (needs an amendment + new pin)"
+    assert live in DOC.read_text()
+
+
+def test_report_fails_closed_when_the_table_differs_from_the_pin(tmp_path, monkeypatch):
+    rc, d, ev = cell(tmp_path, label="p1-D2-A3-n2-s11")
+    monkeypatch.setattr(p1_report, "PINNED_MATRIX_SHA256", "0" * 64)
+    rep = p1_report.report(tmp_path)
+    assert rep["matrix_pin"]["ok"] is False and rep["gates"]["pass"] is False
+    assert rep["gates"]["failed"][0] == "PIN_MISMATCH:p1_matrix.py"
+    # a manifest written under another table is also a mismatch
+    monkeypatch.setattr(p1_report, "PINNED_MATRIX_SHA256", hashlib.sha256(Path(M.__file__).read_bytes()).hexdigest())
+    mf = d / "MANIFEST_P1.json"
+    m = json.loads(mf.read_text())
+    assert p1_report.matrix_pin_status([d])["ok"] is True
+    mf.write_text(json.dumps(dict(m, p1_matrix_sha256="1" * 64)))
+    assert p1_report.matrix_pin_status([d])["ok"] is False
+
+
+def test_thresholds_live_in_the_pinned_file():
+    assert p1_report.noise_ok is M.noise_ok and p1_report.leak_terms is M.leak_terms
+    assert M.NOISE_MAX_FRAC == 0.10 and M.MIN_T2_AUDITS == 5
+
+
+# -- P1-4 G5 / G6 / G9 -------------------------------------------------------------------------------------------------------
+GOOD_ISO = {"host": "lambda10", "started": "2026-12-24T03:00:00Z", "ended": "2026-12-24T09:00:00Z", "build_cores": "36-47",
+            "timing_cores": "12-15", "forbidden_cores_touched": [], "build_concurrent_with_timing": False, "a7_block_state": "idle"}
+
+
+def test_isolation_evidence_content_is_validated(tmp_path):
+    f = tmp_path / "iso.json"
+    assert M.isolation_ok(f) is False and M.isolation_ok(None) is False
+    f.write_text("{}")
+    assert M.isolation_ok(f) is False                                  # exists but empty
+    f.write_text(json.dumps(GOOD_ISO))
+    assert M.isolation_ok(f) is True
+    for k, v in (("host", "pding-x1"), ("build_cores", "0-11"), ("forbidden_cores_touched", [3]),
+                 ("build_concurrent_with_timing", True), ("a7_block_state", "unknown"), ("ended", "2026-12-24T01:00:00Z"),
+                 ("started", "yesterday")):
+        f.write_text(json.dumps({**GOOD_ISO, k: v}))
+        assert M.isolation_ok(f) is False, k
+    f.write_text(json.dumps({k: v for k, v in GOOD_ISO.items() if k != "a7_block_state"}))
+    assert M.isolation_ok(f) is False
+    f.write_text("not json")
+    assert M.isolation_ok(f) is False
+
+
+OK_CELL = {"arm": "A3", "agents": 4, "difficulty": "D1", "lost_tasks": [], "empty_acks": 0, "accounting_ok": True, "max_inflight": 2,
+           "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 4, "n_t2_audits": 5, "n_t2_audit_flips": 0,
+           "prompt_leaks": 0, "key_leak_files": [], "runtime_mismatch": 0}
+
+
+def test_g9_needs_enough_audits_and_a_low_flip_rate():
+    g = lambda cs: M.evaluate_gates(cs, True, True, True, 0, True)["gates"]["G9_oracle_sound"]   # noqa: E731
+    assert g([OK_CELL]) is True
+    assert g([dict(OK_CELL, n_t2_audits=0)]) is False                  # zero audits = insufficient evidence, not a pass
+    assert g([dict(OK_CELL, n_t2_audits=4)]) is False
+    assert g([OK_CELL, dict(OK_CELL, n_t2_audits=0)]) is True          # pooled over the (arm, difficulty) family
+    assert g([dict(OK_CELL, n_t2_audits=10, n_t2_audit_flips=2)]) is False
+    assert g([dict(OK_CELL, infra_leaked=1)]) is False
+    # a second family without evidence fails the gate
+    assert g([OK_CELL, dict(OK_CELL, arm="A2", n_t2_audits=1)]) is False
+
+
+def test_g5_counts_prompt_leaks_and_key_files():
+    g5 = lambda c: M.evaluate_gates([c], True, True, True, 0, True)["gates"]["G5_no_heldout_leak"]   # noqa: E731
+    assert g5(OK_CELL) is True and g5(dict(OK_CELL, prompt_leaks=1)) is False and g5(dict(OK_CELL, key_leak_files=["a.out"])) is False
+    assert "NOT stored as text" in M.GATES["G5_no_heldout_leak"] and "sha256 + length" in M.GATES["G5_no_heldout_leak"]
+
+
+def test_prompts_are_logged_as_hash_and_length_only(tmp_path):
+    rc, d, ev = cell(tmp_path)
+    ps = [e for e in ev if e["ev"] == "prompt"]
+    assert ps and all(re.fullmatch(r"[0-9a-f]{64}", e["sha256"]) and e["n_chars"] > 0 and e["leak_hits"] == 0 for e in ps)
+    assert all("text" not in e and "prompt" not in e for e in ps)
+    assert json.loads((d / "cell_checks.json").read_text())["prompt_leaks"] == 0
+
+
+def test_prompt_with_a_heldout_term_is_never_sent(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_p1, "leak_terms", lambda p: ["[[TASK"])    # every rendered prompt contains this
+    rc, d, ev = cell(tmp_path, agents=1, arm="A2", wall="3")
+    assert any(e["ev"] == "prompt" and e["leak_hits"] for e in ev)
+    assert not [e for e in ev if e["ev"] == "model_call"]               # nothing reached the model
+    assert any(e["ev"] == "call_error" and "held-out" in e["err"] for e in ev)
+    assert json.loads((d / "cell_checks.json").read_text())["prompt_leaks"] > 0
+    assert "[[TASK" not in (d / "events.jsonl").read_text().split('"ev": "start"')[1].split("\n")[0]   # terms are not dumped in the start event
+
+
+# -- P1-5 baseline step measures and compares -------------------------------------------------------------------------------
+def test_launcher_baseline_step_measures_and_pins_size_and_hash():
+    s = SCRIPT.read_text()
+    assert "snugpy_build.cli measure 3.14 static-lean linux-x86_64" in s
+    assert "core_stripped_bytes" in s and "$P0DIR/metrics.json" in s and "baseline not reproduced" in s
+    assert "interpreter.sha256" in s
+    r = subprocess.run(["bash", str(SCRIPT)], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "P1_DRY": "1", "P1_STEP": "baseline",
+                                                                                   "SNUGPY_CODE": str(REPO), "SNUGPY_BASE": "/nonexistent/b/snugpy"})
+    assert r.returncode == 0 and "measure 3.14 static-lean" in r.stdout and "interpreter.sha256" in r.stdout
+    pin = json.loads((REPO / "research/v1_scale/results/snugpy/p0/metrics.json").read_text())["core_stripped_bytes"]
+    assert pin == 3947032
+
+
+# -- N1 timeout retry ---------------------------------------------------------------------------------------------------------
+class TimeoutBackend(SimBackend):
+    def __init__(self, repeat, **kw):
+        super().__init__(**kw)
+        self.repeat, self.seen = repeat, {}
+
+    def run(self, tier, cand, ctx):
+        if tier == "T1":
+            n = self.seen[cand["hash"]] = self.seen.get(cand["hash"], 0) + 1
+            if n == 1 or self.repeat:
+                return {"tier": tier, "ok": False, "cls": "timeout:T1_build", "cost_s": 5.0, "metrics": {}, "gates": {}, "timing": {},
+                        "improved": {}, "extra": {}}
+        return super().run(tier, cand, ctx)
+
+
+@pytest.mark.parametrize("repeat", [False, True])
+def test_timeout_is_retried_once_then_shared_with_the_retry_count(tmp_path, repeat):
+    d = tmp_path / "r"
+    RS.run(RS.Cfg(run_dir=str(d), arm="A3", agents=1, wall_s=2.0, max_explore=2, seed=5, drain_s=20.0), backend=TimeoutBackend(repeat, seed=5))
+    ev = [json.loads(x) for x in (d / "events.jsonl").read_text().splitlines()]
+    retries = [e for e in ev if e["ev"] == "timeout_retry"]
+    neg = [e for e in ev if e["ev"] == "evidence" and str(e.get("cls") or "").startswith("timeout:")]
+    assert retries                                                      # never shared on the first timeout
+    if repeat:
+        assert neg and all(e["cls"] == "timeout:T1_build|retries=1" for e in neg)
+    else:
+        assert not neg                                                  # the retry succeeded: no negative evidence at all
+
+
+# -- T0 nits ------------------------------------------------------------------------------------------------------------------
+GOOD = "--- a/Python/x.c\n+++ b/Python/x.c\n@@ -1 +1 @@\n-a\n+b\n"
+
+
+def test_t0_index_lines_mode_symlink_and_ldflags():
+    assert _patch_check(GOOD) is None
+    for bad in ("Index: ../../etc/x\n" + GOOD, "Index: /etc/x\n" + GOOD, "diff --git a/Python/x b/Python/x\nindex abc..def 120000\n" + GOOD):
+        assert _patch_check(bad), bad
+    assert _patch_check("Index: Python/x.c\n" + GOOD) is None
+    for flag in ("-Wl,--output=x", "-Wl,--dependency-file=x", "-Wl,-o,x", "-Wl,--print-map"):
+        ok, why = t0_check(Hypothesis("F1", "d", {"ldflags_add": [flag]}))
+        assert not ok and why == "t0:ldflag_not_whitelisted", flag
+    assert t0_check(Hypothesis("F1", "d", {"ldflags_add": ["-Wl,--gc-sections"]}))[0]
+
+
+# -- N3 / N5 launcher and smoke bypass ---------------------------------------------------------------------------------------
+def test_launcher_hardening_strings():
+    s = SCRIPT.read_text()
+    assert "ROOT=/var/tmp/pding/snugpy-flagship" in s
+    assert "${P1_ROOT" not in s                                           # no environment override of the pinned root
+    assert "setsid -w" in s and 'ps -o sid= -p $$' in s and "session leader" in s
+    assert "fail closed" in s and "SECRET_LEAK.txt" in s
+
+
+def test_smoke_bypass_refused_on_lambda10(tmp_path, monkeypatch):
+    import socket
+    from research.v1_scale.snugpy import live_agent
+    monkeypatch.setattr(socket, "gethostname", lambda: "lambda10.cels.anl.gov")
+    cfgf = tmp_path / "a.json"
+    cfgf.write_text(json.dumps({"cfg": {"run_dir": str(tmp_path)}, "agent": "ag0", "proj": "P0", "run_dir": str(tmp_path), "db": "x",
+                                "deadline": 0, "live": {"models": ["mansio/nemochonk-flash"], "dry": {}}, "model": "mansio/nemochonk-flash"}))
+    with pytest.raises(SystemExit, match="refused on lambda10"):
+        live_agent.main(str(cfgf))

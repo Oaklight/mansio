@@ -152,7 +152,8 @@ def test_matrix_shape_and_gates():
     assert len(cs) == 30 and all(c["agents"] == 1 for c in cs if c["arm"] == "A1")
     assert {c["agents"] for c in cs} == {1, 4, 8} and len({c["label"] for c in cs}) == 30
     ok = {"arm": "A3", "agents": 4, "lost_tasks": [], "empty_acks": 0, "accounting_ok": True, "max_inflight": 2,
-          "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 4}
+          "burst_halt": False, "t2_audit_rate": 0.0, "infra_leaked": 0, "active_agents": 4, "difficulty": "D1",
+          "n_t2_audits": 6, "n_t2_audit_flips": 0, "prompt_leaks": 0, "key_leak_files": [], "runtime_mismatch": 0}
     g = M.evaluate_gates([ok], True, True, True, 0, True)
     assert g["pass"] and g["failed"] == []
     assert not M.evaluate_gates([dict(ok, max_inflight=3)], True, True, True, 0, True)["pass"]
@@ -183,7 +184,8 @@ def test_launcher_syntax_and_static_policy():
                    "taskset -c", "36-47", "--limit 2", "prefix.sha256", "P0 pin"):
         assert needle in s, needle
     # the key is only ever read from the FIFO into the environment: never echoed, never in an argument list
-    assert "echo $ROSETTA" not in s and '"$ROSETTA_API_KEY"' not in s.replace('[ -n "$ROSETTA_API_KEY" ]', "")
+    assert "echo $ROSETTA" not in s
+    assert '"$ROSETTA_API_KEY"' not in s.replace('[ -n "$ROSETTA_API_KEY" ]', "").replace('[[ "$ROSETTA_API_KEY" =~', "")
     assert "ROSETTA_API_KEY=" not in s.replace("read -r -t \"$KEY_WAIT_S\" -u 3 ROSETTA_API_KEY", "")
     assert "12-15" in s or "timing" in s
 
@@ -196,8 +198,9 @@ def test_launcher_refuses_off_lambda10_and_bad_step(tmp_path):
 
 
 def test_launcher_dry_baseline_and_cells_print_plan_and_create_nothing(tmp_path):
-    root = tmp_path / "root"
-    base = {"P1_DRY": "1", "P1_ROOT": str(root), "SNUGPY_BASE": str(tmp_path / "b/snugpy"), "SNUGPY_CODE": str(REPO)}
+    root = Path("/var/tmp/pding/snugpy-flagship/runs")   # ROOT is pinned in the script; a dry run must not create anything under it
+    existed = root.exists()
+    base = {"P1_DRY": "1", "P1_ROOT": str(tmp_path / "ignored"), "SNUGPY_BASE": str(tmp_path / "b/snugpy"), "SNUGPY_CODE": str(REPO)}
     r = _sh({**base, "P1_STEP": "baseline"})
     assert r.returncode == 0, r.stderr
     assert "baseline_patch" in r.stdout and "build baseline-ref" in r.stdout and "cp -a" in r.stdout
@@ -205,7 +208,7 @@ def test_launcher_dry_baseline_and_cells_print_plan_and_create_nothing(tmp_path)
     assert r.returncode == 0, r.stderr
     assert "--arm A1 --agents 1 --difficulty D0" in r.stdout and "--arm A3 --agents 4 --difficulty D1" in r.stdout
     assert "--limit 2" in r.stdout and "--mansio-sha 70d87804" in r.stdout and "ROSETTA" not in r.stdout
-    assert not root.exists()
+    assert root.exists() == existed and not (tmp_path / "ignored").exists()   # P1_ROOT is ignored: ROOT is pinned
     for bad in ("mansio/inkling-2-small", "mansio/muse-spark-open", "mansio/subq-savant-1.4-free", "x/y"):
         r = _sh({**base, "P1_STEP": "cells", "P1_CELLS": "A3:4:D0", "MANSIO_SHA": "70d87804", "MANSIO_REPO": "/x", "P1_MODELS": bad})
         assert r.returncode == 2 and "not allowed" in r.stderr, bad
