@@ -21,7 +21,7 @@ write-lock starvation regression recorded in the Rosetta gateway_db README. v2 i
 ### v2 at N=512 (complete, block `ab-wlock-n512`, 10:13-10:28Z, 3 seeds x H in {0, 20}/agent)
 | arm | cells drained / sustained | tps (median) | peak-5s | claim-hit p99 ms | ready-wait p95 ms | CPU ms/task | errors | wrong / dep / double-ack |
 |---|---|---|---|---|---|---|---|---|
-| main H=0 | 0/6 (infeasible_early; cell count differs from the H=20 row (6 vs 3); not re-checked against raw data, `未确认`) | 1.7 | 6.8 | 18990 | 55421 | 6763 | 6335 | 0 / 0 / 0 |
+| main H=0 | 0/6 (infeasible_early; cell count differs from the H=20 row (6 vs 3); the archived manifest lists 3 main N=512 H=0 cell JSONs (seeds 20261222-24), so "0/6" is most likely a typo for 0/3 (manifest-based inference, raw data not re-checked)) | 1.7 | 6.8 | 18990 | 55421 | 6763 | 6335 | 0 / 0 / 0 |
 | wlock v2 H=0 | 3/3, 3/3 | 173.6 | 266.6 | 1362 | 2256 | 10.4 | 0 | 0 / 0 / 0 |
 | main H=20 | 0/3 (infeasible_early) | 2.0 | 6.0 | 18990 | 54871 | 5625 | 6323 | 0 / 0 / 0 |
 | wlock v2 H=20 | 3/3, 3/3 | 179.3 | 264.2 | 1298 | 2188 | 10.2 | 0 | 0 / 0 / 0 |

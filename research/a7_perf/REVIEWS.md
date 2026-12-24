@@ -87,3 +87,6 @@ Reviewer: fresh read-only opus agent. Reviewer-reported; coordinator did not re-
 - New budget test deterministic (20/20); `_MAX_GROUPS` 1/2/7/9 all killed (9 only via the behaviour check, as designed).
 - 239 passed 1 skipped; arch tests 6/6; ruff clean. Nits only (comment wording, redundant pin line, `victim in ids` assert).
 - Not verified: CI, Python 3.11-3.13, mypy, load.
+
+## REVIEW: research PR #659, head eea88667 — PASS (2026-12-23)
+First review of 4a06c62a: FAIL (three over-stated X1/X2 sentences; all text, numbers matched). Fixed in eea88667; re-review PASS, no must-fix. Reviewer-reported (`未验证` by coordinator). Open should-fix/nits for a follow-up: `PREREGISTRATION.md:56` "v3 met X1/X2" in frozen A2 (add an appended erratum, do not rewrite); `NEGATIVE_RESULTS.md:24` 0/6 is likely 0/3 per the manifest; `ARCHIVE.md:31` main cells 15:14Z is the N=128/256 block start (N=512 15:34Z, N=1024 15:49Z).
