@@ -31,6 +31,7 @@ from research.v1_scale.snugpy.tiers import LEASE_MARGIN_S, TIER_CAP_S
 from research.v1_scale.snugpy.oracle_backend import (BASELINE, SimBackend, improved_dims, lease_ms_for,
                                                      load_p0_baseline, make_candidate)
 from research.v1_scale.snugpy.p1_matrix import DIFFICULTY
+from research.v1_scale.snugpy.hypothesis import ALLOWED_KEYS, PACK_OPS, POST_OPS
 from research.v1_scale.snugpy.phaselock import PhaseLock
 from research.v1_scale.snugpy.tools_snugpy import SnugTools, parse_tool
 
@@ -172,6 +173,14 @@ class FlagStop:
 
 
 # -- agent --------------------------------------------------------------------------------------------------------------
+def family_schema(tier: dict) -> str:
+    """Amendment 4 (prompt v2): T0's per-family config_delta allow-list, in the prompt. Prompt v1 named the tools but not the
+    allowed keys; every live proposal was then rejected with `t0:key_not_allowed` (diagnosed via the propose_result event)."""
+    keys = "; ".join(f"{fam} keys {{{', '.join(sorted(ALLOWED_KEYS[fam])) or 'none'}}}" for fam in tier["families"])
+    return ("config_delta is a dict of LISTS of strings and may use ONLY these keys per family: " + keys + ". "
+            "F3 post ops: " + ", ".join(sorted(POST_OPS)) + "; F4 pack ops: " + ", ".join(sorted(PACK_OPS)) + ".")
+
+
 def build_prompt(task_id, ns, tools: SnugTools, transcript, turn, cfg: Cfg, arm: str, memory: list | None = None) -> str:
     digest, _ = tools.store.digest(tools.readable, allow_negatives=tools.allow_negatives)
     tier = DIFFICULTY.get(cfg.difficulty, DIFFICULTY["D2"])
@@ -182,6 +191,16 @@ def build_prompt(task_id, ns, tools: SnugTools, transcript, turn, cfg: Cfg, arm:
              "Reply with ONE tool call per turn as ```tool\\n{\"tool\": ..., \"args\": {...}}```. Tools: list(path), "
              "read_file(path), read_evidence(family), write_patch(name, diff), propose(family, description, "
              "config_delta, patch_ref), submit().",
+             family_schema(tier),
+             "Examples: {\"tool\": \"propose\", \"args\": {\"family\": \"F1\", \"description\": \"...\", "
+             "\"config_delta\": {\"cflags_add\": [\"-fno-plt\"]}}}; "
+             "{\"tool\": \"propose\", \"args\": {\"family\": \"F3\", \"description\": \"...\", "
+             "\"config_delta\": {\"post\": [\"strip-all\"]}}}; an F5 proposal carries config_delta {} and patch_ref \"p1\" "
+             "after write_patch(name=\"p1\", diff=...). Flags must match the T0 whitelist (for example "
+             "\"-O3\", \"-fno-ident\", \"-fno-plt\", \"-fno-semantic-interposition\", \"-DNAME=1\" for cflags; "
+             "\"-no-pie\", \"-pie\", \"-flto\", \"-Wl,--gc-sections\" for ldflags); configure options are lowercase "
+             "\"--enable-<name>\", \"--disable-<name>\", \"--with-<name>[=value]\" (for example \"--with-lto=thin\", "
+             "\"--enable-optimizations\") and must not remove tests or stdlib modules.",
              f"Difficulty {cfg.difficulty}: allowed families {', '.join(tier['families'])}; counted dimensions "
              f"{', '.join(tier['dims'])}. Hypotheses outside this scope are rejected.",
              "Propose at most two NOVEL hypotheses per task, then call submit().", "EVIDENCE:", digest or "(none)"]
