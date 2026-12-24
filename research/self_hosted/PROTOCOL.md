@@ -1,6 +1,6 @@
 # Self-hosted Mansio engineering workload: minimal protocol (draft, not yet reviewed for budget)
 
-Status: protocol and offline smoke-tested adapter only. No lambda10 run, no model call, no paid spend has been made with it. Any run needs a protocol/budget review first. Stage D harness (scale-eval branch) is unmerged; this adapter does not import it. Reuse points are listed below and are `未确认` until scale gives a final head.
+Status: protocol and offline smoke-tested adapter only. No lambda10 run, no model call, no paid spend has been made with it. Any run needs a protocol/budget review first. Stage D harness is merged to main as `2bbbe3de` (PR #666); this adapter does not import it. The reuse point below (`verified_yield_per_agent_hour`) is defined in `research/v1_scale/stage_d/analyze_d.py` at that commit; conversion of adapter rows to it is `未开始`.
 
 ## Roles and isolation
 - **Frozen runtime**: a pinned Mansio source tree (commit + `runtime_guard.src_tree_hash`) runs the queue. It is read-only and never a candidate worktree. `assert_frozen_runtime` fails on a hash change or when a target worktree overlaps the runtime.
@@ -15,7 +15,7 @@ Status: protocol and offline smoke-tested adapter only. No lambda10 run, no mode
 
 ## Ledger and score
 - `ledger.py`: append-only JSONL, one row per attempt: timestamp, arm, task, head SHA, valid, score, cost. `best_valid_curve(arm)` gives timestamped best-valid score vs cumulative cost; only valid rows move it.
-- Verified throughput follows scale's definition (`verified_yield_per_agent_hour`: oracle-accepted new results by content hash / agent-hours; acked is reported separately). Adapter rows can be converted to that format once scale freezes its schema.
+- Verified throughput follows scale's definition (`verified_yield_per_agent_hour`: oracle-accepted new results by content hash / agent-hours; acked is reported separately). Adapter rows can be converted to that format; the conversion is not implemented yet (`未开始`).
 
 ## Shared lambda10 slot
 - Formal runs go only through `/var/tmp/pding/a7/slot.sh <tag> -- <cmd>` (a7.lock then the gateway team's disk.lock). The adapter does not take locks itself and does not start runs. The executor of a task that needs lambda10 submits through slot.sh.
