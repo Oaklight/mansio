@@ -562,3 +562,16 @@ def test_process_mode_does_not_build_the_sim_fake_model(tmp_path):
     m = RS.fallback_model(RS.Cfg(run_dir=str(tmp_path / "r"), agent_mode="thread"), SimBackend(seed=1))
     assert isinstance(m, RS.FakeModel)
 
+
+def test_propose_result_code_is_leak_safe():
+    """Amendment 3: the propose_result event carries only a short fixed code, never model text or proposal arguments."""
+    from research.v1_scale.snugpy.run_snugpy import propose_code
+    assert propose_code("accepted ab12cd34ef567890; queued for the oracle") == "accepted"
+    assert propose_code("rejected by T0: t0:bad_family") == "t0:bad_family"
+    assert propose_code("rejected by T0: t0:key_not_allowed:secret,other") == "t0:key_not_allowed"
+    assert propose_code("already claimed by ag0 (hash ab12)") == "already_claimed"
+    assert propose_code("error: family F2 is not allowed in this tier; use one of F1, F3") == "family_not_allowed"
+    assert propose_code("error: proposal limit reached; call submit") == "proposal_limit"
+    assert propose_code("rejected by T0: ???") == "t0:other"
+    assert propose_code("weird") == "error"
+
