@@ -149,3 +149,9 @@ passes the interpreter hash to `run_p1`, which refuses a different interpreter a
   lease 120 s -> 300 s; a `PermissionError` for an expired claim on release/ack is logged (`stale_release`/`stale_ack`) and the
   agent continues instead of exiting (found live in `p1b-cells4` A2: a 502 plus a long task expired the lease). Group rerun as
   `p1b-cells5`.
+- **Amendment 7 (2026-12-24, before any gate evaluation as PASS):** `docs/research/SNUGPY_AMENDMENT7_20261224.md`.
+  Process-mode `agN.cfg.json` no longer carries `leak_terms` (found live: G5 false on `p1b-cells11` although every
+  `prompt_leaks` was 0; the terms were in the agent-readable cfg file). The agent recomputes the same term set inside
+  its own process from the committed P0 record. `leak_scan` skips only the harness-written `MANIFEST_P1.json` pin file
+  (which must name held-out files to pin them) and keeps every agent-facing file in scope. Pre-amendment cells keep
+  their files and are disclosed as carrying terms in cfg; post-amendment cells use new run ids.

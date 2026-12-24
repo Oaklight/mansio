@@ -847,7 +847,9 @@ def run(cfg: Cfg, backend=None, model=None) -> dict:
         aid = f"ag{i}"
         proj = projs[i % len(projs)]
         if process_mode:
-            ac = {"cfg": {kk: vv for kk, vv in cfg.__dict__.items()}, "agent": aid, "proj": proj, "run_dir": str(run_dir),
+            # amendment 7 (2026-12-24): leak_terms NEVER go into the agent-readable cfg file (G5 scans it). The agent
+            # recomputes them inside its own process from the committed P0 held-out record (live_agent.ensure_leak_terms).
+            ac = {"cfg": {kk: vv for kk, vv in cfg.__dict__.items() if kk != "leak_terms"}, "agent": aid, "proj": proj, "run_dir": str(run_dir),
                   "db": str(db), "deadline": t_start + cfg.wall_s + cfg.drain_s, "live": cfg.live,
                   "model": cfg.live["models"][i % len(cfg.live["models"])]}
             (run_dir / f"{aid}.cfg.json").write_text(json.dumps(ac))

@@ -9,6 +9,7 @@ import pytest
 
 from research.v1_scale.snugpy import p1_matrix as M
 from research.v1_scale.snugpy import run_p1
+from research.v1_scale.snugpy import run_snugpy as RS
 from research.v1_scale.snugpy.live_agent import check_live_cfg, free_prices
 from research.v1_scale.snugpy.tools_snugpy import SnugTools
 
@@ -257,3 +258,38 @@ def test_leak_scan_and_noise_rule(tmp_path):
     assert p1_report.leak_scan([d], p1_report.leak_terms(None)) == 0
     assert p1_report.noise_ok({"startup_ms": 22.0, "noise": {"startup_ms": 1.9}})
     assert not p1_report.noise_ok({"startup_ms": 22.0, "noise": {"startup_ms": 3.0}})
+
+
+def test_agent_cfg_file_never_carries_leak_terms(tmp_path):
+    """Amendment 7 (live G5 finding, p1b-cells11): process mode used to dump the whole Cfg, including leak_terms, into
+    agN.cfg.json - a file the agent itself can read, and one G5's leak scan covers. The cfg file must not contain any
+    held-out term, while the agent still recomputes the same term set inside its own process."""
+    from research.v1_scale.snugpy import live_agent
+    d, ev, s, ck = cell(tmp_path, agents=1, arm="A1", label="g5")
+    terms = M.leak_terms(HELD)
+    assert terms, "test needs the real committed held-out record"
+    cfg_file = d / "ag0.cfg.json"
+    raw = cfg_file.read_text()
+    assert "leak_terms" not in json.loads(raw)["cfg"]
+    hits = [t for t in terms if t and t in raw]
+    assert hits == [], f"held-out terms leaked into the agent cfg file: {hits}"
+    # the agent process still scans prompts with the full term set (recomputed from the committed P0 record)
+    cfg = live_agent.ensure_leak_terms(RS.Cfg(run_dir=str(d)))
+    assert tuple(terms) == tuple(cfg.leak_terms)
+    given = RS.Cfg(run_dir=str(d), leak_terms=("x",))
+    assert live_agent.ensure_leak_terms(given).leak_terms == ("x",)   # an explicit set is never overridden
+    # prompt events in this dry cell prove the scan ran with terms loaded
+    assert any(e["ev"] == "prompt" for e in ev)
+
+
+def test_leak_scan_skips_only_the_harness_pin_manifest(tmp_path):
+    """Amendment 7: MANIFEST_P1.json must name the held-out kit files to pin them, so it is out of G5's agent-facing
+    scope; every other file (including agN.cfg.json) stays in scope."""
+    from research.v1_scale.snugpy import p1_report
+    d = tmp_path / "c"
+    d.mkdir()
+    terms = p1_report.leak_terms(HELD)
+    (d / "MANIFEST_P1.json").write_text(json.dumps({"heldout_kit_sha256": {"kernels.py": "x"}}))
+    assert p1_report.leak_scan([d], terms) == 0
+    (d / "ag0.cfg.json").write_text(json.dumps({"cfg": {"leak_terms": terms}}))
+    assert p1_report.leak_scan([d], terms) > 0
