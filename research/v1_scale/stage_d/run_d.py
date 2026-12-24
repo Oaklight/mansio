@@ -96,6 +96,9 @@ def run(a: argparse.Namespace) -> dict:
         require_lambda10("Stage D live run")
         if os.environ.get("MANSIO_STAGE_D_APPROVAL") != "1":
             raise SystemExit("live Stage D needs MANSIO_STAGE_D_APPROVAL=1")
+        from research.v1_scale.stage_d.oracle import NET_ISOLATED
+        if not NET_ISOLATED:
+            raise SystemExit("live Stage D needs `unshare -rn` (network-isolated oracle sandbox); it failed on this host")
     if a.cumulative and a.agents != 1:
         raise SystemExit("--cumulative is a serial-arm option (agents must be 1)")
     pset = S.build(a.topology, a.m, a.k, a.seed, a.difficulty, a.release_edges, a.pool_mode, a.agents)

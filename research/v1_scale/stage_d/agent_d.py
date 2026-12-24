@@ -82,7 +82,8 @@ def main(cfg_path: str) -> None:
         transport = http_transport
     slots = FileSlots(run, cfg["oracle_slots"], "oracle")
     limiter = FileSlots(run, cfg["limit"], "limiter") if cfg.get("limit") else None
-    oracle = Oracle(pset, slots, limit_s=cfg["oracle_limit_s"], cost_reps=cfg["cost_reps"], emit=emit, agent=aid)
+    oracle = Oracle(pset, slots, limit_s=cfg["oracle_limit_s"], cost_reps=cfg["cost_reps"], emit=emit, agent=aid,
+                    require_isolation=cfg.get("dry") is None)
     halt_flag, stop_flag, err_path = run / "halt.flag", run / "stop.flag", run / "errors.jsonl"
     ro = sqlite3.connect(cfg["db"], isolation_level=None, timeout=5)
     st = {"consec": 0, "anoms": 0, "errs": 0}
@@ -117,7 +118,7 @@ def main(cfg_path: str) -> None:
         emit(ev="call", task=tag.split("|")[0], tag=tag, model=model, t0=t0, t1=time.time(), lim_wait=held.waited_s if held else 0.0,
              status=r["status"], n_in=r["in"], n_out=r["out"], usd=r["usd"], anomaly=r.get("anomaly"))
         s = r["status"]
-        if s is None or s == 429 or s >= 500:
+        if s != 200:   # every non-200 (None, 3xx, 4xx incl. 400/401/403/404, 429, 5xx) counts toward the burst halt
             st["errs"] += 1
             record_error(s)
             raise ModelFailure(f"status {s}")

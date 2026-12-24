@@ -3,7 +3,7 @@ mutations so that repair (R1) and adapter (R2) paths and multi-turn tool use are
 
 inject = {"<gid>": ["edge", None, ...]}  mutation per attempt index (None/missing = correct)
          {"adapter:<gid>": [...]} for adapter attempts;  "p_wrong": float, "p_kinds": [...], "seed": int
-fail_calls = {"<task_id>": n}  first n calls for that task answer HTTP 500 (cross-process marker files)
+fail_calls = {"<task_id>": n}  first n calls for that task answer HTTP `fail_status` (default 500; cross-process marker files)
 empty200 = N  first N calls answer 200 without usage
 latency = seconds per call"""
 
@@ -55,7 +55,7 @@ def make_transport(pset: S.ProjectSet, cfg: dict, wd: Path):
             return 200, {"id": "x", "error": {"type": "dry_test", "code": "empty"}}
         nf = cfg.get("fail_calls", {}).get(task_id, 0)
         if nf and _count(wd, "fails-" + task_id) < nf:
-            return 500, None
+            return int(cfg.get("fail_status", 500)), None
         if cfg.get("record"):
             with open(wd / "prompts.jsonl", "a") as f:
                 f.write(json.dumps({"task": task_id, "has_memory": "MEMORY OF EARLIER" in text,

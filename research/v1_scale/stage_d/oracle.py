@@ -46,8 +46,16 @@ def _unshare_ok() -> bool:
 NET_ISOLATED = _unshare_ok()
 
 
-def run_sandbox(modules: dict[str, str], calls: list[dict], preload: list[str], limit_s: float, reps: int = 1) -> dict:
-    """Returns {"status": ok|timeout|import_error|crash, "results": [...], "wall_s": float}."""
+class IsolationError(RuntimeError):
+    """A live run needs `unshare -rn` network isolation for the hidden-test sandbox and it is not available."""
+
+
+def run_sandbox(modules: dict[str, str], calls: list[dict], preload: list[str], limit_s: float, reps: int = 1,
+                require_isolation: bool = False) -> dict:
+    """Returns {"status": ok|timeout|import_error|crash, "results": [...], "wall_s": float}.
+    With require_isolation (live runs) the call REFUSES, instead of silently running without a network namespace."""
+    if require_isolation and not NET_ISOLATED:
+        raise IsolationError("`unshare -rn` is unavailable: refusing to run model-written code without network isolation")
     def limits():
         resource.setrlimit(resource.RLIMIT_AS, (512 << 20, 512 << 20))
         resource.setrlimit(resource.RLIMIT_CPU, (int(limit_s) + 2, int(limit_s) + 2))
@@ -83,7 +91,10 @@ class Oracle:
     computed on the host from the reference modules and never leave it."""
 
     def __init__(self, pset: S.ProjectSet, slots: FileSlots | None, limit_s: float = 8.0, cost_reps: int = 1,
-                 emit=None, agent: str = ""):
+                 emit=None, agent: str = "", require_isolation: bool = False):
+        self.require_isolation = require_isolation
+        if require_isolation and not NET_ISOLATED:
+            raise IsolationError("live Stage D oracle needs `unshare -rn`; it failed on this host")
         self.pset, self.slots, self.limit_s, self.cost_reps = pset, slots, limit_s, cost_reps
         self.emit = emit or (lambda **k: None)
         self.agent = agent
@@ -94,7 +105,7 @@ class Oracle:
         held = self.slots.acquire() if (queued and self.slots is not None) else None
         t_start = time.time()
         try:
-            r = run_sandbox(modules, calls, preload, limit_s, reps)
+            r = run_sandbox(modules, calls, preload, limit_s, reps, self.require_isolation)
         finally:
             if held:
                 held.release()
