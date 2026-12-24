@@ -491,3 +491,35 @@ def test_live_run_refuses_a_baseline_interpreter_that_does_not_match_its_pin(tmp
         run_p1.main(base + ["--mansio-repo", str(REPO), "--baseline-sha256", "0" * 64])
     with pytest.raises(SystemExit, match="sha256"):
         run_p1.main(base + ["--mansio-repo", str(REPO)])
+
+
+def test_empty_old_ticket_is_reaped_fresh_one_is_not_and_publish_is_atomic(tmp_path):
+    import os
+    import time
+    from research.v1_scale.stage_d.fileslots import FileSlots
+    fs = FileSlots(tmp_path, 1)
+    old, fresh = fs.tickets / "000000000000", fs.tickets / "000000000001"
+    old.write_text("")                                    # a writer killed between create and write (the old non-atomic publish)
+    fresh.write_text("")
+    os.utime(old, (time.time() - 60, time.time() - 60))
+    fs._reap_dead()
+    assert not old.exists() and fresh.exists()
+    fresh.unlink()
+    h = fs.acquire(timeout=5)                             # an acquire publishes via rename: no dot-temp file is left behind
+    assert [p.name for p in fs.tickets.iterdir()] == []
+    h.release()
+
+
+def test_wall_cap_diag_names_the_owner_of_every_ticket(tmp_path):
+    import subprocess
+    import sys
+    from research.v1_scale.stage_d.run_d import wall_cap_diag
+    (tmp_path / "limiter" / "tickets").mkdir(parents=True)
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    (tmp_path / "limiter" / "tickets" / "000000000000").write_text(str(child.pid))
+    (tmp_path / "limiter" / "tickets" / "000000000001").write_text("")
+    d = wall_cap_diag(tmp_path, {"a0": child})
+    child.kill()
+    child.wait()
+    assert d["procs"]["a0"]["alive"] is True and d["tickets"]["limiter"]["000000000000"]["alive"] is True
+    assert d["tickets"]["limiter"]["000000000001"] == {"text": "", "alive": None}

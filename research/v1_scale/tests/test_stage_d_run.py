@@ -156,9 +156,13 @@ def test_consecutive_anomalous_200_halts(tmp_path):
 
 
 def test_kill_arm_resume_by_another_agent(tmp_path):
-    # --wall-cap 240 (default 60): under heavy CPU contention (10 spinners) 2 agent PROCESSES can need > 60 s just to start and
-    # resume; the cap is a hang guard (240 s: under 10 CPU spinners starting two agent processes alone can take longer than the default 60 s). The old true hang was a zombie limiter ticket (fixed in fileslots.pid_alive + run_d reaping).
-    r = go(tmp_path, "--agents", "2", "--kill", "--kill-agent", "a1", "--kill-after", "0.0", "--lease-ms", "2500",
+    # Two load-sensitive parameters, both found by running this test 30x under 10 CPU spinners (kept run dirs):
+    # (1) --wall-cap 240 is a hang guard (starting two agent PROCESSES alone can exceed the default 60 s under that load);
+    # (2) --lease-ms 10000: with 2500 the resuming agent's own claim of the killed agent's task could expire before its ack
+    #     (stale claim -> attempt budget spent -> task dead-lettered -> the run can never finish). That is lease-too-short-for-load,
+    #     not a limiter/engine bug; the resume-delay assertion below scales with the lease. The earlier true hang was a zombie
+    #     limiter ticket (fixed in fileslots.pid_alive + run_d reaping; see test_zombie_holder_ticket_is_reaped).
+    r = go(tmp_path, "--agents", "2", "--kill", "--kill-agent", "a1", "--kill-after", "0.0", "--lease-ms", "10000",
            "--wall-cap", "240", dry_config={"latency": 0.12})
     assert r["end_reason"] == "all_done" and len(r["faults"]) == 1 and r["units"]["verified"] == 6
     m = r["metrics"]

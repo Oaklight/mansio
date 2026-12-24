@@ -155,6 +155,7 @@ def run(a: argparse.Namespace) -> dict:
     procs: dict[str, subprocess.Popen] = {}
     faults: list[dict] = []
     reason = "wall_cap"
+    diag = None
     sigkilled = 0
     try:
         for i in range(a.agents):
@@ -207,6 +208,8 @@ def run(a: argparse.Namespace) -> dict:
                     emit(ev="fault", agent=victim, task=held[victim])
                     killed = True
             time.sleep(0.02)
+        else:
+            diag = wall_cap_diag(run_dir, procs)   # the loop ran out of time: record WHY nothing moved while the agents still exist
         ctl.tick()
     finally:
         (run_dir / "stop.flag").write_text("stop")
@@ -236,7 +239,7 @@ def run(a: argparse.Namespace) -> dict:
         "tasks_added": sum(1 for e in ev if e["ev"] == "add"),
         "acked": sum(1 for r in rows.values() if r[1] == "acked"),
         "verified_results": metrics["verified_results"], "units": counts, "empty_acks": empty_acks,
-        "faults": faults, "children_left_running": left, "children_needing_sigkill": sigkilled,
+        "wall_cap_diag": diag, "faults": faults, "children_left_running": left, "children_needing_sigkill": sigkilled,
         "controller_children_after": pre_children,
         "ledger_before": {k: ledger_before[k] for k in ("total_usd", "tokens_in_committed", "tokens_out_reasoning_committed")},
         "ledger": gov.summary(), "usd_basis": "estimate" if a.estimated_rates else "verified rates",
@@ -320,6 +323,25 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--dry-config", default="")
     return ap
+
+
+def wall_cap_diag(run_dir: Path, procs: dict) -> dict:
+    """State of the shared slot queues and of every agent process when the wall cap hit (tickets: name -> owner pid and whether
+    that pid is alive / a zombie), so a stuck run is explained by data, not guessed."""
+    from research.v1_scale.stage_d.fileslots import pid_alive
+    d: dict = {"procs": {k: {"pid": p.pid, "rc": p.poll(), "alive": pid_alive(p.pid)} for k, p in procs.items()}, "tickets": {}}
+    for q in ("limiter", "oracle"):
+        td = run_dir / q / "tickets"
+        if td.is_dir():
+            row = {}
+            for t in sorted(td.iterdir()):
+                try:
+                    raw = t.read_text()
+                    row[t.name] = {"text": raw, "alive": (pid_alive(int(raw)) if raw.strip().isdigit() else None)}
+                except OSError:
+                    pass
+            d["tickets"][q] = row
+    return d
 
 
 def main() -> None:

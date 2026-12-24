@@ -70,25 +70,34 @@ class FileSlots:
     def _reap_dead(self) -> None:
         for t in self.tickets.iterdir():
             try:
-                pid = int(t.read_text() or 0)
+                raw = t.read_text()
+                pid = int(raw or 0)
             except (OSError, ValueError):
                 continue
             if pid and pid != os.getpid():
                 if not pid_alive(pid):
                     t.unlink(missing_ok=True)
+            elif not raw:  # an EMPTY ticket cannot name a live owner: its writer died between create and write (old, non-atomic
+                try:       # write); never reap a fresh one (the writer may be mid-write)
+                    if time.time() - t.stat().st_mtime > 5.0:
+                        t.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def acquire(self, timeout: float | None = None) -> Held:
         t0 = time.time()
         tid = f"{self._next_ticket():012d}"
         tf = self.tickets / tid
-        tf.write_text(str(os.getpid()))
+        tmp = self.tickets / f".{tid}.{os.getpid()}"   # atomic publish: a ticket file is never visible empty (SIGKILL between
+        tmp.write_text(str(os.getpid()))               # create and write used to leave an unreapable empty ticket -> the queue stalled)
+        os.rename(tmp, tf)
         n_poll = 0
         try:
             while True:
                 n_poll += 1
                 if n_poll % 50 == 0:
                     self._reap_dead()
-                names = sorted(os.listdir(self.tickets))
+                names = sorted(n for n in os.listdir(self.tickets) if not n.startswith("."))
                 if names and names[0] == tid:
                     for i in range(self.n):
                         fd = open(self.dir / f"slot{i}", "a")
